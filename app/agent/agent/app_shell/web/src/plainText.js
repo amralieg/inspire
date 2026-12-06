@@ -143,7 +143,7 @@ export const WAITING_INSPIRE_ACTION = 'Its owner can press Check again after a r
 const PRINCIPAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function waitingAskOf(owners) {
-  const listed = (owners || []).map((o) => String(o || '').trim()).filter(Boolean);
+  const listed = (owners || []).map((o) => String(o || '').trim()).filter(Boolean).map((o) => (o === 'Inspire' ? INSPIRE_OWNER : o)); // the old owner name still reads
   const named = listed.filter((o) => o !== INSPIRE_OWNER && !PRINCIPAL_ID.test(o));
   if (!named.length && listed.includes(INSPIRE_OWNER)) return WAITING_INSPIRE_ACTION;
   return `Ask ${named.length ? named.join(' or ') : 'your data owner'} to grant it.`;

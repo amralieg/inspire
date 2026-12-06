@@ -50,7 +50,7 @@ test('on a Databricks App backed by its service principal, /api/me names the sig
     const headers = { 'x-forwarded-access-token': PERSON_TOKEN, 'x-forwarded-email': PERSON, 'x-forwarded-preferred-username': PERSON, 'x-forwarded-user': 'pat-user' };
     const named = await me(url, headers);
     assert.deepEqual([named.status, named.data.person], [200, { username: PERSON, displayName: PERSON, source: 'proxy' }]);
-    assert.deepEqual(named.data.app, { username: SP.userName, displayName: SP.displayName, about: 'the identity the Inspire App uses to call Databricks' },
+    assert.deepEqual(named.data.app, { username: SP.userName, displayName: SP.displayName, about: 'the identity the go/inspire App uses to call Databricks' },
       'the App is named apart from the person');
     const preferred = await me(url, { 'x-forwarded-preferred-username': PERSON });
     assert.deepEqual([preferred.status, preferred.data.person], [200, { username: PERSON, displayName: PERSON, source: 'proxy' }],
@@ -67,7 +67,7 @@ test('on a Databricks App with no forwarded person, /api/me says only the servic
   await withInspire(APP_ENV, async (url) => {
     assert.deepEqual(await me(url), {
       status: 401,
-      data: { error: 'The Databricks Apps proxy sent no signed-in person, so Inspire cannot tell who you are.' },
+      data: { error: 'The Databricks Apps proxy sent no signed-in person, so go/inspire cannot tell who you are.' },
     });
     assert.match(ONLY_SP, /signed-in person/);
   });

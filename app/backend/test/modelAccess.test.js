@@ -137,6 +137,6 @@ test('modelCheck: a thrown probe is ok null, a refusal from every model is ok fa
   const { call } = fakeCall({ listing: listed(endpoints), probes: { [invocations('databricks-claude-sonnet-4-6')]: 403 } });
   const none = await modelCheck({ call, principal: PRINCIPAL });
   assert.equal(none.ok, false);
-  assert.equal(none.text, 'Inspire cannot call any chat model: a metastore admin grants EXECUTE on the model to the App SP.');
+  assert.equal(none.text, 'go/inspire cannot call any chat model: a metastore admin grants EXECUTE on the model to the App SP.');
   assert.equal((await modelCheck({ call: fakeCall({ listing: listed(endpoints) }).call, principal: PRINCIPAL })).ok, true);
 });

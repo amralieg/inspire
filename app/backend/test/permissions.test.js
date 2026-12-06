@@ -26,7 +26,7 @@ test('a table the App cannot read yields its source needs, READ METADATA include
     `GRANT SELECT ON TABLE \`main\`.\`sales\`.\`orders\` TO \`${APP}\``,
     `GRANT READ METADATA ON TABLE \`main\`.\`sales\`.\`orders\` TO \`${APP}\``,
   ]);
-  assert.match(permission.why, /Discover reads main\.sales\.orders as the Inspire App, which cannot read it yet/);
+  assert.match(permission.why, /Discover reads main\.sales\.orders as the go/inspire App, which cannot read it yet/);
 });
 
 test('an App that cannot read a table the person can grants nothing itself: the permission names the grant its plan lacks, at schema level', () => {
@@ -35,7 +35,7 @@ test('an App that cannot read a table the person can grants nothing itself: the 
   const got = PM.appReadPermissions({ app_unreadable: offer, missing: [] }, APP);
   assert.deepEqual(got.permissions.map((p) => p.statements), [[`GRANT SELECT ON TABLE \`main\`.\`sales\`.\`orders\` TO \`${APP}\``]]);
   assert.equal(got.permissions[0].principal, 'inspire-app');
-  assert.match(got.permissions[0].why, /^Discover reads main\.sales\.orders as the Inspire App \(inspire-app\), which cannot read it yet\.$/);
+  assert.match(got.permissions[0].why, /^Discover reads main\.sales\.orders as the go/inspire App \(inspire-app\), which cannot read it yet\.$/);
   assert.deepEqual(got.warnings, []);
 });
 
@@ -137,7 +137,7 @@ test('A9: a permission for the App principal carries the App name, so the dialog
   process.env.DATABRICKS_CLIENT_ID = 'uuid-1';
   process.env.DATABRICKS_APP_NAME = 'inspire-rc2g';
   try {
-    assert.equal(PM.permissionRequired({ statements: ['GRANT USE CATALOG ON CATALOG `c` TO `uuid-1`'], principal: 'uuid-1' }).principal_name, 'the Inspire App (inspire-rc2g)');
+    assert.equal(PM.permissionRequired({ statements: ['GRANT USE CATALOG ON CATALOG `c` TO `uuid-1`'], principal: 'uuid-1' }).principal_name, 'the go/inspire App (inspire-rc2g)');
     assert.equal(PM.permissionRequired({ statements: ['GRANT USE CATALOG ON CATALOG `c` TO `bob`'], principal: 'bob' }).principal_name, undefined);
   } finally {
     [process.env.DATABRICKS_CLIENT_ID, process.env.DATABRICKS_APP_NAME] = was;

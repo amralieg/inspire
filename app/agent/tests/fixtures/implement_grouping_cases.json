@@ -964,7 +964,7 @@
         "expected": "region"
       },
       {
-        "name": "a saved custom Grouping runs on the use case group column, since Inspire runs no typed SQL",
+        "name": "a saved custom Grouping runs on the use case group column, since go/inspire runs no typed SQL",
         "group_by": "custom",
         "expected": "region"
       }

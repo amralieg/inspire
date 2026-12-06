@@ -112,7 +112,7 @@ def test_4_empty_scope_fails_before_any_llm_call_with_a_clear_error(agent_ns):
     assert obj.classifier_calls == 0
 
 
-@pytest.mark.parametrize("mode", ["Let Inspire Decides", "Transactional Only"])
+@pytest.mark.parametrize("mode", ["Let go/inspire decide", "Transactional Only"])
 def test_5_other_modes_still_call_the_classifier(agent_ns, mode):
     """Must-keep: passes on the base and after."""
     obj = _inspire(agent_ns, mode)

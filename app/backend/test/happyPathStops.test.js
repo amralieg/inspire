@@ -29,7 +29,7 @@ test('the output folder check blocks only a refusal: a failed call or an unclear
   assert.equal(refused.state, 'refused');
   const failed = O.outputCheckVerdict('/Users/someone@example.com/x', null, { status: 502, message: 'warehouse stopped' });
   assert.equal(failed.state, 'unchecked');
-  assert.equal(failed.text, 'Inspire could not check the output folder (warehouse stopped). Start run still works, and the run checks the folder again.'); // sync results#21 fe2afb762
+  assert.equal(failed.text, 'go/inspire could not check the output folder (warehouse stopped). Start run still works, and the run checks the folder again.'); // sync results#21 fe2afb762
   assert.equal(O.outputCheckVerdict('/x', { allowed: false }, null).state, 'unchecked');
   const passed = O.outputCheckVerdict('/Shared/demos', { allowed: true, folder: '/Users/someone@example.com/inspire_output', warnings: ['/Shared/demos is locked, so Inspire saves to /Users/someone@example.com/inspire_output.', ''] }, null);
   assert.deepEqual([passed.state, passed.folder, passed.warnings], ['passed', '/Users/someone@example.com/inspire_output', ['/Shared/demos is locked, so Inspire saves to /Users/someone@example.com/inspire_output.']]);
@@ -43,9 +43,9 @@ test('a readiness or output check call that fails goes on with a note, and only 
   assert.equal(W.checkCallRefused({ status: 500 }), false);
   assert.equal(W.checkCallRefused(new TypeError('Failed to fetch')), false);
   const uncounted = W.uncountedReadiness({ table: 'main.s.orders' });
-  assert.equal(W.readinessText(uncounted, { table: 'main.s.orders' }), 'Inspire could not count the rows in main.s.orders. You can go on; the preview run checks the data.');
+  assert.equal(W.readinessText(uncounted, { table: 'main.s.orders' }), 'go/inspire could not count the rows in main.s.orders. You can go on; the preview run checks the data.');
   assert.ok(W.readinessText(uncounted, { table: 'main.s.orders' }).split(/\s+/).length <= 20);
-  assert.equal(W.outputUncheckedText('main.inspire.out', { message: 'timeout' }), 'Inspire could not check that you can write main.inspire.out (timeout). You can go on; the build checks it again.');
+  assert.equal(W.outputUncheckedText('main.inspire.out', { message: 'timeout' }), 'go/inspire could not check that you can write main.inspire.out (timeout). You can go on; the build checks it again.');
   const page = source('pages/ImplementWizard.jsx');
   assert.equal((page.match(/if \(checkCallRefused\(e\)\) throw e;/g) || []).length, 2, 'only a refusal stops each check');
   assert.match(page, /uncountedReadiness\(/);

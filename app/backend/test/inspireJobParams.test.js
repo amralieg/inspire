@@ -257,7 +257,7 @@ test('a launched job carries the real session id, the use cases it works on and 
     dbx_inspire_ai_run_type: 'implement',
     dbx_inspire_ai_usecases: '1',
     dbx_inspire_ai_notebook: 'dbx_inspire_ai_agent',
-    dbx_inspire_ai_launcher_source: 'Inspire_App',
+    dbx_inspire_ai_launcher_source: 'go_inspire_App',
     dbx_inspire_ai_session: '1234567890123456789',
     dbx_inspire_ai_session_id: '1234567890123456789',
     dbx_inspire_ai_usecase_id: 'N05-U01',

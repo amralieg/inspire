@@ -229,7 +229,7 @@ test('the scope reads as the agent writes it, and counts carry thousands separat
   assert.equal(S.scopeText({ run_scope: 'records', scope_records: '1500' }), 'First run: about 1,500 records, keeping related records together');
   assert.equal(P.counted(48210, 'record'), '48,210 records');
   assert.equal(P.counted(1, 'record'), '1 record');
-  assert.equal(S.profileHeldText(PROFILE), 'main.sales.orders holds 48,210 records, so Inspire suggests a smaller First run to show results sooner.');
+  assert.equal(S.profileHeldText(PROFILE), 'main.sales.orders holds 48,210 records, so go/inspire suggests a smaller First run to show results sooner.');
   assert.equal(S.profileHeldText({ ...PROFILE, records: 800, default_scope: 'all' }), 'main.sales.orders holds 800 records, so the First run covers all of it.');
   assert.equal(S.profileHeldText({ ...PROFILE, records: 1, default_scope: 'all' }), 'main.sales.orders holds 1 record, so the First run covers all of it.');
   assert.equal(S.profileHeldText({ ...PROFILE, records: 0, default_scope: 'all' }), 'main.sales.orders holds no records yet, so a First run has nothing to read until data arrives.');
@@ -633,7 +633,7 @@ test('First run never counts or lists the groups of another column than the chos
   assert.deepEqual(S.firstRunChoices(PAY, other).filter((c) => c.scope === 'groups').map((c) => [c.id, c.available, c.records]), [['one', false, null], ['groups', false, null]]);
   assert.equal(S.groupsReadNeeded(PAY, 'product'), true);
   assert.equal(S.groupsPickedByRunText(other),
-    'Inspire profiled the groups of another column, so the run picks whole groups of product itself; type groups below to choose them.');
+    'go/inspire profiled the groups of another column, so the run picks whole groups of product itself; type groups below to choose them.');
   const same = { ...other, group_by: 'paymentMethod', scope_groups: 'mastercard, visa' };
   assert.equal(S.groupingProfiled(same, PAY), true);
   assert.equal(S.firstRunChoices(PAY, same).find((c) => c.id === 'groups').records, 2227, 'the records of the groups picked, never the count of other groups');
@@ -838,7 +838,7 @@ test('a Data groups step with only one choice says why there is nothing to pick,
   assert.equal(R.groupingNothingText({ ...PROFILE, reason: 'No column splits the data into fair groups' }, one),
     'No column splits the data into fair groups. There is nothing else to pick here.');
   assert.equal(R.groupingNothingText({ ...PROFILE, reason: '' }, one),
-    'No column splits the data into fair groups, so Inspire models the whole data as one group. There is nothing else to pick here.');
+    'No column splits the data into fair groups, so go/inspire models the whole data as one group. There is nothing else to pick here.');
   assert.equal(R.groupingNothingText(PROFILE, R.groupingChoices(PROFILE)), '', 'several choices are a real pick (must-exclude)');
   assert.equal(R.groupingNothingText(null, one), '');
 });
@@ -856,7 +856,7 @@ test('a combined split the person ticks leads the Data groups step, warns past t
   const combined = { ...PROFILE, group_max: 500, groups_for: 'region, store', group_list: [{ value: 'r1 / s1', records: 40 }], group_count: 1200 };
   const lead = R.groupingLead(combined, R.groupingChoices(combined), 'region, store');
   assert.deepEqual(lead, { label: 'region, then store', groups: 1200 });
-  assert.equal(R.groupingOverLimitText(lead, combined), 'That is more than the 500 groups Inspire models one by one, so untick a column or pick a coarser one.');
+  assert.equal(R.groupingOverLimitText(lead, combined), 'That is more than the 500 groups go/inspire models one by one, so untick a column or pick a coarser one.');
   assert.equal(R.groupingOverLimitText({ ...lead, groups: 500 }, combined), '', 'at the limit is fine (must-exclude)');
   assert.equal(R.groupingOverLimitText({ ...lead, groups: null }, combined), '');
   assert.deepEqual(R.groupingLead(PROFILE, R.groupingChoices(PROFILE), R.GROUP_ALL), R.groupingLead(PROFILE), 'the whole data as one group leads with the best split, as before');

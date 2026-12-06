@@ -16,7 +16,7 @@ let browser;
 before(async () => { served = await serveDist(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); served?.close(); });
 
-const THANKS = 'Thanks. The owners of this use case see your report on its Build page in Inspire.';
+const THANKS = 'Thanks. The owners of this use case see your report on its Build page in go/inspire.';
 
 function feedbackRoutes(sent, answer = null) {
   return {

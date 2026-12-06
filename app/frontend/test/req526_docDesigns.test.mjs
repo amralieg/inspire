@@ -23,7 +23,7 @@ const OLD_IDS = ['midnight', 'executive', 'vivid', 'editorial', 'neon', 'organic
 
 test('D1: DOC_STYLES lists the 4 new designs first with their labels, then the 8 old styles unchanged; the default style is original', () => {
   assert.deepEqual(DOC_STYLES.map((s) => s.id), [...NEW_IDS, ...OLD_IDS]);
-  assert.deepEqual(DOC_STYLES.slice(0, 4).map((s) => s.label), ['Inspire original', 'Editorial ink', 'Bold data', 'Board pack']);
+  assert.deepEqual(DOC_STYLES.slice(0, 4).map((s) => s.label), ['go/inspire original', 'Editorial ink', 'Bold data', 'Board pack']);
   assert.equal(defaultDocOptions().style, 'original');
   assert.equal(resolveTheme(undefined).design, 'original');
 });

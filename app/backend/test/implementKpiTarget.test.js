@@ -65,7 +65,7 @@ const evaluatedRow = (version, status = 'ready') => ({
 });
 
 const TARGET_CASES = [
-  ['no target lets Inspire pick', '', ['Churn rate', 'Hours saved'], true],
+  ['no target lets go/inspire pick', '', ['Churn rate', 'Hours saved'], true],
   ['an exact name', 'Churn rate', ['Churn rate', 'Hours saved'], true],
   ['a name in another case with extra spaces', '  churn   RATE ', ['Churn rate', 'Hours saved'], true],
   ['a name stored with two spaces matches one space', 'Hours saved', ['Churn rate', 'Hours  saved'], true],
@@ -114,11 +114,11 @@ test('the backend and the wizard refuse and accept the same target KPIs: listed 
     assert.equal(wizard.length === 0, ok, `wizard, ${name}: ${wizard.join('; ')}`);
   }
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 'Revenue' } }, ['Churn rate', 'Hours saved']),
-    ["kpi.target 'Revenue' is not one of this use case's KPIs (Churn rate, Hours saved); send one of them, or no kpi.target to let Inspire pick"]);
+    ["kpi.target 'Revenue' is not one of this use case's KPIs (Churn rate, Hours saved); send one of them, or no kpi.target to let go/inspire pick"]);
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 'k'.repeat(201) } }, ['Churn rate']),
     ['kpi.target is 201 characters; a target KPI name is at most 200']);
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 'Revenue' } }, []),
-    ["kpi.target 'Revenue' is not one of this use case's KPIs: it has none yet, so Inspire evaluates the best KPIs for it when it builds; send no kpi.target to let Inspire pick"]);
+    ["kpi.target 'Revenue' is not one of this use case's KPIs: it has none yet, so Inspire evaluates the best KPIs for it when it builds; send no kpi.target to let go/inspire pick"]);
   assert.deepEqual(I.implementKpiTargetProblems('{"kpi":{"target":"Revenue"}}', ['Revenue']), [], 'a spec sent as JSON text is read the same way');
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 5 } }, []), [], 'a target that is not text is the validator\u2019s error, said once');
 });
@@ -164,7 +164,7 @@ test('a submitted target KPI must be one of the use case\u2019s KPIs: a bad name
   await withApp({}, async (url, made) => {
     const bad = await post(url, '/api/inspire/implement/submit', { ...DB, spec: { ...BASE, kpi: { target: 'Revenue' } } });
     assert.deepEqual([bad.status, bad.data.error],
-      [400, "kpi.target 'Revenue' is not one of this use case's KPIs (Churn rate, Hours saved); send one of them, or no kpi.target to let Inspire pick"]);
+      [400, "kpi.target 'Revenue' is not one of this use case's KPIs (Churn rate, Hours saved); send one of them, or no kpi.target to let go/inspire pick"]);
     const long = await post(url, '/api/inspire/implement/plan', { ...DB, spec: { ...BASE, kpi: { target: `Churn rate${' x'.repeat(100)}` } } });
     assert.deepEqual([long.status, long.data.error], [400, 'kpi.target is 210 characters; a target KPI name is at most 200']);
     assert.equal(made.jobs.length, 0, 'nothing starts');
@@ -201,12 +201,12 @@ test('Add or change features, Try again and Publish anyway keep the target KPI t
   const built = { ...held, spec_version: 1, status: 'ready', spec_json: clean(), asset_status: { dashboard: { state: 'ready', spec_version: 1 } } };
   assert.equal(W.specFromHeld(held).kpi.target, 'Hours saved', 'Try again');
   const fallback = W.defaultSpecFromUseCase({ id: 'N01-U01', primary_table: 'main.s.orders', tables_involved: 'main.s.orders' }, { warehouseId: 'wh1', inspireDatabase: 'main.inspire' });
-  assert.equal(Object.hasOwn(fallback, 'kpi'), false, 'a new MVP starts on Let Inspire pick');
+  assert.equal(Object.hasOwn(fallback, 'kpi'), false, 'a new MVP starts on Let go/inspire pick');
   const edit = W.specFromLatest(held, fallback);
   assert.equal(K.kpiTargetOf(edit), 'Hours saved', 'Add or change features of a held version');
   assert.equal(K.kpiTargetOf(W.specFromLatest({ ...held, status: 'ready' }, fallback)), 'Hours saved', 'Add or change features of a built version');
   assert.deepEqual(W.sentSpec(edit, null, 1).kpi, { target: 'Hours saved' }, 'the wizard sends only the target, never the fields the agent recorded');
-  assert.equal(Object.hasOwn(W.sentSpec(K.withKpiTarget(edit, ''), null, 1), 'kpi'), false, 'Let Inspire pick sends no target');
+  assert.equal(Object.hasOwn(W.sentSpec(K.withKpiTarget(edit, ''), null, 1), 'kpi'), false, 'Let go/inspire pick sends no target');
   assert.deepEqual(K.withKpiTarget(edit, 'Churn rate').kpi, { target: 'Churn rate' });
   const history = [held, built].map((r) => ({ ...r, spec_json: JSON.stringify(r.spec_json), asset_status: JSON.stringify(r.asset_status) }));
   for (const [route, spec] of [['/api/inspire/implement/submit', W.specFromHeld(held)]]) {
@@ -253,7 +253,7 @@ test('the KPI card view reads the version\u2019s KPI and the last run: measured,
   assert.deepEqual([text.note, text.baseline, text.baselineOn], ['Not measured: it is tracked as text', 'Not measured', '']);
   const renamed = K.targetKpiView({ ...record, name: 'Churn rate', unit: '%', baseline: 18, target: 15 }, run({}), hours);
   assert.deepEqual([renamed.name, renamed.status, renamed.note, renamed.baseline, renamed.target],
-    ['Churn rate', 'pending', 'Not measured yet: the notebook has not run since Inspire started tracking Churn rate', '18%', '15%'], 'the last run measured the KPI before');
+    ['Churn rate', 'pending', 'Not measured yet: the notebook has not run since go/inspire started tracking Churn rate', '18%', '15%'], 'the last run measured the KPI before');
   const swapped = K.targetKpiView({ ...record, baseline_reason: 'its baseline was measured on a.b.c, but it is measured now on a.b.d' }, run({}), hours);
   assert.equal(swapped.baselineFlag, 'Baseline: Its baseline was measured on a.b.c, but it is measured now on a.b.d.');
   assert.equal(K.targetKpiView(record, run({ reason: 'its baseline was measured on a.b.c' }), hours).baselineFlag, 'Baseline: Its baseline was measured on a.b.c.',
@@ -261,8 +261,8 @@ test('the KPI card view reads the version\u2019s KPI and the last run: measured,
   assert.equal(K.targetKpiView(null, null), null);
   assert.equal(K.targetKpiView(null, run({})).name, 'Hours saved', 'a run the version did not record still shows');
   assert.equal(K.kpiPickText({ picked_by: 'user' }), 'You picked it.');
-  assert.equal(K.kpiPickText({ picked_by: 'inspire', kpi_id: 'K1' }), 'Inspire picked it: your strategy links it to this use case.');
-  assert.match(K.kpiPickText({ picked_by: 'inspire', source: 'evaluated' }), /^Inspire picked it: this use case has no Inspire KPI, so Inspire evaluated/);
+  assert.equal(K.kpiPickText({ picked_by: 'inspire', kpi_id: 'K1' }), 'go/inspire picked it: your strategy links it to this use case.');
+  assert.match(K.kpiPickText({ picked_by: 'inspire', source: 'evaluated' }), /^go/inspire picked it: this use case has no Inspire KPI, so Inspire evaluated/);
 });
 
 test('one formatter names what is at stake: money only when the impact is money, the KPI\u2019s own unit otherwise, never a currency for a KPI that is not money', async () => {

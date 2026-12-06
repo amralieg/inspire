@@ -45,5 +45,5 @@ def test_3_every_scope_runs_let_inspire_decides_with_a_valid_quality(agent_ns):
     valid_quality = set(agent_ns["USE_CASES_QUALITY_VALID"])
     for scope in json.load(open(MANIFEST))["scopes"]:
         params = _launch_params(scope)
-        assert params["04_table_election"] == "Let Inspire Decides", scope["id"]
+        assert params["04_table_election"] == "Let go/inspire decide", scope["id"]
         assert params["05_use_cases_quality"] in valid_quality, (scope["id"], params["05_use_cases_quality"])

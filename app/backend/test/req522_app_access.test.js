@@ -15,8 +15,8 @@ const PERSON_SCIM = 'person-scim-7';
 const APP_ENV = { NODE_ENV: 'production', DATABRICKS_CLIENT_ID: SP_ID, DATABRICKS_CLIENT_SECRET: 'inspire-secret', INSPIRE_WAREHOUSE_ID: 'wh' };
 const UC = '/api/2.1/unity-catalog';
 const RFA_REQUESTS = '/api/3.0/rfa/requests';
-const NO_APP_PRINCIPAL = 'Inspire could not find its own account in this workspace, so ask the data owner to run the grant below';
-const BAD_NEED = 'Each object can ask access only for you, for Inspire, or for both.';
+const NO_APP_PRINCIPAL = 'go/inspire could not find its own account in this workspace, so ask the data owner to run the grant below';
+const BAD_NEED = 'Each object can ask access only for you, for go/inspire, or for both.';
 
 const READ = ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'READ_METADATA'];
 const BIG = Array.from({ length: 105 }, (_, i) => ({ name: `s${String(i).padStart(3, '0')}`, full_name: `big.s${String(i).padStart(3, '0')}` }));

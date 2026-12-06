@@ -41,7 +41,7 @@ def widget_values(**over):
         "00_business_name": "Acme",
         "01_uc_metadata": "main.sales",
         "02_inspire_database": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "05_use_cases_quality": "Good",
         "06_business_domains": "",
         "07_business_priorities": "",

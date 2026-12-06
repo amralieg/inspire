@@ -212,7 +212,7 @@ test('a record whose AI reasoning failed the checks after the repair round carri
   assert.equal(held.held, 'hedged explanation');
   assert.equal(held.explanation, '', 'a flagged record shows no AI text');
   assert.equal(recordView(META, PLANNED, {}).held, '');
-  assert.match(HELD, /^Inspire left out the AI reasoning for this record because it failed a check after one repair round$/);
+  assert.match(HELD, /^go\/inspire left out the AI reasoning for this record because it failed a check after one repair round$/);
   assert.doesNotMatch(HELD, /[\u2013\u2014]/);
 });
 

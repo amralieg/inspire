@@ -56,21 +56,21 @@ test('a session id that is not a run id reads back exactly but is not valid, so 
   const broken = R.hashLink('#/review/%E0%A4%A/N01-U01');
   assert.deepEqual([broken.sessionId, broken.valid], ['', false], 'a broken escape is no run id');
   assert.equal(R.hashLink('#/review/%2042%20/N01-U01').valid, true, 'spaces around a run id are not part of it');
-  assert.equal(R.reviewLinkText({ sessionId: 'abc', valid: false }, 'main.inspire'), 'That link names no run Inspire can open: abc is not a run id. Here is every run.');
+  assert.equal(R.reviewLinkText({ sessionId: 'abc', valid: false }, 'main.inspire'), 'That link names no run go/inspire can open: abc is not a run id. Here is every run.');
   assert.equal(R.reviewLinkText({ sessionId: '', valid: false }, 'main.inspire'), 'That link names no run. Here is every run.');
-  assert.equal(R.reviewLinkText({ sessionId: 'x'.repeat(300), valid: false }, 'main.inspire').length, 'That link names no run Inspire can open:  is not a run id. Here is every run.'.length + 80);
-  assert.equal(R.reviewLinkText({ sessionId: '42' }, 'main.inspire', 'missing'), 'That link names no run Inspire can open: 42 is not a run id. Here is every run.',
+  assert.equal(R.reviewLinkText({ sessionId: 'x'.repeat(300), valid: false }, 'main.inspire').length, 'That link names no run go/inspire can open:  is not a run id. Here is every run.'.length + 80);
+  assert.equal(R.reviewLinkText({ sessionId: '42' }, 'main.inspire', 'missing'), 'That link names no run go/inspire can open: 42 is not a run id. Here is every run.',
     'only a link the parser marked valid counts as a run');
 });
 
 test('each reason says which: no such run, no read access, or no such use case in the run', async () => {
   const R = await lib('runPages.js');
   const link = { sessionId: '42', useCaseId: 'N09-U09', valid: true };
-  assert.equal(R.reviewLinkText(link, 'main.inspire', 'missing'), 'Inspire has no run 42 in the Inspire Database main.inspire. Here is every run.');
+  assert.equal(R.reviewLinkText(link, 'main.inspire', 'missing'), 'go/inspire has no run 42 in the go/inspire Database main.inspire. Here is every run.');
   assert.equal(R.reviewLinkText(link, 'main.inspire', 'denied'),
     'The App cannot read run 42: it has no read access to the Inspire Database main.inspire. Ask your data owner for SELECT on it.');
   assert.equal(R.reviewLinkText(link, 'main.inspire', 'no_use_case'), 'Run 42 has no use case AI09-UC09, so Review shows every use case of the run.');
-  assert.equal(R.reviewLinkText(link, '', 'missing'), 'Inspire has no run 42 in this Inspire Database. Here is every run.');
+  assert.equal(R.reviewLinkText(link, '', 'missing'), 'go/inspire has no run 42 in this Inspire Database. Here is every run.');
   assert.equal(R.reviewLinkText(link, 'main.inspire', 'found'), '', 'a run that opened needs no reason');
   for (const text of [R.REVIEW_LEFT_DEMO, R.reviewLinkText(link, 'main.inspire', 'denied')]) assert.doesNotMatch(text, /[\u2013\u2014]/);
 });

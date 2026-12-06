@@ -102,8 +102,8 @@ test('the wizard turns off a trend chart when the input tables carry no date, an
   assert.deepEqual(w.stepErrors('where', picked, { columnsByTable: dated, sourceTables: tables }), []);
   assert.deepEqual(w.stepErrors('where', picked, {}), [], 'with no profiles the wizard leaves the pick alone');
   assert.deepEqual(w.withAppChart(picked, 'pareto', true, null, false).outputs.app_charts, ['bars', 'split', 'pareto']);
-  assert.equal(w.appChartPickText(null, false), "Inspire's pick: bars by segment and biggest first.");
-  assert.equal(w.appChartPickText(null, true), "Inspire's pick: trend over time, bars by segment and biggest first.");
+  assert.equal(w.appChartPickText(null, false), "go/inspire's pick: bars by segment and biggest first.");
+  assert.equal(w.appChartPickText(null, true), "go/inspire's pick: trend over time, bars by segment and biggest first.");
 });
 
 test('a merge target App shows the sign-in and look its live settings hold, and falls back to its owner\'s spec', () => {

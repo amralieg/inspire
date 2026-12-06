@@ -27,7 +27,7 @@ test('the App refuses a settings change with the agent\u2019s own owner words, a
     const lead = FIXTURE.settings_owners.replace('{live}', String(live));
     assert.ok(refusal.startsWith(`${lead}, and `), refusal);
     if (requester) assert.deepEqual(got, { status: 403, message: lead }, 'whether the use case has an App or not');
-    else assert.deepEqual(got, { status: 403, message: 'Inspire could not tell who you are, so it cannot check that you own this MVP' });
+    else assert.deepEqual(got, { status: 403, message: 'go/inspire could not tell who you are, so it cannot check that you own this MVP' });
   }
 });
 

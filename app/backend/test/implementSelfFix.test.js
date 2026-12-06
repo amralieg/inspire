@@ -27,7 +27,7 @@ test('every self-fix and unrequested change the agent writes is counted as the a
       const raw = c.entries[i];
       const fixed = raw.kind === FIXTURE.self_fix_kind;
       assert.deepEqual([entry.requirement, entry.evidence], [raw.requirement, raw.evidence], 'the agent words, as written');
-      assert.deepEqual([P.checklistState(entry), P.checklistStatusText(entry)], fixed ? ['self_fixed', 'Put back by Inspire'] : ['unrequested', 'Changed with no ask'],
+      assert.deepEqual([P.checklistState(entry), P.checklistStatusText(entry)], fixed ? ['self_fixed', 'Put back by go/inspire'] : ['unrequested', 'Changed with no ask'],
         `${c.name}: ${raw.requirement}`);
     });
   }

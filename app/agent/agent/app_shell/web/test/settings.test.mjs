@@ -88,7 +88,7 @@ test('an owner changes a cutoff with a live preview and a note, and starts a run
   await page.waitForSelector('[data-settings] [data-group="feedback"]');
   assert.deepEqual(await page.$$eval('[data-settings] [data-group]', (els) => els.map((e) => e.dataset.group)),
     ['my_view', 'make_it_yours', 'look', 'measurement', 'help', 'share', 'access', 'impact', 'flagging', 'scope', 'alerts', 'feedback']);
-  assert.match(await page.locator('[data-setting="alert_threshold"]').innerText(), /Change it on the Build page of the Inspire App/);
+  assert.match(await page.locator('[data-setting="alert_threshold"]').innerText(), /Change it on the Build page of the go\/inspire App/);
   await page.click('[data-setting="act_now_amount"] button');
   const input = page.locator('input[name="setting_act_now_amount"]');
   await input.fill('-3');

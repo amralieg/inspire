@@ -54,7 +54,7 @@ test('the sorted-to line counts the changes the build carries and names the part
   const two = P.sortedTo([], latest({ app: 'Answer in euros', dashboard: 'Add a map', genie_space: 'Answer in euros' }, 'Answer in euros\nAdd a map'));
   assert.equal(two.count, 2);
   assert.deepEqual(two.parts, ['App', 'Dashboard', 'Genie Agent']);
-  assert.equal(two.text, 'This build carries 2 changes. Inspire sorted them to: App, Dashboard, Genie Agent.');
+  assert.equal(two.text, 'This build carries 2 changes. go/inspire sorted them to: App, Dashboard, Genie Agent.');
   const one = P.sortedTo([], latest({ app: 'Answer in euros' }, 'Answer in euros'));
   assert.equal(one.text, 'This build carries 1 change. Inspire sorted it to: App.');
   assert.equal(P.sortedTo([], latest({}, 'Answer in euros')), null, 'nothing sorted yet shows no line');

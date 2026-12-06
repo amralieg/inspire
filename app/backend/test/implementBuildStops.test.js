@@ -92,7 +92,7 @@ test('a share the person cannot make never blocks the build: the version builds 
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(made.jobs.length, 1);
     assert.equal(got.data.warnings.length, 1);
-    assert.equal(got.data.warnings[0], 'Built without sharing: Inspire cannot share main.inspire.churn_out: '
+    assert.equal(got.data.warnings[0], 'Built without sharing: go/inspire cannot share main.inspire.churn_out: '
       + 'it needs to own it, its schema or its catalog, or hold MANAGE on one of them. Share main.inspire.churn_out once it can.');
     assert.deepEqual(insertedSpec(made).sharing.principals, [], 'the build job skips the sharing');
   });
@@ -100,7 +100,7 @@ test('a share the person cannot make never blocks the build: the version builds 
   await withApp({ access: CANNOT_SHARE, columns: KEY_COLUMNS, forwardedToken: 'tok' }, async (url, made) => {
     const got = await submit(url, shared);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.match(got.data.warnings[0], /^Built without sharing: Inspire cannot share main\.inspire\.churn_out/);
+    assert.match(got.data.warnings[0], /^Built without sharing: go/inspire cannot share main\.inspire\.churn_out/);
     assert.doesNotMatch(got.data.warnings[0], /\byou\b/, 'a build that runs as the App never tells the person "you"');
     assert.equal(made.jobs.length, 1);
   });
@@ -148,7 +148,7 @@ test('the server counts the rows before a plan or a build, warns when there are 
   await withApp({ useCase: twoTables, readinessRows: [{ row_count: '0' }], sqlErrors: { 'row_count FROM `main`.`s`.`returns`': 'warehouse stopped' } }, async (url) => {
     const got = await plan(url);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.deepEqual(got.data.warnings, [emptyScopeWarning(scope)], 'a table Inspire could not count is not called empty (must-exclude)');
+    assert.deepEqual(got.data.warnings, [emptyScopeWarning(scope)], 'a table go/inspire could not count is not called empty (must-exclude)');
   });
   await withApp({ readinessRows: [{ row_count: '1200' }] }, async (url) => {
     const got = await submit(url);
@@ -158,7 +158,7 @@ test('the server counts the rows before a plan or a build, warns when there are 
   await withApp({ sqlErrors: { 'SELECT COUNT(*) AS row_count': 'warehouse stopped' } }, async (url, made) => {
     const got = await submit(url);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.deepEqual(got.data.warnings, ['Inspire could not count the rows in main.s.orders. The build checks the data itself.']);
+    assert.deepEqual(got.data.warnings, ['go/inspire could not count the rows in main.s.orders. The build checks the data itself.']);
     assert.equal(made.jobs.length, 1);
   });
 });

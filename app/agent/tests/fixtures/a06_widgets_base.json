@@ -32,7 +32,7 @@
  {
   "name": "04_table_election",
   "type": "dropdown",
-  "default": "Let Inspire Decides",
+  "default": "Let go/inspire decide",
   "label": "05. Table Election"
  },
  {

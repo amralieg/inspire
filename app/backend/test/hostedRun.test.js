@@ -210,7 +210,7 @@ test('with no forwarded token the proxy answers 401 with the plain reason and st
     }
     assert.equal(s.spawned.length, 0);
     assert.equal(H.HOSTED_NO_TOKEN,
-      'Inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, then reopen Inspire');
+      'go/inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, then reopen go/inspire');
   } finally {
     await s.close();
   }
@@ -797,7 +797,7 @@ test('a document load that cannot read the live record is refused, never served 
     live.fail = 'the SQL warehouse is stopped';
     const doc = await call(s.base, `/run/${rec.id}/`, { headers: TOKEN });
     assert.deepEqual([doc.status, doc.text], [502,
-      'Inspire could not check that this page is still Inside Inspire, so it does not show it: the SQL warehouse is stopped']);
+      'go/inspire could not check that this page is still Inside go/inspire, so it does not show it: the SQL warehouse is stopped']);
     assert.equal((await call(s.base, `/run/${rec.id}/api/app`, { headers: TOKEN })).status, 200, 'calls of a page already open keep working for the minute');
   } finally {
     await s.close();

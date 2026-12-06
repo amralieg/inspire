@@ -151,7 +151,7 @@ test('submit records the run it started on the version it wrote', async () => {
     assert.deepEqual(writes.map((c) => String(c.sql).split(' ')[0]), ['INSERT', 'UPDATE']);
     assert.match(writes[1].sql, /SET implement_run_id = :run, status_message = CASE WHEN status = 'queued'/);
     assert.deepEqual(writes[1].parameters.map((p) => [p.name, p.value]),
-      [['run', '99'], ['message', 'Inspire started building this version.'], ['sid', '42'], ['uc', 'N01-U01'], ['v', '1']]);
+      [['run', '99'], ['message', 'go/inspire started building this version.'], ['sid', '42'], ['uc', 'N01-U01'], ['v', '1']]);
   });
 });
 
@@ -258,7 +258,7 @@ test('a version whose run ended while it was still active is written failed once
   const ended = { run_id: 5555555555555555, run_page_url: 'https://x/run/5555555555555555',
     state: { life_cycle_state: 'TERMINATED', result_state: 'CANCELED', state_message: 'Run cancelled by amr@x' } };
   // REQ-231: no Stop record in the control log, so the CANCELED run reads as stopped outside Inspire, never by a person.
-  const reason = 'the run building v1 ended (stopped outside Inspire) while v1 was still filling';
+  const reason = 'the run building v1 ended (stopped outside go/inspire) while v1 was still filling';
   const endedWrites = (made) => made.sqlCalls.filter((c) => /^UPDATE .* SET status = 'failed'/.test(String(c.sql)) && /implement_run_id = :run/.test(String(c.sql)));
   for (const read of [`/api/inspire/implement/status?${Q}`, `/api/inspire/implement/history?${RAIL}`, `/api/inspire/implement/live?${Q}`]) {
     await withApp({ history: fresh(), implementRun: ended }, async (url, made) => {
@@ -626,7 +626,7 @@ test('in the App the output check names the identity Inspire builds as, not the 
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, false);
     assert.equal(got.data.write.detail,
-      'Inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
+      'go/inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
   });
 });
 
@@ -636,13 +636,13 @@ test('the output check passes a new table the user can create and names what is 
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.ok, true);
     assert.equal(got.data.identity, 'inspire-manual');
-    assert.deepEqual(got.data.write, { ok: true, detail: 'Inspire can create main.inspire.churn_out' });
+    assert.deepEqual(got.data.write, { ok: true, detail: 'go/inspire can create main.inspire.churn_out' });
     assert.deepEqual(got.data.safety, { ok: true, warn: true, detail: 'main.inspire.churn_out is new; the First run creates it' });
   });
   await withApp({ access: NOT_MINE_SCHEMA }, async (url, made) => {
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, false);
-    assert.equal(got.data.write.detail, 'Inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
+    assert.equal(got.data.write.detail, 'go/inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire to create main.inspire.churn_out');
     assert.ok(!made.sqlCalls.some((c) => String(c.sql).includes('COUNT_IF')), 'no row count when the user cannot write');
   });
   await withApp({}, async (url) => {
@@ -676,7 +676,7 @@ test('the output check refuses an existing table that is not an Inspire result t
   await withApp({ access: EXISTING, columns: [] }, async (url) => {
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, true);
-    assert.match(got.data.safety.detail, /its columns could not be read, so Inspire could not check whose rows it holds/);
+    assert.match(got.data.safety.detail, /its columns could not be read, so go/inspire could not check whose rows it holds/);
   });
 });
 
@@ -834,7 +834,7 @@ test('a use case that trains a model is checked for CREATE MODEL where its model
     const got = await call(url, CHECK);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual([got.data.ok, got.data.write.ok, got.data.safety.ok], [false, true, true]);
-    assert.deepEqual(got.data.model, { ok: false, detail: 'Inspire needs CREATE MODEL on main.inspire to register the model main.inspire.churn_out_model' });
+    assert.deepEqual(got.data.model, { ok: false, detail: 'go/inspire needs CREATE MODEL on main.inspire to register the model main.inspire.churn_out_model' });
     const pre = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
     assert.equal(pre.data.ok, false);
     assert.equal(pre.data.checks.output.ok, true);
@@ -862,7 +862,7 @@ test('a model name set in another schema is checked in that schema, not next to 
   await withApp({ useCase: TRAINS, access: owner, accessBySchema: { models: WRITES_NO_MODEL } }, async (url, made) => {
     const got = await call(url, `${CHECK}&model_name=main.models.churn`);
     assert.deepEqual([got.data.ok, got.data.write.ok], [false, true]);
-    assert.equal(got.data.model.detail, 'Inspire needs CREATE MODEL on main.models to register the model main.models.churn');
+    assert.equal(got.data.model.detail, 'go/inspire needs CREATE MODEL on main.models to register the model main.models.churn');
     const asked = made.sqlCalls.filter((c) => String(c.sql).includes('system.information_schema.catalogs'))
       .map((c) => c.parameters.find((p) => p.name === 's').value).sort();
     assert.deepEqual(asked, ['inspire', 'models']);
@@ -950,7 +950,7 @@ test('preflight names the next free App name when another App holds the name, an
   await withApp({ appsByName: { 'churn-desk': other('churn-desk'), 'churn-desk-2': { error_code: 'PERMISSION_DENIED', status_code: 403 } } }, async (url) => {
     const got = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}&app_name=churn-desk`);
     assert.equal(got.data.checks.app_name.ok, false);
-    assert.equal(got.data.checks.app_name.suggested, undefined, 'a name Inspire could not check is never offered as free');
+    assert.equal(got.data.checks.app_name.suggested, undefined, 'a name go/inspire could not check is never offered as free');
   });
   const all = Object.fromEntries(['churn-desk', ...[2, 3, 4, 5, 6].map((n) => `churn-desk-${n}`)].map((n) => [n, other(n)]));
   await withApp({ appsByName: all }, async (url) => {
@@ -974,9 +974,9 @@ const SP_STATE = {
     { group_name: 'admins', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] },
   responses: { 'GET /api/2.0/preview/scim/v2/Groups': [{ Resources: [{ displayName: 'admins', members: [] }] }] },
 };
-const CANNOT_MANAGE = 'Inspire cannot manage wh1, so it cannot give a new App access to it: ask the warehouse owner to grant Inspire CAN MANAGE on it, or re-run the Inspire installer';
+const CANNOT_MANAGE = 'go/inspire cannot manage wh1, so it cannot give a new App access to it: ask the warehouse owner to grant Inspire CAN MANAGE on it, or re-run the Inspire installer';
 
-test('preflight disables a new App up front when its service principal could not read the table or Inspire cannot manage the warehouse', async () => {
+test('preflight disables a new App up front when its service principal could not read the table or go/inspire cannot manage the warehouse', async () => {
   const gaps = [{ privilege: 'USE CATALOG', level: 'catalog', object: '`main`', owner: 'amr@x' },
     { privilege: 'USE SCHEMA', level: 'schema', object: '`main`.`inspire`', owner: 'amr@x' }];
   const principals = encodeURIComponent(JSON.stringify(['amr@x', 'planners']));
@@ -1056,7 +1056,7 @@ test('submit refuses an output table the user cannot create, and a widget value 
       method: 'POST', body: { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', spec: SPEC },
     });
     assert.equal(got.status, 403);
-    assert.match(got.data.error, /Inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire/);
+    assert.match(got.data.error, /go/inspire needs USE SCHEMA on main.inspire and CREATE TABLE on main.inspire/);
     assert.equal(made.jobs.length, 0);
     assert.ok(!made.sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
   });
@@ -1146,7 +1146,7 @@ test('an Implement re-run whose job update is refused still runs and says which 
     const got = await rerunNow(url);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.run_id, 501);
-    assert.equal(got.data.warning, `Inspire could not move job 77 from serverless environment 1 to environment ${INSPIRE_ENVIRONMENT_VERSION} `
+    assert.equal(got.data.warning, `go/inspire could not move job 77 from serverless environment 1 to environment ${INSPIRE_ENVIRONMENT_VERSION} `
       + `(${denied}), so this run uses environment 1. ${NEEDS}`);
     assert.deepEqual(jobCalls(made), ['GET /api/2.1/jobs/get?job_id=77', 'POST /api/2.1/jobs/update', 'POST /api/2.1/jobs/run-now']);
   });
@@ -1238,7 +1238,7 @@ test('an Implement re-run whose test tag update is refused still runs and says t
     responses: { 'POST /api/2.1/jobs/update': [{ error_code: 'PERMISSION_DENIED', message: denied }, 403] } }, async (url) => {
     const got = await rerunNow(url);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.equal(got.data.warning, `Inspire could not tag job 77 with dbx_inspire_ai_test=inspire-rc0 (${denied}), so usage reports may count this test run.`);
+    assert.equal(got.data.warning, `go/inspire could not tag job 77 with dbx_inspire_ai_test=inspire-rc0 (${denied}), so usage reports may count this test run.`);
   }));
 });
 
@@ -1251,7 +1251,7 @@ test('an Implement re-run that cannot read its job still runs and says it could 
     await withApp({ history: RERUN_HISTORY, ...state }, async (url, made) => {
       const got = await rerunNow(url);
       assert.equal(got.status, 200, JSON.stringify(got.data));
-      assert.equal(got.data.warning, `Inspire could not read job 77 to check its serverless environment (${reason}), `
+      assert.equal(got.data.warning, `go/inspire could not read job 77 to check its serverless environment (${reason}), `
         + `so this run uses the environment the job already has. ${NEEDS}`);
       assert.deepEqual(jobCalls(made), ['GET /api/2.1/jobs/get?job_id=77', 'POST /api/2.1/jobs/run-now']);
     });
@@ -1407,7 +1407,7 @@ test('context names each output the use case had that no longer exists, and only
   await withApp({ history, appsByName: { 'old-desk': { name: 'old-desk' } }, fetchThrows: { 'GET /api/2.0/genie/spaces/g1': 'socket hang up' } }, async (url) => {
     const got = await call(url, `/api/inspire/implement/context?${Q}`);
     assert.equal(got.status, 200);
-    assert.deepEqual(got.data.gone_assets, [], 'an output Inspire could not check is not called gone');
+    assert.deepEqual(got.data.gone_assets, [], 'an output go/inspire could not check is not called gone');
   });
   await withApp({}, async (url) => {
     const got = await call(url, `/api/inspire/implement/context?${Q}`);
@@ -1716,7 +1716,7 @@ test('capabilities: preflight with only Genie chosen and no CAN_USE on the wareh
   });
 });
 
-const APP_TEXT = "Inspire's build identity cannot attach the SQL warehouse to the App: an admin gives it Can manage on the warehouse, then Check again.";
+const APP_TEXT = "go/inspire's build identity cannot attach the SQL warehouse to the App: an admin gives it Can manage on the warehouse, then Check again.";
 test('capabilities: REQ-597 B1 the App kind needs CAN_MANAGE or IS_OWNER on the warehouse; Genie and dashboard stay at CAN_USE', async () => {
   await withBuilder(async () => {
     const run = async (level) => {

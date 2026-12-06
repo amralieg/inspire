@@ -35,24 +35,24 @@ OLD_ELECTION_BLOCK = r'''
         elected_master_details = master_details
         elected_transactional_details = transactional_details
 
-        if self.table_election_mode == "Let Inspire Decides":
+        if self.table_election_mode == "Let go/inspire decide":
             if total_business_tables > _table_election_threshold:
                 if tx_count >= _table_election_tx_min:
                     elected_master_details = []
                     log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} > threshold ({_table_election_threshold}), "
                               f"using TRANSACTIONAL tables only ({inspire_plural(tx_count, 'table')})")
-                    self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} > threshold={_table_election_threshold}, "
+                    self.logger.info(f"Table Election [Let go/inspire decide]: total={total_business_tables} > threshold={_table_election_threshold}, "
                                    f"tx={tx_count} >= min={_table_election_tx_min} → transactional only")
                 else:
                     log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} > threshold ({_table_election_threshold}), "
                               f"but transactional tables ({tx_count}) < min ({_table_election_tx_min}), "
                               f"including MASTER tables as well")
-                    self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} > threshold={_table_election_threshold}, "
+                    self.logger.info(f"Table Election [Let go/inspire decide]: total={total_business_tables} > threshold={_table_election_threshold}, "
                                    f"tx={tx_count} < min={_table_election_tx_min} → transactional + master")
             else:
                 log_print(f"🗳️ Table Election: {inspire_plural(total_business_tables, 'table')} <= threshold ({_table_election_threshold}), "
                           f"using ALL business tables (master + transactional)")
-                self.logger.info(f"Table Election [Let Inspire Decides]: total={total_business_tables} <= threshold={_table_election_threshold} → all tables")
+                self.logger.info(f"Table Election [Let go/inspire decide]: total={total_business_tables} <= threshold={_table_election_threshold} → all tables")
         elif self.table_election_mode == "Transactional Only":
             elected_master_details = []
             if not elected_transactional_details:
@@ -67,7 +67,7 @@ OLD_ELECTION_BLOCK = r'''
             log_print(f"🗳️ Table Election: ALL TABLES mode, using all {total_business_tables} business tables")
             self.logger.info(f"Table Election [All Tables]: using all {total_business_tables} business tables")
 
-        if self.table_election_mode == "Let Inspire Decides" and master_details and not elected_master_details:
+        if self.table_election_mode == "Let go/inspire decide" and master_details and not elected_master_details:
             elected_master_details = self._usage_kept_master_details(master_details, business_details)
 
         master_details = elected_master_details
@@ -184,7 +184,7 @@ def _same(old, new):
     assert old["transactional_details"] == new["transactional_details"]
 
 
-@pytest.mark.parametrize("mode", ["All Tables", "Transactional Only", "Let Inspire Decides"])
+@pytest.mark.parametrize("mode", ["All Tables", "Transactional Only", "Let go/inspire decide"])
 def test_small_scope_is_identical_to_the_inline_block(agent_ns, mode):
     tables = {t: c for t, c in _load("bakehouse_schema.json").items() if t in
               {"sales_transactions", "sales_customers", "sales_franchises", "sales_suppliers"}}
@@ -207,14 +207,14 @@ def test_full_bakehouse_and_tpcds_are_identical_when_the_join_path_does_not_appl
 
 def test_tpch_over_threshold_with_one_transactional_table_takes_the_old_path_unchanged(agent_ns):
     obj, details, _tx, _m, names, tx_set, master_set = _scope("tpch", _load("tpch_schema.json"), {"lineitem"},
-                                                             "Let Inspire Decides", agent_ns)
+                                                             "Let go/inspire decide", agent_ns)
     _same(_old(agent_ns, obj, details, names, tx_set, master_set, 1000, 10 ** 9),
           _new(obj, details, names, tx_set, master_set, 1000, 10 ** 9))
 
 
 def test_bakehouse_join_mode_keeps_three_transactional_tables_primary_and_three_masters_as_context(agent_ns):
     obj, details, _tx, _m, names, tx_set, master_set = _scope("bakehouse", _load("bakehouse_schema.json"), BAKE_TX,
-                                                             "Let Inspire Decides", agent_ns)
+                                                             "Let go/inspire decide", agent_ns)
     out = _new(obj, details, names, tx_set, master_set, 1000, 10 ** 9)
     assert out["join_plan"] is not None
     groups = out["join_plan"]["groups"]
@@ -229,7 +229,7 @@ def test_bakehouse_join_mode_keeps_three_transactional_tables_primary_and_three_
 def test_tpcds_join_mode_keeps_every_fact_primary_once_and_carries_each_master_or_leaves_it(agent_ns):
     tables = _load("tpcds_sf1_schema.json")
     obj, details, _tx, _m, names, tx_set, master_set = _scope("tpcds_sf1", tables, TPCDS_FACTS,
-                                                             "Let Inspire Decides", agent_ns)
+                                                             "Let go/inspire decide", agent_ns)
     out = _new(obj, details, names, tx_set, master_set, 1000, 10 ** 9)
     groups = out["join_plan"]["groups"]
     primaries = [p for g in groups for p in g["primaries"]]

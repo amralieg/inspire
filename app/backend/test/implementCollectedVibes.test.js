@@ -105,7 +105,7 @@ test('the wizard puts every collected ask in its one box, once and trimmed, and 
   assert.deepEqual(served(next).errors, [], 'the backend takes the box as the wizard sends it');
   assert.deepEqual(W.withCollectedVibes(SPEC, null), { spec: { ...SPEC, data: { ...SPEC.data }, outputs: { ...SPEC.outputs } }, added: 0, removed: 0, gone: [] });
   assert.equal(W.collectedVibesText({ added: 3 }), 'The 3 asks you collected are in the box below. Check them, then build.');
-  assert.equal(W.collectedVibesText({ removed: 1 }), 'Inspire takes out the earlier ask you removed.');
+  assert.equal(W.collectedVibesText({ removed: 1 }), 'go/inspire takes out the earlier ask you removed.');
   assert.equal(W.collectedVibesText({ gone: ['a', 'b'] }), 'Not taken out: “a” and “b”, because no part holds them any more.');
 });
 

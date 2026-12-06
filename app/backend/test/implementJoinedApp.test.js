@@ -77,7 +77,7 @@ test('an App another use case built reads as this use case\'s App once this use 
   assert.equal(own.built_by, undefined, 'the App this use case built names no other builder');
 });
 
-test('an App this use case never joined, was taken out of, or that Inspire did not build still reads as not this use case\'s App', () => {
+test('an App this use case never joined, was taken out of, or that go/inspire did not build still reads as not this use case\'s App', () => {
   assert.deepEqual(I.appStatusFrom(ok(HUB_APP), { ...CTX, history: [NEVER] }), { ok: false, error: NOT_OURS });
   assert.deepEqual(I.appStatusFrom(ok(HUB_APP), { ...CTX, history: [TAKEN_OUT, JOINED] }), { ok: false, error: NOT_OURS },
     'the newest record of the App says it was taken out, so the older join no longer counts');
@@ -106,7 +106,7 @@ test('stopping or starting a shared App is refused until the person confirms, an
   await withApp({ history: [JOINED], registry: REGISTRY, responses: LIVE }, async (url, made) => {
     const refused = await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'app', action: 'stop' } });
     assert.equal(refused.status, 409, JSON.stringify(refused.data));
-    assert.equal(refused.data.error, `Inspire did not stop the App: ${HUB} also holds the pages of Forecast demand and Score leads, and they stop with it; `
+    assert.equal(refused.data.error, `go/inspire did not stop the App: ${HUB} also holds the pages of Forecast demand and Score leads, and they stop with it; `
       + 'confirm to stop it for every use case in it');
     assert.equal(wrote(made, `/api/2.0/apps/${HUB}/stop`), false, 'nothing was stopped');
     assert.equal(logged(made), false, 'and nothing was recorded as done');
@@ -124,7 +124,7 @@ test('unpublishing a shared dashboard asks for the same confirm, and an App nobo
   await withApp({ history: [JOINED], registry: REGISTRY, responses: LIVE }, async (url, made) => {
     const refused = await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'dashboard', action: 'unpublish' } });
     assert.equal(refused.status, 409);
-    assert.equal(refused.data.error, 'Inspire did not unpublish the dashboard: d9 also holds the pages of Forecast demand, and they are unpublished with it; '
+    assert.equal(refused.data.error, 'go/inspire did not unpublish the dashboard: d9 also holds the pages of Forecast demand, and they are unpublished with it; '
       + 'confirm to unpublish it for every use case in it');
     assert.equal(wrote(made, '/api/2.0/lakeview/dashboards/d9/published'), false);
     const done = await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'dashboard', action: 'unpublish', confirm_shared: true } });
@@ -142,7 +142,7 @@ test('when Inspire cannot read who else holds the App, a stop waits for a confir
   await withApp({ history: [JOINED], registryError: 'warehouse is stopped', responses: LIVE }, async (url, made) => {
     const refused = await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'app', action: 'stop' } });
     assert.equal(refused.status, 409);
-    assert.equal(refused.data.error, 'Inspire did not stop the App: Inspire could not check whether other use cases hold pages in it (warehouse is stopped); '
+    assert.equal(refused.data.error, 'go/inspire did not stop the App: Inspire could not check whether other use cases hold pages in it (warehouse is stopped); '
       + 'confirm to stop it anyway');
     assert.equal(wrote(made, `/api/2.0/apps/${HUB}/stop`), false);
     assert.equal((await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'app', action: 'stop', confirm_shared: true } })).status, 200);

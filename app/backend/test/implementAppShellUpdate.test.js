@@ -112,16 +112,16 @@ test('the Build page gets the update with an Update the App action that redeploy
   assert.deepEqual(I.planSubmission(rebuilt, back, null, { requester: OTHER }).summary.rollback, ['app'], 'a roll back to an older App version keeps its own rules');
 });
 
-test('an App update reads as App updated to the current Inspire App code in the plan, the build steps, the card and History, never as a roll back (fail-before)', async () => {
+test('an App update reads as App updated to the current go/inspire App code in the plan, the build steps, the card and History, never as a roll back (fail-before)', async () => {
   const W = await lib('implementWizard.js');
   const M = await lib('mvpProgress.js');
   const C = await lib('implementControl.js');
-  assert.equal(W.APP_UPDATED_TEXT, 'App updated to the current Inspire App code');
+  assert.equal(W.APP_UPDATED_TEXT, 'App updated to the current go/inspire App code');
   const rows = history();
   const update = I.validateImplementSpec({ ...SPEC, based_on_version: 2, rollback_outputs: { app: 1 } }).spec;
   const planned = I.planSubmission(rows, update, null, { requester: OWNER });
   assert.deepEqual([planned.summary.rollback, planned.summary.update], [['app'], ['app']]);
-  assert.deepEqual(W.planLines(planned.summary).filter((l) => /App/.test(l)), ['Updates the App to the current Inspire App code']);
+  assert.deepEqual(W.planLines(planned.summary).filter((l) => /App/.test(l)), ['Updates the App to the current go/inspire App code']);
   const rebuilt = [row(2, 'ready', { app: { state: 'ready', spec_version: 2, snapshot: true }, built_with: CURRENT }), builtOnOld];
   const back = I.planSubmission(rebuilt, I.validateImplementSpec({ ...SPEC, based_on_version: 2, rollback_outputs: { app: 1 } }).spec, null, { requester: OTHER });
   assert.equal(back.summary.update, undefined, 'must-exclude: putting an older App version back is a roll back');
@@ -132,14 +132,14 @@ test('an App update reads as App updated to the current Inspire App code in the 
   const building = row(3, 'building_outputs', { app: { state: 'ready', spec_version: 1 } }, { spec_json: update });
   const recorded = M.versionPlan(steps, building);
   assert.deepEqual(M.planActions(recorded), [{ id: 'app', action: 'update', version: 1 }]);
-  assert.deepEqual(M.planActionText(M.planActions(recorded)[0]), { label: 'Update the App to the current Inspire App code',
-    working: 'Inspire is updating the App to the current Inspire App code', now: 'Inspire is updating it now' });
+  assert.deepEqual(M.planActionText(M.planActions(recorded)[0]), { label: 'Update the App to the current go/inspire App code',
+    working: 'Inspire is updating the App to the current go/inspire App code', now: 'Inspire is updating it now' });
   assert.equal(M.planActions(M.versionPlan([{ ...steps[0], result_json: { ...steps[0].result_json, plan: { ...plan, update: [] } } }], building))[0].action, 'rollback');
 
   const all = [building, ...rows];
   const card = C.vibeCards(all, building, null, '', recorded).find((c) => c.id === 'app');
   assert.equal(card.building.update, true);
-  assert.equal(C.rollingBackText(card), 'Updating the App to the current Inspire App code. Genie is not called and nothing else changes.');
+  assert.equal(C.rollingBackText(card), 'Updating the App to the current go/inspire App code. Genie is not called and nothing else changes.');
   const legacy = C.vibeCards(all, building, null, '', null).find((c) => c.id === 'app');
   assert.equal(legacy.building.update, true, 'a version with no recorded plan reads the same');
   assert.equal(W.isAppUpdate(all, building), true);

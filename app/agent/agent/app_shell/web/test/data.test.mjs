@@ -938,7 +938,7 @@ test('a record whose AI reasoning failed the checks shows a plain flag and still
   await held.page.locator('dialog.drawer .dr-act').waitFor();
   const why = held.page.getByRole('region', { name: 'Why it is flagged' });
   assert.equal(await why.locator('.unexplained p').innerText(),
-    'Inspire left out the AI reasoning for this record because it failed a check after one repair round: hedged explanation.');
+    'go/inspire left out the AI reasoning for this record because it failed a check after one repair round: hedged explanation.');
   await why.getByRole('button', { name: 'Explain' }).click();
   const [ask] = await held.page.evaluate(() => window.explained);
   assert.equal(ask.context.confidence, 'Medium', 'Genie gets the level the notebook set');

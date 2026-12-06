@@ -28,7 +28,7 @@ test('a segmentation profile recommends no column, lists only the whole data, an
   const d = GP.profileView(base('Segmentation'));
   assert.deepEqual([d.one_model, d.applies, d.qualifies, d.recommended, d.recommended_by, d.columns], [true, true, false, [], '', []]);
   // REQ-266: the Data groups step says plainly what the whole data is; no refusal wording on any step.
-  assert.equal(d.reason, 'Inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.');
+  assert.equal(d.reason, 'go/inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.');
   const choices = groupingChoices(d, ['region', 'all']).map((c) => c.value);
   assert.deepEqual(choices, ['all'], 'the Run page offers no column for a one-model kind, whatever the widget lists');
 });

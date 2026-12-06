@@ -145,7 +145,7 @@ test('Report issue opens a new GitHub issue with the version, the build step and
     assert.deepEqual([...u.searchParams.keys()], ['title', 'body']);
     const title = u.searchParams.get('title');
     const body = u.searchParams.get('body');
-    assert.equal(title, 'Build failed at Preview run in Inspire 1.5.0');
+    assert.equal(title, 'Build failed at Preview run in go/inspire 1.5.0');
     assert.match(body, /^Inspire version: 1\.5\.0\nCloud: unknown\nBuild step: Preview run \(error\)\nError: /);
     assert.match(body, /\nError code: UNRESOLVED_COLUMN\.WITH_SUGGESTION\n/);
     assert.match(body, /column_\d+/);

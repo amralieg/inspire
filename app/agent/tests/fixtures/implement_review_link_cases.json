@@ -1,5 +1,5 @@
 {
-  "error": "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page",
+  "error": "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page",
   "cases": [
     {
       "name": "a plain address",
@@ -143,7 +143,7 @@
       "use_case_id": "N01-U01",
       "base": "",
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "link": ""
     },
@@ -154,7 +154,7 @@
       "use_case_id": "N01-U01",
       "base": "",
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "link": ""
     },
@@ -165,7 +165,7 @@
       "use_case_id": "N01-U01",
       "base": "",
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "link": ""
     },
@@ -176,7 +176,7 @@
       "use_case_id": "N01-U01",
       "base": "",
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "link": ""
     }

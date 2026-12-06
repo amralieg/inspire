@@ -229,7 +229,7 @@ test('each Full MVP step runs the checks of every section it shows, and only tho
   assert.deepEqual(w.sectionErrors('results', bad), ['pick a catalog and a schema, and name the result table'], 'the result table is checked on its own');
   assert.deepEqual(w.stepErrors('first_run', bad), [cron], 'Run it checks Keep it fresh');
   assert.deepEqual(w.stepErrors('summary', { ...bad, kpi: { target: 'Revenue' } }, { kpiOptions: [{ name: 'Churn rate' }] }),
-    ["'Revenue' is not one of this use case\u2019s KPIs, so pick one from the list or Let Inspire pick"], 'Measure impact is checked on Review & build, not on First run');
+    ["'Revenue' is not one of this use case\u2019s KPIs, so pick one from the list or Let go/inspire pick"], 'Measure impact is checked on Review & build, not on First run');
   assert.deepEqual(w.stepErrors('delivery', bad), ['an alert needs at least one recipient email or notification destination'],
     'an App without a Genie Agent is not an error (REQ-152: the App answers Ask itself)');
   assert.deepEqual(w.stepErrors('where', bad), ['app name must be 3-30 lowercase letters, digits and dashes'], 'the App name is checked on Where it lives');
@@ -480,9 +480,9 @@ test('the row count says what it left out, and an empty scope is a warning that 
   assert.equal(w.readinessText(null, scope()), '');
   assert.equal(w.readinessText({ skipped: false, row_count: 0 }, scope()), '', 'an empty count leaves the line to the warning');
   assert.equal(w.readinessText({ skipped: false, row_count: 2879789 }, scope()),
-    'Inspire found 2,879,789 rows to work with in main.s.orders.');
+    'go/inspire found 2,879,789 rows to work with in main.s.orders.');
   assert.equal(w.readinessText({ skipped: false, row_count: 2879789 }, scope({ uncounted: ['the date window on main.s.dates'] })),
-    'Inspire found 2,879,789 rows to work with in main.s.orders. This count leaves out the date window on main.s.dates; the preview run applies it.');
+    'go/inspire found 2,879,789 rows to work with in main.s.orders. This count leaves out the date window on main.s.dates; the preview run applies it.');
   assert.equal(w.readinessText({ skipped: false, row_count: 5 }, scope({ uncounted: ['the date window on main.s.dates', 'the filters on main.s.web'] })),
     'Inspire found 5 rows to work with in main.s.orders. This count leaves out the date window on main.s.dates and the filters on main.s.web; the preview run applies them.');
 
@@ -547,7 +547,7 @@ test('plan lines say what the edit builds, refreshes, deletes and keeps', async 
   ]);
   assert.deepEqual(w.planLines({ classes: ['data'], refill: true, build: [], refresh: ['dashboard'], delete: [], keep_unmanaged: ['app'], schedule: true }), [
     'Changes: data',
-    'Genie rewrites the notebook and Inspire re-runs the preview',
+    'Genie rewrites the notebook and go/inspire re-runs the preview',
     'Refreshes: Dashboard',
     'Leaves in place, no longer managed: App',
     'Updates the job schedule',
@@ -558,9 +558,9 @@ test('before a vibe is built, the plan never claims the notebook is kept, becaus
   const w = await load();
   const vibe = w.planLines({ classes: ['vibe'], refill: false, build: [], refresh: [], delete: [], keep_unmanaged: [], schedule: false });
   assert.deepEqual(vibe, ['Changes: vibe',
-    'Inspire reads your vibe first and rebuilds only the parts it changes; an ask that changes the analysis rebuilds the notebook and every part after it']);
+    'go/inspire reads your vibe first and rebuilds only the parts it changes; an ask that changes the analysis rebuilds the notebook and every part after it']);
   assert.ok(!vibe.includes('The built notebook is kept as it is'));
-  assert.equal(w.planLines({ classes: ['initial', 'vibe'], refill: true })[1], 'Genie rewrites the notebook and Inspire re-runs the preview', 'a first build writes the notebook either way');
+  assert.equal(w.planLines({ classes: ['initial', 'vibe'], refill: true })[1], 'Genie rewrites the notebook and go/inspire re-runs the preview', 'a first build writes the notebook either way');
   assert.equal(w.planLines({ classes: ['outputs'], refill: false })[1], 'The built notebook is kept as it is', 'without a vibe the plan reads as before');
 });
 
@@ -895,7 +895,7 @@ test('an App fits only when it holds this business and domain, flags other domai
     reason: "It holds use cases of Globex, another business, so the people who use it could see that business's data." });
   assert.equal(fit(appTarget('a', [holder('N09-U01', '', 'Customer')])).reason,
     "It holds use cases of an unnamed business, another business, so the people who use it could see that business's data.");
-  const unknown = { fit: 'not_recommended', reason: 'Inspire cannot tell which business and domain its use cases belong to, so it cannot tell who should use it.' };
+  const unknown = { fit: 'not_recommended', reason: 'go/inspire cannot tell which business and domain its use cases belong to, so it cannot tell who should use it.' };
   assert.deepEqual(fit(appTarget('a', [holder('N01-U01', null, null)])), unknown, 'a use case Inspire cannot place is never Recommended');
   assert.deepEqual(fit(appTarget('a', [holder('N01-U01', 'Acme', 'Customer'), holder('N01-U02', 'Acme', null)])), unknown);
   assert.deepEqual(fit(appTarget('a', [])), unknown);
@@ -940,7 +940,7 @@ test('the wizard remembers the last App placement of the business, and says so, 
   assert.equal(w.placementMemoryText(null, 'Acme'), '');
   assert.equal(w.rememberedPlacement(undefined, 'Acme'), w.APP_PLACEMENT_DEFAULT);
   assert.deepEqual(w.APP_PLACEMENTS.map((p) => [p.id, p.label]),
-    [['domain', 'One App per business domain'], ['use_case', 'One App per use case'], ['business', 'One App for all use cases'], ['inspire', 'Inside Inspire']]);
+    [['domain', 'One App per business domain'], ['use_case', 'One App per use case'], ['business', 'One App for all use cases'], ['inspire', 'Inside go/inspire']]);
   const inside = { app: [appTarget('d', [holder('N01-U04', 'Acme', 'Customer', { placement: 'inspire', updated_at: '2026-10-31T00:00:00Z' })])] };
   assert.equal(w.placementMemoryText(inside, 'Acme'), 'Last time for Acme: Inside Inspire.', 'a remembered placement is named by its label');
 });
@@ -1040,7 +1040,7 @@ test('an output that no longer exists is not held, so the use case can join its 
   assert.deepEqual(w.heldAssets({ dashboard: 'd1', genie_space: 'g1', app: 'old-desk', alert: 'a1' }, ['app', 'dashboard']), { genie_space: 'g1', alert: 'a1' });
   assert.deepEqual(w.heldAssets({ app: 'old-desk' }, undefined), { app: 'old-desk' });
   assert.deepEqual(w.heldAssets(undefined, ['app']), {});
-  assert.equal(w.goneAssetText('App', 'old-desk'), 'The App this use case had, old-desk, no longer exists, so Genie can add the use case to one Inspire built or create a new one.');
+  assert.equal(w.goneAssetText('App', 'old-desk'), 'The App this use case had, old-desk, no longer exists, so Genie can add the use case to one go/inspire built or create a new one.');
   const uc = { ...UC, business_domain: 'Customer' };
   const spec = w.withAppAccess(w.withOutput(w.defaultSpecFromUseCase(uc, { businessName: 'Acme' }), 'app', true), 'sp');
   const targets = { app: [appTarget('inspire-acme-customer', [holder('N01-U02', 'Acme', 'Customer')])] };
@@ -1057,8 +1057,8 @@ test('Deliver checks the App placement, the App name and the App it joins', asyn
   const w = await load();
   const spec = w.withOutput(w.defaultSpecFromUseCase({ ...UC, business_domain: 'Customer' }, { businessName: 'Acme', warehouseId: 'w' }), 'app', true);
   assert.deepEqual(w.sectionErrors('app_place', spec), []);
-  assert.deepEqual(w.sectionErrors('app_place', { ...spec, outputs: { ...spec.outputs, app_placement: 'team' } }), ['choose how Inspire organizes Apps']);
-  assert.ok(w.stepErrors('where', { ...spec, outputs: { ...spec.outputs, app_placement: 'team' } }).includes('choose how Inspire organizes Apps'));
+  assert.deepEqual(w.sectionErrors('app_place', { ...spec, outputs: { ...spec.outputs, app_placement: 'team' } }), ['choose how go/inspire organizes Apps']);
+  assert.ok(w.stepErrors('where', { ...spec, outputs: { ...spec.outputs, app_placement: 'team' } }).includes('choose how go/inspire organizes Apps'));
   assert.deepEqual(w.stepErrors('delivery', { ...spec, outputs: { ...spec.outputs, app_placement: 'team' } }), [], 'What to deliver does not check the placement');
   assert.throws(() => w.stepErrors('app', { ...spec, outputs: { ...spec.outputs, app_placement: 'team' } }), /unknown wizard step 'app'/, 'Who uses the App is no longer a step (REQ-002)');
   assert.ok(w.stepErrors('where', { ...spec, outputs: { ...spec.outputs, app_name: 'X' } }).includes('app name must be 3-30 lowercase letters, digits and dashes'));
@@ -1086,9 +1086,9 @@ test('a rebuild that inherits a swap to a gone table goes back to the use case\'
   assert.deepEqual(next.data.removed_tables, []);
   assert.deepEqual(reverted, [{ original: 'main.s.returns', chosen: 'main.s.returns_old', reason: 'not found', cleared: { roles: ['event_date'], filters: 1 } }]);
   assert.equal(w.revertedSwapsText(reverted), 'main.s.returns_old is missing or not readable (not found), so this version goes back to main.s.returns, '
-    + 'the table Inspire picked, and clears its column roles (event date) and 1 filter on it. Use Change to pick another table.');
+    + 'the table go/inspire picked, and clears its column roles (event date) and 1 filter on it. Use Change to pick another table.');
   assert.equal(w.revertedSwapsText([{ original: 'a.b.c', chosen: 'a.b.d', reason: 'no read access', cleared: { roles: [], filters: 0 } }]),
-    'a.b.d is missing or not readable (no read access), so this version goes back to a.b.c, the table Inspire picked. Use Change to pick another table.');
+    'a.b.d is missing or not readable (no read access), so this version goes back to a.b.c, the table go/inspire picked. Use Change to pick another table.');
   assert.equal(w.revertedSwapsText([]), '');
   const removedToo = { ...inherited, data: { ...inherited.data, removed_tables: ['main.s.returns'] } };
   assert.deepEqual(w.revertLostSwaps(removedToo, uc, lost).reverted, [], 'a removed table is not brought back');
@@ -1391,12 +1391,12 @@ test('the Implement page gives the reason only for a warning or a failure', asyn
   }
 });
 
-test('a build whose job ended before Inspire picked the version up says so in plain words, and offers the notebook choice; Report issue is the one dialog (REQ-595c) (must-exclude)', async () => {
+test('a build whose job ended before go/inspire picked the version up says so in plain words, and offers the notebook choice; Report issue is the one dialog (REQ-595c) (must-exclude)', async () => {
   const w = await load();
   const latest = { spec_version: 2, use_case_id: 'N01-U01', status: 'failed', status_message: 'the run building v2 ended (Finished) while v2 was still queued' };
   const queued = { run_id: '5555555555555555', run_url: 'https://x/run/5555555555555555', reason: latest.status_message, ended: true };
   const reason = w.statusReason(latest, queued);
-  assert.equal(reason, 'The build job ended before Inspire started building v2. Rebuild in Add or change features submits a new version.');
+  assert.equal(reason, 'The build job ended before go/inspire started building v2. Rebuild in Add or change features submits a new version.');
   assert.doesNotMatch(reason, /Finished|still queued/, 'the raw job state is not shown to the person');
   const choices = w.stoppedChoices({ notebookUrl: '' });
   assert.deepEqual(choices.map((c) => c.id), ['notebook'], 'REQ-595c: one stopped choice; Report issue lives in the diagnostics dialog');
@@ -1489,8 +1489,8 @@ test('the Data step names each column role that does not fit and leaves unset ro
     'event date samples.tpcds_sf1.customer.c_last_review_date: pick a DATE or TIMESTAMP column, or a date key that joins a date table',
     'label samples.tpcds_sf1.customer.c_first_name: an outcome is a flag, a number or a category, never a date, a key, a name or free text',
   ]);
-  const hint = "Reset roles to Inspire's choice, under Change data settings, sets every role back at once";
-  assert.equal(w.RESET_ROLES_LABEL, "Reset roles to Inspire's choice");
+  const hint = "Reset roles to go/inspire's choice, under Change data settings, sets every role back at once";
+  assert.equal(w.RESET_ROLES_LABEL, "Reset roles to go/inspire's choice");
   assert.equal(errors.filter((e) => e === hint).length, 1, 'the footer names the one-click reset once, after the role problems');
   assert.ok(errors.indexOf(hint) > errors.findIndex((e) => e.startsWith('label samples.')));
   const unset = specWith(w, { column_roles: {} });
@@ -1596,7 +1596,7 @@ test('Try again is offered on a failed or stopped version, never on an uninstall
   assert.equal(w.canBuildAgain(failed(), { missing: ['main.s.orders'] }), false);
   assert.equal(w.canBuildAgain(failed(), { missing: null }), true);
   assert.equal(w.buildAgainHint(failed({ spec_version: '2' })),
-    'Try again asks for v2 again as v3, with the same choices, and Inspire repairs what it can on the way.');
+    'Try again asks for v2 again as v3, with the same choices, and go/inspire repairs what it can on the way.');
 });
 
 test('Try again sends the failed version as the next one with every ask it made, and the backend builds it instead of refusing it', async () => {
@@ -1687,7 +1687,7 @@ test('the App charts start at Inspire\'s pick, take at least 3 kinds, keep the s
   const look = { chart_kinds: ['trend', 'bars', 'split', 'pareto', 'scatter'], chart_pick: ['trend', 'bars', 'pareto'] };
   assert.deepEqual(w.appChartsOf(spec, look), ['trend', 'bars', 'pareto']);
   assert.equal(w.appChartsPicked(spec), false);
-  assert.equal(w.appChartPickText(look), "Inspire's pick: trend over time, bars by segment and biggest first.");
+  assert.equal(w.appChartPickText(look), "go/inspire's pick: trend over time, bars by segment and biggest first.");
   assert.deepEqual(w.appChartsOf(spec, { chart_pick: ['split', 'scatter', 'bars'] }), ['split', 'scatter', 'bars'], 'the pick comes from the shell when it names one');
   assert.deepEqual(w.appChartsOf(spec, null), w.APP_CHART_PICK);
   assert.equal(w.withAppChart(spec, 'trend', false, look), spec, 'unticking one of 3 would leave 2, so nothing changes');
@@ -1921,7 +1921,7 @@ test('personal or card-number columns are never offered or accepted as the key o
   const check = w.grainCheck(spec, uc, columns, ['main.s.payments']);
   assert.equal(check.state, 'personal');
   assert.equal(check.suggest.ref, 'main.s.payments.payment_id');
-  assert.equal(w.grainText(check), "Inspire's own key main.s.payments.cardNumber holds personal details, so the build keys the result on "
+  assert.equal(w.grainText(check), "go/inspire's own key main.s.payments.cardNumber holds personal details, so the build keys the result on "
     + 'another key of its table, or on a hashed copy when there is none. Pick the entity key below to choose it yourself.');
   const picked = w.withEntityKey(spec, 'main.s.payments.cardNumber');
   assert.equal(w.grainText(w.grainCheck(picked, uc, columns, ['main.s.payments'])),
@@ -1949,7 +1949,7 @@ test('a column with an innocent name but a PII, personal or sensitive Unity Cata
   const uc = { ...STICK_UC, Name: 'Flag risky payments', statement: 'Flag payments for review',
     elite_assessment: JSON.stringify({ entity_key_column: 'main.s.payments.ref_code' }) };
   const spec = w.defaultSpecFromUseCase(uc, { warehouseId: 'wh1', inspireDatabase: 'main.inspire', owner: 'amr@example.com' });
-  assert.equal(w.grainCheck(spec, uc, columns, ['main.s.payments']).state, 'personal', 'a tagged key Inspire picked is flagged too');
+  assert.equal(w.grainCheck(spec, uc, columns, ['main.s.payments']).state, 'personal', 'a tagged key go/inspire picked is flagged too');
   assert.equal(P.personalColumn('ref_code', {}), false, 'without tags the innocent name passes the name rule');
 });
 
@@ -2006,10 +2006,10 @@ test('Summary lists every chosen option with the step that changes it, holds no 
   assert.deepEqual(w.pickedSummary(picked, ['main.s.orders', 'main.s.returns']).map((r) => [r.id, r.value, r.step]), [
     ['outputs', built, 'delivery'], ['data', 'main.s.orders, main.s.returns', 'data'], ['result', 'main.inspire.churn_out', 'data'],
     // sync value#8 bbf9b5d20: the holdout row reads "Yes, 10% kept aside"
-    ['kpi', 'Inspire picks', 'summary'], ['holdout', 'Yes, 10% kept aside', 'summary'], ['schedule', 'Daily, runs every day at 06:00 UTC', 'first_run']]);
+    ['kpi', 'go/inspire picks', 'summary'], ['holdout', 'Yes, 10% kept aside', 'summary'], ['schedule', 'Daily, runs every day at 06:00 UTC', 'first_run']]);
   assert.equal(w.builtSentence(picked), `${built}.`);
   const bare = w.pickedSummary({ ...picked, config: { ...picked.config, result_table: '' }, schedule: { enabled: true, cron: '0 15 3 * * ?', timezone: 'UTC' } }, []);
-  assert.deepEqual(bare.map((r) => r.value), [built, 'none', 'not named yet', 'Inspire picks', 'Yes, 10% kept aside', 'Custom, runs every day at 03:15 UTC']);
+  assert.deepEqual(bare.map((r) => r.value), [built, 'none', 'not named yet', 'go/inspire picks', 'Yes, 10% kept aside', 'Custom, runs every day at 03:15 UTC']);
   assert.equal(w.pickedSummary({ ...picked, schedule: { enabled: false } }).find((r) => r.id === 'schedule').value, 'Run once now');
   const withApp = { ...picked, outputs: { ...picked.outputs, app: true, app_name: 'churn-desk-2' } };
   const full = w.pickedSummary(withApp, ['a'], { grouping: 'region · 4 groups', firstRun: 'about 1,000 records', settings: 'Act now share 0.05' });

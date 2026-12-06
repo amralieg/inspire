@@ -169,9 +169,9 @@ test('Remove on a held ask takes only that ask out of its part in the next spec,
   for (const id of ['app_vibes', 'genie_space_vibes', 'alert_vibes', `${CHART}_vibes`, 'value_formula_vibes']) assert.equal(got.spec.outputs[id], HELD.outputs[id], `${id} is left as it was`);
   assert.deepEqual(got.spec.retry_outputs, [PAGE, 'ai_reasoning'], 'a part whose asks changed is rebuilt on its own; a whole output or the notebook needs no retry');
   assert.equal(W.collectedVibesText(got),
-    'The ask you collected is in the box below. Check it, then build. Inspire also takes out the 4 earlier asks you removed. Not taken out: “Show the last 12 weeks”, because no part holds it any more.');
+    'The ask you collected is in the box below. Check it, then build. go/inspire also takes out the 4 earlier asks you removed. Not taken out: “Show the last 12 weeks”, because no part holds it any more.');
   assert.equal(W.collectedVibesText({ added: 2, removed: 1, gone: [] }),
-    'The 2 asks you collected are in the box below. Check them, then build. Inspire also takes out the earlier ask you removed.');
+    'The 2 asks you collected are in the box below. Check them, then build. go/inspire also takes out the earlier ask you removed.');
   assert.equal(W.collectedVibesText({ added: 0, removed: 0, gone: [] }), '');
 
   const built = row(3, 'ready', {

@@ -92,7 +92,7 @@ test('the profile reads the main table with the App service principal token, bou
       'suggested_groups', 'group_column', 'group_sizes', 'groups_for', 'group_list', 'group_count', 'group_max', 'column_groups', 'first_run', 'default_scope', 'read_at', 'money_columns', 'money_sample', 'deep_suggestion', 'refusals']);
     assert.equal('prefill' in d, false, 'the profile carries no starting SQL, since Inspire runs no typed SQL');
     assert.deepEqual([d.table, d.records, d.applies, d.qualifies, d.standalone, d.deep_suggestion], ['main.sales.orders', 10000, true, true, false, null]);
-    assert.equal(d.reason, 'Inspire recommends region, then country because Anomaly Detection works out what is normal inside each group, and country splits '
+    assert.equal(d.reason, 'go/inspire recommends region, then country because Anomaly Detection works out what is normal inside each group, and country splits '
       + `main.sales.orders into 10 groups. These columns make more groups than the 500 Inspire models one by one: city, about 900 groups; sku, 501 groups; ${INJECTED}, `
       + 'about 600 groups.');
     assert.deepEqual(d.columns, [
@@ -251,7 +251,7 @@ test('reads past the 60 second deadline are a 504 that says Inspire stopped', as
   await withApp(made, async (srv) => {
     const got = await post(srv, ASK);
     assert.equal(got.status, 504);
-    assert.equal(got.data.error, 'Inspire read main.sales.orders for Data groups for 60 seconds with no answer, so it stopped; try again once the warehouse is running.');
+    assert.equal(got.data.error, 'go/inspire read main.sales.orders for Data groups for 60 seconds with no answer, so it stopped; try again once the warehouse is running.');
   });
 });
 
@@ -576,7 +576,7 @@ test('the default grouping is the column the use case names when the statistics 
   assert.deepEqual([unnamed.recommended, unnamed.recommended_by], [['autopay_enrolled'], 'statistics'], 'with no name in the use case the statistics decide, as before');
   const named = GP.profileView({ ...base, subject: 'Forecast billed revenue by district' });
   assert.deepEqual([named.recommended, named.group_column, named.recommended_by], [['district'], 'district', 'use_case']);
-  assert.equal(named.reason, 'Inspire recommends district because the use case names district, and that column splits main.sales.invoices into 3 groups.');
+  assert.equal(named.reason, 'go/inspire recommends district because the use case names district, and that column splits main.sales.invoices into 3 groups.');
   const discovered = GP.profileView({ ...base, subject: 'Forecast billed revenue by district', deep: ['autopay_enrolled'] });
   assert.deepEqual([discovered.recommended, discovered.recommended_by], [['autopay_enrolled'], 'discovery'], 'a Discovery grouping still wins over the name');
   assert.equal(GP.profileView({ ...base, subject: 'Forecast billed revenue by districts' }).recommended_by, 'statistics', 'a name must match a whole word (must-exclude: plural)');

@@ -420,7 +420,7 @@
       }
     },
     {
-      "name": "a swap back to the table Inspire picked, which holds every column used, rebuilds nothing",
+      "name": "a swap back to the table go/inspire picked, which holds every column used, rebuilds nothing",
       "previous": {
         "tables": {
           "main.s.orders": "main.s.orders_v2"

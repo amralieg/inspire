@@ -537,5 +537,5 @@ def test_app_builds_carry_the_launcher_tag_the_run_controls_rule_spares(agent_ns
     assert "`dbx_inspire_ai_launcher_source` = `Inspire App`" in agent_ns["GENIE_RUN_CONTROLS_RULE"]
     backend = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "backend", "lib", "inspireJobParams.js")
     with open(backend, encoding="utf-8") as handle:
-        assert "dbx_inspire_ai_launcher_source: inspireTagValue('Inspire App')" in handle.read(), \
+        assert "dbx_inspire_ai_launcher_source: inspireTagValue('go/inspire App')" in handle.read(), \
             "the App's launch path must tag its runs with the same key the rule names"

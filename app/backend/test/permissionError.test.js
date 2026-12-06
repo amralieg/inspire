@@ -14,7 +14,7 @@ test('a schema refusal maps to USE CATALOG and USE SCHEMA for the named principa
     `GRANT USE SCHEMA ON SCHEMA \`adb_fe_uae_01\`.\`demo_telco\` TO \`${PERSON}\``,
   ]);
   assert.equal(p.principal, PERSON);
-  assert.equal(p.why, 'Inspire reads this with your own access.');
+  assert.equal(p.why, 'go/inspire reads this with your own access.');
 });
 
 test('a table refusal maps to USE CATALOG, USE SCHEMA and a table-level SELECT (SEC-01 W3)', () => {

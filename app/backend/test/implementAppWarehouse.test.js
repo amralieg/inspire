@@ -23,7 +23,7 @@ const SPEC = {
 };
 const WAREHOUSE_ERROR = (shown) => `outputs.app_warehouse_id ${shown} must be the id of a SQL warehouse: up to 64 letters, digits, dashes `
   + 'and underscores, or empty for the SQL warehouse the build uses';
-const CANNOT_USE_WH2 = 'Inspire cannot manage Finance SQL, so the App cannot read and save with it: ask the warehouse owner to grant Inspire '
+const CANNOT_USE_WH2 = 'go/inspire cannot manage Finance SQL, so the App cannot read and save with it: ask the warehouse owner to grant Inspire '
   + 'CAN MANAGE on it, or pick another SQL warehouse for the App';
 const LOCK = 'this use case asks the App to read with SQL warehouse whX, but it is added to the App sales-hub, which reads with SQL warehouse '
   + 'wh9, the one use case Forecast demand chose when it built the App; changing it would change the pages of that use case too. '
@@ -286,7 +286,7 @@ test('the wizard keeps an empty App warehouse for the build one, labels the fiel
   const listed = [{ id: 'wh1', name: 'Shared SQL', state: 'RUNNING' }, { id: 'wh2', name: 'Finance SQL', state: 'STOPPED' }];
   assert.equal(w.warehouseText(listed, 'wh2'), 'Finance SQL (STOPPED)');
   assert.equal(w.warehouseText(listed, 'wh7'), 'wh7');
-  assert.equal(w.buildWarehouseNote(listed, 'wh1'), "Dashboards and alerts Inspire builds keep using the build's SQL warehouse, Shared SQL (RUNNING).");
+  assert.equal(w.buildWarehouseNote(listed, 'wh1'), "Dashboards and alerts go/inspire builds keep using the build's SQL warehouse, Shared SQL (RUNNING).");
   assert.deepEqual(w.appWarehouseProblems(picked, listed), []);
   assert.deepEqual(w.appWarehouseProblems(w.withAppWarehouse(spec, 'wh7'), listed), ['the SQL warehouse wh7 is not one you can use: pick another for the App']);
   assert.deepEqual(w.appWarehouseProblems(w.withAppWarehouse(spec, 'wh7'), null), [], 'no list yet, so nothing to refuse');
@@ -312,7 +312,7 @@ test('the build SQL warehouse is picked by name from the list, keeps a saved id 
   assert.equal(w.warehouseStateNote(listed, 'wh7'), '');
   assert.equal(w.warehouseListNote(listed, ''), '', 'a listed set needs no note and no typed fallback (must-exclude)');
   assert.equal(w.warehouseListNote(null, ''), '', 'still loading is not an empty list (must-exclude)');
-  assert.equal(w.warehouseListNote([], ''), 'Inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.');
+  assert.equal(w.warehouseListNote([], ''), 'go/inspire found no SQL warehouse you can use. Type the warehouse id, or ask an admin for CAN USE on one.');
 });
 
 const GROUP_ACL = { 'GET /api/2.0/permissions/sql/warehouses/wh2': [{ access_control_list: [{ group_name: 'admins', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] }] };

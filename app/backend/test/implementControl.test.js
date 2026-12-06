@@ -88,14 +88,14 @@ test('a job is this MVP\'s only when its tags say implement, this session and, w
   const legacy = { settings: { tags: { dbx_inspire_ai_run_type: 'implement', dbx_inspire_ai_session_id: '42' } } };
   assert.equal(C.jobOwnerProblem(ok(legacy), CTX), '', 'a job built before the use case id tag still counts');
   const tagged = (tags) => ok({ settings: { tags: { ...MVP_JOB.settings.tags, ...tags } } });
-  assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_run_type: 'discovery' }), CTX), 'the job is not an Inspire MVP job');
+  assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_run_type: 'discovery' }), CTX), 'the job is not a go/inspire MVP job');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_session_id: '43' }), CTX), 'the job belongs to another Inspire session');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02' }), CTX), 'the job belongs to another use case');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02 N01-U01' }), CTX), '', 'the space list names this use case');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02_N01-U01' }), CTX), '', 'the older underscore list still reads');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02 N01-U011' }), CTX), 'the job belongs to another use case');
-  assert.equal(C.jobOwnerProblem(ok({ settings: {} }), CTX), 'the job is not an Inspire MVP job');
-  assert.equal(C.jobOwnerProblem(missing('Job 77 does not exist.'), CTX), 'Inspire cannot read this job: Job 77 does not exist.');
+  assert.equal(C.jobOwnerProblem(ok({ settings: {} }), CTX), 'the job is not a go/inspire MVP job');
+  assert.equal(C.jobOwnerProblem(missing('Job 77 does not exist.'), CTX), 'go/inspire cannot read this job: Job 77 does not exist.');
 });
 
 test('the App, the dashboard and the build each refuse what is not this MVP\'s or is already gone', () => {
@@ -108,7 +108,7 @@ test('the App, the dashboard and the build each refuse what is not this MVP\'s o
   for (const ended of ['TERMINATED', 'SKIPPED', 'INTERNAL_ERROR']) {
     assert.equal(C.ownerProblem('build', ok({ state: { life_cycle_state: ended } }), CTX), 'the build already ended');
   }
-  assert.equal(C.ownerProblem('build', missing('Run 900 does not exist.'), CTX), 'Inspire cannot read the build run: Run 900 does not exist.');
+  assert.equal(C.ownerProblem('build', missing('Run 900 does not exist.'), CTX), 'go/inspire cannot read the build run: Run 900 does not exist.');
 });
 
 test('live status reads every asset in one pass and says plainly what is gone or unreadable', () => {
@@ -134,10 +134,10 @@ test('live status reads every asset in one pass and says plainly what is gone or
   const gone = C.liveStatus(targets, { app: missing(), job: ok({ settings: { tags: {} } }), runs: { ok: false, status: 403, data: { message: 'no' } },
     dashboard: missing(), published: missing(), genie_space: missing(), alert: { ok: false, status: 403, data: { message: 'PERMISSION_DENIED' } } }, CTX);
   assert.deepEqual(gone.app, { ok: false, error: 'the App no longer exists' });
-  assert.deepEqual(gone.job, { ok: false, error: 'the job is not an Inspire MVP job' });
+  assert.deepEqual(gone.job, { ok: false, error: 'the job is not a go/inspire MVP job' });
   assert.deepEqual(gone.dashboard, { ok: false, error: 'the dashboard no longer exists' });
   assert.deepEqual(gone.genie_space, { ok: false, error: 'the Genie Agent no longer exists' });
-  assert.deepEqual(gone.alert, { ok: false, error: 'Inspire cannot read the alert: PERMISSION_DENIED' });
+  assert.deepEqual(gone.alert, { ok: false, error: 'go/inspire cannot read the alert: PERMISSION_DENIED' });
   const unread = C.liveStatus({ job: '77' }, { job: ok(MVP_JOB), runs: { ok: false, status: 403, data: { message: 'no runs access' } } }, CTX);
   assert.equal(unread.job.active_runs, null, 'unreadable runs are not shown as zero runs');
   assert.equal(unread.job.runs_error, 'no runs access');
@@ -247,9 +247,9 @@ test('the control log is created before anything is touched, so no action runs u
 test('another team\'s App, a job of another session, and an App or the job mid-build are refused before any change', async () => {
   const cases = [
     [{ history: [BUILT], responses: { 'GET /api/2.0/apps/churn-desk': [{ ...APP_OURS, description: 'Finance team tool' }] } },
-      { asset: 'app', action: 'stop' }, 409, "Inspire did not stop the App: the App named churn-desk is no longer this use case's App"],
+      { asset: 'app', action: 'stop' }, 409, "go/inspire did not stop the App: the App named churn-desk is no longer this use case's App"],
     [{ history: [BUILT], responses: { 'GET /api/2.1/jobs/get': [{ settings: { tags: { ...MVP_JOB.settings.tags, dbx_inspire_ai_session_id: '7' } } }] } },
-      { asset: 'job', action: 'cancel' }, 409, 'Inspire did not stop the running job: the job belongs to another Inspire session'],
+      { asset: 'job', action: 'cancel' }, 409, 'go/inspire did not stop the running job: the job belongs to another Inspire session'],
     [{ history: [{ ...BUILT, spec_version: 3, status: 'building_outputs', implement_run_id: '901' }, BUILT] },
       { asset: 'app', action: 'start' }, 409, 'spec v3 is still building_outputs; start the App after it finishes, or stop the build first'],
     [{ history: [{ ...BUILT, spec_version: 3, status: 'previewing', implement_run_id: '901' }, BUILT] },
@@ -378,7 +378,7 @@ test('the control tower lists the build, the job and each output Inspire built, 
     app: app('ACTIVE'), alert: { ok: true, state: 'OK' }, job: { ok: true, schedule: null, active_runs: [] } } };
   assert.deepEqual(v.controlRows(live, { ...LATEST, status: 'previewing' }).map((r) => r.id), ['build', 'job', 'dashboard', 'genie_space', 'app', 'alert']);
   const some = v.controlRows({ targets: { dashboard: 'd1' }, assets: { dashboard: { ok: true, published: false } } }, LATEST);
-  assert.deepEqual(some.map((r) => r.id), ['dashboard'], 'no row for an output Inspire did not build');
+  assert.deepEqual(some.map((r) => r.id), ['dashboard'], 'no row for an output go/inspire did not build');
   assert.deepEqual(v.controlRows(null, LATEST), []);
   assert.deepEqual(row(some, 'dashboard').url, LATEST.dashboard_url);
   assert.equal(row(v.controlRows(live, LATEST), 'genie_space').name, 'Churn');
@@ -509,7 +509,7 @@ test('while a version builds, only the outputs its recorded plan touches show bu
   assert.deepEqual(pending.tiles.map((t) => `${t.output.id}:${t.kind}`), ['dashboard:planning', 'genie_space:planning', 'app:planning', 'alert:planning']);
   assert.ok(v.controlTiles(ALL_LIVE, latest, { active: true, plan: p.PLAN_PENDING }).tiles.every((t) => t.kind === 'live' && !t.building), 'live outputs stay live while Inspire plans');
   const back = v.controlTiles(ALL_LIVE, latest, { active: true, plan: p.versionPlan([planStep(PLANNED({ rollback: { dashboard: 2 } }))], latest) });
-  assert.equal(back.tiles[0].building.doing, 'Inspire is putting v2 back now');
+  assert.equal(back.tiles[0].building.doing, 'go/inspire is putting v2 back now');
   assert.equal(back.tiles[0].building.now, false, 'without the stages, it waits for its turn');
   assert.equal(v.controlTiles(ALL_LIVE, latest, { active: false, plan }).tiles[2].building, undefined, 'a finished version builds nothing');
 });
@@ -621,7 +621,7 @@ test('each App state offers only the action that makes sense, and a crashed App 
   const gone = appRow({ ok: false, error: 'the App no longer exists' });
   assert.deepEqual([gone.state, gone.detail, gone.actions, gone.removable], [{ label: 'Cannot read', tone: 'error' }, 'the App no longer exists', [], true],
     'an App that cannot be read offers no stop or start, but can still be removed');
-  assert.equal(appRow(undefined).detail, 'Inspire has not read it yet');
+  assert.equal(appRow(undefined).detail, 'go/inspire has not read it yet');
 });
 
 test('the dashboard, Genie Agent, alert and job rows read their live state and offer only their own actions', async () => {
@@ -631,7 +631,7 @@ test('the dashboard, Genie Agent, alert and job rows read their live state and o
   const when = await formatWhenFn();
   assert.equal(one('dashboard', { ok: true, published: true, published_at: '2026-10-26T11:59:42.625Z' }).detail, `Published ${when('2026-10-26T11:59:42.625Z')}`);
   assert.doesNotMatch(one('dashboard', { ok: true, published: true, published_at: '2026-10-26T11:59:42.625Z' }).detail, /T11|\.625|Z$/);
-  assert.equal(one('dashboard', { ok: true, published: true, published_at: 'soon' }).detail, 'Published soon', 'a time Inspire cannot read is shown as sent');
+  assert.equal(one('dashboard', { ok: true, published: true, published_at: 'soon' }).detail, 'Published soon', 'a time go/inspire cannot read is shown as sent');
   assert.deepEqual(actionsOf(one('dashboard', { ok: true, published: false })), ['dashboard:publish']);
   const shared = one('dashboard', { ok: true, published: true, embedded: true, published_at: '2026-10-26T11:59:42.625Z' });
   assert.deepEqual([shared.state.tone, actionsOf(shared)], ['warning', ['dashboard:publish', 'dashboard:unpublish']]);
@@ -657,7 +657,7 @@ test('the dashboard, Genie Agent, alert and job rows read their live state and o
   const idle = one('job', { ok: true, schedule: null, active_runs: [] }, { ...LATEST, spec_json: { ...LATEST.spec_json, schedule: { enabled: false } } });
   assert.deepEqual([idle.state.label, idle.detail, idle.actions, idle.schedule.label], ['Idle', 'No schedule', [], 'Resume']);
   const blind = one('job', { ok: true, schedule: null, active_runs: null, runs_error: 'HTTP 403' });
-  assert.deepEqual([blind.state.label, blind.detail, blind.actions], ['Runs unknown', 'No schedule. Inspire cannot read its runs: HTTP 403', []]);
+  assert.deepEqual([blind.state.label, blind.detail, blind.actions], ['Runs unknown', 'No schedule. go/inspire cannot read its runs: HTTP 403', []]);
 });
 
 test('Remove submits a version that deletes only that output, which the backend accepts and plans as one delete', async () => {
@@ -753,7 +753,7 @@ test('Lakebase is offered on a 200, explained on a 403, absent with its reason o
   assert.deepEqual(C.lakebaseOffer(null, both), { state: 'unknown', detail: 'no response' });
   assert.deepEqual(C.lakebaseOffer({ ok: false, status: 0, data: {} }, both), { state: 'unknown', detail: 'no response' });
   assert.deepEqual(C.lakebaseOffer({ ok: false, status: 502, data: {} }, both), { state: 'unknown', detail: 'HTTP 502' });
-  assert.deepEqual(C.lakebaseOffer(ok({ projects: [] }), ['delta']), { state: 'absent', detail: 'the App in this Inspire version reads only Delta tables' },
+  assert.deepEqual(C.lakebaseOffer(ok({ projects: [] }), ['delta']), { state: 'absent', detail: 'the App in this go/inspire version reads only Delta tables' },
     'a shell that reads only Delta tables hides Lakebase and says so');
 });
 

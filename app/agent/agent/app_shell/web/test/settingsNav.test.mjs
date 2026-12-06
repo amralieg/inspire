@@ -22,7 +22,7 @@ after(async () => {
   served?.close();
 });
 
-const THANKS = 'Thanks. The owners of this use case see your report on its Build page in Inspire.';
+const THANKS = 'Thanks. The owners of this use case see your report on its Build page in go/inspire.';
 
 function owned(sent, items = []) {
   return {

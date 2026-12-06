@@ -45,7 +45,7 @@ test('the outputs a person unticked without deciding are named as one list, thre
     }
     return null;
   };
-  const tail = ', which you unticked; Inspire never deletes an output without asking';
+  const tail = ', which you unticked; go/inspire never deletes an output without asking';
   assert.deepEqual(refusal({ dashboard: false }), [400, `choose whether to delete or keep Dashboard${tail}`]);
   assert.deepEqual(refusal({ dashboard: false, app: false, genie_space: false }), [400, `choose whether to delete or keep Dashboard, Genie Agent and App${tail}`]);
 });
@@ -57,7 +57,7 @@ test('joinAnd is the one list joiner of the backend', () => {
 test('the Build page words a shared App or dashboard from the one part-word list, for every action and every holder', async () => {
   const W = await lib('implementControl.js');
   const two = uninstallOf([['N01-U02', 'Forecast demand'], ['N01-U03', 'Score leads']]);
-  assert.equal(W.sharedControlText(STOP, two), "Inspire stops hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.");
+  assert.equal(W.sharedControlText(STOP, two), "go/inspire stops hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.");
   assert.equal(W.sharedControlText({ asset: 'app', action: 'start' }, two),
     "Inspire starts hub for every use case in it: the pages of Forecast demand and Score leads start with this use case's pages.");
   assert.equal(W.sharedControlText({ asset: 'dashboard', action: 'unpublish' }, two),

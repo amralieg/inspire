@@ -31,7 +31,7 @@ test('an App Inside Inspire must read as each viewer, from Delta tables, with a 
   assert.deepEqual([ok.spec.outputs.app_placement, ok.spec.outputs.app_name, ok.spec.outputs.app_access, ok.spec.outputs.app_backend,
     ok.spec.outputs.app_warehouse_id, ok.spec.outputs.merge.app], ['inspire', '', 'user', 'delta', 'wh2', '']);
   const cases = [
-    [{ app_backend: 'lakebase' }, 'a page inside Inspire reads Delta tables; Lakebase needs an App of its own'],
+    [{ app_backend: 'lakebase' }, 'a page inside go/inspire reads Delta tables; Lakebase needs an App of its own'],
     [{ merge: { app: 'other-app' } }, 'a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty'],
     [{ app_warehouse_id: '' }, 'a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it'],
   ];
@@ -206,7 +206,7 @@ test('a decision on a page Inside Inspire is checked against the live page of it
   await refused({ history: [built(hosted('n01-u01-a', 3))], appToken: 'x' }, entry(), /no longer the live page of its use case/);
   await refused({ history: [], appToken: 'x' }, entry(), /no longer the live page of its use case/);
   await refused({ history: [built(page, {})], appToken: 'x' }, entry(), /names no result table in its settings/);
-  await refused({ history: [built(page)] }, entry(), /^Inspire has no sign-in of its own here/, 503);
+  await refused({ history: [built(page)] }, entry(), /^go/inspire has no sign-in of its own here/, 503);
   await refused({ history: [built(page)], appToken: 'x' }, entry(page, { ctx: {} }), /cannot tell which use case this page belongs to/);
   await refused({ history: [built(page)], appToken: 'x' }, entry(page, { session_id: '' }), /cannot tell which use case this page belongs to/);
 });
@@ -237,7 +237,7 @@ test('the Build page control tower shows the App Inside Inspire with Open in Run
   const W = await lib('implementWizard.js');
   const rowsShown = F.controlRows({ targets, assets: status }, { spec_version: 3, spec_json: { outputs: { app: true } } });
   const appRow = rowsShown.find((r) => r.id === 'app');
-  assert.deepEqual([appRow.name, appRow.url, appRow.run, appRow.state.label], [W.APP_INSIDE_PLACEMENT.label, '', { id: 'n01-u01-a', page: 'n01_u01' }, 'Inside Inspire']);
+  assert.deepEqual([appRow.name, appRow.url, appRow.run, appRow.state.label], [W.APP_INSIDE_PLACEMENT.label, '', { id: 'n01-u01-a', page: 'n01_u01' }, 'Inside go/inspire']);
   assert.equal(W.RUN_LINK_LABEL, 'Open in Run');
   const lost = F.controlRows({ targets, assets: { inside: { ok: false, error: 'gone' } } }, { spec_json: {} }).find((r) => r.id === 'app');
   assert.deepEqual([lost.run, lost.state.tone], [null, 'error']);
@@ -248,7 +248,7 @@ test('the wizard locks an App Inside Inspire to per-user access, Delta tables an
   const start = W.defaultSpecFromUseCase({ id: 'N01-U01', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', business_domain: 'Retention' },
     { warehouseId: 'wh1', inspireDatabase: 'main.inspire', owner: OWNER, businessName: 'Acme' });
   const placement = W.APP_PLACEMENTS.find((p) => p.id === 'inspire');
-  assert.deepEqual([placement.label, placement.note], ['Inside Inspire', 'For trying a page only.']);
+  assert.deepEqual([placement.label, placement.note], ['Inside go/inspire', 'For trying a page only.']);
   assert.equal(placement.blurb, 'Inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, then give it its own App.');
   assert.deepEqual(W.APP_PLACEMENT_IDS, I.IMPLEMENT_APP_PLACEMENTS, 'the wizard offers what the validator accepts');
   assert.deepEqual(W.APP_OWN_PLACEMENTS.map((p) => p.id), ['domain', 'use_case', 'business']);
@@ -295,7 +295,7 @@ test('Run groups pages by domain and words their state; only a safe /run path be
   assert.equal(R.runPolling([{ kind: 'inspire', id: 'a', state: 'ready' }], 'inspire:a'), false);
   assert.equal(R.runPolling([{ kind: 'inspire', id: 'a', state: 'starting' }], ''), true);
   assert.equal(R.runPolling([{ kind: 'inspire', id: 'a', state: 'failed' }], 'inspire:a'), false, 'a failed page is not polled forever');
-  assert.equal(R.RUN_BANNER, 'Inside Inspire, only for testing. Give it its own App for real use.');
+  assert.equal(R.RUN_BANNER, 'Inside go/inspire, only for testing. Give it its own App for real use.');
 });
 
 test('only a page with a safe frame source opens full window; an App of its own, an unsafe path or an unknown key never does', async () => {
@@ -422,7 +422,7 @@ test('the wizard says plainly what happens to the App a use case has when its pa
   const held = { ...start, outputs: { ...start.outputs, app_name: 'churn-desk', app_placement: 'use_case', app_access: 'sp', app_backend: 'lakebase' } };
   const inside = W.withNewApp(held, 'inspire', null, {});
   assert.equal(C.insideMoveNote(inside, 'churn-desk'),
-    "churn-desk is left as it is and no longer refreshed; Inspire runs this use case's page in its Run tab instead and deletes nothing.");
+    "churn-desk is left as it is and no longer refreshed; go/inspire runs this use case's page in its Run tab instead and deletes nothing.");
   const shared = { app: { id: 'inspire-hub-acme', use_cases: [{ session_id: '42', use_case_id: 'N01-U01', name: 'Mine' },
     { session_id: '42', use_case_id: 'N01-U02', name: 'Price right' }, { session_id: '43', use_case_id: 'N02-U01', name: 'Plan shifts' }] } };
   assert.equal(C.insideMoveNote(inside, 'inspire-hub-acme', { shared, sessionId: '42', useCaseId: 'N01-U01' }),
@@ -445,7 +445,7 @@ test('a #/run/<id> link names a page to open on the Run tab; anything else is no
   for (const bad of ['#/run/N01-U01', '#/run/a_b', '#/run/', '#/run/%E0%A4%A']) assert.equal(runIdOf(R, bad), '', bad);
   for (const none of ['', '#/', '#/build/x', '#/run/a/b', '#run/a']) assert.equal(runIdOf(R, none), null, none);
   assert.deepEqual(R.hashLink('#/run'), { page: R.RUN_TAB, id: '', bare: true }, 'the Run tab hash with no page opens the plain Run tab');
-  assert.equal(R.runUnknownText('n09-u09-x'), 'Inspire has no page n09-u09-x Inside Inspire that you can open: it may be uninstalled, moved to an App of its own, '
+  assert.equal(R.runUnknownText('n09-u09-x'), 'go/inspire has no page n09-u09-x Inside go/inspire that you can open: it may be uninstalled, moved to an App of its own, '
     + 'or not shared with you. Here is every deployed use case.');
   assert.equal(R.runUnknownText(''), 'That link names no page Inside Inspire. Here is every deployed use case.');
 });

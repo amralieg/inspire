@@ -27,7 +27,7 @@ test('Data groups scale: 2, 31 and 500 groups are offered and counted, 1 group i
   for (const groups of [2, 31, R.GROUP_MAX_GROUPS]) {
     const view = storeView(groups, 40);
     assert.deepEqual([view.qualifies, view.recommended, view.group_count, view.group_list.length], [true, ['store'], groups, groups], `${groups} groups`);
-    assert.equal(view.reason, `Inspire recommends store because Anomaly Detection works out what is normal inside each group, and store splits ${TABLE} `
+    assert.equal(view.reason, `go/inspire recommends store because Anomaly Detection works out what is normal inside each group, and store splits ${TABLE} `
       + `into ${groups} groups.`);
   }
   const one = storeView(1, 40);
@@ -37,7 +37,7 @@ test('Data groups scale: 2, 31 and 500 groups are offered and counted, 1 group i
 test('a column with more groups than Inspire models is named in the reason with its count, exact when counted, about when estimated (must-exclude)', () => {
   const many = storeView(540, 40, { approx: 520 });
   assert.deepEqual([many.qualifies, many.columns, many.group_count], [false, [], 0], 'a 540-group column is never offered');
-  assert.equal(many.reason, `Inspire recommends the whole data as one group because no column of ${TABLE} or of a table it joins splits it into 2 to 500 `
+  assert.equal(many.reason, `go/inspire recommends the whole data as one group because no column of ${TABLE} or of a table it joins splits it into 2 to 500 `
     + 'groups with 30 records each on average. store makes 540 groups, more than the 500 Inspire models one by one.');
   const huge = storeView(4000, 40, { approx: 4100 });
   assert.match(huge.reason, / store makes about 4,100 groups, more than the 500 Inspire models one by one\.$/);
@@ -52,7 +52,7 @@ test('a column with more groups than Inspire models is named in the reason with 
 test('an empty table says it holds no records yet, never that no column splits it', () => {
   const empty = storeView(0, 40);
   assert.equal(empty.records, 0);
-  assert.equal(empty.reason, `Inspire recommends the whole data as one group because ${TABLE} holds no records yet, so no column can split it into groups.`);
+  assert.equal(empty.reason, `go/inspire recommends the whole data as one group because ${TABLE} holds no records yet, so no column can split it into groups.`);
   const alone = storeView(0, 40, { technique: 'Sentiment Analysis' });
   assert.match(alone.reason, /^Data groups do not apply: Sentiment Analysis looks at each record on its own/, 'a technique that does not group keeps its own reason');
 });

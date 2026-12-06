@@ -12,7 +12,7 @@ test('the catalog list note says when Unity Catalog cut the list, and a typed na
   assert.deepEqual(C.catalogNames(listed), ['main', 'Sales']);
   assert.equal(C.catalogListed(listed, ' sales '), true);
   assert.equal(C.catalogListNote(listed, false), '', 'a whole list needs no note');
-  assert.equal(C.catalogListNote(listed, true), 'Inspire listed the first 2 catalogs you can see; type the name of one that is not listed');
+  assert.equal(C.catalogListNote(listed, true), 'go/inspire listed the first 2 catalogs you can see; type the name of one that is not listed');
   assert.equal(C.catalogListNote(listed, false, 'hr'), 'No catalog named hr is among the 2 you can see');
   assert.equal(C.catalogListNote(listed, true, 'hr'),
     'hr is not among the first 2 catalogs Inspire listed; Inspire checks it with Unity Catalog when it reads its schemas');

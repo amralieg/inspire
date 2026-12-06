@@ -101,4 +101,4 @@ def test_the_review_label_inspire_writes_is_the_one_the_app_shows(agent_ns):
     with open(os.path.join(WEB, "Home.jsx"), encoding="utf-8") as handle:
         home = handle.read()
     assert f"export const REVIEW_LABEL = '{agent_ns['IMPLEMENT_REVIEW_LABEL']}';" in home
-    assert agent_ns["IMPLEMENT_REVIEW_LABEL"] == "Open in Inspire Review"
+    assert agent_ns["IMPLEMENT_REVIEW_LABEL"] == "Open in go/inspire Review"

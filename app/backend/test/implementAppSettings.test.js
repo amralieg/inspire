@@ -324,8 +324,8 @@ test('a per-user use case cannot join a service-principal App, and a merge targe
   assert.deepEqual(I.mergeProblems(spec({ app_access: 'user', merge: { app: 'care-desk' } }), targets), [], 'per-user into per-user is fine');
   assert.deepEqual(I.mergeProblems(spec({ merge: { app: 'care-desk' } }), targets), [], 'an internal use case may join a per-user App');
   assert.deepEqual(I.mergeProblems(spec({ merge: { dashboard: 'd2', genie_space: 'g1' } }), targets), [
-    'd2 is not a dashboard Inspire built that Inspire can open: pick one Inspire lists, or create a new one',
-    'g1 is not a Genie Agent Inspire built that Inspire can open: pick one Inspire lists, or create a new one',
+    'g1 is not a Genie Agent go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one',
+    'g1 is not a Genie Agent go/inspire built that Inspire can open: pick one Inspire lists, or create a new one',
   ]);
   assert.deepEqual(I.mergeProblems(spec({ merge: { dashboard: 'd2' } }), targets, { dashboard: 'd2' }), [], 'the dashboard it already holds is not re-checked');
 });
@@ -456,7 +456,7 @@ test('plan and submit refuse a per-user use case joining a service-principal App
     assert.match(refused.data.error, /churn-desk shows everyone the same rows, so a per-user \(sensitive\) use case cannot join it/);
     const notListed = await call(srv.url, '/api/inspire/implement/submit', body({ merge: { app: 'not-ours' } }));
     assert.equal(notListed.status, 400);
-    assert.match(notListed.data.error, /not-ours is not an App Inspire built that Inspire can open/);
+    assert.match(notListed.data.error, /not-ours is not an App go/inspire built that Inspire can open/);
     assert.equal(jobs.length, 0);
     fetches.length = 0;
     const ok = await call(srv.url, '/api/inspire/implement/plan', body({}));
@@ -609,7 +609,7 @@ test('a shell without chart kinds or screens refuses a pick it cannot honour ins
   assert.equal(Object.prototype.hasOwnProperty.call(plain.spec.outputs, 'app_pages'), false);
   assert.deepEqual(check({ app_charts: [], app_pages: { runs: true } }, { shell: older }).errors, []);
   assert.deepEqual(check({ app_charts: ['trend', 'bars', 'pareto'] }, { shell: older }).errors,
-    ['this Inspire agent notebook draws the charts Genie picks, so it cannot take the kinds of chart you picked; update Inspire to pick them']);
+    ['this go/inspire agent notebook draws the charts Genie picks, so it cannot take the kinds of chart you picked; update go/inspire to pick them']);
   assert.deepEqual(check({ app_pages: { impact: false } }, { shell: older }).errors,
-    ['this Inspire agent notebook shows every App page, so it cannot turn one off; update Inspire to turn pages off']);
+    ['this go/inspire agent notebook shows every App page, so it cannot turn one off; update Inspire to turn pages off']);
 });

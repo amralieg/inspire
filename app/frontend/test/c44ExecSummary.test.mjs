@@ -12,7 +12,7 @@ const label = (p) => p.split('.')[0];
 
 test('REQ-808: five labelled paragraphs in order, labels match EXEC_LABEL', () => {
   const p = execSummaryParas(model);
-  assert.deepEqual(p.map(label), ['The opportunity', 'The story', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(p.map(label), ['The opportunity', 'The story', 'What go/inspire did', 'Where to start', 'Next step']);
   p.forEach((x) => assert.match(x, EXEC_LABEL));
   assert.match(p[3], /1\. Beta .*2\. Gamma .*3\. Alpha /);
   assert.match(p[4], /Start with Beta/);
@@ -34,7 +34,7 @@ test('REQ-808: no value leads with the top use case by Inspire Score', () => {
 });
 
 test('REQ-808: no summary skips the story, the summary sentence opens the story body', () => {
-  assert.deepEqual(execSummaryParas({ ...model, summary: [] }).map(label), ['The opportunity', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(execSummaryParas({ ...model, summary: [] }).map(label), ['The opportunity', 'What go/inspire did', 'Where to start', 'Next step']);
   assert.equal(execSummaryParas(model)[1], 'The story. Acme sells goods and faces rising costs.');
 });
 
@@ -58,7 +58,7 @@ test('REQ-808: a subset document drops summary sentences naming use cases outsid
   assert.equal(sub[1], 'The story. Acme faces rising costs. Alpha is the quickest win.');
   assert.deepEqual(execSummaryParas({ ...model, summary, outside: [] })[1], `The story. ${summary.join(' ')}`);
   assert.equal(run.length, 2);
-  assert.deepEqual(execSummaryParas({ ...model, summary: ['Optimize Ginger Pricing is big.'], outside: ['Optimize Ginger Pricing'] }).map(label), ['The opportunity', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(execSummaryParas({ ...model, summary: ['Optimize Ginger Pricing is big.'], outside: ['Optimize Ginger Pricing'] }).map(label), ['The opportunity', 'What go/inspire did', 'Where to start', 'Next step']);
 });
 
 test('REQ-808: buildDocModel computes the outside names from the run list', async () => {

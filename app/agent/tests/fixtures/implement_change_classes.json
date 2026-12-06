@@ -3370,7 +3370,7 @@
       ]
     },
     {
-      "name": "app moved inside Inspire",
+      "name": "app moved inside go/inspire",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -3449,7 +3449,7 @@
       ]
     },
     {
-      "name": "app moved out of Inspire",
+      "name": "app moved out of go/inspire",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -3528,7 +3528,7 @@
       ]
     },
     {
-      "name": "app name changed inside Inspire",
+      "name": "app name changed inside go/inspire",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -3606,7 +3606,7 @@
       "classes": []
     },
     {
-      "name": "the Inspire address changed inside Inspire",
+      "name": "the go/inspire address changed inside go/inspire",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -3686,7 +3686,7 @@
       ]
     },
     {
-      "name": "the Inspire address changed inside Inspire with a weekly email",
+      "name": "the go/inspire address changed inside go/inspire with a weekly email",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -3774,7 +3774,7 @@
       ]
     },
     {
-      "name": "the Inspire address changed inside Inspire with the weekly email off",
+      "name": "the go/inspire address changed inside go/inspire with the weekly email off",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -4842,7 +4842,7 @@
       "classes": []
     },
     {
-      "name": "target KPI cleared to let Inspire pick",
+      "name": "target KPI cleared to let go/inspire pick",
       "previous": {
         "use_case_id": "N01-U01",
         "data": {
@@ -7204,7 +7204,7 @@
       }
     },
     {
-      "name": "a vibe builds nothing until Inspire routes it",
+      "name": "a vibe builds nothing until go/inspire routes it",
       "case": "an MVP vibe with v1 kept",
       "assets": {
         "dashboard": "d1",
@@ -7270,8 +7270,8 @@
       }
     },
     {
-      "name": "a move inside Inspire rebuilds only the App",
-      "case": "app moved inside Inspire",
+      "name": "a move inside go/inspire rebuilds only the App",
+      "case": "app moved inside go/inspire",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -7293,8 +7293,8 @@
       }
     },
     {
-      "name": "a move out of Inspire rebuilds only the App",
-      "case": "app moved out of Inspire",
+      "name": "a move out of go/inspire rebuilds only the App",
+      "case": "app moved out of go/inspire",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -7316,8 +7316,8 @@
       }
     },
     {
-      "name": "a new Inspire address points the weekly email at it",
-      "case": "the Inspire address changed inside Inspire with a weekly email",
+      "name": "a new go/inspire address points the weekly email at it",
+      "case": "the go/inspire address changed inside go/inspire with a weekly email",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -7341,8 +7341,8 @@
       }
     },
     {
-      "name": "a new Inspire address with the weekly email off points nothing at it",
-      "case": "the Inspire address changed inside Inspire with the weekly email off",
+      "name": "a new go/inspire address with the weekly email off points nothing at it",
+      "case": "the go/inspire address changed inside go/inspire with the weekly email off",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -7591,8 +7591,8 @@
       }
     },
     {
-      "name": "a new Inspire address rebuilds the App with its new Review link",
-      "case": "the Inspire address changed inside Inspire",
+      "name": "a new go/inspire address rebuilds the App with its new Review link",
+      "case": "the go/inspire address changed inside go/inspire",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -8237,7 +8237,7 @@
           }
         }
       },
-      "error": "the App palette 'rainbow' is not one Inspire offers; pick one of default"
+      "error": "the App palette 'rainbow' is not one go/inspire offers; pick one of default"
     },
     {
       "name": "App option as text",
@@ -8265,7 +8265,7 @@
           }
         }
       },
-      "error": "outputs.merge.app 'Churn_Desk' must name an existing Inspire App"
+      "error": "outputs.merge.app 'Churn_Desk' must name an existing go/inspire App"
     },
     {
       "name": "rollback outputs as a list",
@@ -8286,7 +8286,7 @@
       "error": "the Alert cannot be rolled back: it is not selected"
     },
     {
-      "name": "App access Inspire does not offer",
+      "name": "App access go/inspire does not offer",
       "patch": {
         "outputs": {
           "app": true,
@@ -8325,7 +8325,7 @@
       "error": "the App has no option 'export'; its options are modify, replace_edits, decisions"
     },
     {
-      "name": "App download option turned on, which Inspire no longer offers",
+      "name": "App download option turned on, which go/inspire no longer offers",
       "patch": {
         "outputs": {
           "app": true,
@@ -8339,7 +8339,7 @@
       "error": "the App has no option 'download'; its options are modify, replace_edits, decisions"
     },
     {
-      "name": "App download option turned off, which Inspire no longer offers",
+      "name": "App download option turned off, which go/inspire no longer offers",
       "patch": {
         "outputs": {
           "app": true,
@@ -8353,7 +8353,7 @@
       "error": "the App has no option 'download'; its options are modify, replace_edits, decisions"
     },
     {
-      "name": "merge into an output Inspire cannot add to",
+      "name": "merge into an output go/inspire cannot add to",
       "patch": {
         "outputs": {
           "merge": {
@@ -8383,7 +8383,7 @@
           }
         }
       },
-      "error": "outputs.merge.dashboard 'a b' must name an existing Inspire dashboard"
+      "error": "outputs.merge.dashboard 'a b' must name an existing go/inspire dashboard"
     },
     {
       "name": "notebook vibes over the limit",
@@ -9334,7 +9334,7 @@
     {
       "use_case_id": "N01-U01",
       "session_id": "1234567890123456789",
-      "tag": "Inspire use case N01-U01 (session 1234567890123456789)"
+      "tag": "go/inspire use case N01-U01 (session 1234567890123456789)"
     }
   ],
   "task_keys": {
@@ -9465,7 +9465,7 @@
   ],
   "tag_values": [
     [
-      "Inspire App",
+      "go/inspire App",
       "Inspire_App"
     ],
     [
@@ -9976,16 +9976,16 @@
       "inspire"
     ],
     "IMPLEMENT_APP_HOSTED_ERRORS": {
-      "backend": "a page inside Inspire reads Delta tables; Lakebase needs an App of its own",
-      "merge": "a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty",
-      "warehouse": "a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it",
-      "inspire_url": "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+      "backend": "a page inside go/inspire reads Delta tables; Lakebase needs an App of its own",
+      "merge": "a page inside go/inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty",
+      "warehouse": "a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it",
+      "inspire_url": "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
     },
     "IMPLEMENT_APP_HOSTED_ID_RE": "^[a-z0-9-]{1,63}$",
     "IMPLEMENT_APP_HOSTED_URL_RE": "^https://(?=[a-z0-9.-]{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
-    "IMPLEMENT_APP_HOSTED_EMAIL": "Open this use case's page in Inspire's Run tab",
+    "IMPLEMENT_APP_HOSTED_EMAIL": "Open this use case's page in go/inspire's Run tab",
     "IMPLEMENT_DIGEST_APP_LINE": "Open the Impact page of the App",
-    "IMPLEMENT_DIGEST_RELINK_PLAN": "point the weekly impact email at the new Inspire address",
+    "IMPLEMENT_DIGEST_RELINK_PLAN": "point the weekly impact email at the new go/inspire address",
     "INSPIRE_SETTING_GROUPS": [
       "impact",
       "flagging",
@@ -10073,8 +10073,8 @@
   },
   "relinks": [
     {
-      "name": "a new Inspire address points the weekly email at it",
-      "case": "the Inspire address changed inside Inspire with a weekly email",
+      "name": "a new go/inspire address points the weekly email at it",
+      "case": "the go/inspire address changed inside go/inspire with a weekly email",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -10086,8 +10086,8 @@
       ]
     },
     {
-      "name": "a new Inspire address with the weekly email off points nothing at it",
-      "case": "the Inspire address changed inside Inspire with the weekly email off",
+      "name": "a new go/inspire address with the weekly email off points nothing at it",
+      "case": "the go/inspire address changed inside go/inspire with the weekly email off",
       "assets": {
         "dashboard": "d1",
         "genie_space": "g1",
@@ -10099,21 +10099,21 @@
   ],
   "digest_lines": [
     {
-      "name": "a page inside Inspire with the Inspire address",
+      "name": "a page inside go/inspire with the go/inspire address",
       "app_url": "",
       "hosted_id": "n01-u01-5150",
       "inspire_url": "https://inspire.example.com",
-      "line": "Open this use case's page in Inspire's Run tab: https://inspire.example.com/?run=n01-u01-5150"
+      "line": "Open this use case's page in go/inspire's Run tab: https://inspire.example.com/?run=n01-u01-5150"
     },
     {
       "name": "the longest page id the agent makes",
       "app_url": "",
       "hosted_id": "n01-u01-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-2222222222222222222",
       "inspire_url": "https://inspire.example.com",
-      "line": "Open this use case's page in Inspire's Run tab: https://inspire.example.com/?run=n01-u01-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-2222222222222222222"
+      "line": "Open this use case's page in go/inspire's Run tab: https://inspire.example.com/?run=n01-u01-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-2222222222222222222"
     },
     {
-      "name": "a page inside Inspire with no Inspire address",
+      "name": "a page inside go/inspire with no go/inspire address",
       "app_url": "",
       "hosted_id": "n01-u01-5150",
       "inspire_url": "",
@@ -10651,7 +10651,7 @@
         ]
       },
       "value": "custom",
-      "problem": "group_by is 'custom': Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "group_by is 'custom': go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {
@@ -10683,7 +10683,7 @@
         ]
       },
       "value": "custom, region",
-      "problem": "group_by is 'custom, region': Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "group_by is 'custom, region': go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {
@@ -10699,7 +10699,7 @@
         ]
       },
       "value": "all, custom",
-      "problem": "group_by is 'all, custom': Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "group_by is 'all, custom': go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {
@@ -10726,7 +10726,7 @@
         "optional": true
       },
       "value": "SELECT order_id, region AS group_name FROM main.sales.orders",
-      "problem": "group_sql: Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "group_sql: go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {
@@ -10748,7 +10748,7 @@
         "optional": true
       },
       "value": "abc",
-      "problem": "scope_sql_hash: Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "scope_sql_hash: go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {
@@ -10780,7 +10780,7 @@
         ]
       },
       "value": "region, CUSTOM",
-      "problem": "group_by is 'region, CUSTOM': Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "group_by is 'region, CUSTOM': go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {
@@ -10795,7 +10795,7 @@
         ]
       },
       "value": "custom",
-      "problem": "run_scope is 'custom': Inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
+      "problem": "run_scope is 'custom': go/inspire does not run SQL typed into Data groups or First run; choose columns for Data groups and one of the First run choices instead"
     },
     {
       "setting": {

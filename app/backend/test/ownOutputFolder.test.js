@@ -10,8 +10,8 @@ const PERSON = 'person-token';
 const APP = 'app-token';
 const APP_ID = 'app-sp-0001';
 const DEFAULTED = { folders: ['/Shared/demos'], defaulted: true };
-const SHARED_SENTENCE = `Inspire cannot save to your own folder ${OWN}, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
-const SCOPE_SENTENCE = `Inspire cannot save to your own folder ${OWN}, because this App may not use your sign-in for workspace folders (run the Inspire installer again to allow it), so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
+const SHARED_SENTENCE = `go/inspire cannot save to your own folder ${OWN}, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
+const SCOPE_SENTENCE = `go/inspire cannot save to your own folder ${OWN}, because this App may not use your sign-in for workspace folders (run the Inspire installer again to allow it), so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 function workspace(folders, overrides = {}) {
@@ -226,7 +226,7 @@ test('a defaulted own folder the App still cannot write, with no writable shared
     }
     const got = await plan(ws);
     assert.equal(got.refused?.status, 403, `${label}: refused before the run`);
-    assert.equal(got.refused.message, `Inspire cannot save to your own folder ${OWN}, and the App cannot write there yet, so Inspire will not start a run that saves no files there: ask an App manager to give the App CAN MANAGE on ${OWN}, then launch again.`, label);
+    assert.equal(got.refused.message, `go/inspire cannot save to your own folder ${OWN}, and the App cannot write there yet, so Inspire will not start a run that saves no files there: ask an App manager to give the App CAN MANAGE on ${OWN}, then launch again.`, label);
     assert.deepEqual(got.generationPath, '', `${label}: no folder is handed to the run`);
     assert.deepEqual(got.warnings, [], `${label}: a refusal carries no warning that would let Launch continue`);
     assert.doesNotMatch(got.refused.message, /\/api\/|HTTP|service principal/, `${label}: the sentence holds no technical text`);

@@ -20,9 +20,9 @@ test('the left-out line names the schema and the count, once, for one table or m
   assert.equal(leftOutLine({ count: 0, schema: 'main.s' }), '');
   assert.equal(leftOutLine(null), '');
   assert.equal(leftOutLine({ count: 1, schema: 'main.s' }),
-    '1 table in main.s was left out of this list: Inspire lists at most 1000 tables from one schema.');
+    '1 table in main.s was left out of this list: go/inspire lists at most 1000 tables from one schema.');
   assert.equal(leftOutLine({ count: 5, schema: 'main.s' }),
-    '5 tables in main.s were left out of this list: Inspire lists at most 1000 tables from one schema.');
+    '5 tables in main.s were left out of this list: go/inspire lists at most 1000 tables from one schema.');
 });
 
 test('a refusal for a table whose type cannot be read is a permanent pick problem with a neutral note (no Try again)', () => {

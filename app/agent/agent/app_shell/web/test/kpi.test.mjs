@@ -140,7 +140,7 @@ test('the page unit comes from the run summary, the things to fix and the saved 
 
 test('the target KPI shows its baseline, latest value and target, and says not measured with the reason when it is not', () => {
   assert.deepEqual(targetKpiView(HOURS_RUN), {
-    name: 'Analyst hours spent on manual review', direction: '\u25bc Decrease', source: 'Inspire chose this KPI for the use case',
+    name: 'Analyst hours spent on manual review', direction: '\u25bc Decrease', source: 'go/inspire chose this KPI for the use case',
     baseline: '1,200 hours', baselineOn: 'Oct 1', latest: '1,100 hours', latestOn: 'Oct 28', target: '900 hours', note: '',
     baselineFlagged: false });
   const text = targetKpiView({ ...HOURS_RUN, kpi_source: 'inspire', kpi_status: 'not_measured', kpi_latest: null, kpi_target: null,

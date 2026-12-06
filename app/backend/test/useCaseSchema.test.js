@@ -327,14 +327,14 @@ test('a missing schema Inspire does not create still fails, and its reason names
   assert.deepEqual([got.write.ok, got.app.ok], [false, false]);
   assert.match(got.app.detail, /^a new App cannot read the table: schema main\._inspire_acme_n01_u01 does not exist/);
   assert.doesNotMatch(got.app.detail, /GRANT/);
-  assert.equal(w.blockWhy(got.app.detail), 'The schema main._inspire_acme_n01_u01 does not exist, or Inspire cannot see it.');
-  assert.equal(w.outputBlocks({ apps: true, genie_spaces: true }, null, {}, { new_app: got.app }).app.why, 'The schema main._inspire_acme_n01_u01 does not exist, or Inspire cannot see it.');
+  assert.equal(w.blockWhy(got.app.detail), 'The schema main._inspire_acme_n01_u01 does not exist, or go/inspire cannot see it.');
+  assert.equal(w.outputBlocks({ apps: true, genie_spaces: true }, null, {}, { new_app: got.app }).app.why, 'The schema main._inspire_acme_n01_u01 does not exist, or go/inspire cannot see it.');
   assert.ok(I.accessPlan(OWN, NOT_CREATED, '').gaps.some((g) => g.level === 'schema'), 'without Inspire creating it the schema need stays a gap');
   assert.equal(I.modelAccess(NOT_CREATED, `${OWN}_model`, { builder: true }).ok, false);
   assert.equal(I.shareWarnings(OWN, NOT_CREATED, ['analysts']).length, 1);
   const noCatalog = I.outputAccess([], OWN, { builder: true, createsSchema: true });
   assert.equal(noCatalog.app.ok, false, 'Inspire never creates a catalog, so a missing catalog is never excused');
-  assert.equal(w.blockWhy(noCatalog.app.detail), 'The catalog main does not exist, or Inspire cannot see it.');
+  assert.equal(w.blockWhy(noCatalog.app.detail), 'The catalog main does not exist, or go/inspire cannot see it.');
   assert.equal(I.schemaNotCreated([]), false);
 });
 
@@ -369,7 +369,7 @@ test('preflight on a first run passes the App when the person can create the use
     const got = await call(url, ask);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.new_app.ok, false);
-    assert.equal(w.outputBlocks(got.data.features, null, {}, got.data).app.why, 'The schema main._inspire_acme_n01_u01 does not exist, or Inspire cannot see it.');
+    assert.equal(w.outputBlocks(got.data.features, null, {}, got.data).app.why, 'The schema main._inspire_acme_n01_u01 does not exist, or go/inspire cannot see it.');
   });
   await withApp({ ...app, statements: { ...schemaRows([RIGHT, ME]), ...outputRows(NOT_CREATED) } }, async (url) => {
     const other = await call(url, `/api/inspire/implement/preflight?${Q}&result_table=main.elsewhere.n01_u01_results&app_name=&merge_app=&genie=1`);
