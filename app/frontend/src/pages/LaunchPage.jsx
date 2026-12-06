@@ -1283,7 +1283,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-text-primary text-xs font-medium border border-border">
                           <UcIcon kind="table" size={14} />
                           {t.split('.').pop()}
-                          <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
+                          <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                           {tableScopeOf(tableScopes, t) && (
                             <span data-table-scope-summary={t} className="text-text-secondary ms-0.5">{tableScopeSummary(tableScopeOf(tableScopes, t))}</span>
                           )}
@@ -1292,14 +1292,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       {selectedSchemas.map((s, i) => (
                         <span key={`${i}-${s}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           {s}
-                          <button aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
+                          <button aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                       {selectedCatalogs.filter((c) => !inspireBlocked.has(c)).map((c, i) => (
                         <span key={`${i}-${c}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           <UcIcon kind="catalog" size={14} />
                           {c}
-                          <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5"><X size={14} /></button>
+                          <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                     </div>
@@ -1583,7 +1583,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         type="button"
                         aria-label={`Remove ${name}`}
                         onClick={() => removeCustomPriority(name)}
-                        className="ms-auto shrink-0 text-db-red-fg hover:text-text-primary transition-smooth"
+                        className="ms-auto inline-flex size-6 shrink-0 items-center justify-center text-db-red-fg hover:text-text-primary transition-smooth"
                       >
                         <X size={14} />
                       </button>
