@@ -1,6 +1,6 @@
 """v1.9.3 live-audit fixes.
 
-1. Inspire runs on serverless environment 4 only: on any other serverless environment main() stops
+1. go/inspire runs on serverless environment 4 only: on any other serverless environment main() stops
    before the launch gate with one plain message, instead of failing 12 minutes later on a missing
    module the environment-4 assets rely on.
 2. The stratified trim records why each use case was left out: the trim target, the theme cap or a
@@ -38,7 +38,7 @@ JOB_PARAMS = os.path.join(os.path.dirname(AGENT), "backend", "lib", "inspireJobP
 def test_another_serverless_environment_is_named_with_the_one_inspire_runs_on(agent_ns, environ, version):
     problem = agent_ns["inspire_environment_problem"](environ)
     supported = agent_ns["GENIE_NOTEBOOK_ENV_VERSION"]
-    assert problem.startswith(f"Inspire runs on serverless environment {supported}, and this run is on serverless "
+    assert problem.startswith(f"go/inspire runs on serverless environment {supported}, and this run is on serverless "
                               f"environment {version},"), problem
     assert f"Set the environment version to {supported}" in problem
     assert "No module named" not in problem and "\n" not in problem

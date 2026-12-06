@@ -2,7 +2,7 @@
 
 A use case whose name carried a long label (the Data Filters label) made the App's page question run past 240 characters, and the
 publish stopped after three Genie rounds with "page.json does not fit the App". Genie rounds still run and give better text. After
-the last round, Inspire shortens each over-limit text deterministically, keeps the page's labels and quoted values, logs the cut,
+the last round, go/inspire shortens each over-limit text deterministically, keeps the page's labels and quoted values, logs the cut,
 and publishes. Texts under their limit are never touched.
 """
 import copy

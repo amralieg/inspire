@@ -761,7 +761,7 @@ def test_the_alert_rolls_back_in_place_to_its_saved_condition_and_a_failed_check
     locked._implement_genie_loop = _no_loop
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         locked._implement_alert(dict(context, replay={"alert": _saved(artifact, 2, VIBES)}), None)
-    assert str(raised.value) == ("go/inspire can open the alert al-1 of this use case but cannot change it, so Inspire did "
+    assert str(raised.value) == ("go/inspire can open the alert al-1 of this use case but cannot change it, so go/inspire did "
                                  "not change it: give that identity Can manage on it, or delete it so go/inspire builds a new one, then build again")
 
 

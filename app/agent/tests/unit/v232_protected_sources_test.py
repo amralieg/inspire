@@ -72,7 +72,7 @@ def test_a_result_that_lacks_the_filter_column_is_refused_so_every_viewer_does_n
                               "would see all its rows"]
     assert all(RESULT not in r and SOURCE not in r for r in plan["refuse"]), "the sentence names no table id"
     reason = agent_ns["implement_protection_refusal"](plan)
-    assert reason.startswith("Inspire did not publish, because the results would show rows or values their sources hide: ")
+    assert reason.startswith("go/inspire did not publish, because the results would show rows or values their sources hide: ")
     assert reason.endswith("then build again") and reason.count(". ") == 1
 
 
@@ -87,7 +87,7 @@ def test_a_traceable_result_gets_the_same_filter_and_mask_bound_to_its_own_colum
 def test_a_source_table_or_a_table_outside_the_output_schema_is_refused_and_never_altered(agent_ns, table):
     plan = _plan(agent_ns)(_source(agent_ns), {table: _protection(agent_ns, ["owner", "ssn", "region", "value"])})
     assert plan["apply"] == []
-    assert plan["refuse"] == ["The result table is not a table Inspire wrote in its output schema, so Inspire will not "
+    assert plan["refuse"] == ["The result table is not a table go/inspire wrote in its output schema, so go/inspire will not "
                               "set row filters or column masks on it"]
     assert table not in plan["refuse"][0] and "main.inspire" not in plan["refuse"][0], "the sentence names no table or schema id"
 
@@ -137,7 +137,7 @@ def test_a_masked_column_the_notebook_reads_but_no_result_carries_is_refused(age
     sources = {SOURCE: _protection(agent_ns, ["ssn"], masks=[("ssn", MASK, None)])}
     results = {RESULT: _protection(agent_ns, ["entity_id", "value"])}
     refused = _plan(agent_ns)(sources, results, notebook_text="SELECT upper(ssn) AS code FROM t")["refuse"]
-    assert refused == [f"The notebook reads ssn, which {SOURCE} masks, but no result table has a column ssn, so Inspire cannot tell "
+    assert refused == [f"The notebook reads ssn, which {SOURCE} masks, but no result table has a column ssn, so go/inspire cannot tell "
                        "which result column carries it and keep the mask on it"]
     assert _plan(agent_ns)(sources, results, notebook_text="SELECT ssn_count FROM t")["refuse"] == []
 
@@ -256,7 +256,7 @@ def test_the_gate_refuses_to_publish_when_a_result_cannot_keep_the_filter(agent_
     inst, context = _gate(agent_ns, ["entity_id", "value"])
     with pytest.raises(agent_ns["ImplementStopped"]) as stop:
         inst._implement_protection_gate(context, [])
-    assert str(stop.value).startswith("Inspire did not publish") and not any(s.startswith("ALTER") for s in inst.spark.statements)
+    assert str(stop.value).startswith("go/inspire did not publish") and not any(s.startswith("ALTER") for s in inst.spark.statements)
     record = context["asset_status"]["protection"]
     assert record["state"] == "failed" and record["spec_version"] == 2 and record["check"] is True and record["sql"] == []
     assert inst.updates[-1]["asset_status"]["protection"] is record
@@ -285,7 +285,7 @@ def test_a_failed_protection_read_is_named_and_counts_as_protected(agent_ns):
     warnings = []
     read = inst._implement_protections([SOURCE], warnings)
     assert read[SOURCE]["unread"].startswith("TABLE_OR_VIEW_NOT_FOUND") and agent_ns["implement_is_protected"](read[SOURCE])
-    assert warnings and warnings[0].startswith("Sharing: Inspire could not read the row filters and column masks of a table")
+    assert warnings and warnings[0].startswith("Sharing: go/inspire could not read the row filters and column masks of a table")
 
 
 def test_the_deploy_refuses_a_service_principal_app_over_protected_tables_before_any_call(agent_ns):

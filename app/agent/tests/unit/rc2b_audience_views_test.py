@@ -1,7 +1,7 @@
 """REQ-185: a user-authorization App's audience gets USE CATALOG, USE SCHEMA and SELECT on its App-owned views after the App is shared.
 
 The deploy reads the audience before _implement_share shares the App, so a new App had an empty audience and no view grant ever ran.
-The grant now runs after the share, on the App-owned views only, and the owner of those views is Inspire (never a raw principal id).
+The grant now runs after the share, on the App-owned views only, and the owner of those views is go/inspire (never a raw principal id).
 """
 import logging
 import types

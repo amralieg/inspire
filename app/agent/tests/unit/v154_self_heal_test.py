@@ -59,7 +59,7 @@ def _repairs(inst):
     ("INVALID_STATE: warehouse 0ece is starting, try again shortly", "retry", 60),
     ("java.lang.OutOfMemoryError: out of memory while collecting the result", "smaller_query", 0),
     ("the App compute did not become ACTIVE within 600s (state STARTING)", "retry", 30),
-    ("the App churn-desk was still deploying after 10 minutes, so Inspire stopped waiting", "retry", 30),
+    ("the App churn-desk was still deploying after 10 minutes, so go/inspire stopped waiting", "retry", 30),
     ("503 Service Unavailable from the Jobs API", "retry", 30),
     ("the one-time alert check run 99 did not finish within 900s", "retry", 30),
     ("TEMPORARILY_UNAVAILABLE: the preview job could not be submitted", "retry", 30),
@@ -76,7 +76,7 @@ def test_known_errors_get_their_fixed_repair(agent_ns, message, kind, wait_s):
 @pytest.mark.parametrize("make", [
     lambda ns: ns["ImplementStopped"]("Genie stopped the build: the history holds 3 days, the use case needs 28"),
     lambda ns: ns["ImplementBlocked"]("widget values are out of range: top_k is 0"),
-    lambda ns: ns["ImplementBlocked"]("the App churn-desk exists but is not this use case's App, so Inspire neither deploys to it"),
+    lambda ns: ns["ImplementBlocked"]("the App churn-desk exists but is not this use case's App, so go/inspire neither deploys to it"),
     lambda ns: PermissionDenied("User does not have USE CATALOG privilege on catalog `main`"),
     lambda ns: RuntimeError("abc does not have Manage permissions on 1234567890123456. Please contact the owner"),
     lambda ns: RuntimeError("User does not have USE CATALOG privilege on catalog `main`"),
@@ -108,7 +108,7 @@ def test_a_timed_out_build_is_tried_again_and_succeeds_on_attempt_2(agent_ns, mo
     assert inst.waits == [30]
     assert inst.undone == ["lock", "undo", "unlock"], "the half-built notebook is put back before attempt 2, and the lock is held once"
     [step] = _repairs(inst)
-    assert step["message"] == ("Attempt 2 of 3: Inspire is fixing it: a Databricks call timed out or was busy, so Inspire tries it again")
+    assert step["message"] == ("Attempt 2 of 3: go/inspire is fixing it: a Databricks call timed out or was busy, so go/inspire tries it again")
     assert step["status"] == "started" and step["result_json"]["attempt"] == 2 and step["result_json"]["attempts"] == 3
     assert inst.updates == [{"status_message": step["message"]}], "the card shows the attempt, and nothing marks the use case failed"
     assert inst.locked_targets[1]["_implement_repair"]["kind"] == "retry"
@@ -122,7 +122,7 @@ def test_a_build_that_fails_three_times_fails_with_every_reason(agent_ns, monkey
     assert len(inst.locked_targets) == 3 and [s["result_json"]["attempt"] for s in _repairs(inst)] == [2, 3]
     final = inst.updates[-1]
     assert final["status"] == "failed"
-    assert final["status_message"] == ("Inspire tried 3 times and could not build it: "
+    assert final["status_message"] == ("go/inspire tried 3 times and could not build it: "
                                        "attempt 1: Jobs API returned 503 Service Unavailable on call 1; "
                                        "attempt 2: Jobs API returned 503 Service Unavailable on call 2; "
                                        "attempt 3: Jobs API returned 503 Service Unavailable on call 3")
@@ -148,7 +148,7 @@ def test_an_unknown_error_follows_the_repair_the_model_picks_and_hands_it_the_er
     assert schema["properties"]["repair"]["enum"] == ["retry", "rebuild_with_error", "smaller_query", "stop"]
     repair = inst.locked_targets[1]["_implement_repair"]
     assert repair["kind"] == "rebuild_with_error" and repair["error"] == str(error)
-    assert _repairs(inst)[0]["message"] == "Attempt 2 of 3: Inspire is fixing it: Genie fixes the notebook code that failed"
+    assert _repairs(inst)[0]["message"] == "Attempt 2 of 3: go/inspire is fixing it: Genie fixes the notebook code that failed"
     assert inst.waits == []
 
 
@@ -201,7 +201,7 @@ def test_a_part_that_timed_out_is_built_again_and_its_fields_come_back(agent_ns,
                                                                                      "600s (state STARTING)"), {"app_name": "churn-desk"}])
     assert inst._implement_part_attempts("N01-U01", KEY, "app", build) == {"app_name": "churn-desk"}
     [step] = _repairs(inst)
-    assert step["result_json"]["step"] == "the App" and step["message"].startswith("Attempt 2 of 3: Inspire is fixing it: ")
+    assert step["result_json"]["step"] == "the App" and step["message"].startswith("Attempt 2 of 3: go/inspire is fixing it: ")
     assert inst.waits == [30]
 
 
@@ -228,7 +228,7 @@ def test_a_part_a_person_must_fix_raises_its_own_error_once(agent_ns, monkeypatc
 
 def test_a_part_that_fails_three_times_says_every_reason(agent_ns, monkeypatch):
     inst, build = _part_inspire(agent_ns, monkeypatch, [RuntimeError(f"Bad Gateway {n}") for n in (1, 2, 3)])
-    with pytest.raises(RuntimeError, match=r"^Inspire tried 3 times and could not build it: attempt 1: Bad Gateway 1; attempt 2: Bad "
+    with pytest.raises(RuntimeError, match=r"^go/inspire tried 3 times and could not build it: attempt 1: Bad Gateway 1; attempt 2: Bad "
                                            r"Gateway 2; attempt 3: Bad Gateway 3$"):
         inst._implement_part_attempts("N01-U01", KEY, "dashboard", build)
 
@@ -296,7 +296,7 @@ def test_a_transient_preview_failure_is_rebuilt_from_the_notebook_put_back(agent
     assert [text for _p, _f, text in notebooks.imported] == ["half-built notebook", "built notebook v2", "half-built notebook"], \
         "attempt 1's half-built notebook is put back before attempt 2 builds it again"
     assert not [line for _level, line in inst.logger.records if "was edited after go/inspire last built it" in line], \
-        "putting the notebook back is Inspire's own write, never a person's edit"
+        "putting the notebook back is go/inspire's own write, never a person's edit"
     assert rows[3]["asset_status"]["notebook"]["spec_version"] == 3 and rows[3]["status"] in ("ready", "ready_with_warnings")
 
 
@@ -326,15 +326,15 @@ def test_a_build_tried_again_after_its_parts_were_built_updates_them_instead_of_
     assert given == [None, "g-new"], "attempt 2 updates the Genie space attempt 1 built instead of building a second one"
     assert rows[3]["genie_space_id"] == "g-new"
     assert not [line for _level, line in inst.logger.records if "was edited after go/inspire last built it" in line], \
-        "the notebook attempt 1 built is Inspire's own, never a person's edit"
+        "the notebook attempt 1 built is go/inspire's own, never a person's edit"
 
 
 def test_attempts_that_failed_the_same_way_say_the_reason_once(agent_ns):
     told = agent_ns["implement_attempts_message"]
-    assert told(["the warehouse is stopped"] * 3) == "Inspire tried 3 times and could not build it: the warehouse is stopped"
-    assert told(["A", "B", "B"]) == "Inspire tried 3 times and could not build it: attempt 1: A; attempts 2 to 3: B"
-    assert told(["A", "A", "B"]) == "Inspire tried 3 times and could not build it: attempts 1 to 2: A; attempt 3: B"
-    assert told(["A", "B", "A"]) == "Inspire tried 3 times and could not build it: attempt 1: A; attempt 2: B; attempt 3: A"
+    assert told(["the warehouse is stopped"] * 3) == "go/inspire tried 3 times and could not build it: the warehouse is stopped"
+    assert told(["A", "B", "B"]) == "go/inspire tried 3 times and could not build it: attempt 1: A; attempts 2 to 3: B"
+    assert told(["A", "A", "B"]) == "go/inspire tried 3 times and could not build it: attempts 1 to 2: A; attempt 3: B"
+    assert told(["A", "B", "A"]) == "go/inspire tried 3 times and could not build it: attempt 1: A; attempt 2: B; attempt 3: A"
     assert told(["A"]) == "A" and told([]) == ""
 
 
@@ -360,28 +360,28 @@ def test_an_inspire_step_that_crashes_is_tried_once_more_with_no_genie_rebuild_a
 
     inst._implement_carried_rows = broken
     assert inst._implement_one(REFILL) == "failed"
-    assert asked == [], "an Inspire bug never goes to the repair picker, so no Genie rebuild can be chosen"
+    assert asked == [], "an go/inspire bug never goes to the repair picker, so no Genie rebuild can be chosen"
     assert seen == [], "the crash comes before any Genie round, and the retry crashes the same way"
     repairs = [e for e in inst.emitted if e.get("step_name") == "Self-repair"]
     assert [e["result_json"]["repair"] for e in repairs] == ["retry"], "one plain retry, then the build stops"
     final = next(u for u in reversed(inst.updates) if u.get("status") == "failed")
-    assert "an Inspire step failed: _implement_carried: AttributeError: 'list' object has no attribute 'get'" in final["status_message"]
+    assert "an go/inspire step failed: _implement_carried: AttributeError: 'list' object has no attribute 'get'" in final["status_message"]
     assert "not in the notebook" in final["status_message"] and "coding mistake" not in final["status_message"]
     logged = [line for level, line in inst.logger.records if level == "WARNING" and "[IMPLEMENT-ERROR]" in line]
     assert len(logged) == 2, "each caught exception is logged once"
     errors = [line for level, line in inst.logger.records if level == "ERROR"]
     assert len(errors) == 1 and errors[0].startswith("[IMPLEMENT-FAILED]"), errors
-    assert "Inspire tried 2 times and could not build it" in errors[0]
-    assert [line for level, line in inst.logger.records if level == "WARNING" and "· Implement: Inspire tried 2 times" in line], \
+    assert "go/inspire tried 2 times and could not build it" in errors[0]
+    assert [line for level, line in inst.logger.records if level == "WARNING" and "· Implement: go/inspire tried 2 times" in line], \
         "the step status still carries the give-up text, as a warning"
-    assert "Traceback (most recent call last)" in logged[0] and "in _implement_carried" in logged[0] and "failed with an Inspire error" in logged[0]
+    assert "Traceback (most recent call last)" in logged[0] and "in _implement_carried" in logged[0] and "failed with an go/inspire error" in logged[0]
     assert TOKEN not in logged[0] and "adb-42.example.net" not in logged[0], "the traceback never carries a token or a host"
     assert "<redacted>" in logged[0] and "https://<host>/api/2.2/jobs/get" in logged[0]
 
 
 @pytest.mark.parametrize("outcome", [
     {"status": "failed", "error": "the job run failed: NameError: name 'df2' is not defined"},
-    {"status": "failed", "error": "Genie's notebook failed Inspire's checks: cell 3 reads main.s.unknown, which the use case does not use"},
+    {"status": "failed", "error": "Genie's notebook failed go/inspire's checks: cell 3 reads main.s.unknown, which the use case does not use"},
 ], ids=["notebook_run_failure", "genie_output_failed_validation"])
 def test_a_failure_of_what_genie_built_still_gets_the_repair_picker_with_its_rebuilds(agent_ns, sdk_stub, monkeypatch, outcome):
     inst = _refill(agent_ns, monkeypatch, _Notebooks("built notebook v2"), None)

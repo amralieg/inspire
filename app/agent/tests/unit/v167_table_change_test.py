@@ -19,7 +19,7 @@ COLUMNS = [{"column_name": "order_id", "data_type": "STRING"}, {"column_name": "
 CODE = f'orders = spark.sql("SELECT order_id, amount FROM {OLD} WHERE amount > 0")\n'
 MISSED = ("[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `amount` cannot be resolved. Did you "
           "mean one of the following? [`order_id`, `total`]")
-TITLES = ("Databricks AI instruction", "Run controls (Inspire, do not edit)")
+TITLES = ("Databricks AI instruction", "Run controls (go/inspire, do not edit)")
 
 
 def _cell(source, title=""):
@@ -76,7 +76,7 @@ def test_a_compatible_swap_is_a_settings_change_that_re_points_and_anything_else
     assert unbuilt["refill"] is True and unbuilt["retable"] == [], "with no built notebook to point at the table, Genie builds one"
     kept = plan(before, after, assets, has_built_notebook=True, built=BUILT, table_change=dict(same, repoint=False))
     assert (kept["classes"], kept["refill"], kept["retable"]) == (["settings"], True, []), \
-        "a compatible swap stays a settings change when Genie, not Inspire, points the notebook at the table"
+        "a compatible swap stays a settings change when Genie, not go/inspire, points the notebook at the table"
     assert plan(before, before, assets, has_built_notebook=True, built=BUILT)["retable"] == []
 
 
@@ -187,7 +187,7 @@ def test_an_owner_s_compatible_swap_points_the_notebook_at_the_new_table_with_no
     assert notebook["reads"] == {NEW: ["order_id", "amount"]} and notebook["spec_version"] == 2
     assert inflight["notebook_current"] == "/Workspace/nb" and inflight.get("notebook_path") is None
     assert seen["warnings"] == []
-    assert ("N01-U01", "Notebook", "only tables with the same columns changed: Inspire points the notebook at main.s.orders_v2 in place of "
+    assert ("N01-U01", "Notebook", "only tables with the same columns changed: go/inspire points the notebook at main.s.orders_v2 in place of "
             "main.s.orders and runs it, without Genie", "started", {"spec_version": 2}) in seen["steps"]
 
 
@@ -223,13 +223,13 @@ def test_a_notebook_inspire_cannot_point_at_the_new_table_is_rebuilt_by_genie_wi
     with pytest.raises(agent_ns["ImplementStopped"], match="Only the owners of this use case can change its settings"):
         run()
     assert refused["genie"] == 0, "it stays a settings change, so only an owner can ask for it"
-    assert seen["warnings"] == [f"Notebook: Inspire could not point the built notebook at the swapped source tables by itself, because it still names the replaced table in a "
+    assert seen["warnings"] == [f"Notebook: go/inspire could not point the built notebook at the swapped source tables by itself, because it still names the replaced table in a "
                                 f"way go/inspire cannot rewrite; it does not name the new table by its full name, so Genie rebuilds it"]
 
 
 def test_a_re_pointed_run_that_misses_a_column_falls_back_to_a_genie_rebuild_with_a_plain_warning(agent_ns):
     inst, seen, inflight, run = _run(agent_ns, outcome={"status": "failed", "error": MISSED})
-    told = (f"Inspire pointed the notebook at {NEW} with no rebuild, but its run could not find a column it reads there, so Genie rebuilds it "
+    told = (f"go/inspire pointed the notebook at {NEW} with no rebuild, but its run could not find a column it reads there, so Genie rebuilds it "
             f"for the new table: {MISSED}")
     with pytest.raises(agent_ns["ImplementRetableMissed"]) as missed:
         run()
@@ -262,11 +262,11 @@ def test_a_written_notebook_that_no_longer_names_the_table_is_handed_to_genie_in
                                       inst._implement_import_notebook("/Workspace/nb_v2", _notebook("print(1)\n")) or "/Workspace/nb_v2")
     with pytest.raises(agent_ns["ImplementRetableMissed"]) as missed:
         run()
-    assert str(missed.value) == (f"Inspire could not point the built notebook at the swapped source tables by itself, because it does not name the new table by its full "
+    assert str(missed.value) == (f"go/inspire could not point the built notebook at the swapped source tables by itself, because it does not name the new table by its full "
                                  "name, so Genie rebuilds it")
     assert seen["fills"] == [] and agent_ns["implement_known_repair"](missed.value, str(missed.value)) == {
         "kind": "rebuild_with_error", "why": "pointing the notebook at the new table did not work, so Genie rebuilds it for that table",
-        "wait_s": 0, "retable": True}, "the repair names what went wrong for a notebook Inspire could not rewrite and one that missed a column"
+        "wait_s": 0, "retable": True}, "the repair names what went wrong for a notebook go/inspire could not rewrite and one that missed a column"
 
 
 RESULT = "main.inspire.churn_out"
@@ -400,7 +400,7 @@ def _final(seen):
     return next(u for u in reversed(seen["updates"]) if u.get("status", "").startswith("ready"))
 
 
-REFUSED_APP = f"App: Inspire could not point it at the swapped source tables by itself, because no copy of the one built in v1 was saved, so Genie rebuilds it"
+REFUSED_APP = f"App: go/inspire could not point it at the swapped source tables by itself, because no copy of the one built in v1 was saved, so Genie rebuilds it"
 
 
 def test_a_settings_swap_re_points_each_built_output_that_reads_the_table_from_its_saved_copy_with_no_genie(agent_ns):
@@ -438,7 +438,7 @@ def test_an_output_that_fails_its_checks_on_the_new_table_falls_back_to_a_genie_
     assert [(b["name"], b["replay"] is not None, b["genie"]) for b in seen["built"]] == [
         ("genie_space", True, False), ("genie_space", False, True), ("app", False, True)]
     assert status == "ready_with_warnings"
-    missed = f"Genie Agent: Inspire could not point it at {NEW} with no Genie round, so Genie rebuilds it: {error}"
+    missed = f"Genie Agent: go/inspire could not point it at {NEW} with no Genie round, so Genie rebuilds it: {error}"
     final = _final(seen)
     assert final["status_message"] == f"{REFUSED_APP}; {missed}"
     space = final["asset_status"]["genie_space"]

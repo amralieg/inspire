@@ -1,7 +1,7 @@
 """REQ-299 (Amr, 14:00 test): when the customer defined a strategy, the use case names reuse the customer's own goal words. A use
 case that serves "Grow Revenue" is named "Grow Revenue", never a synonym such as "Increase Revenue". The generation prompt stays
 strategy-blind (v1.3.0), so the naming happens after selection: the strategy alignment step names each aligned use case, and the
-Data Filter re-ask (a rename pass after selection) gets the same wording. Only a strategy the customer defined counts: Inspire's
+Data Filter re-ask (a rename pass after selection) gets the same wording. Only a strategy the customer defined counts: go/inspire's
 built-in goals are Inspire's words. With no customer strategy the prompts and the names are unchanged."""
 import json
 import string

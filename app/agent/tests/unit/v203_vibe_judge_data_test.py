@@ -217,7 +217,7 @@ def test_genie_is_told_to_leave_a_held_ask_out_and_nothing_when_none_is_held(age
     text = agent_ns["implement_choices_markdown"]({"data": {"notes": ASK}, "config": {}, "outputs": {}}, held=held)
     assert f"go/inspire holds these of the customer's asks" in text and f"1. {ASK} ({REASON})" in text
     assert "never stand in for them with other columns or fixed numbers" in text
-    assert "Inspire holds" not in agent_ns["implement_choices_markdown"]({"data": {}, "config": {}, "outputs": {}})
+    assert "go/inspire holds" not in agent_ns["implement_choices_markdown"]({"data": {}, "config": {}, "outputs": {}})
 
 
 def test_a_held_ask_is_reported_with_its_reason_and_never_judged_or_resent(agent_ns):
@@ -335,11 +335,11 @@ def test_each_output_builder_is_told_to_leave_its_held_ask_out_with_the_notebook
         outputs = {name: True, f"{name}_vibes": LIVE_ASK}
         text = block(outputs, name, "vibes_not_done", held={name: {LIVE_ASK: reason}})
         assert f"1. {LIVE_ASK} ({REASON})" in text and "never stand in for them with other columns or fixed numbers" in text, name
-        assert "Inspire holds" not in block(outputs, name, "vibes_not_done"), name
-        assert "Inspire holds" not in block(outputs, name, "vibes_not_done", held={agent_ns["IMPLEMENT_NOTEBOOK"]: {LIVE_ASK: reason}}), name
+        assert "go/inspire holds" not in block(outputs, name, "vibes_not_done"), name
+        assert "go/inspire holds" not in block(outputs, name, "vibes_not_done", held={agent_ns["IMPLEMENT_NOTEBOOK"]: {LIVE_ASK: reason}}), name
     notebook = agent_ns["implement_choices_markdown"]({"data": {"notes": LIVE_ASK}, "config": {}, "outputs": {}},
                                                        held={"dashboard": {LIVE_ASK: reason}})
-    assert "Inspire holds" not in notebook
+    assert "go/inspire holds" not in notebook
 
 
 def test_a_held_dashboard_ask_is_reported_with_its_reason_and_never_judged_or_resent(agent_ns):

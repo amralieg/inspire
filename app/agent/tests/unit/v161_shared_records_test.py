@@ -183,8 +183,8 @@ def test_a_builder_that_cannot_change_its_shared_dashboard_is_told_to_ask_its_ow
     context["assets"] = {"dashboard": "d1"}
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_dashboard(context, _page_runner(agent_ns))
-    assert str(raised.value) == (f"Inspire can open the dashboard d1 of this use case, which use case N01-U07 also "
-                                 f"uses, but cannot change it, so Inspire did not change it: ask its owner in the workspace to give {BUILDER} "
+    assert str(raised.value) == (f"go/inspire can open the dashboard d1 of this use case, which use case N01-U07 also "
+                                 f"uses, but cannot change it, so go/inspire did not change it: ask its owner in the workspace to give {BUILDER} "
                                  "Can manage on it, then build again, or turn the dashboard off for this use case and keep it unmanaged, "
                                  "which leaves it as it is for use case N01-U07")
     assert len([c for c in calls if c[0] == "PATCH"]) == 1
@@ -195,20 +195,20 @@ def test_every_cannot_change_message_for_a_shared_asset_names_who_else_uses_it_a
     holders = [dict(HOST, use_case_id="N01-U07"), dict(HOST, session_id=9, use_case_id="N02-U01")]
     ask = f"ask its owner in the workspace to give {BUILDER} Can manage on it"
     joined = message(BUILDER, "Genie Agent", "gA", True, holders=holders)
-    assert joined == (f"Inspire can open the Genie Agent gA this use case is added to, which use case N01-U07, "
-                      f"N02-U01 also uses, but cannot change it, so Inspire did not change it: {ask}, then build again, or add this use case "
+    assert joined == (f"go/inspire can open the Genie Agent gA this use case is added to, which use case N01-U07, "
+                      f"N02-U01 also uses, but cannot change it, so go/inspire did not change it: {ask}, then build again, or add this use case "
                       "to another one, which leaves it as it is for use case N01-U07, N02-U01")
     leaving = message(BUILDER, "dashboard", "dA", leaving=True, holders=holders)
-    assert leaving == (f"Inspire can open the dashboard dA that use case N01-U07, N02-U01 also uses but cannot "
-                       f"change it, so Inspire did not take this use case's part out of it: {ask}, then uninstall it again")
+    assert leaving == (f"go/inspire can open the dashboard dA that use case N01-U07, N02-U01 also uses but cannot "
+                       f"change it, so go/inspire did not take this use case's part out of it: {ask}, then uninstall it again")
     unknown = message(BUILDER, "dashboard", "d1", holders=None)
-    assert unknown == (f"Inspire can open the dashboard d1 of this use case, which other use cases may also use, "
-                       f"but cannot change it, so Inspire did not change it: {ask}, then build again, or turn the dashboard off for this use "
+    assert unknown == (f"go/inspire can open the dashboard d1 of this use case, which other use cases may also use, "
+                       f"but cannot change it, so go/inspire did not change it: {ask}, then build again, or turn the dashboard off for this use "
                        "case and keep it unmanaged")
     assert message(BUILDER, "dashboard", "dA", leaving=True, holders=None).startswith(
-        f"Inspire can open the dashboard dA that other use cases share but cannot change it")
+        f"go/inspire can open the dashboard dA that other use cases share but cannot change it")
     assert all("delete" not in text for text in (joined, leaving, unknown))
-    assert message(BUILDER, "dashboard", "d1").endswith("give app-abc123 inspire-app Can manage on it, or delete it so Inspire builds a new "
+    assert message(BUILDER, "dashboard", "d1").endswith("give app-abc123 inspire-app Can manage on it, or delete it so go/inspire builds a new "
                                                         "one, then build again"), "an asset only this use case uses may still be rebuilt anew"
 
 

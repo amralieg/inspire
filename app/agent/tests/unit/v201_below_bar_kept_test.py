@@ -97,12 +97,12 @@ def test_incident_replay_keeps_all_48_below_the_high_bar_and_warns(agent_ns):
     assert "grounded in rows" not in outcome["message"]
     assert outcome["message"].endswith("12 tables have no rows yet (airline_std.passenger.table_00, airline_std.passenger.table_01, "
                                        "airline_std.passenger.table_02 +9 more). Add sample rows on the Generate data page of the "
-                                       "Inspire App, then run again")
+                                       "go/inspire App, then run again")
     assert EMPTY[3] not in outcome["message"] and len(outcome["message"]) < 350
     warning = obj._quality_bar_warning()
     assert warning == ("0 of 48 use cases meet the High quality bar; 12 tables have no rows yet (airline_std.passenger.table_00, "
                        "airline_std.passenger.table_01, airline_std.passenger.table_02 +9 more); add sample rows on the Generate data "
-                       "page of the Inspire App, then run again")
+                       "page of the go/inspire App, then run again")
     assert warning.count("no rows yet") == 1
     steps = [e for e in obj.emitted if e.get("step_name") == "Quality Bar"]
     assert steps and steps[-1]["status"] == "ended_warning"
@@ -117,7 +117,7 @@ def test_incident_replay_exit_value_and_results_carry_the_warning(agent_ns):
     obj._metadata_unavailable_report = lambda: {"tables": []}
     exit_value = obj.run_exit_value()
     assert exit_value == ("Completed: 0 of 48 use cases meet the High quality bar; 2 tables have no rows yet (airline_std.passenger.table_00, "
-                          "airline_std.passenger.table_01); add sample rows on the Generate data page of the Inspire App, then run again")
+                          "airline_std.passenger.table_01); add sample rows on the Generate data page of the go/inspire App, then run again")
     results = obj._merge_run_outcome_into_results()
     assert results["run_status"] == "warning" and results["run_message"] == exit_value
     assert obj._v130_results_keys()["quality_bar"]["meets"] == 0
@@ -136,7 +136,7 @@ def test_every_selected_table_empty_still_warns_and_says_no_use_case_can_be_grou
     assert outcome["all_tables_empty"] is True
     assert f". {note[:1].upper()}{note[1:]}. Add sample rows on the Generate data page" in outcome["message"]
     warning = obj._quality_bar_warning()
-    assert warning == f"0 of 6 use cases meet the High quality bar; {note}; add sample rows on the Generate data page of the Inspire App, then run again"
+    assert warning == f"0 of 6 use cases meet the High quality bar; {note}; add sample rows on the Generate data page of the go/inspire App, then run again"
     assert "no rows yet" not in warning
     steps = [e for e in obj.emitted if e.get("step_name") == "Quality Bar"]
     assert steps and steps[-1]["status"] == "ended_warning"
@@ -295,7 +295,7 @@ def test_run_ends_as_a_warning_naming_the_empty_tables_only_when_none_meets_the_
     results = obj.final_inspire_results_json
     if status == "ended_warning":
         assert message == ("Completed: 0 of 4 use cases meet the High quality bar; 2 tables have no rows yet (cat.sch.items, cat.sch.orders); "
-                           "add sample rows on the Generate data page of the Inspire App, then run again")
+                           "add sample rows on the Generate data page of the go/inspire App, then run again")
         assert results["run_status"] == "warning" and results["run_message"] == message
         assert results["quality_bar"]["empty_tables"] == ["cat.sch.items", "cat.sch.orders"]
         assert all("below the High bar" in u["fallback_reason"] for u in final)

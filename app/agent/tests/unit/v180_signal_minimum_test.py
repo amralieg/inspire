@@ -40,7 +40,7 @@ def test_under_the_minimum_the_best_failing_ones_ship_with_thin_data_and_the_res
     assert [u["No"] for u in dropped] == ["N01-U04"]
     for case in kept[1:]:
         assert case["data_signal"]["status"] == "no_signal"
-        assert case["data_signal"]["reason"].endswith("Inspire kept it because the instructions ask for pricing use cases "
+        assert case["data_signal"]["reason"].endswith("go/inspire kept it because the instructions ask for pricing use cases "
                                                       "(at least 3) and only 1 of 4 such use cases is kept on the data, so it "
                                                       "ships with thin data.")
         assert case["Data Evidence"]["signal"]["status"] == "no_signal"

@@ -260,14 +260,14 @@ def test_the_ai_run_summary_is_told_inspire_s_final_decision_list_before_the_run
     assert spark.statements[0] == ROW_READ and len(asked) == 1
     prompt = asked[0]
     assert fact in prompt and prompt.index(fact) < prompt.index(facts), "Inspire's count comes before the facts the notebook gave"
-    assert "The Decision list of this run fact is Inspire\\'s final count: the records that need action now are its Act now ones" in prompt
+    assert "The Decision list of this run fact is go/inspire\\'s final count: the records that need action now are its Act now ones" in prompt
     assert ("nothing is on the to fix list, because" in prompt) == bool(row["nothing_to_act"])
 
 
 @pytest.mark.parametrize("row,fail,printed_note", [
     (None, False, None),
     ({"records": None}, False, None),
-    ({"records": 4}, True, "AI summary: Inspire could not read how many records of run r-3 need action, so the summary is written without "
+    ({"records": 4}, True, "AI summary: go/inspire could not read how many records of run r-3 need action, so the summary is written without "
                            "that count: PERMISSION_DENIED: SELECT on churn_out_summary"),
 ])
 def test_a_run_without_a_decision_list_still_gets_its_ai_summary(agent_ns, monkeypatch, row, fail, printed_note):
@@ -343,7 +343,7 @@ def test_a_run_without_the_value_contract_records_no_money_fields_and_a_failure_
     assert "`currency`" not in spark.statements[-1], "a run without the value contract records no money fields"
     broken, printed = _outcome_spark({"records": 4}, fail="MERGE INTO"), []
     assert agent_ns["inspire_save_outcome"](broken, TABLE, "N01-U01", "r-1", COLUMNS, MEASURED, "", printed.append) is None
-    assert printed == ["Business output: run r-1 wrote its rows, but Inspire could not record how many of them need action in "
+    assert printed == ["Business output: run r-1 wrote its rows, but go/inspire could not record how many of them need action in "
                        "main.inspire.churn_out_summary: PERMISSION_DENIED: MERGE INTO"]
     untiered = _outcome_spark({"records": 4})
     assert agent_ns["inspire_save_outcome"](untiered, TABLE, "N01-U01", "r-1", ["entity_id"], None, "", print) is None

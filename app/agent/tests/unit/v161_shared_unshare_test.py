@@ -169,7 +169,7 @@ def test_a_join_with_an_app_that_was_deleted_and_made_again_under_its_name_takes
     inst = _taker(agent_ns, routes)
     status = {"state": "ready", "merged_into": "sales-desk", "page": "n01_u01_s5150", "created": OLD}
     outcome = inst._implement_delete_output("app", "sales-desk", KEY, status=status)
-    message = f"{APP_LABEL}: {STALE}, and Inspire left it as it is"
+    message = f"{APP_LABEL}: {STALE}, and go/inspire left it as it is"
     assert outcome == {"state": "released", "note": message, "warnings": [], "refused": False}
     assert [c[:2] for c in inst.calls] == [("GET", "/api/2.0/apps/sales-desk")] and inst.selected == [], \
         "nothing is taken out of the new App and nobody else's sharing is read for it"

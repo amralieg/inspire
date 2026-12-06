@@ -27,7 +27,7 @@ def test_core_widgets_carry_the_spec_defaults_for_each_execution_pattern(agent_n
     assert spec["family"] == "A"
     assert core["result_table"] == ".".join(agent_ns["inspire_table_parts"](spec["result_table"])) and core["model_name"] == spec["model_name"]
     assert core["ai_endpoint"] == spec["ai_endpoint"] and core["act_now_share"] == "0.05" and core["review_share"] == "0.2"
-    assert "explanation_top_k" not in core, "Inspire picks the records it explains, so Genie gets no widget for it"
+    assert "explanation_top_k" not in core, "go/inspire picks the records it explains, so Genie gets no widget for it"
     assert all(core[key] == str(value) for key, value in spec["thresholds"].items())
     assert "horizon" not in core, "only forecasts get a horizon widget"
     inst, spec = spec_for(agent_ns, "Forecasting")

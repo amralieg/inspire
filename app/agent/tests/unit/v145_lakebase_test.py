@@ -1468,6 +1468,6 @@ def test_the_local_test_requirements_pin_the_exact_lakebase_packages_the_app_ins
     pins = load_agent_namespace()["INSPIRE_ASSET_WHEELS"]
     shipped = {f"sqlglot=={pins['sqlglot']}", f"psycopg[binary]=={pins['psycopg']}"}
     assert shipped <= listed and pins["psycopg-binary"] == pins["psycopg"], \
-        "the tests must run the sqlglot and psycopg the App gets from the Inspire assets, or they pass on code it never ships"
+        "the tests must run the sqlglot and psycopg the App gets from the go/inspire assets, or they pass on code it never ships"
     import sqlglot
     assert sqlglot.__version__ == pins["sqlglot"] and psycopg.__version__ == pins["psycopg"]

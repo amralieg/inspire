@@ -1,6 +1,6 @@
 """rc.7 A2c: a page with no results table keeps its reported issues in a reports table per App, <db>.__inspire_app_feedback_<app>.
 The name comes from the implement row's app name (the use case id when unnamed). An App with its own service principal gets read and
-report access on its own table only. An App placed inside Inspire writes through Inspire's own service identity, which the build
+report access on its own table only. An App placed inside go/inspire writes through go/inspire's own service identity, which the build
 grants on the table. An existing App whose grant fails keeps working with a warning, and the App's files carry no reports table, so
 its form says where to send the report."""
 import ast
@@ -110,7 +110,7 @@ def test_a_failed_grant_on_a_new_apps_table_blocks_the_deploy_and_on_an_existing
     inst, _calls = stub_agent(agent_ns, warnings=["people cannot report issues in this App"])
     with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
         inst._implement_app_feedback_table(APP_TABLE, "app-sp-1", [], True)
-    assert "so Inspire did not deploy the App" in str(blocked.value) and APP_TABLE in str(blocked.value)
+    assert "so go/inspire did not deploy the App" in str(blocked.value) and APP_TABLE in str(blocked.value)
     assert inst._implement_app_feedback_table(APP_TABLE, "app-sp-1", [], False) == ["people cannot report issues in this App"]
 
 
@@ -138,7 +138,7 @@ def test_an_inside_app_whose_inspire_identity_was_not_passed_gets_a_warning_and_
     inst, calls = stub_agent(agent_ns, principal="")
     warnings = inst._implement_app_feedback_inside(INSIDE_TABLE, [])
     assert calls["access"] == [], "no identity, so nothing is granted"
-    assert warnings and "did not receive Inspire's own App identity" in warnings[0] and INSIDE_TABLE in warnings[0]
+    assert warnings and "did not receive go/inspire's own App identity" in warnings[0] and INSIDE_TABLE in warnings[0]
 
 
 def test_inspires_identity_is_exactly_the_client_id_the_build_received(agent_ns):
@@ -156,7 +156,7 @@ def test_the_deploy_gives_an_inside_app_its_table_before_the_host_page_is_built(
     hosted_return = [n.lineno for n in ast.walk(deploy) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "_implement_app_host_page"]
     inside = [n for n in ast.walk(deploy) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "_implement_app_feedback_inside"]
     assert assigned and hosted_return and min(assigned) < min(hosted_return)
-    assert len(inside) == 2, "an inside App and an App with no service principal both get Inspire's grant"
+    assert len(inside) == 2, "an inside App and an App with no service principal both get go/inspire's grant"
 
 
 def result_less_page():

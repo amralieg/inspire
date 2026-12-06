@@ -353,9 +353,9 @@ def test_the_judging_workers_carry_their_stage_so_good_mode_progress_never_says_
     obj._emit_prompt_status(judge, "EliteJudge_R0B1", "started")
     assert [r["step_name"] for r in recorded] == ["Best of Best"] * 4 + ["Elite Selection"]
     assert not [r["message"] for r in recorded[:4] if "Ultra High" in r["message"] or "elite" in r["message"].lower()]
-    assert recorded[0]["message"] == "Inspire has started checking which use cases pass every Best of Best test"
-    assert recorded[3]["message"] == "Inspire has completed best of best"
-    assert recorded[4]["message"] == "Inspire has started the Ultra High elite selection"
+    assert recorded[0]["message"] == "go/inspire has started checking which use cases pass every Best of Best test"
+    assert recorded[3]["message"] == "go/inspire has completed best of best"
+    assert recorded[4]["message"] == "go/inspire has started the Ultra High elite selection"
 
 
 def test_good_mode_judging_logs_its_own_funnel_stages_and_ultra_high_keeps_the_elite_names(agent_ns):

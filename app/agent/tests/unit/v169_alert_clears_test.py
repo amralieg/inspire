@@ -88,8 +88,8 @@ def test_a_vibe_that_says_do_not_email_when_it_recovers_wins_over_the_setting_an
     assert (met["status"], met["evidence"]) == ("done", "Sends no email when it returns to OK")
     missed = checker._implement_vibes_checks({}, "alert", QUIET, _alert_shown_clears(agent_ns, True))[0]
     assert missed["status"] == "missing" and missed["evidence"] == "the built Alert sends one more email when it returns to OK, not what was asked"
-    assert "Inspire itself sets whether the" in agent_source() and "an ask about that needs nothing in your query" in agent_source(), \
-        "Genie is told the ask is Inspire's, so it never reports it not done"
+    assert "go/inspire itself sets whether the" in agent_source() and "an ask about that needs nothing in your query" in agent_source(), \
+        "Genie is told the ask is go/inspire's, so it never reports it not done"
 
 
 def _alert_shown_clears(agent_ns, clears):

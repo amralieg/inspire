@@ -44,7 +44,7 @@ def test_every_page_inspire_writes_carries_the_review_link_of_its_own_use_case_a
                                           review=_review(agent_ns))
     assert page["review"] == f"{URL}/?review=5150&uc=N01-U01"
     bare = agent_ns["implement_app_page"](dict(_churn_page(agent_ns), review="javascript:alert(1)"), "N01-U01", {}, "main.inspire.churn_out")
-    assert "review" not in bare, "a page Genie wrote never keeps a review link Inspire did not build"
+    assert "review" not in bare, "a page Genie wrote never keeps a review link go/inspire did not build"
 
 
 def test_an_app_of_its_own_writes_its_page_with_the_review_link(agent_ns, tmp_path, monkeypatch):

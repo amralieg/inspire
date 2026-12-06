@@ -386,7 +386,7 @@ def test_a_saved_custom_first_run_runs_the_plain_default_with_a_note_and_no_sql(
 
 def test_the_grouping_stop_still_reads_as_before(agent_ns):
     assert str(agent_ns["inspire_group_stop"]("x", {})) == ("Grouping: x, so this run stopped before it scored any record; change the grouping "
-                                                          "on the Run page of this use case in the Inspire App")
+                                                          "on the Run page of this use case in the go/inspire App")
 
 
 def test_a_grouping_that_names_a_joined_column_stops_the_run_and_never_groups_globally(fresh_ns):

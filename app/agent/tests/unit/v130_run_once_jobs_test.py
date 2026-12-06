@@ -1,8 +1,8 @@
 """v1.3.0 run once: every serverless job task Inspire creates sets disable_auto_optimization, so the platform does not
-rerun a failed Inspire or Genie run.
+rerun a failed go/inspire or Genie run.
 
 Serverless jobs retry a failed task by default, up to 3 attempts in all, even with max_retries unset. In the 21 days of
-v1.3.0 live runs the platform retried 5 failed Inspire runs and rescued none of them: a Generate failed 3 times under one
+v1.3.0 live runs the platform retried 5 failed go/inspire runs and rescued none of them: a Generate failed 3 times under one
 session, and a Discover retry ran 48.7 minutes until it was canceled. JobLauncher (the agent's inner job and the Run
 controls "As job" path of every Genie notebook) builds its serverless task from a Task subclass whose as_dict adds the
 flag, because the SDK of serverless environment 1 (0.20.0, where App runs execute) has no such field. A task on a cluster

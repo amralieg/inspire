@@ -174,7 +174,7 @@ def test_the_tag_cap_keeps_twenty_five_and_drops_the_lowest_priority_inspire_tag
     assert "[JOB-TAG-CAP FIRED]" in out and all(key in out for key in dropped)
     assert launcher.merged_tags(user, inspire) == kept, "the cap is deterministic"
     unknown = launcher.capped_tags(dict(inspire, dbx_inspire_ai_zzz="v"))[1]
-    assert unknown[-1] == "dbx_inspire_ai_zzz", "an Inspire key the list does not name ranks below every listed one"
+    assert unknown[-1] == "dbx_inspire_ai_zzz", "an go/inspire key the list does not name ranks below every listed one"
     capsys.readouterr()
     small = launcher.merged_tags({}, {"dbx_inspire_ai_run_type": "implement"})
     assert small == {"dbx_inspire_ai_run_type": "implement"} and "[JOB-TAG-CAP FIRED]" not in capsys.readouterr().out

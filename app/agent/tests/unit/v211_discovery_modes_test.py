@@ -343,7 +343,7 @@ def test_a_build_short_of_the_minimum_counts_again_and_sends_the_measured_number
     assert status["data"]["state"] == "short" and len(count_statements(spark)) == 1 and agent.calls == []
     told = inst._implement_emit.call_args.args
     assert told[1] == "Data minimum" and told[3] == "ended_warning"
-    assert told[2].startswith(f"Inspire counted the data before Genie started: {FEW_TEXT} Genie builds with a method that is valid "
+    assert told[2].startswith(f"go/inspire counted the data before Genie started: {FEW_TEXT} Genie builds with a method that is valid "
                               "at 11 past examples of the outcome instead of stopping")
 
 
@@ -426,7 +426,7 @@ def test_a_minimum_the_user_set_is_never_lowered_before_the_build(agent_ns):
     inst, _agent, _spark = inspire(agent_ns, "Standard Discovery", responder=outcome_rows(FEW))
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_data_minimum(KEY, {"config": {"widgets": {"min_positives": "200"}}}, discovered, {})
-    assert "(11); at least 200" in str(raised.value) and "so Inspire kept your setting" in str(raised.value)
+    assert "(11); at least 200" in str(raised.value) and "so go/inspire kept your setting" in str(raised.value)
     assert "Your choices" not in str(raised.value)
     assert "_implement_measured_short" not in discovered
 

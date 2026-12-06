@@ -388,7 +388,7 @@ def test_judge_prompt_registered_as_thinker_large_low_temperature(ns):
 
 def test_judge_story_titles_progress_and_interpreter_registration(ns):
     assert ns["PROMPT_STORY_TITLES"][JUDGE] == ("Use Case Prioritization", "Elite Selection")
-    assert ns["PROMPT_STORY_STARTED_MESSAGES"][JUDGE] == "Inspire has started the Ultra High elite selection"
+    assert ns["PROMPT_STORY_STARTED_MESSAGES"][JUDGE] == "go/inspire has started the Ultra High elite selection"
     assert JUDGE in ns["MULTI_ENTITY_PROGRESS_PROMPTS"]
     # sync REQ-613 f96eac6a0: the category constant is gone; the judge gets the user's verbatim instructions through its template field
     assert "{generation_instructions_section}" in ns["PROMPT_TEMPLATES"][JUDGE]
@@ -444,7 +444,7 @@ def test_judge_prompt_requires_every_assessment_field_and_metadata_only_evidence
         assert f'"{category}"' in text, category
     for kind in ns["INSPIRE_ASSUMPTION_RULES"]:
         assert f'"{kind}"' in text, kind
-    assert '`red_team_verdict` is derived by Inspire from `fatal_flaws`' in text and "do not return it" in text
+    assert '`red_team_verdict` is derived by go/inspire from `fatal_flaws`' in text and "do not return it" in text
     assert "strongest reason this use case fails or becomes shelfware" in text
     assert "No data values are available" in text
     assert "Never state money amounts, percentages or multipliers" in text

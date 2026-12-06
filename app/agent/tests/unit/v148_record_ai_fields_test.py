@@ -148,7 +148,7 @@ def test_the_money_formula_fills_in_each_record_s_numbers_and_is_null_without_mo
     plain = dict(MEASURED, formula="{amount:money} at stake")
     shown = _formula_texts(agent_ns, plain, [("amount", "double"), ("value_at_stake", "double")],
                            [{"amount": a, "value_at_stake": a} for a in amounts])
-    assert shown == [f"{money(a, 'USD')} at stake = {money(a, 'USD')}" for a in amounts], "the formula writes money like Inspire's messages"
+    assert shown == [f"{money(a, 'USD')} at stake = {money(a, 'USD')}" for a in amounts], "the formula writes money like go/inspire's messages"
 
 
 @pytest.mark.parametrize("formula,constants,problem", [
@@ -183,7 +183,7 @@ def test_the_run_writes_the_formula_itself_refuses_a_priced_row_it_cannot_show_a
     assert ("CASE WHEN s.`value_at_stake` IS NULL THEN NULL ELSE concat(concat(regexp_replace(format_number(CAST("
             "s.`margin_lost_week` AS DOUBLE), 2), '\\\\.?0+$', ''), ' USD'), ' margin lost a week x ', ") in create
     assert create.count("AS `value_at_stake_formula`") == 1 and "s.`value_at_stake_formula`" not in create
-    assert ("Value at stake: left out value_at_stake_formula from the run's rows: Inspire writes it from VALUE_AT_STAKE_FORMULA and "
+    assert ("Value at stake: left out value_at_stake_formula from the run's rows: go/inspire writes it from VALUE_AT_STAKE_FORMULA and "
             "each row's numbers") in printed
     profile = [s for s in tables.spark.statements if s.startswith("SELECT COUNT(*) AS row_count")][0]
     assert "COUNT_IF(`value_at_stake` IS NOT NULL AND (`margin_lost_week` IS NULL)) AS unshown_stake" in profile

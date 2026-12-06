@@ -19,13 +19,13 @@ ROUNDS = 3
 
 
 def _note(label, noun, asset_id):
-    return (f"{label}: Inspire cannot open the {noun} {asset_id} this use case had, so Inspire built a new "
-            f"one in {FOLDER}; the {noun} {asset_id} keeps what Inspire built there before and is no longer refreshed for it")
+    return (f"{label}: go/inspire cannot open the {noun} {asset_id} this use case had, so go/inspire built a new "
+            f"one in {FOLDER}; the {noun} {asset_id} keeps what go/inspire built there before and is no longer refreshed for it")
 
 
 def _locked(noun, asset_id):
-    return (f"Inspire can open the {noun} {asset_id} of this use case but cannot change it, so Inspire did "
-            f"not change it: give {BUILDER} Can manage on it, or delete it so Inspire builds a new one, then build again")
+    return (f"go/inspire can open the {noun} {asset_id} of this use case but cannot change it, so go/inspire did "
+            f"not change it: give {BUILDER} Can manage on it, or delete it so go/inspire builds a new one, then build again")
 
 
 def _genie(agent_ns, tmp_path, routes):
@@ -44,8 +44,8 @@ def test_a_genie_agent_inspire_cannot_open_is_built_new_in_the_use_case_folder_i
     assert calls[1][2]["parent_path"] == FOLDER
     assert fields["_warnings"] == [_note("Genie Agent", "Genie Agent", "g1")]
     assert SP_ID not in json.dumps(fields["_warnings"]) and ACL not in json.dumps(fields["_warnings"])
-    assert context["assets"]["genie_space"] == "", "no later output of this build uses the Genie Agent Inspire cannot open"
-    assert inst.logger.matching(f"cannot open the Genie Agent g1, so Inspire is creating a new one in {FOLDER}")
+    assert context["assets"]["genie_space"] == "", "no later output of this build uses the Genie Agent go/inspire cannot open"
+    assert inst.logger.matching(f"cannot open the Genie Agent g1, so go/inspire is creating a new one in {FOLDER}")
 
 
 def test_a_genie_agent_whose_new_space_failed_a_round_keeps_its_note_and_is_not_read_again(agent_ns, tmp_path):
@@ -92,7 +92,7 @@ def test_a_dashboard_that_is_gone_trashed_or_closed_to_inspire_is_built_new_in_t
         ("POST", "/api/2.0/lakeview/dashboards/d9/published"): {}})
     fields = inst._implement_dashboard(context, runner)
     assert fields["dashboard_id"] == "d9" and len(runner.prompts) == 1
-    assert not any(c[0] == "PATCH" for c in calls), "a dashboard Inspire cannot use is never patched"
+    assert not any(c[0] == "PATCH" for c in calls), "a dashboard go/inspire cannot use is never patched"
     [created] = [c[2] for c in calls if c[:2] == ("POST", "/api/2.0/lakeview/dashboards")]
     assert created["parent_path"] == FOLDER
     assert fields.get("_warnings", []) == ([_note("Dashboard", "dashboard", "d1")] if unreadable else [])
@@ -124,8 +124,8 @@ def test_an_alert_inspire_cannot_open_is_made_again_and_the_job_runs_the_new_one
 
 
 def _joined(noun, asset_id):
-    return (f"Inspire can open the {noun} {asset_id} this use case is added to but cannot change it, so "
-            f"Inspire did not change it: give {BUILDER} Can manage on it, or add this use case to another one, then build again")
+    return (f"go/inspire can open the {noun} {asset_id} this use case is added to but cannot change it, so "
+            f"go/inspire did not change it: give {BUILDER} Can manage on it, or add this use case to another one, then build again")
 
 
 def test_a_dashboard_this_use_case_is_added_to_that_inspire_cannot_change_stops_with_the_grant_to_make(agent_ns, tmp_path):
@@ -175,11 +175,11 @@ def test_a_grant_message_whose_build_identity_has_no_name_still_names_who_needs_
              agent_ns["implement_unreachable_asset_note"](identity, "dashboard", "d1", FOLDER),
              agent_ns["implement_folder_denied_message"](identity, FOLDER)]
     assert texts == [
-        "Inspire can open the alert al-1 of this use case but cannot change it, so Inspire did not change it: "
-        "give that identity Can manage on it, or delete it so Inspire builds a new one, then build again",
-        f"Inspire cannot open the dashboard d1 this use case had, so Inspire built a new one in {FOLDER}; the "
-        "dashboard d1 keeps what Inspire built there before and is no longer refreshed for it",
-        f"Genie cannot open {FOLDER}, the folder of the Inspire App that holds every MVP: ask a workspace admin "
-        "to give that identity Can manage on that folder, or run the Inspire workspace installer again, which gives it that access, then "
+        "go/inspire can open the alert al-1 of this use case but cannot change it, so go/inspire did not change it: "
+        "give that identity Can manage on it, or delete it so go/inspire builds a new one, then build again",
+        f"go/inspire cannot open the dashboard d1 this use case had, so go/inspire built a new one in {FOLDER}; the "
+        "dashboard d1 keeps what go/inspire built there before and is no longer refreshed for it",
+        f"Genie cannot open {FOLDER}, the folder of the go/inspire App that holds every MVP: ask a workspace admin "
+        "to give that identity Can manage on that folder, or run the go/inspire workspace installer again, which gives it that access, then "
         "build again"]
     assert agent_ns["implement_builds_as"](f"  {BUILDER} ") == (f"Inspire", BUILDER)

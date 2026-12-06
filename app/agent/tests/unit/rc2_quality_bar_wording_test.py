@@ -1,7 +1,7 @@
 """rc.2 (REQ-165): the quality-bar count reads one way in the agent's messages, the Monitor headline and the documents.
 
 The wording is "M of N use cases meet the <mode> quality bar", built by one helper (_quality_bar_count_text), the twin of
-qualityBarCountText in the Inspire App's frontend.
+qualityBarCountText in the go/inspire App's frontend.
 """
 import re
 

@@ -57,7 +57,7 @@ def test_unknown_lineage_over_a_masked_column_refuses_the_publish(agent_ns):
                   ["df = spark.table('main.s.orders_v2').select('email', 'owner').toDF('who', 'owner')"],
                   ["df = spark.table('main.s.orders_v2'\nprint('email'"]):
         plan = _plan(agent_ns, ["owner", "who"], cells)
-        assert any(r.startswith("Inspire could not trace where the notebook puts email") for r in plan["refuse"]), cells
+        assert any(r.startswith("go/inspire could not trace where the notebook puts email") for r in plan["refuse"]), cells
         assert "Make each result a view over its sources" in agent_ns["implement_protection_refusal"](plan)
 
 
@@ -112,7 +112,7 @@ def test_a_kpi_over_a_row_filtered_table_or_metric_view_is_not_measured_and_show
     kpis = ucs[0]["KPIs"]
     assert [k["baseline"] for k in kpis[:2]] == [None, None] and kpis[2]["baseline"]["value"] == 5.0
     assert kpis[0]["baseline_withheld"].startswith("main.s.orders has a row filter, and Discover reads it as one person")
-    assert kpis[1]["baseline_withheld"].startswith("main.s.sales_mv has row filters, column masks or ABAC policies Inspire could not read")
+    assert kpis[1]["baseline_withheld"].startswith("main.s.sales_mv has row filters, column masks or ABAC policies go/inspire could not read")
     obj._fill_baseline_placeholders(ucs[0])
     assert ucs[0]["Expected Key Results"][0]["statement"] == f"Grow Revenue from {ns['KPI_BASELINE_WITHHELD']} to [TARGET]"
     assert sorted(set(reads)) == ["main.s.orders", "main.s.plain", "main.s.sales_mv"] and len(reads) == 3, "read once per table"

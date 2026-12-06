@@ -202,7 +202,7 @@ def test_the_prompt_names_the_roles_of_each_kind_check(agent_ns):
     assert '- scenario: "levers" lists 2 to 5 numeric columns' in prompt
     assert '- impact: "group" is the column that separates the rows the change reached from the control rows' in prompt
     assert '- process: "case_key" is the key of one case that moves through the steps' in prompt
-    assert '"series_key", "case_key" or "step", whose values Inspire only counts' in prompt
+    assert '"series_key", "case_key" or "step", whose values go/inspire only counts' in prompt
 
 
 SHOPS = [("main", "s", "shops", "shop_id", "bigint", ""), ("main", "s", "shops", "revenue", "double", ""),
@@ -370,7 +370,7 @@ def test_a_must_have_use_case_is_kept_and_flagged_in_every_mode(agent_ns):
         kept, dropped = inst._check_data_signal(ucs, [])
         assert [u["No"] for u in kept] == ["N01-U01"] and [u["No"] for u in dropped] == ["N01-U02"], mode
         assert ucs[0]["data_signal"]["status"] == "no_signal", mode
-        assert "Inspire kept it because the instructions ask for an order process map" in ucs[0]["data_signal"]["reason"]
+        assert "go/inspire kept it because the instructions ask for an order process map" in ucs[0]["data_signal"]["reason"]
 
 
 def test_the_standard_disclaimer_says_no_aggregate_reached_the_ai(agent_ns):
@@ -384,5 +384,5 @@ def test_the_standard_disclaimer_says_no_aggregate_reached_the_ai(agent_ns):
     t = dict(ts.ENGLISH_TRANSLATIONS)
     model = inst._document_model("English", t, {}, {"Sales": ucs}, "Acme")
     _title, items = inst._doc_disclaimer(model, t)
-    assert items[0].startswith("Discovery: Inspire read aggregates from the tables in scope, 1 in total")
+    assert items[0].startswith("Discovery: go/inspire read aggregates from the tables in scope, 1 in total")
     assert items[0].endswith(t["doc_data_access_kept"])

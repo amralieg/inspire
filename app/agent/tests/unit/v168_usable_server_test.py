@@ -174,7 +174,7 @@ def test_an_app_inside_inspire_shows_the_step_unconfirmed_and_drops_it_after_the
     same_shape(out["active"], CONTRACT["freshness"]["inside_active"])
     assert out["active"] == dict(CONTRACT["freshness"]["inside_active"], started="2026-10-27T09:00:30Z")
     assert out["reason"] == shell_core.USER_JOBS and out["can_refresh"] is False
-    assert [c for c in sp.calls if c[0] in ("list", "get-run")] == [], "an App inside Inspire never reads the job"
+    assert [c for c in sp.calls if c[0] in ("list", "get-run")] == [], "an App inside go/inspire never reads the job"
     old = NOW - datetime.timedelta(seconds=shell_core.RUN_TIMEOUT_S + 60)
     sp.properties[SUMMARY][shell_sql.STAGE_PROPERTY] = marker(2, old, run=old)
     (tmp_path / "old").mkdir()
@@ -345,7 +345,7 @@ def test_a_stopped_mark_that_cannot_be_written_is_printed_and_the_run_s_own_erro
     with pytest.raises(ns["InspireOutcomeMissing"], match="raised ValueError: bad column zone_id") as raised:
         run()
     assert isinstance(raised.value.__cause__, ValueError)
-    assert any(p.startswith("Run progress: Inspire could not record that this run stopped for the App") and "PERMISSION_DENIED" in p
+    assert any(p.startswith("Run progress: go/inspire could not record that this run stopped for the App") and "PERMISSION_DENIED" in p
                for p in printed)
     assert [m["state"] for m in _stage_marks(spark)] == ["running", "running", "stopped"], "the stopped mark is tried once, and only once"
 
@@ -409,7 +409,7 @@ def test_the_notebook_marks_each_step_once_on_the_summary_table_and_a_failed_mar
     monkeypatch.setitem(fresh_ns, "spark", failing)
     fresh_ns["inspire_run_log_start"]("child", "main.pricing.loss_desk_out")
     assert fresh_ns["inspire_run_stage"]("Checking the settings", out=printed.append) is None
-    assert any(p.startswith("Run progress: Inspire could not record step 1 of 5 for the App") and "the run goes on" in p for p in printed)
+    assert any(p.startswith("Run progress: go/inspire could not record step 1 of 5 for the App") and "the run goes on" in p for p in printed)
 
 
 def test_the_run_cell_marks_the_settings_and_use_case_steps_and_the_helpers_mark_the_rest(agent_ns):

@@ -118,7 +118,7 @@ def internal_hits(text):
 
 def test_positive_controls_catch_the_rc7_strings():
     assert internal_hits("Filter Business Tables batch 1 depth0 attempt1") == ["step_code"]
-    assert internal_hits("Inspire is working on FILTER_BUSINESS_TABLES_PROMPT") == ["prompt_key"]
+    assert internal_hits("go/inspire is working on FILTER_BUSINESS_TABLES_PROMPT") == ["prompt_key"]
     assert "internal_table" in internal_hits("Read it from __inspire_session")
     assert internal_hits("Write the __constraints dashboard companion") == ["internal_object", "companion"], "REQ-227 class"
     assert internal_hits("[DATA-FILTER-LABEL FIRED] 12 of 12 names") == ["log_tag"]

@@ -150,7 +150,7 @@ def test_an_app_whose_pages_fail_todays_checks_is_rebuilt_by_genie_to_ask_its_ge
     rebuilt = []
     inst._implement_page_spec = lambda context, runner, name, deploy: rebuilt.append((runner, name)) or {"app_name": "churn-desk"}
     fields = inst._implement_app(context, None)
-    note = (f"{APP_LABEL}: its pages no longer passed Inspire's checks ({CHECK_FAILED}), so Genie rebuilt them to ask this use case's Genie "
+    note = (f"{APP_LABEL}: its pages no longer passed go/inspire's checks ({CHECK_FAILED}), so Genie rebuilt them to ask this use case's Genie "
             "Agent")
     assert seen["deployed"] == [] and len(seen["checked"]) == 2, "the held pages passed as they were, so the repoint caused the problem"
     assert rebuilt == [("runner", "app")] and fields == {"app_name": "churn-desk"}, "Genie rebuilds the page instead of handing it back"
@@ -173,7 +173,7 @@ def test_an_app_whose_pages_already_failed_the_same_check_is_repointed_without_g
 def test_an_app_that_no_longer_holds_this_use_cases_page_is_refused_with_the_reason(agent_ns, tmp_path, monkeypatch):
     inst, context, seen = _flow(agent_ns, tmp_path, monkeypatch, _host_files(agent_ns, tmp_path), app=HOST_APP,
                                 outputs={"merge": {"app": "sales-desk"}})
-    with pytest.raises(agent_ns["ImplementBlocked"], match="the App sales-desk holds no page for this use case, so Inspire could not "
+    with pytest.raises(agent_ns["ImplementBlocked"], match="the App sales-desk holds no page for this use case, so go/inspire could not "
                                                             "point it at the Genie Agent; build the App again with Add or change features on the Build page"):
         inst._implement_app(context, None)
     assert seen["deployed"] == []

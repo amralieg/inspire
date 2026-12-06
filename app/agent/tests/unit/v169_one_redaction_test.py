@@ -489,7 +489,7 @@ def _tree_masks(tree, found):
 
 
 @pytest.mark.parametrize("text,expected", [
-    (f"Genie's notebook failed Inspire's checks: cell 3 reads '{SENTINEL}'", "Genie's notebook failed Inspire's checks: cell 3 reads 'a data value'"),
+    (f"Genie's notebook failed go/inspire's checks: cell 3 reads '{SENTINEL}'", "Genie's notebook failed go/inspire's checks: cell 3 reads 'a data value'"),
     (f"the build reads the users' rows near \"{SENTINEL}\"", "the build reads the users' rows near \"a data value\""),
     (f"see https://{HOST}. Then https://{HOST}/api, and (https://{HOST})", "see https://<host>. Then https://<host>/api, and (https://<host>)"),
 ])
@@ -541,7 +541,7 @@ def test_only_a_raise_statement_in_inspire_code_makes_a_builtin_error_inspire_s_
         error = _caught(agent[name], *args)
         assert not raised_by_inspire(error), name
         assert SENTINEL not in hide(error) and "a data value" in hide(error), (name, hide(error))
-    assert not raised_by_inspire(_caught(agent["mutate"], {"a": 1})), "a RuntimeError Python raises is not Inspire's"
+    assert not raised_by_inspire(_caught(agent["mutate"], {"a": 1})), "a RuntimeError Python raises is not go/inspire's"
 
 
 @pytest.mark.parametrize("parse,typed,shown", [
@@ -643,7 +643,7 @@ def test_the_build_failure_message_and_an_inspire_crash_carry_no_value(agent_ns)
     message = inst._implement_failure_message(RuntimeError(CAST), "main.inspire.churn_out")
     assert message == CAST.replace(SENTINEL, "a data value")
     crashed = agent_ns["implement_internal_failure_message"](KeyError(SENTINEL))
-    assert crashed.startswith("an Inspire step failed: KeyError: KeyError: 'a data value'") and SENTINEL not in crashed, crashed
+    assert crashed.startswith("an go/inspire step failed: KeyError: KeyError: 'a data value'") and SENTINEL not in crashed, crashed
 
 
 def test_error_text_is_redacted_before_it_is_cut(agent_ns):
@@ -671,9 +671,9 @@ def test_a_runtime_error_inspire_raises_from_foreign_text_outside_a_read_handler
     inst._assets = type("Assets", (), {"python": staticmethod(lambda module: (_ for _ in ()).throw(OSError(stderr)))})()
     with pytest.raises(RuntimeError) as raised:
         inst._require_asset_package("zqv_missing_module", "The PDF catalog")
-    assert agent_ns["raised_by_inspire"](raised.value), "the error is Inspire's own, so every handler shows it as it is"
+    assert agent_ns["raised_by_inspire"](raised.value), "the error is go/inspire's own, so every handler shows it as it is"
     shown = agent_ns["redact_error"](raised.value)
-    assert shown == str(raised.value) and "'zqv_missing_module' from the Inspire assets cannot be loaded" in shown, shown
+    assert shown == str(raised.value) and "'zqv_missing_module' from the go/inspire assets cannot be loaded" in shown, shown
     assert [s for s in (SENTINEL, TOKEN, HOST, EMAIL) if s in shown] == [], shown
 
 
@@ -689,7 +689,7 @@ def test_a_key_error_keeps_a_key_inspire_names_and_hides_a_key_from_the_data(age
 @pytest.mark.parametrize("text,expected", [
     (f"no rows near 'O'{SENTINEL}' in the table", "no rows near 'a data value' in the table"),
     (f"no rows near 'O\\'{SENTINEL}' in the table", "no rows near 'a data value' in the table"),
-    (f"Genie's rows near 'Bob's {SENTINEL} order' failed Inspire's check", "Genie's rows near 'a data value' failed Inspire's check"),
+    (f"Genie's rows near 'Bob's {SENTINEL} order' failed go/inspire's check", "Genie's rows near 'a data value' failed go/inspire's check"),
 ])
 def test_a_quoted_value_with_an_apostrophe_inside_is_hidden_whole(agent_ns, text, expected):
     assert agent_ns["inspire_redact_text"](text, set(), "") == expected

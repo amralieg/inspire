@@ -4,7 +4,7 @@ Usage:
     python3 tests/scripts/startup_probe.py --profile P --notebook-path /Workspace/path/probe --n 20 --out <dir>
 
 Writes <out>/startup.jsonl (one row per run) and <out>/startup_summary.json (P50/P95/max, nearest-rank).
-The environment spec matches the Inspire job (app/backend/lib/inspireJobParams.js: key Default, version 4).
+The environment spec matches the go/inspire job (app/backend/lib/inspireJobParams.js: key Default, version 4).
 """
 from __future__ import annotations
 

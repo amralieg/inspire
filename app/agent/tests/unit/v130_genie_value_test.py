@@ -113,7 +113,7 @@ def test_every_pattern_tests_observed_values_and_words_computed_facts(agent_ns):
     assert "print how many series the test flags in each direction" in significance
     assert "never choose a driver, a cause, a rank or a number from raw values" in facts and "without markdown" in facts
     assert "from the facts the code computed and formatted" in facts
-    assert "is written by Inspire's number helpers" in numbers and "below 0.001 are written '< 0.001'" in numbers
+    assert "is written by go/inspire's number helpers" in numbers and "below 0.001 are written '< 0.001'" in numbers
     assert "Never write a raw double or scientific notation" in numbers
     assert "top_reasons, recommended_action, ai_facts, the summary facts or an ai_query prompt" in numbers
     assert "never Python's 'g' format, which turns 1060 into 1.06e+03" in numbers, "a reason read 'net loss 1.06e+03'"
@@ -129,7 +129,7 @@ def test_every_pattern_tests_observed_values_and_words_computed_facts(agent_ns):
         inst = build_inspire(agent_ns)
         rules = inst._genie_platform_rules(inst._genie_notebook_spec(make_uc(**{"Analytics Technique": technique})))
         assert all(rule in rules for rule in (significance, facts, numbers, frames, once, period)), technique
-        assert agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in rules, "the helpers are Inspire's own cell, never text in the rules"
+        assert agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in rules, "the helpers are go/inspire's own cell, never text in the rules"
 
 
 def test_the_number_function_inspire_writes_is_the_rules_fmt_num(agent_ns):
@@ -172,7 +172,7 @@ def test_the_instruction_cell_carries_the_number_rule_and_no_code_of_it(agent_ns
     instruction = inst._genie_with_platform_rules("# Use case\n\nDo the work.", inst._genie_notebook_spec(uc))
     source = inst._genie_instruction_cell_source(uc, instruction)
     ast.parse(source)
-    assert "is written by Inspire's number helpers" in source
+    assert "is written by go/inspire's number helpers" in source
     assert agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in source and "def fmt_num" not in source
 
 
@@ -537,7 +537,7 @@ def test_explanations_cover_only_the_acting_rows(agent_ns):
     assert "'High', 'Medium' or 'Low' on every row, set by one rule in code" in level and "never written by a model" in level
     columns = [name for name, _kind in agent_ns["INSPIRE_CORE_COLUMNS"]]
     assert "explanation" not in columns and not any(line.startswith("- explanation ") for line in mandate.splitlines()), \
-        "Genie wrote 200 explanations itself; Inspire now explains the flagged rows from ai_facts"
+        "Genie wrote 200 explanations itself; go/inspire now explains the flagged rows from ai_facts"
     assert "explanation_top_k" not in agent_ns["GENIE_WIDGET_LABELS"]
     assert "'Act now' and 'Review' rows" in agent_ns["GENIE_EXPLANATION_FACTS_RULE"]
 
@@ -622,7 +622,7 @@ def test_the_length_target_measures_the_draft_and_the_repair_names_its_reason(fr
     fits = FakeAgent([short_text])
     inst2 = build_inspire(fresh_ns, loader=FakeLoader(), quality="Ultra High", agent=fits)
     inst2._generate_genie_instruction_for_use_case(make_uc(), [], "")
-    assert len(fits.calls) == 1, "a draft under the target is never sent back because Inspire's additions are long"
+    assert len(fits.calls) == 1, "a draft under the target is never sent back because go/inspire's additions are long"
 
 
 def test_round_20_repairs_become_rules_for_tuples_flags_and_empty_slices(agent_ns):
@@ -781,7 +781,7 @@ def test_round_24_closed_windows_keyword_model_logging_own_run_controls_cell_and
         "a pyfunc wrapper passed by position collided with artifact_path and the model never registered (round 24)"
     assert "log_model(model," not in mlflow and "log_model(wrapper," not in mlflow
     boundary = agent_ns["GENIE_CELL_BOUNDARY_RULE"]
-    assert "`# COMMAND ----------`" in boundary and "Run controls (Inspire, do not edit)" in boundary, \
+    assert "`# COMMAND ----------`" in boundary and "Run controls (go/inspire, do not edit)" in boundary, \
         "a notebook written as a source file lost the separator above Run controls and fused it with the code (round 24)"
     assert "after each import, check that the notebook's last cell is the Run controls cell" in boundary
     assert boundary in agent_ns["GENIE_RUN_CONTROLS_RULE"] and boundary in agent_ns["GENIE_AGENTS_FILE_TEMPLATE"]
@@ -1368,7 +1368,7 @@ def test_round_31_a_units_minimum_lets_it_pass_the_correction_on_its_own(agent_n
 def test_round_31_a_test_run_never_lets_an_earlier_runs_retry_replace_its_rows(agent_ns):
     controls = agent_ns["GENIE_RUN_CONTROLS_RULE"]
     assert ("cancels only the runs whose task's notebook_path is exactly this use case's notebook path, with or without "
-            "`/Workspace` before it, never a prefix, a substring, or Inspire's agent notebook `dbx_inspire_ai_agent`, and never a run "
+            "`/Workspace` before it, never a prefix, a substring, or go/inspire's agent notebook `dbx_inspire_ai_agent`, and never a run "
             "whose job carries the tag `dbx_inspire_ai_launcher_source` = `Inspire App`") in controls and ("covers every "
             "earlier test run") in controls and ("submit each test run with retries off (the task's `max_retries` 0 and "
                                                  "`disable_auto_optimization` true, since serverless otherwise retries a failed "
@@ -2684,7 +2684,7 @@ def test_round_38_a_pareto_value_is_the_contributors_own_and_the_pip_cell_sits_b
     assert pareto.isascii()
     _, _, mandate = spec_and_mandate(agent_ns, **{"Analytics Technique": "Classification"})
     assert "the notebook installs nothing" in mandate and "%pip" not in mandate + agent_ns["GENIE_RUN_CONTROLS_RULE"], \
-        "round 38 put a %pip cell above Inspire's card; the notebook now has no install cell to misplace"
+        "round 38 put a %pip cell above go/inspire's card; the notebook now has no install cell to misplace"
 
 
 def test_round_39_missing_value_texts_match_case_sensitively_in_every_check(agent_ns):

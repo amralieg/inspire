@@ -1,6 +1,6 @@
 """REQ-185: the waiting page never names a service principal id as whom to ask.
 
-An App-owned view is owned by Inspire's own identity, so its waiting card says the plain action (press Check again after a rebuild, or
+An App-owned view is owned by go/inspire's own identity, so its waiting card says the plain action (press Check again after a rebuild, or
 go/inspire grants it on the next build). A raw principal id is dropped from every owner list the page can show.
 """
 import os

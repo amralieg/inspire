@@ -98,7 +98,7 @@ class _RecordingWriter(_Writer):
     def finalize_pipeline(self, message="Completed", final_results_json=None, pipeline_start_step_id=None,
                           status="ended_success"):
         self.rec.finalized.append({"message": message, "status": status})
-        self.emit_step(stage_name="Inspire Journey", step_name="Inspire pipeline completed", sub_step_name="Completed",
+        self.emit_step(stage_name="go/inspire Journey", step_name="go/inspire pipeline completed", sub_step_name="Completed",
                        status=status, message=message)
 
     def flush_pending(self, *a, **kw):

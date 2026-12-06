@@ -80,7 +80,7 @@ def test_a_builder_that_cannot_check_who_shares_its_dashboard_does_not_rebuild_i
     context["assets"] = {"dashboard": "d1"}
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_dashboard(context, _page_runner(agent_ns))
-    assert str(raised.value) == ("Dashboard: Inspire could not check whether other use cases share d1, so it did not rebuild it, which "
+    assert str(raised.value) == ("Dashboard: go/inspire could not check whether other use cases share d1, so it did not rebuild it, which "
                                  "could drop their pages: TABLE_OR_VIEW_NOT_FOUND: __inspire_implement; submit again")
     assert [c[:2] for c in calls] == [("GET", "/api/2.0/lakeview/dashboards/d1")]
 
@@ -136,8 +136,8 @@ def test_a_builder_rebuild_that_cannot_tell_another_use_cases_genie_part_apart_c
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_genie_space(context, runner)
     assert str(raised.value) == ("go/inspire has no record of which tables, instructions and sample questions use case N01-U07 added to Churn "
-                                 "questions (g1), so Inspire did not rebuild it, which would drop their part: build use case N01-U07 and "
-                                 "then this use case again with Add or change features on the Build page, so Inspire records its part first")
+                                 "questions (g1), so go/inspire did not rebuild it, which would drop their part: build use case N01-U07 and "
+                                 "then this use case again with Add or change features on the Build page, so go/inspire records its part first")
     assert [c[0] for c in calls] == ["GET"]
 
 
@@ -180,7 +180,7 @@ def test_the_builder_leaving_a_shared_dashboard_names_it_after_the_use_case_whos
     patch = next(c[2] for c in inst.calls if c[0] == "PATCH")
     assert patch["display_name"] == "Stock board", "the name use case N01-U08 chose wins, because its pages now come first"
     assert [p["name"] for p in json.loads(patch["serialized_dashboard"])["pages"]] == ["s5150_n01_u08_p", "s777_n01_u07_p"]
-    assert outcome["note"] == ("this use case's pages were taken out of the dashboard N01-U01 Predict churn (d1), which Inspire published "
+    assert outcome["note"] == ("this use case's pages were taken out of the dashboard N01-U01 Predict churn (d1), which go/inspire published "
                                "again; it is now called Stock board, after use case N01-U08; it stays for use case N01-U07, N01-U08")
     builder = {"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3, "status": "ready", "spec_json": {"use_case_name": "Predict churn"}}
     joiner = _taker(agent_ns, routes, [builder, stock], {"N01-U01": ({"dashboard_id": "d1"}, {"dashboard": {"state": "ready"}}),

@@ -1,9 +1,9 @@
 """Keep the rest compares the App before and after with one Ask Genie rule.
 
 A live rc.4 build (N01-U01 v9, ask "Add a KPI card ... Keep everything else exactly as it is") was held in
-all 3 rounds: after v8 shipped, the Genie Agent lost the example SQL of 2 of its 5 sample questions, so Inspire dropped
+all 3 rounds: after v8 shipped, the Genie Agent lost the example SQL of 2 of its 5 sample questions, so go/inspire dropped
 those 2 suggestions from the new page while the v8 page still held them, and keep the rest blamed Genie for a change
-Inspire made. Genie put the questions back each round and Inspire dropped them again.
+go/inspire made. Genie put the questions back each round and go/inspire dropped them again.
 """
 import json
 

@@ -34,7 +34,7 @@ def test_a_run_on_a_table_with_no_run_log_writes_a_version_of_every_record_and_s
     _rows, printed = tables.run()
     merge = _merge(tables)
     assert "u._inspire_same THEN UPDATE SET" not in merge and "FALSE AS _inspire_same" in merge, \
-        "until Inspire moves the table to its run log, every run writes a version of every record, as every query baked from it expects"
+        "until go/inspire moves the table to its run log, every run writes a version of every record, as every query baked from it expects"
     assert not [s for s in tables.spark.statements if QUOTED_LOG in s and not s.startswith("DESCRIBE")]
     assert tables.index(f"ALTER TABLE {QUOTED} SET TBLPROPERTIES") is None
     assert FACTS_LINE not in printed
@@ -43,9 +43,9 @@ def test_a_run_on_a_table_with_no_run_log_writes_a_version_of_every_record_and_s
 def test_a_run_lists_its_records_in_a_run_log_that_exists_and_stamps_unchanged_records_only_once_the_table_points_at_it(agent_ns):
     tables = _with_log(_Tables(agent_ns, target=CORE + HISTORY))
     tables.run()
-    assert "FALSE AS _inspire_same" in _merge(tables), "a log Inspire made ahead of the switch does not change how runs version records"
+    assert "FALSE AS _inspire_same" in _merge(tables), "a log go/inspire made ahead of the switch does not change how runs version records"
     assert tables.index(f"INSERT INTO {QUOTED_LOG} SELECT n.*") > tables.index(f"MERGE INTO {QUOTED} "), \
-        "the log Inspire made ahead of the switch lists every run, so queries baked to read it stay right"
+        "the log go/inspire made ahead of the switch lists every run, so queries baked to read it stay right"
     switched = _with_log(_Tables(agent_ns, target=CORE + HISTORY, properties=LOG_PROPS))
     switched.run()
     assert "u._inspire_same THEN UPDATE SET" in _merge(switched)
@@ -273,7 +273,7 @@ def test_a_build_hands_the_run_log_to_the_outputs_it_rebuilds_and_marks_only_tho
                                   for c in seen)
     status = inst.updates[-1]["asset_status"]
     assert status["genie_space"]["reads_run_log"] is True and status["app"]["reads_run_log"] is True
-    assert "reads_run_log" not in status["dashboard"], "the dashboard Inspire did not rebuild may still count runs from the versions"
+    assert "reads_run_log" not in status["dashboard"], "the dashboard go/inspire did not rebuild may still count runs from the versions"
     assert _switches(inst) == []
 
 

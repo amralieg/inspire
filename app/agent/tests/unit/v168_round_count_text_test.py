@@ -83,7 +83,7 @@ def test_rounds_that_ran_out_say_their_count_once_and_the_ask_evidence_keeps_onl
     reason = agent_ns["implement_unbuilt_reason"]
     assert reason(exhausted) == "boom"
     try:
-        raise RuntimeError(f"Inspire tried 2 times and could not build it: {exhausted}") from exhausted
+        raise RuntimeError(f"go/inspire tried 2 times and could not build it: {exhausted}") from exhausted
     except RuntimeError as wrapped:
         assert reason(wrapped) == "boom", "the reason under an attempts message is the last Genie round's"
     assert reason(RuntimeError("the warehouse is stopped")) == "the warehouse is stopped"

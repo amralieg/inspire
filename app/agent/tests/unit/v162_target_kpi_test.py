@@ -298,7 +298,7 @@ def test_inspire_s_own_kpi_is_used_without_asking_and_a_failed_evaluation_keeps_
     text, failed = inst._implement_target_kpi(make_uc(KPIs=[], elite_assessment={"kpi": "Late shipments", "kpi_direction": "decrease"}),
                                               agent_ns["validate_implement_spec"](VALID)[0], {})
     assert (text["name"], text["computable"], text["query"]) == ("Late shipments", False, None)
-    assert failed == [] and text["reason"] == ("Inspire could not evaluate a KPI for this use case (endpoint unavailable), so it tracks "
+    assert failed == [] and text["reason"] == ("go/inspire could not evaluate a KPI for this use case (endpoint unavailable), so it tracks "
                                                "the KPI the assessment names as text"), "the App shows why the KPI is not measured"
     inst.data_loader = None
     inst._implement_llm_object = lambda *_a: pytest.fail("no table columns, so no KPI to ask the model for")

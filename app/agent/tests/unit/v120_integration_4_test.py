@@ -623,10 +623,10 @@ def test_pipeline_warning_and_error_steps_show_their_cause_and_prompt_steps_keep
         obj._emit_pipeline_status(stage_name="Data Preparation", step_name="Metadata Load", sub_step_name="x",
                                   message="2 tables lost: a.b.c", status=status)
     by_status = {kw["status"]: kw["message"] for kw in recorded}
-    assert by_status["ended_warning"] == "Inspire has completed metadata load with caution: 2 tables lost: a.b.c"
-    assert by_status["ended_error"] == "Inspire needs attention while metadata load: 2 tables lost: a.b.c"
-    assert by_status["ended_success"] == "Inspire has completed metadata load"
-    assert by_status["started"] == "Inspire has started metadata load"
+    assert by_status["ended_warning"] == "go/inspire has completed metadata load with caution: 2 tables lost: a.b.c"
+    assert by_status["ended_error"] == "go/inspire needs attention while metadata load: 2 tables lost: a.b.c"
+    assert by_status["ended_success"] == "go/inspire has completed metadata load"
+    assert by_status["started"] == "go/inspire has started metadata load"
     recorded.clear()
     obj._prompt_progress_lock = threading.Lock()
     obj._prompt_entities_seen, obj._prompt_progress_emitted = {}, {}

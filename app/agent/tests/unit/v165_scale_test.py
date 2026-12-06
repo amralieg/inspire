@@ -268,7 +268,7 @@ def test_a_query_on_input_tables_is_cached_for_the_timed_minute_and_read_again_a
     assert len(ws.sql) == first, "within the minute the App answers from its cache"
     now[0] += 10
     assert call(s, "POST", "page", body=body)[0] == 200
-    assert len(ws.sql) == 2 * first, "the page reads tables Inspire does not write, which carry no run stamp, so after the minute it reads them again"
+    assert len(ws.sql) == 2 * first, "the page reads tables go/inspire does not write, which carry no run stamp, so after the minute it reads them again"
 
 
 def test_a_lakebase_statement_timeout_runs_once_and_falls_back_as_a_query_error_keeping_the_pool():

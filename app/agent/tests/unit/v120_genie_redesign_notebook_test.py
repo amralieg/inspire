@@ -74,7 +74,7 @@ def test_every_family_writes_the_card_the_instruction_and_the_run_controls(agent
     for gone in ("GENIE SLOT", "Contract check", "SPEC = ", "Smoke test", "InspireSlotNotFilled"):
         assert gone not in every, (family, gone)
     assert nb["cells"][2]["metadata"]["application/vnd.databricks.v1+cell"]["title"] == agent_ns["GENIE_NUMBER_HELPERS_TITLE"]
-    assert nb["cells"][-1]["metadata"]["application/vnd.databricks.v1+cell"]["title"] == "Run controls (Inspire, do not edit)"
+    assert nb["cells"][-1]["metadata"]["application/vnd.databricks.v1+cell"]["title"] == "Run controls (go/inspire, do not edit)"
 
 
 @pytest.mark.parametrize("family,technique", sorted(ONE_PER_FAMILY.items()))
@@ -269,7 +269,7 @@ def test_an_untouched_notebook_is_overwritten_in_place(agent_ns):
     fresh = _written_notebook(agent_ns, uc)[2]
     fresh["cells"] = [dict(c) for c in stamped["cells"]]
     for cell in fresh["cells"]:
-        cell["source"] = [s for s in cell["source"] if "Inspire fingerprint" not in s]
+        cell["source"] = [s for s in cell["source"] if "go/inspire fingerprint" not in s]
     assert inst._write_notebook_to_workspace(notebook_dir, path, fresh, uc["No"]) == path
     assert workspace.imports[0]["path"] == path
 
@@ -285,7 +285,7 @@ def test_a_notebook_edited_by_the_user_or_genie_is_never_overwritten(agent_ns):
     inst = _workspace_inst(agent_ns, workspace)
     new_obj = _written_notebook(agent_ns, uc)[2]
     for cell in new_obj["cells"]:
-        cell["source"] = [s for s in cell["source"] if "Inspire fingerprint" not in s]
+        cell["source"] = [s for s in cell["source"] if "go/inspire fingerprint" not in s]
     written = inst._write_notebook_to_workspace(notebook_dir, path, new_obj, uc["No"])
     assert written != path and re.search(r" \(regenerated \d{4}-\d{2}-\d{2} \d{6}\)\.ipynb$", written)
     assert [i["path"] for i in workspace.imports] == [written]
@@ -332,7 +332,7 @@ def test_an_untouched_regenerated_sibling_is_reused_instead_of_piling_up_copies(
 
 def test_agents_file_is_written_once_within_the_limit_and_never_over_a_user_edit(agent_ns):
     template = agent_ns["GENIE_AGENTS_FILE_TEMPLATE"]
-    assert len(template) <= 20000 and "second cell" in template and "Never edit or delete Inspire's four cells" in template
+    assert len(template) <= 20000 and "second cell" in template and "Never edit or delete go/inspire's four cells" in template
     assert ("Add your cells between the instruction cell and the Number helpers cell, which sits directly above the Run controls "
             "cell, the last cell") in template
     assert "define run_use_case(), which runs the steps in order" in template and "The Run controls cell ends with inspire_main()" in template
@@ -392,7 +392,7 @@ def test_the_writer_records_what_it_stamped_for_the_rest_of_the_run(agent_ns):
     notebook_dir, path, _ = _written_notebook(agent_ns, uc)
     obj = _written_notebook(agent_ns, uc)[2]
     for cell in obj["cells"]:
-        cell["source"] = [s for s in cell["source"] if "Inspire fingerprint" not in s]
+        cell["source"] = [s for s in cell["source"] if "go/inspire fingerprint" not in s]
     inst = _workspace_inst(agent_ns, FakeWorkspace())
     inst._write_notebook_to_workspace(notebook_dir, path, obj, uc["No"])
     assert inst._genie_written_fingerprints[path] == agent_ns["DatabricksInspire"]._stored_fingerprint(obj["cells"])

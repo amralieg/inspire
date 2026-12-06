@@ -180,7 +180,7 @@ def test_a_per_user_app_is_created_with_its_scopes_and_its_service_principal_rea
     fields = inst._implement_deploy_app(_user_context(agent_ns, context, decisions=False), "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
     assert fields["app_url"] == "https://churn-desk.example"
     assert len(fields["_warnings"]) == 1 and _feedback_refused(fields["_warnings"]) == fields["_warnings"], \
-        "Inspire holds nothing here, so the only gap is the feedback table it cannot grant"
+        "go/inspire holds nothing here, so the only gap is the feedback table it cannot grant"
     assert [c[:2] for c in calls] == [("GET", "/api/2.0/apps/churn-desk"), ("POST", "/api/2.0/apps"), ("GET", "/api/2.0/apps/churn-desk"),
                                       ("GET", "/api/2.0/permissions/apps/churn-desk"),
                                       ("POST", "/api/2.0/apps/churn-desk/deployments"), ("GET", "/api/2.0/apps/churn-desk")]
@@ -257,7 +257,7 @@ def test_scopes_the_workspace_will_not_give_block_a_per_user_app(agent_ns, sdk_s
     undone = [m for lvl, m in inst.logger.records if m.startswith("[IMPLEMENT-UNDO]")]
     if undo:
         assert calls[-1][2]["user_api_scopes"] == []
-        assert undone == ["[IMPLEMENT-UNDO] N01-U01: the App build failed after Inspire had saved changes, so Inspire gave the App "
+        assert undone == ["[IMPLEMENT-UNDO] N01-U01: the App build failed after go/inspire had saved changes, so go/inspire gave the App "
                           f"churn-desk back its user authorization scopes (none): {str(raised.value)[:300]}"]
     else:
         assert undone == [], "a refused scope change leaves nothing to undo"
@@ -269,8 +269,8 @@ def test_scopes_that_cannot_be_given_back_stop_the_build_and_say_so(agent_ns, sd
     inst, context, calls, imported = _deploy_inspire(agent_ns, [existing, held, held, RuntimeError("PERMISSION_DENIED: no CAN MANAGE")])
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_deploy_app(_user_context(agent_ns, context), "churn-desk", SHELL_FILES, READS, poll_s=0)
-    assert str(raised.value).startswith("the App build failed after Inspire had saved changes (the App churn-desk shows each person only")
-    assert str(raised.value).endswith("and Inspire could not undo them: the App churn-desk still holds the user authorization scopes "
+    assert str(raised.value).startswith("the App build failed after go/inspire had saved changes (the App churn-desk shows each person only")
+    assert str(raised.value).endswith("and go/inspire could not undo them: the App churn-desk still holds the user authorization scopes "
                                       "genie; before this build it held none: PERMISSION_DENIED: no CAN MANAGE")
     assert imported == [] and not any(c[1].endswith("/deployments") for c in calls)
 
@@ -360,14 +360,14 @@ def test_a_new_app_that_fails_while_it_starts_is_stopped_once_its_compute_settle
     assert "could not undo" not in str(raised.value)
     assert fake.calls[-1][:3] == ("POST", "/api/2.0/apps/churn-desk/stop", "ACTIVE") and fake.state() == "STOPPED"
     assert [m for _lvl, m in inst.logger.records if m.startswith("[IMPLEMENT-UNDO]")][0].startswith(
-        "[IMPLEMENT-UNDO] N01-U01: the App build failed after Inspire had saved changes, so Inspire stopped the new App churn-desk")
+        "[IMPLEMENT-UNDO] N01-U01: the App build failed after go/inspire had saved changes, so go/inspire stopped the new App churn-desk")
 
 
 def test_an_app_that_stays_starting_past_the_wait_blocks_with_the_reason_and_no_scope_advice(agent_ns, sdk_stub):
     inst, _context, fake = _apps_inspire(agent_ns, {"description": OURS_APP, "compute_status": {"state": "STARTING"}}, starting_reads=99)
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_app_settled("churn-desk", fake.app, 0, 0)
-    assert str(raised.value) == ("the App churn-desk was still starting after 1 minute, so Inspire could not change it; build again once "
+    assert str(raised.value) == ("the App churn-desk was still starting after 1 minute, so go/inspire could not change it; build again once "
                                  "it is running or stopped")
     assert inst._implement_app_settled("churn-desk", {"compute_status": {"state": "ERROR"}}, 0, 0) == {"compute_status": {"state": "ERROR"}}
     assert agent_ns["IMPLEMENT_APP_COMPUTE_SETTLING"] == ("STARTING", "STOPPING", "UPDATING")
@@ -423,7 +423,7 @@ def test_a_per_user_build_grants_the_value_ledger_to_no_service_principal_and_a_
                                                                              NO_AUDIENCE] + DEPLOYED, access=[])
     inst._implement_deploy_app(_user_context(agent_ns, context, decisions=False), "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
     created_ledger = [s for s in inst.spark.statements if VALUE_LEDGER in s and s.startswith("CREATE TABLE")]
-    assert len(created_ledger) == 1, "the job identity creates Inspire's own value ledger for a per-user App too"
+    assert len(created_ledger) == 1, "the job identity creates go/inspire's own value ledger for a per-user App too"
     assert [s for s in inst.spark.statements if VALUE_LEDGER in s and s.startswith("GRANT")] == [], (
         "a per-user App works as the signed-in person, so the build grants the value ledger to no service principal")
 

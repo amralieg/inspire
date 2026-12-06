@@ -296,7 +296,7 @@ def test_an_escalated_rebuild_refreshes_and_checks_the_outputs_that_read_its_res
     final = inst.updates[-1]
     assert final["asset_status"]["dashboard"]["state"] == "failed" and gone in final["status_message"]
     plans = [event["message"] for event in inst.emitted if event["step_name"] == "Plan"]
-    assert plans[-1].endswith("and Inspire refreshes and checks the Genie Agent, Dashboard, App that read its results")
+    assert plans[-1].endswith("and go/inspire refreshes and checks the Genie Agent, Dashboard, App that read its results")
 
 
 

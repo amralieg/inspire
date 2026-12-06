@@ -123,7 +123,7 @@ def test_the_check_needs_a_many_row_join_and_reads_only_that_table(agent_ns):
 
 def test_the_build_prompt_states_the_grain_rule(agent_ns):
     rules = agent_ns["DatabricksInspire"]._implement_genie_rules(None, {"allowed": [RESULT, EVENTS], "result_table": RESULT})
-    assert (f"Inspire rejects a SUM of a measure of `{RESULT}` over a join tagged ONE_TO_MANY or MANY_TO_MANY to another table"
+    assert (f"go/inspire rejects a SUM of a measure of `{RESULT}` over a join tagged ONE_TO_MANY or MANY_TO_MANY to another table"
             in rules)
 
 

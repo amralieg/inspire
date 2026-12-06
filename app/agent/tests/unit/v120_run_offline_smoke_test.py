@@ -2,7 +2,7 @@
 
 Every subsystem outside the CORE region (data loader, table filter, clustering, gates, writers,
 tracking, Genie) is replaced by a recording double; generation, context merge, goal filter,
-combined scoring, Inspire Score, selection, the zero-accepted outcome and the funnel ledger run
+combined scoring, go/inspire Score, selection, the zero-accepted outcome and the funnel ledger run
 for real. Proves the restructured orchestration executes and that:
   * the table filter and both generation passes receive the merged context (K2),
   * scoring runs on the post-gate list, so a UC dropped by the gates never reappears (K1),

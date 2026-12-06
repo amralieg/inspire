@@ -94,7 +94,7 @@ def test_a_build_that_waits_an_hour_stops_without_changing_the_app_and_leaves_no
     assert agent_ns["IMPLEMENT_LOCK_WAIT_S"] == 3600
     with first._implement_asset_lock("app", "inspire-hub-acme", "N01-U01", 6):
         with pytest.raises(agent_ns["ImplementBlocked"], match="the App inspire-hub-acme stayed busy with use case N01-U01 of session 5150 "
-                                                               "for 60 minutes, so Inspire did not change it; build again once that build ends"):
+                                                               "for 60 minutes, so go/inspire did not change it; build again once that build ends"):
             with second._implement_asset_lock("app", "inspire-hub-acme", "N02-U01", 3):
                 pytest.fail("the App is never changed while another build holds it")
         assert table.rows[KEY] == {"A": "operation=Implement Use Cases session=5150 uc=N01-U01 spec=6"}
@@ -216,7 +216,7 @@ def test_a_build_still_blocked_after_the_wait_is_marked_failed_with_the_reason_a
     second._implement_one_locked = lambda *args: pytest.fail("a use case another build still holds is never built")
     seen = {}
     _while_first_builds(first, second, {"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 3}, seen)
-    reason = ("another build of this use case was still running after 60 minutes, so Inspire did not start this one; build again once "
+    reason = ("another build of this use case was still running after 60 minutes, so go/inspire did not start this one; build again once "
               "it ends")
     assert seen["second"] == "failed"
     assert second.updates == [((5150, "N01-U01", 3), {"status": "failed", "status_message": reason})]
@@ -301,7 +301,7 @@ def test_an_app_name_another_use_case_takes_while_this_build_waits_is_renamed_ne
 
     @contextlib.contextmanager
     def lock(kind, asset, uc_id, spec_version):
-        apps["churn-desk"] = {"description": "Inspire use case N01-U02 (session 5150): Another use case"}
+        apps["churn-desk"] = {"description": "go/inspire use case N01-U02 (session 5150): Another use case"}
         yield
 
     inst._implement_api = api
@@ -326,7 +326,7 @@ def test_a_page_joining_a_hub_locks_only_the_app_and_never_the_hub_s_genie_agent
 
 
 def test_deleting_a_shared_output_waits_for_its_lock_and_an_alert_takes_none(agent_ns):
-    inst = _delete_app_inspire(agent_ns, {"description": "Inspire use case N01-U01 (session 5150): Predict churn"})
+    inst = _delete_app_inspire(agent_ns, {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"})
     table = LockTable()
     _recording(inst, table)
     assert inst._implement_delete_output("app", "churn-desk", (5150, "N01-U01", 3))["warnings"] == []

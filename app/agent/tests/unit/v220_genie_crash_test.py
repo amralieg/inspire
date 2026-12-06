@@ -1,5 +1,5 @@
 """Databricks AI survives a dropped stream on the Anthropic route: the conversation it resends never ends in a thinking block or an
-assistant prefill, a lost connection runs Genie again from what it wrote, and Inspire calls that a platform error it retries
+assistant prefill, a lost connection runs Genie again from what it wrote, and go/inspire calls that a platform error it retries
 without using a repair round, never a person error."""
 import http.server
 import io

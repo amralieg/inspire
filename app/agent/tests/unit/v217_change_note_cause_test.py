@@ -70,7 +70,7 @@ def test_one_join_shortfall_reworded_by_genie_in_many_changes_gives_one_note_tha
                   {"method_was": "Inner join", "method_now": "Left join", "why": "coverage counts all rows", "cause": "rule"}],
                  [{"check": "join coverage", "measured": "0.000155"}])
     notes = agent_ns["implement_genie_change_notes"](fill, short)
-    assert len(notes) == 2, "a method change Inspire's own rule asked for is named too, never silent (REQ-396)"
+    assert len(notes) == 2, "a method change go/inspire's own rule asked for is named too, never silent (REQ-396)"
     assert notes[1] == "Genie used Left join instead of Inner join: coverage counts all rows. This follows go/inspire's rules, so there is nothing to fix."
     assert notes[0].startswith("Genie found 0.000155 join coverage, fewer than the ")
     assert notes[0].endswith("so it used T1-T5 and Benford T7; T6 unavailable instead. Results will be less precise; "

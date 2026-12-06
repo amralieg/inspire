@@ -33,7 +33,7 @@ def test_shared_tables_joined_by_two_use_cases_form_one_foundation(agent_ns):
     first = foundations[0]
     assert first["id"] == "F1" and first["name"] == "customers + orders" and first["use_case_count"] == 3
     assert first["joins"] == [{"left": "c.s.orders.customer_id", "right": "c.s.customers.customer_id", "source": "foreign key"}]
-    assert first["use_cases"] == ["N02-U01", "N01-U01", "N01-U02"], "members are ordered by Inspire Score"
+    assert first["use_cases"] == ["N02-U01", "N01-U01", "N01-U02"], "members are ordered by go/inspire Score"
     assert foundations[1]["use_cases"] == ["N02-U02", "N02-U03"]
     assert ucs[5]["Foundations"] == [], "a table one use case reads is not a shared foundation"
     assert ucs[0]["Foundations"] == ["F1"] and ucs[3]["Foundations"] == ["F2"]

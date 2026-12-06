@@ -1,10 +1,10 @@
 """v2.3.0 A build whose App was never published, rebuilt from that run's own widgets, Genie changes and page settings.
 
-1. Inspire wrote the App's settings itself, with a name two settings shared, and sent the failure back to Genie three rounds
-   running. Genie cannot change that part of the page, so a part Inspire writes that fails its own check now stops at once.
+1. go/inspire wrote the App's settings itself, with a name two settings shared, and sent the failure back to Genie three rounds
+   running. Genie cannot change that part of the page, so a part go/inspire writes that fails its own check now stops at once.
 2. The settings check asked a notebook step to read act_now_capacity, a setting the Run controls apply themselves, so Genie had
-   to add a widget for it. Inspire's checks then refused its empty default, which means no cap, and Genie set the cap to 1.
-3. The changes Genie made to follow Inspire's own rules were shown to the user as if Genie had moved away from the design.
+   to add a widget for it. go/inspire's checks then refused its empty default, which means no cap, and Genie set the cap to 1.
+3. The changes Genie made to follow go/inspire's own rules were shown to the user as if Genie had moved away from the design.
 """
 import json
 import os
@@ -120,7 +120,7 @@ def test_the_run_s_own_settings_without_the_repeat_build_the_page(agent_ns, tmp_
     try:
         build()
     except agent_ns["ImplementBlocked"] as error:
-        pytest.fail(f"a page whose own parts pass is never stopped as Inspire's fault: {error}")
+        pytest.fail(f"a page whose own parts pass is never stopped as go/inspire's fault: {error}")
     except RuntimeError:
         pass
     assert not inst.logger.matching("[INSPIRE-PAGE-PART FIRED]")

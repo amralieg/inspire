@@ -608,7 +608,7 @@ def test_finalize_pipeline_emits_the_final_status_and_message(ns, tmp_path, monk
     writer.flush_pending = lambda **kw: 0
     writer.finalize_pipeline(pipeline_start_step_id=5, **kwargs)
     assert steps[-1]["status"] == status and steps[-1]["message"] == message
-    assert steps[-1]["step_name"] == "Inspire pipeline completed" and steps[-1]["step_id"] == 5
+    assert steps[-1]["step_name"] == "go/inspire pipeline completed" and steps[-1]["step_id"] == 5
 
 
 # ---------------------------------------------------------------- 5. one text-technique family set

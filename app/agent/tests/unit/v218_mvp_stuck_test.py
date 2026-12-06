@@ -5,7 +5,7 @@
    Discovery now runs a lead check on weeks of history, and the build counts it again before Genie starts and refuses
    with the choices the person has, even when discovery recorded the old check.
 2. A dashboard and a Genie Agent run with each viewer's own credentials. Sharing granted the result table only, so the
-   people the use case is shared with hit a privilege error on the source tables. Sharing now grants what Inspire can
+   people the use case is shared with hit a privilege error on the source tables. Sharing now grants what go/inspire can
    on those tables and names the missing grant and its owner for the rest.
 3. A privilege the build identity lacks on the use case's own data is not sent back to Genie round after round: the
    output stops at once with the grant to ask for and who owns it, and the rest of the MVP builds.
@@ -334,7 +334,7 @@ def test_sharing_grants_the_source_tables_the_dashboard_reads_and_names_the_gran
     assert not any("customers" in s for s in spark.statements)
     assert warnings == [
         "Sharing: planners may not be able to read the result table, which the dashboard and the Genie Agent read with the "
-        "credentials of each viewer: Inspire cannot grant this access, because it "
+        "credentials of each viewer: go/inspire cannot grant this access, because it "
         "neither owns nor holds MANAGE on it. If planners does not have it yet, ask your data owner to grant it: "
         "the commands are in Permission Required"]
     assert inst.looked.count(RESULT) == 1, "the result table is planned once"

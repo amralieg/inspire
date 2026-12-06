@@ -93,7 +93,7 @@ def test_the_dashboard_is_built_from_the_page_spec_and_the_app_reuses_it_without
     fields = inst._implement_dashboard(context, runner)
     assert fields == {"dashboard_id": "d9", "dashboard_url": "https://h/dashboardsv3/d9/published"}
     assert len(runner.prompts) == 1 and runner.prompts[0].startswith("Write the file page.json in your working folder")
-    assert "Inspire draws it as the use case's App and the use case's AI/BI dashboard" in runner.prompts[0]
+    assert "go/inspire draws it as the use case's App and the use case's AI/BI dashboard" in runner.prompts[0]
     assert "each KPI is a counter" in runner.prompts[0] and "each chart a dashboard chart of the same type, sort and series" in runner.prompts[0]
     page = context["page_spec"]
     assert page["id"] == "n01_u01" and page["use_case_id"] == "N01-U01"
@@ -127,7 +127,7 @@ def test_the_dashboard_is_built_from_the_page_spec_and_the_app_reuses_it_without
 def test_a_patch_on_an_existing_dashboard_keeps_its_id_and_never_moves_it(agent_ns, tmp_path):
     inst, context, seen = _flow(agent_ns, tmp_path, assets={"dashboard": "d9"})
     inst._implement_dashboard(context, _runner(_churn_page(agent_ns)))
-    assert seen["calls"][0][:2] == ("GET", "/api/2.0/lakeview/dashboards/d9"), "Inspire reads the dashboard first so it can put it back"
+    assert seen["calls"][0][:2] == ("GET", "/api/2.0/lakeview/dashboards/d9"), "go/inspire reads the dashboard first so it can put it back"
     assert seen["calls"][1][:2] == ("PATCH", "/api/2.0/lakeview/dashboards/d9") and "parent_path" not in seen["calls"][1][2]
     assert not any(c[0] == "POST" and c[1] == "/api/2.0/lakeview/dashboards" for c in seen["calls"]), "the dashboard is never moved or copied"
 
@@ -137,7 +137,7 @@ def test_only_the_app_still_asks_genie_for_the_page_spec_and_keeps_it(agent_ns, 
     runner = _runner(_churn_page(agent_ns))
     assert inst._implement_app(context, runner)["app_name"] == "churn-desk"
     assert len(runner.prompts) == 1 and "AI/BI dashboard" not in runner.prompts[0] and "on the dashboard" not in runner.prompts[0].lower()
-    assert "Inspire draws it as the use case's App and runs its queries on the SQL warehouse; the App has its own agent that answers Ask" in runner.prompts[0]
+    assert "go/inspire draws it as the use case's App and runs its queries on the SQL warehouse; the App has its own agent that answers Ask" in runner.prompts[0]
     assert context["page_spec"]["id"] == "n01_u01"
 
 
@@ -146,7 +146,7 @@ def test_a_dashboard_only_prompt_names_the_dashboard_and_the_user_filters_win(ag
     runner = _runner(_churn_page(agent_ns))
     inst._implement_dashboard(context, runner)
     prompt = runner.prompts[0]
-    assert "Inspire draws it as the use case's AI/BI dashboard and runs its queries on the SQL warehouse; you choose" in prompt
+    assert "go/inspire draws it as the use case's AI/BI dashboard and runs its queries on the SQL warehouse; you choose" in prompt
     assert "Ask Genie;" not in prompt.split("\n")[0]
     assert ("What the user asked the dashboard to filter on (this wins over every rule below): channel, region; add a filter on each."
             in prompt)

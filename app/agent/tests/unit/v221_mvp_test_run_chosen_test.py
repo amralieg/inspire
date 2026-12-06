@@ -3,7 +3,7 @@
 1. The wizard's run_scope, scope_groups, scope_days and scope_records reach the notebook's Run controls as its own start
    values, so the preview run and the grouping proof run cover the chosen scope, not the first records of the main table.
 2. A group of a joined column (customers.autopay_enrolled) is run on as a group, never replaced by the first records.
-3. Values the wizard cannot have meant are ignored, and a build with no wizard choice keeps Inspire's default.
+3. Values the wizard cannot have meant are ignored, and a build with no wizard choice keeps go/inspire's default.
 """
 import json
 import os

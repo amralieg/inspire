@@ -140,7 +140,7 @@ def test_every_plural_sentence_the_app_shell_server_writes_agrees_at_zero_one_an
 @pytest.mark.parametrize("planted,count", [
     ('x = f"{inspire_plural(n, \'row\')} have no as_of_date"', 1),
     ('x = f"{inspire_plural(n, \'row\')} has no as_of_date"', 2),
-    ('x = f"Inspire paused {inspire_plural(n, \'alert\')} people set up; turn alerts on again to resume them"', 1),
+    ('x = f"go/inspire paused {inspire_plural(n, \'alert\')} people set up; turn alerts on again to resume them"', 1),
     ('x = f"{flagged} of the {inspire_plural(n, \'record\')} failed, so they are flagged"', 1),
     ('x = f"{inspire_plural(n, \'UC\')} reference unknown tables"', 1),
     ('x = f"{inspire_plural(n, \'table\')} exceeds the cap so it is skipped"', 2),

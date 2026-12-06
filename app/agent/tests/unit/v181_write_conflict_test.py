@@ -115,7 +115,7 @@ def test_a_lasting_conflict_names_the_conflict_not_permissions(agent_ns, slept):
     with pytest.raises(agent_ns["InspireWriteConflict"]) as raised:
         agent_ns["inspire_retry_write_conflicts"](write, "the initialize write to c.s.__inspire_session", max_attempts=3)
     text = str(raised.value)
-    assert "conflicted with other Inspire runs" in text and "not missing write access" in text
+    assert "conflicted with other go/inspire runs" in text and "not missing write access" in text
     assert "DELTA_CONCURRENT_APPEND" in text and "check write access" not in text.lower()
 
 
@@ -158,19 +158,19 @@ def _writer_failing(agent_ns, message):
 
 def test_a_session_setup_conflict_is_reported_as_a_conflict(agent_ns):
     text = _writer_failing(agent_ns, CONFLICTS[0])
-    assert "other Inspire runs were writing c.s.__inspire_session at the same time" in text
+    assert "other go/inspire runs were writing c.s.__inspire_session at the same time" in text
     assert "your access is fine" in text and "check write access" not in text.lower()
 
 
 def test_a_denied_session_write_still_points_at_write_access(agent_ns):
     text = _writer_failing(agent_ns, NOT_CONFLICTS[1])
-    assert "check write access to c.s" in text and "other Inspire runs" not in text
+    assert "check write access to c.s" in text and "other go/inspire runs" not in text
 
 
 def test_the_initialize_error_uses_the_real_cause():
     src = _cell1()
     assert "would not see this run: {self.session_write_failure('initialize')}" in src
-    assert "the Inspire App would not see this run. Check write access" not in src
+    assert "the go/inspire App would not see this run. Check write access" not in src
 
 
 TRACKING_TABLES = r"self\.session_table|self\.steps_table|self\.ailogs_table|self\.lock_table|self\._tracking_table_name|implement_table"

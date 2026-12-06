@@ -969,7 +969,7 @@ def test_targets_build_only_the_newest_queued_spec_per_use_case(agent_ns):
 
 def test_implement_mode_needs_a_database_and_a_queued_spec(agent_ns):
     inst = _inspire(agent_ns, FakeSpark(), inspire_database="")
-    with pytest.raises(ValueError, match="needs the Inspire Database"):
+    with pytest.raises(ValueError, match="needs the go/inspire Database"):
         inst._run_implement_mode()
     inst = _inspire(agent_ns, FakeSpark())
     inst.atomic_writer = types.SimpleNamespace(_ensure_implement_table=lambda: None)
@@ -1194,7 +1194,7 @@ def test_the_cell_check_flags_a_permission_catch_only_in_genie_cells(agent_ns, s
     notebook = {"cells": [_cell("Databricks AI instruction", "# instruction"),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], agent_ns["GENIE_NUMBER_TEXT_SOURCE"]),
                           _cell(None, "z = fmt_num(3)\ninspire_write_summary(z, result_table, run_id, as_of_date)"),
-                          _cell(None, _SWALLOW), _cell("Run controls (Inspire, do not edit)", _SWALLOW)]}
+                          _cell(None, _SWALLOW), _cell("Run controls (go/inspire, do not edit)", _SWALLOW)]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == [_caught("cell 4", 3)]
     notebook["cells"][3] = _cell(None, "x = 1")
@@ -1232,7 +1232,7 @@ def test_an_unchanged_notebook_is_only_re_previewed(agent_ns):
 
 def test_a_genie_round_that_changes_inspires_cells_is_told_and_the_preview_runs_the_restored_cells(agent_ns):
     inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "boom"}, 11, 101), ({"status": "written", "rows_written": 40}, 11, 102)])
-    order, reports = [], [["edited the 'Run controls (Inspire, do not edit)' cell"], []]
+    order, reports = [], [["edited the 'Run controls (go/inspire, do not edit)' cell"], []]
     inst._implement_restore_owned_cells = lambda path: order.append(("restore", path)) or reports.pop(0)
     queued = inst._implement_preview
     inst._implement_preview = lambda *a: order.append(("preview",)) or queued(*a)
@@ -1244,9 +1244,9 @@ def test_a_genie_round_that_changes_inspires_cells_is_told_and_the_preview_runs_
     assert "Those three cells are go/inspire's: never edit, move, copy or delete them" in runner.prompts[0]
     assert ("between the instruction cell and the 'Number helpers' cell, which sits directly above the 'Run controls' cell"
             in runner.prompts[0])
-    assert "you edited the 'Run controls (Inspire, do not edit)' cell. Those cells are go/inspire's" in runner.prompts[1]
+    assert "you edited the 'Run controls (go/inspire, do not edit)' cell. Those cells are go/inspire's" in runner.prompts[1]
     warned = [e for e in inst.emitted if e["step_name"] == "Genie build" and e["status"] == "ended_warning"]
-    assert len(warned) == 1 and "Inspire put them back as it wrote them" in warned[0]["message"]
+    assert len(warned) == 1 and "go/inspire put them back as it wrote them" in warned[0]["message"]
     assert [e["status"] for e in inst.emitted if e["step_name"] == "Genie build"].count("ended_success") == 1
 
 
@@ -1474,7 +1474,7 @@ def test_an_app_name_taken_by_someone_else_gets_a_hash_never_an_overwrite(agent_
     assert inst._implement_app_name(recorded, "churn-desk") == renamed, \
         "a recorded App name is not proof: the App under that name must still carry this use case's tag"
     assert recorded["app_renamed"] == context["app_renamed"] == (
-        f"App: an App named churn-desk exists but is not this use case's App, so Inspire deployed this one as {renamed}; pick another App "
+        f"App: an App named churn-desk exists but is not this use case's App, so go/inspire deployed this one as {renamed}; pick another App "
         "name in the wizard to name it yourself")
     assert not [e for e in getattr(inst, "emitted", []) if "ended_warning" in e], "the rename is a warning of the App, never a yellow step"
 
@@ -1565,7 +1565,7 @@ def _notebook_inspire(ns, workspace):
     inst._implement_notebook_paths = lambda uc, key: ("/W/acme_implemented/Sales", "/W/acme_implemented/Sales/N01-U01")
     inst._genie_notebook_cells = lambda uc, instruction: ([_cell(None, "# header"), _cell("Databricks AI instruction", instruction),
                                                           _cell(ns["GENIE_NUMBER_HELPERS_TITLE"], "def fmt_num(x):\n    return str(x)\n"),
-                                                          _cell("Run controls (Inspire, do not edit)", "main()")], {})
+                                                          _cell("Run controls (go/inspire, do not edit)", "main()")], {})
     inst._genie_notebook_object = lambda cells, name: {"cells": cells}
     return inst
 
@@ -1609,7 +1609,7 @@ def test_a_notebook_counts_as_edited_only_when_inspire_cannot_have_made_the_chan
 
 def test_a_notebook_edited_since_inspire_built_it_is_not_overwritten_without_confirmation(agent_ns, sdk_stub, monkeypatch):
     built = {"cells": [_cell(None, "# header"), _cell("Databricks AI instruction", "old"), _cell(None, "genie step 1"),
-                       _cell("Run controls (Inspire, do not edit)", "main()")]}
+                       _cell("Run controls (go/inspire, do not edit)", "main()")]}
     inst, workspace, asked, spec, status = _claim(agent_ns, monkeypatch, 2000, {"modified_at": 1000, "spec_version": 3}, built=built)
     use_case = {"No": "N01-U01", "genie_instruction": "Build churn"}
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
@@ -1743,7 +1743,7 @@ def test_a_notebook_without_the_inspire_cells_is_rewritten_from_the_instruction(
     assert len(fresh.imported) == 1
 
 
-_INSTRUCTION, _CONTROLS = "Databricks AI instruction", "Run controls (Inspire, do not edit)"
+_INSTRUCTION, _CONTROLS = "Databricks AI instruction", "Run controls (go/inspire, do not edit)"
 
 
 def _owned_cells():
@@ -1976,7 +1976,7 @@ def test_deleting_an_app_deletes_only_this_use_cases_app(agent_ns):
     assert ours.emitted[-1][2:4] == ("deleted churn-desk at the user's request", "ended_success")
     foreign = _delete_app_inspire(agent_ns, {"description": "Finance team tool"})
     refused = foreign._implement_delete_output("app", "churn-desk", (5150, "N01-U01", 3))["note"]
-    assert refused == "App: churn-desk is no longer this use case's App, so Inspire did not delete it"
+    assert refused == "App: churn-desk is no longer this use case's App, so go/inspire did not delete it"
     assert foreign.calls == [("GET", "/api/2.0/apps/churn-desk")], "an App another team now owns under the same name is never deleted"
     assert foreign.updates == [{"app_name": None, "app_url": None}] and foreign.emitted[-1][2:4] == (refused, "ended_warning")
     gone = _delete_app_inspire(agent_ns, None)
@@ -2228,7 +2228,7 @@ def test_a_round_whose_files_held_the_token_never_deploys(agent_ns, tmp_path):
     deployed = []
     fields = inst._implement_genie_loop(LOOP_CONTEXT, runner, "App", "write it", lambda work: deployed.append(work) or {"app_name": "a"})
     assert fields == {"app_name": "a"} and len(deployed) == 1
-    assert "app/app.py held the access token (Inspire removed it)" in runner.prompts[1]
+    assert "app/app.py held the access token (go/inspire removed it)" in runner.prompts[1]
 
 
 def test_genie_exits_are_reported_with_the_time_limit_and_the_last_round_says_no_rounds_left(agent_ns, tmp_path):
@@ -2265,14 +2265,14 @@ def test_a_leaked_token_and_a_failed_preview_both_reach_genie(agent_ns):
     second = runner.prompts[1]
     assert "the run failed: 401 Unauthorized" in second
     assert "go/inspire also found: helper.py held the access token" in second and "the notebook held the access token" in second
-    assert "Inspire also found" not in runner.prompts[0]
+    assert "go/inspire also found" not in runner.prompts[0]
 
 
 def test_the_fill_prompt_carries_the_number_rule_and_never_a_cli_profile(agent_ns):
     prompt = agent_ns["DatabricksInspire"]._IMPLEMENT_FILL_PROMPT.format(
         path="/W/nb", task="Build it.", feedback="", number_rule=agent_ns["GENIE_NUMBER_FORMAT_RULE"])
     assert "Numbers in text: Every number written into top_reasons" in prompt and "--profile" not in prompt
-    assert "is written by Inspire's number helpers" in prompt and "and never define, copy or change them" in prompt
+    assert "is written by go/inspire's number helpers" in prompt and "and never define, copy or change them" in prompt
     assert "def fmt_num" not in prompt and agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in prompt
 
 
@@ -2342,7 +2342,7 @@ def test_a_notebook_that_calls_inspires_number_helpers_passes(agent_ns):
     assert check(_number_cells(agent_ns, "shown = f'{n:,}'"), required=False) == [], "a check that does not require a call passes"
 
 
-DEFINED = ("which Inspire's 'Number helpers (Inspire, do not edit)' cell already defines: delete those definitions and call "
+DEFINED = ("which Inspire's 'Number helpers (go/inspire, do not edit)' cell already defines: delete those definitions and call "
            "Inspire's is_missing, fmt_num, fmt_count, fmt_rank, keep_reasons")
 
 
@@ -2407,7 +2407,7 @@ def test_the_number_check_reads_only_genie_cells_and_skips_a_notebook_it_cannot_
                           _cell("Databricks AI instruction", "y = f'{v:g}'"),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], RULE_FORMATTERS),
                           _cell(None, "z = fmt_num(3)\ninspire_write_summary(z, result_table, run_id, as_of_date)"),
-                          _cell("Run controls (Inspire, do not edit)", "w = str(v).rstrip('0')")]}
+                          _cell("Run controls (go/inspire, do not edit)", "w = str(v).rstrip('0')")]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == []
     notebook["cells"][3] = _cell(None, "z = fmt_num(3)\nw = str(v).rstrip('0')")
@@ -2429,7 +2429,7 @@ def test_the_notebook_cell_carries_the_current_platform_rules(agent_ns, sdk_stub
     inst._implement_write_notebook({"No": "N01-U01", "genie_instruction": stored}, agent_ns["validate_implement_spec"](VALID)[0], None, (5150, "N01-U01", 1))
     text = workspace.imported[-1]["cells"][1]["source"][0]
     assert "strip trailing zeros" not in text and text.count("## Platform Rules") == 1
-    assert "is written by Inspire's number helpers" in text and agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in text
+    assert "is written by go/inspire's number helpers" in text and agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in text
     assert text.index("## Platform Rules") < text.index("## Implementation Choices")
 
 
@@ -2627,7 +2627,7 @@ def test_the_brief_names_the_reasons_view_and_says_people_never_see_raw_json(age
             "from its current rows WHERE is_current, since it lists every version of each record. Each reason holds its record's own "
             "numbers, so never group a chart by reason; group by a categorical column many records share, such as an ai_cat_ category "
             "or priority_tier. A record repeats once per reason here, so never SUM or AVG a per-record measure such as value_at_stake "
-            "over this view or a join to it, and never count records there with COUNT(*) or COUNT of a per-record column: Inspire "
+            "over this view or a join to it, and never count records there with COUNT(*) or COUNT of a per-record column: go/inspire "
             "rejects both; add each record's value once from the records dataset, or count records with COUNT(DISTINCT record_key).\n") in brief
     assert brief.endswith("Input tables: `main.s.orders`\n"), "the view is not listed as an input table"
     context.update(run_log="main.inspire.churn_out_run_log", allowed=context["allowed"] + ["main.inspire.churn_out_run_log"])
@@ -2770,7 +2770,7 @@ def test_alert_texts_say_why_who_and_what_to_do_first(agent_ns):
         "problem, not a business one.",
         "4. Retention lead decides: Call at-risk customers.", "5. How the use case acts on it: Score every account weekly and call the riskiest first.",
         "Where to look:", "Dashboard: https://h/d", "When it clears: you get one more email when it returns to OK.",
-        "Quiet when not reliable: it never fires on a run Inspire marks not reliable yet, such as one whose model or rule missed its "
+        "Quiet when not reliable: it never fires on a run go/inspire marks not reliable yet, such as one whose model or rule missed its "
         "acceptance check or one that stopped on too little data.",
         "Why it matters: Customers leave.", "KPI it moves: churn rate."]
     assert agent_ns["implement_alert_subscribers"](outputs) == [{"user_name": "owner@example.com"}, {"destination_id": "dest-0001"}]
@@ -3034,7 +3034,7 @@ def test_sharing_gives_use_on_this_use_cases_app_only(agent_ns):
             assert warnings == [] and patched == ["/api/2.0/permissions/apps/churn-desk"]
             assert calls[-1][2] == {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"}, {"group_name": "users", "permission_level": "CAN_USE"}]}
         else:
-            assert warnings == ["Sharing App: churn-desk is no longer this use case's App, so Inspire did not share it"]
+            assert warnings == ["Sharing App: churn-desk is no longer this use case's App, so go/inspire did not share it"]
             assert patched == [], "an App that is no longer this use case's gets no permission change"
 
 
@@ -3336,7 +3336,7 @@ def test_an_app_without_a_genie_agent_gets_no_genie_grant_and_a_failed_grant_is_
       {"description": OURS_APP, "compute_status": {"state": "ERROR", "message": "boom"}, "user_api_scopes": ["sql:restricted-query"]}],
      "the App compute failed to start: boom"),
     ([{"description": "Finance team tool", "compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-9"}],
-     "the App churn-desk exists but is not this use case's App, so Inspire neither deploys to it nor grants it access to "
+     "the App churn-desk exists but is not this use case's App, so go/inspire neither deploys to it nor grants it access to "
      "main.inspire.churn_out; pick another App name"),
 ])
 def test_app_read_create_and_compute_failures_are_not_sent_to_genie(agent_ns, sdk_stub, answers, needle):
@@ -3374,7 +3374,7 @@ def test_an_existing_app_that_cannot_read_its_tables_is_never_shipped_and_the_bu
     with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
         inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
     message = str(blocked.value)
-    assert "could not be given read access to 2 source tables" in message and "so Inspire did not deploy the App" in message
+    assert "could not be given read access to 2 source tables" in message and "so go/inspire did not deploy the App" in message
     assert GRANT_CATALOG.format("sp-2") in message and GRANT_SCHEMA.format("sp-2") in message
     assert not [c for c in calls if c[1].endswith("/deployments")], "the block fires before any deploy call"
 
@@ -3689,8 +3689,8 @@ def test_a_retry_only_edit_rebuilds_just_the_alert_without_genie_or_a_preview(ag
 
 
 ASSETS_ROOT = "/zqv/assets"
-INSTALL_ERROR = (f"The Inspire assets file {ASSETS_ROOT}/manifest.json is missing. Install step: run the go/inspire installer with the "
-                 f"Inspire assets download for {{version}}; it puts every file manifest.json lists into {ASSETS_ROOT}.")
+INSTALL_ERROR = (f"The go/inspire assets file {ASSETS_ROOT}/manifest.json is missing. Install step: run the go/inspire installer with the "
+                 f"go/inspire assets download for {{version}}; it puts every file manifest.json lists into {ASSETS_ROOT}.")
 
 
 def _failed_download(agent_ns, tmp_path, monkeypatch):
@@ -3851,7 +3851,7 @@ def test_unticking_the_app_with_delete_deletes_only_this_use_cases_app(agent_ns,
     assert (("DELETE", "/api/2.0/apps/churn-desk") in calls) == (state == "deleted")
     assert (("POST", "/api/2.0/workspace/delete") in calls) == (state == "deleted"), "only a deleted App loses its source folder"
     if state == "released":
-        assert "churn-desk is no longer this use case's App, so Inspire did not delete it" in final["status_message"]
+        assert "churn-desk is no longer this use case's App, so go/inspire did not delete it" in final["status_message"]
 
 
 def test_the_ready_message_counts_the_rows_of_a_preview_only_when_one_ran(agent_ns):

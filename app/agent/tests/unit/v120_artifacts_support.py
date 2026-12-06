@@ -245,10 +245,10 @@ class TestEnvironmentAssets:
         return ""
 
     def path(self, entry):
-        raise self.ns["InspireAssetError"]("The Inspire assets hold no files in tests.")
+        raise self.ns["InspireAssetError"]("The go/inspire assets hold no files in tests.")
 
     def entry(self, kind, name, *args, **kwargs):
-        raise self.ns["InspireAssetError"](f"The Inspire assets file /tests/manifest.json lists no {name}. Install step: none in tests.")
+        raise self.ns["InspireAssetError"](f"The go/inspire assets file /tests/manifest.json lists no {name}. Install step: none in tests.")
 
 
 def unprotected_reads(ns):

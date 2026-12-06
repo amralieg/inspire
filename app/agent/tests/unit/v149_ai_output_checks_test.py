@@ -114,7 +114,7 @@ def test_the_run_flags_what_still_fails_after_one_retry_and_counts_it(agent_ns):
     flags = [s for s in retried.spark.statements if s.startswith(f"MERGE INTO {QUOTED} ") and "ai_problem_kind IS NOT NULL" in s]
     assert len(flags) == 1, "one flag write, after the retry, for the rows that failed twice"
     assert report["kinds"] == {"hedged explanation": 1} and report["flagged"] == 1 and report["missing"] == 0
-    assert "1 flagged in ai_check, with no AI reasoning shown, after failing Inspire's checks twice (1 hedged explanation)" in printed[-2]
+    assert "1 flagged in ai_check, with no AI reasoning shown, after failing go/inspire's checks twice (1 hedged explanation)" in printed[-2]
     assert printed[-1] == ("AI reasoning: of the 7 current records flagged 'Act now' or 'Review' with facts, 6 hold AI reasoning, "
                            "1 flagged in ai_check")
     clean = _Explain(needed=3, tallies=[[{"kind": "", "n": 3}]])
@@ -160,7 +160,7 @@ def test_every_run_records_its_ai_checks_in_the_summary_table(agent_ns):
     assert _saved_checks(saved[0])["error"] == "the ai_endpoint widget is empty"
     broken = _Explain(needed=3, fail="CREATE OR REPLACE TABLE")
     report, saved, printed = _after(agent_ns, broken)
-    assert report is None and _saved_checks(saved[0])["error"].startswith("Inspire could not explain the records with databricks-fast-a: ")
+    assert report is None and _saved_checks(saved[0])["error"].startswith("go/inspire could not explain the records with databricks-fast-a: ")
     assert any("could not explain them with databricks-fast-a" in p for p in printed)
 
 
@@ -231,7 +231,7 @@ def test_the_build_reads_the_ai_checks_of_the_run_it_previewed(agent_ns):
     inst.spark = _checks_spark([{"summary": "ok", "ai_checks": "{oops"}])
     assert inst._implement_ai_problems("N01-U01", use_case, outcome) == [
         "the AI step of the run failed: the run recorded 5 characters in column ai_checks of "
-        f"{agent_ns['inspire_ai_summary_table']('main.inspire.churn_out')}, and that value is not JSON, so Inspire cannot read its AI "
+        f"{agent_ns['inspire_ai_summary_table']('main.inspire.churn_out')}, and that value is not JSON, so go/inspire cannot read its AI "
         "checks"]
     for spark in (_checks_spark([]), _checks_spark([{"summary": None, "ai_checks": None}]),
                   _checks_spark(error=RuntimeError("[UNRESOLVED_COLUMN] ai_checks"))):

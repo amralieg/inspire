@@ -160,7 +160,7 @@ def test_a_failed_republish_puts_the_dashboard_back_and_fails_the_version_withou
               ("POST", "/api/2.0/lakeview/dashboards/dA/published"): RuntimeError("the warehouse is stopped")}
     inst = _taker(agent_ns, routes, [{"session_id": 777, "use_case_id": "N01-U07"}], {"N01-U07": ({"dashboard_id": "dA"}, {})})
     with pytest.raises(agent_ns["ImplementBlocked"], match=r"could not be published again without this use case's pages \(the warehouse "
-                                                           r"is stopped\), so Inspire put its pages back as they were"):
+                                                           r"is stopped\), so go/inspire put its pages back as they were"):
         inst._implement_delete_output("dashboard", "dA", KEY, status={"merged_into": "dA"})
     patches = [c[2] for c in inst.calls if c[0] == "PATCH"]
     assert len(patches) == 2 and patches[1]["serialized_dashboard"] == json.dumps(merged) and _deleted(inst.calls) == []
@@ -176,7 +176,7 @@ def test_a_shared_dashboard_inspire_may_not_change_says_how_to_take_this_use_cas
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_delete_output("dashboard", "dA", KEY, status={"merged_into": "dA"})
     assert str(raised.value) == ("go/inspire can open the dashboard dA that use case N01-U07 also uses but "
-                                 "cannot change it, so Inspire did not take this use case's part out of it: ask its owner in the workspace to "
+                                 "cannot change it, so go/inspire did not take this use case's part out of it: ask its owner in the workspace to "
                                  "give go/inspire Runner Can manage on it, then uninstall it again")
     assert _deleted(inst.calls) == []
 

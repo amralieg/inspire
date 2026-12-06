@@ -115,7 +115,7 @@ def test_merge_targets_access_and_look_normalize_and_bad_ones_are_rejected(agent
     for changes, needle in (({"merge": {"alert": "x"}}, "outputs.merge.alert is not one of dashboard, genie_space, app"),
                             ({"merge": {"dashboard": "a/b?c"}}, "outputs.merge.dashboard 'a/b?c' must name an existing go/inspire dashboard"),
                             ({"merge": {"genie_space": "x" * 65}}, "must name an existing go/inspire Genie Agent"),
-                            ({"merge": {"app": "Bad_App"}}, "outputs.merge.app 'Bad_App' must name an existing Inspire App"),
+                            ({"merge": {"app": "Bad_App"}}, "outputs.merge.app 'Bad_App' must name an existing go/inspire App"),
                             ({"merge": "sales-desk"}, "outputs.merge must be an object"),
                             ({"app_access": "everyone"}, "choose who the App reads its data as"),
                             ({"app_look": {"layout": "grid"}}, "the App layout 'grid' is not one go/inspire offers; pick one of sidebar, tabs, home")):
@@ -226,8 +226,8 @@ def test_a_use_case_of_the_hosts_own_session_keeps_its_plain_page_id(agent_ns, t
 
 
 @pytest.mark.parametrize("app,needle", [
-    (dict(HOST_APP, description="Finance team tool"), "the App sales-desk you chose to add this use case to was not built by Inspire, so "
-                                                      "go/inspire does not change it; pick another Inspire App or build a new App"),
+    (dict(HOST_APP, description="Finance team tool"), "the App sales-desk you chose to add this use case to was not built by go/inspire, so "
+                                                      "go/inspire does not change it; pick another go/inspire App or build a new App"),
     (None, "the App sales-desk you chose to add this use case to no longer exists"),
 ])
 def test_an_app_that_is_not_inspires_is_never_a_merge_target(agent_ns, tmp_path, monkeypatch, app, needle):
@@ -533,7 +533,7 @@ def test_a_merged_app_deploys_into_the_hosts_folder_without_retagging_it_and_gra
 
 
 @pytest.mark.parametrize("answer,needle", [
-    (RuntimeError("RESOURCE_DOES_NOT_EXIST: app sales-desk"), "the App sales-desk this use case is added to was deleted while Inspire "
+    (RuntimeError("RESOURCE_DOES_NOT_EXIST: app sales-desk"), "the App sales-desk this use case is added to was deleted while go/inspire "
                                                               "built its page"),
     (dict(HOST_APP, description="Finance team tool"), "the App sales-desk exists but is not this use case's App"),
 ])
@@ -644,7 +644,7 @@ def test_a_look_or_backend_edit_of_an_app_whose_pages_fail_todays_checks_is_rebu
     inst._implement_genie_loop = loop
     context = dict(_output_context(agent_ns, app_look={"layout": "tabs"}), restyle=["app"], assets={"genie_space": "g1"}, asset_status={})
     fields = inst._implement_app(context, None)
-    note = ("App: its pages no longer passed Inspire's checks (page n01_u01: the page has 2 charts; it needs 3 to 8; page n01_u01: "
+    note = ("App: its pages no longer passed go/inspire's checks (page n01_u01: the page has 2 charts; it needs 3 to 8; page n01_u01: "
             "kpi:revenue failed: TABLE_OR_VIEW_NOT_FOUND), so Genie rebuilt them with the new look and data backend")
     assert made == ["N01-U01"] and asked == [("runner", "App")], "Genie rebuilds the App instead of refusing the edit"
     assert len(checks) == 3 and len(inst.deployed) == 1, (
@@ -718,7 +718,7 @@ def test_a_dashboard_merge_appends_this_use_cases_pages_keeps_the_others_and_pub
 
 
 @pytest.mark.parametrize("recorded,dash,needle", [
-    ((), DASH, "the dashboard dA you chose to add this use case to was not built by go/inspire, so Inspire does not change it"),
+    ((), DASH, "the dashboard dA you chose to add this use case to was not built by go/inspire, so go/inspire does not change it"),
     (("dA",), dict(DASH, lifecycle_state="TRASHED"), "the dashboard dA you chose to add this use case to is in the trash"),
     (("dA",), RuntimeError("RESOURCE_DOES_NOT_EXIST: dashboard dA"), "the dashboard dA you chose to add this use case to no longer exists"),
 ])
@@ -858,7 +858,7 @@ def test_a_genie_agent_merge_adds_this_use_cases_tables_questions_and_instructio
 def test_a_genie_agent_inspire_did_not_build_is_refused_before_genie(agent_ns, tmp_path):
     inst, calls = _dashboard_inspire(agent_ns, tmp_path, {}, recorded=())
     runner = _FileRunner([{"exit": 0}], [{"genie_space.json": _space()}])
-    with pytest.raises(_blocked(agent_ns), match="the Genie Agent gX you chose to add this use case to was not built by Inspire"):
+    with pytest.raises(_blocked(agent_ns), match="the Genie Agent gX you chose to add this use case to was not built by go/inspire"):
         inst._implement_genie_space(_output_context(agent_ns, merge={"genie_space": "gX"}), runner)
     assert runner.prompts == [] and calls == []
 
@@ -949,7 +949,7 @@ def test_an_output_another_use_case_still_holds_is_never_deleted(agent_ns, name,
     assert released._implement_delete_output(name, asset, (5150, "N01-U01", 3))["state"] == "deleted"
     assert ("DELETE", path) in released.calls, "an output no other use case holds any more is deleted as asked"
     blind = _holder_inspire(agent_ns, rows, {}, select_error=RuntimeError("TABLE_OR_VIEW_NOT_FOUND: __inspire_implement"))
-    with pytest.raises(agent_ns["ImplementBlocked"], match=f"^{label}: Inspire could not check whether other use cases share {asset}, so it "
+    with pytest.raises(agent_ns["ImplementBlocked"], match=f"^{label}: go/inspire could not check whether other use cases share {asset}, so it "
                                                            "neither deleted it nor took this use case's"):
         blind._implement_delete_output(name, asset, (5150, "N01-U01", 3))
     assert ("DELETE", path) not in blind.calls

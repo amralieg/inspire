@@ -664,9 +664,9 @@ def local_names(function):
 # owns (the Lakebase copy of its result table, the App's job read of that table) or an AI function probe on literal inline inputs, which
 # reads no user rows. The text must stay verbatim in its module (the test below), so any change is flagged again.
 REVIEWED_SHELL_STATEMENTS = {
-    "CREATE TABLE IF NOT EXISTS {target} ({status} TEXT, {note} TEXT)": "approval columns: the Lakebase copy of the Inspire result table",
+    "CREATE TABLE IF NOT EXISTS {target} ({status} TEXT, {note} TEXT)": "approval columns: the Lakebase copy of the go/inspire result table",
     "ALTER TABLE {target} ADD COLUMN IF NOT EXISTS {status} TEXT, ADD COLUMN IF NOT EXISTS {note} TEXT": "approval columns: the same copy",
-    "SELECT * FROM {table}": "the agent job reads the Inspire result table it approves",
+    "SELECT * FROM {table}": "the agent job reads the go/inspire result table it approves",
     "SELECT * FROM ai_top_drivers(input => TABLE(SELECT 1.0 AS m, true AS t), metric => 'm', is_test => 't')": "AI probe on literal inputs",
     "SELECT * FROM ai_predict_class(input => TABLE(SELECT 1.0 AS x, 'a' AS y), target_col => 'y', feature_cols => ARRAY('x'))": "AI probe on literal inputs",
     "SELECT * FROM ai_predict_value(input => TABLE(SELECT 1.0 AS x, 1.0 AS y), target_col => 'y', feature_cols => ARRAY('x'))": "AI probe on literal inputs",

@@ -21,14 +21,14 @@ OUTSIDE = (f"[CAST_INVALID_INPUT] The value '{SENTINEL}' of the type \"STRING\" 
            f"SQLSTATE: 22018 at https://{HOST}/api with {TOKEN}")
 ANCHOR = "def implement_image_source(url: str, shell_sql) -> tuple:\n"
 CATEGORIES = {
-    "count": "a count, size, limit, index, duration or version number Inspire computed",
+    "count": "a count, size, limit, index, duration or version number go/inspire computed",
     "type": "the class name of an object, never its value",
     "state": "a platform state or status code, an enum word and never free text",
-    "config": "a key, value or choice of Inspire's own runtime, model or registry configuration",
+    "config": "a key, value or choice of go/inspire's own runtime, model or registry configuration",
     "person": "what the person typed in a widget, a strategy file, a KPI filter or an image link, shown back so they can fix it",
-    "name": "a name, id, label, path, question or endpoint Inspire computed or read from Unity Catalog metadata",
-    "composed": "text Inspire composed upstream, where any outside part already went through the one redaction",
-    "genie": "a repair note Inspire sends back to Genie, quoting what Genie built; people see the other message of the raise",
+    "name": "a name, id, label, path, question or endpoint go/inspire computed or read from Unity Catalog metadata",
+    "composed": "text go/inspire composed upstream, where any outside part already went through the one redaction",
+    "genie": "a repair note go/inspire sends back to Genie, quoting what Genie built; people see the other message of the raise",
 }
 REVIEWED = {
     'count': {
@@ -488,10 +488,10 @@ REVIEWED = {
     },
 }
 HALF_REVIEWED = {
-    ("_probe_llm_endpoint", "kind"): "the category word Inspire gave the error, never its text",
+    ("_probe_llm_endpoint", "kind"): "the category word go/inspire gave the error, never its text",
     # REQ-326: the wait is a number Inspire computes (Retry-After or the busy backoff); the Genie text it may read is never shown.
-    ("_implement_genie_loop", "wait"): "a wait in seconds Inspire computed, never the text it was read from",
-    ("_with_metadata_retries", "kind"): "the category word Inspire gave the error, never its text",
+    ("_implement_genie_loop", "wait"): "a wait in seconds go/inspire computed, never the text it was read from",
+    ("_with_metadata_retries", "kind"): "the category word go/inspire gave the error, never its text",
     ("smoke_render_all_prompts", "type(_re).__name__"): "the class name of the error, never its text",
     ("_score_with_split_retry", "type(exc).__name__"): "the class name of the error, never its text",
     ("_start_live_log_flush_thread", "type(_fe).__name__"): "the class name of the error, never its text",
@@ -761,7 +761,7 @@ def test_a_retable_run_error_reaches_people_redacted_before_it_is_cut(agent_ns):
                     {"data": {"tables": {}}})
     assert type(error).__name__ == "ImplementRetableMissed"
     text = _hidden(str(error))
-    assert text.startswith("Inspire pointed the notebook at main.sales.orders_v2 with no rebuild") and "`churn_score`" in text
+    assert text.startswith("go/inspire pointed the notebook at main.sales.orders_v2 with no rebuild") and "`churn_score`" in text
     assert "dapi" not in text and "cdcdcd" not in text
     assert agent_ns["inspire_redact_text"](failure[:800], set(), "").endswith(" dapicdcdcd")
 

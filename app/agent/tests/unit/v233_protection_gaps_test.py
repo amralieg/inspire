@@ -42,7 +42,7 @@ def test_a_failed_protection_read_counts_as_protected_so_a_service_principal_app
     warnings = []
     read = inst._implement_protections([SOURCE], warnings)
     assert read[SOURCE]["unread"].startswith("PERMISSION_DENIED") and agent_ns["implement_is_protected"](read[SOURCE])
-    assert warnings[0].startswith("Sharing: Inspire could not read the row filters and column masks of a table")
+    assert warnings[0].startswith("Sharing: go/inspire could not read the row filters and column masks of a table")
     with pytest.raises(agent_ns["ImplementStopped"]) as stop:
         inst._implement_source_protection(context["key"], context["spec"], context["use_case"], context["asset_status"], [])
     assert "cannot read with its own identity" in str(stop.value)

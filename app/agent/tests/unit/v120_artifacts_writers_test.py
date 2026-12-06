@@ -1,7 +1,7 @@
 """v1.2.0 ARTIFACTS lane: CSV / Markdown writers.
 
 F-07/F-08/F-18/F-19/D2-18/E-23: one shared ordering through `_final_rank_key` (domains by their
-best member, highlights are the top members after sorting), Markdown shows Quality Score, Inspire
+best member, highlights are the top members after sorting), Markdown shows Quality Score, go/inspire
 Score and bob_score, nothing defaults to 'Medium', 5.0 or 0; E-19 the dead SQL-results cache is
 gone; the Ultra High fields surface (Excel/CSV columns, "Why this use case qualifies", domain
 coverage picks labelled below the bar); F-09 packages are installed at most once per run and a
@@ -61,7 +61,7 @@ def test_markdown_shows_real_scores_and_never_mislabels_priority(ranked):
     uc = make_uc("N01-U01", "Sales", Priority=9.5, bob_score=8.3, **{"Quality Score": 4.5, "Inspire Score": 8.1})
     md = _markdown(ranked, {"Sales": [uc]})
     assert "- **Quality:** High\n" in md
-    assert "- **Quality Score:** 4.5 / 5\n" in md and "- **Inspire Score:** 8.1 / 10\n" in md and "- **Best-of-Best Score:** 8.3 / 10\n" in md
+    assert "- **Quality Score:** 4.5 / 5\n" in md and "- **go/inspire Score:** 8.1 / 10\n" in md and "- **Best-of-Best Score:** 8.3 / 10\n" in md
     assert "- **Priority:** 9.5 / 10\n" in md and "bob_score" not in md
     assert "(Score:" not in md
     assert "## Executive Summary\nExec summary\n" in md and "Sales summary" in md
@@ -74,7 +74,7 @@ def test_markdown_unscored_shows_not_scored_never_medium(ranked):
     md = _markdown(ranked, {"Sales": [uc]})
     assert "- **Quality:** Not scored\n" in md and "Medium" not in md
     assert "- **Quality Score:** Not scored\n" in md and "- **Best-of-Best Score:** Not scored\n" in md
-    assert "- **Inspire Score:** Not scored\n" in md and "- **Business Priority Alignment:** Not provided\n" in md
+    assert "- **go/inspire Score:** Not scored\n" in md and "- **Business Priority Alignment:** Not provided\n" in md
 
 
 def test_markdown_order_elite_score_and_coverage_label_without_the_elite_panel(ranked):

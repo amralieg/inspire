@@ -73,7 +73,7 @@ def test_a_page_inside_inspire_whose_record_names_no_folder_is_found_in_its_mvp_
 def test_a_page_inside_inspire_with_no_folder_inspire_can_find_names_the_action(agent_ns):
     inst, seen = _hosted(agent_ns)
     assert inst._implement_app_hosted_remove(BAD) == [
-        f"{APP_LABEL}: Inspire could not tell the folder of the page inside Inspire from /somewhere/else, so it deleted nothing; delete the "
+        f"{APP_LABEL}: go/inspire could not tell the folder of the page inside go/inspire from /somewhere/else, so it deleted nothing; delete the "
         "folder apps/n01-u01-5150 in this use case's MVP folder in the workspace"]
     assert seen == {"listed": [], "deleted": []}
 

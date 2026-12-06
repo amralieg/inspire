@@ -142,8 +142,8 @@ def test_a_saved_instruction_that_asks_for_an_ai_query_summary_is_written_again_
     warnings = []
     got = inst._implement_recover_instruction({"id": "N01-U01"}, "N01-U01", uc, warnings)
     assert got["genie_instruction"] == fresh and warnings == [] and len(calls) == 1
-    assert calls[0][2].startswith("the saved Databricks AI instruction words acceptance, a stop or Inspire's AI steps differently from "
-                                  "Inspire's Acceptance and Stop Rule and Platform Rules in 2 sentences, so Inspire writes it again: ")
+    assert calls[0][2].startswith("the saved Databricks AI instruction words acceptance, a stop or go/inspire's AI steps differently from "
+                                  "Inspire's Acceptance and Stop Rule and Platform Rules in 2 sentences, so go/inspire writes it again: ")
     assert "three-sentence `ai_query` summary" in calls[0][2] and "explanation_top_k" in calls[0][2]
 
 
@@ -163,14 +163,14 @@ def test_a_notebook_that_passes_its_summary_facts_to_inspire_write_summary_is_ne
     check = agent_ns["implement_summary_call_problems"]
     assert check([("cell 9", FIXED_SUMMARY_CELL)]) == []
     assert check([("cell 5", METHOD_AI_CELL), ("cell 9", FIXED_SUMMARY_CELL)]) == [], "a method that calls ai_query is not the summary"
-    assert check([("cell 5", "def broken(:\n"), ("cell 6", "")]) == [], "no cell Inspire can read is no evidence of a missing call"
+    assert check([("cell 5", "def broken(:\n"), ("cell 6", "")]) == [], "no cell go/inspire can read is no evidence of a missing call"
     assert check([]) == []
 
 
 def test_the_cell_check_after_each_genie_round_reports_the_summary_step_that_skips_inspire_write_summary(agent_ns, sdk_stub):
     notebook = {"cells": [_cell("Databricks AI instruction", "# instruction"), _cell(None, "z = fmt_num(3)"), _cell(None, SUMMARY_CELL),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], agent_ns["GENIE_NUMBER_TEXT_SOURCE"]),
-                          _cell("Run controls (Inspire, do not edit)", "def main():\n    inspire_write_summary('f', 't', 'r', 'd')\n")]}
+                          _cell("Run controls (go/inspire, do not edit)", "def main():\n    inspire_write_summary('f', 't', 'r', 'd')\n")]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     problems = inst._implement_cell_problems("/W/nb")
     assert problems == [f"no cell calls inspire_write_summary, so the run writes no AI summary for the App, and cell 3 line 6 calls "
@@ -258,7 +258,7 @@ def test_a_preview_still_running_at_twice_the_budget_is_canceled_and_fails_with_
     assert fake.waits == [agent_ns["IMPLEMENT_PREVIEW_WAIT_S"]]
     assert fake.cancels == [("POST", "/api/2.2/jobs/runs/cancel", {"run_id": 5})]
     assert outcome["status"] == "failed" and outcome["overran"] is True
-    assert outcome["error"] == ("Stopped by Inspire because the preview run 5 was still running after 40 minutes, twice the "
+    assert outcome["error"] == ("Stopped by go/inspire because the preview run 5 was still running after 40 minutes, twice the "
                                 "20-minute preview budget")
     ended = [e for e in inst.emitted if e["step_name"] == "Preview run" and e["status"] != "started"]
     assert ended[0]["status"] == "ended_error" and ended[0]["message"] == outcome["error"]

@@ -137,15 +137,15 @@ def test_a_failed_count_history_or_summary_write_never_stops_the_run(fresh_ns):
     fresh_ns["inspire_save_run_log"](spark, TABLE, "N01-U01", "r-2", printed.append)
     assert json.loads(_unquote(_merge_values(spark.statements[-1])["run_tables"])) == [
         {"table": ORDERS, "rows": None, "rows_total": None, "scoped": False, "read_by_helper": False, "updated_at": "2026-10-27T06:30:05Z"}]
-    assert printed[0] == "Run log: Inspire could not count the rows of main.sales.orders this run covered: PERMISSION_DENIED: SELECT COUNT(*)"
+    assert printed[0] == "Run log: go/inspire could not count the rows of main.sales.orders this run covered: PERMISSION_DENIED: SELECT COUNT(*)"
     broken, printed = _spark(fail="MERGE INTO"), []
     assert fresh_ns["inspire_save_run_log"](broken, TABLE, "N01-U01", "r-2", printed.append) is None
-    assert printed == ["Run log: run r-2 wrote its rows, but Inspire could not record when it ran and what it read in "
+    assert printed == ["Run log: run r-2 wrote its rows, but go/inspire could not record when it ran and what it read in "
                        "main.inspire.churn_out_summary: PERMISSION_DENIED: MERGE INTO"]
     log = {"started_us": 1, "trigger": "schedule", "written": [(TABLE, "N01-U01", "r-2")]}
     ended, printed = _spark(fail="MERGE INTO"), []
     fresh_ns["inspire_run_log_end"](log, spark_session=ended, out=printed.append)
-    assert printed == ["Run log: Inspire could not record when run r-2 ended in main.inspire.churn_out_summary: PERMISSION_DENIED: MERGE INTO"]
+    assert printed == ["Run log: go/inspire could not record when run r-2 ended in main.inspire.churn_out_summary: PERMISSION_DENIED: MERGE INTO"]
     assert fresh_ns["inspire_run_log_end"]({"written": []}, spark_session=ended) is None
 
 
@@ -308,7 +308,7 @@ def test_a_summary_row_shaped_like_the_notebook_table_fills_every_run_field_and_
                                 "levels": [{"level": "country", "groups": 10}, {"level": "region", "groups": 2}],
                                 "hash": "ab" * 32, "other_groups": None}
     assert shell_core.run_grouping(json.dumps({"mode": "custom", "group_by": [], "groups": 12, "sql_tables": [ORDERS]})) is None, \
-        "a run grouped by typed SQL shows no grouping, because Inspire no longer runs SQL typed into Grouping"
+        "a run grouped by typed SQL shows no grouping, because go/inspire no longer runs SQL typed into Grouping"
     assert shell_core.run_grouping(json.dumps({"group_by": "custom", "groups": 12})) is None
     assert shell_core.run_grouping(json.dumps({"group_by": "all", "groups": 1}))["mode"] == "all"
     for name, _kind in agent_ns["INSPIRE_RUN_LOG_COLUMNS"]:

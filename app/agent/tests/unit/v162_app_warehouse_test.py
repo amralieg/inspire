@@ -43,7 +43,7 @@ def test_an_app_reads_with_the_build_warehouse_unless_the_spec_names_another(age
         "a spec written before the App had its own warehouse reads with the build's"
     spec, errors = validate(dict(VALID, outputs=_outputs(app_warehouse_id=" wh2 ")))
     assert errors == [] and spec["outputs"]["app_warehouse_id"] == "wh2" and resolve(spec) == "wh2"
-    assert spec["config"]["warehouse_id"] == "wh1", "the dashboards and alerts Inspire builds keep the build's warehouse"
+    assert spec["config"]["warehouse_id"] == "wh1", "the dashboards and alerts go/inspire builds keep the build's warehouse"
     spec, errors = validate(dict(VALID, outputs={"dashboard": True, "app_warehouse_id": "a/b", "inspire_url": VALID["outputs"]["inspire_url"]}))
     assert errors == [] and spec["outputs"]["app_warehouse_id"] == "", "a use case without an App has no App warehouse to check"
     assert resolve({}) == "" and resolve(None) == "" and resolve({"outputs": {"app_warehouse_id": ""}, "config": {}}) == ""
@@ -106,15 +106,15 @@ def test_rebuilding_its_own_app_on_the_warehouse_it_holds_changes_no_resource(ag
     assert not any(c[0] == "PATCH" for c in calls)
     inst, context, calls = _own_deploy(agent_ns, [_held(resources=[OWN_JOB])] + LIVE)
     inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
-    assert not any(c[0] == "PATCH" for c in calls), "an App with no warehouse resource Inspire set is left as it is"
+    assert not any(c[0] == "PATCH" for c in calls), "an App with no warehouse resource go/inspire set is left as it is"
 
 
 def test_a_warehouse_swap_that_fails_stops_the_build_names_both_warehouses_and_deploys_nothing(agent_ns, sdk_stub):
     inst, context, calls = _own_deploy(agent_ns, [_held(), RuntimeError("PERMISSION_DENIED: no CAN MANAGE on wh2")])
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
-    assert str(raised.value) == ("the App churn-desk still reads with SQL warehouse wh1, because Inspire could not move it to SQL "
-                                 "warehouse wh2: PERMISSION_DENIED: no CAN MANAGE on wh2; ask the warehouse owner to grant Inspire CAN "
+    assert str(raised.value) == ("the App churn-desk still reads with SQL warehouse wh1, because go/inspire could not move it to SQL "
+                                 "warehouse wh2: PERMISSION_DENIED: no CAN MANAGE on wh2; ask the warehouse owner to grant go/inspire CAN "
                                  "MANAGE on it, or pick another SQL warehouse for the App")
     assert [c[:2] for c in calls] == [("GET", "/api/2.0/apps/churn-desk"), ("PATCH", "/api/2.0/apps/churn-desk")]
     assert not any("deployments" in c[1] for c in calls) and not inst.uploads
@@ -158,7 +158,7 @@ def test_a_joining_use_case_that_names_another_warehouse_is_refused_and_names_th
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_app(context, None)
     assert str(raised.value) == ("this use case asks the App to read with SQL warehouse whX, but it is added to the App sales-desk, which "
-                                 "reads with SQL warehouse whA, the one use case N01-U07 of another Inspire session chose when it built "
+                                 "reads with SQL warehouse whA, the one use case N01-U07 of another go/inspire session chose when it built "
                                  "the App; changing it would change the pages of that use case too. Keep the App's SQL warehouse, or "
                                  "create a new App for this use case")
     assert seen["deployed"] == [] and [c[:2] for c in calls] == [("GET", "/api/2.0/apps/sales-desk")]
@@ -179,7 +179,7 @@ def test_a_warehouse_only_edit_checks_and_redeploys_the_app_on_the_new_warehouse
     assert status == "ready", inst.updates[-1]
     assert warehouses == ["wh2"] and len(inst.deployed) == 1
     messages = [e.get("message") for e in inst.emitted]
-    assert "only the look, data backend or SQL warehouse changed: Inspire rewrites the App settings and redeploys it, without Genie" in messages
+    assert "only the look, data backend or SQL warehouse changed: go/inspire rewrites the App settings and redeploys it, without Genie" in messages
 
 
 def test_sharing_a_per_user_app_grants_its_own_warehouse_and_the_dashboard_keeps_the_builds(agent_ns):

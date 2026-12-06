@@ -1,5 +1,5 @@
 """Deleting a use case's App takes back the grants Inspire gave the App's service principal on that use case's own schema, and only
-those: a grant Inspire did not make stays, the schema and its data stay, a principal or schema already gone is nothing to take back,
+those: a grant go/inspire did not make stays, the schema and its data stay, a principal or schema already gone is nothing to take back,
 a refused revoke is one clear line and never fails the delete, and two use cases touch nothing of each other's."""
 import pytest
 
@@ -9,7 +9,7 @@ from _nbload import implement_output_label
 APP_LABEL = implement_output_label("app")
 
 KEY = (5150, "N01-U01", 3)
-OURS = {"description": "Inspire use case N01-U01 (session 5150): Predict churn"}
+OURS = {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"}
 
 
 def _own(ns, uc="N01-U01", sid=5150):
@@ -76,7 +76,7 @@ def test_a_grant_inspire_did_not_make_and_one_outside_the_own_schema_are_never_r
         "USE SCHEMA and MODIFY the principal already held are not in the record, so they stay; a source table and the catalog are not this schema"
     bare = _deleter(agent_ns)
     assert bare._implement_delete_output("app", "churn-desk", KEY, grants={"people": []})["warnings"] == []
-    assert _revokes(bare) == [], "an App built by an older Inspire kept no record, so nothing is taken back"
+    assert _revokes(bare) == [], "an App built by an older go/inspire kept no record, so nothing is taken back"
 
 
 def test_a_principal_or_schema_already_gone_is_nothing_to_take_back(agent_ns):
@@ -144,7 +144,7 @@ def test_two_use_cases_share_nothing_each_delete_touches_only_its_own_schema(age
     sql = [_schema_grant(first, first_plain, "SELECT"), _schema_grant(second, second_plain, "SELECT")]
     inst._implement_delete_output("app", "churn-desk", KEY, grants=_record(sql))
     assert _revokes(inst) == [f"REVOKE SELECT ON SCHEMA {first} FROM `sp-7`"], "the other use case's schema is never touched"
-    other = _deleter(agent_ns, app={"description": "Inspire use case N01-U02 (session 5150): Price"})
+    other = _deleter(agent_ns, app={"description": "go/inspire use case N01-U02 (session 5150): Price"})
     other._implement_delete_output("app", "price-desk", (5150, "N01-U02", 1), grants=_record(sql, sp="sp-9"))
     assert _revokes(other) == [f"REVOKE SELECT ON SCHEMA {second} FROM `sp-9`"]
 

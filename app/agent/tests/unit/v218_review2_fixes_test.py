@@ -5,8 +5,8 @@
    group-comparison check counts its history the same way.
 2. A leading-indicators use case with no date column is refused in plain words, and the build names the next step:
    add a date column or a key that joins to one.
-3. A placeholder domain summary that Inspire writes with a grouped count (1,234 use cases) is recognised as a placeholder.
-4. A redeploy keeps a problem the saved pages already had only when the number in it is not worse; when Inspire cannot
+3. A placeholder domain summary that go/inspire writes with a grouped count (1,234 use cases) is recognised as a placeholder.
+4. A redeploy keeps a problem the saved pages already had only when the number in it is not worse; when go/inspire cannot
    tell which way is worse, any changed number is a new problem.
 5. The saved pages of an App on Lakebase are checked on Lakebase, so a problem only Lakebase finds compares with the
    saved pages' own Lakebase problems.

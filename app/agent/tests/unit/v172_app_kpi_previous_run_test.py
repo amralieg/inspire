@@ -162,7 +162,7 @@ def test_the_page_spec_refuses_a_compared_kpi_whose_dataset_does_not_read_the_re
                                  for d in page["datasets"]])
     assert any("KPI items compares with the previous run" in p for p in shell_sql.spec_problems(named_only)), \
         "a dataset that only names the table in a text does not read it"
-    assert shell_sql.spec_problems(dict(over_trend, result_table=None)) == [], "Inspire sets the result table, so a draft is not judged"
+    assert shell_sql.spec_problems(dict(over_trend, result_table=None)) == [], "go/inspire sets the result table, so a draft is not judged"
     assert not any("period before" in p for p in shell_sql.spec_problems(over_trend))
 
 
@@ -270,7 +270,7 @@ def test_the_lakebase_build_copies_each_compared_dataset_as_the_previous_run_lef
     assert previous[0]["sql"].startswith(f"CREATE OR REPLACE VIEW {QUOTED[:-1]}__lbp_records` AS SELECT d.*")
     assert agent_ns["implement_lakebase_pg_table"](previous[0], []).startswith("n01_u01__p_records_")
     assert not [c for c in agent_ns["implement_lakebase_copies"]([page], "_inspire_row", shell_sql, {}) if c.get("previous")], \
-        "a result table whose columns Inspire could not read gets no previous copy"
+        "a result table whose columns go/inspire could not read gets no previous copy"
     for c in copies:
         c.update(pg=f"s.{c['key'].split('.')[-1]}", columns=[])
     built = agent_ns["implement_lakebase_backend"]("pipe-1", copies)

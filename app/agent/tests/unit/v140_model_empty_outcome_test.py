@@ -142,7 +142,7 @@ def agent_source():
 
 def test_the_stop_runs_right_after_the_pipeline_start_step():
     src = agent_source()
-    start = src.index('message="Inspire pipeline started"')
+    start = src.index('message="go/inspire pipeline started"')
     assert src.index("self._stop_without_usable_model()", start) < src.index("_db_setup_step_id = ", start)
     assert "self.no_usable_model = no_usable_model_message()" in src
 

@@ -79,7 +79,7 @@ def test_a_running_build_job_is_not_deleted_and_the_result_says_so(agent_ns):
     inst = _inst(agent_ns, jobs)
     warnings, _notes = inst._implement_delete_build_jobs((SESSION, UC, 4))
     assert jobs.deleted == [12], "a job with an active run is never deleted under it"
-    assert warnings == ["build job 11 (v1) is still running, so Inspire did not delete it; stop it in Jobs, then Uninstall all again."]
+    assert warnings == ["build job 11 (v1) is still running, so go/inspire did not delete it; stop it in Jobs, then Uninstall all again."]
 
 
 def test_a_build_job_the_app_cannot_manage_is_reported_not_swallowed(agent_ns):
@@ -121,7 +121,7 @@ def _with_app(jobs):
     """The App's GET answers with the description the uninstall checks, so only the job calls are under test."""
     def api(method, path, body=None, query=None):
         if method == "GET" and path.startswith("/api/2.0/apps/"):
-            return {"description": "Inspire use case N01-U01 (session 5150): Predict churn"}
+            return {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"}
         return jobs(method, path, body, query)
     return api
 
@@ -179,7 +179,7 @@ def test_runs_without_a_launch_record_are_counted_in_the_done_note_and_their_job
     inst._implement_build_run_jobs = lambda key: ({}, {3})
     warnings, notes = inst._implement_delete_build_jobs((SESSION, UC, 4))
     assert warnings == [] and jobs.deleted == [11]
-    assert notes == ["1 build run of this use case (v3) started before Inspire recorded launches, so the jobs could not be found "
+    assert notes == ["1 build run of this use case (v3) started before go/inspire recorded launches, so the jobs could not be found "
                      "and stay in Jobs."]
 
 

@@ -187,5 +187,5 @@ def test_a_signal_whose_scope_columns_cannot_be_read_is_not_checked_and_says_why
     deep = clean["DeepEvidence"](spark, "Deep", MagicMock())
     record = inst._signal_record(deep, spec, "", {}, use_case)
     assert record["status"] == "not_checked", record
-    assert record["reason"].startswith("Not checked: Inspire cannot build the Table Scope of this use case"), record["reason"]
+    assert record["reason"].startswith("Not checked: go/inspire cannot build the Table Scope of this use case"), record["reason"]
     assert not [s for s in spark.statements if "trips" in s], "no join is read when its scope cannot be built"

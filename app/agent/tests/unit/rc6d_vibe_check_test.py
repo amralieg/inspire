@@ -2,7 +2,7 @@
 
 D-03  a column ask matches a written column after case, underscores, spaces and camelCase are normalized; a note (text block) ask at the top
       of a page is met by a text block at the top, whatever page name the ask carries.
-D-02  an unmet ask's reason is one plain sentence (no kind, place or block); a method change that follows Inspire's rules is information,
+D-02  an unmet ask's reason is one plain sentence (no kind, place or block); a method change that follows go/inspire's rules is information,
       not a warning.
 """
 import pytest

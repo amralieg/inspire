@@ -128,7 +128,7 @@ def test_a_page_inside_inspire_saves_its_settings_with_the_inspire_app_writer(in
     page = shell.pages[0]
     calls = _spy(shell)
     shell.write_saved(user_ws, shell_sql.assumptions_table(page), "insert into t values (1)", [])
-    assert calls == [writer], "inside pages save with the Inspire App's own identity, like the standalone App"
+    assert calls == [writer], "inside pages save with the go/inspire App's own identity, like the standalone App"
 
 
 def test_the_inside_settings_save_is_routed_through_the_inspire_writer():

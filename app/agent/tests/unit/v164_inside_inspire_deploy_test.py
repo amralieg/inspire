@@ -291,12 +291,12 @@ def test_moving_into_inspire_leaves_the_old_app_as_it_is_and_says_so_for_an_app_
     fields = inst._implement_app(context, _pages(_churn_page(agent_ns)))
     assert fields["_notes"] == ["App: this use case's page is now inside go/inspire; the App sales-desk keeps what go/inspire built there before "
                                 "and is no longer refreshed for it"]
-    assert not any("keeps what Inspire built" in w for w in fields.get("_warnings") or []), "the move the user chose is a note"
+    assert not any("keeps what go/inspire built" in w for w in fields.get("_warnings") or []), "the move the user chose is a note"
     assert _app_calls(seen["calls"]) == [] and not any(c[0] == "DELETE" for c in seen["calls"])
     own = {"app": {"state": "ready", "spec_version": 2, "backend": "delta"}}
     inst, context, seen = _builder(agent_ns, tmp_path / "own", monkeypatch, asset_status=own, assets={"app": "churn-desk"})
     fields = inst._implement_app(context, _pages(_churn_page(agent_ns)))
-    assert not any("keeps what Inspire built" in w for w in (fields.get("_warnings") or []) + (fields.get("_notes") or [])), \
+    assert not any("keeps what go/inspire built" in w for w in (fields.get("_warnings") or []) + (fields.get("_notes") or [])), \
         "its own App is left as on a rename"
     assert _app_calls(seen["calls"]) == [] and not any(c[0] == "DELETE" for c in seen["calls"])
 

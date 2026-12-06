@@ -242,7 +242,7 @@ def test_an_app_the_workspace_will_not_give_a_database_deploys_on_delta_and_says
     fields = inst._implement_deploy_app(context, "churn-desk", LAKEBASE_FILES, READS, poll_s=0, lakebase=_lakebase())
     assert [c[0] for c in calls].count("PATCH") == 1 and calls[3][2]["resources"][-1]["name"] == "postgres"
     assert fields["_asset"] == {"backend": "delta", **SP_READS} and inst.lakebase_grants == []
-    assert fields["_warnings"] == [FALLBACK.format("Inspire could not give the App its Lakebase database as a resource")]
+    assert fields["_warnings"] == [FALLBACK.format("go/inspire could not give the App its Lakebase database as a resource")]
     assert _uploaded(inst) == DELTA_FILES
 
 
@@ -376,7 +376,7 @@ def test_a_job_that_cannot_take_the_sync_task_and_a_copy_that_cannot_be_removed_
     old["tables"]["x"] = {"pg": "churn_desk.old_t", "columns": []}
     inst, fields, _calls = _after(agent_ns, held=old, answers=[RuntimeError("PERMISSION_DENIED: job 77"),
                                                                 RuntimeError("TEMPORARILY_UNAVAILABLE: busy")])
-    assert fields["_warnings"] == [f"{APP_LABEL}: Lakebase copies the result only when someone saves a change in the App, because Inspire could "
+    assert fields["_warnings"] == [f"{APP_LABEL}: Lakebase copies the result only when someone saves a change in the App, because go/inspire could "
                                    "not add the Lakebase sync to job 77: PERMISSION_DENIED: job 77. Build the App again with Add or change features on the Build page to add it"]
     assert any("the Lakebase copy churn_desk.old_t, which the App no longer reads, could not be removed: TEMPORARILY_UNAVAILABLE"
                in w for w in _lines(inst, "WARNING"))
@@ -850,7 +850,7 @@ def test_taking_back_reads_on_a_deleted_project_says_why_at_once(agent_ns):
     inst._require_asset_package = lambda *a: pytest.fail("a deleted project needs no Lakebase driver")
     gone, failed, warnings = inst._implement_lakebase_revoke(None, ["a", "b"], "sp-1")
     assert (gone, failed) == ([], ["a", "b"])
-    assert warnings == [f"{APP_LABEL}: Inspire could not reach Lakebase, so the App may still read the Lakebase copies "
+    assert warnings == [f"{APP_LABEL}: go/inspire could not reach Lakebase, so the App may still read the Lakebase copies "
                         f"a and b: {DELETED_REASON}"]
     assert len(calls) == 1
 
@@ -860,7 +860,7 @@ def test_taking_back_reads_on_a_refused_project_names_the_refused_call(agent_ns)
     inst._implement_builder = lambda: "sp-1"
     gone, failed, warnings = inst._implement_lakebase_revoke(None, ["a"], "sp-1")
     assert (gone, failed) == ([], ["a"])
-    assert warnings == [f"{APP_LABEL}: Inspire could not reach Lakebase, so the App may still read the Lakebase copies a: "
+    assert warnings == [f"{APP_LABEL}: go/inspire could not reach Lakebase, so the App may still read the Lakebase copies a: "
                         "Databricks refused to read the Lakebase project inspire-apps, because the identity go/inspire runs as (sp-1) has no "
                         f"Can Use or Can Manage on that project; {INSTALLER_AGAIN}"]
     assert _lines(inst, "WARNING") == ["[IMPLEMENT-LAKEBASE] Databricks refused the call to read the Lakebase project inspire-apps: "

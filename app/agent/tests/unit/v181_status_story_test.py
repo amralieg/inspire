@@ -25,7 +25,7 @@ def test_a_worker_its_parent_cancelled_reads_as_stopped(agent_ns):
                             result_json={"step_name": "BestOfBestJudge_R0B5", "cancelled": True})
     [row] = recorded
     assert row["status"] == "ended_warning" and row["step_name"] == "Best of Best"
-    assert row["message"] == "Inspire stopped a slow part of best of best and carried on without it"
+    assert row["message"] == "go/inspire stopped a slow part of best of best and carried on without it"
     assert row["sub_step_name"].startswith("Stopped: ") and "caution" not in row["sub_step_name"].lower()
 
 
@@ -35,7 +35,7 @@ def test_a_retry_inside_a_call_reads_as_retrying_without_the_internal_step_id(ag
                             "ended_warning", message="REVIEW_USE_CASES_PROMPT timeout on claude-opus-5-5 after 300s",
                             result_json={"runtime_event": True, "model": "claude-opus-5-5"})
     [row] = recorded
-    assert "with caution" not in row["message"] and row["message"].startswith("Inspire is still working on ")
+    assert "with caution" not in row["message"] and row["message"].startswith("go/inspire is still working on ")
     assert row["message"].endswith(" and is retrying one part")
     assert row["sub_step_name"] == "Retrying: deduplicate domain guest experience", row["sub_step_name"]
 
@@ -44,7 +44,7 @@ def test_a_step_that_ends_with_a_warning_still_reads_as_completed_with_caution(a
     obj, recorded = _recording(agent_ns)
     obj._emit_prompt_status("ULTRA_HIGH_ELITE_JUDGE_PROMPT", "BestOfBestJudge_R0B1", "ended_warning",
                             message="ULTRA_HIGH_ELITE_JUDGE_PROMPT returned empty response", result_json={"step_name": "x"})
-    assert recorded[0]["message"] == "Inspire has completed best of best with caution"
+    assert recorded[0]["message"] == "go/inspire has completed best of best with caution"
 
 
 def test_the_llm_client_marks_its_warning_rows_and_cancelled_workers(agent_ns):
@@ -64,4 +64,4 @@ def test_the_closing_done_step_never_reads_as_completed_done(agent_ns):
     obj._pipeline_open_steps = lambda: {}
     for status in ("ended_warning", "ended_success"):
         obj._emit_pipeline_status("Implement", "Done", "uc1", "the use case is implemented", status)
-    assert [r["message"].split(":")[0] for r in recorded] == ["Inspire has completed with caution", "Inspire has completed processing"], recorded
+    assert [r["message"].split(":")[0] for r in recorded] == ["go/inspire has completed with caution", "go/inspire has completed processing"], recorded

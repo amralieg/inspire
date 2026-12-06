@@ -266,7 +266,7 @@ REQUEST = contextvars.ContextVar("inspire_request", default=None)
 MONEY_ROUTES = {("GET", "app"), ("POST", "page"), ("GET", "money"), ("POST", "money/assumption"),
                 ("GET", "settings"), ("POST", "money/preview"), ("POST", "money/rule")}
 MINUTES_SETTING = {"name": shell_sql.MY_WORK_MINUTES, "kind": "number", "group": "impact", "source": "app", "applies": "app",
-                   "label": "Minutes a person spends per record without Inspire", "unit": "minutes", "low": 0.0, "high": 1440.0,
+                   "label": "Minutes a person spends per record without go/inspire", "unit": "minutes", "low": 0.0, "high": 1440.0,
                    "low_open": True, "high_open": False, "whole": False, "optional": True, "choices": [], "many": False, "default": "",
                    "allowed": "more than 0 and at most 1,440 minutes, or empty", "reason": "not set until an owner sets it",
                    "help": "My work multiplies the records each person worked by this to estimate the hours go/inspire saved them. Leave it "
@@ -771,7 +771,7 @@ def settings_problems(settings: dict, pages: list) -> list:
     problems += experience_problems(options)
     host = settings.get("host")
     if host is not None and host != INSIDE:
-        problems.append(f"the App host must be {INSIDE} when it is set, for a page inside Inspire")
+        problems.append(f"the App host must be {INSIDE} when it is set, for a page inside go/inspire")
     elif host == INSIDE and settings.get("auth") not in ("sp", "user"):
         problems.append("a page inside go/inspire reads as the App's service principal (sp) or, when chosen, each viewer (user)")
     problems += protected_problems(settings)
@@ -1597,7 +1597,7 @@ def _cli_step(request: dict, user_factory) -> tuple:
                   writer_factory=lambda: OnWarehouse(user_factory(host, token), warehouse))
     # REQ-418 (D-SL-10B): a decision on a page inside Inspire is written as the App or per-user; the person is recorded as the actor.
     if not shell.inside:
-        raise HttpError(409, "go/inspire records decisions only for a page inside Inspire")
+        raise HttpError(409, "go/inspire records decisions only for a page inside go/inspire")
     page = shell.page(body.get("page"))
     problem = decision_table_problem(page, route, _cli_text(request, "result_table"))
     if problem:

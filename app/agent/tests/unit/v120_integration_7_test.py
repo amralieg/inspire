@@ -110,7 +110,7 @@ def test_agents_md_points_genie_at_the_instruction_cell_and_protects_inspires_fo
     template = agent_ns["GENIE_AGENTS_FILE_TEMPLATE"]
     assert "one Databricks AI instruction in its second cell" in template
     assert "then Inspire's Number helpers cell and the Run controls cell as its last two cells" in template
-    assert "Never edit or delete Inspire's four cells" in template and "first three cells" not in template
+    assert "Never edit or delete go/inspire's four cells" in template and "first three cells" not in template
     assert "never defining your own" in template
     assert 'SPEC["' not in template, "the retired notebook harness and its SPEC dict are gone"
     assert "use-case card" in template.lower() and "Run controls" in template

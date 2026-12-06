@@ -309,7 +309,7 @@ def test_the_cell_check_asks_for_the_sample_only_in_genie_cells_and_only_when_it
     notebook = {"cells": [_cell("Databricks AI instruction", "# instruction"),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], agent_ns["GENIE_NUMBER_TEXT_SOURCE"]),
                           _cell(None, "z = fmt_num(3)\nmodel.fit(rows)\ninspire_write_summary(spark, table, facts, run_id, as_of_date)"),
-                          _cell("Run controls (Inspire, do not edit)", "x = inspire_training_sample(rows, 'k')")]}
+                          _cell("Run controls (go/inspire, do not edit)", "x = inspire_training_sample(rows, 'k')")]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == []
     assert [p.split(":")[0] for p in inst._implement_cell_problems("/W/nb", training_sample=True)] == [

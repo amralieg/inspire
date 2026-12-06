@@ -269,10 +269,10 @@ def test_a_personal_column_is_read_only_where_its_values_are_counted(agent_ns):
         "the distinct-value check counts the outcome and the signal the passing use case names"
     assert [u["data_signal"]["status"] for u in ucs] == ["not_checked", "not_checked", "passed", "passed", "not_checked"]
     assert ucs[0]["data_signal"]["reason"] == ("Not checked: every signal column named for it is personal (birth_year), "
-                                               "and Inspire reads only counts of a personal column.")
-    assert ucs[1]["data_signal"]["reason"] == ("Not checked: the text column customer_email is personal, and Inspire reads "
+                                               "and go/inspire reads only counts of a personal column.")
+    assert ucs[1]["data_signal"]["reason"] == ("Not checked: the text column customer_email is personal, and go/inspire reads "
                                                "only counts of a personal column.")
-    assert ucs[4]["data_signal"]["reason"] == ("Not checked: the time column birth_date is personal, and Inspire reads "
+    assert ucs[4]["data_signal"]["reason"] == ("Not checked: the time column birth_date is personal, and go/inspire reads "
                                                "only counts of a personal column.")
 
 

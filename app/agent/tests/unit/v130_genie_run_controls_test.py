@@ -118,7 +118,7 @@ def test_every_notebook_has_the_card_the_instruction_and_the_run_controls(agent_
     assert 'without the surrounding quotes (the `r"""` and `"""` lines)' in cls._GENIE_COPY_LINE
     assert len(head.strip().splitlines()) <= 14, "the card was 44 lines with two tables"
     titles = [c["metadata"]["application/vnd.databricks.v1+cell"].get("title") for c in nb["cells"]]
-    assert titles[1:] == ["Databricks AI instruction", agent_ns["GENIE_NUMBER_HELPERS_TITLE"], "Run controls (Inspire, do not edit)"]
+    assert titles[1:] == ["Databricks AI instruction", agent_ns["GENIE_NUMBER_HELPERS_TITLE"], "Run controls (go/inspire, do not edit)"]
     assert _text(nb["cells"][2]) == agent_ns["GENIE_NUMBER_TEXT_SOURCE"], "the helpers cell holds go/inspire's tested copy as it is"
     controls = _text(nb["cells"][-1])
     ast.parse(controls)
@@ -391,7 +391,7 @@ def test_genie_code_adds_its_cells_above_the_last_run_controls_cell_and_builds_r
     rule = agent_ns["GENIE_RUN_CONTROLS_RULE"]
     assert "never edit, move or remove it" in rule and "set its Execution widget to Here" in rule and "set it back to As job" in rule
     assert "Inspire's Run controls cell is the last cell of the notebook and ends with `inspire_main()`" in rule
-    assert ("add every cell between the instruction cell and Inspire's Number helpers cell, which sits directly above the Run "
+    assert ("add every cell between the instruction cell and go/inspire's Number helpers cell, which sits directly above the Run "
             "controls cell, never editing, moving or removing the Number helpers cell either") in rule
     assert "Put each build step in a function and define `run_use_case()`, with no arguments" in rule
     assert "only imports, function definitions and the Parameters cell's widgets and typed reads run at top level" in rule, \
@@ -412,7 +412,7 @@ def test_genie_code_adds_its_cells_above_the_last_run_controls_cell_and_builds_r
     prompt = agent_ns["PROMPT_TEMPLATES"]["USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT"]
     assert "never creates or deletes jobs (Inspire's Run controls cell runs its tagged job)" in prompt
     agents = agent_ns["GENIE_AGENTS_FILE_TEMPLATE"]
-    assert "Run controls" in agents and "Never edit or delete Inspire's four cells" in agents
+    assert "Run controls" in agents and "Never edit or delete go/inspire's four cells" in agents
     assert "between the instruction cell and the Number helpers cell, which sits directly above the Run controls cell, the last cell" \
         in agents
     assert "run_use_case()" in agents and "Add your cells below the Run controls cell" not in agents

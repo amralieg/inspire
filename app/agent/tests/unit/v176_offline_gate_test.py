@@ -32,7 +32,7 @@ RELEASE_DOWNLOAD_ONLY = {
                                  "missing or damaged, and InspireAssets checks it against manifest.json before use",
 }
 DOWNLOAD_TEXT_ALLOWED = {
-    "INSPIRE_ASSET_CLI_RELEASE": "the pinned GitHub release address of each CLI build, the only download Inspire makes at run time",
+    "INSPIRE_ASSET_CLI_RELEASE": "the pinned GitHub release address of each CLI build, the only download go/inspire makes at run time",
     "INSPIRE_ASSET_RELEASE_PATH": "the release download path the run-time CLI download must stay under",
     "INSPIRE_ASSET_DOWNLOAD_HOSTS": "github.com and its release download hosts, the only hosts that download may reach",
 }

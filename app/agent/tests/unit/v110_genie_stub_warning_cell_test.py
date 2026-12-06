@@ -105,7 +105,7 @@ def test_E_negative_anchor_check_is_not_a_tautology():
     jargon. Construct a poisoned cell-0 and confirm every negative anchor would fire.
     Without this probe, the negative-anchor test could pass on an empty string."""
     poisoned = (
-        "> ## Warning: this notebook is a stub that self-registers with the Inspire "
+        "> ## Warning: this notebook is a stub that self-registers with the go/inspire "
         "consumption dashboard for billing attribution. Tag dbx_inspire_ai_usecase.\n"
     )
     caught = [n for n in NEGATIVE_ANCHORS if n in poisoned]

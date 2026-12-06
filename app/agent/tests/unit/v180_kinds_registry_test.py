@@ -1,5 +1,5 @@
 """v1.4.0 WP1: one use-case kind registry, `app_shell/kinds.json`. The notebook pins its sha256 through the App shell
-packer, reads it from the Inspire assets only through `_inspire_kinds()`; the App shell web code and the Inspire App frontend import the
+packer, reads it from the go/inspire assets only through `_inspire_kinds()`; the App shell web code and the go/inspire App frontend import the
 same file, and no other file holds a copy of the kind list."""
 import copy
 import importlib.util
