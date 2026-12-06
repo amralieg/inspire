@@ -2085,8 +2085,7 @@ def _missing_privileges(w, sp, grants):
         kind, name = rest.rsplit(" TO ", 1)[0].split(" ", 1)
         full_name = name.replace("`", "")
         try:
-            securable = type("SecurableType", (str,), {"value": kind.lower()})(kind.lower())  # str for new SDKs, has .value for old ones
-            effective = w.grants.get_effective(securable, full_name, principal=sp)
+            effective = w.grants.get_effective(kind.lower(), full_name, principal=sp)
             held = {str(getattr(p.privilege, "value", p.privilege)).replace(" ", "_") for a in (effective.privilege_assignments or []) for p in (a.privileges or [])}
         except Exception as exc:
             missing += [f"{p} on {kind.lower()} {full_name} (could not be read: {_error_words(exc)})" for p in privileges.split(", ")]
