@@ -147,7 +147,7 @@ class Deck {
       const style = { rank: [C.teal, true], id: [C.coral, true], title: [C.ink, false], domain: [C.body, false], inspire_score: [METRIC_HEX.score, true] }[k];
       return { text: val, options: { ...base, color: style[0], bold: style[1] } };
     }));
-    const rowH = Math.max(0.3, Math.min(1.0, (bottom - y - 0.42) / Math.max(1, rows.length)));
+    const rowH = Math.max(0.3, Math.min(3.0, (bottom - y - 0.42) / Math.max(1, rows.length)));
     const titleW = (cols.find((c) => c[0] === 'title') || [0, 0, 5])[2];
     const longest = Math.max(0, ...views.map((v) => String(v.title).length));
     const fontSize = rowH >= 0.38 && longest * 0.125 < titleW - 0.2 ? 16 : S.body;
