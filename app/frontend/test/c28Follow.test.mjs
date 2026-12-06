@@ -12,7 +12,7 @@ import { ARGS, ROWS, DOMAINS, flat } from './c27x_fixture.mjs';
 const TITLES = ['Forecast with its range', 'Survival with action', 'Risk: who to act on first', 'Readiness gauge', 'Today against optimized',
   'From today to the target', 'Segments in the data', 'Clusters by size', 'Ranked recommendations', 'Outliers to review', 'Hubs and their links',
   'Impact of the change', 'What drives the change', 'Against its peers', 'Location heat map', 'Where work drops off', 'Ask, reason, answer',
-  'Score profile', 'Scores as rings', 'Value by year', 'The portfolio by business domain', 'Quality mix', 'Top opportunities by Inspire Score',
+  'Score profile', 'Scores as rings', 'Value by year', 'The portfolio by business domain', 'Quality mix', 'Top opportunities by go/inspire Score',
   'Priority against readiness', 'Analytics techniques', 'Every use case at a glance', 'Use cases by domain'];
 
 // A stand-in translation: every text becomes Arabic with its {n} holes kept, so any English left in the PDF was never translated.

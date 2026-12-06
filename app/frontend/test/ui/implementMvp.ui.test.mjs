@@ -33,12 +33,12 @@ const GONE = { dashboard_id: null, dashboard_url: null, genie_space_id: null, ge
   job_id: null, notebook_path: null, last_preview_run_id: null };
 const uninstalledRow = (version) => versionRow(version, {
   ...GONE, status: 'uninstalled', change_classes: 'uninstall', top: { uninstall: true },
-  status_message: "Dashboard: d1 also holds use case N02-U01, so Inspire did not delete it; this use case's part stays in it",
+  status_message: "Dashboard: d1 also holds use case N02-U01, so go/inspire did not delete it; this use case's part stays in it",
   assets: { dashboard: { state: 'deleted' }, genie_space: { state: 'deleted' }, app: { state: 'deleted' }, alert: { state: 'deleted' }, notebook: { state: 'deleted' }, kept: { state: 'kept', assets: [] } },
 });
 
 const HISTORY = [versionRow(3), versionRow(2), versionRow(1)];
-const STATE = { history: HISTORY, appExists: true, app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } };
+const STATE = { history: HISTORY, appExists: true, app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } };
 
 function insertsOf(made) {
   return made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'))
@@ -76,7 +76,7 @@ test('a version an earlier vibe kept live is removed only once the use case id i
     assert.equal(await row.getByRole('link', { name: /Churn desk v2/ }).getAttribute('href'), 'https://workspace.example.com/dashboardsv3/d0/published');
     await row.getByRole('button', { name: 'Remove v2', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Remove v2' });
-    await dialog.getByText('Inspire deletes what v2 kept live (Dashboard) in a new version of this MVP. The live version stays as it is.').waitFor();
+    await dialog.getByText('go/inspire deletes what v2 kept live (Dashboard) in a new version of this MVP. The live version stays as it is.').waitFor();
     const confirm = dialog.getByRole('button', { name: 'Remove v2', exact: true });
     const typed = dialog.getByRole('textbox', { name: 'Type the use case id to confirm' });
     assert.equal(await confirm.isDisabled(), true);
@@ -103,7 +103,7 @@ test('Uninstall this use case names what goes and what stays, asks for the use c
     await page.getByRole('button', { name: 'Uninstall this use case', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Uninstall everything Predict churn built' });
     assert.match(await dialog.getByRole('button', { name: 'Uninstall Predict churn', exact: true }).getAttribute('class'), /bg-error-solid/, 'the confirm step stays red (must-keep)');
-    await dialog.getByText(/^Inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert/).waitFor();
+    await dialog.getByText(/^go\/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert/).waitFor();
     await dialog.getByText(/^The result tables, the history and any notebook Discover wrote for this use case stay\./).waitFor();
     const confirm = dialog.getByRole('button', { name: 'Uninstall Predict churn', exact: true });
     assert.equal(await confirm.isDisabled(), true);
@@ -142,7 +142,7 @@ test('an uninstalled MVP says what is kept, offers Start again with no Uninstall
   try {
     const note = page.locator('[data-uninstalled]');
     await note.waitFor();
-    assert.equal((await note.textContent()).trim(), "Uninstalled in v4. Not removed: Dashboard: d1 also holds use case N02-U01, so Inspire did not delete it; "
+    assert.equal((await note.textContent()).trim(), "Uninstalled in v4. Not removed: Dashboard: d1 also holds use case N02-U01, so go/inspire did not delete it; "
       + `this use case's part stays in it. The result tables and the history are kept. ${START} builds it again.`);
     assert.equal(await page.getByRole('button', { name: 'Uninstall this use case', exact: true }).count(), 0, 'nothing is left to uninstall');
     await page.getByRole('button', { name: START, exact: true }).waitFor();

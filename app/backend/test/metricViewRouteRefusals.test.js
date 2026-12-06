@@ -45,7 +45,7 @@ const BUILT = { session_id: '42', use_case_id: 'N01-U01', spec_version: 1, statu
   spec_json: JSON.stringify(I.validateImplementSpec(I.withInspireUrl(SPEC, 'https://inspire.example.com')).spec), notebook_path: '/W/impl/N01-U01',
   job_id: '77', dashboard_id: 'd1', asset_status: JSON.stringify({ dashboard: { state: 'ready', spec_version: 1 } }) };
 const columnReads = (made) => made.sqlCalls.filter((c) => /^SELECT column_name, data_type, ordinal_position FROM/.test(String(c.sql)));
-const UNKNOWN_LINE = /main\.s\.orders is not usable\. Inspire could not read this table's type/;
+const UNKNOWN_LINE = /main\.s\.orders is not usable\. go\/inspire could not read this table's type/;
 const ORDERS = '`main`.`s`.`orders`';
 
 test('plan refuses a metric view scope table by name, before it counts its rows (fail-pre: the count ran)', async () => {
@@ -94,7 +94,7 @@ test('plan refuses a money rate table whose type cannot be read, by name (fail-p
   await withApp({ statements: unreadableOnly('rates') }, async (url, made) => {
     const got = await plan(url, spec);
     assert.equal(got.status, 400, JSON.stringify(got.data));
-    assert.match(got.data.error, /rates is not usable\. Inspire could not read this table's type/);
+    assert.match(got.data.error, /rates is not usable\. go\/inspire could not read this table's type/);
     assert.deepEqual(rowReadsOf(made, '`main`.`fx`.`rates`'), []);
   });
 });
@@ -120,7 +120,7 @@ test('plan refuses a picked table swapped in whose type cannot be read, by name,
   await withApp({ history: [BUILT], statements: unreadableOnly('orders_v2'), me: { userName: OWNER, displayName: 'Owner' } }, async (url, made) => {
     const got = await plan(url, { ...SPEC, data: { tables: { 'main.s.orders': 'main.s.orders_v2' } } });
     assert.equal(got.status, 400, JSON.stringify(got.data));
-    assert.match(got.data.error, /orders_v2 is not usable\. Inspire could not read this table's type/);
+    assert.match(got.data.error, /orders_v2 is not usable\. go\/inspire could not read this table's type/);
     assert.deepEqual(columnReads(made), []);
   });
 });

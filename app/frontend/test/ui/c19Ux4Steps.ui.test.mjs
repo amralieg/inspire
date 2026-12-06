@@ -26,7 +26,7 @@ test('T-606-19: the Links step has no own heading and one description line above
     assert.equal(await step.locator('h2, h3, h4').count(), 0, 'no own heading');
     const text = await step.innerText();
     assert.equal(text.includes('How your tables join'), false, 'no second header');
-    assert.equal(text.includes('Inspire suggests joins by column name'), false, 'no second description');
+    assert.equal(text.includes('go/inspire suggests joins by column name'), false, 'no second description');
     assert.match((await lines(step))[0], /^Best effort from declared keys/, 'the one description is the first text');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
@@ -128,8 +128,8 @@ test('T-606-22: Classify has no own h2 and its description is the first text', a
     const step = ui.page.locator('[data-wiz-step="tree"]');
     await step.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
     assert.equal(await step.locator('h2').count(), 0, 'no own h2');
-    assert.equal((await step.innerText()).includes('What should Inspire leave out?'), false);
-    assert.match((await lines(step))[0], /^Inspire sorted your catalogs/, 'the description is first');
+    assert.equal((await step.innerText()).includes('What should go/inspire leave out?'), false);
+    assert.match((await lines(step))[0], /^go\/inspire sorted your catalogs/, 'the description is first');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });

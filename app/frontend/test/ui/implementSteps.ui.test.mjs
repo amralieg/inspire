@@ -121,7 +121,7 @@ test('Summary is the last step, lists every pick with a Change link that jumps t
     // REQ-528: Inspire picks the App storage, so its row is read only and has no Change link; every other row has one.
     const choices = rows.filter((id) => id !== 'app_storage');
     assert.equal(await summary(page).locator('[data-picked-change]').count(), choices.length, 'every row a person chose has a Change link');
-    assert.equal(await summary(page).locator('[data-picked-row="app_storage"] [data-picked-change]').count(), 0, 'the storage Inspire picked offers no Change (must-exclude)');
+    assert.equal(await summary(page).locator('[data-picked-row="app_storage"] [data-picked-change]').count(), 0, 'the storage go/inspire picked offers no Change (must-exclude)');
     assert.match(await summary(page).locator('[data-picked-row="outputs"] [data-picked-value]').innerText(), /^The MVP: /);
     assert.match(await summary(page).locator('[data-picked-row="schedule"] [data-picked-value]').innerText(), /^Daily, runs every day at /);
     const result = await summary(page).locator('[data-picked-row="result"] [data-picked-value]').innerText();
@@ -273,7 +273,7 @@ test('the build SQL warehouse falls back to a typed id when the list is empty or
     await goToStep(failed.page, 'Data');
     await openAdvanced(failed.page);
     await failed.page.locator('[data-build-warehouse="typed"]').waitFor();
-    assert.equal((await failed.page.locator('[data-build-warehouse-error]').innerText()).split('\n')[0], 'Inspire could not list the SQL warehouses: warehouse list is down. Type the warehouse id instead.');
+    assert.equal((await failed.page.locator('[data-build-warehouse-error]').innerText()).split('\n')[0], 'go/inspire could not list the SQL warehouses: warehouse list is down. Type the warehouse id instead.');
     assert.equal(await failed.page.locator('[data-build-warehouse-note]').count(), 0, 'the empty-list note stays away while the list failed (must-exclude)');
     assert.equal(await failed.page.locator('[data-build-warehouse="pick"]').count(), 0, 'no drop list without a list (must-exclude)');
     await failed.page.getByLabel('SQL warehouse id').fill(' wh7 ');

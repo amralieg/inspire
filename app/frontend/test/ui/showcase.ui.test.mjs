@@ -21,7 +21,7 @@ const { SHOWCASE_HEADER, SHOWCASE_READ_ONLY, registerShowcaseRoutes, showcaseMvp
 
 test.after(closeBrowser);
 
-const DEMO = { id: 'acme', title: 'Acme retail', business: 'Acme', summary: 'Use cases Inspire found on the Acme sales data.' };
+const DEMO = { id: 'acme', title: 'Acme retail', business: 'Acme', summary: 'Use cases go/inspire found on the Acme sales data.' };
 const MVP_URL = STUDIO_STATE.history[0].app_url;
 const HOSTED = showcaseMvpPath(DEMO.id, 'N01-U01');
 const NOTEBOOK = '/Workspace/Shared/inspire/n01_u03_segment_shoppers.py';
@@ -240,7 +240,7 @@ test('recording the demo walks every Results and Build view through the read-onl
     assert.equal(exported.length, 1, 'the recording holds the 200 export of the demo PDF');
     const text = JSON.stringify(bundle);
     assert.ok(!text.includes(new URL(MVP_URL).host), 'the MVP App host is gone');
-    assert.ok(text.includes(`"app_url":"${HOSTED}"`), 'the App link points at the MVP hosted in Inspire');
+    assert.ok(text.includes(`"app_url":"${HOSTED}"`), 'the App link points at the MVP hosted in go/inspire');
     assert.ok(text.includes(`"dashboard_url":"${HOSTED}"`) && text.includes(`"genie_space_url":"${HOSTED}"`));
     demoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-showcase-'));
     fs.writeFileSync(path.join(demoDir, `${DEMO.id}.json`), JSON.stringify(bundle));
@@ -340,13 +340,13 @@ test('the demo replays every view from the bundle with no workspace call, refuse
       const asset = panel.locator(`[data-asset-panel="${id}"]`);
       await asset.waitFor();
       if (HOSTED_OUTPUTS.includes(id)) {
-        assert.equal(await asset.getByRole('link', { name: 'Open', exact: true }).getAttribute('href'), HOSTED, `the ${id} Open link opens the MVP hosted in Inspire`);
+        assert.equal(await asset.getByRole('link', { name: 'Open', exact: true }).getAttribute('href'), HOSTED, `the ${id} Open link opens the MVP hosted in go/inspire`);
       }
       if (!FACTS_NOTES[id]) return;
       const facts = panel.locator(`[data-asset-facts="${id}"]`);
       await facts.getByText(FACTS_NOTES[id], { exact: true }).waitFor();
       const link = facts.getByRole('link', { name: SHOWCASE_OPEN_APP });
-      assert.equal(await link.getAttribute('href'), HOSTED, `the ${id} facts open the MVP hosted in Inspire`);
+      assert.equal(await link.getAttribute('href'), HOSTED, `the ${id} facts open the MVP hosted in go/inspire`);
       const [mvp] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
       await mvp.locator('.app', { hasText: 'Churn desk' }).waitFor();
       assert.equal(new URL(mvp.url()).pathname, HOSTED);
@@ -378,14 +378,14 @@ test('the demo replays every view from the bundle with no workspace call, refuse
     await openFull.click();
     await page.locator('[data-run-full="demo:N01-U01"]').waitFor();
     const runFrame = page.locator('[data-run-frame="N01-U01"]');
-    assert.equal(await runFrame.getAttribute('src'), HOSTED, 'the demo Run tab opens the MVP App hosted in Inspire');
+    assert.equal(await runFrame.getAttribute('src'), HOSTED, 'the demo Run tab opens the MVP App hosted in go/inspire');
     await page.frameLocator('[data-run-frame="N01-U01"]').locator('.app', { hasText: 'Churn desk' }).waitFor();
     const viewport = page.viewportSize();
     assert.deepEqual(await runFrame.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }),
       [0, 0, viewport.width, viewport.height], 'the demo MVP fills the whole window, as it does on its own');
     assert.equal(await demoBar(page).count(), 0, 'the demo bar steps aside while the MVP fills the window');
     await page.locator('[data-run-control-toggle]').click();
-    assert.equal(await page.locator('[data-run-full]').getByRole('note', { name: 'Demo' }).count(), 1, 'the Inspire menu still says it is a demo');
+    assert.equal(await page.locator('[data-run-full]').getByRole('note', { name: 'Demo' }).count(), 1, 'the go/inspire menu still says it is a demo');
     await page.getByRole('button', { name: 'Back to go/inspire', exact: true }).click();
     await page.locator('[data-run-page-root]').waitFor();
     await page.goBack();
@@ -439,7 +439,7 @@ test('the demo replays every view from the bundle with no workspace call, refuse
 
     await tabButton(page, 'monitor').click();
     await page.getByRole('heading', { name: 'Monitor', exact: true }).waitFor();
-    await page.getByText('Inspire finished this run.').waitFor();
+    await page.getByText('go/inspire finished this run.').waitFor();
     // REQ-511: the step log is the "Every step" dialog, opened from its button on Monitor.
     await page.getByRole('button', { name: /^Every step/ }).waitFor();
     assert.match(await page.locator('main').innerText(), /2 stages · 3 steps/, 'Monitor lists the recorded steps of the run');
@@ -521,7 +521,7 @@ const WARNED = [
 const NOTHING_BUILT = { result_rows: null, asset_status: null, dashboard_id: null, dashboard_url: null, genie_space_id: null, genie_space_url: null,
   app_name: null, app_url: null, alert_id: null, alert_url: null };
 const EDITED_NOTEBOOK = built({
-  spec_version: 2, status: 'failed', status_message: 'the notebook was edited after Inspire last built it, so this version did not rebuild it',
+  spec_version: 2, status: 'failed', status_message: 'the notebook was edited after go/inspire last built it, so this version did not rebuild it',
   asset_status: JSON.stringify({ ...BASE_ASSETS, notebook: { modified_at: 1, spec_version: 1, state: 'edited', edited_at: Date.UTC(2026, 9, 25, 5) } }),
 });
 const DEMO_WRITES = {
@@ -590,7 +590,7 @@ test('the demo disables every control that writes in Build progress, on every ti
     }
     await showView(page, 'notebook');
     assert.equal(await page.locator('[data-mvp-panel="notebook"]').getByRole('region', { name: 'Target KPI', exact: true }).locator('p').textContent(),
-      'No target KPI yet: this version was built before Inspire tracked one. The next version Inspire builds picks one.', 'the demo never points at Add or change features, which it hides');
+      'No target KPI yet: this version was built before go/inspire tracked one. The next version go/inspire builds picks one.', 'the demo never points at Add or change features, which it hides');
     assert.deepEqual([...reads].sort(), ['Check the live status now', 'Close', 'Close the asset', 'Genie Agent: Failed. Show why', 'Hide progress', 'History',
       // sync docs#5,7,8 home#4,5,6,7,8 4eea43b8a: the Build More menu is the visible Use case details button
       'Search use cases', 'Show progress', 'Use case details', 'Versions of the asset', 'asset filter', 'use case list'], 'the controls left enabled are the ones that read');
@@ -813,7 +813,7 @@ test('the MVP walk asks every suggested question a chat page shows on any of its
   }
 });
 
-test('the offline walk names every request to an outside host with the page and the file that made it, keeps page and console errors, and refuses every write to Inspire', async () => {
+test('the offline walk names every request to an outside host with the page and the file that made it, keeps page and console errors, and refuses every write to go/inspire', async () => {
   const ui = await openUi('landing');
   const context = await ui.page.context().browser().newContext();
   try {

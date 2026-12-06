@@ -8,7 +8,7 @@ const served = (spec, options) => I.validateImplementSpec(I.withInspireUrl(spec,
 const { makeApp, listen } = require('./support/implementApp');
 const formatWhenFn = async () => (await import(pathToFileURL(path.join(__dirname, '../../frontend/src/lib/formatWhen.js')).href)).formatWhen;
 
-const OURS = 'Inspire use case N01-U01 (session 42): Predict churn';
+const OURS = 'go/inspire use case N01-U01 (session 42): Predict churn';
 const SPEC = {
   use_case_id: 'N01-U01',
   use_case_name: 'Predict churn',
@@ -56,7 +56,7 @@ test('the control tower acts only on ids this MVP recorded, and on a build only 
   assert.equal(C.controlTargets([{ ...BUILT, job_id: 'x; DROP' }]).job, undefined);
   const removed = { ...BUILT, spec_version: 3, dashboard_id: null, asset_status: { dashboard: { state: 'deleted' } } };
   assert.equal(C.controlTargets([removed, BUILT]).dashboard, undefined, 'a deleted dashboard is never acted on again');
-  assert.throws(() => C.controlTarget('dashboard', {}), (e) => e.statusCode === 409 && /no Dashboard that Inspire built/.test(e.message));
+  assert.throws(() => C.controlTarget('dashboard', {}), (e) => e.statusCode === 409 && /no Dashboard that go\/inspire built/.test(e.message));
   assert.throws(() => C.controlTarget('build', {}), (e) => e.statusCode === 409 && /no version of this MVP is building now/.test(e.message));
   assert.equal(C.controlTarget('job', { job: '77' }), '77');
   assert.throws(() => C.controlTarget('__proto__', { job: '77' }), (e) => e.statusCode === 409, 'an inherited key is never a target');
@@ -89,7 +89,7 @@ test('a job is this MVP\'s only when its tags say implement, this session and, w
   assert.equal(C.jobOwnerProblem(ok(legacy), CTX), '', 'a job built before the use case id tag still counts');
   const tagged = (tags) => ok({ settings: { tags: { ...MVP_JOB.settings.tags, ...tags } } });
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_run_type: 'discovery' }), CTX), 'the job is not a go/inspire MVP job');
-  assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_session_id: '43' }), CTX), 'the job belongs to another Inspire session');
+  assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_session_id: '43' }), CTX), 'the job belongs to another go/inspire session');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02' }), CTX), 'the job belongs to another use case');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02 N01-U01' }), CTX), '', 'the space list names this use case');
   assert.equal(C.jobOwnerProblem(tagged({ dbx_inspire_ai_usecase_id: 'N01-U02_N01-U01' }), CTX), '', 'the older underscore list still reads');
@@ -249,13 +249,13 @@ test('another team\'s App, a job of another session, and an App or the job mid-b
     [{ history: [BUILT], responses: { 'GET /api/2.0/apps/churn-desk': [{ ...APP_OURS, description: 'Finance team tool' }] } },
       { asset: 'app', action: 'stop' }, 409, "go/inspire did not stop the App: the App named churn-desk is no longer this use case's App"],
     [{ history: [BUILT], responses: { 'GET /api/2.1/jobs/get': [{ settings: { tags: { ...MVP_JOB.settings.tags, dbx_inspire_ai_session_id: '7' } } }] } },
-      { asset: 'job', action: 'cancel' }, 409, 'go/inspire did not stop the running job: the job belongs to another Inspire session'],
+      { asset: 'job', action: 'cancel' }, 409, 'go/inspire did not stop the running job: the job belongs to another go/inspire session'],
     [{ history: [{ ...BUILT, spec_version: 3, status: 'building_outputs', implement_run_id: '901' }, BUILT] },
       { asset: 'app', action: 'start' }, 409, 'spec v3 is still building_outputs; start the App after it finishes, or stop the build first'],
     [{ history: [{ ...BUILT, spec_version: 3, status: 'previewing', implement_run_id: '901' }, BUILT] },
       { asset: 'job', action: 'cancel' }, 409, 'spec v3 is still previewing; stop the running job after it finishes, or stop the build first'],
     [{ history: [BUILT] }, { asset: 'build', action: 'cancel' }, 409, 'no version of this MVP is building now'],
-    [{ history: [] }, { asset: 'dashboard', action: 'unpublish' }, 409, 'this MVP has no Dashboard that Inspire built'],
+    [{ history: [] }, { asset: 'dashboard', action: 'unpublish' }, 409, 'this MVP has no Dashboard that go/inspire built'],
     [{ history: [BUILT] }, { asset: 'genie_space', action: 'stop' }, 400, null],
   ];
   for (const [overrides, body, status, error] of cases) {
@@ -372,7 +372,7 @@ const app = (compute, appState = 'RUNNING', message = '') => ({ ok: true, name: 
 const row = (rows, id) => rows.find((r) => r.id === id);
 const actionsOf = (r) => r.actions.map((a) => `${a.asset}:${a.action}`);
 
-test('the control tower lists the build, the job and each output Inspire built, in that order, and nothing it did not build', async () => {
+test('the control tower lists the build, the job and each output go/inspire built, in that order, and nothing it did not build', async () => {
   const v = await view();
   const live = { targets: { ...LIVE_TARGETS, build: '901' }, assets: { dashboard: { ok: true, published: true }, genie_space: { ok: true, title: 'Churn' },
     app: app('ACTIVE'), alert: { ok: true, state: 'OK' }, job: { ok: true, schedule: null, active_runs: [] } } };
@@ -474,17 +474,17 @@ const PLANNED = (fields = {}) => ({
   rollback: {}, rollback_built: {}, schedule: false, sharing: true, ...fields,
 });
 const planStep = (plan, version = 3) => ({
-  step_id: 1, stage_name: 'Implement Use Cases', step_name: 'Inspire is working on plan', status: 'ended_success', last_updated: '2026-01-02T10:00:32.000Z',
+  step_id: 1, stage_name: 'Implement Use Cases', step_name: 'go/inspire is working on plan', status: 'ended_success', last_updated: '2026-01-02T10:00:32.000Z',
   result_json: ({ use_case_id: 'N01-U01', phase: 'Plan', spec_version: version, event_at: '2026-01-02T10:00:32+00:00', plan }),
 });
 const phaseStep = (phase, status, time) => ({
-  step_id: 2, stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`, status, last_updated: `2026-01-02T${time}.000Z`,
+  step_id: 2, stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`, status, last_updated: `2026-01-02T${time}.000Z`,
   result_json: ({ use_case_id: 'N01-U01', phase, spec_version: 3, event_at: `2026-01-02T${time}+00:00` }),
 });
 const ALL_LIVE = { targets: LIVE_TARGETS, assets: { dashboard: { ok: true, published: true }, genie_space: { ok: true, title: 'Churn' }, app: app('ACTIVE'),
   alert: { ok: true, state: 'OK' }, job: { ok: true, schedule: null, active_runs: [] } } };
 
-test('while a version builds, only the outputs its recorded plan touches show building, and each reads what Inspire does to it', async () => {
+test('while a version builds, only the outputs its recorded plan touches show building, and each reads what go/inspire does to it', async () => {
   const v = await view();
   const p = await progress();
   const latest = { ...LATEST, spec_version: 3, status: 'building_outputs', spec_json: { ...LATEST.spec_json, vibes: 'a filter on every column' } };
@@ -507,7 +507,7 @@ test('while a version builds, only the outputs its recorded plan touches show bu
     'a chosen output the plan does not touch is never shown as building');
   const pending = v.controlTiles(null, { ...latest, status: 'queued' }, { active: true, plan: p.PLAN_PENDING });
   assert.deepEqual(pending.tiles.map((t) => `${t.output.id}:${t.kind}`), ['dashboard:planning', 'genie_space:planning', 'app:planning', 'alert:planning']);
-  assert.ok(v.controlTiles(ALL_LIVE, latest, { active: true, plan: p.PLAN_PENDING }).tiles.every((t) => t.kind === 'live' && !t.building), 'live outputs stay live while Inspire plans');
+  assert.ok(v.controlTiles(ALL_LIVE, latest, { active: true, plan: p.PLAN_PENDING }).tiles.every((t) => t.kind === 'live' && !t.building), 'live outputs stay live while go/inspire plans');
   const back = v.controlTiles(ALL_LIVE, latest, { active: true, plan: p.versionPlan([planStep(PLANNED({ rollback: { dashboard: 2 } }))], latest) });
   assert.equal(back.tiles[0].building.doing, 'go/inspire is putting v2 back now');
   assert.equal(back.tiles[0].building.now, false, 'without the stages, it waits for its turn');

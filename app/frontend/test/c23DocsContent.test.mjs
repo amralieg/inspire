@@ -29,7 +29,7 @@ const FIX = {
   'Expected Key Results': [{ statement: 'Cut unsold stock by twenty percent within two quarters' }, { statement: 'Remove early sell outs on weekends' }],
   'Measures of Success': ['Weekly waste report signed off by finance', 'Store manager survey above eight'],
   'Financial Benefits': ['Lower ingredient purchasing cost'], 'Non-Financial Benefits': ['Happier regular customers'],
-  domain: 'Operations', 'Inspire Score': 8.2,
+  domain: 'Operations', 'go/inspire Score': 8.2,
 };
 const FULL = [
   STATEMENT, FIX.Solution, FIX['Business Value'], FIX.Sponsor, FIX.Beneficiary, FIX['Analytics Technique'], FIX['Business Priority Alignment'], FIX['Strategic Goals Alignment'],

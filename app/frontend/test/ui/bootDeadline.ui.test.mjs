@@ -33,7 +33,7 @@ test('a boot read of /api/defaults that never answers shows the load error with 
     await ui.page.getByRole('button', { name: 'Get Started' }).first().waitFor({ timeout: 20000 });
     assert.ok(asked >= 2, 'Try again asked /api/defaults again');
     // The bootstrap logs the timed-out read on purpose; no other page error may appear.
-    assert.deepEqual(ui.pageErrors.filter((e) => !e.includes('[bootstrap] error: Error: Inspire did not answer')), []);
+    assert.deepEqual(ui.pageErrors.filter((e) => !e.includes('[bootstrap] error: Error: go/inspire did not answer')), []);
   } finally {
     release();
     await ui.close();
@@ -59,7 +59,7 @@ test('a warehouse detect that never answers leaves the warehouse blank, as a fai
     const ready = logs.find((l) => l.startsWith('[bootstrap] ready:'));
     assert.ok(ready, 'boot finished its read');
     assert.match(ready, /warehouse: MISSING/, 'the warehouse stays blank, the same as a failed detect');
-    assert.deepEqual(ui.pageErrors.filter((e) => !e.includes('[bootstrap] error: Error: Inspire did not answer')), []);
+    assert.deepEqual(ui.pageErrors.filter((e) => !e.includes('[bootstrap] error: Error: go/inspire did not answer')), []);
   } finally {
     answering = true;
     release();

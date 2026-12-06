@@ -40,7 +40,7 @@ const SUMMARY = {
   kpi_baseline_on: '2026-10-29', kpi_target_text: 'Raise hours saved to 60', kpi_status: 'measured', kpi_reason: null, kpi_measured_at: '2026-10-30T06:00:00Z',
 };
 
-test('the Measure impact step offers the use case\u2019s own KPIs with Let Inspire pick first, picked by default, and a pick is sent as the target KPI', async () => {
+test('the Measure impact step offers the use case\u2019s own KPIs with Let go/inspire pick first, picked by default, and a pick is sent as the target KPI', async () => {
   for (const [choice, sent] of [['Hours saved', { target: 'Hours saved' }], ['', null]]) {
     const ui = await openUi('wizard', { me: ME, useCase: withKpis(KPIS) });
     const { page, made } = ui;
@@ -52,15 +52,15 @@ test('the Measure impact step offers the use case\u2019s own KPIs with Let Inspi
       const box = page.getByRole('group', { name: 'Target KPI', exact: true });
       await box.waitFor();
       assert.deepEqual(await picker(page).locator('option').allTextContents(), ['Let go/inspire pick', 'Churn rate (%)', 'Hours saved (hours)']);
-      assert.equal(await picker(page).inputValue(), '', 'Let Inspire pick is the default');
+      assert.equal(await picker(page).inputValue(), '', 'Let go/inspire pick is the default');
       assert.equal(await box.locator('[data-kpi-tracked]').textContent(),
-        'Inspire picks it when it builds: your strategy\u2019s KPI, else the first it can compute. Records count in its unit, and in money only for a money KPI.');
+        'go/inspire picks it when it builds: your strategy\u2019s KPI, else the first it can compute. Records count in its unit, and in money only for a money KPI.');
       if (choice) await picker(page).selectOption({ label: 'Hours saved (hours)' });
       await startMvp(page);
       await until(() => made.jobs.length === 1, 'the first build');
       const [inserted] = insertsOf(made);
       if (sent) assert.deepEqual(inserted.kpi, sent);
-      else assert.equal(Object.hasOwn(inserted, 'kpi'), false, 'Let Inspire pick sends no target');
+      else assert.equal(Object.hasOwn(inserted, 'kpi'), false, 'Let go/inspire pick sends no target');
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();
@@ -68,7 +68,7 @@ test('the Measure impact step offers the use case\u2019s own KPIs with Let Inspi
   }
 });
 
-test('the picker shows the KPI the built version tracks, its unit and how records are counted, and why Inspire picked it; a use case with no KPI offers only Let Inspire pick', async () => {
+test('the picker shows the KPI the built version tracks, its unit and how records are counted, and why go/inspire picked it; a use case with no KPI offers only Let go/inspire pick', async () => {
   const ui = await openUi('wizard', { me: ME, useCase: withKpis(KPIS), history: [builtWith(TRACKED)] });
   const { page } = ui;
   try {
@@ -124,10 +124,10 @@ test('the Build page and the notebook panel show the target KPI measured: unit, 
   }
 });
 
-test('a KPI Inspire could not measure says Not measured with the reason, and a failed query says so in an error tone', async () => {
+test('a KPI go/inspire could not measure says Not measured with the reason, and a failed query says so in an error tone', async () => {
   const states = [
-    ['not_measured', { kpi_status: 'not_measured', kpi_latest: null, kpi_measured_at: null, kpi_reason: 'its definition names no measure, table or column Inspire can aggregate, so it is tracked as text' },
-      'Not measured: its definition names no measure, table or column Inspire can aggregate, so it is tracked as text'],
+    ['not_measured', { kpi_status: 'not_measured', kpi_latest: null, kpi_measured_at: null, kpi_reason: 'its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text' },
+      'Not measured: its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text'],
     ['failed', { kpi_status: 'failed', kpi_latest: null, kpi_measured_at: null, kpi_reason: 'its query failed: [TABLE_OR_VIEW_NOT_FOUND] main.s.orders' },
       'Not measured: its query failed: [TABLE_OR_VIEW_NOT_FOUND] main.s.orders'],
   ];
@@ -153,7 +153,7 @@ test('a target KPI whose key result still carries placeholder tags reads in plai
   const LEFTOVER = new RegExp(createRequire(import.meta.url)('../../../agent/tests/fixtures/placeholder_words_cases.json').leftover_tag, 'i');
   const tagged = 'Raise hours saved from [BASELINE] to [TARGET] within [WINDOW]';
   const kpi = { ...TRACKED, computable: false, query: null, baseline: null, baseline_on: null, target: null, target_text: tagged,
-    reason: 'its definition names no measure, table or column Inspire can aggregate, so it is tracked as text' };
+    reason: 'its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text' };
   const ui = await openBuild({ history: [builtWith(kpi)], moneySummary: [{ ...SUMMARY, kpi_status: 'not_measured', kpi_latest: null, kpi_baseline: null,
     kpi_measured_at: null, kpi_target: null, kpi_target_text: tagged, kpi_reason: kpi.reason }] });
   try {

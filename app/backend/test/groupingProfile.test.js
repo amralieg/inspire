@@ -90,10 +90,10 @@ test('the profile reads the main table with the App service principal token, bou
     const d = got.data;
     assert.deepEqual(Object.keys(d), ['table', 'records', 'applies', 'qualifies', 'reason', 'recommended_by', 'standalone', 'columns', 'peer_entity', 'one_model', 'recommended', 'example', 'time_column', 'time_via', 'recent',
       'suggested_groups', 'group_column', 'group_sizes', 'groups_for', 'group_list', 'group_count', 'group_max', 'column_groups', 'first_run', 'default_scope', 'read_at', 'money_columns', 'money_sample', 'deep_suggestion', 'refusals']);
-    assert.equal('prefill' in d, false, 'the profile carries no starting SQL, since Inspire runs no typed SQL');
+    assert.equal('prefill' in d, false, 'the profile carries no starting SQL, since go/inspire runs no typed SQL');
     assert.deepEqual([d.table, d.records, d.applies, d.qualifies, d.standalone, d.deep_suggestion], ['main.sales.orders', 10000, true, true, false, null]);
     assert.equal(d.reason, 'go/inspire recommends region, then country because Anomaly Detection works out what is normal inside each group, and country splits '
-      + `main.sales.orders into 10 groups. These columns make more groups than the 500 Inspire models one by one: city, about 900 groups; sku, 501 groups; ${INJECTED}, `
+      + `main.sales.orders into 10 groups. These columns make more groups than the 500 go/inspire models one by one: city, about 900 groups; sku, 501 groups; ${INJECTED}, `
       + 'about 600 groups.');
     assert.deepEqual(d.columns, [
       { name: 'region', type: 'STRING', distinct: 5, smallest: 30, largest: 4000, nulls: 0, parent: null },
@@ -145,7 +145,7 @@ test('First run lists the groups of the Data groups the person chose, and never 
       const got = await post(srv, { ...ASK, group_by: groupBy });
       assert.equal(got.status, 200, JSON.stringify(got.data));
       assert.equal(got.data.groups_for, want, groupBy);
-      assert.deepEqual(got.data.recommended, ['region', 'country'], 'the recommendation stays what Inspire recommends, whatever the person chose');
+      assert.deepEqual(got.data.recommended, ['region', 'country'], 'the recommendation stays what go/inspire recommends, whatever the person chose');
       const finest = want.split(', ').pop();
       assert.ok(got.data.group_list.every((g) => g.parts.length === want.split(', ').length && g.parts[g.parts.length - 1].column === finest), groupBy);
       assert.equal(got.data.group_column, finest, 'a sample in whole groups takes whole groups of the chosen Data groups');
@@ -225,7 +225,7 @@ test('a column with more than half its records empty is listed but never recomme
     joins: [], readAt: 'now', values: [{ col: '0', value: 'A', records: '2000' }, { col: '0', value: 'B', records: '2000' }, { col: '0', value: null, records: '6000' }] };
   const heavy = GP.profileView({ ...base, stats: { records: '10000', d0: '2', n0: '6000' } });
   assert.deepEqual([heavy.columns.map((c) => c.name), heavy.recommended, heavy.applies, heavy.qualifies], [['ragged'], [], true, false]);
-  assert.match(heavy.reason, /^Inspire recommends the whole data as one group because no column of main\.sales\.orders or of a table it joins splits it into 2 to 500 groups/);
+  assert.match(heavy.reason, /^go\/inspire recommends the whole data as one group because no column of main\.sales\.orders or of a table it joins splits it into 2 to 500 groups/);
   const filled = GP.profileView({ ...base, stats: { records: '10000', d0: '2', n0: '4000' } });
   assert.deepEqual([filled.recommended, filled.qualifies], [['ragged'], true], 'the same column at 40% empty is recommended');
 });
@@ -246,7 +246,7 @@ test('a person who cannot read the table gets a 403 that says so plainly, and no
   });
 });
 
-test('reads past the 60 second deadline are a 504 that says Inspire stopped', async () => {
+test('reads past the 60 second deadline are a 504 that says go/inspire stopped', async () => {
   const made = profiled({}, { approx_count_distinct: () => { throw Object.assign(new Error('slow'), { code: 'SQL_DEADLINE' }); } });
   await withApp(made, async (srv) => {
     const got = await post(srv, ASK);
@@ -299,7 +299,7 @@ test('a built use case is profiled on the table its build swapped in, and bad in
     assert.ok(tableReads(swapped.sqlCalls).filter((c) => c.sql.includes('approx_count_distinct')).every((c) => c.sql.includes('`orders_v2`')));
   });
   for (const [body, said] of [[{ ...ASK, scope_days: 0 }, /^scope_days must be/], [{ ...ASK, scope_days: 'x' }, /^scope_days must be/],
-    [{ ...ASK, session_id: 'abc' }, /^session_id must be/], [{ ...ASK, use_case_id: 'a b' }, /^That use case id is not one Inspire made/]]) {
+    [{ ...ASK, session_id: 'abc' }, /^session_id must be/], [{ ...ASK, use_case_id: 'a b' }, /^That use case id is not one go\/inspire made/]]) {
     const made = profiled();
     await withApp(made, async (srv) => {
       const got = await post(srv, body);
@@ -312,7 +312,7 @@ test('a built use case is profiled on the table its build swapped in, and bad in
   await withApp(none, async (srv) => {
     const got = await post(srv, ASK);
     assert.equal(got.status, 400);
-    assert.equal(got.data.error, 'Spot odd orders names no main table as catalog.schema.table, so Inspire cannot read it for Data groups.');
+    assert.equal(got.data.error, 'Spot odd orders names no main table as catalog.schema.table, so go/inspire cannot read it for Data groups.');
     assert.deepEqual(tableReads(none.sqlCalls), []);
   });
 });

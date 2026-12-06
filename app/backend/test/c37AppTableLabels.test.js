@@ -121,7 +121,7 @@ test('the labels table has the U8 v2 columns and every insert binds session_id a
     assert.match(s.sql, /CAST\(:session_id AS BIGINT\)/);
     assert.doesNotMatch(s.sql, /o'rders|'42'/, 'values are bound, never inlined');
   }
-  assert.throws(() => L.labelsTableStatements('main.inspire', '42; DROP', rows), /numeric Inspire session id/);
+  assert.throws(() => L.labelsTableStatements('main.inspire', '42; DROP', rows), /numeric go\/inspire session id/);
   assert.throws(() => L.labelsTableStatements('bad name', '42', rows), /catalog\.schema/);
 });
 

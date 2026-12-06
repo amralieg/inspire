@@ -31,17 +31,17 @@ test('a notebook file name finds its use case by stored path or id prefix, never
   assert.equal(f.findUcForNotebookFilename('N01-U01.ipynb', []), null);
 });
 
-test('scores read the first finite field, and the Inspire score is the pipeline score, never the priority score', async () => {
+test('scores read the first finite field, and the go/inspire score is the pipeline score, never the priority score', async () => {
   const f = await load();
   assert.equal(f.scoreOf({ a: '', b: 'x', c: '3.5' }, 'a', 'b', 'c'), 3.5);
   assert.equal(f.scoreOf({ a: null }, 'a'), null);
   assert.equal(f.scoreOf(null, 'a'), null);
-  assert.equal(f.inspireScoreFromUc({ 'Inspire Score': 7.4, priority_score: 9.6 }), 7.4, 'the stored score wins over the priority score');
+  assert.equal(f.inspireScoreFromUc({ 'go/inspire Score': 7.4, priority_score: 9.6 }), 7.4, 'the stored score wins over the priority score');
   assert.equal(f.inspireScoreFromUc({ inspire_score: '6', Priority: 10 }), 6);
   assert.equal(f.inspireScoreFromUc({ 'Quality Score': 4, Priority: 7.5 }), 0.65 * 8 + 0.35 * 7.5);
   assert.equal(f.inspireScoreFromUc({ quality_score: 9, priority_score: -4 }), 6.5, 'both inputs are held to 0-10');
   for (const uc of [{ priority_score: '4.2', value_score: '1' }, { value_score: '4', feasibility_score: '2' }, { Priority: '3.5' }, { strategic_alignment: 4 }, { Priority: 'High' }, null]) {
-    assert.equal(f.inspireScoreFromUc(uc), null, `${JSON.stringify(uc)} has no Inspire Score (must-exclude)`);
+    assert.equal(f.inspireScoreFromUc(uc), null, `${JSON.stringify(uc)} has no go/inspire Score (must-exclude)`);
   }
 });
 
@@ -136,23 +136,23 @@ test('a field reads its display key, falls back to the tracking-table column whe
   assert.equal(f.isBlankField(false), false);
 });
 
-test('High priority is one rule: the priority tier on the pills (High or above), with a numeric priority read as the tier of its Inspire Score', async () => {
+test('High priority is one rule: the priority tier on the pills (High or above), with a numeric priority read as the tier of its go/inspire Score', async () => {
   const f = await load();
   assert.equal(f.HIGH_PRIORITY_MIN_INSPIRE_SCORE, 3.5);
   assert.deepEqual([f.INSPIRE_QUALITY_WEIGHT, f.INSPIRE_PRIORITY_WEIGHT], [0.65, 0.35]);
-  assert.equal('inspireScoreOutOfFive' in f, false, 'one Inspire Score helper');
+  assert.equal('inspireScoreOutOfFive' in f, false, 'one go/inspire Score helper');
   const list = [
-    { 'Inspire Score': 7 }, { inspire_score: '6' }, { 'Inspire Score': 5.9, priority_score: 9.5 },
+    { 'go/inspire Score': 7 }, { inspire_score: '6' }, { 'go/inspire Score': 5.9, priority_score: 9.5 },
     { Priority: 'Ultra High', Quality: 'Very High' }, { priority_score: 8, value_score: 5, feasibility_score: 5 },
     { 'Quality Score': 4, Priority: 7.5 }, { 'Quality Score': 2, Priority: 3.5 },
   ];
   assert.equal(f.computeHighPriorityCount(list), 3, 'the Ultra High tier counts; a 6.0, a priority score alone and the top third do not (must-exclude)');
   assert.deepEqual(f.HIGH_PRIORITY_TIERS, ['Ultra High', 'Very High', 'High']);
-  assert.equal(f.isHighPriority({ Priority: 'Medium', 'Inspire Score': 9.5 }), false, 'a Medium tier is not high priority whatever its score (must-exclude)');
+  assert.equal(f.isHighPriority({ Priority: 'Medium', 'go/inspire Score': 9.5 }), false, 'a Medium tier is not high priority whatever its score (must-exclude)');
   assert.equal(f.isHighPriority({ Priority: 'High', inspire_score: '1' }), true, 'a High tier is high priority whatever its score');
   assert.equal(f.isHighPriority({ priority: 'Very High' }), true);
-  assert.equal(f.isHighPriority({ Priority: 9.3, 'Inspire Score': 9.34 }), true, 'a numeric priority is not a tier, so the Inspire Score decides');
-  assert.equal(f.isHighPriority({ Priority: 9.3, 'Inspire Score': 5.9 }), false);
+  assert.equal(f.isHighPriority({ Priority: 9.3, 'go/inspire Score': 9.34 }), true, 'a numeric priority is not a tier, so the go/inspire Score decides');
+  assert.equal(f.isHighPriority({ Priority: 9.3, 'go/inspire Score': 5.9 }), false);
   const pills = [{ Priority: 'Ultra High', inspire_score: '2' }, { Priority: 'Ultra High', inspire_score: '3' }, { Priority: 'Low', inspire_score: '9' }];
   assert.equal(f.computeHighPriorityCount(pills), 2, 'the tile never reads 0 beside Ultra High pills');
   assert.equal(f.computeHighPriorityCount([]), 0);
@@ -162,20 +162,20 @@ test('High priority is one rule: the priority tier on the pills (High or above),
 
 test('a numeric priority reads as the tier the pipeline gives its score, so the priority pills, filter and tier sort work on real runs', async () => {
   const f = await load();
-  const tierOf = (score) => f.priorityTierOf({ Priority: score, 'Inspire Score': score });
+  const tierOf = (score) => f.priorityTierOf({ Priority: score, 'go/inspire Score': score });
   assert.deepEqual([9.3, 9.0, 8.99, 8.0, 7.0, 6.99, 6.0, 5.0, 4.99, 4.0, 3.0, 2.99, 0].map(tierOf),
     ['Ultra High', 'Ultra High', 'Very High', 'Very High', 'High', 'Medium', 'Medium', 'Medium', 'Low', 'Low', 'Very Low', 'Ultra Low', 'Ultra Low']);
-  assert.equal(f.isHighPriority({ Priority: 6.0, 'Inspire Score': 6.0 }), false, 'a 6.0 use case is not in High (must-exclude)');
+  assert.equal(f.isHighPriority({ Priority: 6.0, 'go/inspire Score': 6.0 }), false, 'a 6.0 use case is not in High (must-exclude)');
   assert.equal(f.isHighPriority({ Priority: '6.99', inspire_score: '6.99' }), false, 'just under the High band is not in High (must-exclude)');
-  assert.equal(f.isHighPriority({ Priority: 7.0, 'Inspire Score': 7.0 }), true);
-  assert.equal(f.priorityTierOf({ Priority: 'Medium', 'Inspire Score': 9.5 }), 'Medium', 'a tier label is kept as written');
-  assert.equal(f.priorityTierOf({ 'Quality Score': 4, Priority: 7.5 }), 'High', 'no stored score: the Inspire Score from quality and priority decides');
-  assert.equal(f.priorityTierOf({ priority_score: 8 }), '', 'a priority score alone has no Inspire Score and no tier (must-exclude)');
+  assert.equal(f.isHighPriority({ Priority: 7.0, 'go/inspire Score': 7.0 }), true);
+  assert.equal(f.priorityTierOf({ Priority: 'Medium', 'go/inspire Score': 9.5 }), 'Medium', 'a tier label is kept as written');
+  assert.equal(f.priorityTierOf({ 'Quality Score': 4, Priority: 7.5 }), 'High', 'no stored score: the go/inspire Score from quality and priority decides');
+  assert.equal(f.priorityTierOf({ priority_score: 8 }), '', 'a priority score alone has no go/inspire Score and no tier (must-exclude)');
   assert.equal(f.priorityTierOf(null), '');
   assert.equal(f.priorityTierOf({}), '');
-  const ranked = [{ 'Inspire Score': 6 }, { 'Inspire Score': 9.3 }, {}, { 'Inspire Score': 7.5 }]
+  const ranked = [{ 'go/inspire Score': 6 }, { 'go/inspire Score': 9.3 }, {}, { 'go/inspire Score': 7.5 }]
     .sort((a, b) => f.priorityRank(f.priorityTierOf(a)) - f.priorityRank(f.priorityTierOf(b)));
-  assert.deepEqual(ranked.map((uc) => uc['Inspire Score']), [9.3, 7.5, 6, undefined], 'Sort: Priority tier orders numeric runs by their tier, no tier last');
+  assert.deepEqual(ranked.map((uc) => uc['go/inspire Score']), [9.3, 7.5, 6, undefined], 'Sort: Priority tier orders numeric runs by their tier, no tier last');
   assert.deepEqual(f.PRIORITY_BANDS.map(([, tier]) => tier), f.PRIORITY_ORDER, 'one band per tier, in tier order');
 });
 
@@ -195,7 +195,7 @@ test('the priority bands are the pipeline quality-label bands, and the Start pag
   });
 });
 
-test('Review shows the Best of Best, High Priority and Avg Inspire score tiles and the Feedback panel even when no use case meets the bar', () => {
+test('Review shows the Best of Best, High Priority and Avg go/inspire score tiles and the Feedback panel even when no use case meets the bar', () => {
   const fs = require('node:fs');
   // The tiles moved from pages/ResultsPage.jsx to components/results/ResultsBusiness.jsx (REQ-444); the must-exclude reads both.
   const business = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'results', 'ResultsBusiness.jsx'), 'utf8');
@@ -221,7 +221,7 @@ test('a reason from an older run reads in plain words, with every internal check
   assert.doesNotMatch(f.belowBarLabelFromUseCase({ meets_quality_bar: false, fallback_reason: 'hard veto on gate Analytical Depth (D9)' }), /D9/);
 });
 
-test('the run cards rank the use cases that meet the bar first, then by Inspire Score, never by priority tier alone (must-exclude)', async () => {
+test('the run cards rank the use cases that meet the bar first, then by go/inspire Score, never by priority tier alone (must-exclude)', async () => {
   const f = await load();
   const ucs = [
     { Name: 'Below high', inspire_score: 8.4, elite_status: 'FALLBACK_BELOW_BAR', meets_quality_bar: 'N', Priority: 'Ultra High' },

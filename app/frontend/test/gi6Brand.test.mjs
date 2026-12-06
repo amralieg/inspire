@@ -13,7 +13,7 @@ import { METRIC_HEX } from '../src/lib/metricStyle.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, '..', 'src');
 const app = path.join(here, '..', '..');
-const OLD = /Databricks Inspire AI|Inspire AI|Databricks Inspire/;
+const OLD = /Databricks Inspire AI|Inspire AI|Databricks go\/inspire/;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const lines = (f) => fs.readFileSync(f, 'utf8').split('\n').map((l, i) => [f, i + 1, l]);
 // The installer keeps "Inspire AI" as the marker that finds Apps installed before the rename; it is not shown.
@@ -64,7 +64,7 @@ test('GI-6b: no visible "Inspire AI" in any page or component or the permission 
 test('GI-6b: the Review header Avg score and every score box use the metric style; a finished run chip says Finished', () => {
   const read = (f) => fs.readFileSync(path.join(src, f), 'utf8');
   assert.ok(/StatBox/.test(read('components/results/RunHeader.jsx')), 'RunHeader draws its metric stats with StatBox');
-  assert.ok(/'score'\]/.test(read('pages/ResultsPage.jsx').split('\n').find((l) => /stats=.*Avg Inspire score/.test(l))), 'the header stat names its metric');
+  assert.ok(/'score'\]/.test(read('pages/ResultsPage.jsx').split('\n').find((l) => /stats=.*Avg go/inspire score/.test(l))), 'the header stat names its metric');
   const badge = read('components/InspireScoreBadge.jsx');
   assert.ok(!/border-border-strong bg-surface/.test(badge) && /metricStyle\('score'\)/.test(badge) && /Gauge/.test(badge), 'the score box is blue with the gauge icon');
   assert.ok(/finished:\s*\{ label: 'Finished'/.test(read('pages/ChoosePage.jsx')), 'the finished chip');

@@ -81,7 +81,7 @@ test('a session in the App database whose launch record has no passed write chec
     ['released main or the notebook: no launch record', { sessionRows: { [S.APP_DB]: [{ session_id: '1003', generation_path: '/Users/old@example.com/released_out' }] }, launches: [] }],
     ['a launch record without a passed check', { sessionRows: { [S.APP_DB]: [{ session_id: '1003', generation_path: '/Users/old@example.com/released_out' }] },
       launches: [launched('1003', '/Users/old@example.com/released_out', '')] }],
-    ['a launch record with a check value Inspire never writes', { sessionRows: { [S.APP_DB]: [{ session_id: '1003', generation_path: '/Users/old@example.com/released_out' }] },
+    ['a launch record with a check value go/inspire never writes', { sessionRows: { [S.APP_DB]: [{ session_id: '1003', generation_path: '/Users/old@example.com/released_out' }] },
       launches: [launched('1003', '/Users/old@example.com/released_out', 'true')] }],
     ['a passed check on another folder than the session records', { sessionRows: { [S.APP_DB]: [{ session_id: '1003', generation_path: '/Users/old@example.com/released_out' }] },
       launches: [launched('1003', '/Users/old@example.com/elsewhere')] }],
@@ -129,7 +129,7 @@ test('run status and output answer only for runs recorded in the App database; a
     const got = await S.request('GET', route, { person: NONOWNER });
     assert.equal(got.status, 403, `${route}: ${got.text}`);
     assert.equal(got.data.policy.rule, 'recorded');
-    assert.match(got.data.error, /^Inspire shows only runs it launched and recorded in its own database, and it has no record of run 777/);
+    assert.match(got.data.error, /^go\/inspire shows only runs it launched and recorded in its own database, and it has no record of run 777/);
     assert.deepEqual(S.state.calls.filter((c) => c.path.startsWith('/api/2.1/jobs')), [], `${route} never asked the Jobs API`);
   }
   S.reset({ launchers: { 501: 'launcher@example.com' } });

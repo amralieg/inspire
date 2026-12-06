@@ -44,7 +44,7 @@ const gone = (pid) => {
   }
 };
 
-test('the real App shell from the bundled notebook runs as a page Inside Inspire through the proxy, with the forwarded identity, and its process ends', async (t) => {
+test('the real App shell from the bundled notebook runs as a page Inside go/inspire through the proxy, with the forwarded identity, and its process ends', async (t) => {
   const python = await H.pythonFor(process.env.PATH, process.cwd());
   if (!python) {
     t.skip(`no python3 or python on PATH imports ${H.HOSTED_PYTHON_MODULES.join(', ')}, so the real page cannot run on this machine`);
@@ -91,7 +91,7 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
     hosted.useAlerts(async (_req, held, step) => ({ step, page: held.record.page }));
     const patched = JSON.parse((await get(base, `/run/${record.id}/api/app`, viewer)).text);
     assert.deepEqual([patched.alerting, patched.options.alerts, patched.auth, patched.user.email], [{ on: true, reason: '' }, true, 'user', OWNER],
-      'Inspire turns the Alerts view of the real page on and keeps the rest of its answer');
+      'go/inspire turns the Alerts view of the real page on and keeps the rest of its answer');
     const alerts = await get(base, `/run/${record.id}/api/alerts?page=${page.id}`, viewer);
     assert.deepEqual([alerts.status, JSON.parse(alerts.text)], [200, { step: 'listing', page: page.id }]);
     assert.equal(hosted.stateOf(record.id).state, 'ready');
@@ -102,11 +102,11 @@ test('the real App shell from the bundled notebook runs as a page Inside Inspire
     await warehouse.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  assert.ok(pid && gone(pid), 'the page process ended when Inspire stopped it');
+  assert.ok(pid && gone(pid), 'the page process ended when go/inspire stopped it');
 });
 
 // REQ-418 (D-SL-10B, lane ruling 2): a page inside Inspire reads as the App, so the shell checks the record with Inspire's own token; the viewer is the actor.
-test('a decision on a real page Inside Inspire reaches the page\'s own shell, which checks the record is readable before Inspire writes anything', async (t) => {
+test('a decision on a real page Inside go/inspire reaches the page\'s own shell, which checks the record is readable before go/inspire writes anything', async (t) => {
   const python = await H.pythonFor(process.env.PATH, process.cwd(), async () => true);
   if (!python) {
     t.skip('no python3 or python on PATH, so the decision step cannot run on this machine');
@@ -140,8 +140,8 @@ test('a decision on a real page Inside Inspire reaches the page\'s own shell, wh
       { key: 'db' });
     const elsewhere = await act(record.id);
     assert.equal(elsewhere.status, 409, elsewhere.text);
-    assert.match(JSON.parse(elsewhere.text).error, /^this page names a result table Inspire did not build for it, so Inspire records no decision on it/);
-    assert.deepEqual(warehouse.calls, [], 'a page whose table Inspire did not build runs no SQL at all');
+    assert.match(JSON.parse(elsewhere.text).error, /^this page names a result table go\/inspire did not build for it, so go\/inspire records no decision on it/);
+    assert.deepEqual(warehouse.calls, [], 'a page whose table go/inspire did not build runs no SQL at all');
     named = table;
     const unread = await act(record.id);
     assert.equal(unread.status, 403, unread.text);
@@ -157,7 +157,7 @@ test('a decision on a real page Inside Inspire reaches the page\'s own shell, wh
     const stale = await act(before.id);
     // SEC-01: an older shell is no longer the bundled one, so Inspire refuses the folder (409) before it can ask the shell anything.
     assert.equal(stale.status, 409, stale.text);
-    assert.match(JSON.parse(stale.text).error, /^Inspire will not run the page folder .*shell_core\.py is not the App shell file Inspire wrote\. Build the page again/);
+    assert.match(JSON.parse(stale.text).error, /^go\/inspire will not run the page folder .*shell_core\.py is not the App shell file go\/inspire wrote\. Build the page again/);
     assert.equal(hosted.runs.size, 0, 'no page process started to record a decision');
   } finally {
     await new Promise((resolve) => server.close(resolve));

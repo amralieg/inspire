@@ -50,7 +50,7 @@ test('M3: no field is invented (value, verb, quality, score, text all come from 
     assert.equal(u.value.text, moneyText('USD', values[src.No].amount));
     assert.equal(u.verb, values[src.No].verb);
     assert.equal(u.quality, src.Quality);
-    assert.equal(u.score, Number(src['Inspire Score']));
+    assert.equal(u.score, Number(src['go/inspire Score']));
     assert.equal(u.sponsor, src.Sponsor);
     assert.equal(u.name, src.Name);
   }

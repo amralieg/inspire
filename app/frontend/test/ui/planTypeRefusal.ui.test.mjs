@@ -38,7 +38,7 @@ test('a type check the workspace could not answer twice is one plain line with T
   const statements = { 'table_type FROM': () => { throw new Error(`SQL failed (503): ${BUSY}`); } };
   const ui = await openUi('wizard', { me: ME, history: [], useCase, statements });
   try {
-    const alert = await planAlert(ui, 'Inspire could not check the type of main.s.orders right now');
+    const alert = await planAlert(ui, 'go/inspire could not check the type of main.s.orders right now');
     const text = (await alert.innerText()).trim();
     assert.equal(text.split('\n').filter((line) => /could not check the type/.test(line)).length, 1, `one named line: ${text}`);
     assert.doesNotMatch(text, /[{}]|"error"|is not usable/, 'no raw JSON and not shown as a verdict on the table');
@@ -80,7 +80,7 @@ test('a swap candidate whose type check is busy is listed busy and cannot be cho
     const busy = pick.locator('option[data-unusable-option]', { hasText: BUSY_LINE });
     await busy.waitFor({ state: 'attached', timeout: 20000 });
     assert.equal(await busy.getAttribute('disabled'), '', 'the busy candidate cannot be chosen');
-    assert.equal(await pick.locator('option', { hasText: `${LITE}: Inspire could not read this table's type` }).count(), 0, 'not shown as not usable');
+    assert.equal(await pick.locator('option', { hasText: `${LITE}: go/inspire could not read this table's type` }).count(), 0, 'not shown as not usable');
     assert.deepEqual(ui.pageErrors.filter((e) => !/Failed to load resource/.test(e)), [], 'no page exception');
   } finally {
     await ui.close();
@@ -89,7 +89,7 @@ test('a swap candidate whose type check is busy is listed busy and cannot be cho
 
 // Data Management's search: a busy type check is not searched and is not shown as not usable (the Launch picker keeps Try again).
 const PICKER_TABLE = 'adb_fe_uae_01.demo_telco.customers';
-const PICKER_BUSY = "Inspire could not check this table's type right now. Try again.";
+const PICKER_BUSY = "go/inspire could not check this table's type right now. Try again.";
 
 test('a picker row whose type check is busy shows Try again, and Try again lists the table once it can be checked (REQ-180)', async () => {
   const ui = await openUi('launch', { catalogs: ['adb_fe_uae_01'], schemas: { adb_fe_uae_01: ['demo_telco'] },

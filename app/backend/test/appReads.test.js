@@ -91,7 +91,7 @@ test('Grant access with my permissions runs exactly the grants still missing on 
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual(w.grants, [[CATALOG, PERSON_TOKEN], [SCHEMA, PERSON_TOKEN], [SELECT, PERSON_TOKEN], [METADATA, PERSON_TOKEN]]);
     assert.ok(!made.sqlCalls.some((c) => /DROP|ALL PRIVILEGES|`x`/.test(String(c.sql))), 'the request body never reaches SQL (must-exclude)');
-    assert.ok(!made.sqlCalls.some((c) => String(c.sql).startsWith('GRANT') && c.token === APP_TOKEN), 'no grant runs as the Inspire App');
+    assert.ok(!made.sqlCalls.some((c) => String(c.sql).startsWith('GRANT') && c.token === APP_TOKEN), 'no grant runs as the go/inspire App');
     assert.deepEqual(got.data.ran, [SCHEMA, SELECT, METADATA]);
     assert.equal(got.data.refused, true, 'the USE CATALOG the person cannot grant is refused and said so');
     assert.match(got.data.failed[0], /^GRANT USE CATALOG ON CATALOG `main` TO `app-sp-2`: \[PERMISSION_DENIED\]/);
@@ -205,23 +205,23 @@ const INSPIRE_MANAGES = [
   { level: 'table', privilege: 'OWNER', principal: 'data-eng', mine: 'false', me: 'inspire-sp' },
 ];
 
-test('before the build, the plan warns when Inspire cannot share a picked table with the App it will create, naming it and its owner', async () => {
+test('before the build, the plan warns when go/inspire cannot share a picked table with the App it will create, naming it and its owner', async () => {
   const got = await planWith(INSPIRE_READS_ONLY, { app: true, app_name: 'riverside-assets', app_access: 'sp' });
   assert.equal(got.status, 200, JSON.stringify(got.data));
-  const [warning] = got.data.warnings.filter((w) => w.startsWith('Inspire cannot share'));
+  const [warning] = got.data.warnings.filter((w) => w.startsWith('go/inspire cannot share'));
   assert.ok(warning, JSON.stringify(got.data.warnings));
-  assert.match(warning, /^Inspire cannot share main\.s\.orders \(owned by admins and data-eng\) with the App this build makes/);
+  assert.match(warning, /^go\/inspire cannot share main\.s\.orders \(owned by admins and data-eng\) with the App this build makes/);
   assert.match(warning, /The build still runs\. When it ends, the Build page offers Grant access with my permissions to grant it as you in one click, or the grant SQL to send to admins and data-eng$/);
   assert.deepEqual(got.data.summary.app_reads.tables, [{ table: 'main.s.orders', owner: 'admins and data-eng' }]);
   assert.ok(got.data.warnings.includes(got.data.summary.app_reads.text), 'the wizard shows the same words the plan warns with');
 });
 
-test('the plan does not warn when Inspire manages the data, for a per-user App, or without an App (must-exclude)', async () => {
+test('the plan does not warn when go/inspire manages the data, for a per-user App, or without an App (must-exclude)', async () => {
   for (const [rows, outputs] of [[INSPIRE_MANAGES, { app: true, app_name: 'riverside-assets', app_access: 'sp' }],
     [INSPIRE_READS_ONLY, { app: true, app_name: 'riverside-assets', app_access: 'user' }], [INSPIRE_READS_ONLY, { app: false }]]) {
     const got = await planWith(rows, outputs);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.equal(got.data.warnings.some((w) => w.startsWith('Inspire cannot share')), false, JSON.stringify(outputs));
+    assert.equal(got.data.warnings.some((w) => w.startsWith('go/inspire cannot share')), false, JSON.stringify(outputs));
     assert.equal('app_reads' in got.data.summary, false);
   }
 });
@@ -265,10 +265,10 @@ test('a recorded App read grant is only ever a table-level SELECT or READ METADA
   assert.equal(appReadGrantFor(`GRANT MODIFY ON TABLE \`main\`.\`s\`.\`orders\` TO \`${app}\``, app), false);
 });
 
-test('a service principal id never reaches the build card as an owner: it shows as your data owner, Inspire keeps its name (REQ-185)', () => {
+test('a service principal id never reaches the build card as an owner: it shows as your data owner, go/inspire keeps its name (REQ-185)', () => {
   const { ownerLabel } = require('../lib/inspireImplement');
   assert.equal(ownerLabel('b2b3b070-1da5-45c3-b5b6-81a2feaf85bb'), 'your data owner');
-  assert.equal(ownerLabel('Inspire'), 'Inspire');
+  assert.equal(ownerLabel('go/inspire'), 'go/inspire');
 });
 
 test('an internal email never reaches the build card: a table owner that is a person shows as your data owner, a group keeps its name (must-exclude)', () => {
@@ -338,7 +338,7 @@ test('the dialog and the Grant use the App service principal id read live from i
     const check = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
     const shown = check.data.permissions[0];
     assert.equal(check.data.app, LIVE);
-    assert.equal(shown.principal, 'riverside-assets', 'the name the person sees is the built App (its record name), not the Inspire identity');
+    assert.equal(shown.principal, 'riverside-assets', 'the name the person sees is the built App (its record name), not the go/inspire identity');
     assert.ok(shown.statements.length > 0 && shown.statements.every((g) => g.endsWith(`TO \`${LIVE}\``)), JSON.stringify(shown.statements));
     assert.ok(!JSON.stringify(check.data).includes(STALE), 'the build-time id never reaches the dialog');
     await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'grant' });
@@ -371,7 +371,7 @@ test('when the App itself cannot read its tracking table, Check answers 403 with
     const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
     assert.equal(got.status, 403, JSON.stringify(got.data));
     assert.doesNotMatch(got.data.error, /INSUFFICIENT_PERMISSIONS|SQLSTATE|Principal/, 'no raw SQL error reaches the page');
-    assert.match(got.data.error, /^Inspire cannot read the build record of this use case/);
+    assert.match(got.data.error, /^go\/inspire cannot read the build record of this use case/);
   });
 });
 
@@ -383,7 +383,7 @@ test('Check answers a plain message, never a 502, when the platform cannot read 
     await withApp(w.overrides, async (url) => {
       const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
       assert.equal(got.status, expected, JSON.stringify(got.data));
-      assert.match(got.data.error, /^Inspire could not read the App riverside-assets/);
+      assert.match(got.data.error, /^go\/inspire could not read the App riverside-assets/);
     });
   }
 });

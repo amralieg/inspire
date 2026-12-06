@@ -14,10 +14,10 @@ const MODEL = [
   { name: 'WEEKS_LEFT', label: 'Weeks left', group: 'impact', kind: 'number', low: 1, high: 52, allowed: '1 to 52', source: 'assumption', default: 12, unit: '',
     reason: 'the value the notebook defines', help: 'An assumption of the value at stake formula.', applies: 'app_and_run' },
   { name: 'act_now_share', label: 'Act now share', group: 'flagging', kind: 'percent', low: 0, high: 1, allowed: '0 to 1', source: 'widget', default: '0.05', unit: '%',
-    reason: "Inspire's default: the top 5% of the records that pass the decision test are Act now and the next 15% Review",
+    reason: "go/inspire's default: the top 5% of the records that pass the decision test are Act now and the next 15% Review",
     help: 'The share of the records that pass the decision test, the highest ranked, that are Act now.', applies: 'run' },
   { name: 'review_share', label: 'Review share', group: 'flagging', kind: 'percent', low: 0, high: 1, allowed: '0 to 1', source: 'widget', default: '0.15', unit: '%',
-    reason: "Inspire's default", help: 'The share of those records, the next ones by rank, that are Review.', applies: 'run' },
+    reason: "go/inspire's default", help: 'The share of those records, the next ones by rank, that are Review.', applies: 'run' },
   { name: 'alert_threshold', label: 'Alert threshold', group: 'alerts', kind: 'number', low: 0, high: null, allowed: 'at least 0', source: 'alert', default: '1',
     unit: 'records', reads_setting: true, reason: 'set when the use case was built', help: 'The alert emails when the number of act now records is >= this.', applies: 'alert' },
 ];
@@ -117,7 +117,7 @@ test('the Build page shows the settings as built, read only, with the reason, wh
   const refusal = 'Only the owners of this use case can change its settings';
   const cases = [
     ['not an owner', { forwardedToken: PERSON, appApi: { 'GET /api/settings': [{ settings: [], history: [], editable: false, why: refusal, can_run: false }] } }, refusal],
-    ['no sign-in', {}, 'Inspire cannot reach the App\u2019s settings: the App answers only a signed-in person, and this request carries no sign-in, so they show here as built. Open the App to change them.'],
+    ['no sign-in', {}, 'go/inspire cannot reach the App\u2019s settings: the App answers only a signed-in person, and this request carries no sign-in, so they show here as built. Open the App to change them.'],
   ];
   for (const [name, state, why] of cases) {
     const ui = await openBuild({ history: [withModel()], ...state });
@@ -141,7 +141,7 @@ test('the Build page shows the settings as built, read only, with the reason, wh
       'This MVP has no App, so its settings change in all settings (Add or change features, then Open all settings), where the Settings step saves them without rebuilding the notebook.');
     assert.equal(await panel.locator('[data-setting="act_now_share"] [data-setting-value]').textContent(), '5%');
     assert.equal(await panel.locator('[data-setting="act_now_share"] [data-setting-source]').textContent(),
-      "Inspire's default: the top 5% of the records that pass the decision test are Act now and the next 15% Review");
+      "go/inspire's default: the top 5% of the records that pass the decision test are Act now and the next 15% Review");
     await panel.getByRole('button', { name: 'Change them in all settings', exact: true }).waitFor();
     assert.equal(ui.made.appCalls.length, 0);
     assert.deepEqual(ui.pageErrors, []);

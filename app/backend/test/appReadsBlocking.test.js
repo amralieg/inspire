@@ -45,7 +45,7 @@ const post = async (base, route) => {
   return { status: resp.status, data: await resp.json() };
 };
 
-test('RC5-BLD-04: the plan for a source Inspire cannot share only warns: no blocking flag, no GRANT box; the warning text is unchanged', async () => {
+test('RC5-BLD-04: the plan for a source go/inspire cannot share only warns: no blocking flag, no GRANT box; the warning text is unchanged', async () => {
   await withInspireRows(READS_ONLY, async (url) => {
     const got = await post(url, '/api/inspire/implement/plan');
     assert.equal(got.status, 200, JSON.stringify(got.data));
@@ -53,11 +53,11 @@ test('RC5-BLD-04: the plan for a source Inspire cannot share only warns: no bloc
     assert.equal(reads.blocking, undefined);
     assert.equal(reads.grant, undefined);
     assert.deepEqual(reads.tables, [{ table: 'main.s.orders', owner: 'admins and data-eng' }]);
-    assert.ok(got.data.warnings.some((w) => w.startsWith('Inspire cannot share main.s.orders (owned by admins and data-eng)')));
+    assert.ok(got.data.warnings.some((w) => w.startsWith('go/inspire cannot share main.s.orders (owned by admins and data-eng)')));
   });
 });
 
-test('RC5-BLD-04: submit is never refused for a source Inspire cannot share (the Build page offers the grant after)', async () => {
+test('RC5-BLD-04: submit is never refused for a source go/inspire cannot share (the Build page offers the grant after)', async () => {
   await withInspireRows(READS_ONLY, async (url) => {
     const got = await post(url, '/api/inspire/implement/submit');
     assert.doesNotMatch(JSON.stringify(got.data), /cannot share|new App's service principal/, 'the App read gap never refuses the build');

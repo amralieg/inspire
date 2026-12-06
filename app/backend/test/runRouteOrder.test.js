@@ -102,7 +102,7 @@ test('a run id of digits still reads the run, and any other run segment is an un
       S.reset({ managers: ['boss@example.com'] });
       const got = await S.request(method, url, { person: 'boss@example.com', body: method === 'POST' ? {} : undefined });
       assert.equal(got.status, 404, `${method} ${url}: ${got.text}`);
-      assert.match(got.data.error, /^Inspire has no API route /, url);
+      assert.match(got.data.error, /^go\/inspire has no API route /, url);
       assert.deepEqual(S.state.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/')), [], `${method} ${url}`);
     }
   }

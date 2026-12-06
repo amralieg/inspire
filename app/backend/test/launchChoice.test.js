@@ -82,7 +82,7 @@ test('a person cannot run Discover or Match on a session somebody else launched,
   S.reset({ notebookPresent: true, knownSessions: ['7001'] });
   const orphan = await S.request('POST', '/api/run', { person: 'taker@example.com', body: body() });
   assert.equal(orphan.status, 403, orphan.text);
-  assert.ok(orphan.data.error.includes('Inspire has no record of who launched it'), orphan.data.error);
+  assert.ok(orphan.data.error.includes('go/inspire has no record of who launched it'), orphan.data.error);
 });
 
 test('the launch rules decide the same way in isolation', () => {

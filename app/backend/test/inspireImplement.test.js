@@ -298,7 +298,7 @@ test('only a run seen ended writes its version failed, guarded by the status and
   assert.equal(implementRunEndedStatement('t', row, null), null);
 });
 
-test('only the failed record Inspire wrote for an ended run reads as stopped again, never a failure the agent wrote', () => {
+test('only the failed record go/inspire wrote for an ended run reads as stopped again, never a failure the agent wrote', () => {
   const row = { spec_version: 3, status: 'failed', implement_run_id: '77', status_message: 'the run building v3 ended (CANCELED: Run cancelled) while v3 was still building outputs' };
   assert.equal(implementEndedRecord(row), true);
   assert.deepEqual(implementStalled(row, { run_page_url: 'https://x/run/77' }), { run_id: '77', run_url: 'https://x/run/77', reason: row.status_message, ended: true, ended_by: null });
@@ -348,7 +348,7 @@ test('assets carry from failed versions and stop at a delete', () => {
   ];
   assert.deepEqual(carriedAssets(history), { genie_space: 'g3', app: 'churn-desk' });
   history[0].asset_status.app = { state: 'released', note: "not this use case's App" };
-  assert.deepEqual(carriedAssets(history), { genie_space: 'g3' }, 'an App Inspire released is never carried back from an older version');
+  assert.deepEqual(carriedAssets(history), { genie_space: 'g3' }, 'an App go/inspire released is never carried back from an older version');
 });
 
 test('the states that stop an output carrying match the agent', () => {
@@ -453,7 +453,7 @@ test('widgets come from the newest version that built the notebook, past version
   assert.deepEqual(implementWidgets(null, '').widgets, []);
 });
 
-test('every readiness threshold is a business rule, Inspire\'s own widgets never show, and extras past six keep their defaults', () => {
+test('every readiness threshold is a business rule, go/inspire\'s own widgets never show, and extras past six keep their defaults', () => {
   const thresholds = FIXTURE.widget_groups.threshold_names.map((name) => ({ name, type: 'text', default: '1' }));
   const extras = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'].map((name) => ({ name, type: 'text', default: '' }));
   const inspire = FIXTURE.widget_groups.inspire_widgets.map((name) => ({ name, type: 'text', default: '' }));
@@ -611,7 +611,7 @@ test('the Genie feed carries Genie\'s own words, folds commands and edits, and n
 // RC11K3-K17-02: the Build progress feed never shows engineering text (validator codes, endpoint errors, asset tagging).
 test('the Genie feed drops engineering lines and keeps the business steps', () => {
   const text = [
-    logLine('08:26:44', '[IMPLEMENT-APP-FOCUS] N01-U01: the focus design is not fit to publish, so Inspire designs it once more: tour[2].line: must be at most 14 words, has 15 (words_max)', 'WARNING'),
+    logLine('08:26:44', '[IMPLEMENT-APP-FOCUS] N01-U01: the focus design is not fit to publish, so go/inspire designs it once more: tour[2].line: must be at most 14 words, has 15 (words_max)', 'WARNING'),
     logLine('08:28:15', '[IMPLEMENT-CANDIDATE-DROP] N01-U01: dropped 2 candidate views; the live views are untouched'),
     logLine('08:38:02', "[IMPLEMENT-ASSET-TAGS] N01-U01: the id of the serving endpoint system.ai.claude-sonnet-4-6 could not be read, so job 9 is tagged with its name only: Endpoint with name 'system.ai.claude-sonnet-4-6' does not exist.", 'WARNING'),
     logLine('08:38:03', '[IMPLEMENT-ASSET-TAGS] N01-U01: job 9 names its assets: app genie agent_endpoint'),
@@ -688,17 +688,17 @@ test('an existing output table needs MODIFY and SELECT, and sharing it needs own
   assert.deepEqual(reader.write, { ok: false, detail: 'you need MODIFY on main.s.out to write to main.s.out' });
 });
 
-test('when Inspire checks with its own identity, the access text names that identity instead of the person', () => {
+test('when go/inspire checks with its own identity, the access text names that identity instead of the person', () => {
   const sp = (level, privilege, principal, mine) => ({ ...grant(level, privilege, principal, mine), me: '5eb8-sp' });
   const owned = [sp('catalog', 'OWNER', 'amr@x', false), sp('schema', 'OWNER', 'amr@x', false), sp('catalog', 'SELECT', '5eb8-sp', true),
     sp('catalog', 'USE SCHEMA', '5eb8-sp', true), sp('catalog', 'USE CATALOG', 'account users', true)];
   const built = outputAccess(owned, 'main.s.out', { builder: true });
   assert.deepEqual(built.write, { ok: false, detail: 'go/inspire needs CREATE TABLE on main.s to create main.s.out' });
-  assert.equal(built.grant.detail, 'Inspire cannot share main.s.out: it needs to own it, its schema or its catalog, or hold MANAGE on one of them');
+  assert.equal(built.grant.detail, 'go/inspire cannot share main.s.out: it needs to own it, its schema or its catalog, or hold MANAGE on one of them');
   assert.ok(!/\byou\b/.test(built.write.detail + built.grant.detail), 'the person is never told they lack a privilege they hold');
   const creator = outputAccess([...owned, sp('schema', 'CREATE TABLE', '5eb8-sp', true)], 'main.s.out', { builder: true });
   assert.deepEqual([creator.write.detail, creator.grant.detail],
-    ['Inspire can create main.s.out', 'Inspire will own main.s.out, so it can share it']);
+    ['go/inspire can create main.s.out', 'go/inspire will own main.s.out, so it can share it']);
   assert.equal(modelAccess(owned, 'main.s.out_model', { builder: true }).detail,
     'go/inspire needs CREATE MODEL on main.s to register the model main.s.out_model');
   assert.equal(outputAccess(owned, 'main.s.out').write.detail, 'you need CREATE TABLE on main.s to create main.s.out', 'checked as the person, it still says you');
@@ -750,7 +750,7 @@ const NEED_SELECT = { privilege: 'SELECT', level: 'table', object: '`main`.`insp
 const GAP_CATALOG = { ...NEED_CATALOG, owner: 'amr@x' };
 const GAP_SCHEMA = { ...NEED_SCHEMA, owner: 'amr@x' };
 
-test('the access plan matches the agent: skip what a principal has, grant what Inspire manages, name the rest', () => {
+test('the access plan matches the agent: skip what a principal has, grant what go/inspire manages, name the rest', () => {
   const cases = [
     [[], 'amr@x', [NEED_SELECT], []],
     [[], 'AMR@X', [NEED_SELECT], []],
@@ -796,12 +796,12 @@ test('access gap messages match the agent word for word, and name the Permission
     'bob@x may not be able to read the result table: go/inspire cannot grant these accesses, because it does not manage them. If bob@x does not have them yet, '
     + 'ask your data owner to give them access: the details for your admin are in Permission Required');
   assert.equal(I.appAccessMessage(ACCESS_TABLE, [GAP_CATALOG, GAP_SCHEMA], 'inspire-sp'),
-    'a new App could not read the result table: it needs access on the catalog and on the schema that Inspire cannot give it. '
+    'a new App could not read the result table: it needs access on the catalog and on the schema that go/inspire cannot give it. '
     + 'Ask your data owner to give the App that access: the details for your admin are in Permission Required, or give all account users the same access, '
-    + 'which open no data by themselves; or choose a result table in a catalog and schema Inspire manages');
+    + 'which open no data by themselves; or choose a result table in a catalog and schema go/inspire manages');
   // REQ-456 / REQ-478: a catalog-only gap tells the person to ask the admin to run the installer again, with no GRANT SQL in the prose
   const catalogOnly = I.appAccessMessage(ACCESS_TABLE, [GAP_CATALOG]);
-  assert.ok(catalogOnly.includes('it cannot open the catalog yet. Ask your Databricks admin to run the Inspire installer again (it opens no data by itself)'));
+  assert.ok(catalogOnly.includes('it cannot open the catalog yet. Ask your Databricks admin to run the go/inspire installer again (it opens no data by itself)'));
   assert.doesNotMatch(catalogOnly, /GRANT /);
   const withSelect = I.appAccessMessage(ACCESS_TABLE, [GAP_CATALOG, { ...NEED_SELECT, owner: 'data-eng' }]);
   assert.ok(withSelect.includes('Ask your data owner to give the App that access: the details for your admin are in Permission Required; or choose'));
@@ -831,23 +831,23 @@ test('output access tells up front whether a new App could read the table, and s
 });
 
 test('sharing a dashboard or Genie Agent warns about the warehouse only when go/inspire cannot grant CAN USE on it', () => {
-  const cannot = { ok: false, detail: 'Inspire cannot manage SQL' };
+  const cannot = { ok: false, detail: 'go/inspire cannot manage SQL' };
   const both = ['the dashboard', 'the Genie Agent'];
   assert.deepEqual(I.shareWarehouseWarnings(cannot, ['amr@x', { name: 'planners' }, '', null], both, 'SQL'),
     ['amr@x and planners need CAN USE on SQL to open the dashboard and the Genie Agent, because they query with their own access, '
-      + 'and go/inspire may not be able to grant it: ask the warehouse owner to give them CAN USE on SQL, or to give Inspire CAN MANAGE on it']);
+      + 'and go/inspire may not be able to grant it: ask the warehouse owner to give them CAN USE on SQL, or to give go/inspire CAN MANAGE on it']);
   assert.match(I.shareWarehouseWarnings(cannot, [{ name: 'amr@x' }], [false, 'the Genie Agent'], '')[0],
     /^amr@x needs CAN USE on the SQL warehouse to open the Genie Agent, .*give it CAN USE/);
-  assert.deepEqual(I.shareWarehouseWarnings({ ok: true, detail: 'manages' }, ['amr@x'], both, 'SQL'), [], 'Inspire grants it itself');
+  assert.deepEqual(I.shareWarehouseWarnings({ ok: true, detail: 'manages' }, ['amr@x'], both, 'SQL'), [], 'go/inspire grants it itself');
   assert.deepEqual(I.shareWarehouseWarnings(cannot, [], both, 'SQL'), []);
   assert.deepEqual(I.shareWarehouseWarnings(cannot, ['amr@x'], [false, false], 'SQL'), [], 'an App or alert alone needs no viewer access');
   assert.deepEqual(I.shareWarehouseWarnings(null, ['amr@x'], both, 'SQL'), []);
 });
 
-test('Inspire may attach a warehouse to a new App only when it holds CAN MANAGE, directly or through a group', () => {
+test('go/inspire may attach a warehouse to a new App only when it holds CAN MANAGE, directly or through a group', () => {
   const acl = (entries) => ({ ok: true, status: 200, data: { access_control_list: entries } });
   const level = (permission_level) => ({ all_permissions: [{ permission_level }] });
-  const cannot = 'Inspire cannot manage SQL, so it cannot give a new App access to it: ask the warehouse owner to grant Inspire CAN MANAGE on it, or re-run the Inspire installer';
+  const cannot = 'go/inspire cannot manage SQL, so it cannot give a new App access to it: ask the warehouse owner to grant go/inspire CAN MANAGE on it, or re-run the go/inspire installer';
   assert.deepEqual(I.warehouseManageCheck(acl([{ service_principal_name: 'SP-1', ...level('CAN_MANAGE') }]), ['sp-1'], [], 'SQL'),
     { ok: true, detail: 'go/inspire can give a new App access to SQL' });
   assert.equal(I.warehouseManageCheck(acl([{ user_name: 'amr@x', ...level('IS_OWNER') }]), ['amr@x'], [], 'SQL').ok, true);
@@ -858,9 +858,9 @@ test('Inspire may attach a warehouse to a new App only when it holds CAN MANAGE,
     { ok: false, detail: cannot });
   assert.deepEqual(I.warehouseManageCheck({ ok: false, status: 403, data: { message: 'no' } }, ['sp-1'], [], 'SQL'), { ok: false, detail: cannot });
   assert.deepEqual(I.warehouseManageCheck({ ok: false, status: 500, data: { message: 'boom' } }, ['sp-1'], [], ''),
-    { ok: false, detail: 'Inspire could not check its permission on the SQL warehouse: boom' });
-  assert.equal(I.warehouseManageCheck(null, ['sp-1'], [], 'SQL').detail, 'Inspire could not check its permission on SQL: no response');
-  assert.equal(I.warehouseManageCheck({ ok: false, status: 502, data: {} }, ['sp-1'], [], 'SQL').detail, 'Inspire could not check its permission on SQL: HTTP 502');
+    { ok: false, detail: 'go/inspire could not check its permission on the SQL warehouse: boom' });
+  assert.equal(I.warehouseManageCheck(null, ['sp-1'], [], 'SQL').detail, 'go/inspire could not check its permission on SQL: no response');
+  assert.equal(I.warehouseManageCheck({ ok: false, status: 502, data: {} }, ['sp-1'], [], 'SQL').detail, 'go/inspire could not check its permission on SQL: HTTP 502');
   assert.equal(I.warehouseManageCheck(acl(null), ['sp-1'], [], 'SQL').ok, false);
 });
 
@@ -1326,5 +1326,5 @@ test('each MVP job is named for its use case and version, so two MVPs never shar
   assert.equal(I.implementJobName('N01-U01', 'Predict  churn\n', 2), 'go/inspire - MVP - N01-U01 Predict churn - v2');
   assert.notEqual(I.implementJobName('N01-U01', 'Predict churn', 1), I.implementJobName('N02-U03', 'Predict churn', 1));
   assert.equal(I.implementJobName('N01-U01', 'x'.repeat(200), 1).length, 'go/inspire - MVP - N01-U01 '.length + 80 + ' - v1'.length);
-  assert.equal(I.implementJobName('', '', null), 'go/inspire AI - MVP - v1');
+  assert.equal(I.implementJobName('', '', null), 'go/inspire - MVP - v1');
 });

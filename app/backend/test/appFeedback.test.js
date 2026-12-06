@@ -132,7 +132,7 @@ test('the vibe prompt puts the owner first, fences the reported text as data, an
   assert.ok(user.trim().endsWith('genie_should says in one sentence what Genie should do.'), 'the request is repeated after the data');
 });
 
-test('a model answer is used only as the JSON vibe Inspire asked for', () => {
+test('a model answer is used only as the JSON vibe go/inspire asked for', () => {
   assert.deepEqual(FB.vibeDraftOf(reply('```json\n{"vibe":"Add a region filter","genie_should":"Add it"}\n```')), { vibe: 'Add a region filter', genie_should: 'Add it' });
   assert.throws(() => FB.vibeDraftOf(reply('Sure! Add a region filter.')), (e) => e.statusCode === 502 && /did not answer with the JSON/.test(e.message));
   assert.throws(() => FB.vibeDraftOf(reply('["Add"]')), /has no vibe/);
@@ -222,8 +222,8 @@ test('Add to vibe turns a bad model answer, an over-long vibe and a missing mode
   });
   await withApp({ state: { appThrows: 'connect ECONNREFUSED' } }, async (url, _made, asked) => {
     const got = await call(url, `/api/inspire/implement/feedback/vibe?${Q}`, { method: 'POST', body: { ...DB, feedback_id: 'a1b2' } });
-    assert.equal(got.status, 200, 'a page Inspire cannot read still lets the owner draft');
-    assert.ok(asked[0].body.messages[1].content.includes('Inspire could not read the App page.'));
+    assert.equal(got.status, 200, 'a page go/inspire cannot read still lets the owner draft');
+    assert.ok(asked[0].body.messages[1].content.includes('go/inspire could not read the App page.'));
   });
   await withApp({ issues: [{ ...ISSUE, text: INJECTION }] }, async (url, _made, asked) => {
     const got = await call(url, `/api/inspire/implement/feedback/vibe?${Q}`, { method: 'POST', body: { ...DB, feedback_id: 'a1b2' } });

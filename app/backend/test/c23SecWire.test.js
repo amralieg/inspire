@@ -88,7 +88,7 @@ test('item 5 (SEC-06): a policied table among 600 still stops the launch', async
 });
 
 // RC11-ACC-01: a run never starts on a table Inspire itself (the App's own token) cannot read, though the person can.
-test('RC11-ACC-01 T1: a table the person reads but the App cannot refuses the launch, as Inspire, with the App grants', async () => {
+test('RC11-ACC-01 T1: a table the person reads but the App cannot refuses the launch, as go/inspire, with the App grants', async () => {
   const got = await launch({ tables: many(3), scope: 'main.s', appDeniedTables: ['main.s.t00001'] });
   assert.equal(got.status, 403, got.text);
   assert.equal(got.jobs.length, 0);

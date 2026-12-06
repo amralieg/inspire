@@ -70,12 +70,12 @@ test('the Choose page overview names each 19-digit session exactly, so its count
   for (const c of asked) assert.ok(c.statement.includes(`IN (${MAX},${HALF},17)`), c.statement);
 });
 
-test('the Choose page counts high priority by one rule, the High band of the Inspire Score (3.5 or more out of 5), the same count the frontend gives, and counts the ones that meet the bar on their own', async () => {
+test('the Choose page counts high priority by one rule, the High band of the go/inspire Score (3.5 or more out of 5), the same count the frontend gives, and counts the ones that meet the bar on their own', async () => {
   const { computeHighPriorityCount } = await import('../../frontend/src/lib/useCaseFields.js');
   const usecases = [
-    { session_id: MAX, use_case: 'Stored Inspire Score 7 of 10', inspire_score: '7', priority_score: '8.6', business_domain: 'Sales' },
-    { session_id: MAX, use_case: 'Stored Inspire Score exactly 6 of 10', inspire_score: '6', priority_score: '1', business_domain: 'Sales' },
-    { session_id: MAX, use_case: 'High priority score, low Inspire Score', inspire_score: '5', priority_score: '9.1', elite_status: 'FALLBACK_BELOW_BAR', business_domain: 'Sales' },
+    { session_id: MAX, use_case: 'Stored go/inspire Score 7 of 10', inspire_score: '7', priority_score: '8.6', business_domain: 'Sales' },
+    { session_id: MAX, use_case: 'Stored go/inspire Score exactly 6 of 10', inspire_score: '6', priority_score: '1', business_domain: 'Sales' },
+    { session_id: MAX, use_case: 'High priority score, low go/inspire Score', inspire_score: '5', priority_score: '9.1', elite_status: 'FALLBACK_BELOW_BAR', business_domain: 'Sales' },
     { session_id: MAX, use_case: 'No stored score, strong quality', quality_score: '4', priority_score: '7.5', elite_status: 'domain_coverage_pick', business_domain: 'Ops' },
     { session_id: MAX, use_case: 'No stored score, weak quality', quality_score: '2', priority_score: '3.5', business_domain: 'Ops' },
     { session_id: MAX, use_case: 'Scores past the scale', quality_score: '5', priority_score: '20', business_domain: 'Ops' },
@@ -86,7 +86,7 @@ test('the Choose page counts high priority by one rule, the High band of the Ins
   const got = await S.request('GET', LIST, { person: 'reader@example.com' });
   assert.equal(got.status, 200, got.text.slice(0, 300));
   const { total, high, meets } = got.data.sessions[0].usecase_overview;
-  assert.deepEqual({ total, high, meets }, { total: 8, high: 3, meets: 6 }, 'an Inspire Score of exactly 6 of 10 is Medium, not High (must-exclude)');
+  assert.deepEqual({ total, high, meets }, { total: 8, high: 3, meets: 6 }, 'an go/inspire Score of exactly 6 of 10 is Medium, not High (must-exclude)');
   const tracked = usecases.filter((u) => !u.Priority);
   assert.equal(computeHighPriorityCount(tracked), high, 'the frontend gives the same count on the rows the tracking table holds');
   assert.equal(computeHighPriorityCount(usecases), high + 1, 'a Very High label counts on the pills; the tracking table has no label column to count it');
@@ -110,7 +110,7 @@ test('a session id beyond 63 bits is left out of the overview query instead of n
 const ONE_RUN = [{ session_id: MAX, business_name: 'Acme', completed_percent: 100, create_at: '2026-11-02T10:00:00Z', business_runs: 1, business_rank: 1 }];
 const usecaseReads = () => S.state.calls.filter((c) => (c.statement || '').includes('__inspire_usecases'));
 
-test('each Start run counts a use case below the quality bar as low quality and never as high quality, even with a high Inspire Score', async () => {
+test('each Start run counts a use case below the quality bar as low quality and never as high quality, even with a high go/inspire Score', async () => {
   S.reset({ sessionList: ONE_RUN, usecases: [
     { session_id: MAX, use_case: 'Strong and above the bar', inspire_score: '9', elite_status: 'ELITE', business_domain: 'Sales' },
     { session_id: MAX, use_case: 'Strong score, below the bar', inspire_score: '9', elite_status: 'FALLBACK_BELOW_BAR', business_domain: 'Sales' },
@@ -212,8 +212,8 @@ test('Implement controls name 19-digit job and build ids exactly in their paths 
 });
 
 test('the Databricks AI notebook job and its runs are read by the exact session and job id', async () => {
-  assert.equal(genieNotebookJobName(MAX), `go/inspire AI - Databricks AI - ${MAX}`);
-  assert.throws(() => genieNotebookJobName(OVER), /numeric Inspire session id/);
+  assert.equal(genieNotebookJobName(MAX), `go/inspire - Databricks AI - ${MAX}`);
+  assert.throws(() => genieNotebookJobName(OVER), /numeric go\/inspire session id/);
   const asked = [];
   const fetchJson = async (p) => {
     asked.push(p);

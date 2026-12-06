@@ -118,7 +118,7 @@ test('the backend and the wizard refuse and accept the same target KPIs: listed 
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 'k'.repeat(201) } }, ['Churn rate']),
     ['kpi.target is 201 characters; a target KPI name is at most 200']);
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 'Revenue' } }, []),
-    ["kpi.target 'Revenue' is not one of this use case's KPIs: it has none yet, so Inspire evaluates the best KPIs for it when it builds; send no kpi.target to let go/inspire pick"]);
+    ["kpi.target 'Revenue' is not one of this use case's KPIs: it has none yet, so go/inspire evaluates the best KPIs for it when it builds; send no kpi.target to let go/inspire pick"]);
   assert.deepEqual(I.implementKpiTargetProblems('{"kpi":{"target":"Revenue"}}', ['Revenue']), [], 'a spec sent as JSON text is read the same way');
   assert.deepEqual(I.implementKpiTargetProblems({ kpi: { target: 5 } }, []), [], 'a target that is not text is the validator\u2019s error, said once');
 });
@@ -144,7 +144,7 @@ test('the backend compares and matches target KPIs exactly as the agent notebook
   assert.ok(agent.picked.filter((by) => by === 'user').length >= 15 && agent.picked.filter((by) => by !== 'user').length >= 15, 'both outcomes are exercised');
 });
 
-test('the options are the use case\u2019s own Inspire KPIs, else the ones Inspire evaluated on the newest version that recorded a target KPI', async () => {
+test('the options are the use case\u2019s own go/inspire KPIs, else the ones go/inspire evaluated on the newest version that recorded a target KPI', async () => {
   const K = await lib('targetKpi.js');
   assert.deepEqual(I.implementKpiOptions(USE_CASE, []), ['Churn rate', 'Hours saved']);
   assert.deepEqual(K.kpiTargetOptions({ kpis: JSON.stringify(KPIS) }, []).map((o) => [o.name, o.unit]), [['Churn rate', '%'], ['Hours saved', 'hours']]);
@@ -155,7 +155,7 @@ test('the options are the use case\u2019s own Inspire KPIs, else the ones Inspir
   assert.deepEqual(I.implementKpiOptions(none, history), ['Late deliveries', 'Hours lost'], 'a version still building has recorded no KPI, so the one before it holds them');
   assert.deepEqual(K.kpiTargetOptions({ kpis: '[]' }, history).map((o) => [o.name, o.unit]), [['Late deliveries', 'deliveries'], ['Hours lost', 'hours']]);
   const picked = [{ ...history[1], asset_status: { target_kpi: { name: 'Churn rate', source: 'inspire', options: ['Churn rate'] } } }];
-  assert.deepEqual(I.implementKpiOptions(none, picked), [], 'options Inspire took from the use case are never offered once the use case has none');
+  assert.deepEqual(I.implementKpiOptions(none, picked), [], 'options go/inspire took from the use case are never offered once the use case has none');
   assert.deepEqual(K.kpiTargetOptions({ kpis: '[]' }, picked), []);
   assert.deepEqual(I.implementKpiOptions(none, []), []);
 });
@@ -262,7 +262,7 @@ test('the KPI card view reads the version\u2019s KPI and the last run: measured,
   assert.equal(K.targetKpiView(null, run({})).name, 'Hours saved', 'a run the version did not record still shows');
   assert.equal(K.kpiPickText({ picked_by: 'user' }), 'You picked it.');
   assert.equal(K.kpiPickText({ picked_by: 'inspire', kpi_id: 'K1' }), 'go/inspire picked it: your strategy links it to this use case.');
-  assert.match(K.kpiPickText({ picked_by: 'inspire', source: 'evaluated' }), /^go/inspire picked it: this use case has no Inspire KPI, so Inspire evaluated/);
+  assert.match(K.kpiPickText({ picked_by: 'inspire', source: 'evaluated' }), /^go/inspire picked it: this use case has no go/inspire KPI, so go/inspire evaluated/);
 });
 
 test('one formatter names what is at stake: money only when the impact is money, the KPI\u2019s own unit otherwise, never a currency for a KPI that is not money', async () => {

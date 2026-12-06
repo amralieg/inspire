@@ -77,7 +77,7 @@ const HISTORY = [
 
 const STATE = {
   history: HISTORY, appExists: true,
-  app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } },
+  app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } },
   responses: { 'GET /api/2.0/alerts/a1': [{ display_name: 'Churn over 25' }] },
 };
 
@@ -216,7 +216,7 @@ test('the build page has one tile per asset in a fixed order; each asset opens a
   }
 });
 
-test('the Features drawer says plainly which waiting ask Inspire will not build, which is too vague and which two conflict, and Rebuild builds without the skipped asks and says so', async () => {
+test('the Features drawer says plainly which waiting ask go/inspire will not build, which is too vague and which two conflict, and Rebuild builds without the skipped asks and says so', async () => {
   const ui = await openTower();
   const { page, made } = ui;
   try {
@@ -232,7 +232,7 @@ test('the Features drawer says plainly which waiting ask Inspire will not build,
     assert.deepEqual(notes, [['refused'], ['refused'], ['vague'], [], ['conflict'], []]);
     const said = await dialog(page).locator('[data-vibe-limit]').allTextContents();
     assert.match(said[0], /^Not built: go\/inspire never changes or deletes your source data/);
-    assert.match(said[1], /^Not built: Inspire MVPs run inside your Databricks workspace and never call outside websites/);
+    assert.match(said[1], /^Not built: go\/inspire MVPs run inside your Databricks workspace and never call outside websites/);
     assert.match(said[2], /^Too vague: Say what to change/);
     assert.match(said[3], /^Conflict: “Show the top 10 zip codes as a bar chart” and “Remove the bar chart of the top 10 zip codes” ask for opposite things/);
     const choice = dialog(page).locator('[data-vibe-previous] input');
@@ -770,8 +770,8 @@ test('the App tab of an App another use case shares offers Remove from it, says 
     assert.equal(await app.getByRole('button', { name: 'Uninstall the App', exact: true }).count(), 0, 'a shared App is never offered for deletion'); // home#5
     await remove.click();
     const dialog = page.getByRole('dialog', { name: 'Remove this use case from churn-desk' });
-    await dialog.getByText("Inspire takes this use case's pages out of churn-desk in a new version of this MVP and keeps the other outputs. "
-      + 'churn-desk stays for Forecast demand. If no other use case holds it by the time the job runs, Inspire deletes it instead.', { exact: true }).waitFor();
+    await dialog.getByText("go/inspire takes this use case's pages out of churn-desk in a new version of this MVP and keeps the other outputs. "
+      + 'churn-desk stays for Forecast demand. If no other use case holds it by the time the job runs, go/inspire deletes it instead.', { exact: true }).waitFor();
     await dialog.getByRole('textbox', { name: 'Type the use case id to confirm' }).fill('N01-U01');
     await dialog.getByRole('button', { name: 'Remove from churn-desk', exact: true }).click();
     await until(() => insertsOf(made).length === 1, 'the removal version');
@@ -792,7 +792,7 @@ const JOINER_STATE = {
     assets: { ...V3_ASSETS, app: { ...V3_ASSETS.app, merged_into: 'sales-hub', page: 'n01_u01_s42' } },
     app_name: 'sales-hub', app_url: 'https://sales-hub-1.aws.example.com',
   }), ...HISTORY.slice(1)],
-  app: { name: 'sales-hub', url: 'https://sales-hub-1.aws.example.com', description: 'Inspire use case N01-U02 (session 42): Forecast demand',
+  app: { name: 'sales-hub', url: 'https://sales-hub-1.aws.example.com', description: 'go/inspire use case N01-U02 (session 42): Forecast demand',
     compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING', message: 'App is running' } },
   registry: [holder('N01-U01', 'Predict churn', { app_name: 'sales-hub', dashboard_id: 'd1', spec_version: 3 }),
     holder('N01-U02', 'Forecast demand', { app_name: 'sales-hub', dashboard_id: 'd1' }), holder('N01-U03', 'Score leads', { app_name: 'sales-hub' })],
@@ -838,7 +838,7 @@ test('a use case that joined another use case\'s App reads it live as part of a 
     assert.equal(await board.locator('[data-shared-note]').textContent(), 'Dashboard also holds the pages of Forecast demand.');
     await board.getByRole('button', { name: 'Unpublish', exact: true }).click();
     const unpublish = page.getByRole('dialog', { name: 'Unpublish for every use case in it' });
-    await unpublish.getByText("Inspire unpublishes Dashboard for every use case in it: the pages of Forecast demand are unpublished with this use case's pages.",
+    await unpublish.getByText("go/inspire unpublishes Dashboard for every use case in it: the pages of Forecast demand are unpublished with this use case's pages.",
       { exact: true }).waitFor();
     await unpublish.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(controls.length, 1, 'a cancelled unpublish sends nothing');
@@ -848,7 +848,7 @@ test('a use case that joined another use case\'s App reads it live as part of a 
   }
 });
 
-test('when Inspire cannot read who else holds a joined App, its tab names only who built it, and a stop asks a confirm that says Inspire could not check', async () => {
+test('when go/inspire cannot read who else holds a joined App, its tab names only who built it, and a stop asks a confirm that says go/inspire could not check', async () => {
   const ui = await openTower({ ...JOINER_STATE, registryError: 'warehouse is stopped' });
   const { page, made } = ui;
   const controls = [];
@@ -897,7 +897,7 @@ const APP_PLAN = { build: [], classes: ['outputs', 'retry', 'vibe'], delete: [],
   restyle: [], rollback: {}, rollback_built: {}, schedule: false, sharing: true };
 const agoIso = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
 const stepRow = (phase, status, seconds, payload = {}, message = '') => ({
-  step_id: String(1000 + seconds), session_id: '42', stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`,
+  step_id: String(1000 + seconds), session_id: '42', stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`,
   sub_step_name: status === 'started' ? 'In progress: n01-u01' : 'Completed: n01-u01', status, message, last_updated: agoIso(seconds),
   result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, event_at: agoIso(seconds), ...payload }),
 });
@@ -910,11 +910,11 @@ const stagesOf = (page) => page.locator('[data-mvp-progress] [aria-label="Build 
 const arrowsOf = (page) => page.locator('[data-mvp-progress] [aria-label="Build stages"] [data-stage-arrow]')
   .evaluateAll((items) => items.map((arrow) => arrow.dataset.stageArrow));
 
-test('a vibe Inspire sent to the App alone rebuilds only the App: the stepper, the kept line and the tiles follow the recorded plan', async () => {
+test('a vibe go/inspire sent to the App alone rebuilds only the App: the stepper, the kept line and the tiles follow the recorded plan', async () => {
   const lines = [`sent to App: ${VIBE}`];
   const steps = [
     stepRow('Vibe', 'started', 90, { spec_version: 4 }),
-    stepRow('Vibe', 'ended_success', 86, { spec_version: 4, lines }, `Inspire has completed vibe: ${lines.join('\n')}`),
+    stepRow('Vibe', 'ended_success', 86, { spec_version: 4, lines }, `go/inspire has completed vibe: ${lines.join('\n')}`),
     stepRow('Plan', 'ended_success', 80, { spec_version: 4, plan: APP_PLAN }),
     stepRow('Genie Code', 'started', 60), stepRow('Genie Code', 'ended_success', 50),
     stepRow('App', 'started', 30, { spec_version: 4, round: 1, rounds: 3 }),
@@ -987,9 +987,9 @@ test('before the plan lands, the stepper shows only the vibe and the plan, and e
   }
 });
 
-test('when Inspire puts back what no ask targets, the stepper shows the Self-fix stage in Finish, before Done, and the live checklist reads it in green', async () => {
+test('when go/inspire puts back what no ask targets, the stepper shows the Self-fix stage in Finish, before Done, and the live checklist reads it in green', async () => {
   const fixture = createRequire(import.meta.url)('../../../backend/test/fixtures/implement_self_fix_cases.json');
-  const agent = fixture.cases.find((c) => c.name.startsWith('Inspire put back two'));
+  const agent = fixture.cases.find((c) => c.name.startsWith('go/inspire put back two'));
   const fix = agent.steps.find((s) => s.step_name === fixture.self_fix_step);
   const listed = agent.steps.find((s) => s.step_name === fixture.checklist_step);
   const steps = [
@@ -1012,10 +1012,10 @@ test('when Inspire puts back what no ask targets, the stepper shows the Self-fix
     const list = page.getByRole('region', { name: 'Vibe checklist of v4', exact: true });
     await list.waitFor({ timeout: 15000 });
     assert.deepEqual(await list.locator('[data-requirement]').evaluateAll((rows) => rows.map((r) => r.dataset.requirement)), ['self_fixed', 'self_fixed']);
-    assert.deepEqual(await list.locator('[data-requirement-status]').allTextContents(), agent.entries.map((e) => `Put back by Inspire. ${e.evidence}.`));
+    assert.deepEqual(await list.locator('[data-requirement-status]').allTextContents(), agent.entries.map((e) => `Put back by go/inspire. ${e.evidence}.`));
     const headline = list.locator('[data-checklist-headline]');
     assert.equal(await headline.textContent(), listed.message, 'the agent step message, byte for byte');
-    assert.equal(listed.message, '0 of 0 vibe requirements met; Inspire put back 2 elements no ask targets');
+    assert.equal(listed.message, '0 of 0 vibe requirements met; go/inspire put back 2 elements no ask targets');
     assert.match(await headline.getAttribute('class'), /\btext-success-fg\b/, 'a fix is green, never a warning');
     const contrast = await lowContrast(page, ['[aria-label="Vibe checklist of v4"]']);
     assert.ok(contrast.checked >= 5, `measured ${contrast.checked}`);

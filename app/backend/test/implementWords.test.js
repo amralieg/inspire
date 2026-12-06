@@ -59,13 +59,13 @@ test('the Build page words a shared App or dashboard from the one part-word list
   const two = uninstallOf([['N01-U02', 'Forecast demand'], ['N01-U03', 'Score leads']]);
   assert.equal(W.sharedControlText(STOP, two), "go/inspire stops hub for every use case in it: the pages of Forecast demand and Score leads stop with this use case's pages.");
   assert.equal(W.sharedControlText({ asset: 'app', action: 'start' }, two),
-    "Inspire starts hub for every use case in it: the pages of Forecast demand and Score leads start with this use case's pages.");
+    "go/inspire starts hub for every use case in it: the pages of Forecast demand and Score leads start with this use case's pages.");
   assert.equal(W.sharedControlText({ asset: 'dashboard', action: 'unpublish' }, two),
-    "Inspire unpublishes hub for every use case in it: the pages of Forecast demand and Score leads are unpublished with this use case's pages.");
+    "go/inspire unpublishes hub for every use case in it: the pages of Forecast demand and Score leads are unpublished with this use case's pages.");
   assert.equal(W.sharedControlText({ asset: 'dashboard', action: 'publish' }, two),
-    "Inspire publishes hub for every use case in it: the pages of Forecast demand and Score leads are published with this use case's pages.");
+    "go/inspire publishes hub for every use case in it: the pages of Forecast demand and Score leads are published with this use case's pages.");
   assert.equal(W.sharedControlText(STOP, uninstallOf([], { unknown: true })),
-    'Inspire could not check whether other use cases hold pages in hub. If one does, its pages stop with it too.');
+    'go/inspire could not check whether other use cases hold pages in hub. If one does, its pages stop with it too.');
   const builder = { use_case_id: 'N01-U02', session_id: '42', name: 'Forecast demand' };
   assert.equal(W.sharedNote('app', two, builder), "This use case's pages are part of hub, which Forecast demand built. It also holds the pages of Score leads.");
   assert.equal(W.sharedNote('app', uninstallOf([['N01-U02', 'Forecast demand']]), builder), "This use case's pages are part of hub, which Forecast demand built.");
@@ -76,7 +76,7 @@ test('the Build page words a shared App or dashboard from the one part-word list
   assert.equal(W.sharedNote('app', null, builder), '');
 });
 
-test('the Build page asks the shared confirm only for an App or dashboard that others hold or that Inspire could not check', async () => {
+test('the Build page asks the shared confirm only for an App or dashboard that others hold or that go/inspire could not check', async () => {
   const W = await lib('implementControl.js');
   const two = uninstallOf([['N01-U02', 'Forecast demand']]);
   assert.equal(W.sharedControlAsks(STOP, two), true);

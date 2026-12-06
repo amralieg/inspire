@@ -7,7 +7,7 @@ test.after(closeBrowser);
 
 const NOTE = 'this page uses the look and access of the App inspire-hub (style a)';
 const stepRow = (phase, status, time) => ({
-  stage_name: 'Implement Use Cases', step_id: phase.length, step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
+  stage_name: 'Implement Use Cases', step_id: phase.length, step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, last_updated: `2026-10-26T${time}.000Z`, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase }),
 });
 const withApp = (app) => JSON.stringify({ ...JSON.parse(built().asset_status), app });
@@ -82,7 +82,7 @@ test('a business with an App for all its use cases joins it, cannot create a sec
     useCaseScope: [{ session_id: '42', use_case_id: 'N01-U02', business: 'Acme', domain: 'Finance' }],
     registry: [{ session_id: '42', use_case_id: 'N01-U02', spec_version: 1, status: 'ready', updated_at: '2026-10-26T00:00:00Z', asset_status: null,
       spec_json: hubSpec, dashboard_id: null, genie_space_id: null, app_name: 'inspire-hub-acme' }],
-    appsByName: { 'inspire-hub-acme': { name: 'inspire-hub-acme', description: 'Inspire use case N01-U02 (session 42): Forecast demand' } },
+    appsByName: { 'inspire-hub-acme': { name: 'inspire-hub-acme', description: 'go/inspire use case N01-U02 (session 42): Forecast demand' } },
   };
   const ui = await openUi('wizard', state);
   const { page } = ui;
@@ -94,7 +94,7 @@ test('a business with an App for all its use cases joins it, cannot create a sec
     await hub.waitFor();
     assert.equal(await hub.isChecked(), true, 'the use case joins the App of all use cases of its business by default');
     await place.getByRole('radio', { name: /^Create a new App/ }).check();
-    const policy = place.getByRole('radiogroup', { name: 'How Inspire organizes Apps' });
+    const policy = place.getByRole('radiogroup', { name: 'How go/inspire organizes Apps' });
     const all = policy.getByRole('radio', { name: /^One App for all use cases/ });
     assert.equal(await all.count(), 0, 'a second App for all use cases cannot be created: it is not offered as a card'); // sync implement#15 bbf9b5d20
     assert.equal(await policy.locator('xpath=..').locator('[data-placement-off="business"]').textContent(),

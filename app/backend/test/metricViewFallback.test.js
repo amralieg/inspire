@@ -128,7 +128,7 @@ test('the free table lookup refuses a metric view with the Data Filters line, no
       { headers: signedIn });
     const got = await resp.json();
     assert.equal(got.readable, false);
-    assert.match(got.reason, /is a metric view, so Inspire leaves it out of Data Management/);
+    assert.match(got.reason, /is a metric view, so go\/inspire leaves it out of Data Management/);
   });
 });
 
@@ -139,7 +139,7 @@ test('the table lookup refuses a table whose type cannot be read, by name, with 
       { headers: signedIn });
     const got = await resp.json();
     assert.equal(got.readable, false);
-    assert.match(got.reason, /mystery_table is not usable\. Inspire could not read this table's type, so it cannot be used here/);
+    assert.match(got.reason, /mystery_table is not usable\. go\/inspire could not read this table's type, so it cannot be used here/);
   });
 });
 
@@ -149,7 +149,7 @@ test('the columns read refuses a table whose type cannot be read before it reads
     const resp = await fetch(`${url}/api/inspire/implement/columns?table=${encodeURIComponent(table)}&warehouse_id=wh`, { headers: signedIn });
     const text = await resp.text();
     assert.equal(resp.status, 400, text);
-    assert.match(text, /is not usable\. Inspire could not read this table's type/);
+    assert.match(text, /is not usable\. go\/inspire could not read this table's type/);
   });
 });
 
@@ -173,7 +173,7 @@ test('the DESCRIBE ... AS JSON payload is read by one parser: a metric view is n
 });
 
 // The sweep: every route that reads a named user table refuses an unknown-type table by name, before its read (fail closed).
-const REFUSED = /mystery_table is not usable\. Inspire could not read this table's type/;
+const REFUSED = /mystery_table is not usable\. go\/inspire could not read this table's type/;
 
 test('the values route refuses a table whose type cannot be read, by name, before it reads anything (fail closed)', async () => {
   await withWorkspace({}, async (url) => {
@@ -212,7 +212,7 @@ test('a readable table is not refused by these routes, so their reads still run 
     const table = `${CAT}.${SCH}.order_summary`;
     const resp = await fetch(`${url}/api/inspire/implement/values?table=${encodeURIComponent(table)}&column=c&warehouse_id=wh`, { headers: signedIn });
     const text = await resp.text();
-    assert.doesNotMatch(text, /is not usable\. Inspire could not read/, 'a VIEW with a known type is not refused for its type');
+    assert.doesNotMatch(text, /is not usable\. go\/inspire could not read/, 'a VIEW with a known type is not refused for its type');
   });
 });
 

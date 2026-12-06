@@ -19,7 +19,7 @@ test('REQ-667: four labelled paragraphs, top use cases ranked by value', () => {
   assert.match(p[3], /Start with Beta/);
 });
 
-test('REQ-667: with no value the top list says Inspire Score', () => {
+test('REQ-667: with no value the top list says go/inspire Score', () => {
   const p = execSummaryParas({ ...model, useCases: model.useCases.map((u) => ({ ...u, value: null })) });
   assert.match(p[1], /^Top use cases by go\/inspire Score\. 1\. Alpha /);
 });

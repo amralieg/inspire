@@ -34,17 +34,17 @@ test('Data groups scale: 2, 31 and 500 groups are offered and counted, 1 group i
   assert.deepEqual([one.qualifies, one.recommended, one.columns, one.group_count], [false, [], [], 0]);
 });
 
-test('a column with more groups than Inspire models is named in the reason with its count, exact when counted, about when estimated (must-exclude)', () => {
+test('a column with more groups than go/inspire models is named in the reason with its count, exact when counted, about when estimated (must-exclude)', () => {
   const many = storeView(540, 40, { approx: 520 });
   assert.deepEqual([many.qualifies, many.columns, many.group_count], [false, [], 0], 'a 540-group column is never offered');
   assert.equal(many.reason, `go/inspire recommends the whole data as one group because no column of ${TABLE} or of a table it joins splits it into 2 to 500 `
-    + 'groups with 30 records each on average. store makes 540 groups, more than the 500 Inspire models one by one.');
+    + 'groups with 30 records each on average. store makes 540 groups, more than the 500 go/inspire models one by one.');
   const huge = storeView(4000, 40, { approx: 4100 });
-  assert.match(huge.reason, / store makes about 4,100 groups, more than the 500 Inspire models one by one\.$/);
+  assert.match(huge.reason, / store makes about 4,100 groups, more than the 500 go/inspire models one by one\.$/);
   const beside = storeView(540, 40, { approx: 540, extra: [{ name: 'region', groups: 5, per: 4320 }] });
   assert.deepEqual(beside.recommended, ['region']);
-  assert.equal(beside.reason, `Inspire recommends region because Anomaly Detection works out what is normal inside each group, and region splits ${TABLE} `
-    + 'into 5 groups. store makes 540 groups, more than the 500 Inspire models one by one.');
+  assert.equal(beside.reason, `go/inspire recommends region because Anomaly Detection works out what is normal inside each group, and region splits ${TABLE} `
+    + 'into 5 groups. store makes 540 groups, more than the 500 go/inspire models one by one.');
   assert.doesNotMatch(storeView(31, 40).reason, /more than the/, 'no column over the limit, no extra sentence');
   assert.doesNotMatch(storeView(1, 40).reason, /more than the/, 'one group is too few, not too many');
 });

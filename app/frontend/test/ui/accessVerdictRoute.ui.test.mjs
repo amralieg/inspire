@@ -176,7 +176,7 @@ test('a source the App cannot read the metadata of is refused in two plain sente
     const checks = ui.page.locator('[aria-label="Access checks"]');
     await checks.waitFor({ timeout: 20000 });
     const plain = await checks.innerText();
-    assert.match(plain, /cannot read the access policies of the source table, so Inspire cannot tell whether the results keep them\. The build cannot read (a|\d+) source tables?: /, plain);
+    assert.match(plain, /cannot read the access policies of the source table, so go\/inspire cannot tell whether the results keep them\. The build cannot read (a|\d+) source tables?: /, plain);
     assert.doesNotMatch(plain, /\. the build/, plain);
     const build = ui.page.getByRole('button', { name: BUILD_IT, exact: true });
     assert.ok(await build.count() === 0 || await build.isDisabled(), 'an unreadable source keeps Build off');

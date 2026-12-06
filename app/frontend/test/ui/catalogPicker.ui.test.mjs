@@ -26,7 +26,7 @@ test('a long catalog list is searched by typing, a cut one says so, and a typed 
       'go/inspire listed the first 81 catalogs you can see; type the name of one that is not listed');
     await catalog.fill('zz_beyond');
     assert.equal((await step.locator('[data-catalog-note]').innerText()).trim(),
-      'zz_beyond is not among the first 81 catalogs Inspire listed; Inspire checks it with Unity Catalog when it reads its schemas');
+      'zz_beyond is not among the first 81 catalogs go/inspire listed; go/inspire checks it with Unity Catalog when it reads its schemas');
     assert.equal(await catalog.inputValue(), 'zz_beyond');
     assert.deepEqual(ui.pageErrors, []);
   } finally {

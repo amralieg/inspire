@@ -80,7 +80,7 @@ test('a run launched against the shared fake workspace passes the App write chec
   const refused = await launchOn({ '/Shared': { writers: ['someone-else'] } });
   assert.equal(refused.status, 403, JSON.stringify(refused.data));
   assert.deepEqual(refused.data.unwritable, ['/Shared/demos']);
-  assert.match(refused.data.error, /^\/Shared\/demos does not exist yet, and the Inspire App can't create it, so the run saves no files there/);
+  assert.match(refused.data.error, /^\/Shared\/demos does not exist yet, and the go\/inspire App can't create it, so the run saves no files there/);
   assert.deepEqual(refused.workspace.model.created, []);
   assert.equal(refused.workspace.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/')).length, 0, 'no job is created');
 });

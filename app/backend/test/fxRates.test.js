@@ -37,7 +37,7 @@ test('with no internet every rate is the saved ECB average and the message says 
   assert.equal(out.offline, true);
   assert.equal(out.sources.USD, 'average');
   assert.equal(out.rates.USD, round6(AVERAGE_PER_USD.EUR / AVERAGE_PER_USD.USD));
-  assert.match(out.message, /^No internet: every rate is saved in Inspire, the 2025 ECB average or an official peg/);
+  assert.match(out.message, /^No internet: every rate is saved in go\/inspire, the 2025 ECB average or an official peg/);
 });
 
 test('a source that answers with an error is treated as offline', async () => {
@@ -87,7 +87,7 @@ test('a table with 60 currencies gets a rate for every one of them, none dropped
 test('with no live rate source set, every rate is the saved value, and the message says no live source is set', async () => {
   const out = await currencyRates({ sourceUrl: '', base: 'USD', codes: ['EUR'], fetchImpl: liveFrom({ EUR: 0.8 }) });
   assert.equal(out.sources.EUR, 'average', 'the live source is never asked when none is configured');
-  assert.match(out.message, /^No live rate source: every rate is saved in Inspire/);
+  assert.match(out.message, /^No live rate source: every rate is saved in go\/inspire/);
 });
 
 test('a rate keeps ten significant figures, so a small currency like IDR is not rounded away', async () => {

@@ -15,7 +15,7 @@ const OLD_UC_CARD_LABELS = [
   'Statement', 'Solution', 'Business Value',
   'Sponsor', 'Beneficiary', 'Business Priority Alignment', 'Strategic Goals Alignment', 'Analytics Technique', 'Type',
   'Use Case Kind', 'Key measure', // REQ-561: Tables Involved, Data Foundations and Data Filters are technical and no longer on the slides
-  'Quality', 'Inspire Score', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility',
+  'Quality', 'go/inspire Score', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility',
 ];
 
 // The same 2-domain fixture as c25AgentPdf.test.mjs.
@@ -26,7 +26,7 @@ const full = (id, domain, sub, name, extra = {}) => ({
   'Business Value': `Planners act a week sooner on ${name.toLowerCase()}.`,
   Beneficiary: 'Planning lead', Sponsor: 'Chief Operating Officer', 'Business Priority Alignment': 'Increase Revenue',
   'Strategic Goals Alignment': 'Reduce Cost, Increase Revenue', 'Tables Involved': 'main.s.orders, main.s.customers',
-  Quality: 'Very High', 'Quality Score': 4.3, 'Inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
+  Quality: 'Very High', 'Quality Score': 4.3, 'go/inspire Score': 8.7, elite_score: 8.1, bob_score: 8.4, Priority: 8.9, Value: 4.5, Feasibility: 4.2,
   data_filters: [{ column: 'region', text: 'north' }], use_case_kind: 'forecast', kind_label: 'Forecast', kind_family_label: 'Predict',
   key_measure_note: 'Units sold per day', serving_summary: 'A daily forecast per product', method_summary: 'Exponential smoothing per series',
   value_source: 'Less waste', value_estimate_text: 'About 2% less waste',
@@ -36,9 +36,9 @@ const full = (id, domain, sub, name, extra = {}) => ({
 });
 const UCS = [
   full('N01-U01', 'Sales', 'Demand', 'Forecast product demand', { elite_status: 'ELITE', best_of_best: 'Y', best_of_best_rank: 1, best_of_best_score: 9.1 }),
-  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'Inspire Score': 7.9 }),
-  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'Inspire Score': 8.2 }),
-  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'Inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
+  full('N01-U02', 'Sales', 'Pricing', 'Price elasticity by store', { 'go/inspire Score': 7.9 }),
+  full('N02-U01', 'Operations', 'Stock', 'Spot late suppliers', { 'go/inspire Score': 8.2 }),
+  full('N02-U02', 'Operations', 'Stock', 'Cover a quiet domain', { 'go/inspire Score': 5.1, elite_status: 'DOMAIN_COVERAGE_PICK', coverage_pick_reason: 'no use case above the bar' }),
 ];
 const VALUES = {
   'N01-U01': { amount: 1200000, currency: 'USD', status: 'calculated', verb: 'CUT COST', story: '', factors: [{ name: 'Waste', share: 0.7 }, { name: 'Labour', share: 0.3 }] },
@@ -167,9 +167,9 @@ const shapesOf = async (kind, key = '') => {
 
 test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the summary text starts at the top, no roadmap card or value box is mostly empty', async () => {
   // 1: the Value card of a use case with no value never shows its Inspire Score as the value.
-  const card = (await shapesOf('uc_info', 'AI02-UC02')).filter((s) => s.x > 6 && s.y >= 2.2).map((s) => s.text).join('\n'); // REQ-593g: the scores row shows the Inspire Score, the value box never does
+  const card = (await shapesOf('uc_info', 'AI02-UC02')).filter((s) => s.x > 6 && s.y >= 2.2).map((s) => s.text).join('\n'); // REQ-593g: the scores row shows the go/inspire Score, the value box never does
   assert.ok(card.includes('Value not calculated yet'), 'the Value card says the value is not calculated');
-  assert.ok(!/5\.1/.test(card), 'the Value card does not show the Inspire Score');
+  assert.ok(!/5\.1/.test(card), 'the Value card does not show the go/inspire Score');
   // 2: the executive summary text is anchored at the top of its box.
   const sum = (await shapesOf('summary')).find((s) => s.text.includes(SUMMARY[0]));
   assert.equal(sum.anchor, 't', 'the summary text is anchored at the top');
@@ -264,6 +264,6 @@ test('(GI-3b) the cover says go/inspire with the Nova image; each use case slide
 // RC11K3-K12-02: a fixed label or definition is never cut mid-sentence ("Inspire Score, from 0.", "High quality or.", "Total value per.", "A business area that.").
 test('RC11K3-K12-02: the guide, glossary and value slides print their labels and definitions whole', () => {
   const all = slides.map((s) => s.runs.join('\n')).join('\n');
-  for (const whole of ['Inspire Score, from 0 to 10', 'Total value per year', 'A business area that groups related use cases']) assert.ok(all.includes(whole), `${whole} is whole on a slide`);
+  for (const whole of ['go/inspire Score, from 0 to 10', 'Total value per year', 'A business area that groups related use cases']) assert.ok(all.includes(whole), `${whole} is whole on a slide`);
   for (const cut of ['from 0.', 'value per.', 'area that.']) assert.ok(!all.includes(cut), `no cut text "${cut}"`);
 });

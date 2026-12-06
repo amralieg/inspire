@@ -17,7 +17,7 @@ const launch = (generationPath, options = {}) => S.request('POST', '/api/run', {
 const SHARED_ONLY = (person) =>
   `go/inspire cannot save to your own folder /Users/${person}/inspire_output, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
 const SCOPE_ONLY = (person) =>
-  `go/inspire cannot save to your own folder /Users/${person}/inspire_output, because this App may not use your sign-in for workspace folders (run the Inspire installer again to allow it), so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
+  `go/inspire cannot save to your own folder /Users/${person}/inspire_output, because this App may not use your sign-in for workspace folders (run the go/inspire installer again to allow it), so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
 const WRITE_CALL = (c) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.method) && !c.path.startsWith('/api/2.0/sql/') && c.path !== '/oidc/v1/token';
 const APP_CANT = (folder) => `The go/inspire App can't write to ${folder}, so the run saves no files there. Ask an App manager to give the App CAN MANAGE on it.`;
 const APP_CANT_CREATE = (folder) => `${folder} does not exist yet, and the go/inspire App can't create it, so the run saves no files there. Create ${folder}, then give the App CAN MANAGE on it.`;
@@ -27,8 +27,8 @@ const APP_HIDDEN_VOLUME = (folder, at) => `${folder} does not exist yet, and the
   + 'Create the volume, or ask your data owner for access to it.';
 const APP_NOT_FOLDER = (at) => `${at} is not a folder, so the run saves no files there. Pick a folder, not a notebook or a file.`;
 const APP_SCOPE = (folder) => `The go/inspire App can't write to ${folder}, so the run saves no files there: the App's sign-in lacks a scope this check needs. `
-  + 'Ask an App manager to re-run the Inspire installer, which adds the scopes Inspire needs.';
-const UNRUNNABLE_OWN = (home) => `go/inspire cannot save to your own folder ${home}, and the App cannot write there yet, so Inspire will not start a run that saves no files there: `
+  + 'Ask an App manager to re-run the go/inspire installer, which adds the scopes go/inspire needs.';
+const UNRUNNABLE_OWN = (home) => `go/inspire cannot save to your own folder ${home}, and the App cannot write there yet, so go/inspire will not start a run that saves no files there: `
   + `ask an App manager to give the App CAN MANAGE on ${home}, then launch again.`;
 const submitted = () => S.state.calls.filter((c) => c.path.startsWith('/api/2.1/jobs/'));
 const probes = () => S.state.calls.filter((c) => c.path === '/api/2.0/workspace/mkdirs' || (c.path.startsWith('/api/2.0/fs/directories/') && c.method === 'PUT'));
@@ -324,7 +324,7 @@ test('a folder that does not exist yet is checked on its nearest existing parent
 });
 
 test('a Generation Path that is no folder is refused with a 400 that says why, for an App manager too, before any probe or job (must-exclude)', async () => {
-  const NOT_A_FOLDER = (folder) => `go/inspire cannot save to ${folder}: it is not a workspace folder or a volume path Inspire can resolve. Give an absolute folder, such as one under your own user folder.`;
+  const NOT_A_FOLDER = (folder) => `go/inspire cannot save to ${folder}: it is not a workspace folder or a volume path go/inspire can resolve. Give an absolute folder, such as one under your own user folder.`;
   const NO_VOLUME = (folder) => `go/inspire cannot save to ${folder}: it names no Unity Catalog volume. Choose a folder inside a volume, /Volumes/<catalog>/<schema>/<volume>/....`;
   for (const [asked, folder, text] of [
     ['https://x/y', 'https://x/y', NOT_A_FOLDER], ['/Volumes/c', '/Volumes/c', NO_VOLUME], ['/Volumes/c/s', '/Volumes/c/s', NO_VOLUME],

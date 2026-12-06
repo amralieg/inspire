@@ -36,7 +36,7 @@ test('a segmentation profile recommends no column, lists only the whole data, an
 test('an anomaly use case keeps its planned Grouping: the statistics recommendation and its per-group reason (must-exclude)', () => {
   const d = GP.profileView(base('Anomaly Detection'));
   assert.deepEqual([d.one_model, d.qualifies, d.recommended, d.recommended_by], [false, true, ['payment'], 'statistics']);
-  assert.match(d.reason, /^Inspire recommends payment because Anomaly Detection works out what is normal inside each group/);
+  assert.match(d.reason, /^go\/inspire recommends payment because Anomaly Detection works out what is normal inside each group/);
   assert.ok(groupingChoices(d, ['all']).some((c) => c.value === 'payment'), 'the planned column stays on the Run page');
 });
 

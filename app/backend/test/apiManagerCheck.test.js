@@ -29,14 +29,14 @@ test('/api/health gives a plain reason, with no token or id, when the user token
   const got = await S.request('GET', '/api/health', { person: BOSS });
   assert.notEqual(got.data.manager_check, 'ok');
   assert.equal(got.data.manager, null);
-  assert.match(got.data.manager_check, /cannot tell who manages this App.*lacks the apps scope.*re-run the Inspire installer/);
+  assert.match(got.data.manager_check, /cannot tell who manages this App.*lacks the apps scope.*re-run the go\/inspire installer/);
   for (const secret of [S.APP_SP, 'app-sp-token', S.PERSON_TOKEN, S.APP_NAME]) assert.doesNotMatch(got.data.manager_check, new RegExp(secret));
 });
 
 test('/api/health gives a plain reason when the proxy sends no user token (must-fail)', async () => {
   S.reset({ managers: [BOSS] });
   const got = await S.request('GET', '/api/health', { person: BOSS, userToken: false });
-  assert.match(got.data.manager_check, /sent no user token.*re-run the Inspire installer/);
+  assert.match(got.data.manager_check, /sent no user token.*re-run the go\/inspire installer/);
   assert.equal(got.data.manager, null);
   assert.deepEqual(aclCalls(), []);
 });
@@ -48,11 +48,11 @@ test('the manager check reads the App permissions with the person token only, ne
   assert.deepEqual(aclCalls().map((c) => c.token), [S.PERSON_TOKEN]);
 });
 
-test('a person whose token is refused the App permissions is told only managers may act, not that Inspire could not read them', async () => {
+test('a person whose token is refused the App permissions is told only managers may act, not that go/inspire could not read them', async () => {
   S.reset({ managers: [BOSS] });
   const got = await createDb('someone@example.com');
   assert.equal(got.status, 403);
-  assert.match(got.data.error, /^Only an App manager can create the Inspire database/);
+  assert.match(got.data.error, /^Only an App manager can create the go\/inspire database/);
   assert.doesNotMatch(got.data.error, /could not read/);
 });
 
@@ -60,7 +60,7 @@ test('without the apps scope even a manager is refused, with the reason and the 
   S.reset({ managers: [BOSS], personAppsScope: false });
   const got = await createDb(BOSS);
   assert.equal(got.status, 403);
-  assert.match(got.data.error, /could not read who manages .*lacks the apps scope; re-run the Inspire installer/);
+  assert.match(got.data.error, /could not read who manages .*lacks the apps scope; re-run the go\/inspire installer/);
 });
 
 test('without a user token even a manager is refused, with the reason and the fix (must-fail)', async () => {

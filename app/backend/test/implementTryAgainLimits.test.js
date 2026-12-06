@@ -13,7 +13,7 @@ test('Try again on a failed version whose asks conflict builds without the two a
   const next = W.nextSpecFrom(failed, W.buildAgainChanges(failed));
   assert.deepEqual(W.vibesProblems(next, 2), []);
   assert.equal(W.withoutSkippedAsks(next).vibes, 'Sort the rows by risk.');
-  assert.match(W.skippedAsksText(next), /^Inspire builds without these 2 asks: “Make the App header dark green\.” and “Make the App header bright orange, never green\.” ask for opposite things\.$/);
+  assert.match(W.skippedAsksText(next), /^go\/inspire builds without these 2 asks: “Make the App header dark green\.” and “Make the App header bright orange, never green\.” ask for opposite things\.$/);
   const fine = { ...failed, spec_json: { ...failed.spec_json, vibes: 'Make the App header dark green.\nSort the rows by risk.' } };
   assert.equal(W.skippedAsksText(W.nextSpecFrom(fine, W.buildAgainChanges(fine))), '');
 });

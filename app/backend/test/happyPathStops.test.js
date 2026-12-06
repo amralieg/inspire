@@ -31,8 +31,8 @@ test('the output folder check blocks only a refusal: a failed call or an unclear
   assert.equal(failed.state, 'unchecked');
   assert.equal(failed.text, 'go/inspire could not check the output folder (warehouse stopped). Start run still works, and the run checks the folder again.'); // sync results#21 fe2afb762
   assert.equal(O.outputCheckVerdict('/x', { allowed: false }, null).state, 'unchecked');
-  const passed = O.outputCheckVerdict('/Shared/demos', { allowed: true, folder: '/Users/someone@example.com/inspire_output', warnings: ['/Shared/demos is locked, so Inspire saves to /Users/someone@example.com/inspire_output.', ''] }, null);
-  assert.deepEqual([passed.state, passed.folder, passed.warnings], ['passed', '/Users/someone@example.com/inspire_output', ['/Shared/demos is locked, so Inspire saves to /Users/someone@example.com/inspire_output.']]);
+  const passed = O.outputCheckVerdict('/Shared/demos', { allowed: true, folder: '/Users/someone@example.com/inspire_output', warnings: ['/Shared/demos is locked, so go/inspire saves to /Users/someone@example.com/inspire_output.', ''] }, null);
+  assert.deepEqual([passed.state, passed.folder, passed.warnings], ['passed', '/Users/someone@example.com/inspire_output', ['/Shared/demos is locked, so go/inspire saves to /Users/someone@example.com/inspire_output.']]);
   assert.match(source('lib/outputFolderCheck.js'), /ready: current\.state === 'passed' \|\| current\.state === 'unchecked'/);
 });
 
@@ -59,14 +59,14 @@ test('the wizard sends keep for the built version when no choice was made, and n
   const sent = W.sentSpec(vibed, null, 2);
   assert.equal(sent.vibe_previous, 'keep');
   assert.equal(sent.vibes, vibed.vibes, 'the server takes the skipped asks out, so it can name them after the build');
-  assert.match(W.skippedAsksText(vibed), /^Inspire builds without this ask: “delete source rows from main\.s\.orders”/);
+  assert.match(W.skippedAsksText(vibed), /^go\/inspire builds without this ask: “delete source rows from main\.s\.orders”/);
   assert.equal(W.sentSpec({ ...vibed, vibe_previous: 'remove' }, null, 2).vibe_previous, 'remove');
   assert.equal(W.sentSpec(vibed, null, null).vibe_previous, undefined, 'a first build has no version before it');
   assert.ok(source('components/VibesEditor.jsx').includes('const value = picked || VIBE_PREVIOUS_DEFAULT;'));
   assert.equal(W.VIBE_PREVIOUS_DEFAULT, 'keep');
 });
 
-test('the Build page and the Run page show what Inspire changed to start, and the wizard runs the role and look fixes on their own', () => {
+test('the Build page and the Run page show what go/inspire changed to start, and the wizard runs the role and look fixes on their own', () => {
   assert.match(source('pages/ImplementPage.jsx'), /setBuildNotes\(Array\.isArray\(data\?\.warnings\) \? data\.warnings : \[\]\)/);
   assert.match(source('pages/ImplementPage.jsx'), /data-build-notes/);
   assert.ok(source('pages/ImplementPage.jsx').includes("setNotice([resultTableMoveNote(data?.summary), ...(Array.isArray(data?.warnings) ? data.warnings : [])].filter(Boolean).join(' '));"));

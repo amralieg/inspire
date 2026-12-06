@@ -102,7 +102,7 @@ test('behind the Apps proxy the wizard and the spec row name the signed-in perso
     assert.deepEqual(context.data.me, { username: 'person@x.com', display_name: 'person@x.com', source: 'forwarded_headers' });
     const local = await call(srv.url, `/api/inspire/implement/context?${Q}`);
     assert.deepEqual(local.data.me, { username: '', display_name: '', source: 'service_principal', service_principal: 'inspire-manual' },
-      'with no forwarded person, Inspire names the App principal it runs as (REQ-418), never a person');
+      'with no forwarded person, go/inspire names the App principal it runs as (REQ-418), never a person');
     const preflight = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`, { headers });
     assert.equal(preflight.data.identity, 'inspire-manual', 'the checks name the App principal they ran as');
     const got = await call(srv.url, '/api/inspire/implement/submit', {
@@ -311,7 +311,7 @@ test('a version whose run ended while it was still active is written failed once
   });
   await withApp({ history, implementRun: { error_code: 'PERMISSION_DENIED', message: 'no access' }, implementRunStatus: 403 }, async (url) => {
     const status = await call(url, `/api/inspire/implement/status?${Q}`);
-    assert.equal(status.data.stalled, null, 'a run Inspire cannot read is not called stopped while the version is still recent');
+    assert.equal(status.data.stalled, null, 'a run go/inspire cannot read is not called stopped while the version is still recent');
   });
   const old = [{ ...history[0], implement_run_id: null, updated_at: '2026-01-01T00:00:00Z' }];
   await withApp({ history: old }, async (url, made) => {
@@ -620,7 +620,7 @@ const EXISTING = [...NOT_MINE_SCHEMA,
 const KEY_COLUMNS = ['use_case_id', 'run_id', 'as_of_date', 'score'].map((column_name) => ({ column_name }));
 const CHECK = `/api/inspire/implement/output-check?${Q}&table=main.inspire.churn_out`;
 
-test('in the App the output check names the identity Inspire builds as, not the signed-in person', async () => {
+test('in the App the output check names the identity go/inspire builds as, not the signed-in person', async () => {
   const spRows = NOT_MINE_SCHEMA.map((r) => ({ ...r, me: 'sp-1234' }));
   await withApp({ access: spRows, forwardedToken: 'person-token', forwardedEmail: 'amr@x' }, async (url) => {
     const got = await call(url, CHECK);
@@ -652,12 +652,12 @@ test('the output check passes a new table the user can create and names what is 
   });
 });
 
-test('the output check refuses an existing table that is not an Inspire result table or that holds other use cases', async () => {
+test('the output check refuses an existing table that is not an go/inspire result table or that holds other use cases', async () => {
   await withApp({ access: EXISTING, columns: [{ column_name: 'order_id' }] }, async (url) => {
     const got = await call(url, CHECK);
     assert.equal(got.data.ok, false);
     assert.equal(got.data.write.ok, true);
-    assert.match(got.data.safety.detail, /is not an Inspire result table \(it has no use_case_id, run_id and as_of_date\)/);
+    assert.match(got.data.safety.detail, /is not an go\/inspire result table \(it has no use_case_id, run_id and as_of_date\)/);
   });
   await withApp({ access: EXISTING, columns: KEY_COLUMNS, others: 4 }, async (url, made) => {
     const got = await call(url, CHECK);
@@ -743,7 +743,7 @@ const OTHER_HOLDS = { session_id: '2222222222222222222', use_case_id: 'N01-U01' 
 const MOVED = `results move to ${OWN}, because ${SHARED} holds the results of use case N01-U01 of session 2222222222222222222; `
   + 'earlier versions of this use case wrote there under the old shared name';
 
-test('the backend names a use case\'s Inspire database result table exactly as the wizard does', async () => {
+test('the backend names a use case\'s go/inspire database result table exactly as the wizard does', async () => {
   const w = await import(require('node:url').pathToFileURL(require('node:path').resolve(__dirname, '..', '..', 'frontend', 'src', 'lib', 'implementWizard.js')).href);
   const cases = [['main.inspire', 'N01-U01', '42'], ['main.inspire', 'N01-U01', ' 42 '], ['main.inspire', 'N01-U01', 'x'], ['', 'N01-U01', '42'],
     ['main.inspire', '--', '42'], ['c.s', `N01-${'U'.repeat(60)}`, '7'], ['c.s', 'n05 u02', '9']];
@@ -842,7 +842,7 @@ test('a use case that trains a model is checked for CREATE MODEL where its model
   });
   await withApp({ useCase: TRAINS }, async (url, made) => {
     const got = await call(url, CHECK);
-    assert.deepEqual([got.data.ok, got.data.model], [true, { ok: true, detail: 'Inspire can register the model main.inspire.churn_out_model' }]);
+    assert.deepEqual([got.data.ok, got.data.model], [true, { ok: true, detail: 'go/inspire can register the model main.inspire.churn_out_model' }]);
     assert.equal(made.sqlCalls.filter((c) => String(c.sql).includes('system.information_schema.catalogs')).length, 1);
   });
   await withApp({ access: WRITES_NO_MODEL }, async (url) => {
@@ -907,7 +907,7 @@ test('preflight refuses an App name used by another App, updates this use case\'
     assert.equal(got.data.ok, false);
     assert.equal(got.data.checks.app_name.detail, "'churn-desk' is used by another App in this workspace; pick another name");
   });
-  await withApp({ appExists: true, app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): churn' } }, async (url, made) => {
+  await withApp({ appExists: true, app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): churn' } }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}&app_name=churn-desk`);
     assert.equal(got.data.ok, true, JSON.stringify(got.data));
     assert.match(got.data.checks.apps.detail, /no new App is needed/);
@@ -918,9 +918,9 @@ test('preflight refuses an App name used by another App, updates this use case\'
   await withApp({ appsList: many, warehousePermissions: appManages }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}&app_name=churn-desk`);
     assert.equal(got.data.checks.app_name.ok, true);
-    assert.deepEqual(got.data.checks.apps, { ok: true, detail: 'Inspire creates a new App; if Databricks has no room for it, the build stops with the reason Databricks gives' });
+    assert.deepEqual(got.data.checks.apps, { ok: true, detail: 'go/inspire creates a new App; if Databricks has no room for it, the build stops with the reason Databricks gives' });
     assert.equal(got.data.ok, true, 'no guessed Apps limit blocks a workspace that already holds 163 Apps');
-    assert.ok(!made.fetches.some((f) => f.path.includes('/api/2.0/apps?page_size=100')), 'Inspire never counts the Apps against a guessed limit');
+    assert.ok(!made.fetches.some((f) => f.path.includes('/api/2.0/apps?page_size=100')), 'go/inspire never counts the Apps against a guessed limit');
   });
   await withApp({ spacesOk: false }, async (url) => {
     const asked = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}&genie=1`);
@@ -974,7 +974,7 @@ const SP_STATE = {
     { group_name: 'admins', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] },
   responses: { 'GET /api/2.0/preview/scim/v2/Groups': [{ Resources: [{ displayName: 'admins', members: [] }] }] },
 };
-const CANNOT_MANAGE = 'go/inspire cannot manage wh1, so it cannot give a new App access to it: ask the warehouse owner to grant Inspire CAN MANAGE on it, or re-run the Inspire installer';
+const CANNOT_MANAGE = 'go/inspire cannot manage wh1, so it cannot give a new App access to it: ask the warehouse owner to grant go/inspire CAN MANAGE on it, or re-run the go/inspire installer';
 
 test('preflight disables a new App up front when its service principal could not read the table or go/inspire cannot manage the warehouse', async () => {
   const gaps = [{ privilege: 'USE CATALOG', level: 'catalog', object: '`main`', owner: 'amr@x' },
@@ -1021,7 +1021,7 @@ test('preflight disables a new App up front when its service principal could not
     const got = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}&app_name=churn-desk`);
     assert.match(got.data.checks.app_access.detail, new RegExp(`${CANNOT_MANAGE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
   });
-  await withApp({ ...SP_STATE, appExists: true, app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): churn' } }, async (url) => {
+  await withApp({ ...SP_STATE, appExists: true, app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): churn' } }, async (url) => {
     const got = await call(url, `/api/inspire/implement/preflight?${Q}&${OUT}&app_name=churn-desk`);
     assert.equal(got.data.checks.app_access, undefined, 'an App that exists is updated, so nothing is attached or granted to a new one');
     assert.equal(got.data.ok, true, JSON.stringify(got.data));
@@ -1110,7 +1110,7 @@ const ON_APP_VERSION = [{ environment_key: 'Default', spec: { environment_versio
 const RELEASED_JOB = { job_id: 77, settings: { name: 'Inspire AI - Acme', tasks: [{ task_key: 'inspire_notebook', environment_key: 'Default' }],
   environments: [{ environment_key: 'Default', spec: { client: '1' } }] } };
 const NEEDS = `In a workspace with no internet the run needs serverless environment ${INSPIRE_ENVIRONMENT_VERSION}, `
-  + 'because the packages Inspire installs offline are built for it.';
+  + 'because the packages go/inspire installs offline are built for it.';
 const jobCalls = (made) => made.fetches.filter((f) => f.path.startsWith('/api/2.1/jobs/'))
   .map((f) => `${String(f.opts.method || 'GET').toUpperCase()} ${f.path}`);
 const rerunNow = (url) => call(url, `/api/inspire/implement/rerun?${Q}`, { method: 'POST', body: { overrides: {} } });
@@ -1288,7 +1288,7 @@ test('an Implement page re-run runs without a dropped secondary table and refuse
     // REQ-418: a read the App is denied is a grant the App can be given (Permission Required), not a missing table.
     assert.deepEqual(got.data.missing_tables, [], 'a denied read is not a missing table');
     assert.deepEqual(got.data.app_unreadable.tables, ['main.s.orders']);
-    assert.match(got.data.error, /^the build cannot read a source table: Inspire needs read access to this table/);
+    assert.match(got.data.error, /^the build cannot read a source table: go\/inspire needs read access to this table/);
     assert.ok(!made.fetches.some((f) => f.path === '/api/2.1/jobs/run-now'));
   });
 });
@@ -1437,7 +1437,7 @@ test('the Implement page status returns the re-run widgets, the App\'s live stat
     { spec_version: 1, status: 'ready', use_case_id: 'N01-U01', job_id: 77, app_name: 'n01-u01-churn', spec_json: JSON.stringify(SPEC),
       genie_widgets: JSON.stringify(widgets) }];
   const app = { name: 'n01-u01-churn', url: 'https://n01-u01-churn.example.databricksapps.com', app_status: { state: 'RUNNING', message: 'App is running' },
-    description: 'Inspire use case N01-U01 (session 42): Predict churn',
+    description: 'go/inspire use case N01-U01 (session 42): Predict churn',
     compute_status: { state: 'ACTIVE' }, active_deployment: { status: { state: 'SUCCEEDED', message: 'App started successfully' }, update_time: '2026-10-25T03:00:00Z' } };
   const runs = { runs: [{ run_id: 9, start_time: 1761361200000, run_duration: 125400, trigger: 'ONE_TIME', run_page_url: 'https://x/run/9',
     state: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', state_message: '' }, overriding_parameters: { notebook_params: { run_profile: 'preview' } } },
@@ -1459,7 +1459,7 @@ test('the Implement page status returns the re-run widgets, the App\'s live stat
     jobStatus: 403 }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/status?${Q}`);
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.deepEqual(got.data.runs, { ok: false, error: 'Inspire cannot see this job, so it cannot list its runs: User sp does not have View permissions on Job 77', runs: [] });
+    assert.deepEqual(got.data.runs, { ok: false, error: 'go/inspire cannot see this job, so it cannot list its runs: User sp does not have View permissions on Job 77', runs: [] });
     assert.ok(made.fetches.some((f) => f.path === '/api/2.1/jobs/get?job_id=77'));
   });
   await withApp({ history, appExists: false, runs: { has_more: false } }, async (url) => {
@@ -1663,7 +1663,7 @@ function capabilityApp(extra = {}) {
     appToken: 'tok',
     warehousePermissions: aclOf(BUILDER_ID, 'CAN_USE'),
     responses: {
-      'GET /api/2.0/preview/scim/v2/ServicePrincipals': [{ Resources: [{ id: '55', applicationId: BUILDER_ID, displayName: 'Inspire builder' }] }],
+      'GET /api/2.0/preview/scim/v2/ServicePrincipals': [{ Resources: [{ id: '55', applicationId: BUILDER_ID, displayName: 'go/inspire builder' }] }],
       'GET /api/2.0/permissions/servicePrincipals/55': [aclOf('app-sp-id', 'CAN_USE')],
     },
     ...extra,
@@ -1675,7 +1675,7 @@ async function withBuilder(fn) {
 }
 const kindsOf = (got) => Object.fromEntries((got.data.capabilities || []).map((c) => [c.kind, c]));
 const ALL = 'app_name=churn-desk&alert=1&genie=1&dashboard=1&capabilities=1';
-const WAREHOUSE_TEXT = 'Inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
+const WAREHOUSE_TEXT = 'go/inspire builder lacks CAN_USE on SQL warehouse wh1; an App manager can grant it with Can use under Permissions on the SQL warehouse';
 
 test('capabilities: a preflight without capabilities=1 makes no capability probe and has no capabilities field', async () => {
   await withBuilder(async () => {
@@ -1773,7 +1773,7 @@ test('capabilities: the builder lacking the service principal user role blocks t
     try {
       const k = kindsOf(await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&genie=1&capabilities=1`));
       assert.equal(k.implement_job.ok, false);
-      assert.match(k.implement_job.text, /lacks .* on .*Inspire builder.*; an App manager can grant it with /);
+      assert.match(k.implement_job.text, /lacks .* on .*go\/inspire builder.*; an App manager can grant it with /);
     } finally { await srv.close(); }
   });
 });

@@ -11,8 +11,8 @@ test.after(closeBrowser);
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main', 'sales', 'sandbox'] };
 const errors = (ui) => ui.pageErrors.filter((line) => !/status of 40[13]|status of 404/.test(line));
-const HEADING = { start: 'Your business', path: 'What would you like to do?', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables', filters: 'Filters: focus on part of your data',
-  domains: 'Domains Inspire proposes', review: 'Review and start', usecases: 'Your use cases' };
+const HEADING = { start: 'Your business', path: 'What would you like to do?', data: 'Data: which data should go/inspire use?', tree: 'Classify: what should go/inspire leave out?', links: 'Links between your tables', filters: 'Filters: focus on part of your data',
+  domains: 'Domains go/inspire proposes', review: 'Review and start', usecases: 'Your use cases' };
 const LABELS = ['Start', 'Path', 'Data', 'Classify', 'Links', 'Filters', 'Domains', 'Review & start'];
 const MATCH_LABELS = ['Start', 'Path', 'Your use cases', ...LABELS.slice(2)];
 const TABLES = ['main.sales.orders', 'main.sales.invoices'];

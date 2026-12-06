@@ -5,7 +5,7 @@ const C = require('../lib/implementControl');
 const { makeApp, listen } = require('./support/implementApp');
 
 const HUB = 'sales-hub';
-const BUILDER = 'Inspire use case N01-U02 (session 42): Forecast demand';
+const BUILDER = 'go/inspire use case N01-U02 (session 42): Forecast demand';
 const NOT_OURS = `the App named ${HUB} is no longer this use case's App`;
 const SPEC = {
   use_case_id: 'N01-U01',
@@ -72,7 +72,7 @@ test('an App another use case built reads as this use case\'s App once this use 
   assert.equal(joined.compute_state, 'ACTIVE');
   assert.deepEqual(joined.built_by, { use_case_id: 'N01-U02', session_id: '42', name: 'Forecast demand' });
   assert.equal(I.appStatusFrom(ok(HUB_APP), { ...CTX, history: [ASKED] }).ok, true, 'the merge target in the spec that holds the App is a join too');
-  const own = I.appStatusFrom(ok({ ...HUB_APP, description: 'Inspire use case N01-U01 (session 42): Predict churn' }), { ...CTX, history: [JOINED] });
+  const own = I.appStatusFrom(ok({ ...HUB_APP, description: 'go/inspire use case N01-U01 (session 42): Predict churn' }), { ...CTX, history: [JOINED] });
   assert.equal(own.ok, true);
   assert.equal(own.built_by, undefined, 'the App this use case built names no other builder');
 });
@@ -82,7 +82,7 @@ test('an App this use case never joined, was taken out of, or that go/inspire di
   assert.deepEqual(I.appStatusFrom(ok(HUB_APP), { ...CTX, history: [TAKEN_OUT, JOINED] }), { ok: false, error: NOT_OURS },
     'the newest record of the App says it was taken out, so the older join no longer counts');
   assert.deepEqual(I.appStatusFrom(ok({ ...HUB_APP, description: 'A tool the team built by hand' }), { ...CTX, history: [JOINED] }), { ok: false, error: NOT_OURS },
-    'an App with no Inspire owner tag is never a join, whatever the record says');
+    'an App with no go/inspire owner tag is never a join, whatever the record says');
   assert.deepEqual(I.appStatusFrom(ok({ ...HUB_APP, name: 'other-hub' }), { ...CTX, history: [JOINED] }),
     { ok: false, error: "the App named other-hub is no longer this use case's App" }, 'a join counts only for the App it names');
   assert.deepEqual(I.appStatusFrom(ok(HUB_APP), CTX), { ok: false, error: NOT_OURS }, 'with no record to read, only the builder passes');
@@ -138,11 +138,11 @@ test('unpublishing a shared dashboard asks for the same confirm, and an App nobo
   });
 });
 
-test('when Inspire cannot read who else holds the App, a stop waits for a confirm that says so', async () => {
+test('when go/inspire cannot read who else holds the App, a stop waits for a confirm that says so', async () => {
   await withApp({ history: [JOINED], registryError: 'warehouse is stopped', responses: LIVE }, async (url, made) => {
     const refused = await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'app', action: 'stop' } });
     assert.equal(refused.status, 409);
-    assert.equal(refused.data.error, 'go/inspire did not stop the App: Inspire could not check whether other use cases hold pages in it (warehouse is stopped); '
+    assert.equal(refused.data.error, 'go/inspire did not stop the App: go/inspire could not check whether other use cases hold pages in it (warehouse is stopped); '
       + 'confirm to stop it anyway');
     assert.equal(wrote(made, `/api/2.0/apps/${HUB}/stop`), false);
     assert.equal((await call(url, `/api/inspire/implement/control?${Q}`, { method: 'POST', body: { asset: 'app', action: 'stop', confirm_shared: true } })).status, 200);

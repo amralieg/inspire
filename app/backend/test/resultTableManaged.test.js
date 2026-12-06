@@ -48,21 +48,21 @@ async function withApp(overrides, run) {
   }
 }
 
-test('the schema statement also reads the rights the identity Inspire builds as holds on each candidate schema', () => {
+test('the schema statement also reads the rights the identity go/inspire builds as holds on each candidate schema', () => {
   const got = I.useCaseSchemaStatement('main', [SCHEMA]);
   assert.match(got.sql, /information_schema\.schema_privileges/);
   assert.match(got.sql, /schema_owner/);
   assert.match(got.sql, /'rights'/);
 });
 
-test('a use case schema an earlier install made, where Inspire now holds no right, is skipped for a new schema Inspire creates and owns', () => {
+test('a use case schema an earlier install made, where go/inspire now holds no right, is skipped for a new schema go/inspire creates and owns', () => {
   const got = place([...tagged(SCHEMA, LINEAGE), RIGHT, ME, READ]);
   assert.deepEqual([got.table, got.place, got.create], [NEXT, 'own', true], JSON.stringify(got));
-  assert.match(got.note, /^_inspire_acme_n01_u01 is from an earlier Inspire install that this App cannot write to, so this use case's own schema is _inspire_acme_n01_u01__2\.$/);
-  assert.doesNotMatch(got.note, /service principal|identity Inspire builds as|GRANT/);
+  assert.match(got.note, /^_inspire_acme_n01_u01 is from an earlier go\/inspire install that this App cannot write to, so this use case's own schema is _inspire_acme_n01_u01__2\.$/);
+  assert.doesNotMatch(got.note, /service principal|identity go\/inspire builds as|GRANT/);
 });
 
-test('the earlier use case schema is still reused when Inspire owns or manages it, or owns or manages the catalog', () => {
+test('the earlier use case schema is still reused when go/inspire owns or manages it, or owns or manages the catalog', () => {
   for (const right of [{ kind: 'schema_right', schema_name: SCHEMA, value: 'OWNER' }, { kind: 'schema_right', schema_name: SCHEMA, value: 'MANAGE' },
     { kind: 'schema_right', schema_name: SCHEMA, value: 'ALL_PRIVILEGES' }, { kind: 'right', schema_name: '', value: 'OWNER' }, { kind: 'right', schema_name: '', value: 'MANAGE' }]) {
     const got = place([...tagged(SCHEMA, LINEAGE), RIGHT, ME, READ, right]);
@@ -72,24 +72,24 @@ test('the earlier use case schema is still reused when Inspire owns or manages i
 
 const schemaRows = (rows) => ({ 'information_schema.schema_tags': (_sql, _p, token) => ({ rows: token === APP_TOKEN ? rows : [] }) });
 
-test('create-schema refuses an earlier install\'s schema Inspire cannot use and runs no statement on it', async () => {
+test('create-schema refuses an earlier install\'s schema go/inspire cannot use and runs no statement on it', async () => {
   const body = { catalog: 'main', schema: SCHEMA, tags: { inspire_session_id: '42', inspire_use_case_id: 'N01-U01', inspire_database: 'main.inspire' } };
   await withApp({ forwardedToken: 'person-tok', statements: schemaRows([...tagged(SCHEMA, LINEAGE), RIGHT, ME, READ]) }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/create-schema?${Q}`, { method: 'POST', body });
     assert.equal(got.status, 409, JSON.stringify(got.data));
-    assert.match(got.data.error, /earlier Inspire install that this App cannot write to/);
+    assert.match(got.data.error, /earlier go\/inspire install that this App cannot write to/);
     assert.equal(made.sqlCalls.some((c) => /^(CREATE|ALTER|GRANT) /.test(c.sql)), false);
   });
 });
 
-test('the What to deliver check moves a result table Inspire cannot write to the Inspire-managed schema and says where', async () => {
+test('the What to deliver check moves a result table go/inspire cannot write to the Inspire-managed schema and says where', async () => {
   await withApp({ accessBySchema: { _inspire_old_n01_u01: NOT_MINE } }, async (url) => {
     const got = await call(url, `/api/inspire/implement/output-check?${Q}&table=${STRANDED}`);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(got.data.ok, true, JSON.stringify(got.data));
     assert.equal(got.data.table, MANAGED);
     assert.deepEqual(got.data.result_table_moved, { from: STRANDED, to: MANAGED, detail: INFO });
-    assert.doesNotMatch(JSON.stringify(got.data), /the identity Inspire builds as, needs/);
+    assert.doesNotMatch(JSON.stringify(got.data), /the identity go\/inspire builds as, needs/);
   });
 });
 
@@ -108,7 +108,7 @@ const SAVED = { use_case_id: 'N01-U01', use_case_name: 'Predict churn', config: 
 const insertedSpec = (made) => JSON.parse(made.sqlCalls.find((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement'))
   .parameters.find((p) => p.name === 'spec').value);
 
-test('a saved plan whose result table Inspire cannot write builds into the Inspire-managed schema with the info line, and never stops', async () => {
+test('a saved plan whose result table go/inspire cannot write builds into the Inspire-managed schema with the info line, and never stops', async () => {
   await withApp({ useCase: USE_CASE, forwardedToken: 'person-token', accessBySchema: { _inspire_old_n01_u01: NOT_MINE } }, async (url, made) => {
     const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', spec: SAVED } });
     assert.equal(got.status, 200, JSON.stringify(got.data));
@@ -118,7 +118,7 @@ test('a saved plan whose result table Inspire cannot write builds into the Inspi
   });
 });
 
-test('a picked table already in the Inspire-managed schema that Inspire cannot write still says why: there is nowhere better to move it', async () => {
+test('a picked table already in the Inspire-managed schema that go/inspire cannot write still says why: there is nowhere better to move it', async () => {
   const refused = [NOT_MINE[0], NOT_MINE[1], NOT_MINE[3]];
   await withApp({ access: refused }, async (url) => {
     const got = await call(url, `/api/inspire/implement/output-check?${Q}&table=main.inspire.churn_out`);

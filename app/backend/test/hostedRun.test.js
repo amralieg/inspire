@@ -188,7 +188,7 @@ test('the proxy forwards only the whitelisted headers, strips cookie and authori
     }
     assert.equal(got.headers['content-security-policy'], H.hostedCsp('https://inspire.example.com', rec.id), 'the policy names the host the browser asked for');
     assert.equal(got.headers['x-content-type-options'], 'nosniff');
-    assert.equal(got.headers['set-cookie'], undefined, 'a page never sets a cookie on the Inspire site');
+    assert.equal(got.headers['set-cookie'], undefined, 'a page never sets a cookie on the go/inspire site');
   } finally {
     await s.close();
   }
@@ -224,10 +224,10 @@ test('an id that breaks the pattern or names no live hosted record is refused, a
     for (const id of ['N01-U01', 'a_b', `${'a'.repeat(64)}`, 'a.b']) {
       const got = await call(s.base, `/run/${encodeURIComponent(id)}/`, { headers: TOKEN });
       assert.equal(got.status, 404, id);
-      assert.equal(got.text, 'there is no page with that id Inside Inspire', id);
+      assert.equal(got.text, 'there is no page with that id Inside go/inspire', id);
     }
     const unknown = await call(s.base, '/run/n09-u09-z/', { headers: TOKEN });
-    assert.deepEqual([unknown.status, unknown.text], [404, 'Inspire has no page n09-u09-z Inside Inspire; open it from the Run tab']);
+    assert.deepEqual([unknown.status, unknown.text], [404, 'go/inspire has no page n09-u09-z Inside go/inspire; open it from the Run tab']);
     const climb = await call(s.base, `/run/${rec.id}/static/%2e%2e/%2e%2e/secret`, { headers: TOKEN });
     assert.equal(climb.status, 400);
     assert.equal(s.spawned.length, 0, 'nothing started for a refused request');
@@ -335,7 +335,7 @@ test('a page that is no longer listed (uninstalled or moved to its own App) stop
     assert.equal((await call(s.base, `/run/${rec.id}/`, { headers: TOKEN })).status, 200);
     assert.ok(fs.existsSync(path.join(s.tmp, rec.id)));
     s.hosted.setListed([entry(other)], { key: 'another-db' });
-    assert.equal(s.hosted.listed.has(rec.id), true, 'a listing of another Inspire database never drops this one');
+    assert.equal(s.hosted.listed.has(rec.id), true, 'a listing of another go/inspire database never drops this one');
     s.hosted.setListed([entry(other)], { key: 'db' });
     assert.deepEqual(s.spawned[0].child.kills, ['SIGTERM']);
     assert.equal(fs.existsSync(path.join(s.tmp, rec.id)), false);
@@ -382,7 +382,7 @@ test('a crashed page shows failed with its last 40 stderr lines, tokens stripped
   }
 });
 
-test('Inspire reaches a page only on the port that page said it listens on, never on a port another page holds', async () => {
+test('go/inspire reaches a page only on the port that page said it listens on, never on a port another page holds', async () => {
   const rec = record('n01-u01-p');
   const other = await upstream();
   const s = await setup({ folders: folderOf(rec), health: async (port) => port === other.port || port === s.up.port });
@@ -424,7 +424,7 @@ test('a page whose uvicorn says it listens on port 0 fails with the version it n
     s.hosted.setListed([entry(rec)], { key: 'db' });
     const got = await call(s.base, `/run/${rec.id}/`, { headers: TOKEN });
     assert.equal(got.status, 503);
-    assert.match(got.text, /did not say which port it listens on: Inside Inspire needs uvicorn 0\.15 or newer/);
+    assert.match(got.text, /did not say which port it listens on: Inside go\/inspire needs uvicorn 0\.15 or newer/);
     assert.deepEqual(s.spawned[0].child.kills, ['SIGTERM']);
     assert.equal(s.up.seen.length, 0);
   } finally {
@@ -447,7 +447,7 @@ test('a page that never answers /health within the cap fails and is stopped', as
   }
 });
 
-test('Inspire stopping kills every page process it started', async () => {
+test('go/inspire stopping kills every page process it started', async () => {
   const recs = [record('n01-u01-l'), record('n01-u02-l')];
   const s = await setup({ folders: Object.assign({}, ...recs.map((r) => folderOf(r))) });
   try {
@@ -461,7 +461,7 @@ test('Inspire stopping kills every page process it started', async () => {
     clearInterval(timer);
     target.emit('SIGTERM');
     assert.deepEqual(s.spawned.map((p) => p.child.kills), [['SIGTERM'], ['SIGTERM']]);
-    assert.deepEqual(target.signals, [[4242, 'SIGTERM']], 'Inspire still exits on the signal');
+    assert.deepEqual(target.signals, [[4242, 'SIGTERM']], 'go/inspire still exits on the signal');
     target.emit('exit');
   } finally {
     await s.close();
@@ -513,7 +513,7 @@ test('a python that starts the page server but cannot import requests, which eve
   }
 });
 
-test('every module the page server imports on a read as the viewer is one Inspire checks for before it runs the page', async (t) => {
+test('every module the page server imports on a read as the viewer is one go/inspire checks for before it runs the page', async (t) => {
   const { appShellFiles, appShellPayload, bundledAppShellText } = require('../lib/appShell');
   const files = appShellFiles(appShellPayload(bundledAppShellText()));
   const own = new Set(Object.keys(files).filter((f) => f.endsWith('.py')).map((f) => path.basename(f, '.py')));
@@ -536,7 +536,7 @@ test('every module the page server imports on a read as the viewer is one Inspir
   assert.ok(imported.has('requests') && imported.has('fastapi'), 'the scan reads the page server source');
 });
 
-test('the alerts of a page are answered by Inspire from the raw request before any body parser, never by the page process', async () => {
+test('the alerts of a page are answered by go/inspire from the raw request before any body parser, never by the page process', async () => {
   const rec = record('n01-u01-alerts');
   const s = await setup({ folders: folderOf(rec) });
   const asked = [];
@@ -577,7 +577,7 @@ test('the alerts of a page are answered by Inspire from the raw request before a
     const info = await call(s.base, `/run/${rec.id}/api/app`, { headers: TOKEN });
     assert.equal(info.status, 200);
     assert.deepEqual(JSON.parse(info.text), { ok: true, url: '/api/app', alerting: { on: true, reason: '' }, options: { alerts: true } },
-      'the page says its alerts are on, since Inspire keeps them');
+      'the page says its alerts are on, since go/inspire keeps them');
     assert.equal(Number(info.headers['content-length']), Buffer.byteLength(info.text));
     const other2 = await call(s.base, `/run/${rec.id}/api/records`, { headers: TOKEN });
     assert.deepEqual(JSON.parse(other2.text), { ok: true, url: '/api/records' }, 'every other answer passes through untouched');
@@ -586,7 +586,7 @@ test('the alerts of a page are answered by Inspire from the raw request before a
   }
 });
 
-test('a settings save on a page Inside Inspire runs as a step with Inspire\'s own writer, so inside pages save like the standalone App', async () => {
+test('a settings save on a page Inside go/inspire runs as a step with go/inspire\'s own writer, so inside pages save like the standalone App', async () => {
   const rec = record('n01-u01-settings');
   const answers = { 'settings/save': { status: 200, body: { settings: [], saved: true } } };
   const s = await setup({ folders: folderOf(rec), step: (request) => JSON.stringify(answers[request.route]) });
@@ -605,7 +605,7 @@ test('a settings save on a page Inside Inspire runs as a step with Inspire\'s ow
   }
 });
 
-test('a decision on a page Inside Inspire runs the page\'s own shell as a step with Inspire\'s writer and the viewer\'s headers, never through the page process', async () => {
+test('a decision on a page Inside go/inspire runs the page\'s own shell as a step with go/inspire\'s writer and the viewer\'s headers, never through the page process', async () => {
   const rec = record('n01-u01-decide');
   const answers = { 'records/act': { status: 200, body: { written: ['k1'], left_out: 1 } }, 'records/undo': { status: 403, body: { error: 'you cannot read it' } } };
   const s = await setup({ folders: folderOf(rec), step: (request) => JSON.stringify(answers[request.route]) });
@@ -633,7 +633,7 @@ test('a decision on a page Inside Inspire runs the page\'s own shell as a step w
     assert.equal(first.args[5], dir);
     assert.match(first.args[4], /import shell_core/);
     assert.equal(first.opts.cwd, dir);
-    assert.deepEqual(Object.keys(first.opts.env).sort(), [...H.HOSTED_CHILD_ENV].sort(), 'the step gets the page environment and no credential of Inspire');
+    assert.deepEqual(Object.keys(first.opts.env).sort(), [...H.HOSTED_CHILD_ENV].sort(), 'the step gets the page environment and no credential of go/inspire');
     for (const name of FORBIDDEN) assert.ok(!(name in first.opts.env), name);
     assert.deepEqual(first.request, {
       v: 1, route: 'records/act', root: dir, host: 'https://workspace.example.com', warehouse: 'wh2', result_table: 'main.inspire.churn_out',
@@ -642,7 +642,7 @@ test('a decision on a page Inside Inspire runs the page\'s own shell as a step w
       body,
     });
     assert.equal(second.request.route, 'records/undo');
-    assert.ok(fs.existsSync(path.join(dir, 'app.py')), 'the step runs on the page files Inspire synced');
+    assert.ok(fs.existsSync(path.join(dir, 'app.py')), 'the step runs on the page files go/inspire synced');
     assert.deepEqual(asked, [{ id: rec.id, session_id: '42', token: 'user-token' }, { id: rec.id, session_id: '42', token: 'user-token' }]);
 
     s.hosted.setListed([{ ...entry(rec), session_id: 'gone', use_case_id: 'N01-U01' }], { key: 'db' });
@@ -660,7 +660,7 @@ test('a decision on a page Inside Inspire runs the page\'s own shell as a step w
   }
 });
 
-test('a decision step that answers with nothing Inspire can read is a plain error, and without a decisions handler the page answers', async () => {
+test('a decision step that answers with nothing go/inspire can read is a plain error, and without a decisions handler the page answers', async () => {
   const rec = record('n01-u01-decide-bad');
   const s = await setup({ folders: folderOf(rec), step: () => '[1]' });
   try {
@@ -671,7 +671,7 @@ test('a decision step that answers with nothing Inspire can read is a plain erro
     s.hosted.useDecisions(async () => ({ result_table: 't', writer: { token: 'x', warehouse: 'wh1' } }));
     const bad = await call(s.base, `/run/${rec.id}/api/records/act`, { method: 'POST', headers: json, body: '{}' });
     assert.equal(bad.status, 502);
-    assert.match(JSON.parse(bad.text).error, /^the decision step gave no answer Inspire can read; build the use case again with Add or change features on Inspire's Build page/); // sync value#13 c5d147fd6
+    assert.match(JSON.parse(bad.text).error, /^the decision step gave no answer go\/inspire can read; build the use case again with Add or change features on go\/inspire's Build page/); // sync value#13 c5d147fd6
   } finally {
     await s.close();
   }
@@ -700,7 +700,7 @@ test('stderr lines lose anything that looks like a token', () => {
   assert.equal(H.redactSecrets('INFO: Uvicorn running on http://127.0.0.1:8123'), 'INFO: Uvicorn running on http://127.0.0.1:8123');
 });
 
-test('the policy of a page Inside Inspire allows only its own /run/<id>/ path, never inline script or eval, and locks down when the origin is unclear', () => {
+test('the policy of a page Inside go/inspire allows only its own /run/<id>/ path, never inline script or eval, and locks down when the origin is unclear', () => {
   const origin = 'https://inspire-ai-111122223333444.example.com';
   assert.equal(H.hostedCsp(origin, 'n01-u01-42'), [
     "default-src 'none'",
@@ -816,7 +816,7 @@ test('the proxy passes the browser Accept-Encoding to the page for its files, bu
     const info = await call(s.base, `/run/${rec.id}/api/app`, { headers: { ...TOKEN, 'accept-encoding': 'gzip, br' } });
     assert.equal(info.status, 200, info.text);
     assert.equal(s.up.seen.at(-1).url, '/api/app');
-    assert.equal(Object.hasOwn(s.up.seen.at(-1).headers, 'accept-encoding'), false, 'the answer Inspire rewrites comes back as plain text');
+    assert.equal(Object.hasOwn(s.up.seen.at(-1).headers, 'accept-encoding'), false, 'the answer go/inspire rewrites comes back as plain text');
     assert.equal(JSON.parse(info.text).alerting.on, true);
     const plain = await call(s.base, `/run/${rec.id}/assets/app.js`, { headers: TOKEN });
     assert.equal(plain.status, 200);

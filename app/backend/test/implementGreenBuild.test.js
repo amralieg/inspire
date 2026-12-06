@@ -9,7 +9,7 @@ const UC = { id: 'N01-U01', Name: 'Predict churn', statement: 'Cut churn in the 
 const NOTE = 'this page uses the look and access of the App inspire-hub (style a)';
 
 const step = (phase, status, time, extra = {}) => ({
-  step_id: phase.length, step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01', status,
+  step_id: phase.length, step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01', status,
   last_updated: `2026-01-02T${time}.000Z`, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, spec_version: 3, ...extra }),
 });
 const PLAN = { classes: ['outputs'], build: ['app'], refresh: [], restyle: [], repoint: [], delete: [], keep_unmanaged: [], rollback: {}, rollback_built: {} };
@@ -72,7 +72,7 @@ test('a use case added to an existing App takes that App\'s look and sign-in, so
   const stale = { ...joined, outputs: { ...joined.outputs, app_look: { style: 'b', layout: 'sidebar', palette: 'default', theme: 'light' } } };
   assert.deepEqual(w.sentSpec(stale, null, null, { app: [hub] }).outputs.app_look, hub.look, 'a reopened join with an old look sends the hub\'s look');
   assert.deepEqual(w.sentSpec(stale, null, null, { app: [] }).outputs.app_look, stale.outputs.app_look,
-    'a hub Inspire cannot list leaves the spec as it was, and the build notes the difference');
+    'a hub go/inspire cannot list leaves the spec as it was, and the build notes the difference');
   assert.deepEqual(w.sentSpec(stale, null).outputs.app_look, stale.outputs.app_look, 'no targets loaded yet: nothing is changed');
   const sp = { ...hub, access: 'sp', per_user_block: 'inspire-hub shows everyone the same rows' };
   const sensitive = w.withMergeTarget({ ...spec, outputs: { ...spec.outputs, app_access: 'user' } }, 'app', sp);
@@ -110,7 +110,7 @@ test('a merge target App shows the sign-in and look its live settings hold, and 
   const holder = (uc, outputs) => ({ session_id: '42', use_case_id: uc, use_case_name: uc, app_access: outputs.app_access, app_look: outputs.app_look || null,
     app_placement: '', updated_at: '2026-10-21T00:00:00Z' });
   const entry = { id: 'hub', holders: [holder('N01-U02', { app_access: 'sp', app_look: { style: 'b' } }), holder('N01-U03', { app_access: 'user' })] };
-  const got = { ok: true, data: { name: 'hub', description: 'Inspire use case N01-U02 (session 42): Demand', active_deployment: { source_code_path: '/W/apps/hub/' } } };
+  const got = { ok: true, data: { name: 'hub', description: 'go/inspire use case N01-U02 (session 42): Demand', active_deployment: { source_code_path: '/W/apps/hub/' } } };
   assert.equal(I.appSettingsPath(got), '/W/apps/hub/inspire_app.json');
   assert.equal(I.appSettingsPath({ ok: true, data: {} }), '');
   const live = I.mergeTarget('app', entry, got, '', { auth: 'sp', style: 'a', layout: 'tabs', palette: 'ocean', theme: 'dark' });

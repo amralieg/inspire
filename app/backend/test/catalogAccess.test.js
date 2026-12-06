@@ -68,7 +68,7 @@ for (const c of CASES.source_tables) {
     // REQ-131, REQ-260: the SQL is never in the prose; the App raises it as the Permission Required entry (sourceAccess carries it)
     for (const sql of c.grants) assert.ok(!text.includes(sql), `must-exclude: ${sql}`);
     assert.doesNotMatch(text, /GRANT /);
-    assert.match(text, c.can_grant ? /Use Let Inspire read these tables/ : c.grants.length ? /Ask your data owner to give the App access/ : /no missing grant/);
+    assert.match(text, c.can_grant ? /Use Let go\/inspire read these tables/ : c.grants.length ? /Ask your data owner to give the App access/ : /no missing grant/);
     if (c.grants.length) assert.match(text, /the details for your admin are in Permission Required$/);
   });
 }
@@ -157,7 +157,7 @@ test('a rerun the App cannot read refuses with the named App reason, never the s
   await withApp({ ...overrides, history: [BUILT] }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/rerun?${Q}`, { method: 'POST', body: { overrides: {} } });
     assert.equal(got.status, 409, JSON.stringify(got.data));
-    assert.match(got.data.error, /the build cannot read a source table: Inspire needs read access to this table/);
+    assert.match(got.data.error, /the build cannot read a source table: go\/inspire needs read access to this table/);
     assert.doesNotMatch(got.data.error.split('. Ask your data owner')[0], /main\.s\.orders/);
     assert.match(got.data.error, /Ask your data owner to give the App access: the details for your admin are in Permission Required$/);
     assert.doesNotMatch(got.data.error, /GRANT /, 'no GRANT in the refusal prose (REQ-260)');
@@ -180,8 +180,8 @@ test('plan and submit refuse a build the App cannot read with the named App reas
       await withApp(overrides, async (url, made) => {
         const got = await call(url, `/api/inspire/implement/${route}`, { method: 'POST', body });
         assert.equal(got.status, 409, `${route}: ${JSON.stringify(got.data)}`);
-        assert.match(got.data.error, /^the build cannot read a source table: Inspire needs read access to this table/);
-        assert.match(got.data.error, canGrant ? /Use Let Inspire read these tables to run: the details for your admin are in Permission Required$/ : /Ask your data owner to give the App access: the details for your admin are in Permission Required$/);
+        assert.match(got.data.error, /^the build cannot read a source table: go\/inspire needs read access to this table/);
+        assert.match(got.data.error, canGrant ? /Use Let go\/inspire read these tables to run: the details for your admin are in Permission Required$/ : /Ask your data owner to give the App access: the details for your admin are in Permission Required$/);
         assert.doesNotMatch(got.data.error, /GRANT /, 'no GRANT in the App refusal prose (REQ-260)');
         assert.ok(got.data.app_unreadable.permissions[0].statements.some((g) => g.startsWith('GRANT USE SCHEMA')), 'the dialog payload carries the GRANT (must-keep)');
         assert.doesNotMatch(got.data.error, /swap/i);
@@ -194,7 +194,7 @@ test('plan and submit refuse a build the App cannot read with the named App reas
   }
 });
 
-test('Let Inspire read these tables grants with the person token only, re-probes and clears the refusal', async () => {
+test('Let go/inspire read these tables grants with the person token only, re-probes and clears the refusal', async () => {
   const grants = [];
   const { overrides } = split(PERSON_OWNS, { onGrant: (sql, token) => grants.push([sql, token]) });
   await withApp(overrides, async (url, made) => {
@@ -212,7 +212,7 @@ test('Let Inspire read these tables grants with the person token only, re-probes
   });
 });
 
-test('on a route that runs as the person, Let Inspire read these tables probes as the App, grants and the plan then passes', async () => {
+test('on a route that runs as the person, Let go/inspire read these tables probes as the App, grants and the plan then passes', async () => {
   const grants = [];
   const { overrides } = split(PERSON_OWNS, { onGrant: (sql, token) => grants.push([sql, token]) });
   const asPerson = { ...overrides, dbToken: PERSON_TOKEN, tokenKind: 'person', appToken: APP_TOKEN };
@@ -233,11 +233,11 @@ test('on a route that runs as the person, Let Inspire read these tables probes a
 
 test('Discover names its own job when the App cannot read a table', () => {
   const offer = I.appReadGrantsOffer(['main.s.orders'], [I.accessPlan('main.s.orders', PERSON_READS, 'app-sp-id')], { name: 'inspire', id: 'app-sp-id' });
-  assert.match(I.appUnreadableMessage(offer, 'discover'), /^Discover cannot read a source table: Inspire needs read access to this table/);
+  assert.match(I.appUnreadableMessage(offer, 'discover'), /^Discover cannot read a source table: go\/inspire needs read access to this table/);
   assert.match(I.appUnreadableMessage(offer), /^the build cannot read/);
 });
 
-test('Let Inspire read these tables refuses with 403 and grants nothing when the person cannot grant', async () => {
+test('Let go/inspire read these tables refuses with 403 and grants nothing when the person cannot grant', async () => {
   const grants = [];
   const { overrides } = split(PERSON_READS, { onGrant: (sql, token) => grants.push([sql, token]) });
   await withApp(overrides, async (url) => {
@@ -407,7 +407,7 @@ test('create-schema runs one CREATE with the person own sign-in (SEC-04), refuse
   });
 });
 
-test('Let Inspire read these tables grants every App read grant on a source only when the person can manage it, and names the owner otherwise (349060d3)', async () => {
+test('Let go/inspire read these tables grants every App read grant on a source only when the person can manage it, and names the owner otherwise (349060d3)', async () => {
   const grants = [];
   const { live, overrides } = split(PERSON_READS, { onGrant: (sql, token) => grants.push([sql, token]) });
   live.appReads = true;

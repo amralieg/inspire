@@ -7,12 +7,12 @@ const FIXTURE = require('./fixtures/implement_self_fix_cases.json');
 const APP = path.resolve(__dirname, '..', '..');
 const lib = (name) => import(pathToFileURL(path.join(APP, 'frontend', 'src', 'lib', name)).href);
 const named = (prefix) => FIXTURE.cases.find((c) => c.name.startsWith(prefix));
-const TWO_FIXED = named('Inspire put back two');
-const MIXED = named('Inspire put back one');
-const NO_ROUND = named('Inspire could not put back');
+const TWO_FIXED = named('go/inspire put back two');
+const MIXED = named('go/inspire put back one');
+const NO_ROUND = named('go/inspire could not put back');
 const row = (c, extra = {}) => ({ spec_version: c.version, status: 'ready', asset_status: { checklist: c.entries, checklist_summary: c.summary }, ...extra });
 const agentLine = (met, total, fixed) => `${met} of ${total} ${total === 1 ? 'vibe requirement' : 'vibe requirements'} met`
-  + `${fixed ? `; Inspire put back ${fixed} ${fixed === 1 ? 'element' : 'elements'} no ask targets` : ''}`;
+  + `${fixed ? `; go/inspire put back ${fixed} ${fixed === 1 ? 'element' : 'elements'} no ask targets` : ''}`;
 
 test('every self-fix and unrequested change the agent writes is counted as the agent counts it and reads with its own state words', async () => {
   const P = await lib('mvpProgress.js');
@@ -33,15 +33,15 @@ test('every self-fix and unrequested change the agent writes is counted as the a
   }
   const [fixedEntry] = P.vibeChecklist(null, row(MIXED)).entries;
   assert.equal(fixedEntry.requirement, 'Keep the Buffer priority chart as v3 built it: no ask of v4 targets it');
-  assert.equal(fixedEntry.evidence, 'Genie removed the Buffer priority chart; Inspire put it back as v3 built it');
+  assert.equal(fixedEntry.evidence, 'Genie removed the Buffer priority chart; go/inspire put it back as v3 built it');
   const held = P.vibeChecklist(null, row(MIXED)).entries[1];
-  assert.equal(held.evidence, 'Genie removed the Cash buffer by action tier chart, and Inspire could not put it back because its dataset outlook is gone for the asks '
+  assert.equal(held.evidence, 'Genie removed the Cash buffer by action tier chart, and go/inspire could not put it back because its dataset outlook is gone for the asks '
     + 'of the Fourteen-day takings outlook chart', 'the rounds are said once, in the held reason');
   assert.equal(held.rounds, 3);
   assert.equal(P.checklistRounds(held), '', 'the agent says the rounds in its own words, so the state word never repeats them');
   const unnamed = P.vibeChecklist(null, row(NO_ROUND)).entries[0];
   assert.equal(unnamed.requirement, 'Keep the Late orders counter as the version before built it: no ask of v4 targets it');
-  assert.equal(unnamed.evidence, 'Genie moved the Late orders counter, and Inspire could not put it back because it now sits where an ask placed a new chart');
+  assert.equal(unnamed.evidence, 'Genie moved the Late orders counter, and go/inspire could not put it back because it now sits where an ask placed a new chart');
 });
 
 test('a self-fix is never an ask: it is not counted, not missed, and the headline adds the agent words about it', async () => {
@@ -56,12 +56,12 @@ test('a self-fix is never an ask: it is not counted, not missed, and the headlin
     const message = c.steps.find((s) => s.step_name === FIXTURE.checklist_step).message;
     assert.equal(P.checklistHeadline(P.vibeChecklist(null, row(c))), message, `${c.name}: the headline is the agent message, byte for byte`);
   }
-  assert.equal(P.checklistHeadline(two), '0 of 0 vibe requirements met; Inspire put back 2 elements no ask targets');
+  assert.equal(P.checklistHeadline(two), '0 of 0 vibe requirements met; go/inspire put back 2 elements no ask targets');
   const mixed = P.vibeChecklist(null, row(MIXED));
-  assert.equal(P.checklistHeadline(mixed), '0 of 1 vibe requirement met; Inspire put back 1 element no ask targets');
+  assert.equal(P.checklistHeadline(mixed), '0 of 1 vibe requirement met; go/inspire put back 1 element no ask targets');
   const many = { ...mixed, met: 2, total: 3, missed: 1, selfFixed: 4 };
   assert.equal(P.checklistHeadline(many), agentLine(2, 3, 4), 'word for word with the agent');
-  assert.equal(P.checklistHeadline({ ...many, unchecked: 1, missed: 0 }), agentLine(2, 3, 4), 'an ask Inspire could not check is said on its row, not in the agent count');
+  assert.equal(P.checklistHeadline({ ...many, unchecked: 1, missed: 0 }), agentLine(2, 3, 4), 'an ask go/inspire could not check is said on its row, not in the agent count');
   assert.equal(P.checklistHeadline({ met: 1, total: 2 }), agentLine(1, 2, 0));
 });
 

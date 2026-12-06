@@ -163,14 +163,14 @@ test('the server counts the rows before a plan or a build, warns when there are 
   });
 });
 
-test('the server builds without an ask Inspire does not build, names it, and keeps the built version live when no choice came', async () => {
+test('the server builds without an ask go/inspire does not build, names it, and keeps the built version live when no choice came', async () => {
   const vibes = 'delete source rows from main.s.orders\nAdd a region filter';
   await withApp({ columns: KEY_COLUMNS }, async (url, made) => {
     const got = await submit(url, { ...SPEC, vibes });
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.equal(made.jobs.length, 1);
     assert.equal(insertedSpec(made).vibes, 'Add a region filter');
-    assert.match(got.data.warnings[0], /^Inspire builds without this ask: “delete source rows from main\.s\.orders”/);
+    assert.match(got.data.warnings[0], /^go\/inspire builds without this ask: “delete source rows from main\.s\.orders”/);
   });
   await withApp({ columns: KEY_COLUMNS }, async (url, made) => {
     const got = await submit(url, { ...SPEC, vibes: 'delete source rows from main.s.orders' });

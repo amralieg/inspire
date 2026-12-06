@@ -28,7 +28,7 @@ for (const c of SHARED.errors) {
   });
 }
 
-test('a new use case defaults to its own schema; the Inspire database schema keeps today\'s name', () => {
+test('a new use case defaults to its own schema; the go/inspire database schema keeps today\'s name', () => {
   const spec = w.defaultSpecFromUseCase({ use_case_id: 'N01-U01' }, { inspireDatabase: 'main.inspire', sessionId: '42', businessName: 'Acme' });
   assert.equal(spec.config.result_table, OWN);
   assert.equal(w.inspireSchemaResultTable('main.inspire', 'N01-U01', '42'), INSPIRE);
@@ -49,14 +49,14 @@ const RIGHT = { kind: 'right', schema_name: '', value: 'CREATE_SCHEMA' };
 const ME = { kind: "me", schema_name: "", value: "app-sp" }; // current_user() under the App token
 const place = (rows, extra = {}) => I.useCaseSchemaPlace({ inspireDatabase: 'main.inspire', useCaseId: 'N01-U01', sessionId: '42', businessName: 'Acme', rows, ...extra });
 
-test('with CREATE SCHEMA on the catalog the own schema is the default and Inspire creates it', () => {
+test('with CREATE SCHEMA on the catalog the own schema is the default and go/inspire creates it', () => {
   const got = place([RIGHT, ME]);
   assert.deepEqual([got.table, got.place, got.create, got.note], [OWN, 'own', true, '']);
   assert.equal(place([{ kind: 'right', schema_name: '', value: 'ALL PRIVILEGES' }]).place, 'own');
   assert.equal(place([{ kind: 'right', schema_name: '', value: 'OWNER' }]).place, 'own');
 });
 
-test('without the right to create a schema the default switches to the Inspire database schema and names the GRANT', () => {
+test('without the right to create a schema the default switches to the go/inspire database schema and names the GRANT', () => {
   for (const rows of [[ME], [{ kind: 'right', schema_name: '', value: 'USE_CATALOG' }, ME]]) {
     const got = place(rows);
     assert.deepEqual([got.table, got.place, got.create, got.own_table], [INSPIRE, 'inspire', false, OWN]);
@@ -86,10 +86,10 @@ test('an own schema that already holds this session is used as it is, without th
   assert.deepEqual([older.table, older.place, older.create], [OWN, 'own', false], 'a schema tagged before the database tag existed is ours for its own session');
 });
 
-test('a re-run in a new session of the same Inspire database reuses the schema and keeps the older session rows apart', () => {
+test('a re-run in a new session of the same go/inspire database reuses the schema and keeps the older session rows apart', () => {
   const got = place(tagged(SCHEMA, { ...LINEAGE, inspire_session_id: '7' }));
   assert.deepEqual([got.table, got.place, got.create], ['main._inspire_acme_n01_u01.n01_u01_results_s42', 'own', false]);
-  assert.match(got.note, /_inspire_acme_n01_u01 is this use case's schema from session 7 of this Inspire database, so Inspire uses it again/);
+  assert.match(got.note, /_inspire_acme_n01_u01 is this use case's schema from session 7 of this go\/inspire database, so go\/inspire uses it again/);
   assert.match(got.note, /main\._inspire_acme_n01_u01\.n01_u01_results_s42 so session 7 keeps its rows/);
   const upper = place(tagged(SCHEMA, { inspire_database: 'MAIN.Inspire', inspire_use_case_id: 'n01-u01', inspire_session_id: '7' }));
   assert.equal(upper.place, 'own', 'tags compare without case');
@@ -98,7 +98,7 @@ test('a re-run in a new session of the same Inspire database reuses the schema a
 test('a schema of the same name that is not this use case\'s gets the shortest free clash suffix, and the wizard says so', () => {
   const cases = [
     [tagged(SCHEMA, {}), /Inspire did not create it for this use case/],
-    [tagged(SCHEMA, { inspire_database: 'other.db', inspire_use_case_id: 'N01-U01', inspire_session_id: '42' }), /it belongs to the Inspire database other\.db/],
+    [tagged(SCHEMA, { inspire_database: 'other.db', inspire_use_case_id: 'N01-U01', inspire_session_id: '42' }), /it belongs to the go\/inspire database other\.db/],
     [tagged(SCHEMA, { inspire_database: 'main.inspire', inspire_use_case_id: 'N09-U09', inspire_session_id: '42' }), /it holds use case N09-U09/],
     [tagged(SCHEMA, { inspire_session_id: '777', inspire_use_case_id: 'N01-U01' }), /it holds session 777/],
   ];
@@ -115,7 +115,7 @@ test('a schema of the same name that is not this use case\'s gets the shortest f
   assert.deepEqual([mine.table, mine.create], ['main._inspire_acme_n01_u01__4.n01_u01_results', false], 'the suffixed schema this lineage made earlier is reused, not a new one');
 });
 
-test('when every candidate name is taken the tables go to the Inspire database schema and the wizard names the range', () => {
+test('when every candidate name is taken the tables go to the go/inspire database schema and the wizard names the range', () => {
   const taken = w.USE_CASE_SCHEMA_CLASH_LIMIT;
   assert.equal(taken, 9);
   const rows = [RIGHT, ...tagged(SCHEMA, {})];
@@ -152,7 +152,7 @@ test('the schema statement reads existence, the session tag, the person\'s catal
   assert.equal(I.useCaseSchemaBuilderGrant('main', 's', 'x`y'), '');
 });
 
-test('the grant on a use case schema Inspire creates covers every right the build check asks of the identity Inspire builds as, a model-training use case included (must-exclude)', () => {
+test('the grant on a use case schema go/inspire creates covers every right the build check asks of the identity go/inspire builds as, a model-training use case included (must-exclude)', () => {
   const rowsFrom = (privileges) => [
     { level: 'catalog', privilege: 'OWNER', mine: false, me: 'app-sp' }, { level: 'catalog', privilege: 'USE CATALOG', mine: true, me: 'app-sp' },
     { level: 'catalog', privilege: 'USE CATALOG', principal: 'account users', mine: true, me: 'app-sp' },
@@ -214,7 +214,7 @@ test('context offers the own schema as the default only to a new use case, and f
   });
 });
 
-test('create-schema tags the use case schema and lets the identity Inspire builds as write there', async () => {
+test('create-schema tags the use case schema and lets the identity go/inspire builds as write there', async () => {
   const grants = [];
   const statements = { ...schemaRows([RIGHT]), 'GRANT ': (sql, _p, token) => { grants.push([sql, token]); return { rows: [] }; } };
   await withApp({ forwardedToken: PERSON_TOKEN, tokenKind: 'app', me: { userName: "amr@x" }, appMe: { userName: "inspire-app", applicationId: "app-sp-1" }, statements }, async (url, made) => {
@@ -279,7 +279,7 @@ test('create-schema refuses a schema that is not this use case\'s and creates no
   });
 });
 
-test('create-schema on a schema that already exists grants the identity Inspire builds as and never creates or re-tags it', async () => {
+test('create-schema on a schema that already exists grants the identity go/inspire builds as and never creates or re-tags it', async () => {
   const held = tagged(SCHEMA, { ...LINEAGE, inspire_session_id: '42' });
   const grants = [];
   const statements = { ...schemaRows(held), 'GRANT ': (sql, _p, token) => { grants.push([sql, token]); return { rows: [] }; } };
@@ -294,7 +294,7 @@ test('create-schema on a schema that already exists grants the identity Inspire 
   });
 });
 
-test('the ensure plan creates only a missing schema and tags only one without the Inspire database tag, never an older session of its lineage', () => {
+test('the ensure plan creates only a missing schema and tags only one without the go/inspire database tag, never an older session of its lineage', () => {
   const tags = { inspire_session_id: '42' };
   assert.deepEqual(I.useCaseSchemaEnsure({}, tags), { create: true, tag: true });
   assert.deepEqual(I.useCaseSchemaEnsure({ exists: true, session: '42' }, tags), { create: false, tag: true }, 'an older schema gets the database tag');
@@ -310,11 +310,11 @@ const NOT_CREATED = [
   { level: 'catalog', privilege: 'CREATE SCHEMA', principal: 'app-sp', mine: true, me: 'app-sp' },
 ];
 
-test('a use case schema Inspire creates at the Results step passes every build check before it exists: its needs are grants Inspire runs, not gaps', () => {
+test('a use case schema go/inspire creates at the Results step passes every build check before it exists: its needs are grants go/inspire runs, not gaps', () => {
   const creates = { builder: true, createsSchema: true };
   const got = I.outputAccess(NOT_CREATED, OWN, creates);
   assert.deepEqual([got.write.ok, got.grant.ok, got.app.ok], [true, true, true], JSON.stringify(got));
-  assert.match(got.write.detail, /^Inspire creates the schema main\._inspire_acme_n01_u01 for this use case at the Results step, so Inspire can create /);
+  assert.match(got.write.detail, /^go\/inspire creates the schema main\._inspire_acme_n01_u01 for this use case at the Results step, so go\/inspire can create /);
   assert.deepEqual(I.accessPlan(OWN, NOT_CREATED, '', creates).gaps, []);
   assert.deepEqual(I.accessPlan(OWN, NOT_CREATED, 'app-new', creates).grants.map((g) => [g.privilege, g.level]), [['USE SCHEMA', 'schema'], ['SELECT', 'table']]);
   assert.equal(I.modelAccess(NOT_CREATED, `${OWN}_model`, creates).ok, true);
@@ -322,23 +322,23 @@ test('a use case schema Inspire creates at the Results step passes every build c
   assert.equal(I.schemaNotCreated(NOT_CREATED), true);
 });
 
-test('a missing schema Inspire does not create still fails, and its reason names the missing schema, never access Inspire lacks (must-exclude)', () => {
+test('a missing schema go/inspire does not create still fails, and its reason names the missing schema, never access go/inspire lacks (must-exclude)', () => {
   const got = I.outputAccess(NOT_CREATED, OWN, { builder: true });
   assert.deepEqual([got.write.ok, got.app.ok], [false, false]);
   assert.match(got.app.detail, /^a new App cannot read the table: schema main\._inspire_acme_n01_u01 does not exist/);
   assert.doesNotMatch(got.app.detail, /GRANT/);
   assert.equal(w.blockWhy(got.app.detail), 'The schema main._inspire_acme_n01_u01 does not exist, or go/inspire cannot see it.');
   assert.equal(w.outputBlocks({ apps: true, genie_spaces: true }, null, {}, { new_app: got.app }).app.why, 'The schema main._inspire_acme_n01_u01 does not exist, or go/inspire cannot see it.');
-  assert.ok(I.accessPlan(OWN, NOT_CREATED, '').gaps.some((g) => g.level === 'schema'), 'without Inspire creating it the schema need stays a gap');
+  assert.ok(I.accessPlan(OWN, NOT_CREATED, '').gaps.some((g) => g.level === 'schema'), 'without go/inspire creating it the schema need stays a gap');
   assert.equal(I.modelAccess(NOT_CREATED, `${OWN}_model`, { builder: true }).ok, false);
   assert.equal(I.shareWarnings(OWN, NOT_CREATED, ['analysts']).length, 1);
   const noCatalog = I.outputAccess([], OWN, { builder: true, createsSchema: true });
-  assert.equal(noCatalog.app.ok, false, 'Inspire never creates a catalog, so a missing catalog is never excused');
+  assert.equal(noCatalog.app.ok, false, 'go/inspire never creates a catalog, so a missing catalog is never excused');
   assert.equal(w.blockWhy(noCatalog.app.detail), 'The catalog main does not exist, or go/inspire cannot see it.');
   assert.equal(I.schemaNotCreated([]), false);
 });
 
-test('an existing schema is never excused as one Inspire creates: a real access gap still shows with its GRANT (must-exclude)', () => {
+test('an existing schema is never excused as one go/inspire creates: a real access gap still shows with its GRANT (must-exclude)', () => {
   const existing = [...NOT_CREATED, { level: 'schema', privilege: 'OWNER', principal: 'someone', mine: false, me: 'app-sp' },
     { level: 'schema', privilege: 'CREATE TABLE', principal: 'app-sp', mine: true, me: 'app-sp' },
     { level: 'schema', privilege: 'USE SCHEMA', principal: 'app-sp', mine: true, me: 'app-sp' }];
@@ -348,7 +348,7 @@ test('an existing schema is never excused as one Inspire creates: a real access 
   assert.match(got.app.detail, /needs this access.*Permission Required/);
   assert.doesNotMatch(got.app.detail, /GRANT/);
   assert.ok(got.app.permission.statements.length && got.app.permission.statements.every((s) => !/MANAGE|MODIFY/.test(s)), 'the dialog payload carries read-only statements (must-keep)');
-  assert.match(w.blockWhy(got.app.detail), /^Needs access Inspire does not have on the schema/);
+  assert.match(w.blockWhy(got.app.detail), /^Needs access go\/inspire does not have on the schema/);
   assert.equal(I.schemaNotCreated(existing), false);
 });
 
@@ -374,7 +374,7 @@ test('preflight on a first run passes the App when the person can create the use
   await withApp({ ...app, statements: { ...schemaRows([RIGHT, ME]), ...outputRows(NOT_CREATED) } }, async (url) => {
     const other = await call(url, `/api/inspire/implement/preflight?${Q}&result_table=main.elsewhere.n01_u01_results&app_name=&merge_app=&genie=1`);
     assert.equal(other.status, 200, JSON.stringify(other.data));
-    assert.equal(other.data.new_app.ok, false, 'a missing schema that is not this use case\'s own schema is not one Inspire creates');
+    assert.equal(other.data.new_app.ok, false, 'a missing schema that is not this use case\'s own schema is not one go/inspire creates');
   });
 });
 
@@ -391,7 +391,7 @@ test('the first run creates the schema the wizard names, even when the session b
   });
 });
 
-test('a missing schema is refused when the person cannot create schemas, even when it is a name Inspire generates (must-exclude, REQ-037)', async () => {
+test('a missing schema is refused when the person cannot create schemas, even when it is a name go/inspire generates (must-exclude, REQ-037)', async () => {
   const ask = `/api/inspire/implement/preflight?${Q}&result_table=main._inspire_n01_u01.n01_u01_results&app_name=&merge_app=&genie=1&dashboard=0`;
   const app = { forwardedToken: PERSON_TOKEN, tokenKind: 'app', me: { userName: "amr@x" }, appMe: { userName: "inspire-app", applicationId: "app-sp" },
     warehousePermissions: { access_control_list: [{ service_principal_name: 'app-sp', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] } };
@@ -404,7 +404,7 @@ test('a missing schema is refused when the person cannot create schemas, even wh
   });
 });
 
-test('a missing schema with a name Inspire does not generate is refused even with CREATE SCHEMA (must-exclude, REQ-037)', async () => {
+test('a missing schema with a name go/inspire does not generate is refused even with CREATE SCHEMA (must-exclude, REQ-037)', async () => {
   const ask = `/api/inspire/implement/preflight?${Q}&result_table=main._sales_n01_u01.n01_u01_results&app_name=&merge_app=&genie=1&dashboard=0`;
   const app = { forwardedToken: PERSON_TOKEN, tokenKind: 'app', me: { userName: "amr@x" }, appMe: { userName: "inspire-app", applicationId: "app-sp" },
     warehousePermissions: { access_control_list: [{ service_principal_name: 'app-sp', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] } };

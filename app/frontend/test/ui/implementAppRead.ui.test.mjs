@@ -73,7 +73,7 @@ const dismissDialog = async (page) => {
 const grantsNeeded = async (panel) => (await panel.page().evaluate(() => JSON.parse(sessionStorage.getItem('inspire.permissionStatementsShown') || '[]')))
   .filter((g) => /^GRANT /.test(g));
 
-test('Let Inspire read these tables runs the exact grants with the person sign-in, shows them, and clears the named reason', async () => {
+test('Let go/inspire read these tables runs the exact grants with the person sign-in, shows them, and clears the named reason', async () => {
   const rights = { rows: OWNS };
   const { live, state } = appCannotRead(rights);
   const ui = await openUi('wizard', state);
@@ -92,7 +92,7 @@ test('Let Inspire read these tables runs the exact grants with the person sign-i
     assert.deepEqual(await grantsNeeded(panel), [SCHEMA_GRANT, TABLE_GRANT, METADATA_GRANT]);
     await dismissDialog(page); await panel.getByRole('button', { name: APP_READ_ACTION, exact: true }).click();
     const result = panel.getByRole('status', { name: 'Grant result' });
-    await result.getByText('Inspire ran 3 grants with your sign-in, and the App can now read these tables', { exact: true }).waitFor({ timeout: 15000 });
+    await result.getByText('go/inspire ran 3 grants with your sign-in, and the App can now read these tables', { exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await panel.getByRole('status', { name: 'Grant result' }).getByText('Granted 3, failed 0.', { exact: true }).count(), 1, 'the counts replace the Ran lines (REQ-260)');
     assert.deepEqual(live.grants, [[SCHEMA_GRANT, PERSON], [TABLE_GRANT, PERSON], [METADATA_GRANT, PERSON]], 'only the person token grants');
     await until(async () => await panel.getByRole('button', { name: APP_READ_ACTION }).count() === 0, 'the action goes once the App can read');
@@ -138,7 +138,7 @@ test('a person who cannot grant sees the named reason and the statements with no
     await ui2.page.route('**/api/inspire/implement/grant-access*', async (route) => { later.rows = READS; await route.continue(); });
     await dismissDialog(ui2.page); await action.click();
     const result = panel.getByRole('status', { name: 'Grant result' });
-    await result.getByText(/^Your grant was refused: the build cannot read a source table: Inspire needs read access to this table/).waitFor({ timeout: 15000 });
+    await result.getByText(/^Your grant was refused: the build cannot read a source table: go\/inspire needs read access to this table/).waitFor({ timeout: 15000 });
     assert.match(await result.locator('p').first().textContent(), /the details for your admin are in Permission Required$/);
     assert.doesNotMatch(await result.textContent(), /GRANT /, 'the refusal prose names no GRANT (REQ-260)');
     await until(async () => (await grantsNeeded(panel)).length === 3, 'the three statements reach the Permission Required channel (REQ-131)');
@@ -187,9 +187,9 @@ test('the App tile offers to let new Apps use the result table catalog, grants w
     assert.deepEqual(await grantList.locator('li').allTextContents(), [CATALOG_GRANT]);
     await tile.getByRole('button', { name: NEW_APPS_ACCESS_ACTION, exact: true }).click();
     const result = tile.getByRole('status', { name: 'New Apps access result' });
-    await result.getByText('Inspire granted USE CATALOG on main to account users with your sign-in, which opens no data by itself', { exact: true })
+    await result.getByText('go/inspire granted USE CATALOG on main to account users with your sign-in, which opens no data by itself', { exact: true })
       .waitFor({ timeout: 15000 });
-    assert.deepEqual(await result.getByRole('list', { name: 'Grants Inspire ran for new Apps' }).locator('li').allTextContents(), [CATALOG_GRANT]);
+    assert.deepEqual(await result.getByRole('list', { name: 'Grants go/inspire ran for new Apps' }).locator('li').allTextContents(), [CATALOG_GRANT]);
     assert.deepEqual(grants, [[CATALOG_GRANT, PERSON]], 'one grant, with the person token');
     await until(async () => await tile.getByRole('button', { name: NEW_APPS_ACCESS_ACTION }).count() === 0, 'the action goes once new Apps can read');
     assert.equal(await tile.locator('[data-blocked-reason="app"]').count(), 0, 'the output check runs again and clears the refusal');

@@ -64,7 +64,7 @@ test('a first build asks Data groups on their own step with the reason and the c
     const grouping = page.getByRole('region', { name: GROUPING_TITLE, exact: true });
     await grouping.getByRole('heading', { name: GROUPING_TITLE }).waitFor();
     assert.equal(await grouping.locator('[data-grouping-why]').textContent(), GROUPING_PLAIN);
-    assert.equal(await grouping.locator('[data-grouping-reason]').textContent(), PROFILE.reason, 'one plain sentence says why Inspire recommends it');
+    assert.equal(await grouping.locator('[data-grouping-reason]').textContent(), PROFILE.reason, 'one plain sentence says why go/inspire recommends it');
     assert.equal(await grouping.locator('[data-grouping-moves]').textContent(),
       'A group too small to compare fairly moves up a level: Cyprus has 12 records, so it is measured with Europe.');
     assert.deepEqual(await grouping.locator('[data-grouping-choice]').evaluateAll((rows) => rows.map((r) => r.dataset.groupingChoice)),
@@ -451,7 +451,7 @@ test('a technique Data groups do not apply to asks only for the first run, and a
   }
 });
 
-test('when Inspire cannot read the table, First run says why and still lets the person pick, and Data groups is not asked', async () => {
+test('when go/inspire cannot read the table, First run says why and still lets the person pick, and Data groups is not asked', async () => {
   const calls = [];
   const ui = await openUi('wizard', { me: ME }, '', { init: profileAt(calls, { error: 'You cannot read main.sales.orders' }, { status: 403 }) });
   const { page } = ui;
@@ -470,7 +470,7 @@ test('when Inspire cannot read the table, First run says why and still lets the 
 
 const SCOPE_MODEL = [
   { name: 'act_now_share', label: 'Act now share', group: 'flagging', kind: 'percent', low: 0, high: 1, allowed: '0 to 1', source: 'widget', default: '0.05', unit: '%',
-    reason: "Inspire's default", help: 'The share that is Act now.', applies: 'run' },
+    reason: "go/inspire's default", help: 'The share that is Act now.', applies: 'run' },
   { name: 'group_by', label: 'Data groups (columns coarse to fine, or all)', group: 'scope', kind: 'text', allowed: 'all or columns', source: 'widget',
     default: 'all', choices: ['region', 'country'], unit: '', reason: '', help: '', applies: 'run' },
   { name: 'run_scope', label: 'First run', group: 'scope', kind: 'choice', choices: ['all', 'groups', 'recent', 'records'], source: 'widget', default: 'all', unit: '',
@@ -792,7 +792,7 @@ test('the Build page of an App built before First run had choices shows the reco
     const panel = (await openAsset(page, 'notebook')).getByRole('region', { name: 'Settings', exact: true });
     const scope = panel.locator('[data-setting-group="run_scope"]');
     await scope.locator('[data-first-run-choice]').first().waitFor({ timeout: 30000 });
-    assert.deepEqual(await checkedChoice(page, 'data-first-run-choice'), ['recent'], 'the First run Inspire recorded, not the old App default');
+    assert.deepEqual(await checkedChoice(page, 'data-first-run-choice'), ['recent'], 'the First run go/inspire recorded, not the old App default');
     assert.match(await scope.locator('[data-first-run-locked]').textContent(), /^This App was built before First run had its choices, so it cannot save one\./);
     assert.ok(await scope.locator('[data-first-run-choice] input[type="radio"]').evaluateAll((inputs) => inputs.length > 0 && inputs.every((i) => i.disabled)));
     assert.equal(await panel.locator('[data-setting-group="data_groups"] [data-grouping-choice="country"] input').isDisabled(), false);
@@ -813,7 +813,7 @@ test('the Build page of an App built before First run had choices shows the reco
 const ITEM_JOIN = { table: 'main.retail.item', key: 'ss_item_sk', ref_column: 'i_item_sk' };
 const STAR = {
   table: 'main.retail.store_sales', records: 2880404, applies: true, qualifies: true, standalone: false,
-  reason: 'Inspire recommends ss_store_sk, then item.i_category because Forecasting works out what is normal inside each group, and item.i_category splits main.retail.store_sales into 10 groups.',
+  reason: 'go/inspire recommends ss_store_sk, then item.i_category because Forecasting works out what is normal inside each group, and item.i_category splits main.retail.store_sales into 10 groups.',
   columns: [{ name: 'ss_store_sk', type: 'int', distinct: 6, smallest: 470000, largest: 490000, nulls: 0, parent: null },
     { name: 'item.i_category', type: 'string', distinct: 10, smallest: 280000, largest: 295000, nulls: 0, parent: 'ss_store_sk', join: ITEM_JOIN }],
   recommended: ['ss_store_sk', 'item.i_category'], example: null, time_column: null, time_via: null, recent: null,
@@ -830,7 +830,7 @@ const STAR = {
 };
 const STAR_BARE = { ...STAR, qualifies: false, columns: [], recommended: [], suggested_groups: [], group_column: null, group_sizes: [], groups_for: '', group_list: [], column_groups: {}, default_scope: 'records',
   first_run: { all: 2880404, groups: null, recent: null, records: null },
-  reason: 'Inspire recommends the whole data as one group because no column of main.retail.store_sales or of a table it joins splits it into 2 to 500 groups with 30 records each on average.' };
+  reason: 'go/inspire recommends the whole data as one group because no column of main.retail.store_sales or of a table it joins splits it into 2 to 500 groups with 30 records each on average.' };
 const FORECAST = { ...HARNESS_USE_CASE, analytics_technique: 'Forecasting', genie_instruction: INSTRUCTION };
 
 test('a forecast on a star fact table with no column to group by still asks Data groups on their own step with the whole data as one group picked and why, then First run right after it on the first 1,000 records', async () => {
@@ -897,7 +897,7 @@ test('a forecast on a star fact table recommends the store and the item category
 
 const WIDE = {
   ...PROFILE,
-  reason: 'Inspire recommends col_05 because each col_05 value behaves on its own.',
+  reason: 'go/inspire recommends col_05 because each col_05 value behaves on its own.',
   columns: Array.from({ length: 20 }, (_, i) => ({ name: `col_${String(i + 1).padStart(2, '0')}`, type: 'string', distinct: (i + 1) * 3, smallest: 10, largest: 900, nulls: 0, parent: null })),
   recommended: ['col_05'],
 };
@@ -960,7 +960,7 @@ test('a use case that names no main table sends no grouping profile request, rep
   const { page, pageErrors } = ui;
   try {
     await toStep(page, 'First run');
-    await page.getByText(/names no main table as catalog\.schema\.table, so Inspire cannot read it for Data groups\./).waitFor({ timeout: 20000 });
+    await page.getByText(/names no main table as catalog\.schema\.table, so go\/inspire cannot read it for Data groups\./).waitFor({ timeout: 20000 });
     assert.deepEqual(requests, [], 'no grouping profile is requested for a use case with no main table (must-exclude the 400)');
     assert.deepEqual(pageErrors, [], 'no page error or console 400 reaches the page');
   } finally {

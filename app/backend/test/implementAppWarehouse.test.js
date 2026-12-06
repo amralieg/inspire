@@ -12,8 +12,8 @@ const load = () => import(libUrl);
 const Q = 'inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case_id=N01-U01';
 const OUT = 'result_table=main.inspire.churn_out';
 const HUB = 'sales-hub';
-const BUILDER = 'Inspire use case N01-U02 (session 42): Forecast demand';
-const OWN = 'Inspire use case N01-U01 (session 42): Predict churn';
+const BUILDER = 'go/inspire use case N01-U02 (session 42): Forecast demand';
+const OWN = 'go/inspire use case N01-U01 (session 42): Predict churn';
 const WH = (id) => ({ name: 'sql-warehouse', sql_warehouse: { id, permission: 'CAN_USE' } });
 const SPEC = {
   use_case_id: 'N01-U01',
@@ -23,7 +23,7 @@ const SPEC = {
 };
 const WAREHOUSE_ERROR = (shown) => `outputs.app_warehouse_id ${shown} must be the id of a SQL warehouse: up to 64 letters, digits, dashes `
   + 'and underscores, or empty for the SQL warehouse the build uses';
-const CANNOT_USE_WH2 = 'go/inspire cannot manage Finance SQL, so the App cannot read and save with it: ask the warehouse owner to grant Inspire '
+const CANNOT_USE_WH2 = 'go/inspire cannot manage Finance SQL, so the App cannot read and save with it: ask the warehouse owner to grant go/inspire '
   + 'CAN MANAGE on it, or pick another SQL warehouse for the App';
 const LOCK = 'this use case asks the App to read with SQL warehouse whX, but it is added to the App sales-hub, which reads with SQL warehouse '
   + 'wh9, the one use case Forecast demand chose when it built the App; changing it would change the pages of that use case too. '
@@ -79,7 +79,7 @@ test('changing only the App warehouse refreshes the App and no other output', ()
   assert.deepEqual(I.classifyImplementChange(before, served(SPEC).spec), []);
 });
 
-test('an App Inspire built carries the warehouse it reads with and the use case that built it', () => {
+test('an App go/inspire built carries the warehouse it reads with and the use case that built it', () => {
   const entry = { id: HUB, holders: [{ session_id: '42', use_case_id: 'N01-U02', use_case_name: 'Forecast demand', app_access: 'sp' }] };
   const target = I.mergeTarget('app', entry, { ok: true, data: { name: HUB, description: BUILDER, resources: [{ name: 'job-x', job: { id: '7' } }, WH('wh9')] } });
   assert.equal(target.warehouse_id, 'wh9');
@@ -89,7 +89,7 @@ test('an App Inspire built carries the warehouse it reads with and the use case 
   assert.equal(I.appWarehouseOf(null), '');
   assert.equal(I.appWarehouseMoves({ resources: [WH('wh1')] }, 'wh2'), true);
   assert.equal(I.appWarehouseMoves({ resources: [WH('wh1')] }, 'wh1'), false);
-  assert.equal(I.appWarehouseMoves({ resources: [] }, 'wh2'), false, 'an App without a warehouse resource Inspire set is left as it is');
+  assert.equal(I.appWarehouseMoves({ resources: [] }, 'wh2'), false, 'an App without a warehouse resource go/inspire set is left as it is');
   assert.equal(I.appWarehouseMoves(null, 'wh2'), false);
 });
 
@@ -106,7 +106,7 @@ test('a joining use case that names another warehouse than the App reads with is
 test('the warehouse permission check names the App warehouse and the permission it lacks', () => {
   const denied = { ok: true, data: { access_control_list: [{ user_name: 'amr@x', all_permissions: [{ permission_level: 'CAN_USE' }] }] } };
   assert.deepEqual(I.warehouseManageCheck(denied, ['amr@x'], [], 'Finance SQL', true), { ok: false, detail: CANNOT_USE_WH2 });
-  assert.match(I.warehouseManageCheck(denied, ['amr@x'], [], 'Finance SQL').detail, /cannot give a new App access to it: .* re-run the Inspire installer$/);
+  assert.match(I.warehouseManageCheck(denied, ['amr@x'], [], 'Finance SQL').detail, /cannot give a new App access to it: .* re-run the go\/inspire installer$/);
   const owner = { ok: true, data: { access_control_list: [{ group_name: 'admins', all_permissions: [{ permission_level: 'IS_OWNER' }] }] } };
   assert.deepEqual(I.warehouseManageCheck(owner, ['amr@x'], ['admins'], 'Finance SQL', true), { ok: true, detail: 'the App can read and save with Finance SQL' });
   assert.equal(I.warehouseManageCheck({ ok: false, status: 403 }, [], [], 'Finance SQL', true).detail, CANNOT_USE_WH2);
@@ -149,7 +149,7 @@ test('preflight checks the new warehouse when a rebuild moves the App to it, and
   });
   await withApp(held('wh2'), async (url) => {
     const back = await preflight(url, 'app_name=churn-desk&app_warehouse=');
-    assert.deepEqual(back.data.checks.app_warehouse, { ok: true, detail: 'Inspire can give a new App access to wh1' },
+    assert.deepEqual(back.data.checks.app_warehouse, { ok: true, detail: 'go/inspire can give a new App access to wh1' },
       'moving back to the build warehouse checks the build warehouse');
   });
 });
@@ -197,7 +197,7 @@ test('the wizard keeps an empty App warehouse for the build one, labels the fiel
 test('the warehouse permission check names the App warehouse and the permission it lacks', () => {
   const denied = { ok: true, data: { access_control_list: [{ user_name: 'amr@x', all_permissions: [{ permission_level: 'CAN_USE' }] }] } };
   assert.deepEqual(I.warehouseManageCheck(denied, ['amr@x'], [], 'Finance SQL', true), { ok: false, detail: CANNOT_USE_WH2 });
-  assert.match(I.warehouseManageCheck(denied, ['amr@x'], [], 'Finance SQL').detail, /cannot give a new App access to it: .* re-run the Inspire installer$/);
+  assert.match(I.warehouseManageCheck(denied, ['amr@x'], [], 'Finance SQL').detail, /cannot give a new App access to it: .* re-run the go\/inspire installer$/);
   const owner = { ok: true, data: { access_control_list: [{ group_name: 'admins', all_permissions: [{ permission_level: 'IS_OWNER' }] }] } };
   assert.deepEqual(I.warehouseManageCheck(owner, ['amr@x'], ['admins'], 'Finance SQL', true), { ok: true, detail: 'the App can read and save with Finance SQL' });
   assert.equal(I.warehouseManageCheck({ ok: false, status: 403 }, [], [], 'Finance SQL', true).detail, CANNOT_USE_WH2);
@@ -240,7 +240,7 @@ test('preflight checks the new warehouse when a rebuild moves the App to it, and
   });
   await withApp(held('wh2'), async (url) => {
     const back = await preflight(url, 'app_name=churn-desk&app_warehouse=');
-    assert.deepEqual(back.data.checks.app_warehouse, { ok: true, detail: 'Inspire can give a new App access to wh1' },
+    assert.deepEqual(back.data.checks.app_warehouse, { ok: true, detail: 'go/inspire can give a new App access to wh1' },
       'moving back to the build warehouse checks the build warehouse');
   });
 });

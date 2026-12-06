@@ -28,7 +28,7 @@ test('the notebook job is named after the session and refuses a non-numeric sess
   assert.equal(genieNotebookJobName('42'), NAME);
   assert.equal(genieNotebookJobName(' 42 '), NAME);
   for (const bad of ['', '4 2', 'abc', null, undefined, '42; DROP']) {
-    assert.throws(() => genieNotebookJobName(bad), /numeric Inspire session id/);
+    assert.throws(() => genieNotebookJobName(bad), /numeric go\/inspire session id/);
   }
 });
 
@@ -40,7 +40,7 @@ test('the newest job with exactly the session name wins across pages, and look-a
   const found = await newestJobNamed(fetchJson, NAME);
   assert.equal(found.job_id, 4);
   assert.equal(calls.length, 2);
-  assert.match(calls[0], /name=Inspire%20AI%20-%20Databricks%20AI%20-%2042/);
+  assert.match(calls[0], /name=go\/inspire%20-%20Databricks%20AI%20-%2042/);
   assert.equal(await newestJobNamed(fakeJobs({ 0: { jobs: [job(2, 'go/inspire - Databricks AI - 420', 1)] } }).fetchJson, NAME), null);
 });
 

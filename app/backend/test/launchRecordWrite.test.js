@@ -6,7 +6,7 @@ const { fakeWorkspace, startInspire } = require('./support/serverProcess');
 const { LAUNCH_PARAMS, LAUNCH_ENV, PERSON_HEADERS, OUTPUT_FOLDERS, launchWorkspaceAnswer, statementOf } = require('./support/launchWorkspace');
 
 const SESSION_PARAMS = { ...LAUNCH_PARAMS, '14_session_id': '1001' };
-const RECORD_WRITE_FAILED = 'Inspire started run 99 but could not record it, so Cancel and Run again may refuse it';
+const RECORD_WRITE_FAILED = 'go/inspire started run 99 but could not record it, so Cancel and Run again may refuse it';
 
 async function launch(answer, { env = {}, params = LAUNCH_PARAMS } = {}) {
   const workspace = await fakeWorkspace(answer, { folders: OUTPUT_FOLDERS });
@@ -23,7 +23,7 @@ async function launch(answer, { env = {}, params = LAUNCH_PARAMS } = {}) {
 const submitted = (calls) => calls.filter((c) => c.path === '/api/2.1/jobs/run-now').length;
 const cancels = (calls) => calls.filter((c) => c.path === '/api/2.1/jobs/runs/cancel');
 
-test('(1) an existing session whose launch record cannot be read answers 503 "try again" and submits nothing (fail-pre: 403 "already exists and Inspire has no record of who launched it")', async () => {
+test('(1) an existing session whose launch record cannot be read answers 503 "try again" and submits nothing (fail-pre: 403 "already exists and go/inspire has no record of who launched it")', async () => {
   const got = await launch(launchWorkspaceAnswer({ ledgerFails: true }), { params: SESSION_PARAMS });
   assert.equal(got.status, 503, JSON.stringify(got.body));
   assert.match(got.body.error, /^go/inspire could not read the launch record of session 1001 just now \(.+\), so it cannot tell whether this may be launched; try again$/);

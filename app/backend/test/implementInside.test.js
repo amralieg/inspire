@@ -25,15 +25,15 @@ const BASE = {
 const spec = (outputs = {}) => I.validateImplementSpec({ ...JSON.parse(JSON.stringify(BASE)), outputs: { ...BASE.outputs, ...outputs } });
 const INSIDE = { app_placement: 'inspire', app_access: 'user', app_backend: 'delta', app_warehouse_id: 'wh2' };
 
-test('an App Inside Inspire must read as each viewer, from Delta tables, with a warehouse of its own and no App to join; its App name is ignored', () => {
+test('an App Inside go/inspire must read as each viewer, from Delta tables, with a warehouse of its own and no App to join; its App name is ignored', () => {
   const ok = spec({ ...INSIDE, app_name: 'Not A Name' });
   assert.deepEqual(ok.errors, []);
   assert.deepEqual([ok.spec.outputs.app_placement, ok.spec.outputs.app_name, ok.spec.outputs.app_access, ok.spec.outputs.app_backend,
     ok.spec.outputs.app_warehouse_id, ok.spec.outputs.merge.app], ['inspire', '', 'user', 'delta', 'wh2', '']);
   const cases = [
     [{ app_backend: 'lakebase' }, 'a page inside go/inspire reads Delta tables; Lakebase needs an App of its own'],
-    [{ merge: { app: 'other-app' } }, 'a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty'],
-    [{ app_warehouse_id: '' }, 'a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it'],
+    [{ merge: { app: 'other-app' } }, 'a page inside go/inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty'],
+    [{ app_warehouse_id: '' }, 'a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it'],
   ];
   for (const [change, error] of cases) {
     const got = spec({ ...INSIDE, ...change });
@@ -41,7 +41,7 @@ test('an App Inside Inspire must read as each viewer, from Delta tables, with a 
     assert.notEqual(got.spec.outputs.app_access === 'sp' && got.spec.outputs.app_placement === 'inspire' && got.errors.length === 0, true, 'never a silent coercion');
   }
   const missing = spec({ app_placement: 'inspire', app_access: 'user', app_backend: 'delta' });
-  assert.deepEqual(missing.errors, ['a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it']);
+  assert.deepEqual(missing.errors, ['a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it']);
   const badId = spec({ ...INSIDE, app_warehouse_id: 'bad id!' });
   assert.equal(badId.errors.length, 1, 'a malformed warehouse id is reported once, not twice');
   for (const placement of ['domain', 'use_case', 'business']) {
@@ -49,10 +49,10 @@ test('an App Inside Inspire must read as each viewer, from Delta tables, with a 
     assert.match(spec({ app_placement: placement, app_name: 'Not A Name' }).errors.join(' '), /app_name .* must be 3-30 characters/, `${placement} still needs an App name`);
   }
   assert.deepEqual(I.IMPLEMENT_APP_PLACEMENTS, ['domain', 'use_case', 'business', 'inspire']);
-  assert.match(spec({ app_placement: 'cloud' }).errors[0], /'inspire' \(Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing\), not 'cloud'$/);
+  assert.match(spec({ app_placement: 'cloud' }).errors[0], /'inspire' \(Inside go\/inspire, each use case's page in go\/inspire's Run tab; not recommended, only for testing\), not 'cloud'$/);
 });
 
-test('a move into or out of Inside Inspire is an App-only change that builds the App, and nothing else', () => {
+test('a move into or out of Inside go/inspire is an App-only change that builds the App, and nothing else', () => {
   const built = spec({ app_placement: 'domain' }).spec;
   const inside = spec(INSIDE).spec;
   for (const [before, after] of [[built, inside], [inside, built]]) {
@@ -85,11 +85,11 @@ test('a hosted record is read only when it is whole and safe', () => {
     { warehouse_id: 'bad id!' }, { page: '' }]) {
     assert.equal(I.hostedRecord({ asset_status: { app: insideApp({ ...good, ...bad }) } }), null, JSON.stringify(bad));
   }
-  assert.equal(I.hostedRecord({ asset_status: { app: { placement: 'domain', hosted: good } } }), null, 'only an App Inside Inspire');
+  assert.equal(I.hostedRecord({ asset_status: { app: { placement: 'domain', hosted: good } } }), null, 'only an App Inside go/inspire');
   assert.equal(I.hostedRecord(null), null);
 });
 
-test('Run lists the live version of every use case: Inside Inspire pages and Apps of their own, never a held or failed version', () => {
+test('Run lists the live version of every use case: Inside go/inspire pages and Apps of their own, never a held or failed version', () => {
   const rows = [
     row('42', 'N01-U01', 3, 'vibe_not_met', { app: insideApp(hosted('n01-u01-a', 3)) }),
     row('42', 'N01-U01', 2, 'ready', { app: insideApp(hosted('n01-u01-a', 2)) }),
@@ -178,7 +178,7 @@ test('/api/run/pages lists every deployed use case through the implement record 
   assert.deepEqual(none.data.pages, []);
 });
 
-test('a decision on a page Inside Inspire is checked against the live page of its use case and written with Inspire\'s own sign-in', async () => {
+test('a decision on a page Inside go/inspire is checked against the live page of its use case and written with go/inspire\'s own sign-in', async () => {
   const page = hosted('n01-u01-a', 2);
   const built = (rec, config = { result_table: 'main.inspire.churn_out' }) => {
     const r = row('42', 'N01-U01', 2, 'ready', { app: insideApp(rec) });
@@ -200,7 +200,7 @@ test('a decision on a page Inside Inspire is checked against the live page of it
   const { handler, made } = handlerOf({ history: [built(page)], appToken: 'inspire-own-token' });
   assert.deepEqual(await handler(req, entry()), { result_table: 'main.inspire.churn_out', writer: { token: 'inspire-own-token', warehouse: 'wh1' } });
   const reads = made.sqlCalls.filter((c) => String(c.sql).includes('__inspire_implement'));
-  assert.ok(reads.length >= 1 && reads.every((c) => c.token === 'user-token'), 'the viewer reads the use case record; only the write is Inspire\'s');
+  assert.ok(reads.length >= 1 && reads.every((c) => c.token === 'user-token'), 'the viewer reads the use case record; only the write is go/inspire\'s');
 
   await refused({ history: [built(hosted('n01-u01-b', 2))], appToken: 'x' }, entry(), /no longer the live page of its use case/);
   await refused({ history: [built(hosted('n01-u01-a', 3))], appToken: 'x' }, entry(), /no longer the live page of its use case/);
@@ -221,12 +221,12 @@ test('two use cases that claim one page id: Run serves the newest and shows the 
   const blocked = got.data.pages.find((p) => p.session_id === '42');
   assert.deepEqual([blocked.state, Object.hasOwn(blocked, 'path')], ['failed', false]);
   assert.equal(blocked.error, 'the page id n01-u01 is also used by Price right (N01-U01 of session 44), published later, so this page cannot open '
-    + 'Inside Inspire; give it its own App');
+    + 'Inside go/inspire; give it its own App');
   assert.deepEqual(fake.calls.listed.map((c) => c.ids), [['n01-u01']]);
   assert.equal(got.data.pages.find((p) => p.session_id === '44').path, '/run/n01-u01/#/n01_u01');
 });
 
-test('the Build page control tower shows the App Inside Inspire with Open in Run, not an App link', async () => {
+test('the Build page control tower shows the App Inside go/inspire with Open in Run, not an App link', async () => {
   const rows = [row('42', 'N01-U01', 3, 'filling', { app: insideApp(hosted('n01-u01-a', 3)) }), { ...row('42', 'N01-U01', 2, 'ready', { app: insideApp(hosted('n01-u01-a', 2)) }), job_id: '77' }];
   const targets = C.controlTargets(rows);
   assert.deepEqual([targets.inside, targets.app], ['n01-u01-a', undefined]);
@@ -243,13 +243,13 @@ test('the Build page control tower shows the App Inside Inspire with Open in Run
   assert.deepEqual([lost.run, lost.state.tone], [null, 'error']);
 });
 
-test('the wizard locks an App Inside Inspire to per-user access, Delta tables and an explicit warehouse, and never sends an invalid spec', async () => {
+test('the wizard locks an App Inside go/inspire to per-user access, Delta tables and an explicit warehouse, and never sends an invalid spec', async () => {
   const W = await lib('implementWizard.js');
   const start = W.defaultSpecFromUseCase({ id: 'N01-U01', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', business_domain: 'Retention' },
     { warehouseId: 'wh1', inspireDatabase: 'main.inspire', owner: OWNER, businessName: 'Acme' });
   const placement = W.APP_PLACEMENTS.find((p) => p.id === 'inspire');
   assert.deepEqual([placement.label, placement.note], ['Inside go/inspire', 'For trying a page only.']);
-  assert.equal(placement.blurb, 'Inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, then give it its own App.');
+  assert.equal(placement.blurb, 'go/inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, then give it its own App.');
   assert.deepEqual(W.APP_PLACEMENT_IDS, I.IMPLEMENT_APP_PLACEMENTS, 'the wizard offers what the validator accepts');
   assert.deepEqual(W.APP_OWN_PLACEMENTS.map((p) => p.id), ['domain', 'use_case', 'business']);
   const inside = W.withNewApp({ ...start, outputs: { ...start.outputs, merge: { ...start.outputs.merge, app: 'inspire-hub-acme' } } }, 'inspire', null, {});
@@ -259,21 +259,21 @@ test('the wizard locks an App Inside Inspire to per-user access, Delta tables an
   assert.deepEqual(W.withAppAccess(inside, 'sp').outputs.app_access, 'sp', 'the App reads as its service principal, the default (REQ-418 ruling 1)');
   assert.equal(W.appStorageText(inside, { state: 'available' }), 'Delta, because Fast pages need an App of its own', 'Delta tables are locked');
   assert.equal(W.appBackendOf({ ...inside, outputs: { ...inside.outputs, app_backend: 'lakebase' } }, { state: 'available' }), 'delta');
-  assert.equal(W.withAppWarehouse(inside, 'wh1').outputs.app_warehouse_id, 'wh1', 'the build warehouse stays explicit Inside Inspire');
+  assert.equal(W.withAppWarehouse(inside, 'wh1').outputs.app_warehouse_id, 'wh1', 'the build warehouse stays explicit Inside go/inspire');
   assert.equal(W.withAppWarehouse(start, 'wh1').outputs.app_warehouse_id, '', 'an own App still leaves it empty for the build warehouse');
   assert.equal(W.placementAppName('inspire', { business: 'Acme', domain: 'Retention' }), '');
   assert.deepEqual(W.sectionErrors('app_place', inside), [], 'nothing to fix, and no App name is asked for');
   assert.deepEqual(W.sectionErrors('app_place', { ...inside, outputs: { ...inside.outputs, app_warehouse_id: '' } }), [W.INSIDE_WAREHOUSE_PROBLEM]);
   assert.match(W.sectionErrors('app_place', { ...inside, outputs: { ...inside.outputs, merge: { app: 'x-app' } } }).join(' '), /no App of its own to join/);
-  assert.deepEqual(W.sectionErrors('app_access', { ...inside, outputs: { ...inside.outputs, app_access: 'sp' } }), [], 'the App service principal is the default for Inside Inspire too (ruling 1)');
+  assert.deepEqual(W.sectionErrors('app_access', { ...inside, outputs: { ...inside.outputs, app_access: 'sp' } }), [], 'the App service principal is the default for Inside go/inspire too (ruling 1)');
   assert.deepEqual(W.sectionErrors('app_place', W.withNewApp(inside, 'domain', null, { business: 'Acme', domain: 'Retention' })), [], 'moving back names an App again');
   const joined = W.withMergeTarget(inside, 'app', { id: 'inspire-hub-acme', look: {} });
-  assert.equal(joined.outputs.app_placement, 'domain', 'joining an App leaves Inside Inspire');
+  assert.equal(joined.outputs.app_placement, 'domain', 'joining an App leaves Inside go/inspire');
   const sent = W.sentSpec(inside, { state: 'available' }, null);
   assert.deepEqual(I.validateImplementSpec(I.withInspireUrl({ ...sent, config: { ...sent.config, result_table: 'main.inspire.n01_u01_s42_out' } }, 'https://inspire.example.com')).errors, [],
     'what the wizard sends passes the validator');
   const edit = W.specFromLatest({ spec_version: 2, status: 'ready', spec_json: sent }, start);
-  assert.deepEqual([edit.outputs.app_placement, edit.outputs.app_name], ['inspire', ''], 'Add or change features keeps Inside Inspire without inventing an App name');
+  assert.deepEqual([edit.outputs.app_placement, edit.outputs.app_name], ['inspire', ''], 'Add or change features keeps Inside go/inspire without inventing an App name');
 });
 
 test('Run groups pages by domain and words their state; only a safe /run path becomes an iframe source', async () => {
@@ -307,7 +307,7 @@ test('only a page with a safe frame source opens full window; an App of its own,
   const pages = [own, a, unsafe, demo];
   assert.equal(R.runFullPage(pages, 'inspire:n01-u01-a'), a);
   assert.equal(R.runFullPage(pages, 'inspire:n02-u01-b'), null, 'a page whose path is not a safe /run path never fills the window');
-  assert.equal(R.runFullPage(pages, 'app:43:N02-U01'), null, 'an App of its own opens outside Inspire');
+  assert.equal(R.runFullPage(pages, 'app:43:N02-U01'), null, 'an App of its own opens outside go/inspire');
   assert.equal(R.runFullPage(pages, 'inspire:n09-u09-x'), null);
   assert.equal(R.runFullPage(pages, ''), null);
   assert.equal(R.runFullPage(null, 'inspire:n01-u01-a'), null);
@@ -339,7 +339,7 @@ async function submitted(outputs, { headers = {}, appUrl, proxy } = {}) {
   }
 }
 
-test('at submit Inspire sets outputs.inspire_url to its own https address for every App placement and for a dashboard, and nothing a browser sends can change it', async () => {
+test('at submit go/inspire sets outputs.inspire_url to its own https address for every App placement and for a dashboard, and nothing a browser sends can change it', async () => {
   const proxied = await submitted(INSIDE, { headers: { 'x-forwarded-host': 'Inspire-AI-1.Example.com' } });
   assert.equal(proxied.status, 200, JSON.stringify(proxied.data));
   assert.equal(proxied.specs[0].outputs.inspire_url, 'https://inspire-ai-1.example.com', 'the host the Apps proxy says the browser asked for');
@@ -351,13 +351,13 @@ test('at submit Inspire sets outputs.inspire_url to its own https address for ev
     ['an App of its own', { app_placement: 'use_case' }],
     ['an App for the domain', { app_placement: 'domain', app_name: 'inspire-customer' }],
     ['one App for the business', { app_placement: 'business', app_name: 'inspire-hub-acme' }],
-    ['a page Inside Inspire', INSIDE],
+    ['a page Inside go/inspire', INSIDE],
     ['a dashboard with no App', { app: false, genie_space: false }],
   ];
   for (const [what, outputs] of placements) {
     const sent = await submitted({ ...outputs, inspire_url: 'https://evil.example.com' }, { headers: { 'x-forwarded-host': 'inspire.example.com' } });
     assert.equal(sent.status, 200, `${what}: ${JSON.stringify(sent.data)}`);
-    assert.equal(sent.specs[0].outputs.inspire_url, 'https://inspire.example.com', `${what} carries the Inspire address`);
+    assert.equal(sent.specs[0].outputs.inspire_url, 'https://inspire.example.com', `${what} carries the go/inspire address`);
   }
   const neither = await submitted({ app: false, genie_space: true, dashboard: false, inspire_url: 'https://evil.example.com' }, { headers: { 'x-forwarded-host': 'inspire.example.com' } });
   assert.equal(neither.status, 200, JSON.stringify(neither.data));
@@ -365,7 +365,7 @@ test('at submit Inspire sets outputs.inspire_url to its own https address for ev
   for (const [what, options] of [['no address of its own', {}], ['an address with a port', { headers: { 'x-forwarded-host': 'inspire.example.com:8443' } }]]) {
     const refused = await submitted({ app_placement: 'use_case', inspire_url: 'https://evil.example.com' }, { proxy: '', ...options });
     assert.equal(refused.status, 400, `${what}: ${JSON.stringify(refused.data)}`);
-    assert.equal(refused.data.error, I.IMPLEMENT_APP_HOSTED_ERRORS.inspire_url, `${what}: Inspire never builds a page without its address, and never the browser one`);
+    assert.equal(refused.data.error, I.IMPLEMENT_APP_HOSTED_ERRORS.inspire_url, `${what}: go/inspire never builds a page without its address, and never the browser one`);
     assert.deepEqual(refused.specs, [], `${what}: nothing is written`);
   }
   for (const [value, expected] of [['https://inspire-ai-1.aws.example.com/', 'https://inspire-ai-1.aws.example.com'], ['https://A.Example.com/x?y#z', 'https://a.example.com'],
@@ -382,11 +382,11 @@ test('at submit Inspire sets outputs.inspire_url to its own https address for ev
   assert.equal(spec({ ...INSIDE, inspire_url: 'https://inspire.example.com/' }).spec.outputs.inspire_url, 'https://inspire.example.com', 'one trailing slash is dropped');
   assert.equal(spec({ app_placement: 'domain', app_name: 'inspire-customer', inspire_url: 'https://inspire.example.com' }).spec.outputs.inspire_url, 'https://inspire.example.com');
   assert.equal(spec({ app: false, genie_space: true, dashboard: false, inspire_url: 'not an address' }).spec.outputs.inspire_url, '');
-  assert.match(I.IMPLEMENT_APP_HOSTED_ERRORS.inspire_url, /every App page and dashboard links to its use case on Inspire's Review page$/);
+  assert.match(I.IMPLEMENT_APP_HOSTED_ERRORS.inspire_url, /every App page and dashboard links to its use case on go\/inspire's Review page$/);
   for (const name of ['app', 'dashboard']) assert.ok(I.IMPLEMENT_OUTPUT_OPTIONS[name].includes('inspire_url'), `a new address refreshes the ${name}`);
 });
 
-test('a version saved before Inspire stamped its address gains it at the next submit, which refreshes the App and the dashboard once; one saved with it is unchanged', () => {
+test('a version saved before go/inspire stamped its address gains it at the next submit, which refreshes the App and the dashboard once; one saved with it is unchanged', () => {
   const asked = { ...spec({ app_placement: 'use_case' }).spec, based_on_version: 1 };
   const saved = (address) => I.parseImplementRow({ session_id: '42', use_case_id: 'N01-U01', spec_version: '1', status: 'ready', dashboard_id: 'd1', genie_space_id: 'g1',
     app_name: 'churn-desk', notebook_path: '/W/impl/N01-U01', asset_status: JSON.stringify({ notebook: { state: 'ready', spec_version: 1, result_history: 1 } }),
@@ -414,7 +414,7 @@ test('the run pages view is one exported function: owner flags, paths and states
   assert.deepEqual(I.runPagesServed(pages).map((p) => p.id), ['n01-u01-42']);
 });
 
-test('the wizard says plainly what happens to the App a use case has when its page moves Inside Inspire, and can go back to it', async () => {
+test('the wizard says plainly what happens to the App a use case has when its page moves Inside go/inspire, and can go back to it', async () => {
   const W = await lib('implementWizard.js');
   const C = await lib('implementControl.js');
   const start = W.defaultSpecFromUseCase({ id: 'N01-U01', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', business_domain: 'Retention' },
@@ -426,14 +426,14 @@ test('the wizard says plainly what happens to the App a use case has when its pa
   const shared = { app: { id: 'inspire-hub-acme', use_cases: [{ session_id: '42', use_case_id: 'N01-U01', name: 'Mine' },
     { session_id: '42', use_case_id: 'N01-U02', name: 'Price right' }, { session_id: '43', use_case_id: 'N02-U01', name: 'Plan shifts' }] } };
   assert.equal(C.insideMoveNote(inside, 'inspire-hub-acme', { shared, sessionId: '42', useCaseId: 'N01-U01' }),
-    "inspire-hub-acme also holds the pages of Price right and Plan shifts, so it keeps what Inspire built there for this use case; Inspire no longer "
+    "inspire-hub-acme also holds the pages of Price right and Plan shifts, so it keeps what go/inspire built there for this use case; go/inspire no longer "
     + "refreshes this use case's pages in it and runs them in its Run tab instead.");
-  assert.match(C.insideMoveNote(inside, 'inspire-hub-acme', { joinedBefore: 'inspire-hub-acme' }), /^inspire-hub-acme is shared with other use cases, so it keeps what Inspire built there/);
+  assert.match(C.insideMoveNote(inside, 'inspire-hub-acme', { joinedBefore: 'inspire-hub-acme' }), /^inspire-hub-acme is shared with other use cases, so it keeps what go\/inspire built there/);
   assert.equal(C.insideMoveNote(held, 'churn-desk'), '', 'no note while the page stays in its App');
   assert.equal(C.insideMoveNote(inside, ''), '', 'no note for a use case with no App yet');
   const back = W.withHeldApp(inside, held.outputs);
   assert.deepEqual([back.outputs.app_placement, back.outputs.app_name, back.outputs.app_access, back.outputs.app_backend, back.outputs.merge.app],
-    ['use_case', 'churn-desk', 'sp', '', ''], 'Keep it puts back the App the use case has (its storage is decided by Inspire, REQ-528)');
+    ['use_case', 'churn-desk', 'sp', '', ''], 'Keep it puts back the App the use case has (its storage is decided by go/inspire, REQ-528)');
   const joinedBack = W.withHeldApp(inside, { ...held.outputs, app_name: 'inspire-hub-acme', app_placement: 'inspire', merge: { app: 'inspire-hub-acme' } });
   assert.deepEqual([joinedBack.outputs.app_placement, joinedBack.outputs.merge.app], [W.APP_PLACEMENT_DEFAULT, 'inspire-hub-acme']);
 });
@@ -447,10 +447,10 @@ test('a #/run/<id> link names a page to open on the Run tab; anything else is no
   assert.deepEqual(R.hashLink('#/run'), { page: R.RUN_TAB, id: '', bare: true }, 'the Run tab hash with no page opens the plain Run tab');
   assert.equal(R.runUnknownText('n09-u09-x'), 'go/inspire has no page n09-u09-x Inside go/inspire that you can open: it may be uninstalled, moved to an App of its own, '
     + 'or not shared with you. Here is every deployed use case.');
-  assert.equal(R.runUnknownText(''), 'That link names no page Inside Inspire. Here is every deployed use case.');
+  assert.equal(R.runUnknownText(''), 'That link names no page Inside go/inspire. Here is every deployed use case.');
 });
 
-test("every Run tab link line the agent writes in the weekly email, from the shared fixture, opens its page on Inspire's Run tab", async () => {
+test("every Run tab link line the agent writes in the weekly email, from the shared fixture, opens its page on go/inspire's Run tab", async () => {
   const R = await lib('runPages.js');
   const { digest_lines: lines, contract_tables: tables } = require('../../agent/tests/fixtures/implement_change_classes.json');
   const hosted = lines.filter((entry) => entry.hosted_id && entry.inspire_url);
