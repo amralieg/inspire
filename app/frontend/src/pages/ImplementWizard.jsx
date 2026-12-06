@@ -2700,7 +2700,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
       </div>
       <div role="radiogroup" aria-label="Where the App goes" aria-busy={listing} data-choice="app-place" className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
         {(joined || choices.length > 0 || targets === null || targetsError) && <div data-app-place="join" className={placeCard(Boolean(joined))}>
-          <label className="flex items-start gap-2.5 cursor-pointer">
+          <label className="flex min-h-14 items-center gap-2.5 cursor-pointer">
             <input type="radio" name="app-place" value="join" className="mt-0.5" checked={Boolean(joined)} disabled={!joined && !open.length}
               onChange={() => onJoin(open[0].target)} />
             <span>
@@ -2747,7 +2747,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
           )}
         </div>}
         <div data-app-place="new" className={placeCard(fresh)}>
-          <label className="flex items-start gap-2.5 cursor-pointer">
+          <label className="flex min-h-14 items-center gap-2.5 cursor-pointer">
             <input type="radio" name="app-place" value="new" className="mt-0.5" checked={fresh}
               onChange={() => onNew(inside ? APP_PLACEMENT_DEFAULT : placement)} />
             <span className="space-y-0.5">
