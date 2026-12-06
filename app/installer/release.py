@@ -153,7 +153,7 @@ def assets_entries(assets, version, starter):
     if not isinstance(data, dict) or data.get("format") != 1 or not isinstance(data.get("files"), list):
         raise ReleaseFailure(f"{manifest_path} is not an assets manifest of format 1")
     if data.get("inspire_version") != version:
-        raise ReleaseFailure(f"{manifest_path} is for go/inspire {data.get('inspire_version')}, the agent in {APP_ZIP} is {version}")
+        raise ReleaseFailure(f"{manifest_path} is for Inspire {data.get('inspire_version')}, the agent in {APP_ZIP} is {version}")
     for entry in data["files"]:
         file = str((entry or {}).get("file") or "")
         if not starter["safe_path"](file) or file == ASSETS_MANIFEST:
@@ -300,7 +300,7 @@ def check(tag, opener=None, work=None, genie=None, run=subprocess.run):
     starter = load_starter()
     opener = opener or starter["open_trusted"]
     if not starter["TAG"].fullmatch(tag):
-        raise ReleaseFailure(f"{tag} is not a release tag of go/inspire")
+        raise ReleaseFailure(f"{tag} is not a release tag of Inspire")
     base, repo = starter["release_base"](tag), starter["RELEASE_REPO"]
     work = pathlib.Path(work or tempfile.mkdtemp(prefix="inspire_release_check_"))
     download = starter["download"]
