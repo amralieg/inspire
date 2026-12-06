@@ -599,7 +599,7 @@ const KV_V = (RCOL - 28) * 0.6;
 const VCOL = CARD_IN / 2 - 16; // the value lists below the columns
 
 // REQ-668: a use case is exactly one page. REQ-563: a text over the limit is cut after a whole sentence (else a whole phrase, else a word), never with an ellipsis; the limits shrink until the card fits, then the lists get shorter.
-const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_LIST_MAX = 8;
+const CARD_TEXT_MAX = 1500; const CARD_TEXT_MIN = 200; const CARD_TEXT_FLOOR = 60; const CARD_LIST_MAX = 8;
 export const clipText = (t, max) => {
   if (typeof t !== 'string' || t.length <= max) return t;
   const head = t.slice(0, max + 1); const at = (re) => { let k = -1; for (const x of head.matchAll(re)) k = x.index + x[0].length; return k; };
@@ -689,9 +689,9 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
   const total = 38 + 14 + segs.reduce((a, seg) => a + segH(seg), 0); // border, padding and the gap below the card
   const article = (list, n, first) => `<article class="uc${v.kind ? ` ${v.kind}` : ''}${n}" data-uc="${esc(v.id)}"${first ? ` id="uc-${esc(v.id)}"` : ''}><div class="main">${list.map((seg) => (seg.render ? seg.render(seg.left, seg.right) : seg.html)).join('')}</div></article>`;
-  if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_MIN) return cardPage(card, m, b, Math.max(CARD_TEXT_MIN, Math.floor(max * 0.75)), drop, cap); // texts are cut to 200 first,
+  if (total > ROOM * TEXT_SQUEEZE && max > CARD_TEXT_FLOOR) return cardPage(card, m, b, Math.floor(max * 0.75), drop, cap); // texts are cut to 200 first,
   if (total > ROOM * (projH ? 1.3 : SQUEEZE) && drop < 5) return cardPage(card, m, b, max, drop + 1, cap); // then the charts shrink, one chart stays, the charts go, the projection goes,
-  if (drop >= 5 && total > ROOM && cap > 0) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1, none), so nothing runs under the footer
+  if (drop >= 5 && total > ROOM && cap > 1) return cardPage(card, m, b, max, drop, cap >> 1); // then the lists get shorter (8, 4, 2, 1), so nothing runs under the footer
   const roomy = total <= ROOM * 0.8;
   const tight = total > ROOM * 0.94; const tighter = total > ROOM;
   if (tighter && v.notebook && ribbons.length) { top.html = `${top.html.slice(0, -6)}<span class="btn nb">${esc(T('doc_open_notebook'))}</span></div>`; segs[segs.length - 1] = { html: '', h: 0 }; } // a long page puts the notebook button in the ribbon row
