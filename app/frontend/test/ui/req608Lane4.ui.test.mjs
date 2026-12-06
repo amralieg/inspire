@@ -18,7 +18,8 @@ test('wizard implement#1-16: every step has no plain 2-6 option group, no target
       const label = (await page.locator('[data-wizard-header] ol li[aria-current="step"]').first().textContent().catch(() => '')) || `step ${i}`;
       const p = await probe(page);
       seen.push(label);
-      assert.deepEqual([p.plainChoices, p.smallTargets, p.unnamed, await contrast(page)], [[], [], [], []], label);
+      const heights = p.plainChoices.length ? await page.evaluate(() => [...document.querySelectorAll('[role=radio], input[type=radio]')].map((o) => { const b = o.closest('label') || o; return `${(b.innerText || '').trim().slice(0, 25)}=${Math.round(b.getBoundingClientRect().height)}`; })) : [];
+      assert.deepEqual([p.plainChoices, p.smallTargets, p.unnamed, await contrast(page)], [[], [], [], []], `${label} ${heights.join('; ')}`);
       const nextBtn = page.getByRole('button', { name: 'Next', exact: true });
       if (!(await nextBtn.count()) || (await nextBtn.isDisabled())) break;
       await nextBtn.click();
