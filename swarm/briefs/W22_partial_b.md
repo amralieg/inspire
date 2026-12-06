@@ -1,0 +1,3 @@
+# W22 brief: close PARTIAL rows REQ-594g, REQ-594j, REQ-594i (value wizard)
+Branch: scratch/w22-partial. Base SHA: 0f56927b82b24b11c1c7f0fc4a63298e12ea3f3b. Ledger: app/docs/requirements/ledger.md (read each row's ask and acceptance check). For each REQ: first prove what exists (file:line + test), then close ONLY the missing part with minimum code and a NEW fail-first test; if a gap needs a product decision, report it instead. Report per REQ: MET-ALREADY / FIXED (file:line, test) / DECISION (question).
+Known from an audit: REQ-594i — the flat 20M cap is gone but a revenue-tied 10% run bound still scales the sum: check whether the row asks for no bound at all (then it is a fix) or only no flat cap (then MET).
