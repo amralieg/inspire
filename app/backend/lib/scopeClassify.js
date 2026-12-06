@@ -155,12 +155,14 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   }, READ_AT_ONCE);
 
   // L1
-  const l1 = await ask(catalogPrompt(cats));
+  // a follow-up asks only about the picks themselves: the parents of a pick were sorted by the first call and stay as they were
+  const l1Cats = cats.filter((c) => under(c.name));
+  const l1 = l1Cats.length ? await ask(catalogPrompt(l1Cats)) : {};
   step(0, 1);
-  const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, cats) : {};
+  const catVerdicts = l1.reply != null ? parseCatalogs(l1.reply, l1Cats) : {};
   const nodes = cats.map((c) => {
     const d = data[c.name];
-    let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : catalogVerdict(catVerdicts[c.name], wanted.has(c.name), big);
+    let verdict = l1.late ? { in: true, reason: PENDING, pending: true, env: null, kind: null } : (under(c.name) ? catalogVerdict(catVerdicts[c.name], wanted.has(c.name), big) : { in: true, reason: UNSURE, env: null, kind: null });
     if (d.late && !verdict.pending) verdict = { ...verdict, in: true, reason: PENDING, pending: true }; // a late read is pending whatever L1 said, so the follow-up reads it
     if (d.unreadable) verdict = { in: false, reason: CANNOT_READ, env: verdict.env, kind: verdict.kind };
     const schemas = d.schemas.map((s) => ({
@@ -181,9 +183,12 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   nodes.filter((n) => !n.in).forEach((n) => leftOut(n, 'Catalog'));
   await pool(kept, async (cat) => {
     if (!cat.children.length) return;
-    const got = await ask(schemaPrompt(cat.name, cat.children.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
-    const verdicts = got.reply != null ? parseSchemas(got.reply, cat.children) : {};
-    cat.children.forEach((s) => {
+    const asked = cat.children.filter((s) => under(`${cat.name}.${s.name}`));
+    cat.children.filter((s) => !asked.includes(s)).forEach((s) => Object.assign(s, { in: true, reason: UNSURE }));
+    if (!asked.length) return;
+    const got = await ask(schemaPrompt(cat.name, asked.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
+    const verdicts = got.reply != null ? parseSchemas(got.reply, asked) : {};
+    asked.forEach((s) => {
       if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
       if (!s.in) leftOut(s, 'Schema');
     });
