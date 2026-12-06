@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Copy the split agent into the App (app/inspire_discover.ipynb, app/inspire_generate.ipynb, app/inspire_lib.py) and the monolithic app/dbx_inspire_ai_agent.ipynb (REQ-146 byte-identical copy).
+ * Copy the split agent into the App (app/inspire_discover.ipynb, app/inspire_generate.ipynb, app/inspire_lib.py); the App ships those three files.
  */
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FILES = ['dbx_inspire_ai_agent.ipynb', 'inspire_discover.ipynb', 'inspire_generate.ipynb', 'inspire_lib.py'];
+const FILES = ['inspire_discover.ipynb', 'inspire_generate.ipynb', 'inspire_lib.py'];
 
 for (const name of FILES) {
   const agent = path.join(root, 'agent', 'agent', name);
