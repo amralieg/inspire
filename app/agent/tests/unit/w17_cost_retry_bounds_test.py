@@ -88,11 +88,3 @@ def test_cg3_genie_busy_and_transport_retries_are_finite(agent_ns):
     assert 0 <= agent_ns["GENIE_CODE_TRANSPORT_RETRIES"] <= 10
     assert 1 <= agent_ns["IMPLEMENT_BUILD_ATTEMPTS"] <= 10
     assert 1 <= agent_ns["IMPLEMENT_MAX_GENIE_ROUNDS"] + agent_ns["IMPLEMENT_TIMEOUT_RESUME_ROUNDS"] <= 10
-
-
-def test_cg1_time_budget_is_bounded_and_label_is_available(agent_ns):
-    rt = agent_ns["TECHNICAL_CONTEXT"]["runtime"]
-    assert rt["discover_time_budget_minutes"] == 0 or 0 < rt["discover_time_budget_minutes"] <= 1440
-    assert callable(agent_ns["budget_partial_text"])
-    text = agent_ns["budget_partial_text"]({"budget_minutes": 5, "skipped_batches": 2, "total_batches": 4})
-    assert "5" in text and "2 of 4" in text

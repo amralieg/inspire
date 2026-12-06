@@ -74,7 +74,6 @@ def inspire_usecase_name_tags(name) -> dict:
 
 TECHNICAL_CONTEXT = {
     "runtime": {
-        "discover_time_budget_minutes": 0,
         "llm_timeout_seconds": 300,
         "max_retry_attempts": 1,
         "llm_endpoint_demote_after_timeouts": 3,
@@ -414,7 +413,6 @@ def discover_flags_off() -> dict:
 def _validate_runtime_config():
     _rt = TECHNICAL_CONTEXT["runtime"]
     _bounds = {
-        "discover_time_budget_minutes": (0, 1440),
         "loss_pool_wait_seconds": (0, 3600),
         "llm_timeout_seconds": (30, 1800),
         "max_retry_attempts": (0, 5),
@@ -38497,13 +38495,6 @@ def inspire_table_domains(tables, edges, categories=None) -> dict:
             "unattached": unattached, "edges": edge_rows, "skip_domain_step": len(domains) <= 1}
 
 
-def budget_partial_text(partial) -> str:
-    if not partial:
-        return ""
-    return (f"the {partial['budget_minutes']}-minute time budget ran out, so {partial['skipped_batches']} of "
-            f"{partial['total_batches']} analysis steps were skipped and the use cases are partial")
-
-
 class DatabricksInspire:
 
     @staticmethod
@@ -40075,13 +40066,6 @@ class DatabricksInspire:
                 results["run_status"] = "warning" if exit_value else "success"
                 results["run_message"] = exit_value
             results.update(self._v130_results_keys())
-            partial = budget_partial_text(getattr(self, "budget_partial", None))
-            if partial:
-                results["run_partial"] = True
-                results["run_partial_reason"] = partial
-            else:
-                results.pop("run_partial", None)
-                results.pop("run_partial_reason", None)
             summary = getattr(self, "executive_summary", "")
             if summary:
                 results["executive_summary"] = summary
@@ -40446,8 +40430,7 @@ class DatabricksInspire:
         return kept
 
     def _measure_scheduled(self, use_cases: list) -> tuple:
-        """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. The first batch always runs; the
-        run time budget stops the later ones. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
+        """R10.7: measure the candidates in schedule order, batch by batch, before any LLM ranking. Returns (measured, not_reached) and marks each use case with schedule_rank, schedule_slot
         and schedule_state."""
         rt = TECHNICAL_CONTEXT["runtime"]
         self.discover_schedule = inspire_schedule(use_cases, self._priority_signals(), seed=getattr(self, "session_id", ""),
@@ -40456,24 +40439,19 @@ class DatabricksInspire:
         waiting = {}
         for uc in use_cases:
             waiting.setdefault(str(uc.get("No")), []).append(uc)
-        measured, not_reached, rank, stopped = [], [], 0, False
-        for index, rows in enumerate(self.discover_schedule):
-            if index and not stopped and self._discover_budget_spent():
-                stopped = True
+        measured, rank = [], 0
+        for rows in self.discover_schedule:
             batch = []
             for row in rows:
                 uc = waiting[str(row["No"])].pop(0)
                 rank += 1
                 uc["schedule_rank"], uc["schedule_slot"] = rank, row["slot"]
-                uc["schedule_state"] = "not_reached" if stopped else "measured"
+                uc["schedule_state"] = "measured"
                 batch.append(uc)
-            if stopped:
-                not_reached.extend(batch)
-            else:
-                batch = self._register_scan_ledger(batch)
-                self._measure_candidates(batch)
-                measured.extend(batch)
-        return measured, not_reached
+            batch = self._register_scan_ledger(batch)
+            self._measure_candidates(batch)
+            measured.extend(batch)
+        return measured, []
 
     def _write_full_text(self, selected: list) -> dict:
         """R10.9: the long Solution, Business Value and High Level Design, written by USE_CASE_FULL_TEXT_PROMPT for the selected use
@@ -40536,31 +40514,6 @@ class DatabricksInspire:
                 written += 1
         return {"written": written, "kept_compact": kept}
 
-    def _discover_budget_spent(self) -> bool:
-        budget = TECHNICAL_CONTEXT["runtime"].get("discover_time_budget_minutes") or 0
-        started = getattr(self, "_run_started_at", None)
-        if budget <= 0 or started is None:
-            return False
-        return (time.time() - started) / 60.0 >= budget
-
-    def _note_budget_skip(self, total_batches: int) -> dict:
-        with self._RUN_OUTCOME_LOCK:
-            partial = getattr(self, "budget_partial", None)
-            first = not partial
-            if first:
-                partial = {"budget_minutes": TECHNICAL_CONTEXT["runtime"]["discover_time_budget_minutes"],
-                           "skipped_batches": 0, "total_batches": total_batches}
-            partial["skipped_batches"] += 1
-            partial["total_batches"] = total_batches
-            self.budget_partial = partial
-        if first:
-            self.logger.warning(f"[DISCOVER BUDGET] the {partial['budget_minutes']}-minute time budget is spent; "
-                                "the remaining Pass 1 batches are skipped and the run is partial")
-        return partial
-
-    def _budget_partial_text(self) -> str:
-        return budget_partial_text(getattr(self, "budget_partial", None))
-
     def _run_outcome_warnings(self) -> list:
         failed = list(getattr(self, "failed_steps", None) or [])
         gaps = dict(getattr(self, "translation_gaps", None) or {})
@@ -40569,9 +40522,6 @@ class DatabricksInspire:
         bar = self._quality_bar_warning()
         if bar:
             warnings.append(bar)
-        partial = budget_partial_text(getattr(self, "budget_partial", None))
-        if partial:
-            warnings.append(partial)
         coverage_ledger = getattr(self, "coverage_ledger", None)
         if isinstance(coverage_ledger, dict):
             check = inspire_coverage_check(coverage_ledger)
@@ -45444,7 +45394,7 @@ Start your response with the CSV header line: use_case_id,domain
             pools = list(getattr(self, "loss_pools", None) or []) or (list(getattr(self, "_coverage_given_pools", None) or []) if status == "off" else [])
             self.coverage_ledger = inspire_coverage_ledger(
                 scope, list(final_use_cases or []), candidates=getattr(self, "_coverage_candidates", None), merged=merged,
-                pools=pools, partial=bool(self.budget_partial))
+                pools=pools)
             self.coverage_ledger["loss_pool_status"] = status
             self.logger.info(f"[COVERAGE FIRED] {self.coverage_ledger['summary']}")
         except Exception as error:
@@ -47222,8 +47172,6 @@ Start your response with the CSV header line: use_case_id,domain
     def _run_core(self):
         import time
         self._run_start_time = time.time()
-        self._run_started_at = time.time()
-        self.budget_partial = None
         self.coverage_ledger = None
         self._coverage_given_pools = list(getattr(self, "loss_pools", None) or [])  # pools handed to the run; used only when the enumerator is off
         self.failed_steps = []
@@ -47849,9 +47797,6 @@ Start your response with the CSV header line: use_case_id,domain
                     _n_tables = len({(c[0], c[1], c[2]) for c in column_details_inner}) if column_details_inner else 0
                     import time as _t
                     _t_start = _t.time()
-                    if self._discover_budget_spent():
-                        self.budget_partial = self._note_budget_skip(total_submissions)
-                        return (unique_batch_id, [])
                     with self._pipeline_step("Use Cases Generation", "Writing Use Cases",
                                              f"Reading {implement_number_text(_n_tables)} tables and {implement_number_text(_n_cols)} columns") as _batch_step:
                         use_cases = self._process_batch_with_retry(
