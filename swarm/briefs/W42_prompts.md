@@ -1,0 +1,3 @@
+# W42 brief: model prompt examples use the REQ-811 id form
+Base SHA: bd28598e94116f2526d333a35417d2b1d5504b26. Branch: scratch/w42-prompts.
+app/agent/agent/app_shell/prompts.json (and any other prompt template: rg -n "AI0[0-9]-UC|AI\\d\+-UC" app/agent/agent app/backend/lib app/frontend/src) still shows example ids like AI01-UC01 / AI01-UC03. REQ-811 ids are AIxxxUCyyy (e.g. AI001UC025). Update every prompt example to the new form. Tighten the existing guard ONLY by adding a NEW test (app/agent/tests/unit/c44_prompt_ids_test.py) asserting no prompt template contains the old form ^AI\d{2}-UC\d{2}; it must fail before and pass after. Do not edit test_c28_ids.py. Do not regenerate embed/notebooks (prompts.json is pinned into the notebook; say so). Report.
