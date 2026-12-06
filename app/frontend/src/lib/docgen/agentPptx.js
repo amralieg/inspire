@@ -6,6 +6,7 @@
 import PptxGenJS from 'pptxgenjs';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl } from '../brand.js';
 import { purposeParas, storyPick } from './storyParts.js';
+import { portfolioChartSvg } from './designs/ucCharts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
 import { METRIC_HEX } from '../metricStyle.js';
@@ -239,31 +240,34 @@ function portfolio(d, m) {
   const T = m.T;
   const s = d.new('portfolio', T('doc_portfolio_glance'));
   d.header(s, T('doc_portfolio_glance'));
-  d.rect(s, 0.6, 1.8, 7.0, 4.95, C.page, { radius: 0.14, line: [C.line, 1] });
-  d.text(s, 0.85, 1.95, 6.5, 0.36, T('doc_per_domain'), { size: S.heading, color: C.ink, bold: true });
+  d.rect(s, 0.6, 1.8, 4.3, 4.95, C.page, { radius: 0.14, line: [C.line, 1] });
+  d.text(s, 0.8, 1.95, 3.9, 0.36, T('doc_per_domain'), { size: S.heading, color: C.ink, bold: true });
   const limit = 11;
   const shown = m.domains.slice(0, m.domains.length <= limit ? limit : limit - 1);
   const peak = Math.max(1, ...m.domains.map((x) => x.useCases.length));
   const step = Math.min(0.55, 4.2 / Math.max(1, shown.length + (m.domains.length > shown.length ? 1 : 0)));
   shown.forEach((dom, i) => {
     const y = 2.45 + i * step;
-    d.text(s, 0.85, y, 2.5, step, dom.name, { size: 16, color: C.ink, anchor: 'middle' });
-    d.rect(s, 3.4, y + step / 2 - 0.075, 3.25, 0.15, C.sand2, { radius: 0.07 });
-    d.rect(s, 3.4, y + step / 2 - 0.075, Math.max(0.08, (3.25 * dom.useCases.length) / peak), 0.15, C.teal, { radius: 0.07 });
-    d.text(s, 6.75, y, 0.7, step, String(dom.useCases.length), { size: 16, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
+    d.text(s, 0.8, y, 1.95, step, dom.name, { size: 14, color: C.ink, anchor: 'middle' });
+    d.rect(s, 2.8, y + step / 2 - 0.075, 1.45, 0.15, C.sand2, { radius: 0.07 });
+    d.rect(s, 2.8, y + step / 2 - 0.075, Math.max(0.08, (1.45 * dom.useCases.length) / peak), 0.15, C.teal, { radius: 0.07 });
+    d.text(s, 4.2, y, 0.6, step, String(dom.useCases.length), { size: 14, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
-  if (m.domains.length > shown.length) d.text(s, 0.85, 2.45 + shown.length * step, 6.5, step, `+${m.domains.length - shown.length} ${T('doc_domains')}`, { size: 16, color: C.muted, anchor: 'middle' });
-  d.rect(s, 7.85, 1.8, 4.88, 4.95, C.sand, { radius: 0.14 });
-  d.text(s, 8.1, 1.95, 4.4, 0.36, T('doc_quality_distribution'), { size: S.heading, color: C.ink, bold: true });
+  if (m.domains.length > shown.length) d.text(s, 0.8, 2.45 + shown.length * step, 3.9, step, `+${m.domains.length - shown.length} ${T('doc_domains')}`, { size: 16, color: C.muted, anchor: 'middle' });
+  // REQ-809/810: the priority graph of the App (priority against feasibility), every circle labelled with the UC part of its id.
+  d.rect(s, 5.05, 1.8, 4.6, 4.95, C.page, { radius: 0.14, line: [C.line, 1] });
+  s.addImage({ data: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(portfolioChartSvg('matrix', m.ranked, { w: 460, h: 480 }))))}`, x: 5.1, y: 1.85, w: 4.5, h: 4.7, objectName: 'overview:priority_graph' });
+  d.rect(s, 9.8, 1.8, 2.93, 4.95, C.sand, { radius: 0.14 });
+  d.text(s, 10.0, 1.95, 2.55, 0.36, T('doc_quality_distribution'), { size: S.heading, color: C.ink, bold: true });
   const total = Math.max(1, m.qualityRows.reduce((a, r) => a + r[1], 0));
-  let x = 8.1;
-  for (const [label, n] of m.qualityRows) { const w = (4.38 * n) / total; d.rect(s, x, 2.5, w, 0.4, qualityColor(label)); x += w; }
+  let x = 10.0;
+  for (const [label, n] of m.qualityRows) { const w = (2.53 * n) / total; d.rect(s, x, 2.5, w, 0.4, qualityColor(label)); x += w; }
   const qrows = m.qualityRows.slice(0, 8); const qstep = Math.min(0.7, 3.6 / Math.max(1, qrows.length));
   qrows.forEach(([label, n, name], i) => {
     const y = 3.05 + i * qstep;
-    d.rect(s, 8.12, y + qstep / 2 - 0.1, 0.2, 0.2, qualityColor(label), { oval: true });
-    d.text(s, 8.45, y, 3.2, qstep, name, { size: 18, color: C.ink, anchor: 'middle' });
-    d.text(s, 11.7, y, 0.8, qstep, String(n), { size: 24, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
+    d.rect(s, 10.02, y + qstep / 2 - 0.1, 0.2, 0.2, qualityColor(label), { oval: true });
+    d.text(s, 10.35, y, 1.6, qstep, name, { size: 16, color: C.ink, anchor: 'middle' });
+    d.text(s, 11.85, y, 0.7, qstep, String(n), { size: 22, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
 }
 

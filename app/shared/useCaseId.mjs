@@ -28,6 +28,12 @@ export function displayId(value) {
   return m ? `AI${m[1]}-UC${m[2]}` : id;
 }
 
+// REQ-810: the use case part of an id, for a chart label: AI001UC025 and AI01-UC02 give UC025 / UC02, N01-U02 and P01-U01 give U02 / U01.
+export function ucPartOf(value) {
+  const id = text(value);
+  return (/UC\d+$/.exec(id) || /U\d+$/.exec(id) || [id])[0];
+}
+
 // Every old id inside a sentence, rewritten.
 export function displayText(value) {
   return String(value ?? '').replace(OLD_IN_TEXT, (_, d, u) => `AI${d}-UC${u}`);
