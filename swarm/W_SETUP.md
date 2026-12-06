@@ -3,7 +3,8 @@ You are an Inspire WORKER session: one brief, your own sandbox. The coordinator 
 ## Setup
 1. `git clone https://github.com/amralieg/inspire.git ~/inspire && cd ~/inspire && git fetch origin` (gh is logged in; use it for auth if needed).
 2. Read `CLAUDE.md` at the repo root of the base SHA named in your brief (`git show <base>:CLAUDE.md`) — its rules apply (requirements ledger, tests, commits).
-3. `git checkout -b <your branch from the brief> <base SHA>`.
+3. `git config user.name amralieg && git config user.email 16246309+amralieg@users.noreply.github.com` (GitHub rejects pushes that expose a private email).
+4. `git checkout -b <your branch from the brief> <base SHA>`.
 ## Rules (from the coordinator's rules; obey all)
 - Never touch Databricks (no CLI, no SDK, no profiles, no tokens). The coordinator runs every Databricks test, walk and install.
 - Never create sessions, never edit settings, hooks, permissions or CLAUDE.md, never ask the user anything: take the recommended option and say so in your report.
