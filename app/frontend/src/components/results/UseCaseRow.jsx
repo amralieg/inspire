@@ -3,6 +3,7 @@ import { Archive, ArchiveRestore, FileText, Heart, Sparkles, Star, ArrowRight, L
 import MoreMenu from '../ui/MoreMenu';
 import InspireScoreBadge from '../InspireScoreBadge';
 import ValueBox from '../ValueBox';
+import TierBadge from '../TierBadge';
 import QualityBarChip, { QualityBarReason } from '../QualityBarChip';
 import { UseCaseNameTitle, UseCaseRenameButton } from '../UseCaseNameEditor';
 import { useUseCaseRename, NAME_TEXT_CLASS } from '../../lib/useCaseRename';
@@ -37,7 +38,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
 }
 
 function UseCaseRow({
-  uc, index, selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
+  uc, index, tier = '', selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
   onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onManual, onHistory, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
@@ -96,6 +97,7 @@ function UseCaseRow({
               <Star size={14} className="fill-current" />Best of Best{v130.bestOfBest.rank ? ` #${v130.bestOfBest.rank}` : ''}
             </span>
           )}
+          <TierBadge tier={tier} />
           <QualityBarChip uc={uc} />
         </div>
         <QualityBarReason uc={uc} className="mt-1 line-clamp-2" />
@@ -156,7 +158,7 @@ function UseCaseRow({
 }
 
 // A row redraws only when a value it shows changes: plain objects and arrays compare one level deep, handlers by presence (the parent hands over ones that call the newest).
-const SHOWN = ['uc', 'index', 'selection', 'isFavorite', 'onToggleFavorite', 'onRename', 'onReadOnly', 'implementStatus', 'onImplement', 'onOpenMvp', 'onGenerateDocs', 'docsMade', 'pendingKinds', 'assetLinks', 'yearly', 'valueReview', 'valueSummary',
+const SHOWN = ['uc', 'index', 'tier', 'selection', 'isFavorite', 'onToggleFavorite', 'onRename', 'onReadOnly', 'implementStatus', 'onImplement', 'onOpenMvp', 'onGenerateDocs', 'docsMade', 'pendingKinds', 'assetLinks', 'yearly', 'valueReview', 'valueSummary',
   'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onManual', 'onHistory', 'onOpen', 'open', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
 const same = (a, b) => Object.is(a, b) || (a && b && typeof a === 'object' && typeof b === 'object' && a.constructor === b.constructor && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => Object.is(a[k], b[k])));
 export const rowPropsSame = (prev, next) => SHOWN.every((k) => (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k])));

@@ -5,6 +5,7 @@
 // Contract: each chart is a standalone <svg> string whose root carries data-chart="<type>" and, for one use case, data-uc="<id>".
 import { esc } from './core.js';
 import { LB } from '../docLabels.js';
+import { TIERS, TIER_PW, TIER_RADII, tierPlot, tierIndexOf, tierOf } from '../../../../../shared/useCaseTier.mjs';
 import { ucPartOf } from '../../../../../shared/useCaseId.mjs';
 import { fieldOf, inspireScoreFromUc, scoreOf, trackingIdOf } from '../../useCaseFields.js';
 import { moneyText } from '../../valueWizard.js';
@@ -295,6 +296,13 @@ export function ucChartSvg(type, uc, { w = 320, h = 200, palette } = {}) {
   return frame(LEAD[type] ? type : 'gauge', { w, h, P, uc: f.id, title: d.title, tag: d.real ? '' : ILLUSTRATIVE, note, accent }, d.draw(plotOf(w, h, note), P, rnd, f));
 }
 
+// REQ-813/815: the colour of each tier (Investigate .. Invest) and the tier of each use case of a run (null when it is not scored); the chart, the Review filter and the badge read these.
+export const tierColors = (P = UC_PALETTE) => [P.muted, P.cats[6], P.cats[5], P.hot];
+export function tiersOfUseCases(useCases, values = {}) {
+  const facts = (useCases || []).map((u) => { const f = ucFacts({ uc: u }); const v = values[f.id]; return v && Number.isFinite(Number(v.amount)) ? ucFacts({ uc: u, value: v }) : f; });
+  return facts.map((f) => tierOf(f, facts));
+}
+
 // ---- portfolio charts (no data-uc): value or count by domain, the domain mix, the quality mix, the priority matrix and the top opportunities ----
 function byDomain(list) {
   const m = new Map();
@@ -335,34 +343,34 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
   }
   if (type === 'matrix') {
     // REQ-812: a wave chart. x = Inspire Score, y = value a year (feasibility when no use case has a value), bubble area = tables used; three dashed superellipse curves from the bottom-left corner cut four tiers.
-    const sc = (f) => f.score ?? f.priority; const anyValue = list.some((f) => sc(f) !== null && f.amount !== null);
-    const all = list.filter((f) => sc(f) !== null); const yOf = (f) => (anyValue ? f.amount : f.feasibility);
-    const pts = all.filter((f) => anyValue || yOf(f) !== null); const strip = pts.some((f) => yOf(f) === null);
-    const xs = pts.map(sc); const ys = pts.map(yOf).filter((v) => v !== null); const padOf = (a, b) => Math.max(0.1, b - a) * 0.08;
-    const [xa, xb] = [Math.min(...xs, Infinity), Math.max(...xs, -Infinity)]; const x0 = (Number.isFinite(xa) ? xa : 0) - padOf(xa, xb) - 0.2; const x1 = (Number.isFinite(xb) ? xb : 1) + padOf(xa, xb) + 0.2;
-    const [ya, yb] = [anyValue ? 0 : Math.min(...ys, Infinity), Math.max(...ys, -Infinity)]; const y0 = Number.isFinite(ya) ? ya - (anyValue ? 0 : padOf(ya, yb) + 0.2) : 0; const y1 = (Number.isFinite(yb) ? yb : 1) + padOf(ya, yb) + (anyValue ? 0 : 0.2);
+    const { sc, yOf, anyValue, pts, strip, nx, ny } = tierPlot(list);
     const L = p.x + 30; const R = p.x + p.w - 10; const T = p.y; const B = p.y + p.h - 16; const SH = strip ? 22 : 0; const MB = B - SH - (strip ? 6 : 0);
-    const nx = (v) => (v - x0) / Math.max(1e-6, x1 - x0); const ny = (v) => (v - y0) / Math.max(1e-6, y1 - y0);
     const X = (v) => L + nx(v) * (R - L); const Y = (v) => MB - ny(v) * (MB - T);
-    const PW = 3.2; const RS = [0.425, 0.65, 0.875]; const dist = (a, b) => (Math.max(0, a) ** PW + Math.max(0, b) ** PW) ** (1 / PW);
-    const tierOf = (f) => RS.filter((r) => dist(nx(sc(f)), yOf(f) === null ? 0 : ny(yOf(f))) >= r).length; // 0 Park .. 3 Do now
-    const TN = ['Park', 'Explore', 'Plan next', 'Do now']; const TC = [P.muted, P.cats[6], P.cats[5], P.hot];
+    const PW = TIER_PW; const RS = TIER_RADII; const TN = TIERS; const TC = tierColors(P);
+    const yTitle = anyValue ? 'Value a year' : LB('Feasibility');
     const curves = RS.map((r) => { const q = []; for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; const a = r * Math.cos(t) ** (2 / PW); const b = r * Math.sin(t) ** (2 / PW); q.push(`${r1(L + a * (R - L))} ${r1(MB - b * (MB - T))}`); } return `<path d="M${q.join(' L')}" fill="none" stroke="${P.muted}" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/>`; }).join('');
-    const names = TN.map((n, i) => { const y = [MB - 6, MB - (MB - T) * 0.25, MB - (MB - T) * 0.5, T + 13][i]; return `${dot(R - txtW(n) - 12, y - 4, 4, TC[i])}${txt(R - 4, y, n, { size: 12, fill: P.muted, anchor: 'end' })}`; }).join('');
-    const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'Inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, anyValue ? 'Value a year' : LB('Feasibility'), { size: 12, fill: P.muted })}`;
+    const axes = `${seg(L, B, R, B, P.muted, 1)}${seg(L, T, L, MB, P.muted, 1)}${strip ? `${box(L, MB + 6, R - L, SH, P.soft, { op: 0.7 })}${txt(L + 6, MB + 6 + SH / 2 + 4, 'No value yet', { size: 12, fill: P.muted })}` : ''}${txt(L + (R - L) / 2, p.y + p.h - 2, 'Inspire Score', { size: 12, fill: P.muted, anchor: 'middle' })}${txt(p.x, p.y + 8, yTitle, { size: 12, fill: P.muted })}`;
     // Bubble area follows the tables used (a minimum radius keeps the smallest visible). Each UCyyy label sits on a short leader; a label that would cover another label, a bubble or the plot edge slides along a spiral until it clears them.
     const tmax = Math.max(1, ...pts.map((f) => f.tables)); const rad = (f) => Math.sqrt(7 * 7 + (22 * 22 - 7 * 7) * (f.tables / tmax));
     const circ = pts.map((f) => ({ x: X(sc(f)), y: yOf(f) === null ? MB + 6 + SH / 2 : Y(yOf(f)), r: rad(f), f }));
-    const LW = 44; const LH = 16; const rects = TN.map((n, i) => [R - txtW(n) - 18, [MB - 6, MB - (MB - T) * 0.25, MB - (MB - T) * 0.5, T + 13][i] - 14, txtW(n) + 18, 18]);
+    const LW = 44; const LH = 16;
     const hit = (a, b) => a[0] < b[0] + b[2] + 2 && b[0] < a[0] + a[2] + 2 && a[1] < b[1] + b[3] + 2 && b[1] < a[1] + a[3] + 2;
-    const cost = (rc) => rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => { const nxp = Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)); const nyp = Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)); return Math.hypot(nxp - c.x, nyp - c.y) < c.r + 1; }).length;
+    // REQ-813: each tier name sits on the left axis inside its own band (between the curve ends), at the height that touches the fewest bubbles; the axis title is an obstacle too.
+    const near = (rc, c) => Math.hypot(Math.min(rc[0] + rc[2], Math.max(rc[0], c.x)) - c.x, Math.min(rc[1] + rc[3], Math.max(rc[1], c.y)) - c.y) < c.r + 1;
+    const rects = [[p.x, p.y - 4, txtW(yTitle) + 12, 18]];
+    const names = TN.map((n, i) => { const lo = MB - (i < 3 ? RS[i] : 1) * (MB - T) + 12; const hi = MB - (i ? RS[i - 1] : 0) * (MB - T) - 4; const mid = (lo + hi) / 2; let best = null;
+      for (let j = 0; j < 8 && !(best && best[1] === 0); j += 1) for (let k = 0; k <= 12; k += 1) { const y = mid + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (y < lo - 6 || y > hi + 2) continue; const rc = [L + 3 + j * 26, y - 14, txtW(n) + 20, 18];
+        const co = rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length; if (!best || co < best[1]) best = [rc, co, y]; }
+      const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; rects.push(rc);
+      return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
+    const cost = (rc) => rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length;
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc); if (!best || co < best[1]) best = [rc, co]; }
       const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; rects.push(rc);
       const ex = Math.min(rc[0] + LW, Math.max(rc[0], c.x)); const ey = Math.min(rc[1] + LH, Math.max(rc[1], c.y)); const dd = Math.hypot(ex - c.x, ey - c.y) || 1;
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
-    const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierOf(o.c.f)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
+    const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
     const lab = out.map((o) => `${seg(o.sx, o.sy, o.ex, o.ey, P.muted, 1)}${txt(o.rc[0] + LW / 2, o.rc[1] + LH - 4, ucPartOf(o.c.f.id), { size: 12, fill: P.ink, weight: 700, anchor: 'middle' })}`).join('');
     return frame('matrix', { w, h, P, title: 'Use case priority', note: LB('bubble = tables used') }, curves + axes + names + bub + lab);
   }

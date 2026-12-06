@@ -17,6 +17,7 @@ import {
 import PendingChips from './results/PendingChips';
 import ValueEstimateLine from './ValueEstimateLine';
 import ValueBadge from './ValueBadge';
+import TierBadge from './TierBadge';
 import CardValueLine from './CardValueLine';
 import { boxModel, DeepValue } from './ValueBox';
 import ValueHow from './ValueHow';
@@ -34,6 +35,7 @@ export default function UseCaseCard(props) {
 function UseCaseCardBody({
   uc,
   index,
+  tier = '',
   expanded,
   onToggle,
   isFavorite,
@@ -188,6 +190,7 @@ function UseCaseCardBody({
                 </span>
               )}
               <StrategyChip info={v130} strategy={detailProps.strategy} />
+              <TierBadge tier={tier} />
               <FeedbackChip status={feedbackCurrent?.status || v130?.feedbackStatus} />
               {showPriorityPill && (
                 <span dir="auto" className={`text-caption px-2 py-0.5 rounded-full border font-semibold ${priorityPillClass(priority)}`}>
