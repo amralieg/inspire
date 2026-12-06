@@ -243,8 +243,9 @@ export default function RunPage({ settings, focusId = null, onFocus = ignore, on
   const polling = runPolling(pages, chosenKey);
   useEffect(() => {
     if (!polling) return undefined;
-    const timer = setTimeout(load, RUN_POLL_MS);
-    return () => clearTimeout(timer);
+    // A hidden tab waits for the tab to show before it asks again.
+    const timer = setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', load, { once: true }); else load(); }, RUN_POLL_MS);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', load); };
   }, [polling, data, load]);
   const isFull = Boolean(full) || opening;
   useEffect(() => {

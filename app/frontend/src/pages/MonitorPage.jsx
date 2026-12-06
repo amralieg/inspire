@@ -50,6 +50,7 @@ import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
 import { aiWording } from '../lib/aiWording';
 import { promptCacheText, sessionRead } from '../lib/runPlanClient';
+import { pollEvery } from '../lib/visiblePoll';
 
 // Run lifecycle phases
 const PHASE_PENDING = 'PENDING';
@@ -79,8 +80,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
     let alive = true;
     const read = () => sessionRead(sessionId, { token, databricksHost, inspireDatabase, warehouseId, runId }).then((r) => { if (alive) { setPromptCache(r.cache); setPlanRunId(r.jobRunId); setPlanId(r.planId); } }).catch(() => {});
     read();
-    const timer = setInterval(read, 30000);
-    return () => { alive = false; clearInterval(timer); };
+    const stop = pollEvery(read, 30000);
+    return () => { alive = false; stop(); };
   }, [sessionId, runId, showcase, inspireDatabase, warehouseId, token, databricksHost]);
   const [sent, setSent] = useState('');
   const [again, setAgain] = useState({ busy: false, error: '' });
@@ -252,8 +253,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       return undefined;
     }
     poll();
-    const interval = setInterval(poll, 2000);
-    return () => clearInterval(interval);
+    return pollEvery(poll, 2000);
   }, [polling, warehouseId, inspireDatabase, sessionId, runId, apiFetch, showcase]); // eslint-disable-line
 
   const follow = useFollowEnd(steps.length, autoScroll);

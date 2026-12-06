@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { makeApiPostJson } from './apiClient';
 import { ROUTES } from './startWizard';
+import { pollEvery } from './visiblePoll';
 
 const post = (auth) => makeApiPostJson({ token: auth?.token, databricksHost: auth?.databricksHost });
 
@@ -36,7 +37,6 @@ export function usePlanAdvance(apiFetch, { inspireDatabase, warehouseId, token, 
     const send = post({ token, databricksHost });
     const tick = () => { send(ROUTES.planAdvance, { inspire_database: inspireDatabase, warehouse_id: warehouseId }, { raise: false }).catch(() => {}); };
     tick();
-    const timer = setInterval(tick, PLAN_ADVANCE_MS);
-    return () => clearInterval(timer);
+    return pollEvery(tick, PLAN_ADVANCE_MS);
   }, [apiFetch, inspireDatabase, warehouseId, token, databricksHost, showcase]);
 }
