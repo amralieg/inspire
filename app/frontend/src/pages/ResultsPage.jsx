@@ -41,6 +41,8 @@ import BusyNote from '../components/BusyNote';
 import DomainSunburst from '../components/DomainSunburst';
 import DomainIcon from '../components/DomainIcon';
 import PriorityHeatmap from '../components/PriorityHeatmap';
+import { tiersOfUseCases } from '../lib/docgen/designs/ucCharts.js';
+import { TIERS } from '../../../shared/useCaseTier.mjs';
 import { SkeletonCard, SkeletonStats } from '../components/SkeletonLoader';
 import { DataAccessBadge, InsightsGrid, SidebarFilterPanel } from '../components/ResultsInsights';
 import { usePortfolio } from '../components/PortfolioCards';
@@ -73,12 +75,10 @@ import {
 } from '../lib/v130UseCase';
 import {
   FAVORITES_STORAGE_KEY,
-  PRIORITY_ORDER,
   beneficiaryFromUc,
   cardTitlesOfUseCase,
   computeHighPriorityCount,
   isHighPriority,
-  priorityTierOf,
   displayCleanText,
   expandWorkspaceListCandidates,
   inspireScoreFromUc,
@@ -685,6 +685,8 @@ export default function ResultsPage({
     if (target) { setSelectedSessionId(target.session_id); loadResults(target.session_id, target); }
   }, [docsSid]); // eslint-disable-line react-hooks/exhaustive-deps
   const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase: inspireDb, warehouseId, sessionId: selectedSessionId });
+  // REQ-814/815: a use case's tier (Invest, Plan, Explore, Investigate) is its band on the priority chart, from the run's scores and values.
+  const tierOfUc = useMemo(() => { const t = tiersOfUseCases(builtUseCases, docValuesOf({ byId: calculated.byId, totals: valueTotals })); return new Map(builtUseCases.map((u, i) => [u, t[i]])); }, [builtUseCases, calculated.byId, valueTotals]);
   const valuesForDialog = useMemo(() => ({
     ...calculated,
     run: async (...a) => { const got = await calculated.run(...a); setValueTick((n) => n + 1); return got; },
@@ -739,7 +741,7 @@ export default function ResultsPage({
         if (!uc || typeof uc !== 'object') return false;
         if (filterDomain !== 'all' && uc._domain !== filterDomain) return false;
         if (filterSubdomain !== 'all' && String(uc.Subdomain || '') !== filterSubdomain) return false;
-        if (filterPriority !== 'all' && priorityTierOf(uc) !== filterPriority)
+        if (filterPriority !== 'all' && tierOfUc.get(uc) !== filterPriority)
           return false;
         if (filterType !== 'all' && uc.type !== filterType) return false;
         if (filterTechnique !== 'all' && String(fieldOf(uc, 'Analytics Technique', 'analytics_technique') || '') !== filterTechnique) return false;
@@ -865,9 +867,6 @@ export default function ResultsPage({
 
   const domains = [
     ...new Set(builtUseCases.map((uc) => uc?._domain).filter(Boolean)),
-  ];
-  const priorities = [
-    ...new Set(builtUseCases.map(priorityTierOf).filter(Boolean)),
   ];
   const types = [
     ...new Set(builtUseCases.map((uc) => uc?.type).filter(Boolean)),
@@ -1298,6 +1297,7 @@ export default function ResultsPage({
     return {
       uc,
       index: idx,
+      tier: tierOfUc.get(uc) || '',
       isFavorite: !!(favKey && favorites[favKey]),
       onToggleFavorite: () => toggleFavorite(uc),
       onReadOnly: showcase ? () => refuseInDemo() : undefined,
@@ -1895,15 +1895,16 @@ export default function ResultsPage({
                     </select>
                   )}
 
-                  {/* REQ-658: the priority pills are a primary filter, inline. */}
-                  {priorities.length > 0 && (
-                    <div className="flex items-center gap-1">
-                      {PRIORITY_ORDER.filter((p) => priorities.includes(p)).map((p) => {
+                  {/* REQ-658, REQ-814: the tier pills (Invest, Plan, Explore, Investigate) are a primary filter, inline; they replace the Ultra High .. Low pills. */}
+                  {builtUseCases.length > 0 && (
+                    <div className="flex items-center gap-1" role="group" aria-label="Tier">
+                      {[...TIERS].reverse().map((p) => {
                         const active = filterPriority === p;
-                        const cnt = builtUseCases.filter((uc) => priorityTierOf(uc) === p).length;
+                        const cnt = builtUseCases.filter((uc) => tierOfUc.get(uc) === p).length;
                         return (
                           <button
                             key={p}
+                            data-tier-filter={p}
                             onClick={() => setFilterPriority(active ? 'all' : p)}
                             className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-caption font-medium transition-smooth border ${
                               active
@@ -1911,7 +1912,7 @@ export default function ResultsPage({
                                 : 'border-transparent text-text-secondary hover:bg-bg-subtle'
                             }`}
                           >
-                            {p.replace('Ultra ', 'U-').replace('Very ', 'V-')}
+                            {p}
                             <span className={`font-mono ${active ? 'text-db-red-fg' : 'text-text-tertiary'}`}>{cnt}</span>
                           </button>
                         );

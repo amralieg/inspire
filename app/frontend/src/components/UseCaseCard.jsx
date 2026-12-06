@@ -17,6 +17,8 @@ import {
 import PendingChips from './results/PendingChips';
 import ValueEstimateLine from './ValueEstimateLine';
 import ValueBadge from './ValueBadge';
+import { tierColors } from '../lib/docgen/designs/ucCharts.js';
+import { TIERS } from '../../../shared/useCaseTier.mjs';
 import CardValueLine from './CardValueLine';
 import { boxModel, DeepValue } from './ValueBox';
 import ValueHow from './ValueHow';
@@ -34,6 +36,7 @@ export default function UseCaseCard(props) {
 function UseCaseCardBody({
   uc,
   index,
+  tier = '',
   expanded,
   onToggle,
   isFavorite,
@@ -188,6 +191,11 @@ function UseCaseCardBody({
                 </span>
               )}
               <StrategyChip info={v130} strategy={detailProps.strategy} />
+              {tier && (
+                <span data-tier-badge={tier} className="text-caption px-2 py-0.5 rounded-full border font-semibold leading-none" style={{ color: tierColors()[TIERS.indexOf(tier)], borderColor: 'currentColor', background: 'color-mix(in srgb, currentColor 10%, transparent)' }}>
+                  {tier}
+                </span>
+              )}
               <FeedbackChip status={feedbackCurrent?.status || v130?.feedbackStatus} />
               {showPriorityPill && (
                 <span dir="auto" className={`text-caption px-2 py-0.5 rounded-full border font-semibold ${priorityPillClass(priority)}`}>
