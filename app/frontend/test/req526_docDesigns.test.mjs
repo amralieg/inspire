@@ -91,7 +91,7 @@ for (const id of NEW_IDS) {
     const noDisc = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'disclaimer') }), th);
     const noScore = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'inspire_score') }), th);
     assert.match(on, /does not promise/); assert.doesNotMatch(noDisc, /does not promise/);
-    assert.match(on, /(Top Inspire score|best Inspire score|top score|Inspire score)/);
+    assert.match(on, /(Top go\/inspire score|best go\/inspire score|top score|go\/inspire score)/);
     assert.doesNotMatch(noScore, /(Top Inspire score|best Inspire score|top score)/);
     assert.doesNotMatch(noScore, />\s*[Ss]core \d/);
     assert.match(on, />\s*[Ss]core \d|Inspire score|top score/);

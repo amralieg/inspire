@@ -21,7 +21,7 @@ test('REQ-667: four labelled paragraphs, top use cases ranked by value', () => {
 
 test('REQ-667: with no value the top list says Inspire Score', () => {
   const p = execSummaryParas({ ...model, useCases: model.useCases.map((u) => ({ ...u, value: null })) });
-  assert.match(p[1], /^Top use cases by Inspire Score\. 1\. Alpha /);
+  assert.match(p[1], /^Top use cases by go\/inspire Score\. 1\. Alpha /);
 });
 
 test('REQ-662: no content page when only the infographic or Excel is picked', () => {

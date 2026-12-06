@@ -21,5 +21,5 @@ test('REQ-585 8: looksDev never reads a production or business name as dev (must
 
 test('REQ-585 8: the warning names the catalog or schema and advises production data, without dropping it (must-fail on the base)', () => {
   assert.equal(devWarningText('catalog', 'dev_sales'), 'dev_sales looks like a dev catalog; go/inspire advises production data.');
-  assert.equal(devWarningText('schema', 'main.dev_area'), 'main.dev_area looks like a dev schema; Inspire advises production data.');
+  assert.equal(devWarningText('schema', 'main.dev_area'), 'main.dev_area looks like a dev schema; go/inspire advises production data.');
 });
