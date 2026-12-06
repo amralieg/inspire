@@ -49308,7 +49308,7 @@ Start your response with: {{{{"honesty_score":
 
 The "data" field maps use_case_id → new_domain_name.
 Example:
-{{{{"honesty_score": 90, "honesty_justification": "Split based on functional areas.", "data": {{{{"AI01-UC03": "Revenue", "AI01-UC06": "Inventory", "AI01-UC01": "Workforce"}}}}}}}}
+{{{{"honesty_score": 90, "honesty_justification": "Split based on functional areas.", "data": {{{{"AI001UC003": "Revenue", "AI001UC006": "Inventory", "AI001UC001": "Workforce"}}}}}}}}
 
 **Rules**:
 1. Every domain name must be EXACTLY ONE WORD (no spaces), unique
