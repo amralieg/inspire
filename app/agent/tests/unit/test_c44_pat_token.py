@@ -54,3 +54,33 @@ def test_semantic_compare_token_works_for_a_pat_profile(monkeypatch):
     cls = next(v for v in vars(mod).values() if isinstance(v, type) and hasattr(v, "_fresh_token"))
     client = cls(profile="pat")
     assert client._fresh_token() == "dapi-pat" and client._host == "https://h.example"
+
+
+def test_verify_skips_app_checks_when_a_pat_gets_401_from_the_app(monkeypatch, tmp_path):
+    import io
+    import tarfile
+    import urllib.error
+    from types import SimpleNamespace as NS
+    (tmp_path / "release").mkdir()
+    (tmp_path / "release" / "manifest.json").write_text(json.dumps({"version": "1.0.0"}))
+    with tarfile.open(tmp_path / "release" / "inspire-assets.tar", "w") as tar:
+        data = json.dumps({"files": []}).encode()
+        info = tarfile.TarInfo("manifest.json")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+
+    def http(url, bearer):
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+
+    app = NS(service_principal_client_id="sp", active_deployment=None, url="https://app", compute_status=None,
+             app_status=None, description="d")
+    w = NS(apps=NS(get=lambda name: app), catalogs=NS(list=lambda: []), workspace=NS(list=lambda *a, **k: []))
+    monkeypatch.setattr(rc, "token", lambda: "dapi-pat")
+    monkeypatch.setattr(rc, "http", http)
+    monkeypatch.setattr(rc, "statement", lambda *a, **k: [])
+    monkeypatch.setattr(rc, "installer_module", lambda: NS(assets_root_for=lambda *a: "/r", assets_build_id=lambda f: "b", ASSETS_PARENT="/p"))
+    monkeypatch.setattr(rc, "W40", tmp_path)
+    monkeypatch.setattr(rc.subprocess, "run", lambda *a, **k: None)
+    result = rc.verify(w, "t", "", "app", "k", tmp_path)
+    assert result["app_checks"].startswith("skipped: the profile token is a PAT")
+    assert result["app"] == "app" and "defaults_status" not in result

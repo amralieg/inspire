@@ -359,19 +359,25 @@ def verify(w, tag, out, app_name, key, work):
               "deployment_id": deployment.deployment_id if deployment else None,
               "deployment_created": deployment.create_time if deployment else None}
     bearer = token()
-    status, body = retried(http, f"{app.url}/api/defaults", bearer)
-    result["defaults_status"] = status
-    defaults = json.loads(body)
-    result["envSkipsSetupWizard"] = defaults.get("envSkipsSetupWizard")
-    result["agentVersion_defaults"] = defaults.get("agentVersion")
-    status, health = retried(http, f"{app.url}/api/health", bearer)
-    result["agentVersion_health"] = json.loads(health).get("agentVersion") if status == 200 else f"HTTP {status}"
-    status, page = retried(http, f"{app.url}/", bearer)
-    result["landing_status"] = status
-    result["landing_has_root"] = '<div id="root"' in page
-    result["landing_title"] = (re.search(r"<title>([^<]*)</title>", page) or [None, None])[1]
-    result["run_pages"] = run_pages(app, bearer, defaults.get("inspireDatabase") or f"{CATALOG}._inspire",
-                                    defaults.get("warehouseId") or WAREHOUSE)
+    page, defaults = "", {}
+    try:
+        status, body = retried(http, f"{app.url}/api/defaults", bearer)
+        result["defaults_status"] = status
+        defaults = json.loads(body)
+        result["envSkipsSetupWizard"] = defaults.get("envSkipsSetupWizard")
+        result["agentVersion_defaults"] = defaults.get("agentVersion")
+        status, health = retried(http, f"{app.url}/api/health", bearer)
+        result["agentVersion_health"] = json.loads(health).get("agentVersion") if status == 200 else f"HTTP {status}"
+        status, page = retried(http, f"{app.url}/", bearer)
+        result["landing_status"] = status
+        result["landing_has_root"] = '<div id="root"' in page
+        result["landing_title"] = (re.search(r"<title>([^<]*)</title>", page) or [None, None])[1]
+        result["run_pages"] = run_pages(app, bearer, defaults.get("inspireDatabase") or f"{CATALOG}._inspire",
+                                        defaults.get("warehouseId") or WAREHOUSE)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 401:
+            raise
+        result["app_checks"] = "skipped: the profile token is a PAT, Apps need OAuth; the serverless walk checks /api/defaults"
     if deployment:
         built_server = (work / "src" / "app" / "backend" / "build" / "server.js").read_bytes()
         with w.workspace.download(f"{deployment.source_code_path}/backend/build/server.js") as handle:
