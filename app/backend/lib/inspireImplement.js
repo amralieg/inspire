@@ -230,7 +230,7 @@ function plainTable(name) {
 
 function resultTableNameError(name, field = 'result_table') {
   const table = tableText(name);
-  return table !== null && IMPLEMENT_TABLE_NAME_RE.test(table) ? '' : `${field} ${shownValue(name)} must be catalog.schema.table`;
+  return table !== null && IMPLEMENT_TABLE_NAME_RE.test(table) && !plainTable(table).includes('`') ? '' : `${field} ${shownValue(name)} must be catalog.schema.table`;
 }
 
 const CRON_FIELDS = [
