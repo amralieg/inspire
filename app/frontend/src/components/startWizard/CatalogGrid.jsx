@@ -154,7 +154,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
                 <KeyRound size={14} aria-hidden className="me-1 inline" />Request
               </button>
               {tryBtn}
-              {note && note !== 'Sending' && <PlainMessage as="span" role="alert" text={note} className="block whitespace-normal break-words text-xs text-error-fg" />}
+              {note && note !== 'Sending' && <PlainMessage as="span" role="alert" securable="row" text={note} className="block whitespace-normal break-words text-xs text-error-fg" />}
               {still}
             </span>
           )}
