@@ -960,7 +960,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const [arrivals, setArrivals] = useState(null);
 
   const loadStatus = useCallback(async () => {
-    const data = await apiFetch(`/api/inspire/implement/status?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`);
+    const data = await apiFetch(`/api/inspire/implement/status?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}&run_link=1`);
     setStatusError('');
     setStatus((prev) => steadyFeed(prev, data));
     setArrivals((prev) => feedArrivals(prev, data.feed, Date.now()));
