@@ -8,4 +8,4 @@ const VALUE = { totals: [{ currency: 'USD', amount: 9210000 }], n_calculated: 0,
 const root = createRoot(document.getElementById('root'));
 window.showHeader = () => flushSync(() => root.render(<div style={{ width: 1100, padding: 16 }}>
   <RunHeader title="Run" business="B" dateText="" onChangeRun={() => {}}
-    stats={[['Use cases', 32], ['Avg Inspire score', '7.4'], ['Value calculated', '22 of 32'], ['MVPs live', 0]]} value={VALUE} counts={{ use_cases: 32, mvps: 0, docs: 1 }} /></div>));
+    stats={[['Use cases', 32], ['Avg go/inspire score', '7.4'], ['Value calculated', '22 of 32'], ['MVPs live', 0]]} value={VALUE} counts={{ use_cases: 32, mvps: 0, docs: 1 }} /></div>));

@@ -84,7 +84,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
           </p>
           {settings && sessionId && <div className="mt-2"><RunDownloadMenu sessionId={sessionId} session={session} settings={settings} label={`Download run ${title}`} /></div>}
         </div>
-        <dl className="flex gap-8">
+        <dl className="flex gap-4 sm:gap-8">
           {stats.map(([label, n, metric]) => metric ? <StatBox key={label} metric={metric} label={label} value={n} hooks={{ 'data-run-stat': '' }} /> : (
             <div key={label} data-run-stat="">
               <dt className={CAP}>{label}</dt>
