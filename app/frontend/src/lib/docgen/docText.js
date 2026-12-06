@@ -24,6 +24,7 @@ const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)
 
 export function plainDocText(value) {
   return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '') // SE-2: a control character is not legal XML, so Office refuses the file
     .replace(MARKER_RE, '')
     .replace(SCHEMA_AT_RE, '')
     .replace(SCHEMA_RE, '')
