@@ -54,11 +54,11 @@ test('REQ-642: the step pills are the eight steps (REQ-789: Path is its own step
 const dom = (name, n, signal) => ({ name, signal, tables: Array.from({ length: n }, (_, i) => `c.s.${name}_${i}`) });
 const input = { domains: [dom('Sales', 12, 9), dom('Orders', 10, 8), dom('Product', 9, 7), dom('Crypto', 3, 6), dom('Booking', 2, 5)], hubs: [], links: [] };
 
-test('REQ-648: Review ticks every run by default; a small domain stays a run with its merge offer', () => {
+test('REQ-648: Review ticks the top 2 runs by default (REQ-587 owner answer); a small domain stays a run with its merge offer', () => {
   assert.equal(planner.reviewDefaults, undefined);
   const plan = planRuns(input);
   assert.deepEqual(plan.runs.map((r) => r.domain), ['Sales', 'Orders', 'Product', 'Crypto', 'Booking']);
-  assert.ok(plan.runs.every((r) => r.selected), 'all ticked');
+  assert.deepEqual(plan.runs.map((r) => r.selected), [true, true, false, false, false], 'top 2 ticked');
   assert.deepEqual(plan.mergeOffers.map((o) => o.domain).sort(), ['Booking', 'Crypto']);
 });
 
