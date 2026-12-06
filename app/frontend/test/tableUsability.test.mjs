@@ -6,7 +6,7 @@ import { leftOutLine, unusableReasonOf, unusableSwapRows, UNUSABLE_TYPE_FALLBACK
 import { swapParts } from '../src/lib/implementWizard.js';
 import { permanentPickProblem } from '../src/lib/pickProblem.js';
 
-const REFUSAL = "main.s.mystery_table is not usable. Inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
+const REFUSAL = "main.s.mystery_table is not usable. go/inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
 
 test('only a table the backend marks usable:false is blocked, with its reason, and the plain fallback reason is used when none came', () => {
   assert.equal(unusableReasonOf({ name: 'orders', usable: false, unusable_reason: 'Plain reason.' }), 'Plain reason.');

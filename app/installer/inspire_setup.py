@@ -44,14 +44,14 @@ W_WH_LABEL = "1) SQL warehouse for grants & app default"
 
 
 W_CAT = "01_inspire_catalog"
-W_CAT_LABEL = "2) Unity Catalog for Inspire tracking tables (_inspire)"
+W_CAT_LABEL = "2) Unity Catalog for go/inspire tracking tables (_inspire)"
 
 
 W_DATA = "99_advanced_data_catalogs_inspire_may_read"
 W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
-W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA)"
+W_DATA_LABEL = "Advanced (optional): Data catalogs the go/inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA)"
 W_REVOKE = "98_advanced_revoke_dropped_catalogs"
-W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
+W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave go/inspire's App on catalogs you dropped from the list above"
 REVOKE_NO, REVOKE_YES = "No, keep their access (default)", "Yes, revoke it"
 INSPIRE_CATALOG = "_inspire_ai"
 CREATE_CHOICE = f"Create new catalog {INSPIRE_CATALOG}"
@@ -165,7 +165,7 @@ def _widget_text(name):
 
 
 def data_catalog_choices(catalogs):
-    """The catalogs the Inspire App may be offered to read: not system, samples, internal, Delta Sharing, or a name a list cannot hold.
+    """The catalogs the go/inspire App may be offered to read: not system, samples, internal, Delta Sharing, or a name a list cannot hold.
 
     `catalogs` is (name, catalog type) pairs. A GRANT is impossible on a Delta Sharing catalog, so it is never offered (REQ-132).
     """
@@ -214,7 +214,7 @@ def resolve_data_catalogs(value, choices):
     names = list(dict.fromkeys(tokens))
     unknown = [name for name in names if name not in choices]
     if unknown:
-        return None, (f"{W_DATA} names {_shown(unknown)}, which the Inspire App cannot read here: it is a system, samples, internal or shared "
+        return None, (f"{W_DATA} names {_shown(unknown)}, which the go/inspire App cannot read here: it is a system, samples, internal or shared "
                       f"catalog, or it is gone. Pick again from the list in {W_DATA}.")
     return names, None
 
@@ -232,7 +232,7 @@ def ensure_parameter_widgets(warehouses, catalogs, own_catalogs, data_choices):
     ]
     created = _place_data_picker(data_choices)
     picked = _widget_text(_data_widget() or W_DATA)
-    data, data_problem = (None, f"Pick the catalogs the Inspire App may read in {W_DATA}.") if picked is None else resolve_data_catalogs(picked, data_choices)
+    data, data_problem = (None, f"Pick the catalogs the go/inspire App may read in {W_DATA}.") if picked is None else resolve_data_catalogs(picked, data_choices)
     print("Notebook parameters are ready above: pick a value from each list or type it.")
     return {"warehouse": warehouse, "catalog": catalog, "warehouse_problem": warehouse_problem, "catalog_problem": catalog_problem,
             "data": data, "data_problem": data_problem, "data_all": data_pick_is_all(picked), "replaced": not all(placed) or created}
@@ -280,7 +280,7 @@ FX_RATE_SOURCE = 'https://api.frankfurter.dev/v1/latest'
 
 
 def assets_build_id(files) -> str:
-    """The id that names one Inspire build's assets folder: a short sha256 of the notebook pins its manifest lists.
+    """The id that names one go/inspire build's assets folder: a short sha256 of the notebook pins its manifest lists.
 
     The notebook derives the same id from its own INSPIRE_NOTEBOOK_ASSETS pins (inspire_assets_build_id), so the installer
     and every notebook of one build agree on the folder without sharing state. Two builds of one version never share it.
@@ -290,7 +290,7 @@ def assets_build_id(files) -> str:
         if isinstance(entry, dict) and entry.get("kind") == "notebook":
             pins[str(entry.get("name"))] = {"file": entry.get("file"), "sha256": entry.get("sha256"), "size": entry.get("size")}
     if not pins:
-        raise RuntimeError(f"{ASSETS_MANIFEST} lists no notebook file, so its Inspire build cannot be named. Download the release again.")
+        raise RuntimeError(f"{ASSETS_MANIFEST} lists no notebook file, so its go/inspire build cannot be named. Download the release again.")
     canonical = json.dumps(pins, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()[:ASSETS_BUILD_ID_LEN]
 
@@ -318,7 +318,7 @@ GRANTED_CATALOGS_ENV = "INSPIRE_GRANTED_CATALOGS"
 def granted_catalog_env(data_catalogs, inspire_catalog):
     """INSPIRE_GRANTED_CATALOGS (REQ-420): the catalogs this install gives the App read grants on, the installer's own record.
 
-    A later run reads it from the deployed app.yaml, so it revokes only what an Inspire install granted on a catalog that is no longer picked.
+    A later run reads it from the deployed app.yaml, so it revokes only what an go/inspire install granted on a catalog that is no longer picked.
     Written for the All pick too, where INSPIRE_DATA_CATALOGS is left out.
     """
     names = [str(n) for n in (data_catalogs or []) if str(n).strip() and n != inspire_catalog]
@@ -418,8 +418,8 @@ def _other_app_problem(api, app_name, current):
     text, error = _workspace_file_text(api, f"{source}/app.yaml")
     if text is not None and any(mark in text for mark in INSPIRE_APP_MARKS):
         return None
-    why = f"its app.yaml could not be read ({error})" if text is None else "its app.yaml names no Inspire setting"
-    return (f"An App named {app_name} already exists and is not an Inspire App ({why}), so the installer leaves it alone. "
+    why = f"its app.yaml could not be read ({error})" if text is None else "its app.yaml names no go/inspire setting"
+    return (f"An App named {app_name} already exists and is not an go/inspire App ({why}), so the installer leaves it alone. "
             f"Its owner can delete it; then run this installer again.")
 
 
@@ -459,7 +459,7 @@ def app_model_check(ctx, app_url):
     answers (the install ends red with the App's admin steps). When the App never reports, the lines say so and claim nothing."""
     probe = ctx.get("app_defaults")
     if not probe or not str(app_url or "").startswith("https://"):
-        return ["⚠️ App model check: not read, the App has no address yet. Open Inspire and start a run: the run checks the model again."]
+        return ["⚠️ App model check: not read, the App has no address yet. Open go/inspire and start a run: the run checks the model again."]
     record, waited = None, 0
     for attempt in range(MODEL_CHECK_TRIES):
         try:
@@ -472,11 +472,11 @@ def app_model_check(ctx, app_url):
         waited = (attempt + 1) * MODEL_CHECK_WAIT_S
         time.sleep(MODEL_CHECK_WAIT_S)
     if not isinstance(record, dict):
-        return ["⚠️ App model check: not read, the App did not report one. Models are NOT confirmed; open Inspire and start a run: the run checks the model again."]
+        return ["⚠️ App model check: not read, the App did not report one. Models are NOT confirmed; open go/inspire and start a run: the run checks the model again."]
     state = record.get("state")
     if state == "pending":
         return [f"⚠️ App model check: the App did not report within {waited // 60} minutes ({waited}s). Models are NOT confirmed; "
-                "open Inspire and start a run: the run checks the model again."]
+                "open go/inspire and start a run: the run checks the model again."]
     if state != "checked":
         return [f"⚠️ App model check: not made ({record.get('reason') or state}). Models are NOT confirmed."]
     if record.get("blocked"):
@@ -570,7 +570,7 @@ def _unpack_bundle(source_zip, bundle_root, stage="/tmp/inspire_ws_zip_stage"):
     root_dir = os.path.join(stage, entries[0]) if len(entries) == 1 and os.path.isdir(os.path.join(stage, entries[0])) else stage
     root_dir = _normalize_bundle_root(root_dir)
     if not _folder_has_app_yaml(root_dir):
-        raise FileNotFoundError(f"No app.yaml after unzip under {root_dir}. Bundle must contain the Inspire app (app.yaml at root or under app/).")
+        raise FileNotFoundError(f"No app.yaml after unzip under {root_dir}. Bundle must contain the go/inspire app (app.yaml at root or under app/).")
     stamp = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
     dest = os.path.join(bundle_root, f"bundle_{stamp}")
     suffix = 1
@@ -642,8 +642,8 @@ GENIE_CODE_CODEX_PROBES = 3
 INSPIRE_APP_OWN_SCOPES = ("apps", "catalog.catalogs:read", "catalog.schemas:read", "catalog.tables:read", "files", "sql", "workspace.workspace")
 # RC3-01: iam.access-control:read and iam.current-user:read come with every App; asking for them makes the Apps API refuse the whole user_api_scopes update.
 DEFAULT_APP_SCOPES = ("iam.access-control:read", "iam.current-user:read")
-USER_SCOPES_REFUSED = ("Inspire was installed without user authorization, so it lists no catalogs, schemas or tables, starts no run "
-                       "and the Run tab cannot show pages Inside Inspire, because it reads them only with each person's own sign-in: {why}. "
+USER_SCOPES_REFUSED = ("go/inspire was installed without user authorization, so it lists no catalogs, schemas or tables, starts no run "
+                       "and the Run tab cannot show pages Inside go/inspire, because it reads them only with each person's own sign-in: {why}. "
                        "A workspace admin allows the scopes {scopes} for Apps, then runs this installer again.")
 APP_DESCRIPTION_NOT_UPDATED = ("The App still describes itself as {before!r} instead of {description!r}, because Databricks refused to change "
                                "its description: {why}. Run this installer again, or change it under Compute > Apps > {app} > Edit.")
@@ -774,14 +774,14 @@ def genie_code_install_check(api, notebook_text, person):
         for route, base, model in tried:
             resp = api("POST", f"{base}/responses", dict(k["GENIE_CODE_MODEL_CHECK"], model=model), timeout=timeout)
             if resp.status_code == 200:
-                return f"✅ Inspire can build MVPs: Databricks AI reaches {model} through the {route} (checked as {person})"
+                return f"✅ go/inspire can build MVPs: Databricks AI reaches {model} through the {route} (checked as {person})"
             if resp.status_code == 429 or resp.status_code >= 500:
                 return f"⚠️ not checked: Unity Gateway was busy ({resp.status_code}); the first MVP build checks again before Genie starts"
             refused.append(f"{model} through the {route}: {resp.status_code} {_api_message(resp)}")
     except Exception as exc:
         return f"⚠️ not checked: Unity Gateway did not answer ({_error_words(exc)}); the first MVP build checks again before Genie starts"
-    return (f"⚠️ Databricks AI reaches no model for {person} (tried {'; '.join(refused)}). I will build it myself still works: Inspire writes the "
-            f"notebook and you run it. To let Inspire build MVPs, {k['GENIE_CODE_ADMIN_FIX']}")
+    return (f"⚠️ Databricks AI reaches no model for {person} (tried {'; '.join(refused)}). I will build it myself still works: go/inspire writes the "
+            f"notebook and you run it. To let go/inspire build MVPs, {k['GENIE_CODE_ADMIN_FIX']}")
 
 
 def inspire_app_scopes(notebook_text):
@@ -797,7 +797,7 @@ def _scope_refused(status_code, text):
     return status_code in (400, 403) and ("scope" in words or "user authorization" in words or "user_api_scopes" in words)
 
 
-BUILDER_SP_NAME = "Inspire builder"
+BUILDER_SP_NAME = "go/inspire builder"
 
 
 def ensure_builder_service_principal(api, api_get):
@@ -938,7 +938,7 @@ def _customer_catalog(ctx):
 
 
 def _rights_unread(exc, ctx):
-    """The ask is about Inspire's own catalog, so the target is bound to ctx["CATALOG"] and never a customer catalog."""
+    """The ask is about go/inspire's own catalog, so the target is bound to ctx["CATALOG"] and never a customer catalog."""
     name, person = ctx["CATALOG"], ctx["USER_EMAIL"]
     if getattr(getattr(exc, "response", None), "status_code", None) == 403:
         if _customer_catalog(ctx):
@@ -1004,7 +1004,7 @@ def build_runtime_context(env):
                            "them, so it changed nothing. Run this installer again; if it fails the same way, check that you can use "
                            "Unity Catalog in this workspace.") from None
     if not available_catalogs:
-        raise RuntimeError(f"You cannot use any catalog in this workspace, and Inspire keeps its tables in one. A metastore admin can give "
+        raise RuntimeError(f"You cannot use any catalog in this workspace, and go/inspire keeps its tables in one. A metastore admin can give "
                            f"{user_email} USE CATALOG and CREATE SCHEMA on a catalog; then run this installer again.")
     available_catalogs = sorted(set(available_catalogs))
 
@@ -1065,10 +1065,10 @@ def build_runtime_context(env):
     release_tag = str(env["manifest"].get("tag") or release_version)
     source_zip = (env.get("files") or {}).get(APP_ZIP, "")
     if not source_zip:
-        raise FileNotFoundError(f"The Inspire {release_version} release holds no {APP_ZIP}. Download the release again.")
+        raise FileNotFoundError(f"The go/inspire {release_version} release holds no {APP_ZIP}. Download the release again.")
     assets_tar = (env.get("files") or {}).get(ASSETS_TAR, "")
     if not assets_tar:
-        raise FileNotFoundError(f"The Inspire {release_version} release holds no {ASSETS_TAR}. Download the release again.")
+        raise FileNotFoundError(f"The go/inspire {release_version} release holds no {ASSETS_TAR}. Download the release again.")
 
     api_base = workspace_host.rstrip("/")
     try:
@@ -1144,7 +1144,7 @@ def build_runtime_context(env):
 
 
 def step_bundle(ctx):
-    print(f"Unpacking Inspire {ctx['RELEASE_VERSION']} into a new folder under {ctx['BUNDLE_ROOT']} ...")
+    print(f"Unpacking go/inspire {ctx['RELEASE_VERSION']} into a new folder under {ctx['BUNDLE_ROOT']} ...")
     ctx["SOURCE_FOLDER"] = _unpack_bundle(ctx["SOURCE_ZIP"], ctx["BUNDLE_ROOT"])
     print(f"  Source from zip: {ctx['SOURCE_FOLDER']}")
 
@@ -1225,9 +1225,9 @@ def step_schema_and_notebooks(ctx):
         print(f"App user scopes: {', '.join(ctx['APP_USER_SCOPES'])}")
     except Exception as exc:
         ctx["APP_USER_SCOPES"] = list(INSPIRE_APP_OWN_SCOPES)
-        ctx["USER_SCOPES_NOTE"] = (f"Inspire could not read the App user scopes from the bundled agent notebook ({_error_words(exc)}), so it asks only for "
-                                   "its own scopes: the Run tab cannot show pages Inside Inspire, and an App it builds may refuse a settings "
-                                   "change sent from Inspire")
+        ctx["USER_SCOPES_NOTE"] = (f"go/inspire could not read the App user scopes from the bundled agent notebook ({_error_words(exc)}), so it asks only for "
+                                   "its own scopes: the Run tab cannot show pages Inside go/inspire, and an App it builds may refuse a settings "
+                                   "change sent from go/inspire")
         print(f"  ⚠️ {ctx['USER_SCOPES_NOTE']}")
     ctx["AGENT_NOTEBOOK_TEXT"] = lib_text
     ctx["GENIE_CODE_SUMMARY"] = genie_code_install_check(api, ctx["AGENT_NOTEBOOK_TEXT"], ctx.get("USER_EMAIL") or "you")
@@ -1236,7 +1236,7 @@ def step_schema_and_notebooks(ctx):
         ctx["LAKEBASE"] = agent_lakebase(lib_text)
     except Exception as exc:
         ctx["LAKEBASE"] = None
-        ctx["LAKEBASE_NOTE"] = (f"Inspire could not read the Lakebase project and catalog from the bundled agent notebook ({_error_words(exc, None)}), "
+        ctx["LAKEBASE_NOTE"] = (f"go/inspire could not read the Lakebase project and catalog from the bundled agent notebook ({_error_words(exc, None)}), "
                                 f"so it set up no Lakebase: {LAKEBASE_DELTA}")
         print(f"  ⚠️ {ctx['LAKEBASE_NOTE']}")
 
@@ -1614,7 +1614,7 @@ def _catalog_access_for_new_apps(ctx, sp):
     if decision == "held":
         return f"New Apps can use catalog `{catalog}`: account users hold USE CATALOG ✅"
     if decision == "inspire":
-        return f"New Apps can use catalog `{catalog}`: Inspire can grant them USE CATALOG ✅"
+        return f"New Apps can use catalog `{catalog}`: go/inspire can grant them USE CATALOG ✅"
     if decision == "below":
         shown = real[:REAL_GRANTS_SHOWN] + ([f"{len(real) - REAL_GRANTS_SHOWN} more"] if len(real) > REAL_GRANTS_SHOWN else [])
         return (f"{need}, which account users do not hold, and the installer did not grant it: account users already hold "
@@ -1627,7 +1627,7 @@ def _catalog_access_for_new_apps(ctx, sp):
             return f"{need}, and {sql} failed ({_error_words(exc, 120)}). {owners}"
         return (f"New Apps can use catalog `{catalog}`: the installer granted USE CATALOG on it to account users ✅. "
                 f"This opens no data by itself: account users hold no schema, table, volume or function in `{catalog}`")
-    only = "" if _customer_catalog(ctx) else ", and Inspire can grant it only with MANAGE on the catalog"
+    only = "" if _customer_catalog(ctx) else ", and go/inspire can grant it only with MANAGE on the catalog"
     return f"{need}, which account users do not hold{only}. {owners}"
 
 
@@ -1637,9 +1637,9 @@ def _effective_privileges(ctx, catalog, principal):
 
 
 def _new_apps_probe(ctx, sp):
-    """REQ-456: what a fresh App service principal can do on the Inspire catalog, read from Unity Catalog's own evaluation.
+    """REQ-456: what a fresh App service principal can do on the go/inspire catalog, read from Unity Catalog's own evaluation.
 
-    A new App's only group is account users, so account users must hold USE CATALOG; Inspire's principal must hold USE CATALOG and CREATE SCHEMA
+    A new App's only group is account users, so account users must hold USE CATALOG; go/inspire's principal must hold USE CATALOG and CREATE SCHEMA
     to create, own and share the result schemas. Returns (ok, line, statements).
     """
     catalog = ctx["CATALOG"]
@@ -1662,11 +1662,11 @@ def _new_apps_probe(ctx, sp):
         missing.append(f"{sp} holds no USE CATALOG")
         statements.append(f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{sp}`")
     if not covers(inspire, "CREATE_SCHEMA"):
-        missing.append(f"{sp} holds no CREATE SCHEMA, so Inspire cannot create the result schemas it owns")
+        missing.append(f"{sp} holds no CREATE SCHEMA, so go/inspire cannot create the result schemas it owns")
         statements.append(create)
     if missing:
         return False, f"⚠️ New Apps cannot read Build results in `{catalog}`: {'; '.join(missing)}", list(dict.fromkeys(statements))
-    return True, f"New Apps can read Build results in `{catalog}`: account users hold USE CATALOG, Inspire owns the result schemas ✅", []
+    return True, f"New Apps can read Build results in `{catalog}`: account users hold USE CATALOG, go/inspire owns the result schemas ✅", []
 
 
 def _new_apps_access_check(ctx, sp):
@@ -1683,13 +1683,13 @@ def _new_apps_access_check(ctx, sp):
         return
     manage = f"GRANT MANAGE ON CATALOG `{catalog}` TO `{sp}`"
     needed = [sql for sql in statements if sql != manage]
-    own = "" if _customer_catalog(ctx) else f", or, because `{catalog}` is Inspire's own catalog, {manage} so Inspire can grant it"
+    own = "" if _customer_catalog(ctx) else f", or, because `{catalog}` is go/inspire's own catalog, {manage} so go/inspire can grant it"
     raise RuntimeError(f"{line[3:] if line.startswith('⚠️ ') else line}. A catalog owner runs {' and '.join(needed)} (opens no data){own}. Or pick another catalog. "
-                       "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                       "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
 def _grant_account_users(ctx):
-    """REQ-456, REQ-458: new Apps hold only what account users hold, so account users get USE SCHEMA on the Inspire schema and USE CATALOG on
+    """REQ-456, REQ-458: new Apps hold only what account users hold, so account users get USE SCHEMA on the go/inspire schema and USE CATALOG on
     every data catalog the person picked. Neither opens data by itself: the App's own schema and table grants stay per App. Returns the refusals."""
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
     grants = [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`",
@@ -1714,7 +1714,7 @@ def _stop_on_refused_account_grants(failed, ctx=None):
     if failed:
         raise RuntimeError(f"New Apps cannot read Build results until account users hold: {'; '.join(failed)}"
                            f" (first reason: {str(next(iter(failed.values())))}). "
-                           "A catalog owner can run them. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                           "A catalog owner can run them. go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
 
 
@@ -1766,7 +1766,7 @@ def _lakebase_setup(ctx, sleep=None):
     sleep = sleep or time.sleep
     lakebase, api, me = ctx.get("LAKEBASE"), ctx["api"], ctx["USER_EMAIL"]
     if not lakebase:
-        return False, ctx.get("LAKEBASE_NOTE") or f"Inspire knows no Lakebase project or catalog to set up: {LAKEBASE_DELTA}"
+        return False, ctx.get("LAKEBASE_NOTE") or f"go/inspire knows no Lakebase project or catalog to set up: {LAKEBASE_DELTA}"
     project, catalog = lakebase["project"], lakebase["catalog"]
     minutes = LAKEBASE_POLLS * LAKEBASE_POLL_S // 60
     made_project = made_catalog = False
@@ -1929,7 +1929,7 @@ def _scan_revoke(sp, cat):
 
 
 def _revoke_dropped_catalogs(ctx, sp, targets):
-    """REQ-420: a catalog an earlier install granted and this one no longer picks loses exactly the grants Inspire made on it.
+    """REQ-420: a catalog an earlier install granted and this one no longer picks loses exactly the grants go/inspire made on it.
 
     The record is the earlier install's own list (INSPIRE_GRANTED_CATALOGS). The REVOKE names only SCAN_GRANTS for the App's
     principal, so any other grant on the catalog (another privilege, another principal) stays. It runs only after the person confirms in W_REVOKE. A refused revoke is printed, never fatal.
@@ -1942,11 +1942,11 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
             dbutils.widgets.dropdown(W_REVOKE, REVOKE_NO, [REVOKE_NO, REVOKE_YES], W_REVOKE_LABEL)  # only a re-run that drops catalogs shows it
         except Exception:
             pass
-        print(f"Inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
+        print(f"go/inspire's App keeps the read access this installer gave it on: {_plain_list(dropped)}. To revoke it, set {W_REVOKE} to "
               f"\"{REVOKE_YES}\" and run this installer again.")
         return []
     revokes = [_scan_revoke(sp, cat) for cat in dropped]
-    print(f"Inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
+    print(f"go/inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
     ctx["READ_REVOKED"] = [cat for cat in dropped if _scan_revoke(sp, cat) not in failed]
     if failed:
@@ -2015,9 +2015,9 @@ def _grant_data_catalogs(ctx, sp):
     w, warehouse_id, catalog = ctx["w"], ctx["WAREHOUSE_ID"], ctx["CATALOG"]
     targets = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
     if targets:
-        print(f"Inspire's App will get read access ({CONSENT_PRIVILEGES}) on: {_plain_list(targets)}")
+        print(f"go/inspire's App will get read access ({CONSENT_PRIVILEGES}) on: {_plain_list(targets)}")
     else:
-        print(f"Inspire's App gets read access on no catalog besides `{catalog}`. To let it read your data, pick the catalogs in {W_DATA} "
+        print(f"go/inspire's App gets read access on no catalog besides `{catalog}`. To let it read your data, pick the catalogs in {W_DATA} "
               "and run this installer again.")
     grants = [_scan_grant(sp, cat) for cat in targets]
     failed = _run_scan_grants(w, warehouse_id, grants)
@@ -2031,10 +2031,10 @@ def _grant_data_catalogs(ctx, sp):
         print("Permission Required: ask your admin to grant this permission:")
         for sql in ctx["READ_REFUSED"]:
             print(sql)
-        raise RuntimeError(f"Inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
+        raise RuntimeError(f"go/inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
                            f"A catalog owner runs {'; '.join(ctx['READ_REFUSED'])}, "
                            "or you pick other catalogs in the data-catalog setting. "
-                           "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                           "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
     return failed
 
@@ -2118,7 +2118,7 @@ def _schema_mode_access(ctx):
     shared_ok, shared_said = _own_output_access(api, ctx["NOTEBOOK_PATH"])
     print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
     if not shared_ok:
-        raise RuntimeError(f"{shared_said}. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+        raise RuntimeError(f"{shared_said}. go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
     if sp:
         _new_apps_access_check(ctx, sp)
@@ -2172,7 +2172,7 @@ def grant_model_access(api, w, sp, notebook_text, gateway_get=None):
     try:
         matching = agent_model_matching(notebook_text)
     except Exception as exc:
-        return [f"⚠️ not granted: the bundled agent notebook does not say which models Inspire uses ({_error_words(exc)}); the App needs CAN_QUERY on a chat model"]
+        return [f"⚠️ not granted: the bundled agent notebook does not say which models go/inspire uses ({_error_words(exc)}); the App needs CAN_QUERY on a chat model"]
     try:
         endpoints = list(w.serving_endpoints.list())
     except Exception as exc:
@@ -2363,10 +2363,10 @@ def step_grant_permissions(ctx):
         if blocking:
             shown = "; ".join(f"{sql}: {str(error)}" for sql, error in blocking.items())
             raise RuntimeError(f"{sp} could not be given read access to {_plural(len(blocking), 'grant')}: {shown}. "
-                               "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                               "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                                "A catalog owner can run the grant, then run this installer again.")
         if not shared_ok:
-            raise RuntimeError(f"{shared_said}. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+            raise RuntimeError(f"{shared_said}. go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                                "Then run this installer again.")
         _new_apps_access_check(ctx, sp)
         _stop_on_refused_account_grants(account_failed, ctx)
@@ -2459,11 +2459,11 @@ def _app_users_access(api, app_name):
 def _assets_folder_access(api, assets_path, sp, assets_parent=ASSETS_PARENT):
     folder = _workspace_api_path(assets_parent)
     if not assets_path:
-        return f"⚠️ No Inspire assets were installed in {folder}, so runs cannot read them. Run this installer again"
+        return f"⚠️ No go/inspire assets were installed in {folder}, so runs cannot read them. Run this installer again"
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
-        return (f"⚠️ Could not find {folder} ({_api_message(found)}), so runs may not read the Inspire assets. "
+        return (f"⚠️ Could not find {folder} ({_api_message(found)}), so runs may not read the go/inspire assets. "
                 f"A workspace admin can give {sp} and the users group Can Read on that folder")
     resp = api(
         "PATCH",
@@ -2472,8 +2472,8 @@ def _assets_folder_access(api, assets_path, sp, assets_parent=ASSETS_PARENT):
                                  {"group_name": "users", "permission_level": "CAN_READ"}]},
     )
     if resp.status_code == 200:
-        return f"CAN_READ on {folder} for {sp} and the users group, so every run reads the Inspire assets: ✅"
-    return (f"⚠️ Runs may not read the Inspire assets in {folder} yet ({_api_message(resp)}). "
+        return f"CAN_READ on {folder} for {sp} and the users group, so every run reads the go/inspire assets: ✅"
+    return (f"⚠️ Runs may not read the go/inspire assets in {folder} yet ({_api_message(resp)}). "
             f"A workspace admin can give {sp} and the users group Can Read on that folder")
 
 
@@ -2500,7 +2500,7 @@ def _assets_listing(tar, version):
     if not isinstance(data, dict) or data.get("format") != ASSETS_FORMAT or not isinstance(data.get("files"), list):
         raise RuntimeError(f"{ASSETS_TAR} holds an {ASSETS_MANIFEST} this installer does not read. Download the release again.")
     if data.get("inspire_version") != version:
-        raise RuntimeError(f"{ASSETS_TAR} is for Inspire {str(data.get('inspire_version'))[:40]}, not {version}, so the files "
+        raise RuntimeError(f"{ASSETS_TAR} is for go/inspire {str(data.get('inspire_version'))[:40]}, not {version}, so the files "
                            "come from two releases. Download every file of one release again.")
     for entry in data["files"]:
         file = str((entry or {}).get("file") or "") if isinstance(entry, dict) else ""
@@ -2513,7 +2513,7 @@ def _assets_listing(tar, version):
 def step_assets(ctx):
     """Install the build's files into its own folder: ASSETS_ROOT holds one folder per build, named by assets_build_id."""
     tar_path, version_root, version = ctx["ASSETS_TAR"], ctx["ASSETS_ROOT"], ctx["RELEASE_VERSION"]
-    print(f"Inspire assets: checking every file in {ASSETS_TAR} ...")
+    print(f"go/inspire assets: checking every file in {ASSETS_TAR} ...")
     stage = tempfile.mkdtemp(prefix="inspire_assets_")
     try:
         with tarfile.open(tar_path, "r:") as tar:
@@ -2552,7 +2552,7 @@ def step_assets(ctx):
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     ctx["ASSETS_PATH"] = root
-    print(f"Inspire assets: ✅ {_plural(len(files), 'file')} in {root} ({copied} copied, {kept} already there)")
+    print(f"go/inspire assets: ✅ {_plural(len(files), 'file')} in {root} ({copied} copied, {kept} already there)")
 
 
 def _wait_statement(w, stmt, limit_s=120, sleep=time.sleep):
@@ -2604,10 +2604,10 @@ def _person_privileges(full, held):
 
 
 def _grant_refusal(ctx, held):
-    """Inspire's own catalog only: the target is bound to ctx["CATALOG"]."""
+    """go/inspire's own catalog only: the target is bound to ctx["CATALOG"]."""
     name, person = ctx["CATALOG"], ctx["USER_EMAIL"]
     if _customer_catalog(ctx):
-        return (f"you are not its owner or a metastore admin, and `{name}` holds customer data, so Inspire asks for no grant that lets it "
+        return (f"you are not its owner or a metastore admin, and `{name}` holds customer data, so go/inspire asks for no grant that lets it "
                 f"grant on `{name}`. The catalog owner can run GRANT USE CATALOG ON CATALOG `{name}` TO `{person}`")
     why = " (ALL PRIVILEGES does not include MANAGE)" if "ALL_PRIVILEGES" in held else ""
     return (f"you are not its owner or a metastore admin and hold no MANAGE on it{why}. The catalog owner can run "
@@ -2621,7 +2621,7 @@ def _schema_mode_problems(ctx):
     try:
         full, held = _catalog_privileges(ctx, catalog)
     except Exception as exc:
-        return [f"Inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}."]
+        return [f"go/inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}."]
     try:
         existing = ctx["w"].schemas.get(f"{catalog}.{schema}")
     except Exception:
@@ -2680,7 +2680,7 @@ def _create_catalog(ctx):
     except Exception as exc:
         fail = _error_words(exc)
     if fail:
-        raise RuntimeError(f"Nothing was replaced: the installed Inspire App and its service principal are untouched. Catalog `{INSPIRE_CATALOG}` "
+        raise RuntimeError(f"Nothing was replaced: the installed go/inspire App and its service principal are untouched. Catalog `{INSPIRE_CATALOG}` "
                            f"could not be created. Databricks said: {fail}. Pick an existing catalog in {W_CAT}, "
                            "or ask a metastore admin to set a default storage location.")
     print(f"  Created catalog `{INSPIRE_CATALOG}`")
@@ -2727,13 +2727,13 @@ def step_preflight(ctx):
         try:
             rights = _catalog_rights(ctx)
             if not rights["grant"]:
-                problems.append(f"You cannot grant on catalog `{catalog}`, and the Inspire App needs USE CATALOG on it: "
+                problems.append(f"You cannot grant on catalog `{catalog}`, and the go/inspire App needs USE CATALOG on it: "
                                 f"{_grant_refusal(ctx, rights['held'])}.")
             if not rights["schema"]:
                 problems.append(f"You cannot create the schema `{catalog}`.`{schema}`. A catalog owner can run "
                                 f"GRANT CREATE SCHEMA ON CATALOG `{catalog}` TO `{ctx['USER_EMAIL']}`.")
         except Exception as exc:
-            problems.append(f"Inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}.")
+            problems.append(f"go/inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}.")
     for folder in ((ctx["APP_FOLDER"], _workspace_api_path(ctx["BUNDLE_ROOT"]), _workspace_api_path(ctx["ASSETS_PARENT"]))
                    if not problems else ()):
         made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
@@ -2741,7 +2741,7 @@ def step_preflight(ctx):
             problems.append(f"You cannot write the workspace folder {folder} ({made.status_code} {_api_message(made)}). "
                             "A workspace admin can give you Can Manage on it.")
     if problems:
-        raise RuntimeError("Nothing was replaced: the installed Inspire App and its service principal are untouched. "
+        raise RuntimeError("Nothing was replaced: the installed go/inspire App and its service principal are untouched. "
                            "Fix these, then run this installer again:\n" + "\n".join(f"  • {p}" for p in problems))
     if ctx.get("CREATE_CATALOG"):
         _create_catalog(ctx)
