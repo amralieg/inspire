@@ -256,6 +256,46 @@ def genie_walk(genie, run=subprocess.run):
     return [f"live Genie walk on {app}: exit {done.returncode}, see its FAIL lines above"] if done.returncode else []
 
 
+def stamp_failures(installer, tag, starter):
+    stamped = re.search(r'^RELEASE_TAG = "([^"]*)"$', pathlib.Path(installer).read_text(encoding="utf-8"), re.M)
+    if not stamped or stamped.group(1) != tag:
+        return [f"{starter['INSTALLER']} is stamped {stamped.group(1) if stamped else 'with no tag'}, the release is {tag}"]
+    return []
+
+
+def check_folder(folder, tag=None):
+    """Offline release check of a downloaded folder: every file against manifest.json (size + sha256), the stamped tag, no partial files."""
+    starter = load_starter()
+    folder = pathlib.Path(folder)
+    if not folder.is_dir():
+        return [f"{folder} is not a folder"]
+    manifest_path = folder / starter["MANIFEST"]
+    try:
+        manifest = starter["check_manifest"](starter["read_json"](str(manifest_path), starter["MANIFEST"]))
+        four_files(manifest, starter)
+    except (SystemExit, starter["InspireReleaseError"]) as exc:
+        return [str(exc).removeprefix("release: ")]
+    tag = tag or manifest["tag"]
+    failures = []
+    if manifest["tag"] != tag or manifest["version"] != tag_version(tag):
+        failures.append(f"{starter['MANIFEST']} names {manifest['tag']} (version {manifest['version']}), the release is {tag}")
+    expected = {entry["name"]: entry for entry in [manifest.get("installer") or {}] + manifest["files"] if entry.get("name")}
+    for name, entry in sorted(expected.items()):
+        path = folder / name
+        if (folder / f"{name}.partial").exists():
+            failures.append(f"{name}: a partial download ({name}.partial) is left next to it, download it again")
+        if not path.is_file():
+            failures.append(f"{name}: missing")
+        elif (path.stat().st_size, starter["file_digest"](str(path))[0]) != (entry["size"], entry["sha256"]):
+            failures.append(f"{name}: does not match the size and sha256 in {starter['MANIFEST']}")
+    for path in sorted(folder.iterdir()):
+        if path.name not in expected and path.name != starter["MANIFEST"]:
+            failures.append(f"{path.name}: not a file of the release (a release carries exactly {', '.join(starter['RELEASE_FILES'])})")
+    if (folder / starter["INSTALLER"]).is_file():
+        failures += stamp_failures(folder / starter["INSTALLER"], tag, starter)
+    return failures
+
+
 def check(tag, opener=None, work=None, genie=None, run=subprocess.run):
     starter = load_starter()
     opener = opener or starter["open_trusted"]
@@ -302,9 +342,7 @@ def check(tag, opener=None, work=None, genie=None, run=subprocess.run):
             failures.append(carried)
         except Exception as exc:
             failures.append(unknown % exc)
-    stamped = re.search(r'^RELEASE_TAG = "([^"]*)"$', (work / starter["INSTALLER"]).read_text(encoding="utf-8"), re.M)
-    if not stamped or stamped.group(1) != tag:
-        failures.append(f"{starter['INSTALLER']} is stamped {stamped.group(1) if stamped else 'with no tag'}, the release is {tag}")
+    failures += stamp_failures(work / starter["INSTALLER"], tag, starter)
     print("\n".join(rows))
     failures += genie_walk(genie, run)
     print(f"release check {base}: {len([r for r in rows if r.startswith('OK')])} of {len(starter['RELEASE_FILES'])} files OK, "
@@ -331,6 +369,9 @@ def command(argv):
     make.add_argument("--out", required=True)
     make.add_argument("--tag", required=True)
     make.add_argument("--app-zip")
+    local = commands.add_parser("verify")
+    local.add_argument("--folder", required=True)
+    local.add_argument("--tag")
     verify = commands.add_parser("check")
     verify.add_argument("--tag", required=True)
     for name in ("app", "inspire", "profile"):
@@ -339,6 +380,12 @@ def command(argv):
     if args.command == "build":
         build(args.app_zip, args.assets, args.out, args.tag)
         return 0
+    if args.command == "verify":
+        failures = check_folder(args.folder, args.tag)
+        print(f"release folder check {args.folder}: {len(failures)} failure{'s' if len(failures) != 1 else ''}")
+        for failure in failures:
+            print(f"  FAIL {failure}")
+        return 1 if failures else 0
     genie = (args.genie_app, args.genie_inspire, args.genie_profile)
     if any(genie) and not all(genie):
         parser.error("the live Genie walk needs --genie-app, --genie-inspire and --genie-profile together")
