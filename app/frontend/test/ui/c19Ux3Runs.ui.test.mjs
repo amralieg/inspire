@@ -63,13 +63,13 @@ test('T-UX-W16: each run has Up and Down buttons (ends disabled) and Alt+ArrowDo
 });
 
 // REQ-648 supersedes T-606-16 (Domains order, top 2 ticked): runs rank by business fit, best first, all ticked.
-test('T-606-16: runs rank by business fit and all are ticked (REQ-648)', async () => {
+test('T-606-16: runs rank by business fit and the top 2 are ticked (REQ-587 owner answer)', async () => {
   const ui = await open(ORDERED);
   try {
     const { rows } = await rowsOf(ui.page);
     const names = await rows.evaluateAll((els) => els.map((el) => el.querySelector('b').textContent.replace(/^\d+\.\s*/, '')));
     assert.deepEqual(names, ['Finance', 'Supply Chain', 'Sales']);
-    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [true, true, true]);
+    assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked)), [true, true, false]);
   } finally { await ui.close(); }
 });
 
