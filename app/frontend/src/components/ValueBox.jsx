@@ -11,6 +11,7 @@ import { shownCheck } from '../lib/valueBulk.js';
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
 // out of date (stale), no data. Pure display: the numbers come from the server (answers, totals), never from a formula here.
 const stop = (e) => e.stopPropagation();
+const stopKeys = (e) => { if (e.key !== 'Escape') e.stopPropagation(); }; // the Edit value dialog is a React child of the box: Escape must reach useModal
 // implement#9 / value#9 (REQ-608): red is for the one primary action; the value tile and the Calculate tile are neutral and outlined.
 const NEUTRAL = 'border-solid border-border bg-surface text-text-primary';
 const OUTLINE = `${NEUTRAL} cursor-pointer hover:bg-bg-subtle`;
@@ -130,7 +131,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
   const check = m.state === 'measured' ? yearly?.check : shownCheck(yearly?.check, m.unit, m.amount);
   const note = <ValueCheckNote check={check} notCounted={!m.calculated && m.state !== 'measured'} />;
   const box = (
-    <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stop}
+    <div data-value-box="" data-value-box-state={m.state} data-value-yearly="" {...glow} title={VALUE_DISCLAIMER} onClick={stop} onKeyDown={stopKeys}
       className={`${SZ} ${fill} ${inset ? (editable ? 'px-2 pt-[30px]' : 'px-2 pt-3') : editable ? 'pt-8' : ''} ${pulse ? 'animate-pulse' : ''}`}>
       <span data-value-verb="" className={inset ? 'text-caption font-semibold uppercase leading-tight tracking-tight' : 'text-caption tracking-wide'}>{m.verb}</span>
       <span data-value-amount="" className={`${inset ? 'text-[20px]' : 'text-[22px]'} leading-6 font-extrabold tabular-nums ${amt}`}>{text}</span>

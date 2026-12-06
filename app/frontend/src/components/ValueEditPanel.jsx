@@ -31,7 +31,7 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
     </label>
   );
   return (
-    <ModalDialog titleId="value-edit-title" title="Edit value" onClose={onKeep} widthClass="max-w-[26rem]" overlayAttrs={{ onClick: stop, onKeyDown: stop }} dialogAttrs={{ 'data-value-edit-panel': '' }}>
+    <ModalDialog titleId="value-edit-title" title="Edit value" onClose={onKeep} widthClass="max-w-[26rem]" overlayAttrs={{ onClick: stop }} dialogAttrs={{ 'data-value-edit-panel': '' }}>
       <div className="space-y-3">
         <p className="text-sm text-text-secondary">Current number <span data-panel-amount="" className="ms-1 text-lg font-extrabold text-text-primary">{text}</span></p>
         <div>
