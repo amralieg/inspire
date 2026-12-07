@@ -1,7 +1,7 @@
 .term-chip-wrap { position: relative; display: inline-block; }
 .term-chip { border: 0; border-bottom: 1px dotted currentColor; background: none; color: inherit; font: inherit; padding: 0; cursor: help; }
 .term-chip:focus-visible, .ex-close:focus-visible, .explainer:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
-.explainer { position: absolute; z-index: 30; top: 100%; left: 0; width: 280px; margin-top: 6px; padding: 12px; background: var(--surface, #fff); color: var(--text, #111); border: 1px solid var(--line, #d4d4d8); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 15%); font-size: 13px; line-height: 1.4; }
+.explainer { position: absolute; z-index: 30; top: 100%; inset-inline-start: 0; width: 280px; margin-top: 6px; padding: 12px; background: var(--surface, #fff); color: var(--text, #111); border: 1px solid var(--line, #d4d4d8); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 15%); font-size: 13px; line-height: 1.4; }
 .explainer p { margin: 6px 0 0; }
 .ex-svg { display: block; width: 100%; height: auto; }
 .ex-bar { fill: currentColor; }

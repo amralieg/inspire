@@ -10,8 +10,8 @@
 .swatches{flex:none;display:inline-flex;gap:2px}
 .swatches i{width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 .genie{width:var(--genie-w,400px)}
-.g-resize{position:absolute;left:-8px;top:0;bottom:0;width:16px;z-index:3;display:grid;place-items:center;cursor:col-resize;touch-action:none}
-.g-resize::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.g-resize{position:absolute;inset-inline-start:-8px;top:0;bottom:0;width:16px;z-index:3;display:grid;place-items:center;cursor:col-resize;touch-action:none}
+.g-resize::before{content:'';position:absolute;inset-inline-start:7px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
 .g-grip{position:relative;width:8px;height:44px;border-radius:999px;border:1px solid var(--faint);background:radial-gradient(circle,var(--muted) 1px,transparent 1.6px) center/4px 6px repeat-y,var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:background .15s,border-color .15s;pointer-events:none}
 .g-resize:hover::before,.g-resize:focus-visible::before,.g-resize.is-dragging::before{background:var(--brand)}
 .g-resize:hover .g-grip,.g-resize:focus-visible .g-grip,.g-resize.is-dragging .g-grip{border-color:var(--btn-bg);background:radial-gradient(circle,var(--btn-fg) 1px,transparent 1.6px) center/4px 6px repeat-y,var(--btn-bg)}
