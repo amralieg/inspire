@@ -43,14 +43,27 @@ test('T-587-UI-09: Running, Queued and Deferred sections list their runs with pr
   const { page } = ui;
   try {
     await row(page, 'p-1').waitFor({ timeout: 15000 });
-    for (const name of ['Running', 'Queued', 'Not running']) assert.ok(await page.getByRole('heading', { name: new RegExp(`^${name}`) }).count(), `${name} section`);
+    for (const name of ['Running', 'Queued']) assert.ok(await page.getByRole('heading', { name: new RegExp(`^${name}`) }).count(), `${name} section`);
+    assert.equal(await page.getByRole('heading', { name: /^Not running/ }).count(), 0, 'REQ-648: the deferred runs are hidden on the default Active tab');
     assert.equal(await page.locator('[data-run-section="running"] [data-run-row]').count(), 2, 'two running');
     assert.equal(await page.locator('[data-run-section="queued"] [data-run-row]').count(), 1);
+    assert.equal(await page.locator('[data-run-section="deferred"] [data-run-row]').count(), 0);
+    assert.ok(await row(page, 'p-1').getByRole('button', { name: 'Open' }).count(), 'p-1 has Open');
+    assert.ok(await row(page, 'p-3').getByRole('button', { name: 'Open' }).count(), 'p-3 has Open');
+    await page.locator('[data-runs-tab="deferred"]').click();
+    await row(page, 'p-4').waitFor({ timeout: 5000 });
+    assert.ok(await page.getByRole('heading', { name: /^Not running/ }).count(), 'Not running section on the Deferred tab');
     assert.equal(await page.locator('[data-run-section="deferred"] [data-run-row]').count(), 2);
+    assert.ok(await row(page, 'p-4').getByRole('button', { name: 'Open' }).count(), 'p-4 has Open');
+    await page.locator('[data-runs-tab="active"]').click();
+    await row(page, 'p-1').waitFor({ timeout: 5000 });
     assert.match(await row(page, 'p-1').innerText(), /3 of 10/, 'progress text');
     assert.ok(await row(page, 'p-1').getByRole('progressbar').count(), 'progress bar');
-    for (const id of ['p-1', 'p-3', 'p-4']) assert.ok(await row(page, id).getByRole('button', { name: 'Open' }).count(), `${id} has Open`);
+    await page.locator('[data-runs-tab="deferred"]').click();
+    await row(page, 'p-4').waitFor({ timeout: 5000 });
     assert.ok(await row(page, 'p-4').getByRole('button', { name: 'Start' }).count(), 'a deferred row has Start');
+    await page.locator('[data-runs-tab="active"]').click();
+    await row(page, 'p-1').waitFor({ timeout: 5000 });
     assert.equal(await row(page, 'p-1').getByRole('button', { name: 'Start' }).count(), 0, 'a running row has no Start');
     await row(page, 'p-1').getByRole('button', { name: 'Open' }).click();
     await until(async () => (await page.getByLabel('Opened').innerText()) === 'p-1');
@@ -63,9 +76,12 @@ test('T-587-UI-09: Start on a deferred run while 2 are running shows Queued (mus
   const ui = await openUi('runs', {}, '', { mount: mountRuns(state) });
   const { page } = ui;
   try {
-    await row(page, 'p-4').waitFor({ timeout: 15000 });
+    await row(page, 'p-1').waitFor({ timeout: 15000 });
+    await page.locator('[data-runs-tab="deferred"]').click();
+    await row(page, 'p-4').waitFor({ timeout: 5000 });
     await row(page, 'p-4').getByRole('button', { name: 'Start' }).click();
     await until(() => state.started.includes('p-4'));
+    await page.locator('[data-runs-tab="active"]').click();
     await page.locator('[data-run-section="queued"] [data-run-row="p-4"]').waitFor({ timeout: 10000 });
     assert.match(await row(page, 'p-4').innerText(), /Queued/);
     assert.equal(await page.locator('[data-run-section="running"] [data-run-row]').count(), 2, 'still two running');
@@ -82,6 +98,7 @@ test('T-587-UI-09: failed and cancelled runs show their state; a deferred run li
     assert.match(await row(page, 'p-6').innerText(), /Failed/);
     assert.match(await row(page, 'p-7').innerText(), /Cancelled/);
     assert.equal(await page.locator('[data-run-section="running"] [data-run-row="p-6"]').count(), 0, 'a failed run is not listed as running');
+    await page.locator('[data-runs-tab="deferred"]').click();
     const gone = await row(page, 'p-5').innerText();
     assert.match(gone, /main\.gone\.orders/);
     assert.match(gone, /main\.gone\.items/);
