@@ -81,11 +81,11 @@ async function schemaInspireStates(dbFetch, host, token, principal, catalog, sch
   const none = new Map();
   if (!token || !principal || !schemas.length) return none;
   const onCatalog = await heldOn(dbFetch, host, token, catalog, principal);
-  await Promise.all(schemas.slice(0, cap).map(async (s) => {
+  await mapLimit(schemas.slice(0, cap), 8, async (s) => { // at most 8 reads in flight: a burst of 100 draws 429s from the workspace
     const held = onCatalog ? await heldOn(dbFetch, host, token, s.full_name, principal, 'schema') : null;
     if (!held) return;
     none.set(s.full_name, (onCatalog.has('ALL_PRIVILEGES') || onCatalog.has('USE_CATALOG')) && readsEverything(held, ['USE_SCHEMA', 'SELECT']));
-  }));
+  });
   return none;
 }
 
