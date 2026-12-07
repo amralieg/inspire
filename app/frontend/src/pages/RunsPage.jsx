@@ -160,7 +160,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
   return (
     <div className={`${FRAME} space-y-4`}>
-      <UiPageHeader icon={ListChecks} title="Runs" subtitle="Runs start one after another. Open any run to read it, then choose to run it or not." />
+      <UiPageHeader icon={ListChecks} title="Runs" subtitle="Up to 2 runs run at a time; the rest wait in order. Open any run to read it, then choose to run it or not." />
       {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
       {loaded && !runs.length && !error && <RunsEmpty onStart={onStart} />}
       <div className="flex items-start gap-5 max-md:flex-col max-md:items-stretch">
