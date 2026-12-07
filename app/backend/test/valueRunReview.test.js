@@ -10,17 +10,18 @@ const sum = (review, cases) => cases.reduce((s, c) => s + review.counted[c.id], 
 const savedOf = (cases) => new Map(cases.map((c) => [c.id, { version: 1, answers: { shape: 2, calculated: true, currency: 'USD', plan: { basis: 'use_case', use_case_id: c.id } },
   yearly: { verb: c.kind, calculated: true, currency: 'USD', total: { unit: 'USD', amount: c.amount }, parts: [] } }]));
 
-test('44 use cases at 97.1M with revenue 500M count 15M or less after the review', async () => {
+test('44 use cases at 97.1M with revenue 500M count the model run total of 80M after the review (REQ-594m: no revenue bound)', async () => {
   const cases = casesOf(44, 97.1e6);
   let asked = 0;
   const review = await VR.reviewRun({ businessName: 'Acme', revenue: 500e6, useCases: cases, ask: async () => { asked += 1; return reply({ run_total: 80e6, scales: {}, reason: 'Many overlap.' }); } });
   assert.equal(asked, 1, 'one model call for the whole run');
   assert.equal(review.ai_checked, true);
-  assert.ok(sum(review, cases) <= 50e6 + 1, `counted ${sum(review, cases)}`);
+  assert.ok(sum(review, cases) <= 80e6 + 1, `counted ${sum(review, cases)}`);
+  assert.ok(sum(review, cases) >= 80e6 - 1, `counted ${sum(review, cases)}`);
   assert.equal(review.reason, 'Many overlap.');
-  assert.equal(VR.RUN_SHARE, 0.1);
+  assert.equal(VR.RUN_SHARE, undefined);
   const run = VT.runOf({ ids: cases.map((c) => c.id), saved: savedOf(cases), estimates: {}, noTable: new Set(), review });
-  assert.ok(run.run.totals[0].amount <= 50e6 + 1, 'the run total is the counted one');
+  assert.ok(run.run.totals[0].amount <= 80e6 + 1, 'the run total is the counted one');
   assert.equal(run.use_cases.U0.amount, 97.1e6 / 44, 'the raw amount is kept');
   assert.equal(run.run.review.ai_checked, true);
 });
@@ -32,11 +33,11 @@ test('a scale of 0.5 for one use case halves only that use case', async () => {
   for (const id of ['U0', 'U2', 'U3']) assert.equal(review.counted[id], 1e6);
 });
 
-test('with no model the limit still applies and the run is not AI checked', async () => {
+test('with no model no revenue limit applies and the run is not AI checked', async () => {
   const cases = casesOf(44, 97.1e6);
   const review = await VR.reviewRun({ businessName: 'Acme', revenue: 500e6, useCases: cases, ask: async () => null });
   assert.equal(review.ai_checked, false);
-  assert.ok(sum(review, cases) <= 50e6 + 1);
+  assert.ok(Math.abs(sum(review, cases) - 97.1e6) <= 1, `counted ${sum(review, cases)}`);
 });
 
 test('with no revenue the real amounts are kept (no flat ceiling)', async () => {
@@ -52,13 +53,13 @@ test('the prompt names no industry and says the explicit inputs win', () => {
   const [system, user] = VR.runReviewMessages({ businessName: 'Acme', revenue: 500e6, useCases: casesOf(2, 2e6) });
   assert.match(system.content, /explicit/i);
   assert.match(user.content, /Acme/);
-  assert.match(user.content, /500000000/);
+  assert.doesNotMatch(user.content, /500000000/);
 });
 
-test('REQ-594 L7: the saved review keeps the plausibility and the run value carries it to the panel', () => {
+test('REQ-594m: the saved review has no plausibility and the run value carries none to the panel', () => {
   const VT = require('../lib/valueTotals');
   const row = { use_case_id: VR.RUN_REVIEW_ID, answers: { review: { ai_checked: true, reason: 'r', scales: {}, plausibility: 'scaled' } } };
   const saved = VR.savedReviewOf([row], (r) => ({ answers: r.answers }));
-  assert.equal(saved.plausibility, 'scaled');
-  assert.equal(VT.runValueOf({}, saved).review.plausibility, 'scaled');
+  assert.equal(saved.plausibility, undefined);
+  assert.equal(VT.runValueOf({}, saved).review.plausibility, undefined);
 });

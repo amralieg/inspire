@@ -5,25 +5,26 @@ const VR = require('../lib/valueReview');
 
 const cases = [{ id: 'A', name: 'A', kind: 'GROW REVENUE', amount: 90e6 }, { id: 'B', name: 'B', kind: 'REDUCE COST', amount: 5e6 }];
 
-test('T-594-i-04: with no revenue known a use case keeps its real amount and the review says it is unchecked', async () => {
+test('T-594-i-04: with no revenue known a use case keeps its real amount and the review has no bound or plausibility (REQ-594m)', async () => {
   const review = await VR.reviewRun({ businessName: 'Example Co', revenue: null, useCases: cases, ask: async () => null });
   assert.equal(review.counted.A, 90e6, 'no flat ceiling');
   assert.equal(review.counted.B, 5e6);
-  assert.equal(review.bound, null, 'no bound without a business size');
-  assert.equal(review.plausibility, 'unchecked');
+  assert.equal(review.bound, undefined, 'no bound');
+  assert.equal(review.plausibility, undefined);
 });
 
 test('T-594-i-05: the flat ceiling constant is gone', () => {
   assert.equal(VR.CASE_CEILING, undefined);
 });
 
-test('T-594-i-06: with revenue known the bound is tied to it and named in the reply', async () => {
+test('T-594-i-06: with revenue known there is still no bound (REQ-594m)', async () => {
   const review = await VR.reviewRun({ businessName: 'Example Co', revenue: 1e9, useCases: cases, ask: async () => null });
-  assert.deepEqual(review.bound, { basis: 'revenue', revenue: 1e9, amount: 1e9 * VR.RUN_SHARE });
-  assert.equal(review.plausibility, 'within');
-  assert.ok(review.counted_total <= 1e9 * VR.RUN_SHARE + 1);
+  assert.equal(review.bound, undefined);
+  assert.equal(review.plausibility, undefined);
+  assert.equal(review.counted_total, 95e6);
   const over = await VR.reviewRun({ businessName: 'Example Co', revenue: 1e8, useCases: cases, ask: async () => null });
-  assert.equal(over.plausibility, 'scaled', 'a run above the bound is scaled and says so');
+  assert.equal(over.plausibility, undefined, 'a run above 10% of revenue is not scaled');
+  assert.equal(over.counted_total, 95e6);
 });
 
 // RC11K-K03-03: two use cases the business cap cuts down must not both read the cap: the likely value keeps its place inside the range.
