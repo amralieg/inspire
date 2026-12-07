@@ -34,6 +34,13 @@ Everything this workstream creates is named with prefix `c47c_`. It uninstalls, 
 | C47-CUJ-C23 | Generated App use case switcher: lists every delivered sibling, stays fresh after a sibling rebuild | REQ-011, REQ-065 | 2 MVPs on one business | NOT STARTED | |
 | C47-CUJ-C24 | Generated App Settings: measure, target, Feedback, Report an issue, Reported issues; disabled Save says what is missing | REQ-013, REQ-110, REQ-054, REQ-049 | built MVP | NOT STARTED | |
 
+## Product findings
+
+| Id | Item | Branch | SHA | Status | Evidence |
+|---|---|---|---|---|---|
+| C47-CUJ-C-F01 | Product: Implement (Build MVP) wizard first open shows "did not load in time" after >20 s until the user presses Try again (seen by setup on c47c_run1, also by WS-DEPLOYWALK) | - | ffd03fb1 / App on b1f0c4d0 | OPEN (measuring: slow request + time) | setup builder walk on session 1796675406462621738; owner WS-CUJ-C for diagnosis, WS-FIX for the fix |
+| C47-CUJ-C-F02 | Product: Implement step 2 "Permission Required: The App cannot read its sources yet" though App SP effectively holds catalog BROWSE + schema SELECT/USE_SCHEMA on c47_walk (false refusal; blocks every MVP build there) | - | b1f0c4d0 | OPEN (refusal builder diagnosing) | WS-DEPLOYWALK walks mvp_wiz1_20261207T204850Z, mvp_wiz2_20261207T210053Z (permission_2.txt) |
+
 ## Files this workstream changes
 - inspire-ops: coord47/ws/cuj_c.md, coord47/walk/cuj_c/* (state/c47-cuj-c only).
 - inspire product files: none yet. Each lane lane/c47_cujc_<topic> will be announced here before its first edit.
