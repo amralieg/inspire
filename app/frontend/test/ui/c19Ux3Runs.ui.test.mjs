@@ -94,6 +94,6 @@ test('T-606-18: the step draws no [data-runs-footer]; footerText matches the row
     const { step } = await rowsOf(ui.page);
     assert.equal(await step.locator('[data-runs-footer]').count(), 0);
     const { planRuns, footerText } = await import('../../src/lib/runPlanner.js');
-    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '2 Runs now, 4 Waits'); // REQ-587 owner answer: top 2 selected by default (was 2 Runs now, 4 Waits)
+    assert.equal(footerText(planRuns({ domains: DOMAINS, hubs: HUBS }), 'Discover'), '6 Runs now, 0 Waits'); // REQ-830: every run ticked by default (was 2 Runs now, 4 Waits)
   } finally { await ui.close(); }
 });

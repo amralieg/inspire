@@ -57,19 +57,19 @@ test('T-587-UI-07: no run mixes domains; a domain under about 8 tables is offere
   assert.equal(merged.mergeOffers.length, 0);
 });
 
-test('T-587-UI-07: reorder and toggle keep the footer counts right (REQ-587 owner answer: top 2 selected by default)', async () => {
+test('T-587-UI-07: reorder and toggle keep the footer counts right (REQ-830: every run ticked by default)', async () => {
   const { planRuns, reorderRuns, toggleRun, footerText } = await load();
   const s = planRuns(input());
-  assert.equal(footerText(s, 'Discover'), '2 Runs now, 4 Waits');
+  assert.equal(footerText(s, 'Discover'), '6 Runs now, 0 Waits');
   const dragged = reorderRuns(s, 2, 0);
   assert.equal(label(dragged.runs[0]), 'Finance');
   assert.deepEqual(dragged.runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
-  assert.equal(footerText(dragged, 'Discover'), '2 Runs now, 4 Waits', 'selection stays with each run');
+  assert.equal(footerText(dragged, 'Discover'), '6 Runs now, 0 Waits', 'selection stays with each run');
   const un = toggleRun(dragged, dragged.runs[0].id);
-  assert.equal(footerText(un, 'Discover'), '3 Runs now, 3 Waits');
+  assert.equal(footerText(un, 'Discover'), '5 Runs now, 1 Waits');
   const on = toggleRun(un, un.runs[0].id);
-  assert.equal(footerText(on, 'Discover'), '2 Runs now, 4 Waits');
-  assert.equal(s.runs[2].selected, false, 'the input state is not mutated');
+  assert.equal(footerText(on, 'Discover'), '6 Runs now, 0 Waits');
+  assert.equal(s.runs[2].selected, true, 'the input state is not mutated');
 });
 
 test('T-587-UI-07: same input, same plan (deterministic) and every run is a valid G2 plan object', async () => {
