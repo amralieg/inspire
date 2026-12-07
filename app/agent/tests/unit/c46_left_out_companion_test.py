@@ -33,5 +33,6 @@ def test_left_out_companion_is_not_demanded_by_the_contract(agent_ns):
 
 
 def test_check_script_carries_the_left_out_companions(agent_ns):
-    files = agent_ns["implement_app_check_files"]({}, False, left_out=["a.b.c__signal"])
+    shell = agent_ns["implement_app_shell_payload"](agent_ns["inspire_notebook_asset"]("app_shell"))["files"]
+    files = agent_ns["implement_app_check_files"](shell, False, left_out=["a.b.c__signal"])
     assert "['a.b.c__signal']" in files[".inspire_check/check_page.py"]

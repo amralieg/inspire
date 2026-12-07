@@ -29171,7 +29171,7 @@ def implement_left_out_companions(shell_sql, page: dict, written) -> list:
     # A layout kept with the views of unwritten companions left out (_implement_app_layout) cannot be asked to read them: the page check skips them.
     result = page.get("result_table")
     have = {str(t).lower() for t in written or ()}
-    return [c for c in (inspire_shell_facts.companion(result, s) for s in shell_sql.layout_contract(page)) if c.lower() not in have] if result else []
+    return [c for c in (inspire_shell_facts.companion(result, s) for s in shell_sql.layout_contract(page)) if c.lower() not in have] if result and page.get("layout") else []
 
 
 def implement_app_check_files(files: dict, event_date: bool, kinds=(), many=(), layout: str = "", asked: bool = True,
