@@ -21697,6 +21697,7 @@ IMPLEMENT_PUBLISH_MISSED = "built and checked, but not published"
 
 def implement_publish_missed(asset_status, name: str, version, reason: str) -> int:
     label, missed = IMPLEMENT_OUTPUT_LABELS[name], 0
+    reason = implement_status_error(reason)  # REQ-260: the checklist is person copy: no GRANT command, table name or error code
     for asset, record in (asset_status if isinstance(asset_status, dict) else {}).items():
         if implement_asset_owner(asset) != name or not isinstance(record, dict):
             continue
