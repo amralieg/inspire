@@ -37,7 +37,7 @@ const View = { landing: () => <LandingPage onStart={noop} onOpenSetup={noop} rel
   header: () => <Header page="choose" setPage={noop} canMonitor={false} canResults={false} canImplement={false} canRun={false} />,
   grid: Grid, domains: Domains }[kind];
 if (kind === 'domains') {
-  // Two chunks answer with different domain names: nothing merges (from == to), so no "4 found, merged to 4" line.
+  // Two chunks answer with different domain names: nothing merges (from == to): REQ-640 still shows the "4 found, merged to 4" line.
   const dom = (names) => ({ domains: names.map((n) => ({ name: n, tables: TABLES.slice(0, 3), subdomains: [{ name: `${n} Core`, tables: TABLES.slice(0, 3) }] })) });
   let call = 0;
   window.fetch = async () => new Response(JSON.stringify(dom((call++, [`Sales Growth ${call}`, `Customer Care ${call}`]))), { status: 200, headers: { 'content-type': 'application/json' } });

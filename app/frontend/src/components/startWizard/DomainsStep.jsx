@@ -234,7 +234,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       {!error && (domains.length > 0 || !loading) && (
         <>
           <p data-wiz-domains-summary="" className="text-sm text-text-primary">{plural(domains.length, 'domain')}, {plural(subCount, 'subdomain')}, {plural(total, 'table')}{loading ? ' so far' : ''}</p>
-          {!loading && note.merged && note.merged.from > note.merged.to && <p data-domains-dedupe className="text-sm text-text-secondary">{note.merged.from} found, merged to {note.merged.to}.</p>}
+          {!loading && note.merged && <p data-domains-dedupe className="text-sm text-text-secondary">{note.merged.from} found, merged to {note.merged.to}.</p>}
           {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
           {smallNames.length > 0 && <p data-domains-small-hint className="text-sm text-text-secondary">{smallDomainsHint(smallNames, MERGE_BELOW_TABLES)}</p>}
