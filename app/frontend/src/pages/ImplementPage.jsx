@@ -1428,6 +1428,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
     if (protection && choice.id === 'check') return recheckSources();
     if (protection && choice.id === 'grant') return grantSourceRead();
     if (protection && choice.id === 'access') return onEdit?.({ step: 'app_access' }, live);
+    if (choice.id === 'report') return diagnostics?.open();
     if (choice.changes) return submitChecked(nextSpecFrom(latest, { ...buildAgainChanges(latest), ...choice.changes }));
     if (choice.seed) return openFeatures(choice.seed.text ? choice.seed : null);
     return writeNotebook();

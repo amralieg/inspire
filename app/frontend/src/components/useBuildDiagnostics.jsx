@@ -25,6 +25,7 @@ export default function useBuildDiagnostics({ apiFetch, query, enabled = true })
   };
 
   return {
+    open,
     actions: (
       <>
         <button type="button" data-diagnostics-report="" onClick={open} className={BUTTON_CLASS}>
