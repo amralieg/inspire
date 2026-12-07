@@ -169,22 +169,6 @@ function requestBodyOf(pending) {
   return { requests: [...byPrincipal.values()] };
 }
 
-// REQ-408b: one Request for Access call per owner (the destinations), listing every securable that owner decides, so an admin gets one message, never one per table.
-async function postGrouped(call, pending) {
-  const groups = new Map();
-  for (const request of pending) {
-    const key = [...request.destinations].sort().join(',');
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(request);
-  }
-  const answers = new Map();
-  for (const group of groups.values()) {
-    const got = await call('/api/3.0/rfa/requests', { method: 'POST', body: JSON.stringify(requestBodyOf(group)) });
-    for (const request of group) answers.set(request, got);
-  }
-  return answers;
-}
-
 // REQ-408b (owner decision): when the run needs most tables of a schema, ask at the schema; otherwise keep the table level (SEC-01).
 // The one rule: more than half of the schema's tables.
 const wantsSchema = (needed, total) => total > 0 && needed * 2 > total;
@@ -283,7 +267,7 @@ async function sendAccessRequest({ call, personCall = call, who, statements, hos
   const check = await checkOffer({ call, who, statements, person });
   const links = () => personLinks(personCall, linksOf(statements, host, scope));
   if (!check.offered) return { sent: false, destinations: [], reason: check.reason, links: await links() };
-  const got = [...(await postGrouped(call, check.pending)).values()].find((g) => !g.ok) || { ok: true };
+  const got = await call('/api/3.0/rfa/requests', { method: 'POST', body: JSON.stringify(requestBodyOf(check.pending)) });
   if (!got.ok) return { sent: false, destinations: [], reason: failureText(got), links: await links() };
   return { sent: true, destinations: check.destinations, reason: '', links: await links() };
 }
@@ -360,16 +344,15 @@ async function sendObjectRequest({ call, who, objects: picked, app = '', person,
   const statementsOf = (o, role) => objectStatements([o], granteeOf[role]);
   let check = { pending: [] };
   if (live.length) check = await checkOffer({ call, who, person, statements: live.flatMap(({ o, role }) => statementsOf(o, role)) });
-  const answers = check.pending.length ? await postGrouped(call, check.pending) : new Map();
-  const pendingOf = (o, role) => check.pending.find((p) => p.securable.type === o.type && p.securable.full_name === o.full_name
+  let posted = null;
+  if (check.pending.length) posted = await call('/api/3.0/rfa/requests', { method: 'POST', body: JSON.stringify(requestBodyOf(check.pending)) });
+  const inPending = (o, role) => check.pending.some((p) => p.securable.type === o.type && p.securable.full_name === o.full_name
     && (p.grantee.toLowerCase() === String(granteeOf[role]).toLowerCase()));
   const rows = wanted.map(({ o, role }) => {
     const found = destinationsOf.get(`${o.type}:${o.full_name}`);
     if (!granteeOf[role]) return row(o, role, false, NO_APP_ACCOUNT);
     if (!found.labels.length) return row(o, role, false, found.reason || NO_DESTINATION);
-    const mine = pendingOf(o, role);
-    if (!mine) return row(o, role, false, NO_APP_PRINCIPAL, [], { statements: statementsOf(o, role) });
-    const posted = answers.get(mine);
+    if (!inPending(o, role)) return row(o, role, false, NO_APP_PRINCIPAL, [], { statements: statementsOf(o, role) });
     return posted.ok ? row(o, role, true, '', found.labels) : row(o, role, false, failureText(posted), [], { statements: statementsOf(o, role) });
   });
   // A table covered by a schema request answers with that request, under the table's own name.

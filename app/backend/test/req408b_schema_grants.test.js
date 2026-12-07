@@ -1,5 +1,5 @@
 // REQ-408b (owner decision): a run that needs most tables of a schema asks at the schema; a minority stays table-level (SEC-01),
-// grouped into one Request for Access message per owner.
+// kept in the one batched Request for Access POST.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const AR = require('../lib/accessRequest');
@@ -24,7 +24,7 @@ function workspace(owners = {}) {
 const objects = (names) => names.map((n) => ({ type: 'TABLE', full_name: `main.s.${n}`, need: ['person'] }));
 const asked = (post) => post.requests.flatMap((r) => r.securable_permissions.map((p) => `${p.securable.type}:${p.securable.full_name}`));
 
-test('REQ-408b: 10 of 12 tables of a schema make one schema request, not ten table requests', async () => {
+test('REQ-408b: 10 of 12 tables of a schema make ONE POST holding the SCHEMA object, not ten table requests', async () => {
   const { call, posts } = workspace();
   const got = await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(TABLES.slice(0, 10)) });
   assert.equal(posts.length, 1);
@@ -33,18 +33,11 @@ test('REQ-408b: 10 of 12 tables of a schema make one schema request, not ten tab
   assert.ok(got.results.every((r) => r.sent && r.type === 'TABLE'));
 });
 
-test('REQ-408b: 2 of 12 tables stay table requests, in one message for one owner', async () => {
+test('REQ-408b: 2 of 12 tables stay table requests, in one POST', async () => {
   const { call, posts } = workspace();
   await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(['t1', 't2']) });
   assert.equal(posts.length, 1);
   assert.deepEqual(asked(posts[0]), ['TABLE:main.s.t1', 'TABLE:main.s.t2']);
-});
-
-test('REQ-408b: tables of two owners go out as one message per owner', async () => {
-  const { call, posts } = workspace({ t2: 'other@example.com' });
-  await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(['t1', 't2', 't3']) });
-  assert.equal(posts.length, 2);
-  assert.deepEqual(posts.map(asked).sort(), [['TABLE:main.s.t1', 'TABLE:main.s.t3'], ['TABLE:main.s.t2']]);
 });
 
 test('REQ-408b: exactly half is not a majority', async () => {
