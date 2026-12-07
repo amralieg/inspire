@@ -23,6 +23,12 @@ const LEDGER = '__inspire_step_ledger';
 const LINE = '- RUN PLAN: ';
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
 const ENDED = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
+// REQ-806: a killed run never writes its own end, so the Databricks run state is the truth: the settled status and, for a failure, the platform's words.
+const endedOf = (state) => {
+  if (!state || !ENDED.has(state.life_cycle_state)) return null;
+  const status = ENDED_STATE[state.result_state] || 'failed';
+  return { status, reason: status === 'failed' ? String(state.state_message || '').trim() || `The run ended: ${state.result_state || state.life_cycle_state}` : '' };
+};
 // A launch answered with one of these is a busy platform, not a bad request: the run stays queued and the next tick launches it again.
 const TRANSIENT_LAUNCH = new Set([429, 502, 503, 504]);
 const MISSING_TTL_MS = 60 * 1000;
@@ -174,9 +180,8 @@ function createRunPlans(deps) {
     const all = (await rows(ctx)).filter((r) => !onlySession || r.session_id === onlySession).sort(byPlan);
     for (const row of all.filter((r) => r.status === 'running' && r.job_run_id != null)) {
       const got = await deps.readRun(ctx.reqFor(lower(row.owner) || null), row.job_run_id).catch(() => null);
-      const state = got && got.ok && got.data && got.data.state;
-      if (!state || !ENDED.has(state.life_cycle_state)) continue;
-      await setStatus(ctx, row, ENDED_STATE[state.result_state] || 'failed');
+      const ended = endedOf(got && got.ok && got.data && got.data.state);
+      if (ended) await setStatus(ctx, row, ended.status, null, ended.reason);
     }
     const sessions = [...new Set(all.map((r) => r.session_id))];
     for (const session of sessions) {
@@ -385,6 +390,9 @@ function createRunPlans(deps) {
       if (r.status === 'running' && r.job_run_id != null) {
         const got = await deps.readRun(ctx.reqFor(lower(r.owner) || null), r.job_run_id).catch(() => null);
         const state = (got && got.ok && got.data && got.data.state) || {};
+        // The read settles a run Databricks has ended (no wait for the timer), so the page never shows a dead run as running.
+        const ended = endedOf(state);
+        if (ended) await setStatus(ctx, r, ended.status, null, ended.reason).catch(() => { r.status = ended.status; if (ended.reason) r.launch_json = JSON.stringify({ ...savedOf(r), reason: ended.reason }); });
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : text(r.plan.reason), run_type: r.plan.run_type || null,

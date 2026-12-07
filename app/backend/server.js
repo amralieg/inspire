@@ -3304,12 +3304,14 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
 const SESSION_RUN_TTL_MS = 30000;
 const sessionRuns = new Map();
 const endedRuns = new Map();
-function killedRunOutcome(run) {
+function killedRunOutcome(run, status) {
   const life = String(run?.state?.life_cycle_state || '');
   const result = String(run?.state?.result_state || '');
-  const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result));
+  // A run that ended well but left the row mid-run (not 'ready') never wrote its end either.
+  const unwritten = life === 'TERMINATED' && /^SUCCESS/.test(result) && String(status || '').trim().toLowerCase() !== 'ready';
+  const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result)) || unwritten;
   if (!ended) return null;
-  const message = String(run.state.state_message || '').trim() || `The run ended: ${result || life}`;
+  const message = String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
   return { message, canceled: result === 'CANCELED' };
 }
 async function overlayKilledRun(req, session) {
@@ -3329,7 +3331,7 @@ async function overlayKilledRun(req, session) {
     if (!ended) {
       const response = await dbFetch(req.dbHost, (await appOwnToken()) || req.dbToken, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(known.runId)}`);
       if (!response.ok) return;
-      ended = killedRunOutcome(parseExactJson(await response.text()));
+      ended = killedRunOutcome(parseExactJson(await response.text()), session.processing_status);
       if (!ended) return;
       endedRuns.set(known.runId, ended);
     }
