@@ -15,7 +15,7 @@ def test_an_auto_picked_key_data_classification_tagged_is_refused_and_an_unclass
     inst = _inspire(agent_ns, spark)
     picked = _auto("main.s.members.contact_ref")
     assert inst._implement_personal_key("UC-1", {"data": {}}, picked) == ""
-    assert picked["_implement_key_note"].startswith("Inspire's own key main.s.members.contact_ref holds personal details")
+    assert picked["_implement_key_note"].startswith("go/inspire's own key main.s.members.contact_ref holds personal details")
     spec = {"data": {"column_roles": {"entity_id": "main.s.members.contact_ref"}}}
     reason = inst._implement_personal_key("UC-1", spec, _auto("main.s.members.member_id"))
     assert reason == f"result key main.s.members.contact_ref: {agent_ns['IMPLEMENT_PERSONAL_KEY_REASON']}"

@@ -404,7 +404,7 @@ def test_the_before_save_gate_sends_a_table_filter_put_on_the_filter_bar_back_to
     inst._implement_app_served = {"n01_u01": {"filters": {}, "columns": {"records": {}}}}
     with pytest.raises(agent_ns["ImplementAsksMissed"]) as missed:
         inst._implement_output_vibes_gate(context, "app", V2)
-    assert missed.value.feedback.startswith("\n\nInspire checked what you wrote against the user's asks before saving it")
+    assert missed.value.feedback.startswith("\n\ngo/inspire checked what you wrote against the user's asks before saving it")
     assert "the Fix plan table has no column filter on rank, entity_label, priority_tier, channel, value_at_stake" in missed.value.feedback
     assert context["previous_artifacts"] == {"app": V1}, "the gate compares with the version before even with no before record"
     _judge(inst, {VIBE: SPLIT}, [{"status": "done", "evidence": "column filter: priority tier: Act now, Review, Monitor",
