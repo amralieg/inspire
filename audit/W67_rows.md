@@ -21,7 +21,8 @@ Built 1 fix of the 6 allowed; the other fixable rows are listed below because ea
 - REQ-149: pre-check CREATE on database databricks_postgres before the build.
 - REQ-119: superseded by REQ-612/613 (recommend marking).
 
-## Counts (after corrections)
+## Counts
+Raw subagent verdicts (41 rows): MET or MET-in-code 22, PARTIAL 15, NEEDS-LIVE 4. NOT MET 0, OUT 0. After my corrections: PARTIAL 11 (004, 044, 059, 078 moved), NEEDS-LIVE 5, MET 25. Almost every MET row still needs a live walk (state stays OPEN until then).
 
 ## Subagent tables
 ### batch A
