@@ -237,7 +237,7 @@ test('T-587-UI-08: launch writes one row per run, the first selected running, th
     const lines = String(params['08_generation_instructions']).split('\n').filter((l) => l.startsWith('- RUN PLAN: '));
     assert.equal(lines.length, 1, 'exactly one RUN PLAN line');
     assert.match(String(params['08_generation_instructions']), /Keep it short/, 'the person\'s own instructions stay');
-    assert.ok(Object.keys(params).every((k) => INSPIRE_NOTEBOOK_WIDGET_KEYS.includes(k)), 'no new widget');
+    assert.ok(Object.keys(params).every((k) => INSPIRE_NOTEBOOK_WIDGET_KEYS.includes(k)), `no new widget: ${Object.keys(params).filter((k) => !INSPIRE_NOTEBOOK_WIDGET_KEYS.includes(k))}`);
     assert.ok(!JSON.stringify(params).includes('core_tables'), 'the plan is never sent inline');
     assert.ok(db.rows.some((r) => r.plan_id === lines[0].replace('- RUN PLAN: ', '')), 'the line names a stored plan');
   }
