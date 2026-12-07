@@ -13,7 +13,7 @@ import { RunValueLine } from '../components/ValueTotalsPanel';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
 
-// REQ-587 G5/G6: the runs of a session. The queue (one running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
+// REQ-587 G5/G6: the runs of a session. The queue (two running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
 const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned' };
 const SECTIONS = [
