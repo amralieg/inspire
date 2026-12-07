@@ -17,3 +17,8 @@ You are an Inspire WORKER session: one brief, your own sandbox (2 CPU, 8 GB, gh 
 ## Report (ONE sys_session_message to the coordinator id; re-read swarm/COORDINATOR on this branch first)
 `TASK DONE|PARTIAL|BLOCKED <SHA> on <branch>; src +a/-b, tests +c/-d; fail-before/pass-after: <raw lines>; notes`
 Then stay idle; the coordinator may send one follow-up.
+
+## Coordinator 47 changes (2026-12-07)
+- Workers are now Omnigent sub-sessions on the coordinator's host (not managed sandboxes); builders per session = nproc - 1. Never use placement managed or system.ai models.
+- Full suites run only through `coord47/ci/submit_ci.py <sha>` (inspire-ops, branch state/coord47) on my-uae serverless; locally at most 3 targeted test files.
+- Ledger of work items: inspire-ops `coord47/ledger.md`; report per W_SETUP format to the coordinator id in swarm/COORDINATOR.
