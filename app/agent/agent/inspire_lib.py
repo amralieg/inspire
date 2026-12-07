@@ -37977,6 +37977,11 @@ def strategy_business_priorities(customer, widget_priorities) -> list:
     return priorities + [p for p in widget_priorities or [] if str(p).casefold() not in seen]
 
 
+def inspire_priority_key(value) -> str:
+    """Wording-tolerant key: case, punctuation and spacing never separate a priority from the model's echo of it."""
+    return " ".join(re.sub(r"[^\w]+", " ", str(value or "").casefold()).split())
+
+
 def inspire_priority_list(value) -> list:
     if isinstance(value, (list, tuple)):
         items = [str(item or "").strip() for item in value]
@@ -41815,10 +41820,11 @@ class DatabricksInspire:
             score = None
         if alignments and (score is None or score != score):
             return None
-        lookup = {p.casefold(): p for p in context["priorities"]}
+        lookup = {inspire_priority_key(p): p for p in context["priorities"]}
+        stated = item.get("priority_alignment") or []
         priorities = []
-        for raw in item.get("priority_alignment") or []:
-            match = lookup.get(str(raw).strip().casefold())
+        for raw in inspire_priority_list(stated) if isinstance(stated, str) else stated:
+            match = lookup.get(inspire_priority_key(raw))
             if match and match not in priorities:
                 priorities.append(match)
         allowed = {a["id"] for a in alignments} | {anc for a in alignments for anc in catalog["entries"][a["id"]]["ancestors"]}
