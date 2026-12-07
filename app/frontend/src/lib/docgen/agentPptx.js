@@ -227,15 +227,16 @@ function summary(d, m) {
   d.rect(s, 0.6, CT, 8.35, CB - CT, C.sand, { radius: 0.14 });
   d.rect(s, 0.6, CT, 0.1, CB - CT, C.teal);
   // REQ-820: the summary is one slide: the five paragraphs lose statements, then whole sentences, then type size until they fit the box (nothing under 14 pt).
-  const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
+  const lead = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const [bx, by, bw, bh] = [0.95, CT + 0.2, 7.75, CB - CT - 0.4]; const gap = 10; const pad = 0.04;
-  const heightPt = (ps, z) => ps.reduce((a, p) => a + wrapLines(p, z, (bw - 2 * pad) * 72 / 1.12, { bold: true }) * z * 1.22 + gap, 0); // every line at the bold width, as a word wrap
-  // REQ-593 D4-D6: a slide holds at most 60 words, so the slide shows the short form of the five paragraphs in what the title, the notices, the tiles and the page number leave.
-  const words = Math.max(1, LIMIT - nWords([T('pdf_exec_summary'), ...notices, ...m.headline.flat()].join(' ')) - SLIDE_NUMBER);
-  const { paras, size } = fitExecSummary(m, execShown(m, notices.length), { words, sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt([...notices, ...ps], z) });
+  const heightPt = (ps, z, ns) => [...ns, ...ps].reduce((a, p) => a + wrapLines(p, z, (bw - 2 * pad) * 72 / 1.12, { bold: true }) * z * 1.22 + gap, 0); // every line at the bold width, as a word wrap
+  // REQ-593 D4-D6: a slide holds at most 60 words, so the slide shows the short form of the five paragraphs in what the title, the tiles and the page number leave; the notices (the quality-bar line) take only what the paragraphs leave, else they go to the notes.
+  const fit = (ns) => fitExecSummary(m, execShown(m, lead.length), { words: Math.max(1, LIMIT - nWords([T('pdf_exec_summary'), ...ns, ...m.headline.flat()].join(' ')) - SLIDE_NUMBER), sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt(ps, z, ns) });
+  const bare = fit([]); const notices = nWords(lead.join(' ')) + nWords(bare.paras.join(' ')) + nWords([T('pdf_exec_summary'), ...m.headline.flat()].join(' ')) + SLIDE_NUMBER <= LIMIT ? lead : [];
+  const { paras, size } = notices.length ? fit(notices) : bare;
   const runs = [...notices, ...paras].map((p) => { const l = EXEC_LABEL.exec(p)?.[0]; return l ? [[l, { bold: true, color: C.ink }], [p.slice(l.length), {}]] : [[p, {}]]; });
   d.text(s, bx, by, bw, bh, runs, { size, spacing: gap, name: 'summary:text' });
-  if (paras.length < execShown(m, notices.length).length) s.addNotes(execShown(m, notices.length).join('\n')); // a paragraph the 60-word slide had no room for stays in the notes
+  const all = execShown(m, lead.length); if (notices.length < lead.length || paras.length < all.length) s.addNotes([...lead.slice(notices.length), ...all].join('\n')); // a notice or paragraph the 60-word slide had no room for stays in the notes
   d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
 }
 
@@ -428,15 +429,17 @@ function valueSlide(d, m) {
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   const shown = v.byDomain.slice(0, 4); const best = [...v.top.slice(0, v.without.length ? 3 : 4).map((u) => [u, true]), ...v.without.slice(0, 1).map((u) => [u, false])];
   const consultant = v.consultant ? `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}` : '';
-  const fixed = nWords(T('value_title')) + tiles.reduce((n, q) => n + nWords(q[0]), 0) + nWords(VALUE_BRIEF) + SLIDE_NUMBER + shown.reduce((n, x) => n + nWords(x.text), 0);
-  const [l0, l1, cons, ...rows] = within(LIMIT - fixed, [{ t: tiles[0][1], cap: 5 }, { t: tiles[1][1], cap: 5 }, { t: consultant, cap: 99, drop: true, words: true, min: 99 }, ...shown.map((x) => ({ t: x.name, cap: 2 })), ...best.map(([u, ok]) => ({ t: u.title, cap: 4, words: true, entry: true, extra: nWords(u.value.text) + (ok ? nWords(String(u.rank)) : 0) }))]);
+  const fixed = nWords(T('value_title')) + tiles.reduce((n, q) => n + nWords(q[0]), 0) + nWords(VALUE_BRIEF) + SLIDE_NUMBER + nWords(consultant) + shown.reduce((n, x) => n + nWords(x.text), 0); // REQ-594 L7: the effort saved line stays on the slide; the list rows give way first
+  const fit = (ranks) => within(LIMIT - fixed, [{ t: tiles[0][1], cap: 5 }, { t: tiles[1][1], cap: 5 }, ...shown.map((x) => ({ t: x.name, cap: 2 })), ...best.map(([u, ok]) => ({ t: u.title, cap: 4, words: true, entry: true, extra: nWords(u.value.text) + (ok && ranks ? nWords(String(u.rank)) : 0) }))]);
+  let ranks = true; let [l0, l1, ...rows] = fit(true);
+  if (rows.includes(null)) { ranks = false; [l0, l1, ...rows] = fit(false); } // a row that does not fit with its rank number shows the order by a star badge, so no row goes
   const labels = [l0, l1]; const names = rows.slice(0, shown.length); const bnames = rows.slice(shown.length).filter((t) => t !== null);
   const rest = rows.slice(shown.length).map((t, i) => (t === null ? best[i][0].title : null)).filter(Boolean); const bestShown = best.filter((_, i) => rows[shown.length + i] !== null);
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], labels[i], { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
   d.text(s, 0.6, CT + 1.3, 12.13, 0.3, VALUE_BRIEF, { size: 12, color: C.muted, name: 'value-brief' });
-  s.addNotes([T('value_caveats'), ...(cons || !consultant ? [] : [consultant]), ...rest].join('\n')); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
-  const y0 = CT + 1.65; const h = CB - y0 - (cons ? 0.6 : 0);
-  if (cons) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, cons, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
+  s.addNotes([T('value_caveats'), ...rest].join('\n')); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
+  const y0 = CT + 1.65; const h = CB - y0 - (consultant ? 0.6 : 0);
+  if (consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, consultant, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
   const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
   shown.forEach((dom, i) => {
@@ -450,7 +453,7 @@ function valueSlide(d, m) {
   const bstep = (h - 0.7) / Math.max(1, bestShown.length);
   bestShown.forEach(([u, valued], i) => {
     const y = y0 + 0.6 + i * bstep;
-    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS()[i % ACCENTS().length] : C.grey, valued ? String(u.rank) : 'cloud');
+    d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS()[i % ACCENTS().length] : C.grey, valued ? (ranks ? String(u.rank) : 'star5') : 'cloud');
     d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, bnames[i], { size: 14, color: C.ink, anchor: 'middle' });
     d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? METRIC_HEX.value : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });
