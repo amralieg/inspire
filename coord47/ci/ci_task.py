@@ -1,7 +1,7 @@
 # Databricks serverless entry point: runs ci_task.sh for one shard, tees the log to the workspace, fails the task on red.
 import subprocess, sys, os, time, json, pathlib
 sha, suite, shard, shards, outdir = sys.argv[1:6]
-here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else "/Workspace/Users/amr.ali@databricks.com/inspire_ci/c47/ci"
+here = sys.argv[6] if len(sys.argv) > 6 else "/Workspace/Users/amr.ali@databricks.com/inspire_ci/c47/ci"
 script = os.path.join(here, "ci_task.sh")
 name = f"{suite}_{shard}of{shards}"
 out = pathlib.Path(outdir); out.mkdir(parents=True, exist_ok=True)

@@ -14,20 +14,21 @@ for kv in filter(None, a.shards.split(",")):
     k, v = kv.split("="); SHARDS[k] = int(v)
 sha = subprocess.check_output(["git", "-C", REPO, "rev-parse", a.ref], text=True).strip()
 here = os.path.dirname(os.path.abspath(__file__))
-subprocess.check_call(["databricks", "workspace", "mkdirs", f"{WS}/ci", "-p", P])
 files = {"ci_task.sh": os.path.join(here, "ci_task.sh"), "ci_task.py": os.path.join(here, "ci_task.py"),
          "leak_scan.py": os.path.join(here, "..", "..", "release", "tools", "leak_scan.py")}
-for f, src in files.items():
-    subprocess.check_call(["databricks", "workspace", "import", f"{WS}/ci/{f}", "--file", src, "--format", "RAW", "--overwrite", "-p", P])
 stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
 out = f"{WS}/results/{sha[:10]}_{stamp}"
+cid = f"{out}/ci"  # per-run copy: never overwrite a script a running task is reading
+subprocess.check_call(["databricks", "workspace", "mkdirs", cid, "-p", P])
+for f, src in files.items():
+    subprocess.check_call(["databricks", "workspace", "import", f"{cid}/{f}", "--file", src, "--format", "RAW", "--overwrite", "-p", P])
 only = set(filter(None, a.only.split(",")))
 tasks = []
 for suite, n in SHARDS.items():
     if only and suite not in only: continue
     for i in range(1, n + 1):
         tasks.append({"task_key": f"{suite}_{i}of{n}", "environment_key": "e", "timeout_seconds": 5400,
-                      "spark_python_task": {"python_file": f"{WS}/ci/ci_task.py", "parameters": [sha, suite, str(i), str(n), out]}})
+                      "spark_python_task": {"python_file": f"{cid}/ci_task.py", "parameters": [sha, suite, str(i), str(n), out, cid]}})
 body = {"run_name": f"inspire c47 CI {sha[:10]} {a.label}".strip(), "email_notifications": {}, "webhook_notifications": {},
         "notification_settings": {"no_alert_for_skipped_runs": True, "no_alert_for_canceled_runs": True},
         "timeout_seconds": 7200, "tasks": tasks, "environments": [{"environment_key": "e", "spec": {"client": "4"}}]}
