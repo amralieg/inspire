@@ -40,6 +40,9 @@ const scopeFromSaved = (s) => (s ? { ...s, choice: s.filters?.length ? 'filter' 
 const STEP_OF = { data: 'Data', kinds: 'Kinds', market: STEPS[3], adjustments: STEPS[4], economics: STEPS[5], story: STEPS[6], terms: STEPS[7] };
 const mainStepOf = (page) => (page.startsWith('driver:') ? 'Each kind' : STEP_OF[page]);
 // The Formula bar names a kind page `kind:<id>`; the dialog names it `driver:<id>`.
+// REQ-782-02: the bar shows on every step, so before the plan arrives (the Data step) it shows its boxes empty.
+const NO_PLAN = { drivers: [], economic_factors: [] };
+const NO_ANSWERS = { drivers: {} };
 const barStepOf = (p) => (p.startsWith('driver:') ? `kind:${p.slice(7)}` : p);
 const pageOfBarStep = (p) => (p.startsWith('kind:') ? `driver:${p.slice(5)}` : p);
 
@@ -390,7 +393,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       bodyProps={{ 'data-wizard-body': '' }}
       below={(
         <>
-        {ready && <div className="mt-2"><FormulaBar plan={plan} answers={answers} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>}
+        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
         <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
           {stepsOn.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
