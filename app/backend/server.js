@@ -37,6 +37,7 @@ const {
   agentNotebookFor,
   isInspireDefaultNotebook,
   spillLargeParams,
+  withReadableTables,
 } = require('./lib/inspireJobParams');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
@@ -2953,6 +2954,8 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     if (reads.refusal) return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, refusalExtra(reads.refusal));
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
+    // REQ-593d/593e: the job (the App's principal) profiles only the tables the person's own token can read.
+    withReadableTables(params, (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables);
     await labelTablesBeforeLaunch(req, params).catch((err) => console.warn(`table labels: skipped (${err && err.message})`));
     const out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
       params,

@@ -5188,6 +5188,24 @@ class SparkWorkTimeout(TimeoutError):
 
 TABLE_SCOPE_OP_VALUES = {"=": 1, "!=": 1, "in": None, "not in": None, "between": 2, ">=": 1, "<=": 1, ">": 1, "<": 1, "is null": 0}
 SCOPE_BYPASSES = []
+# REQ-593d/593e: the tables the signed-in person can read (the App listed and probed them with the person's token at launch). None = no list
+# was handed over, so nothing is held back; a list keeps DeepEvidence from reading any other table's rows (metadata only).
+READABLE_TABLES = {"names": None}
+
+
+def parse_readable_tables(text):
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except ValueError as error:
+        raise ValueError(f"Readable Tables is not valid JSON: {redact_error(error, max_chars=200)}")
+    if not isinstance(parsed, list):
+        raise ValueError("Readable Tables must be a list of catalog.schema.table names")
+    return {str(name).replace("`", "").strip().lower() for name in parsed}
+
+
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
 
@@ -8247,7 +8265,8 @@ class DeepEvidence:
     def _read(self, kind, table, sql, args=None, budget="evidence", scopes=None):
         held = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if self.is_policied(t)]
         if held:
-            raise DeepEvidencePolicied(f"{held[0]} has a row filter or column mask, so Discover reads its metadata only")
+            why = "has a row filter or column mask" if held[0].replace("`", "").lower() in self.policied else "is not a table you can read"
+            raise DeepEvidencePolicied(f"{held[0]} {why}, so Discover reads its metadata only")
         assert_scoped_reads(sql, f"{kind} on {table}", scopes)
         left = self.budget_left(budget)
         if left <= 0:
@@ -8291,7 +8310,14 @@ class DeepEvidence:
         return inspire_unreadable_text(tables, self._who[0], self._who[1], reads="Discover reads source tables", per_schema=True)
 
     def is_policied(self, table_label) -> bool:
-        return str(table_label or "").replace("`", "").lower() in (getattr(self, "policied", None) or ())
+        name = str(table_label or "").replace("`", "").lower()
+        return name in (getattr(self, "policied", None) or ()) or self.is_unreadable(name)
+
+    @staticmethod
+    def is_unreadable(name) -> bool:
+        """REQ-593e: a table (or a joined label 'a + b') the person's token cannot read is never profiled by the App's principal."""
+        allowed = READABLE_TABLES["names"]
+        return allowed is not None and any(n not in allowed and not n.startswith("system.") for n in name.split(" + "))
 
     def is_metric_view(self, table_label) -> bool:
         return str(table_label or "").replace("`", "").lower() in (getattr(self, "metric_views", None) or ())
@@ -13121,7 +13147,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "22206a4d33c4a20e4ee0d26f51f8d094a20707c45184f8eb234db9a37eeb3b57", "size": 2044048}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "da1b69f590f0a16289d09b654fc5085ca0d95d6d2d194851030177c11ef772cf", "size": 269776}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "3468ff9341a12b92df11fb95ede9bcd4e9987abda6f35b0edae67c6e5fddc456", "size": 2044828}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "da1b69f590f0a16289d09b654fc5085ca0d95d6d2d194851030177c11ef772cf", "size": 269776}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "8461a947edc10f85e13d6ac12025625abf9c27a1be139c688f72323a5885dac1", "size": 299668}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -75686,6 +75712,11 @@ def main():
         match_phase = (dbutils.widgets.get("19_match_phase") or MATCH_PHASE_DEFAULT).strip().lower()
     except Exception:
         match_phase = MATCH_PHASE_DEFAULT
+    try:
+        readable_tables_str = dbutils.widgets.get("20_readable_tables") or ""
+    except Exception:
+        readable_tables_str = ""
+    READABLE_TABLES["names"] = parse_readable_tables(readable_tables_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)
