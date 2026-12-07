@@ -23,3 +23,8 @@ Placed under app/docs/audit/ (not audit/): repoRoot.test.js allows only the inst
 
 Counts: regression fixed 4 tests (5 commits incl. the move), contradiction 30 tests, flaky 0.
 Brief note: it lists the job-name prefix as kept for compat; REQ-628b ("Rename both") and the updated tests rename it, with the old prefix still matched. If the prefix must stay "Inspire AI", the three REQ-628b rows above become regressions and JOB_PREFIX flips, which breaks inspireImplement.test.js:1326 and genieNotebookJob.test.js:5.
+
+## Follow-up (coordinator decisions)
+- valueTotalsOverlap (4) now regression-class: fixed; an id-less plan is own unless the same plan is in several rows. w53ValueDup still passes.
+- c23SecWire: fixture support/c23SecLaunch.js mocks the launch-params statements; passes.
+- implementRoutes:72, req529:52, releasedTexts:46 stay REQ-628b contradictions (keep go/inspire).
