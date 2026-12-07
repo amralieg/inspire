@@ -8,7 +8,7 @@ Integration branch `int/rc11`. Candidate `lane/c46_integ28`. Workspace: my-uae o
 | C47-P0-01 | Rebuild serverless CI runner (lost with c46 sandbox): mirrors ci.yml, 44 shards | state/coord47 coord47/ci | - | IN PROGRESS | c47 | 12-07 18:00 | smoke 828023040342298, probe 889928108645291, first run 729204057558157 |
 | C47-P0-02 | Full CI of integ28 | lane/c46_integ28 | b1f0c4d0 | IN PROGRESS | c47 | 12-07 18:00 | run 729204057558157 |
 | C47-P0-03 | Fix integ28 reds (split into lanes once CI reports) | lane/c47_* | - | NOT STARTED | WS-FIX | 12-08 00:00 | - |
-| C47-P0-04 | Install integ28 on my-uae through the workspace installer; prove setup wizard skipped | - | - | NOT STARTED | c47 | 12-07 20:00 | current app inspire-rc2g-uae bundle 20261207_054020 (integ27) |
+| C47-P0-04 | Install integ28 on my-uae through the workspace installer; prove setup wizard skipped | lane/c46_integ28 | b1f0c4d0 | DONE | WS-DEPLOYWALK 3518174583375260 | - | run 1012739331746600 SUCCESS; bundle_20261207_182214, deployment 01f1f26b41401acfbe84c9a48dbcfc7f RUNNING; /api/defaults envSkipsSetupWizard=true; served index-W5TRoCsG.js = build; tool coord47/walk/install_sha.py on state/c47-deploywalk 61ec3df |
 | C47-P0-05 | Port walk scripts to my-uae + serverless headless runner (desktop 1440x900, 1280x800, phone 390; light+dark; home through full journey) | state/coord47 coord47/walk | - | NOT STARTED | WS-WALK | 12-07 22:00 | kwalk/ on inspire-ops main (old paths) |
 | C47-P0-06 | Walks green on integ28 incl. E2E T-E2E-01..06 (MVP build, open generated App) | - | - | NOT STARTED | WS-WALK | 12-08 02:00 | - |
 | C47-P0-07 | Promote integ28 to int/rc11 (fast-forward) after CI + walks green | int/rc11 | - | NOT STARTED | c47 | 12-08 03:00 | - |

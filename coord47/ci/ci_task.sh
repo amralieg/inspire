@@ -94,9 +94,14 @@ PY
    if [ -f "${LEAK_SCAN:-}" ]; then step leak scan; git fetch -q --filter=blob:none origin main && python "$LEAK_SCAN" "$R" origin/main || { echo "::fail leak"; fail=1; }; else echo "::warn leak scan not configured"; fi
    rc=$fail ;;
  uifile) npmci app/backend; npmci app/frontend; pw app/frontend; cd app/frontend
-   step loopdiag; cp "$(dirname "$0")/loopdiag.mjs" ./loopdiag.mjs 2>/dev/null && node loopdiag.mjs; cat /proc/net/if_inet6 2>/dev/null | head -3; ip addr 2>/dev/null | head -8
+   step loopdiag; python3 -c "
+import http.server,threading,urllib.request
+s=http.server.HTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler); threading.Thread(target=s.serve_forever,daemon=True).start()
+try: print('[loopdiag] python loopback', urllib.request.urlopen(f'http://127.0.0.1:{s.server_port}/',timeout=5).status)
+except Exception as e: print('[loopdiag] python loopback ERR', e)"
+   cp "$(dirname "$0")/loopdiag.mjs" ./loopdiag.mjs 2>/dev/null && timeout 400 node loopdiag.mjs; cat /proc/net/if_inet6 2>/dev/null | head -3; ip addr 2>/dev/null | head -8
    step node test ui file $SHARD
-   DEBUG=${UIDEBUG:-} node --test --test-reporter=spec --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs "test/ui/$SHARD"; rc=$?
+   DEBUG=${UIDEBUG:-} timeout 900 node --test --test-reporter=spec --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs "test/ui/$SHARD"; rc=$?
    ss -ltnp 2>/dev/null | head; ;;
  *) echo "unknown suite $SUITE"; rc=94 ;;
 esac
