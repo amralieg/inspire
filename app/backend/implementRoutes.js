@@ -885,7 +885,7 @@ function registerImplementRoutes(app, deps) {
     const tables = String(q(req, 'tables') || '').split(',').map((t) => t.trim()).filter((t) => /^[^`.\s]+\.[^`.\s]+\.[^`.\s]+$/.test(t));
     const enforce = await LE.tablesEnforcement(tables.slice(0, LAKEBASE_ENFORCE_TABLES), fetchJsonFor(req));
     const refused = Object.values(enforce).find((e) => e.denied);
-    if (refused) return PM_ERROR.sendFailure(res, 403, `[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table '${refused.table}'.`);
+    if (refused) return PM_ERROR.sendFailure(res, 403, `User does not have SELECT on Table '${refused.table}'.`);
     let probe;
     // catalog_check=1: the only real caller, the Review offer in ImplementWizard.jsx, always sends it. Without it the route answers from the
     // Lakebase API alone, as before RC6-C-04, so the plain API check (and its route test of one Databricks call) is unchanged.

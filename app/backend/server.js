@@ -2841,7 +2841,7 @@ async function checkLaunchReads(launchReq, params) {
   const person = personTokenOf(launchReq);
   if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
   // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
-  const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN });
+    const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN, scopeListings: launchReq.scopeListings || (launchReq.scopeListings = new Map()) });
   return raceLaunchCheck((async () => {
     const dropped = await droppedCatalogRefusal(req, params);
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
