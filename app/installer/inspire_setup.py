@@ -1246,8 +1246,10 @@ def step_schema_and_notebooks(ctx):
         pass
     for name in AGENT_FILES:
         dest = f"{ctx['APP_FOLDER']}/{name.rsplit('.', 1)[0] if name.endswith('.ipynb') else name}"
-        try:
-            api("POST", "/api/2.0/workspace/delete", {"path": dest})
+        try:  # replace in place (a run may start from it); delete first only an object of the other type
+            held = api("GET", f"/api/2.0/workspace/get-status?path={requests.utils.quote(dest)}")
+            if held.status_code == 200 and held.json().get("object_type") != ("NOTEBOOK" if name.endswith(".ipynb") else "FILE"):
+                api("POST", "/api/2.0/workspace/delete", {"path": dest})
         except Exception:
             pass
         body = {"path": dest, "content": base64.b64encode(agent[name]).decode("utf-8"), "overwrite": True}
