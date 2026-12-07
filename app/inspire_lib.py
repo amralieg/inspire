@@ -5195,6 +5195,24 @@ class SparkWorkTimeout(TimeoutError):
 
 TABLE_SCOPE_OP_VALUES = {"=": 1, "!=": 1, "in": None, "not in": None, "between": 2, ">=": 1, "<=": 1, ">": 1, "<": 1, "is null": 0}
 SCOPE_BYPASSES = []
+# REQ-593d/593e: the tables the signed-in person can read (the App listed and probed them with the person's token at launch). None = no list
+# was handed over, so nothing is held back; a list keeps DeepEvidence from reading any other table's rows (metadata only).
+READABLE_TABLES = {"names": None}
+
+
+def parse_readable_tables(text):
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except ValueError as error:
+        raise ValueError(f"Readable Tables is not valid JSON: {redact_error(error, max_chars=200)}")
+    if not isinstance(parsed, list):
+        raise ValueError("Readable Tables must be a list of catalog.schema.table names")
+    return {str(name).replace("`", "").strip().lower() for name in parsed}
+
+
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
 
@@ -8254,7 +8272,8 @@ class DeepEvidence:
     def _read(self, kind, table, sql, args=None, budget="evidence", scopes=None):
         held = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if self.is_policied(t)]
         if held:
-            raise DeepEvidencePolicied(f"{held[0]} has a row filter or column mask, so Discover reads its metadata only")
+            why = "has a row filter or column mask" if held[0].replace("`", "").lower() in self.policied else "is not a table you can read"
+            raise DeepEvidencePolicied(f"{held[0]} {why}, so Discover reads its metadata only")
         assert_scoped_reads(sql, f"{kind} on {table}", scopes)
         left = self.budget_left(budget)
         if left <= 0:
@@ -8298,7 +8317,14 @@ class DeepEvidence:
         return inspire_unreadable_text(tables, self._who[0], self._who[1], reads="Discover reads source tables", per_schema=True)
 
     def is_policied(self, table_label) -> bool:
-        return str(table_label or "").replace("`", "").lower() in (getattr(self, "policied", None) or ())
+        name = str(table_label or "").replace("`", "").lower()
+        return name in (getattr(self, "policied", None) or ()) or self.is_unreadable(name)
+
+    @staticmethod
+    def is_unreadable(name) -> bool:
+        """REQ-593e: a table (or a joined label 'a + b') the person's token cannot read is never profiled by the App's principal."""
+        allowed = READABLE_TABLES["names"]
+        return allowed is not None and any(n not in allowed and not n.startswith("system.") for n in name.split(" + "))
 
     def is_metric_view(self, table_label) -> bool:
         return str(table_label or "").replace("`", "").lower() in (getattr(self, "metric_views", None) or ())
@@ -13128,7 +13154,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c3653feb20c426071f4606440d881de4afafb6954c608548642a33003a94f158", "size": 2044612}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9c27e8abcda833faa4639359d2f91e41098704bc69f23ee3abe5fbeb63d18a48", "size": 2045076}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -30687,7 +30713,7 @@ def implement_held_layout_note(pages, own: str, layout: str) -> str:
     return f"{IMPLEMENT_OUTPUT_LABELS['app']}: its page is laid out as {held} and this build lays it out as {layout}, so Genie rebuilds the page"
 
 
-INSPIRE_VALUE_DISCLAIMER = {"short": "Estimated, not promised. Validate with your business value team.", "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision."}
+INSPIRE_VALUE_DISCLAIMER = {"short": "Estimated, not promised. Validate with your business value team.", "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.", "overlap": "The real total is likely lower, because use case values overlap: delivering one can make another unnecessary.", "realised": "Part of this value may already be realised by solutions you already run. go/inspire does not track what you have already implemented.", "brief": "Estimate, not guaranteed. Likely lower: use cases overlap. Some may be realised already; not tracked."}
 
 
 def inspire_value_basis_by_page(basis, page_id):
@@ -31692,6 +31718,10 @@ def implement_dashboard_from_page(page: dict, shell_sql, result_table: str, shap
                                                      str(kpi.get("caption") or "").strip()))
     items, y = placed(["kpis"] + [k["id"] for k in page.get("kpis") or []], [counters] if counters else [], heights["counter"], y)
     layout += items
+    if any(kpi.get("format") == "currency" for kpi in kpis):  # REQ-594m: the three disclaimers under the headline value (a text widget has no icon)
+        layout.append({"widget": _implement_dashboard_text("value_disclaimer", [f"- {INSPIRE_VALUE_DISCLAIMER[key]}" for key in ("full", "overlap", "realised")]),
+                       "position": {"x": 0, "y": y, "width": IMPLEMENT_DASHBOARD_GRID, "height": heights["about"]}})
+        y += heights["about"]
     rows = [(row, False) for row in _implement_dashboard_chart_rows(main, "chart", shapes, measure, dated, parts, shell_sql.DATE_LENGTHS)]
     rows += [(row, True) for row in _implement_dashboard_chart_rows(driven, "driver", shapes, measure, dated, parts, shell_sql.DATE_LENGTHS)]
     for index, (row, driver) in enumerate(rows):
@@ -33480,6 +33510,7 @@ IMPLEMENT_REASON_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 IMPLEMENT_STATUS_CODE_RE = re.compile(r"\[[A-Z][A-Z0-9_]{5,}\]|\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b|\bGRANT\s+(?:USE|CREATE|SELECT|MODIFY|MANAGE|READ|EXECUTE|ALL)\b[^.;]*|\b[A-Z][A-Za-z]*(?:Id|Class)=\S*|\bRPC \w+")
 IMPLEMENT_STATUS_TABLE_RE = re.compile(r"`?[\w-]+`?\.`?[\w-]+`?\.`?[\w-]+`?")
+IMPLEMENT_STATUS_PAGE_RE = re.compile(r"\bpage [a-z]\w*\d\w*(?![\w-])")  # REQ-237: an App page id (n06_u01) is never person copy
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
 
 
@@ -33495,7 +33526,7 @@ def implement_status_error(message) -> str:
         return f"a table it reads is not there now, so it cannot be built; {IMPLEMENT_TRY_AGAIN}"
     if _IMPLEMENT_TABLE_DENIED_RE.search(text) and not IMPLEMENT_APP_PRIVILEGE_RE.search(text):
         return "go/inspire cannot read a table it needs; the owner must grant access, listed under Permission Required"
-    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", text)).lstrip(" :;,-")
+    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", IMPLEMENT_STATUS_PAGE_RE.sub("a page", text))).lstrip(" :;,-")
     return implement_short_reason(plain) or "no reason was given"
 
 
@@ -75727,6 +75758,11 @@ def main():
         match_phase = (dbutils.widgets.get("19_match_phase") or MATCH_PHASE_DEFAULT).strip().lower()
     except Exception:
         match_phase = MATCH_PHASE_DEFAULT
+    try:
+        readable_tables_str = dbutils.widgets.get("20_readable_tables") or ""
+    except Exception:
+        readable_tables_str = ""
+    READABLE_TABLES["names"] = parse_readable_tables(readable_tables_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)
