@@ -30259,6 +30259,19 @@ def implement_lakebase_refusal(error, builder: str = ""):
     return ImplementLakebasePermission(f"{who} has no rights on the Lakebase {kind} {name}", grant)
 
 
+def implement_lakebase_create_precheck(cur, schema: str, builder: str = ""):
+    """REQ-149: None when the App's Lakebase schema exists or the builder may create in the database; else the permission refusal (with its
+    exact GRANT) the late CREATE SCHEMA would have raised, so the build says so before it runs the sync."""
+    cur.execute("SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname = %s", (schema,))
+    if cur.fetchone() is not None:
+        return None
+    cur.execute("SELECT has_database_privilege(current_user, current_database(), 'CREATE')")
+    row = cur.fetchone()
+    if row is None or row[0]:
+        return None
+    return implement_lakebase_refusal(RuntimeError(f"permission denied for database {IMPLEMENT_LAKEBASE_DATABASE}"), builder)
+
+
 def implement_lakebase_permission_entry(error, builder: str = ""):
     """The Permission Required entry for a Lakebase permission refusal (its exact GRANT), or None when the error is not one."""
     refusal = implement_lakebase_refusal(error, builder)
@@ -70096,6 +70109,11 @@ class JobLauncher:
             env = self._implement_lakebase_ready(deadline)
             app_yaml = implement_app_yaml(payload["files"].get(IMPLEMENT_APP_YAML), True)
             if resync or held.get("kind") != IMPLEMENT_APP_BACKENDS[0]:
+                if plans is not None:
+                    with self._implement_lakebase_connection(env) as conn, conn.cursor() as cur:
+                        refused = implement_lakebase_create_precheck(cur, schema, self._implement_builder())
+                    if refused is not None:
+                        raise refused
                 self._implement_lakebase_masked = []
                 copies = self._implement_lakebase_views(pages, pg.ROW_COLUMN, schema, modules["shell_sql"], plans)
                 for copy in self._implement_lakebase_masked or []:

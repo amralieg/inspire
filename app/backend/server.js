@@ -3347,7 +3347,8 @@ async function readValueRows(req, warehouse_id, sql, parameters) {
   try {
     return sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, sql, parameters));
   } catch (err) {
-    if (isMissingTableError(err)) return [];
+    // REQ-180: a catalog that is gone reads as no rows too, like a missing table (it has no baseline to give).
+    if (isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(String((err && err.message) || ''))) return [];
     throw err;
   }
 }
