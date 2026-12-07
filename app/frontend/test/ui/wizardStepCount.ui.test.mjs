@@ -8,7 +8,7 @@ const ME = { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' 
 const labelCount = (page) => page.locator('[data-wizard-header] ol li').count();
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-test('the Build wizard step count never grows while the spec and table load, and never changes after (REQ-166, RC6-BLD-01)', async () => {
+test('the Build wizard step count shows no step labels while the spec and table load, then never changes (REQ-166)', async () => {
   let release;
   const held = new Promise((done) => { release = done; });
   const ui = await openUi('wizard', { me: ME }, '', {
@@ -31,8 +31,8 @@ test('the Build wizard step count never grows while the spec and table load, and
     await page.locator('[data-wizard-header] ol li').first().waitFor({ timeout: 15000 });
     const final = await labelCount(page);
     assert.ok(final > 0, 'the step bar shows once the spec is known');
-    // RC6-BLD-01 shows the labels from first paint while the table is read; only the read can drop the Data groups step, so the count may shrink once and never grows (520eaebad).
-    assert.ok(during.every((n, i) => n >= final && (i === 0 || n <= during[i - 1])), `the count never grows while the table is read and ends at the final count, saw ${during.join(',')} then ${final}`);
+    // REQ-166 (owner ask, D-AMR-02): no step labels at all until the spec and table are known, so the count never jumps.
+    assert.ok(during.every((n) => n === 0), `no step labels show while the spec and table load, saw ${during.join(',')} then ${final}`);
     const after = [];
     for (let i = 0; i < 8; i += 1) {
       after.push(await labelCount(page));
