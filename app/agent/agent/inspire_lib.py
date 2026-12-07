@@ -36466,11 +36466,13 @@ def inspire_merge_plan_results(saved, fresh, run_seq) -> dict:
     """REQ-587 G5b: the session results after a planned run published: every entry of another run kept, the entries whose id starts
     with this run's AI number replaced by the run's own, run-level keys taken from the latest publisher."""
     prefix = inspire_run_use_case_prefix(run_seq)
+    if not any(u for d in (fresh or {}).get("domains") or [] for u in d.get("use_cases") or []):
+        prefix = None  # W60: a run that stopped before any use case replaces nothing, the earlier run's entries stay
     merged = {key: value for key, value in (saved if isinstance(saved, dict) else {}).items() if key != "domains"}
     merged.update({key: value for key, value in (fresh or {}).items() if key != "domains"})
     domains = []
     for domain in (saved.get("domains") if isinstance(saved, dict) else None) or []:
-        kept = [u for u in domain.get("use_cases") or [] if not str(u.get("No") or u.get("id") or "").startswith(prefix)]
+        kept = [u for u in domain.get("use_cases") or [] if not prefix or not str(u.get("No") or u.get("id") or "").startswith(prefix)]
         if kept:
             domains.append(dict(domain, use_cases=kept))
     for domain in (fresh or {}).get("domains") or []:
