@@ -35,7 +35,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const colorOf = (d) => COLORS[domains.indexOf(d) % COLORS.length];
   const visible = points.filter((p) => hidden == null || p.domain === hidden);
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
-  const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}`;
+  const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain colour is never the only signal (W65)
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (
@@ -70,7 +70,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
             <circle key={`${p.id || p.no}:${i}`} data-map-point="" data-use-case-no={p.no} data-valued={p.amount != null ? 'true' : 'false'}
               role="button" tabIndex={0} aria-label={label(p)} cx={x(p.score)} cy={y(p.amount)} r={r}
               fill={p.amount != null ? c : 'transparent'} fillOpacity={p.amount != null ? 0.75 : 0} stroke={c} strokeWidth="2"
-              style={{ cursor: 'pointer', outline: 'none' }}
+              style={{ cursor: 'pointer' }} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               onMouseEnter={() => setTip(p.no)} onMouseLeave={() => setTip(null)} onFocus={() => setTip(p.no)} onBlur={() => setTip(null)}
               onClick={() => go(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(p); } }} />
           );
