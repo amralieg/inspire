@@ -4,7 +4,9 @@
 // the reads and the catalog/schema calls take about 15 s, the request budget is 45 s. A call cut at the budget is wasted work.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyScope, holdAsk } = require('../lib/scopeClassify');
+const S = require('../lib/scopeClassify');
+const { classifyScope } = S;
+const holdAsk = S.holdAsk || ((ask) => ask); // the base has no hold: the plain ask
 
 const SCALE = 100;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
