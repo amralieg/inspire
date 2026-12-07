@@ -1,5 +1,5 @@
 import { AlertCircle, Boxes, Building2, CheckCircle2, ChevronRight, FileText, Layers, LayoutGrid, Loader2, ShieldAlert, Star, Target, Wrench } from 'lucide-react';
-import { DataAccessBadge, InsightsGrid } from '../../components/ResultsInsights';
+import { DataAccessBadge, InsightsGrid, SignalColumnGapsNote } from '../../components/ResultsInsights';
 import StatBox from '../../components/StatBox';
 import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
@@ -136,6 +136,7 @@ export default function ResultsBusiness({
             {v130Session && (
               <>
                 <DataAccessBadge results={results} />
+                <SignalColumnGapsNote results={results} />
                 <InsightsGrid
                   results={results}
                   feedback={feedbackState}
