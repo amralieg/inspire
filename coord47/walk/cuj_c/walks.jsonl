@@ -1,0 +1,2 @@
+{"run_id": 30685287483460, "script": "cujc_appassets.mjs", "label": "c47c_appassets_c12", "out": "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_appassets_c12_20261207T210001Z", "args": ["--cuj", "c12", "--session", "179667240474257831"], "submitted": "20261207T210001Z"}
+{"run_id": 676317864228082, "script": "cujc_appassets.mjs", "label": "c47c_appassets_c12", "out": "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_appassets_c12_20261207T210721Z", "args": ["--cuj", "c12", "--session", "179667240474257831"], "submitted": "20261207T210721Z"}
