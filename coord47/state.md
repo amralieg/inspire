@@ -11,3 +11,4 @@
 - 18:58Z integ29 = integ28 + regen (stale app_shell embed) pushed 2d5c0d63; checks run 794397023487233. WS-FIX ACK (3518174583375444). WS-DEPLOYWALK: harness smoke green 6/6, journey/E2E/scale/upgrade builders running, ETA E2E 23:00Z.
 - 19:25Z WS-FIX 7/7 builders; OPS-03 confirmed product default subscribes creator (BLOCKED Amr); walks told to clear field + sweep jobs.
 - 19:35Z WS-DEPLOYWALK notify_audit.py (state/c47-deploywalk 9387acf): 96 jobs scanned, 5 Inspire/walk, 0 subscribed; runs after every walk.
+- 19:50Z BUG-05 BLOCKED on Amr: classifier denied GRANT CREATE SCHEMA ON CATALOG inspire_kinds_rc7 to scratch upgrade App SP.
