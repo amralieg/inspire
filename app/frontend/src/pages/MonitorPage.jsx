@@ -23,7 +23,7 @@ import {
 import ChoiceList from '../components/ChoiceList';
 import { copyText } from '../lib/clipboard';
 import { COPIED_SEND_TEXT } from '../lib/plainText';
-import { makeApiPostJson, makeApiPutJson, requestHeaders, responseError } from '../lib/apiClient';
+import { makeApiPostJson, makeApiPutJson, fetchRenewing, requestHeaders, responseError } from '../lib/apiClient';
 import { useAutoValue } from '../lib/valueBulkRun';
 import { useCalculatedValues } from '../lib/calculatedValue';
 import StopRunControl from '../components/StopRunControl';
@@ -120,7 +120,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const apiFetch = useCallback(
     async (url, opts = {}) => {
       const headers = requestHeaders(token, databricksHost, { 'Content-Type': 'application/json', ...opts.headers }, showcase);
-      const resp = await fetch(url, { ...opts, headers });
+      const resp = await fetchRenewing(url, { ...opts, headers }, { read: !opts.method });
       if (!resp.ok) throw await responseError(resp);
       return resp.json();
     },
