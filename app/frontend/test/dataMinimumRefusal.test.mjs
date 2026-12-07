@@ -40,3 +40,14 @@ test('the wizard disables Build while the data minimum is not met', () => {
 test('the source refusal keeps the grant wording (the built-in samples copy wording is gone, D-c23-01)', () => {
   assert.match(SOURCE_REFUSED_REASON, /Grant access first/);
 });
+
+// D-AMR-04 (C47-WALK-B1): short history blocks Build with the one sentence the readiness route returns.
+test('a readiness that carries a history reason blocks Build and shows that sentence; the need is read from the spec', () => {
+  const reason = 'This use case needs 6 months of history, the data has 17 days. Build is blocked. To go on, use a source with more history.';
+  const short = { row_count: 3333, history_reason: reason, skipped: false };
+  assert.equal(W.dataMinimumBlocks(short), true);
+  assert.equal(tooFewRowsText(short), reason);
+  assert.equal(W.dataMinimumBlocks({ row_count: 3333, skipped: false }), false);
+  assert.deepEqual(W.historyNeedOf({ config: { widgets: { min_periods: '6', period_grain: 'month' } } }), { periods: 6, grain: 'month' });
+  assert.equal(W.historyNeedOf({ config: { widgets: {} } }), undefined);
+});

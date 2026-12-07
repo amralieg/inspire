@@ -1090,6 +1090,7 @@ export function dataMinimumShortfall(readiness) {
 
 // The one refusal on every step (REQ-255): both counts, Build is blocked, and the way forward.
 export function tooFewRowsText(readiness) {
+  if (readiness?.history_reason && !readiness.skipped) return readiness.history_reason;
   const short = dataMinimumShortfall(readiness);
   if (!short || !(short.have > 0)) return '';
   const { have, minimum, forecast } = short;
@@ -1101,7 +1102,14 @@ export function tooFewRowsText(readiness) {
 
 // Build is refused while the data has some rows but fewer than the minimum. An empty source and an unchecked count never block.
 export function dataMinimumBlocks(readiness) {
-  return Boolean(dataMinimumShortfall(readiness)?.have > 0);
+  return Boolean(dataMinimumShortfall(readiness)?.have > 0) || Boolean(readiness?.history_reason && !readiness.skipped);
+}
+
+// D-AMR-04: the history the use case needs (its minimum periods and their grain), sent so the count can compare it with the data's time span.
+export function historyNeedOf(spec) {
+  const widgets = spec?.config?.widgets || {};
+  const periods = Number(widgets.min_periods);
+  return periods > 0 && widgets.period_grain ? { periods, grain: String(widgets.period_grain) } : undefined;
 }
 
 export function scopeNarrowing(scope) {

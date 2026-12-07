@@ -2539,15 +2539,17 @@ function scopeWhere(filters = [], window = {}) {
   return { where, parameters };
 }
 
-function readinessStatement(name, { columns = [], filters = [], window = {}, periodColumn = '' } = {}) {
+function readinessStatement(name, { columns = [], filters = [], window = {}, periodColumn = '', historyColumn = '' } = {}) {
   const table = quoteTable(name);
   const wanted = [...new Set(columns.map((c) => str(c).trim()).filter(Boolean))].slice(0, 20);
   const { where, parameters } = scopeWhere(filters, window);
   const nulls = wanted.map((c, i) => `SUM(CASE WHEN ${quoteColumn(c)} IS NULL THEN 1 ELSE 0 END) AS null_${i}`);
   // A forecast's data minimum counts periods (distinct dates of its event column), not raw rows, the same count the build's check makes.
   const periods = str(periodColumn).trim() ? `, COUNT(DISTINCT CAST(${quoteColumn(str(periodColumn).trim())} AS DATE)) AS period_count` : '';
+  // D-AMR-04: the first and last day of the time column, so the route can compare the history held with the history the use case needs.
+  const span = str(historyColumn).trim() ? `, MIN(CAST(${quoteColumn(str(historyColumn).trim())} AS DATE)) AS history_first, MAX(CAST(${quoteColumn(str(historyColumn).trim())} AS DATE)) AS history_last` : '';
   return {
-    sql: `SELECT COUNT(*) AS row_count${periods}${nulls.length ? `, ${nulls.join(', ')}` : ''} FROM ${table}`
+    sql: `SELECT COUNT(*) AS row_count${periods}${span}${nulls.length ? `, ${nulls.join(', ')}` : ''} FROM ${table}`
       + `${where.length ? ` WHERE ${where.join(' AND ')}` : ''}`,
     parameters: parameters.length ? parameters : null,
     columns: wanted,
@@ -2600,8 +2602,25 @@ function readinessFromRow(row, columns) {
   return {
     row_count: rows,
     ...counted,
+    ...(row && row.history_first != null && row.history_last != null ? { history_first: str(row.history_first), history_last: str(row.history_last) } : {}),
     null_share: Object.fromEntries(columns.map((c, i) => [c, rows ? (Number(row[`null_${i}`]) || 0) / rows : null])),
   };
+}
+
+const HISTORY_GRAIN_DAYS = { day: 1, week: 7, month: 30 };
+
+// D-AMR-04: one plain sentence when the data holds less history than the use case needs ('' when it holds enough or the need or the span is unknown).
+function historyShortfall(readiness, need) {
+  const days = HISTORY_GRAIN_DAYS[str(need && need.grain).toLowerCase()];
+  const periods = Number(need && need.periods);
+  const first = Date.parse(readiness && readiness.history_first);
+  const last = Date.parse(readiness && readiness.history_last);
+  if (!days || !(periods > 0) || !Number.isFinite(first) || !Number.isFinite(last)) return '';
+  const held = Math.round((last - first) / 86400000) + 1;
+  if (held >= periods * days) return '';
+  const grain = str(need.grain).toLowerCase();
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  return `This use case needs ${plural(periods, grain)} of history, the data has ${plural(held, 'day')}. Build is blocked. To go on, use a source with more history.`;
 }
 
 const { execution_family: EXECUTION_FAMILY, readiness_thresholds: READINESS_THRESHOLDS, technique_min_rows: TECHNIQUE_MIN_ROWS } = require('../../agent/agent/app_shell/kinds.json');
@@ -4391,6 +4410,7 @@ module.exports = {
   GROUP_COUNT_LIMIT,
   readinessFromRow,
   analysisMinimumRows,
+  historyShortfall,
   analysisFamilyOf,
   rerunParams,
   rerunWidgets,

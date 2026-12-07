@@ -67,6 +67,7 @@ import {
   countedFor,
   tooFewRowsText,
   dataMinimumBlocks,
+  historyNeedOf,
   columnsReadOf,
   filterTablesOutside,
   withoutTableFilters,
@@ -990,6 +991,7 @@ export default function ImplementWizard({
       columns: scope.columns,
       filters: scope.filters,
       window: scope.window,
+      history: historyNeedOf(spec),
     }, { raise: false }).catch((e) => {
       if (checkCallRefused(e)) throw e;
       return uncountedReadiness(scope);
