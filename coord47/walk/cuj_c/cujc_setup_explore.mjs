@@ -7,8 +7,9 @@ const browser = await launch();
 const ctx = await openContext(browser, { viewport: 'desktop', theme: 'light' });
 const { page } = ctx;
 page.on('requestfinished', async (rq) => { if (rq.url().includes('/implement/')) { const t = rq.timing(); console.log(`REQ ${rq.url().split('/api/inspire/')[1].slice(0, 60)} ${Math.round(t.responseEnd)}ms`); } });
+page.on('response', async (r) => { if (r.url().includes('/implement/preflight') && r.request().method() !== 'OPTIONS') console.log(`PREFLIGHT ${r.status()} ${(await r.text().catch(() => '')).slice(0, 2500)}`); });
 const dump = async (name) => {
-  writeFileSync(`${out}/${name}.txt`, await (page.locator('[role=dialog]').count().then((c) => c ? page.locator('[role=dialog]').innerText() : page.locator('body').innerText())));
+  writeFileSync(`${out}/${name}.txt`, await (page.locator('[role=dialog]').count().then((c) => c ? page.locator('[role=dialog]').last().innerText() : page.locator('body').innerText())));
   writeFileSync(`${out}/${name}_controls.txt`, (await page.evaluate(() => [...(document.querySelector('[role=dialog]') || document).querySelectorAll('button, a, input, textarea, select, [role=tab], [role=checkbox], [role=radio]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.type || ''}|${e.disabled ? 'DIS' : ''}|${e.getAttribute('aria-label') || ''}|${(e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 80)}|${[...e.attributes].filter((x) => x.name.startsWith('data-')).map((x) => x.name + '=' + x.value).join(',')}`))).join('\n'));
   await page.screenshot({ path: `${out}/shots/${name}.png` });
 };
