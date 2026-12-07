@@ -14,3 +14,4 @@
 - 19:50Z BUG-05 BLOCKED on Amr: classifier denied GRANT CREATE SCHEMA ON CATALOG inspire_kinds_rc7 to scratch upgrade App SP.
 - 19:58Z integ30 = integ29 + redo594m + fix_docgen (6afaa19c); regen + full CI via integ_regen.sh. Runner: frontend 32 shards conc 2, shell 12.
 - 20:00Z BUG-01 diagnosed (partial); WALK-B1 decision for Amr; INT-01 e2efix2 queued for integ31. Grant script for BUG-05 written for Amr (~/c47/scripts/grant_upg_create_schema.sh).
+- 20:05Z integ30 regen ffd03fb1 pushed; full CI 769603145109007 (66 tasks). WS-FIX told new base; WS-LEDGER asked for overdue status.
