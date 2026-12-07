@@ -1,0 +1,116 @@
+c19Ux3Runs.ui.test.mjs :: T-606-16: runs rank by business fit and the top 2 are ticked (REQ-587 owner answer)
+c19Ux3Runs.ui.test.mjs :: T-606-18: the step draws no [data-runs-footer]; footerText matches the row labels
+c22S5w.ui.test.mjs :: docs#4: the 9-step stepper wraps so every step is visible (RC11K3-K12-04), never cut off o
+c22Ui6.ui.test.mjs :: T-RES-11: the run header shows each currency total, not one converted figure
+c24BVal.ui.test.mjs :: B-15: the range note says &quot;outside&quot; only for a value that is outside, and never 
+c29RunCard.ui.test.mjs :: REQ-575 a: each run card holds its average Inspire score and its value at stake in one rig
+c29RunCard.ui.test.mjs :: REQ-575 b: seven chips show the counts; MVPs built filters the list, is pressed, and Clear
+c29RunCard.ui.test.mjs :: REQ-575 c: search finds a run by a use case title that is not in its preview, names it, an
+c29RunCard2.ui.test.mjs :: REQ-575 e: the value block keeps every phrase whole and the status dot never sits on the t
+c29RunCard2.ui.test.mjs :: REQ-575 f: the quality chip is as short as the other chips and keeps the long sentence as 
+c29RunCard2.ui.test.mjs :: REQ-575 g: search for the 45th use case title of a 60-use-case run finds that run
+c29ValueStyle.ui.test.mjs :: REQ-576 a: Choose, three run cards with value, one disclaimer at the top, neutral boxes, d
+c32AllRunsValueOnce.ui.test.mjs :: RC7W-W8-02: opening Value across all runs leaves one box with the all-runs number, not the
+c33WizA1Start.ui.test.mjs :: REQ-577 1a: one coloured Start New Discovery button replaces the three start choices (must
+c33WizA1Start.ui.test.mjs :: REQ-577 1a: the demo row is pinned first in Previous runs, marked Demo, opens the demo and
+c33WizA1Start.ui.test.mjs :: REQ-577 2: Start New Discovery opens the wizard at step 1, which asks what to do and offer
+c33WizA1Start.ui.test.mjs :: REQ-578 regression: with the demo pinned, the run cards keep their value and average score
+c38ExcelName.ui.test.mjs :: RC7W-W5-03: the Results Excel download name equals the planFiles name for the business
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard domains: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard filters: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard links: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard tree: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard links: Tab stays in the dialog and reaches every control
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+cardArchive.ui.test.mjs :: Review: Archive moves a card from Active to Archived, the counts follow, Unarchive brings 
+d00RunFigures.ui.test.mjs :: Start card and Review give the same three figures for one run
+d16CacheView.ui.test.mjs :: T-592-UI-01: a run card says &quot;60% cached&quot; and &quot;$0.42 saved&quot; under Prom
+d16CacheView.ui.test.mjs :: T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail o
+d5RunPlanner.test.mjs :: T-587-UI-07: reorder and toggle keep the footer counts right (REQ-587 owner answer: top 2 
+d5RunPlanner.test.mjs :: T-648-02: runs are ranked by business fit (signal), best first, and the top 2 are selected
+d5RunsPlanStep.ui.test.mjs :: T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as &quot;+ N shared hub
+d5RunsPlanStep.ui.test.mjs :: T-593-P4-01: a 11-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+d5RunsPlanStep.ui.test.mjs :: T-593-P4-01: a 28-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+d5RunsPlanStep.ui.test.mjs :: T-593-P4-01: a 4-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+d6bRunsPage.ui.test.mjs :: T-587-UI-09: Running, Queued and Deferred sections list their runs with progress and Open 
+d6bRunsPage.ui.test.mjs :: T-587-UI-09: Start on a deferred run while 2 are running shows Queued (must-fail on the ba
+d6bRunsPage.ui.test.mjs :: T-587-UI-09: failed and cancelled runs show their state; a deferred run lists its missing 
+fx104ChangeRunValue.ui.test.mjs :: Change run: every run row has a red value box and the all-runs number shows
+fx112TabsCentredRedRunBoxes.ui.test.mjs :: REQ-505, REQ-576: each run with a value shows it in a neutral box with strong ink text; a 
+fx114GenerateDocsWizard.ui.test.mjs :: W5: a second language is translated through the App once and adds a file set per language;
+fx89RunValueBoxes.ui.test.mjs :: the Runs page: number-only all-runs panel, a neutral value box on every run, no cost-like 
+helpMeChoose.ui.test.mjs :: Esc and the X close the dialog and leave the list unchanged
+helpMeChoose.ui.test.mjs :: the counter falls from N to M to K as two answers are picked, matches the logic, and Done 
+helpMeChoose.ui.test.mjs :: the whole wizard works from the keyboard, and an option that leaves nothing is disabled
+implement.ui.test.mjs :: with no Databricks AI route, the notebook skips the MVP settings, flags only this use case
+implementKpi.ui.test.mjs :: a baseline taken on another table than the one the KPI is measured on now is flagged on th
+implementKpi.ui.test.mjs :: the Build page and the notebook panel show the target KPI measured: unit, baseline with it
+implementTables.ui.test.mjs :: similar tables come from the App’s own reads (D-SL-10B): a table only the person can see n
+launchEssentials.ui.test.mjs :: Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Setti
+mvpMeasureValue.ui.test.mjs :: 1: a calculated value shows the calculated box, the amount and Edit; there is no Keep
+qualityBar.ui.test.mjs :: in a mixed run the use cases that meet the bar come first with the chip, and the filter na
+r593PlanWizard.ui.test.mjs :: P4: the top 2 runs read Runs now by default (REQ-587 owner answer), and each is switched b
+r594_valueDialog.ui.test.mjs :: T-594-g-03: the chart set for a risk-led use case leads with the loss curve and every numb
+r8RunsQueue.test.mjs :: R8-Q10 the detail panel keeps one size for queued and deferred runs
+r8RunsQueue.test.mjs :: R8-Q7 Up next shows the first 3 queued runs in plan order
+r8RunsQueue.test.mjs :: R8-Q8 Do not run on a queued run posts defer and the run moves to Deferred
+r8RunsQueue.test.mjs :: R8-Q9 Run on a deferred run posts start and the run returns to Queued
+rc6b07ProvisionalSum.ui.test.mjs :: RC11-C-02: the reviewed share of the split is part of the total: it names the counted amou
+req508L7Primitives.ui.test.mjs :: F24: a run with no value shows &quot;Not calculated&quot; as a neutral grey badge with no 
+req510L5ReviewDeclutter.ui.test.mjs :: Review Use cases: at most one primary, at most 29 controls above the fold outside the rows
+req510L5ReviewDeclutter.ui.test.mjs :: Review: the six advanced filters sit behind one &quot;More filters&quot; button and show a
+req510NoFunctionLost.ui.test.mjs :: Review: moved functions are one click away in More (F219, F249, F243)
+req516ReviewRows.ui.test.mjs :: 1: a row with a 2-line statement is 140-192px tall at 1440
+req608Lane6.ui.test.mjs :: REQ-609 probe: the header has no small targets, no low contrast
+req608Lane7.ui.test.mjs :: runs page: runs#23 #24 #25 #26 #32 one column grid, Open then Cancel then Start, Start blo
+req608S6.ui.test.mjs :: runs#23: the progress and action columns sit at the same x in every group
+req608S6.ui.test.mjs :: runs#24 / #25 / #26: buttons run Open, Cancel, Start; Start is off with missing tables; a 
+req608S6c3.ui.test.mjs :: results#3 / results#9: the count shows on the tab only, the run name once
+req608S7.ui.test.mjs :: runs#32: Cancel is styled as the destructive action, not like Open
+req658Excel.ui.test.mjs :: REQ-658: the Use cases tab has a Download Excel button that downloads Acme_use_cases.xlsx
+results.ui.test.mjs :: the MVP tiles count the use cases by their MVP, a tile or the MVP filter narrows the cards
+results.ui.test.mjs :: the whole Results page, its open sidebar panels and every kind of open card read at 4.5:1 
+results.ui.test.mjs :: value tracking shows a KPI the agent did not measure as Not measured with its reason, and 
+resultsValueFilter.ui.test.mjs :: F1: the Value filter shows Calculated, Not calculated or All, and the active chip clears i
+reviewLink.ui.test.mjs :: quoted use case ids with spaces, a slash, an ampersand, a plus and non-Latin letters each 
+reviewList.ui.test.mjs :: on a run whose priority is a number, the inline tier pills (Invest, Plan, Explore, Investi
+reviewList.ui.test.mjs :: the Review list sorts, searches, clears and expands the way its labels say, and never coun
+showcase.ui.test.mjs :: the demo replays every view from the bundle with no workspace call, refuses changes in pla
+showcaseBundles.ui.test.mjs :: See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, 
+showcaseBundles.ui.test.mjs :: See Demo opens kinds-retail.json.br: Start and Monitor replay from the file, with no call 
+showcaseBundles.ui.test.mjs :: See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with 
+showcaseBundles.ui.test.mjs :: See Demo opens nyctaxi.json.br: Start and Monitor replay from the file, with no call to th
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file,
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the fi
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the fi
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the fi
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the fi
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the fil
+showcaseBundles.ui.test.mjs :: See Demo opens tpcds-retail.json.br: Start and Monitor replay from the file, with no call 
+start.ui.test.mjs :: REQ-078 REQ-448 Start: one totals read feeds every run card and the value panel, and they 
+start.ui.test.mjs :: REQ-095 Value across runs sits above the all-runs stats, and the stats collapse and expand
+start.ui.test.mjs :: REQ-096 every run card shows its value, and Not calculated where the run has none
+start.ui.test.mjs :: REQ-304 the demo is the first row of Previous runs, at 1440x900 and 1280x800, and Open the
+useCaseKinds.ui.test.mjs :: the kind filter narrows the cards to a family or a kind, its chip clears it, and Clear bri
+valueAllRunsPanel.ui.test.mjs :: REQ-103: a run total in two currencies reads as ONE figure in the chosen currency, convert
+valueAllRunsPanel.ui.test.mjs :: REQ-594 L7: the run line says Unchecked: no business size or Scaled to 10% of revenue from
+valueCardBoxes.ui.test.mjs :: 1: a calculated card shows two boxes of the same size, the score box solid red, the value 
+valueCardBoxes.ui.test.mjs :: 5: the all-runs panel has no per-run table and shows a grand total equal to their sum, and
+valueCardBoxes.ui.test.mjs :: 6: after a PUT answers succeeds, the card amount and the run total change without a reload
+valueFormulaLine.ui.test.mjs :: F1: the time saved page shows the live formula line from its own inputs, with a money amou
+valueFormulaLine.ui.test.mjs :: F6: the Each-kind page for time saved shows the formula line built from its inputs
+valueLedger.ui.test.mjs :: Start shows one value panel across runs, each run card carries its run value and a Go to B
+valueLedger.ui.test.mjs :: value chips and the overall banner keep 4.5:1 contrast in light and dark
+valueOneTruth.ui.test.mjs :: 2a: the Start bars, the Start panel, the run card, the Review header and the Business pane
+valueOverlap.ui.test.mjs :: the run panel marks shared values, flagged values and what the total leaves out
+valueRunKinds.ui.test.mjs :: Start: the banner and the run card show the total, saved, the hours chip and from 2 MVPs, 
+valueWizardMeasure.ui.test.mjs :: 2: a calculated value shows the amount and Edit (no pencil, value#10); Edit opens the dial
+w45AccessStates.ui.test.mjs :: REQ-825: rows are green (both read), amber with Let Inspire read (App cannot), red with Re
+w56Narrow.ui.test.mjs :: W56 REQ-806: Review (use cases, Value story, Docs) fits 390 px
+w65A11y.ui.test.mjs :: W65 access grid: colour is never the only signal; each state row says its state in text
+w65A11y.ui.test.mjs :: W65 access grid: no unnamed control, no low contrast, in every access state

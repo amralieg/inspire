@@ -1,0 +1,35 @@
+c25AgentPptx.test.mjs :: (a) the slide sequence is the agent deck order, with the value slide after the last domain
+c25AgentPptx.test.mjs :: (f) REQ-593 L5i: the look round 2: a use case with no value says so, the summary text star
+c26DocBeauty.test.mjs :: (c) PPTX: body text is at least 14pt, nothing below 12pt, and a use case takes one slide
+c26DocBeauty.test.mjs :: (g) REQ-593 D4-D6 (infographic): each content slide has at most 60 words, a graphic, 80% o
+c26DocBeauty.test.mjs :: (g) REQ-593 D4-D6 (standard): each content slide has at most 60 words, a graphic, 80% of t
+c27xPdf.test.mjs :: A1: REQ-808 the executive summary is one page with its five labelled paragraphs (REQ-820)
+c28Dialog.test.mjs :: RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no ho
+c32Wiz1.test.mjs :: REQ-648: Review ticks the top 2 runs by default (REQ-587 owner answer); a small domain sta
+c33PdfFit.test.mjs :: REQ-808: the executive summary is one page with its five labelled paragraphs
+c38d02RunPlan.test.mjs :: C36-W1b-07: the top 2 runs are selected by default and the order is by signal, not by size
+c38d02RunsEmpty.test.mjs :: the subtitle says runs start one after another (Amr: one at a time)
+c43DocInfo.test.mjs :: REQ-808: five labelled paragraphs, top use cases ranked by value
+c44Brand.test.mjs :: REQ-628: no bare &quot;Inspire&quot; in backend messages and the API docs
+c44NoDecimals.test.mjs :: the App formatters print no decimals for money, numbers and percents
+c44OnePage.test.mjs :: REQ-820: the PDF executive summary is exactly one page for a long portfolio, English and A
+c44OnePage.test.mjs :: REQ-820: the Word summary has no page break inside it and fits one page
+c44Top2.test.mjs :: REQ-587/805: ticking another run counts it in the selected total
+c44Top2.test.mjs :: REQ-587: 5 runs, only the 2 highest-value are selected, the rest are unselected but listed
+req507ValueStory.test.mjs :: L6: the draft is a headline and 5 labelled lines, the same every time for the same numbers
+req507ValueStory.test.mjs :: WZ6-A: adjustmentText shows a signed percent or a signed money amount
+req507ValueStory.test.mjs :: WZ6-D (REQ-UPG-01): no adjustments gives exactly the story of the previous release
+req508Lint.mjs :: L6c: no icon-size in the shared files
+req526_docDesigns.test.mjs :: D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticke
+req526_docDesigns.test.mjs :: D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of
+req526_docDesigns.test.mjs :: D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out
+req526_docDesigns.test.mjs :: D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of t
+req526d_rtlCover.test.mjs :: D2: bold dark LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: bold light LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: consulting dark LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: consulting light LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: editorial_ink dark LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: editorial_ink light LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: original dark LTR infographic, page 1 and page 2 are byte-identical to the base
+req526d_rtlCover.test.mjs :: D2: original light LTR infographic, page 1 and page 2 are byte-identical to the base
+w40PptxBrief.test.mjs :: the short form keeps the five labels, fits the budget and names up to 3 use cases under &q

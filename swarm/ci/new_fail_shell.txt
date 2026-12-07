@@ -1,0 +1,32 @@
+alerts.test.mjs :: a new alert picks what to watch, its segments, a number or earlier runs, a schedule and em
+alerts.test.mjs :: the preview says how the value moved since the previous run, or that there is no earlier r
+format.test.mjs :: a change that rounds to 0.0% reads as unchanged in the words shell_sql holds, case for cas
+format.test.mjs :: a story whose numbers did not load is not shown, and a first run says it has no earlier ru
+format.test.mjs :: a story with an earlier run keeps the comparison and marks the change by whether it is goo
+format.test.mjs :: a table shows identifiers as written and counts in full, never as 10K or 1.2K
+format.test.mjs :: the story says unchanged for a change too small to show, up from 0 over a zero previous, a
+hub.test.mjs :: the header carries the Databricks logo, the hub title and where the open use case sits
+kindlayouts.test.mjs :: the lift readout marks each effect real, losing or unproven and decides scale, keep, chang
+kindlayouts_b.test.mjs :: the process map stars the action, expedites a case and accepts a delay only with its reaso
+kindlayouts_b.test.mjs :: the process, map and graph modules load in their own chunks and the main bundle stays with
+kpi-compare.test.mjs :: a KPI caption is a note under its number whether or not a change is shown, and KPIs withou
+kpi-compare.test.mjs :: a compared KPI reads its change against the previous run, whatever run dates are picked
+kpi-compare.test.mjs :: a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as n
+kpi.test.mjs :: Performance counts a productivity use case in hours and shows its target KPI
+kpi.test.mjs :: a use case counted in FTE shows FTE on its decision list, record panel and Performance, ne
+kpi.test.mjs :: a use case counted in hours never shows money, and a money use case still does
+kpi.test.mjs :: one formatter shows every amount in its unit: money only with a currency, every other unit
+kpi.test.mjs :: the KPI kind decides money: FTE, SKU and KWH show their unit, USD, EUR and AED stay money,
+kpi.test.mjs :: the page unit comes from the run summary, the things to fix and the saved tile follow it, 
+kpi.test.mjs :: the target KPI shows its baseline, latest value and target, and says not measured with the
+layouts.test.mjs :: the dashboard is read only: What to do now, a So what line and Ask Genie on every chart an
+money.test.mjs :: each record formula fills in the record numbers and the assumptions as they stand now
+planmodes.test.mjs :: Accuracy shows forecast error, bias, error against naive and the lift of overrides over th
+planmodes.test.mjs :: in the App a forecast page names Accuracy in its menu and opens the review queue and the a
+shell.test.mjs :: the dashboard tells the story of the numbers in one sentence
+shell.test.mjs :: the page renders KPIs, four charts, the story and the decision list
+sums.test.mjs :: every money amount is formatted the one way wholeMoney formats it, and sums keep every dig
+view.test.mjs :: the list, its tools, the selection bar and Performance fit 1440, 1024 and 390 pixels, and 
+viz.test.mjs :: every block renders role=img with an aria-label holding the formatted bound numbers
+whole.test.mjs :: a number that fits a browser keeps its usual shape, so only the whole numbers past 2^53 - 
+words.test.mjs :: a countable quantity shows whole units, a rate or an average keeps its decimals

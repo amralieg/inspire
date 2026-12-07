@@ -1,0 +1,58 @@
+c19Ux3Runs.ui.test.mjs :: T-606-16: runs rank by business fit and the top 2 are ticked (REQ-587 owner answer)
+c19Ux3Runs.ui.test.mjs :: T-606-18: the step draws no [data-runs-footer]; footerText matches the row labels
+c22S5w.ui.test.mjs :: docs#4: the 9-step stepper wraps so every step is visible (RC11K3-K12-04), never cut off o
+c22Ui6.ui.test.mjs :: T-RES-11: the run header shows each currency total, not one converted figure
+c24BVal.ui.test.mjs :: B-15: the range note says &quot;outside&quot; only for a value that is outside, and never 
+c29RunCard.ui.test.mjs :: REQ-575 a: each run card holds its average Inspire score and its value at stake in one rig
+c29RunCard.ui.test.mjs :: REQ-575 b: seven chips show the counts; MVPs built filters the list, is pressed, and Clear
+c29RunCard.ui.test.mjs :: REQ-575 c: search finds a run by a use case title that is not in its preview, names it, an
+c29RunCard2.ui.test.mjs :: REQ-575 e: the value block keeps every phrase whole and the status dot never sits on the t
+c29RunCard2.ui.test.mjs :: REQ-575 f: the quality chip is as short as the other chips and keeps the long sentence as 
+c29RunCard2.ui.test.mjs :: REQ-575 g: search for the 45th use case title of a 60-use-case run finds that run
+c29ValueStyle.ui.test.mjs :: REQ-576 a: Choose, three run cards with value, one disclaimer at the top, neutral boxes, d
+c32AllRunsValueOnce.ui.test.mjs :: RC7W-W8-02: opening Value across all runs leaves one box with the all-runs number, not the
+c33WizA1Start.ui.test.mjs :: REQ-577 1a: one coloured Start New Discovery button replaces the three start choices (must
+c33WizA1Start.ui.test.mjs :: REQ-577 1a: the demo row is pinned first in Previous runs, marked Demo, opens the demo and
+c33WizA1Start.ui.test.mjs :: REQ-577 2: Start New Discovery opens the wizard at step 1, which asks what to do and offer
+c33WizA1Start.ui.test.mjs :: REQ-578 regression: with the demo pinned, the run cards keep their value and average score
+c38ExcelName.ui.test.mjs :: RC7W-W5-03: the Results Excel download name equals the planFiles name for the business
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard domains: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard filters: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard links: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-1 start wizard tree: names, labels, dialog semantics, contrast
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard links: Tab stays in the dialog and reaches every control
+c44A11yProbe.ui.test.mjs :: AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+cardArchive.ui.test.mjs :: Review: Archive moves a card from Active to Archived, the counts follow, Unarchive brings 
+d00RunFigures.ui.test.mjs :: Start card and Review give the same three figures for one run
+d16CacheView.ui.test.mjs :: T-592-UI-01: a run card says &quot;60% cached&quot; and &quot;$0.42 saved&quot; under Prom
+d16CacheView.ui.test.mjs :: T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail o
+d5RunPlanner.test.mjs :: T-587-UI-07: reorder and toggle keep the footer counts right (REQ-587 owner answer: top 2 
+d5RunPlanner.test.mjs :: T-648-02: runs are ranked by business fit (signal), best first, and the top 2 are selected
+d5RunsPlanStep.ui.test.mjs :: T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as &quot;+ N shared hub
+d5RunsPlanStep.ui.test.mjs :: T-593-P4-01: a 11-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+d5RunsPlanStep.ui.test.mjs :: T-593-P4-01: a 28-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+d5RunsPlanStep.ui.test.mjs :: T-593-P4-01: a 4-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+d6bRunsPage.ui.test.mjs :: T-587-UI-09: Running, Queued and Deferred sections list their runs with progress and Open 
+d6bRunsPage.ui.test.mjs :: T-587-UI-09: Start on a deferred run while 2 are running shows Queued (must-fail on the ba
+d6bRunsPage.ui.test.mjs :: T-587-UI-09: failed and cancelled runs show their state; a deferred run lists its missing 
+fx104ChangeRunValue.ui.test.mjs :: Change run: every run row has a red value box and the all-runs number shows
+fx112TabsCentredRedRunBoxes.ui.test.mjs :: REQ-505, REQ-576: each run with a value shows it in a neutral box with strong ink text; a 
+fx114GenerateDocsWizard.ui.test.mjs :: W5: a second language is translated through the App once and adds a file set per language;
+fx89RunValueBoxes.ui.test.mjs :: the Runs page: number-only all-runs panel, a neutral value box on every run, no cost-like 
+helpMeChoose.ui.test.mjs :: Esc and the X close the dialog and leave the list unchanged
+helpMeChoose.ui.test.mjs :: the counter falls from N to M to K as two answers are picked, matches the logic, and Done 
+helpMeChoose.ui.test.mjs :: the whole wizard works from the keyboard, and an option that leaves nothing is disabled
+implement.ui.test.mjs :: with no Databricks AI route, the notebook skips the MVP settings, flags only this use case
+implementKpi.ui.test.mjs :: a baseline taken on another table than the one the KPI is measured on now is flagged on th
+implementKpi.ui.test.mjs :: the Build page and the notebook panel show the target KPI measured: unit, baseline with it
+implementTables.ui.test.mjs :: similar tables come from the App’s own reads (D-SL-10B): a table only the person can see n
+launchEssentials.ui.test.mjs :: Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Setti
+mvpMeasureValue.ui.test.mjs :: 1: a calculated value shows the calculated box, the amount and Edit; there is no Keep
+qualityBar.ui.test.mjs :: in a mixed run the use cases that meet the bar come first with the chip, and the filter na
+r593PlanWizard.ui.test.mjs :: P4: the top 2 runs read Runs now by default (REQ-587 owner answer), and each is switched b
+r594_valueDialog.ui.test.mjs :: T-594-g-03: the chart set for a risk-led use case leads with the loss curve and every numb
+r8RunsQueue.test.mjs :: R8-Q10 the detail panel keeps one size for queued and deferred runs
+r8RunsQueue.test.mjs :: R8-Q7 Up next shows the first 3 queued runs in plan order
+r8RunsQueue.test.mjs :: R8-Q8 Do not run on a queued run posts defer and the run moves to Deferred

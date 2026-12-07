@@ -1,0 +1,34 @@
+c23SecWire.test.js :: item 5: a scope of 600 readable tables launches, checked in batches rather than one statem
+c32Stab2.test.js :: RC7W-W1a-07: the launch read, write, app-access and model checks run side by side, not one
+c43QueueMove.test.js :: C43-Q1 move later and move up swap queued runs, persist the order, and leave the running r
+c43QueueMove.test.js :: C43-Q2 remove from queue (defer) while a run runs keeps it running; move on a running run 
+customerJargon.test.js :: no backend message the App shows carries an internal term (the log tag is dropped first, a
+d6RunPlans.test.js :: RC5-DIS-02: job_run_id is the job run id run-now returned
+d6RunPlans.test.js :: RC6-DIS-02: the launch of a session takes one launch time, and the other run waits its tur
+d6RunPlans.test.js :: T-587-UI-08: launch writes one row per run, the first selected running, the next queued an
+d6RunPlans.test.js :: T-587-UI-09: Start on a deferred run with 1 running sets Queued and launches nothing; with
+d6RunPlans.test.js :: T-587-UI-09: a failed run and a cancelled run free their slots; a failed launch does not s
+d6RunPlans.test.js :: T-587-UI-09: a finished run frees its slot and the next queued run starts (must-fail on th
+d6RunPlans.test.js :: T-587-UI-09: a tick starts at most 1 queued run of a session, in plan order, with no brows
+d6RunPlans.test.js :: T-587-UI-09: the cap is 1 per session, not 1 overall (must-fail on the base)
+d9RunsFix.test.js :: T-587-UI-09 d9-4: the tick covers every (inspire_database, warehouse_id) a launch recorded
+daws05RunReviewRoom.test.js :: the run-review reply passes bound and plausibility through, keeping limit
+implementRoutes.test.js :: submit writes the spec then launches an implement job
+plainSetupWords.test.js :: pages say Run finished, summary figures, Best of Best check and color, never Execution Com
+r594_plausibility.test.js :: T-594-i-04: with no revenue known a use case keeps its real amount and the review says it 
+r594_plausibility.test.js :: T-594-i-06: with revenue known the bound is tied to it and named in the reply
+r8RunsQueue.test.js :: R8-Q1 a launched run with no selected field is saved as queued
+r8RunsQueue.test.js :: R8-Q11 only one run runs at a time, and a deferred run set to Run returns to its original 
+r8RunsQueue.test.js :: R8-Q2 defer moves a queued run to deferred and advance does not start it
+r8RunsQueue.test.js :: R8-Q4 start on a deferred run puts it back in the queue
+releasedTexts.test.js :: a step named the released main 4407364 way puts its stage where the agent step does, and a
+repoRoot.test.js :: the repo root holds only the installer, the README, the LICENSE and CLAUDE.md, with everyt
+req529DatabricksAiWording.test.js :: REQ-529 identifiers and old job names still resolve
+valueRunReview.test.js :: 44 use cases at 97.1M with revenue 500M count 15M or less after the review
+valueRunReview.test.js :: REQ-594 L7: the saved review keeps the plausibility and the run value carries it to the pa
+valueRunReview.test.js :: the prompt names no industry and says the explicit inputs win
+valueRunReview.test.js :: with no model the limit still applies and the run is not AI checked
+valueTotalsOverlap.test.js :: a calculated out-of-band value is counted (the person confirmed it) and keeps its check
+valueTotalsOverlap.test.js :: an out-of-band estimate is not counted, is listed in excluded and keeps its check
+valueTotalsOverlap.test.js :: the run counts 10M once, the filtered 4M, the loans 25.61M, and not the out-of-band estima
+valueTotalsOverlap.test.js :: the shared use case says who it shares with, and the counted one says who shares
