@@ -1972,6 +1972,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
             </div>
           </div>
           {row?.inspire != null && <div className="shrink-0"><StatBox metric="score" label="go/inspire score" value={row.inspire.toFixed(1)} hooks={{ 'data-score-box': '' }} /></div>}
+          <div data-value-box="" />
         </div>
         <div className={HEADER_ACTIONS}>
           {readOnly ? (built && onOpenDemoMvp && (
