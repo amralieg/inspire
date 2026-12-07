@@ -122,8 +122,26 @@ function totalsOf(entries) {
 
 // Decides what counts, and writes it on the entries: an estimate outside the usual range is listed in excluded and not counted (REQ-448);
 // of the values that share a pool of money one is counted (REQ-454). Returns the entries as they add up: [{ status, currency, verb, amount }].
+// C47-CUJ-B-BUG-02 (REQ-448, REQ-454, REQ-480): every amount a row shows but the total does not count, per currency, status and reason
+// (outside: outside the usual range; shared: the same pool of money counted once; review: scaled down by the run review), so the Why?
+// rows can read Reviewed + Provisional - not counted = Total and the row amounts a person sees add up to the header.
+function notCountedOf() {
+  const rows = new Map();
+  const add = (currency, status, reason, amount) => {
+    const lost = round2(amount);
+    if (!(lost > 0)) return;
+    const k = `${currency}\u0000${status}\u0000${reason}`;
+    const row = rows.get(k) || { currency, status, reason, amount: 0, n: 0 };
+    row.amount = round2(row.amount + lost);
+    row.n += 1;
+    rows.set(k, row);
+  };
+  return { add, list: () => [...rows.values()] };
+}
+
 function countable(useCases) {
   const excluded = new Map();
+  const lost = notCountedOf();
   const items = [];
   for (const [id, e] of Object.entries(useCases)) {
     if (!COUNTED.includes(e.status)) continue;
@@ -136,6 +154,7 @@ function countable(useCases) {
       row.amount = round2(row.amount + e.amount);
       row.n += 1;
       excluded.set(e.currency, row);
+      lost.add(e.currency, e.status, 'outside', e.amount);
       continue;
     }
     items.push({ id, e, status: e.status, currency: e.currency, amount: e.amount, keys: e.keys || null });
@@ -150,6 +169,7 @@ function countable(useCases) {
       item.e.overlap = { counted: false, with: r.with, not_counted: item.amount };
       item.e.counted_amount = 0;
       shared += 1;
+      lost.add(item.currency, item.status, 'shared', item.amount);
       continue;
     }
     if (r.shared.length) item.e.overlap = { counted: true, shared_with: r.shared };
@@ -157,9 +177,11 @@ function countable(useCases) {
     // REQ-480: the run review's scale for this use case; the raw amount stays on the entry.
     const scaled = round2(r.counted * (Number.isFinite(item.e.scale) ? item.e.scale : 1));
     item.e.counted_amount = scaled;
+    lost.add(item.currency, item.status, 'shared', item.amount - r.counted);
+    lost.add(item.currency, item.status, 'review', r.counted - scaled);
     counted.push({ status: item.status, currency: item.currency, verb: item.e.verb, amount: scaled });
   }
-  return { counted, excluded: [...excluded.values()], shared };
+  return { counted, excluded: [...excluded.values()], shared, notCounted: lost.list() };
 }
 
 // FX-34b (REQ-078, REQ-451): what the MVPs of the run measured besides the value at stake: what they saved, the non-money kinds at stake
@@ -173,7 +195,7 @@ function mvpValueOf(entries) {
 function summarize(useCases, review = null) {
   const entries = Object.values(useCases);
   const count = (status) => entries.filter((e) => e.status === status).length;
-  const { counted, excluded, shared } = countable(useCases);
+  const { counted, excluded, shared, notCounted } = countable(useCases);
   const verbs = new Map();
   for (const e of counted) {
     const key = `${e.currency}\u0000${e.verb}`;
@@ -184,7 +206,7 @@ function summarize(useCases, review = null) {
   return {
     totals: totalsOf(counted), n: entries.length, n_calculated: count('calculated'), n_estimated: count('estimated'),
     n_measured: count('measured'), n_none: entries.length - count('calculated') - count('estimated') - count('measured'), by_verb: [...verbs.values()],
-    n_shared: shared, excluded, ...mvpValueOf(entries), ...(review ? { review: { ai_checked: review.ai_checked, reason: review.reason } } : {}),
+    n_shared: shared, excluded, not_counted: notCounted, ...mvpValueOf(entries), ...(review ? { review: { ai_checked: review.ai_checked, reason: review.reason } } : {}),
   };
 }
 
@@ -235,7 +257,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
 // Business panel) renders it, so no two of them can disagree. useCases: one run's use_cases (runOf).
 function runValueOf(useCases, review = null) {
   const s = summarize(useCases || {}, review);
-  return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared, excluded: s.excluded,
+  return { totals: s.totals, n: s.n, n_calculated: s.n_calculated, n_estimated: s.n_estimated, n_measured: s.n_measured, n_none: s.n_none, n_shared: s.n_shared, excluded: s.excluded, not_counted: s.not_counted,
     saved: s.saved, kinds: s.kinds, n_mvps: s.n_mvps, ...(s.review ? { review: s.review } : {}) };
 }
 
