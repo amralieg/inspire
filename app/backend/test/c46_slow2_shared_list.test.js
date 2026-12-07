@@ -5,7 +5,7 @@ const W = require('./support/sec02World');
 
 const { S } = W;
 test.after(() => { delete process.env.INSPIRE_VALUE_TOTALS_TTL_MS; process.env.INSPIRE_VALUE_TOTALS_TTL_MS = '0'; S.stopServer(); });
-const listReads = () => S.state.calls.filter((c) => c.path === '/api/2.0/sql/statements' && /__inspire_session/.test(c.statement || '') && /ORDER BY/.test(c.statement || '') && /LIMIT 1000/.test(c.statement || '')).length;
+const listReads = () => S.state.calls.filter((c) => c.path === '/api/2.0/sql/statements' && /__inspire_session/.test(c.statement || '') && /ORDER BY/.test(c.statement || '') && /LIMIT 1001/.test(c.statement || '')).length;
 
 test('four cross-session routes fired together read the session list once', async () => {
   await W.seed();
