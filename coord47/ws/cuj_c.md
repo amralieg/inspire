@@ -40,4 +40,4 @@ Everything this workstream creates is named with prefix `c47c_`. It uninstalls, 
 
 ## Status log
 - 20:00Z §1a checks: gh amralieg, push true on inspire and inspire-ops; my-uae amr.ali in admins. Box load 102, 17 GB available.
-- 20:20Z catalog: 24 CUJs.
+- 20:07Z catalog: 24 CUJs, sent to coordinator 47. Builder brief coord47/walk/cuj_c/BRIEF.md.
