@@ -19,6 +19,7 @@ import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '
 // tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | archive.
 // Clicking the row (outside its buttons) opens the reader.
 export const ROW_GRID = 'grid grid-cols-[22px_30px_22px_minmax(0,1fr)_66px_66px_120px_120px_28px] items-center gap-3 max-md:grid-cols-[repeat(12,minmax(0,1fr))] max-md:gap-x-2 max-md:gap-y-2';
+export const ROW_CHUNK = 60; // REQ-806: full rows mounted per task (about 5 ms each), so no task of a 600 row list passes 0.5 s
 // Below 768px the row stacks: tick, favourite, # and archive on top, then the whole card, Build MVP beside Generate docs, and the score beside the value box.
 
 const BTN = 'inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold whitespace-nowrap transition-smooth disabled:opacity-60';
@@ -39,7 +40,7 @@ export function buildCell(status, { onImplement, onOpenMvp }) {
 
 function UseCaseRow({
   uc, index, tier = '', selection = null, isFavorite = false, onToggleFavorite, onRename, onReadOnly, implementStatus = null, onImplement, onOpenMvp,
-  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onManual, onHistory, onOpen, open = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
+  onGenerateDocs, docsMade = false, pendingKinds = [], assetLinks = [], yearly = null, valueReview = null, valueSummary = null, canCalculate = false, calculating = false, valueWhy = '', onCalculate, onEdit, onManual, onHistory, onOpen, open = false, light = false, rowAttrs = {}, isArchived = false, onToggleArchive, sharedCards = [], sessionId = '', onOpenCard,
 }) {
   const { title: titleProp, subtitle } = cardTitlesOfUseCase(uc, index);
   // The saved name shows at once; a refreshed use case takes over when its own name changes.
@@ -91,6 +92,7 @@ function UseCaseRow({
             <UseCaseRenameButton text={title} rename={rename} />
           </div>
         )}
+        {!light && (<>
         <div className="mt-1 flex min-w-0 flex-wrap gap-1.5 [&>*]:min-w-0 [&>*]:max-w-full">
           {v130?.bestOfBest && (
             <span className={`${CHIP} border-warning/35 bg-warning-bg uppercase tracking-wide text-warning-fg`} title={bestOfBestLabel(v130.bestOfBest)}>
@@ -121,7 +123,9 @@ function UseCaseRow({
             {domainParts.map((part, i) => <span key={i}>{i > 0 && ' · '}<bdi>{part}</bdi></span>)}
           </p>
         )}
+        </>)}
       </div>
+      {!light && (
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
         <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
@@ -142,8 +146,9 @@ function UseCaseRow({
           {docsMade && <span data-docs-made="" className="inline-flex items-center justify-center gap-1 text-caption font-medium text-success-fg"><Check size={14} aria-hidden />Docs made</span>}
         </div>
       </div>
-      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={uc.inspire_match_score ?? inspireScoreFromUc(uc)} match={uc.inspire_match_score != null} /></div>
-      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} /></div>
+      )}
+      {!light && (      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={uc.inspire_match_score ?? inspireScoreFromUc(uc)} match={uc.inspire_match_score != null} /></div>)}
+      {!light && (      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} /></div>)}
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
@@ -159,7 +164,7 @@ function UseCaseRow({
 
 // A row redraws only when a value it shows changes: plain objects and arrays compare one level deep, handlers by presence (the parent hands over ones that call the newest).
 const SHOWN = ['uc', 'index', 'tier', 'selection', 'isFavorite', 'onToggleFavorite', 'onRename', 'onReadOnly', 'implementStatus', 'onImplement', 'onOpenMvp', 'onGenerateDocs', 'docsMade', 'pendingKinds', 'assetLinks', 'yearly', 'valueReview', 'valueSummary',
-  'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onManual', 'onHistory', 'onOpen', 'open', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
+  'canCalculate', 'calculating', 'valueWhy', 'onCalculate', 'onEdit', 'onManual', 'onHistory', 'onOpen', 'open', 'light', 'rowAttrs', 'isArchived', 'onToggleArchive', 'sharedCards', 'sessionId', 'onOpenCard'];
 const same = (a, b) => Object.is(a, b) || (a && b && typeof a === 'object' && typeof b === 'object' && a.constructor === b.constructor && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => Object.is(a[k], b[k])));
 export const rowPropsSame = (prev, next) => SHOWN.every((k) => (typeof prev[k] === 'function' || typeof next[k] === 'function' ? typeof prev[k] === typeof next[k] : k === 'uc' ? prev[k] === next[k] : same(prev[k], next[k])));
 export default memo(UseCaseRow, rowPropsSame);

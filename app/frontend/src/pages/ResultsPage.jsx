@@ -49,7 +49,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { ROW_GRID, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { ROW_GRID, ROW_CHUNK, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { appBaseUrl } from '../lib/brand';
@@ -711,6 +711,7 @@ export default function ResultsPage({
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
   const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
   useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
+  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
@@ -1338,11 +1339,12 @@ export default function ResultsPage({
     };
   };
   // The Review rows are memoized (UseCaseRow), so each row gets handlers that stay the same between renders and call the newest ones.
+  const rowAttrsOf = (uc) => ({ 'data-use-case-no': uc.No != null ? String(uc.No) : undefined, 'data-use-case-id': trackingIdOf(uc) || undefined });
   const rowPropsOf = (uc, idx, key) => {
     const tid = trackingIdOf(uc);
     return {
       ...cardPropsFor(uc, idx),
-      rowAttrs: { 'data-use-case-no': uc.No != null ? String(uc.No) : undefined, 'data-use-case-id': tid || undefined },
+      rowAttrs: rowAttrsOf(uc),
       open: expandedUseCase === key,
       sharedCards,
       sessionId: selectedSessionId ? String(selectedSessionId) : '',
@@ -1377,6 +1379,13 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
+  // REQ-806 (W63): a run of 600 use cases mounted every full row in one 2 s task; the first ROW_CHUNK rows are full, the rest are `light` rows (title only, same title element) that become full ROW_CHUNK at a time, one task each.
+  useEffect(() => {
+    if (rowLimit >= filteredUseCases.length) return undefined;
+    const timer = setTimeout(() => setRowLimit((n) => n + ROW_CHUNK), 0);
+    return () => clearTimeout(timer);
+  }, [rowLimit, filteredUseCases.length]);
+  const fullRows = Math.max(rowLimit, readerIndex + 1);
 
   return (
     <div
@@ -2289,7 +2298,7 @@ export default function ResultsPage({
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
                     {filteredUseCases.map((uc, idx) => {
                       const key = cardKeys.get(uc);
-                      return rowElement(key, stableRowProps(uc, idx, key));
+                      return rowElement(key, idx >= fullRows ? { uc, index: idx, light: true, rowAttrs: rowAttrsOf(uc) } : stableRowProps(uc, idx, key));
                     })}
                     </div>
                   </div>
