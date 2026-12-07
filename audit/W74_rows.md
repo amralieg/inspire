@@ -42,9 +42,8 @@ REQ-BIG-01 | MET (static) | backend/lib/sqlStatements.js:155 | backend/test/bigR
 REQ-E2E-01 | NEEDS-LIVE | n/a | none | one live chain Discover to run MVP
 REQ-UPG-01 | PARTIAL | lib/runCurrency.js:3 | req507ValueStory WZ6-D/F; c36RunCurrency.ui; c33Wz5ValueAdjust WZ5-D | only value/story/currency fallbacks; no v1.6.0 fixture upgrade test for sessions, use cases, docs, MVP jobs (NEEDS-LIVE install-over)
 
-## Counts (37 rows)
-MET 22 (incl. REQ-BIG-01 static) ; PARTIAL 10 (801, 803, 806, 812, 822, 829, AUD-04, AUD-12, UPG-01, 826 before fix) ; NOT MET 5 (807, AUD-06, AUD-08, AUD-14 + 11 OUT counted below) ; OUT 1 (AUD-11) ; NEEDS-LIVE 1 primary (E2E-01), many others carry a live check.
-Verdicts as of base SHA; after the two commits 801 and 826 are MET in code.
+## Counts (37 rows, verdicts at base SHA)
+MET 21 (incl. REQ-BIG-01 static); PARTIAL 10 (801, 803, 806, 812, 822, 826, 829, AUD-04, AUD-12, UPG-01); NOT MET 4 (807, AUD-06, AUD-08, AUD-14); OUT 1 (AUD-11); NEEDS-LIVE 1 (E2E-01). Many MET rows also carry a live check. After the two commits 801 and 826 are MET in code.
 
 ## Commits (2 of max 6 built)
 - REQ-826 -> see git log (app: REQ-826 ...). fail: `AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Request Access to each first, or choose other tables you can read/` ; pass: `ℹ pass 6 ℹ fail 0` (with c33Fail1ReviewLaunch, c32Stab1). src +0/-0 net (2 lines reworded).
