@@ -16,7 +16,7 @@ const { parseExactJson } = require('./exactJson');
 const { plural } = require('./plural');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
-const MAX_RUNNING = 1;
+const MAX_RUNNING = 2;
 const TABLE = '__inspire_run_plans';
 const STEP_TABLE = '__inspire_step';
 const LEDGER = '__inspire_step_ledger';

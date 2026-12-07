@@ -13,7 +13,7 @@ import { RunValueLine } from '../components/ValueTotalsPanel';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
 
-// REQ-587 G5/G6: the runs of a session. The queue (one running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
+// REQ-587 G5/G6: the runs of a session. The queue (two running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
 const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned' };
 const SECTIONS = [
@@ -165,7 +165,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const nextBest = upNext[0] || runs.filter((r) => r.status === 'deferred').sort(byOrder)[0];
   return (
     <div className={`${FRAME} space-y-4`}>
-      <UiPageHeader icon={ListChecks} title="Runs" subtitle="Runs start one after another. Open any run to read it, then choose to run it or not." />
+      <UiPageHeader icon={ListChecks} title="Runs" subtitle="Up to 2 runs run at a time; the rest wait in order. Open any run to read it, then choose to run it or not." />
       {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
       {loaded && !runs.length && !error && <RunsEmpty onStart={onStart} />}
       <div className="flex items-start gap-5 max-md:flex-col max-md:items-stretch">
