@@ -2843,6 +2843,7 @@ export function failureChoices(latest, { technique = '', notebookUrl = '' } = {}
     detail: notebookUrl ? 'Open the Databricks AI notebook go/inspire wrote for this use case and run it yourself.'
       : 'go/inspire writes the Databricks AI notebook for this use case, and you run it yourself.', url: notebookUrl });
   choices.push({ id: 'ask', label: 'Ask Genie to fix it my way', detail: 'Tell Genie in your own words what to change, then rebuild.', seed: { text: '' } });
+  choices.push({ id: 'report', label: 'Report this failure', detail: 'See the build report and send it to the go/inspire team as a GitHub issue.' });
   return choices;
 }
 
