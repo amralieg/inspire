@@ -38,8 +38,8 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel, onDefer, 
   const state = run.status;
   const live = state === 'running' || state === 'queued' || state === 'deferred' || state === 'planned';
   return (
-    <li data-run-row={run.plan_id} onClick={() => onPick(run)} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
-      <span className="min-w-0 flex-1">
+    <li data-run-row={run.plan_id} onClick={() => onPick(run)} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center max-md:grid-cols-3 gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
+      <span className="min-w-0 flex-1 max-md:col-span-3">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
         {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
@@ -57,7 +57,7 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel, onDefer, 
           </span>
         )}
       </span>
-      <span className="flex flex-col gap-1">
+      <span className="flex flex-col gap-1 max-md:col-span-3">
         <span
           role="progressbar" aria-label={`Progress of ${run.domain || run.plan_id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
           className="h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle"
@@ -68,10 +68,10 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel, onDefer, 
         <RunValueLine value={value} compact />
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
-      <Button variant="secondary" size="sm" className="col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
-      {live && state !== 'queued' && <Button variant="danger" size="sm" className="col-start-4 w-full" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
+      <Button variant="secondary" size="sm" className="md:col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
+      {live && state !== 'queued' && <Button variant="danger" size="sm" className="md:col-start-4 w-full" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button>}
       {(state === 'deferred' || state === 'failed') && (
-        <Button size="sm" className="col-start-5 w-full" disabled={busy || missing.length > 0} onClick={() => onStart(run)}>{state === 'failed' ? 'Run again' : 'Start'}</Button>
+        <Button size="sm" className="md:col-start-5 w-full" disabled={busy || missing.length > 0} onClick={() => onStart(run)}>{state === 'failed' ? 'Run again' : 'Start'}</Button>
       )}
     </li>
   );
@@ -86,7 +86,7 @@ const List = ({ title, items }) => (
 
 // One panel of one size (the same in every state): what the run covers and the one action its state allows.
 function RunDetail({ run, busy, onOpen, onStart, onDefer, onCancel }) {
-  const box = 'flex h-[470px] w-[360px] shrink-0 flex-col rounded-lg border border-border p-4 text-[12px]';
+  const box = 'flex h-[470px] w-[360px] shrink-0 flex-col max-md:w-full rounded-lg border border-border p-4 text-[12px]';
   if (!run) return <aside className={`${box} items-center justify-center text-center text-text-secondary`}>Open a run to see what it covers.</aside>;
   const state = run.status;
   const subs = Array.isArray(run.subdomains) ? run.subdomains : [];
@@ -163,7 +163,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
       <UiPageHeader icon={ListChecks} title="Runs" subtitle="Runs start one after another. Open any run to read it, then choose to run it or not." />
       {error && <PlainMessage role="alert" text={error} className="text-[12px] text-error-fg" />}
       {loaded && !runs.length && !error && <RunsEmpty onStart={onStart} />}
-      <div className="flex items-start gap-5">
+      <div className="flex items-start gap-5 max-md:flex-col max-md:items-stretch">
         <div className="min-w-0 flex-1 space-y-4">
           <section data-up-next="" className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">Up next</h2>

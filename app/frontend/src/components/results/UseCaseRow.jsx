@@ -73,7 +73,7 @@ function UseCaseRow({
     >
       <div className="max-md:col-span-1 max-md:col-start-1 max-md:row-start-1">
         {selection && (
-          <input type="checkbox" data-use-case-select="" aria-label={`Select ${title}`} checked={Boolean(selection.checked)} onChange={(e) => selection.onChange(e.target.checked)} />
+          <input type="checkbox" data-use-case-select="" className="max-md:h-6 max-md:w-6" aria-label={`Select ${title}`} checked={Boolean(selection.checked)} onChange={(e) => selection.onChange(e.target.checked)} />
         )}
       </div>
       <div className="text-[13px] font-bold tabular-nums text-text-tertiary max-md:col-start-3 max-md:row-start-1">{index + 1}</div>
@@ -148,7 +148,7 @@ function UseCaseRow({
         {typeof onToggleArchive === 'function' && (
           <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
             aria-label={isArchived ? 'Move this row back to Active' : 'Move this row to Archived'} title={isArchived ? 'Unarchive: move it back to Active' : 'Archive: hide it from the Active list'}
-            className="inline-flex h-6 w-6 items-center justify-center text-text-tertiary transition-smooth hover:text-text-primary">
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-text-tertiary transition-smooth hover:text-text-primary">
             {isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
           </button>
         )}
