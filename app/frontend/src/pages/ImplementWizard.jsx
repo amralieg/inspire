@@ -453,6 +453,8 @@ function CheckLine({ check, label }) {
 }
 
 
+const WIZARD_LOAD_TIMEOUT_MS = 20000;
+
 export default function ImplementWizard({
   uc,
   sessionId,
@@ -483,6 +485,8 @@ export default function ImplementWizard({
   const [spec, setSpec] = useState(() => defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessionId }));
   const [context, setContext] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadTry, setLoadTry] = useState(0); // REQ-E2E-02: a context read that never answers ends in a plain error with Try again
+  const [loadStalled, setLoadStalled] = useState(false);
   const [errors, setErrors] = useState([]);
   const [waitingTables, setWaitingTables] = useState([]);
   const [attempted, setAttempted] = useState({ data: false, delivery: false });
@@ -753,10 +757,12 @@ export default function ImplementWizard({
 
   useEffect(() => {
     let cancelled = false;
+    const stall = setTimeout(() => { cancelled = true; setLoadStalled(true); setLoading(false); }, window.__wizardLoadTimeoutMs || WIZARD_LOAD_TIMEOUT_MS);
     (async () => {
       try {
         const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
         if (cancelled) return;
+        clearTimeout(stall);
         setContext(data);
         if (genieCodeOff(data.features)) setMode('notebook');
         setAppUnreadable(data.app_unreadable || null);
@@ -823,11 +829,12 @@ export default function ImplementWizard({
       } catch (e) {
         if (!cancelled) setErrors([e.message]);
       } finally {
+        clearTimeout(stall);
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
-  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { cancelled = true; clearTimeout(stall); };
+  }, [q, loadTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeScope = useMemo(() => ({ business: context?.business_name || '', domain: domainOf(ucRow), useCaseAppName: caseAppNameOf(ucRow) }),
     [context?.business_name, ucRow]);
@@ -1473,6 +1480,17 @@ export default function ImplementWizard({
     accessDefaulted.current = true;
     setSpec((prev) => (prev.outputs.app_access === 'user' ? prev : withAppAccess(prev, 'user')));
   }, [loading, personal, context?.latest]);
+
+  if (loadStalled) {
+    return (
+      <Overlay title={title} uc={uc} steps={steps} stepsReady={false} step={stepIndex} onClose={cancel}>
+        <div data-wizard-load-error="" role="alert" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
+          <p>The use case did not load in time. Check your connection, then try again.</p>
+          <button type="button" className="font-semibold underline" onClick={() => { setLoadStalled(false); setLoading(true); setLoadTry((n) => n + 1); }}>Try again</button>
+        </div>
+      </Overlay>
+    );
+  }
 
   if (loading) {
     return (

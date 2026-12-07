@@ -164,6 +164,8 @@ import { FRAME } from '../lib/layout';
 import { anyValued } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
 
+const MAX_LIST_CALLS = 8;
+
 export default function ResultsPage({
   settings,
   sessionId: propSessionId,
@@ -1032,38 +1034,35 @@ export default function ResultsPage({
   // Load generation artifacts — tries multiple path variations
   const artifactHeaders = useCallback(() => requestHeaders(token, databricksHost, {}, showcase), [token, databricksHost, showcase]);
 
-  // Recursively scan a folder to discover all file paths (notebooks, PDFs, CSVs, etc.)
-  const deepScanFolder = useCallback(async (folderPath) => {
-    if (!folderPath) return;
+  // REQ-E2E-02: Review lists this run's folder with a bounded number of calls (breadth first, MAX_LIST_CALLS in all); deeper folders list when opened.
+  const deepScanFolder = useCallback(async (folders, budget) => {
     const headers = artifactHeaders();
     const discovered = [];
-    const scan = async (dir) => {
+    const queue = [...folders];
+    while (queue.length && budget.left > 0) {
+      const dir = queue.shift();
+      budget.left -= 1;
       try {
         const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(dir)}`, { headers });
-        if (!resp.ok) { await responseError(resp); return; }
+        if (!resp.ok) { await responseError(resp); continue; }
         const data = await resp.json();
         const files = visibleArtifactFiles(data.files);
         setArtifactTree(prev => ({ ...prev, [dir]: { files, loading: false, error: null } }));
-        for (const f of files) {
-          if (f.is_directory) {
-            await scan(f.path);
-          } else {
-            discovered.push(f.path);
-          }
-        }
+        for (const f of files) { if (f.is_directory) queue.push(f.path); else discovered.push(f.path); }
       } catch { /* silent */ }
-    };
-    await scan(folderPath);
-    // Accumulate — don't replace
+    }
     setAllNotebookFiles(prev => [...new Set([...prev, ...discovered])]);
   }, [token, artifactHeaders]);
 
-  const loadArtifacts = useCallback(async (genPath) => {
+  const loadArtifacts = useCallback(async (genPath, { shallow = false } = {}) => {
     if (!genPath) return;
     setArtifactsLoading(true);
     const headers = artifactHeaders();
+    const budget = { left: MAX_LIST_CALLS };
 
     for (const path of expandWorkspaceListCandidates(genPath)) {
+      if (budget.left <= 0) break;
+      budget.left -= 1;
       try {
         const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(path)}`, { headers });
         if (!resp.ok) await responseError(resp.clone());
@@ -1073,10 +1072,7 @@ export default function ResultsPage({
             setArtifactsRootFiles(visibleArtifactFiles(data.files));
             setArtifactsExpanded(true);
             setArtifactsLoading(false);
-            // Auto-scan ALL subfolders to discover notebook paths and previewable files
-            for (const f of data.files) {
-              if (f.is_directory) deepScanFolder(f.path);
-            }
+            if (!shallow) deepScanFolder(data.files.filter((f) => f.is_directory).map((f) => f.path), budget);
             return;
           }
         }
@@ -1239,7 +1235,7 @@ export default function ResultsPage({
     enabled: !showcase && mayEdit && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
-    onSaved: () => loadArtifacts(generationPath),
+    onSaved: () => loadArtifacts(generationPath, { shallow: true }),
   });
   // RC7W-W3-05: count, meets the bar and high priority come from the server's one figures function, the one the Start card reads.
   const figures = useValueRead(apiFetch, selectedSessionId && inspireDb && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDb, warehouseId, { session_id: String(selectedSessionId) })}` : '', implementRefresh);
@@ -2406,7 +2402,7 @@ export default function ResultsPage({
           businessName={runBusiness(selectedSession) || results?.business_name || ""} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
           apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames} runTotal={builtUseCases.length}
           onReadOnly={showcase ? () => refuseInDemo() : undefined}
-          onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
+          onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath, { shallow: true }); refreshUsecasesForSession(selectedSessionId); }}
           onClose={() => setDocsUcs(null)} />
       )}
       {implementUc && buildQueue.total > 1 && (
