@@ -54,6 +54,7 @@ function workspaceFor(opts, live) {
         return rows([]);
       }
       if (/information_schema/.test(sql)) return rows([]);
+      if (/__inspire_launch_params/.test(sql)) return rows([]); // REQ-617: a launch past the parameter budget saves its large values in one row
     }
     if (url.pathname === '/api/2.0/workspace/get-status' && url.searchParams.get('path') === '/Shared/inspire/dbx_inspire_ai_agent') {
       return [200, { object_type: 'NOTEBOOK', path: url.searchParams.get('path') }];
