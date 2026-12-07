@@ -1,6 +1,6 @@
 import { ChevronRight, Eye, Lock, MessageSquareText } from 'lucide-react';
 import {
-  FEEDBACK_EMPTY_TEXT, FEEDBACK_OFF_TEXT, KPI_TRACKING_NOT_MEASURED, dataAccessSummary, excludedFeedbackText,
+  FEEDBACK_EMPTY_TEXT, FEEDBACK_OFF_TEXT, KPI_TRACKING_NOT_MEASURED, dataAccessSummary, excludedFeedbackText, signalColumnGaps,
   feedbackLabel, formatBaseline, trackedKpiNote, trackedKpiValue,
 } from '../lib/v130UseCase';
 import { plural } from '../lib/plural';
@@ -100,6 +100,22 @@ function InsightCard({ icon, title, summary, children }) {
       </div>
       <div className="px-4 py-3 space-y-3">{children}</div>
     </section>
+  );
+}
+
+export function SignalColumnGapsNote({ results }) {
+  const gaps = signalColumnGaps(results);
+  if (!gaps.length) return null;
+  return (
+    <div className="mb-4 rounded-xl border border-border bg-surface px-3 py-2.5 text-caption text-text-secondary shadow-sm" data-signal-column-gaps>
+      <span className="font-semibold text-text-primary">Columns no use case uses:</span>{' '}
+      {plural(gaps.length, 'table')} hold important columns (money, cost, location, case id, email) that no use case reads, even after a retry.
+      <ul className="mt-1 space-y-0.5">
+        {gaps.map(({ table, columns }) => (
+          <li key={table}><span className="font-mono">{table}</span>: {columns.join(', ')}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

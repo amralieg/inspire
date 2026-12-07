@@ -1947,7 +1947,7 @@ export default function ResultsPage({
                   {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
                   <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
                     className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
-                    <Filter size={14} />More filters
+                    <Filter size={14} />Advanced
                   </button>
                   {moreFiltersOpen && (
                   <div id="review-more-filters" className="contents">

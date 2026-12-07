@@ -516,3 +516,11 @@ export function dataAccessSummary(results) {
     rowsSentToAi: finiteNumber(access.rows_sent_to_ai) ?? 0,
   };
 }
+
+// REQ-700-c27: tables whose signal columns (money, cost, location, case id, email) no use case names, as shown after a run.
+export function signalColumnGaps(results) {
+  const gaps = results?.signal_column_gaps;
+  if (!gaps || typeof gaps !== 'object') return [];
+  return Object.entries(gaps).map(([table, columns]) => ({ table, columns: (Array.isArray(columns) ? columns : []).map(String) }))
+    .filter((gap) => gap.columns.length > 0);
+}

@@ -40110,6 +40110,8 @@ class DatabricksInspire:
             out["strategic_context"] = {key: value for key, value in tree.items() if key != "warnings"}
         if getattr(self, "strategy_coverage", None) is not None:
             out["strategy_coverage"] = self.strategy_coverage
+        if getattr(self, "signal_column_gaps", None):
+            out["signal_column_gaps"] = self.signal_column_gaps
         coverage_ledger = getattr(self, "coverage_ledger", None) or loaded.get("coverage_ledger")
         if isinstance(coverage_ledger, dict):
             out["coverage_ledger"] = dict(coverage_ledger, check=inspire_coverage_check(coverage_ledger))
@@ -58719,6 +58721,7 @@ Only include entries for subdomains that need renaming. Start your response with
                              if not re.search(r"(?<![a-z0-9_])" + re.escape(c.lower()) + r"(?![a-z0-9_])", text))
             if unnamed:
                 gaps[fqtn] = unnamed
+        self.signal_column_gaps = {t: list(c) for t, c in sorted(gaps.items())}  # REQ-700-c27: the results readout reads this
         if gaps:
             self.logger.info(f"[SIGNAL-COLUMN FIRED] {inspire_plural(len(gaps), 'table')} with high-signal columns that no use "
                              f"case names; one targeted retry each: "
