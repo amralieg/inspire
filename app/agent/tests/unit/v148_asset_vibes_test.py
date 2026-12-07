@@ -181,7 +181,7 @@ def test_the_genie_prompt_scopes_each_part_s_vibes_word_for_word_and_lists_its_a
     assert block.startswith(preamble) and block.count(preamble) == 1
     assert f"The customer's asks for this Dashboard, word for word:\n\"\"\"\n{VIBES}\n\"\"\"\n" in block
     assert ("The customer's asks for the chart by_region of the dashboard alone (the chart, KPI, table, filter or records list with "
-            f"that id), word for word:\n\"\"\"\n{WIDGET_VIBES}\n\"\"\"\nInspire split them into these asks and checks each one in what "
+            f"that id), word for word:\n\"\"\"\n{WIDGET_VIBES}\n\"\"\"\ngo/inspire split them into these asks and checks each one in what "
             "you write:\n1. Make it a horizontal bar chart\n2. Keep the biggest regions first\n") in block
     assert agent_ns["implement_vibes_block"](outputs, "app", "x", asks) == "", "a chart's asks never reach the App"
     page = _spec(agent_ns, outputs={**ALL, "app:page:n01_u01_vibes": PAGE_VIBES})[0]["outputs"]

@@ -111,7 +111,7 @@ def test_the_repair_round_tells_genie_why_and_the_rank_rule_says_to_define_it_fi
     outcome, _job, _f = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
                                                          ["result_table", "run_profile"], runner, True)
     assert outcome == {"status": "written", "rows_written": 7} and len(runner.prompts) == 2
-    assert "Inspire checked your last attempt and found: cell 4 line 2 calls rank_rows, but no cell defines it" in runner.prompts[1]
+    assert "go/inspire checked your last attempt and found: cell 4 line 2 calls rank_rows, but no cell defines it" in runner.prompts[1]
     rule = agent_ns["GENIE_RANK_ORDER_RULE"]
     assert rule.startswith("Build `rank` with one function you define yourself, `rank_rows(passes, data_quality_flag, impact, key)`, "
                            "at the top level of a cell above the first cell that calls it: no go/inspire cell provides it")
