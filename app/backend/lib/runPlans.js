@@ -17,6 +17,7 @@ const { plural } = require('./plural');
 const { runProgressOf } = require('../../shared/stageProgress.mjs');
 
 const MAX_RUNNING = 2;
+const LAUNCH_ANSWER_MS = 8000;
 const TABLE = '__inspire_run_plans';
 const STEP_TABLE = '__inspire_step';
 const LEDGER = '__inspire_step_ledger';
@@ -300,7 +301,17 @@ function createRunPlans(deps) {
     await sql(ctx, null, `INSERT INTO ${table} (plan_id, session_id, plan_json, status, job_run_id, updated_at, owner, launch_json) VALUES ${runs.map((_, i) => `(:plan_id${i}, :session_id${i}, :plan_json${i}, :status${i}, CAST(NULL AS BIGINT), current_timestamp(), :owner${i}, :launch_json${i})`).join(', ')}`,
       runs.flatMap((run, i) => [str(`plan_id${i}`, run.plan.plan_id), str(`session_id${i}`, run.plan.session_id), str(`plan_json${i}`, JSON.stringify(run.plan)),
         str(`status${i}`, run.selected === false ? 'deferred' : 'queued'), str(`owner${i}`, lower(ctx.owner)), str(`launch_json${i}`, saved)]));
-    const after = await advance(ctx, runs[0].plan.session_id);
+    // REQ-803 F6: each launch checks the scope's reads and labels its tables first, which on a big estate outlasts the person's wait. The answer comes at
+    // INSPIRE_LAUNCH_ANSWER_MS with the runs still queued; the launches go on, and the chain keeps every tick and poll behind them (no run starts twice).
+    const going = advance(ctx, runs[0].plan.session_id);
+    let timer;
+    const late = new Promise((resolve) => { timer = setTimeout(resolve, Number(process.env.INSPIRE_LAUNCH_ANSWER_MS) || LAUNCH_ANSWER_MS, null); });
+    const after = await Promise.race([going, late]).finally(() => clearTimeout(timer));
+    if (!after) {
+      chain = chain.then(() => going.catch(() => {}));
+      going.catch((err) => console.warn(`run plan launch: ${String(err && err.message).slice(0, 200)}`));
+      return { session_id: runs[0].plan.session_id, runs: runs.map((r) => ({ plan_id: r.plan.plan_id, status: r.selected === false ? 'deferred' : 'queued', job_run_id: null })) };
+    }
     return { session_id: runs[0].plan.session_id, runs: after.filter((r) => seen.has(r.plan_id)).map((r) => ({ plan_id: r.plan_id, status: r.status, job_run_id: r.job_run_id ?? null, ...(r.status === 'failed' ? { reason: text(savedOf(r).reason) } : {}) })) };
   });
 
