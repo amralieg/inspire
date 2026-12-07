@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import { moneyText } from '../valueWizard.js';
 import { XML_ILLEGAL_RE } from './docText.js';
 import { LB, withLabels } from './docLabels.js';
+import { VALUE_BRIEF } from '../valueLabels.js';
 import { extraParts, partLines } from './docModel.js';
 import { DOC_COLORS as K, qualityColor, AGENT_EN, agentText, valueView, LOCALES } from './agentModel.js';
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
@@ -144,6 +145,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
     tl.unshift(m.total.nWithValue ? [m.total.text, LB('Value a year'), TEAL] : top.length ? [Math.max(...top).toFixed(1), LB('Top go/inspire score'), TEAL] : [String(m.total.n), LB('use cases'), TEAL]);
     if (!m.total.nWithValue && !top.length) tl.shift();
     tiles(tl, { bigSize: 52 });
+    if (m.total.nWithValue) para(LB(VALUE_BRIEF), { color: GREY, size: 20 }); // REQ-594m: the three disclaimers beside the headline total
 
     // Contents
     const rows = [[LB('Executive summary'), 'Why it matters and where to start'], [LB('What this catalog is for'), 'How to read and use it']]

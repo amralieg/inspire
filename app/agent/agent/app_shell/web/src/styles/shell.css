@@ -430,3 +430,9 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
 .value-strip b{font-weight:700}
 .value-strip .value-disclaimer{flex-basis:100%;margin:0;font-size:12px;line-height:1.4;color:var(--muted,#6b7280)}
 .value-footer{box-sizing:border-box;max-width:calc(80ch + 48px);margin:24px 0 0 max(0px,calc((100% - 1320px) / 2));padding-inline:24px;font-size:12px;line-height:1.4;color:var(--muted,#6b7280)}
+.value-info{position:relative;display:inline-block;margin-inline-start:6px;vertical-align:middle;font-size:12px;font-weight:400;line-height:1.4}
+.value-info>button{all:unset;display:inline-flex;cursor:pointer;color:var(--muted,#6b7280)}
+.value-info>button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.value-info-text{position:absolute;inset-inline-start:0;top:100%;z-index:50;width:280px;margin-top:4px;padding:8px;border:1px solid var(--line,#d1d5db);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:start;text-transform:none;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.value-info-text[hidden]{display:none}
+.value-info-text ol{margin:0;padding-inline-start:16px}

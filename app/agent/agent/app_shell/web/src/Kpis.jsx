@@ -3,6 +3,7 @@ import { pickReason } from './tour.js';
 import { moneyNoteLine } from './moneyRule.js';
 import { HUES } from './theme.js';
 import { Icon } from './icons.jsx';
+import ValueInfo from './ValueInfo.jsx';
 import { Skeleton, useRetry } from './ui.jsx';
 import { CardFailure, useSharedFailure } from './PageFailure.jsx';
 import { sharedBy } from './failures.js';
@@ -71,7 +72,7 @@ export default function Kpis({ page, data, errors, loading, plan, scope, moneyNo
             <div className="kpi-l">{kpi.label}</div>
             {loading ? <Skeleton height={30} width="60%" /> : error ? <CardFailure text={error} size={12} onRetry={retry} /> : (
               <>
-                <div className="kpi-v">{kpiValue(kpi, data?.[kpi.id])}</div>
+                <div className="kpi-v">{kpiValue(kpi, data?.[kpi.id])}{kpi.format === 'currency' && <ValueInfo />}</div>
                 {kpi.caption && <div className="kpi-note" data-kpi-note="">{kpi.caption}</div>}
                 {pickReason(data?.[kpi.id]?.empty, navigator.languages || [navigator.language])
                   ? <div className="kpi-s" data-empty-reason="">{pickReason(data[kpi.id].empty, navigator.languages || [navigator.language])}</div>

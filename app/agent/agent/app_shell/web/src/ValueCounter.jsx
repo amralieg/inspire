@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getValueCounter, getValueLeaders } from './api.js';
 import { chipLines, counterLines, counterTitle } from './valueCounter.js';
 import Leaders from './Leaders.jsx';
+import ValueInfo from './ValueInfo.jsx';
 
 export default function ValueCounter({ page }) {
   const [data, setData] = useState(null);
@@ -21,7 +22,7 @@ export function CounterView({ data }) {
   return (
     <div className="value-counter" data-value-counter="" title={title}>
       {lines.mine && <p data-value-mine="">{lines.mine.text}{note}</p>}
-      <p data-value-team="">{lines.team.text}{lines.mine ? null : note}</p>
+      <p data-value-team="">{lines.team.text}<ValueInfo />{lines.mine ? null : note}</p>
       {(lines.streak || lines.badges.length > 0 || lines.next) && (
         <p className="value-play" data-value-play="">
           {lines.streak && <span data-value-streak="">{lines.streak}</span>}

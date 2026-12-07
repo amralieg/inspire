@@ -932,8 +932,8 @@ function valuePages(out, m, b) {
   const half = CW / 2 - 6 - 28;
   const stats = statsTable([[v.total.text, T('value_total'), 'value'], [`${v.nWith} / ${m.total}`, T('value_with')], [String(v.byDomain.filter((d) => d.n).length), T('value_domains')]], b, 'big');
   const lead = T('value_lead', { with: v.nWith, total: m.total });
-  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_disclaimer'))}</div>${stats.html}`,
-    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_disclaimer'), F.small, CW) + 12 + stats.h };
+  const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_caveats'))}</div>${stats.html}`,
+    h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_caveats'), F.small, CW) + 12 + stats.h };
   const maxAmount = Math.max(1, ...v.byDomain.map((d) => d.amount));
   const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '-')}</td></tr>`).join('');
   const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);

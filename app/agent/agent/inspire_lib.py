@@ -30687,7 +30687,7 @@ def implement_held_layout_note(pages, own: str, layout: str) -> str:
     return f"{IMPLEMENT_OUTPUT_LABELS['app']}: its page is laid out as {held} and this build lays it out as {layout}, so Genie rebuilds the page"
 
 
-INSPIRE_VALUE_DISCLAIMER = {"short": "Estimated, not promised. Validate with your business value team.", "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision."}
+INSPIRE_VALUE_DISCLAIMER = {"short": "Estimated, not promised. Validate with your business value team.", "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.", "overlap": "The real total is likely lower, because use case values overlap: delivering one can make another unnecessary.", "realised": "Part of this value may already be realised by solutions you already run. go/inspire does not track what you have already implemented.", "brief": "Estimate, not guaranteed. Likely lower: use cases overlap. Some may be realised already; not tracked."}
 
 
 def inspire_value_basis_by_page(basis, page_id):
@@ -31692,6 +31692,10 @@ def implement_dashboard_from_page(page: dict, shell_sql, result_table: str, shap
                                                      str(kpi.get("caption") or "").strip()))
     items, y = placed(["kpis"] + [k["id"] for k in page.get("kpis") or []], [counters] if counters else [], heights["counter"], y)
     layout += items
+    if any(kpi.get("format") == "currency" for kpi in kpis):  # REQ-594m: the three disclaimers under the headline value (a text widget has no icon)
+        layout.append({"widget": _implement_dashboard_text("value_disclaimer", [f"- {INSPIRE_VALUE_DISCLAIMER[key]}" for key in ("full", "overlap", "realised")]),
+                       "position": {"x": 0, "y": y, "width": IMPLEMENT_DASHBOARD_GRID, "height": heights["about"]}})
+        y += heights["about"]
     rows = [(row, False) for row in _implement_dashboard_chart_rows(main, "chart", shapes, measure, dated, parts, shell_sql.DATE_LENGTHS)]
     rows += [(row, True) for row in _implement_dashboard_chart_rows(driven, "driver", shapes, measure, dated, parts, shell_sql.DATE_LENGTHS)]
     for index, (row, driver) in enumerate(rows):

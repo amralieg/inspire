@@ -8,6 +8,7 @@ import { METRIC_HEX } from '../metricStyle.js';
 import { consultantSaved, consultantPrefs } from '../consultantSaved.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
 import { moneyText } from '../valueWizard.js';
+import { VALUE_CAVEATS } from '../valueLabels.js';
 import { v130View, STRATEGY_PATH_SEPARATOR } from '../v130UseCase.js';
 
 const LINK = { color: { argb: 'FF0B57D0' }, underline: true };
@@ -113,6 +114,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const run = runUrl(model.appUrl, model.sessionId);
   if (run) { const c = link(run, `Open this run in ${BRAND_NAME}`); sum.getCell('B5').value = c.value; sum.getCell('B5').font = c.font; }
   [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; });
+  sum.mergeCells('C7:E10'); Object.assign(sum.getCell('C7'), { value: VALUE_CAVEATS, font: { italic: true, size: 9 }, alignment: { wrapText: true, vertical: 'top', horizontal: 'left' } }); // REQ-594m: the three disclaimers beside the headline total
   if (chartPng) { // REQ-809/810: the priority graph on the Summary, every circle labelled with its UC part
     const bytes = await chartPng(portfolioChartSvg('matrix', us, { w: 900, h: 400 })).catch(() => null);
     if (bytes?.length) sum.addImage(wb.addImage({ base64: base64(bytes), extension: 'png' }), { tl: { col: 5.3, row: 1 }, ext: { width: 720, height: 320 } });

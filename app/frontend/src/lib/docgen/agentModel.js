@@ -1,6 +1,7 @@
 // C25 (REQ-559): the agent document model, shared by the agent PDF (agentPdf.js) and the agent PPTX (agentPptx.js).
 // A port of the agent's _document_model, _doc_presentation and _use_case_view (6a7361a39, app/agent/agent/dbx_inspire_ai_agent.ipynb)
 // for the App's use cases, plus the value of each use case (docValues contract) and the value page totals.
+import { VALUE_CAVEATS } from '../valueLabels.js';
 import disclaimer from '../../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 import { BRAND_NAME } from '../brand.js';
 import { aiWording } from '../aiWording.js';
@@ -202,6 +203,8 @@ export const AGENT_VALUE_EN = {
   doc_domains_list_lead: 'Every business domain in this catalog, with its use cases, its value and its best score.', doc_dl_count: 'Use cases', doc_dl_best: 'Best score',
   what_we_serve: 'What we serve', how_it_works: 'How it works', value_source: 'Where the value comes from', objective_label: 'Objective',
   value_disclaimer: disclaimer.full,
+  // REQ-594m: the three disclaimers beside every headline value total (the one text of backend/lib/valueDisclaimer.json).
+  value_caveats: VALUE_CAVEATS,
   strategy: 'Strategy', strategy_serves: 'Serves {goal}', strategy_part_of: 'part of {under}', strategy_priorities: 'Business priorities', strategy_measured: 'Measured by',
   not_starred: 'Not starred as Best of Best', value_how: 'Value drivers', value_projection: 'Projection', value_low: 'Low', value_likely: 'Likely', value_high: 'High',
   value_year_n: 'Year {n}',

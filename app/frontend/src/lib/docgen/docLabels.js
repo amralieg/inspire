@@ -41,6 +41,7 @@ export const DOC_LABELS = [
   'Estimates are AI-generated from your data and strategy. Treat them as a starting point.',
   'Estimated value, not a promised value. Your business value team must validate it.',
   disclaimer.full,
+  disclaimer.brief,
 ];
 
 const unique = (a) => [...new Set(a)];
