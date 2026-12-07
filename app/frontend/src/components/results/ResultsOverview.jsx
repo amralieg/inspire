@@ -37,7 +37,7 @@ function useNewDocs(sessionId, generationPath, loadArtifacts, loadFolder) {
   return new Set(paths);
 }
 
-const link = 'text-caption font-medium flex items-center gap-0.5 hover:underline';
+const link = 'min-h-6 text-caption font-medium flex items-center gap-0.5 hover:underline';
 
 function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileInTab, downloadFile, onGenerate, pending = false }) {
   return (

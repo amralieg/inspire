@@ -163,7 +163,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       {error && (
         <div role="alert" className="text-sm text-error-fg">
           <PlainMessage as="span" text={error} />{' '}
-          <button type="button" className="underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
+          <button type="button" className="min-h-6 underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       )}
       {result && resting > 0 && (

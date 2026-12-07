@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { postOf, startMatch } from '../../lib/matchClient';
 
-const link = 'text-sm text-db-red-fg underline underline-offset-2';
+const link = 'min-h-6 text-sm text-db-red-fg underline underline-offset-2';
 const dataOf = (params) => String((params && params['01_uc_metadata']) || '').split(',').map((t) => t.trim()).filter(Boolean);
 
 export default function MatchReviewStep({ draft, settings, onReady, registerStart, launchParams, onEditStep }) {
