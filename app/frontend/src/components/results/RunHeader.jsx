@@ -3,7 +3,8 @@ import { RunValueTotal, RunValueKinds, CountNotes } from '../ValueTotalsPanel';
 import { ConsultantHours } from '../ConsultantHours';
 import ValueDisclaimer from '../ValueDisclaimer';
 import { moneyText } from '../ValueBox';
-import { STATUS_LABELS, statusCounts } from '../../lib/valueLabels';
+import { STATUS_LABELS, statusCounts, whyRows } from '../../lib/valueLabels';
+import { VALUE_HIGH, VALUE_LOW } from '../../lib/valueBulk';
 import { metricStyle } from '../../lib/metricStyle';
 import StatBox from '../StatBox';
 import RunDownloadMenu from './RunDownloadMenu';
@@ -19,6 +20,14 @@ function Tile({ metric }) {
   const s = metricStyle(metric);
   return <span data-metric-tile={metric} className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${s.tile}`}><s.icon size={14} className={s.fg} aria-hidden /></span>;
 }
+
+// C47-CUJ-B-BUG-02: the Why? rows add up to the header total (Reviewed + Provisional - not counted = Total).
+const WHY_LABEL = {
+  calculated: () => STATUS_LABELS.calculated,
+  estimated: () => STATUS_LABELS.estimated,
+  excluded: (r) => `Not counted: ${r.n} outside ${moneyText(r.currency, VALUE_LOW)} to ${moneyText(r.currency, VALUE_HIGH)}`,
+  total: () => 'Total',
+};
 
 function ValueCard({ value, why, setWhy }) {
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
@@ -40,8 +49,12 @@ function ValueCard({ value, why, setWhy }) {
         <table data-value-by-kind="" className="mt-3 w-full border-t border-border text-sm tabular-nums">
           <thead><tr className="text-caption text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">Kind</th><th scope="col" className="text-end font-semibold">Per year</th></tr></thead>
           <tbody>
-            {(value?.totals || []).flatMap((t) => [[STATUS_LABELS.calculated, t.calculated], [STATUS_LABELS.estimated, t.estimated], ['Total', t.amount]].filter(([, v]) => v != null)
-              .map(([kind, v]) => <tr key={`${t.currency}:${kind}`} className={`border-t border-border ${kind === 'Total' ? 'font-bold' : ''}`}><td className="py-1">{`${kind} (${t.currency})`}</td><td className="text-end">{moneyText(t.currency, v)}</td></tr>))}
+            {whyRows(value?.totals, value?.excluded).map((r) => (
+              <tr key={`${r.currency}:${r.kind}`} data-why-row={r.kind} className={`border-t border-border ${r.kind === 'total' ? 'font-bold' : ''}`}>
+                <td className="py-1">{`${WHY_LABEL[r.kind](r)} (${r.currency})`}</td>
+                <td className="text-end">{r.amount < 0 ? `-${moneyText(r.currency, -r.amount)}` : moneyText(r.currency, r.amount)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       )}
