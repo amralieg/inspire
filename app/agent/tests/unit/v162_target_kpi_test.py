@@ -1,6 +1,6 @@
-"""Every use case is counted in its target KPI: Inspire's own KPI when the use case has one, the one the person picked in the
-wizard when they picked one, or the best KPI Inspire evaluates during the build when it has none. Its impact is in the KPI's unit,
-money only when the KPI is money, and every run measures the KPI with Inspire's read-only query next to its baseline and target,
+"""Every use case is counted in its target KPI: go/inspire's own KPI when the use case has one, the one the person picked in the
+wizard when they picked one, or the best KPI go/inspire evaluates during the build when it has none. Its impact is in the KPI's unit,
+money only when the KPI is money, and every run measures the KPI with go/inspire's read-only query next to its baseline and target,
 offline."""
 import json
 import re
@@ -66,7 +66,7 @@ def test_the_person_s_kpi_wins_over_inspire_s_first_pick(agent_ns):
     pick = agent_ns["implement_pick_kpi"]
     assert pick([REVENUE, HOURS], "  analyst HOURS spent on manual review ") == (HOURS, "user")
     assert pick([REVENUE, HOURS]) == (REVENUE, "inspire"), "the KPI aligned to a strategy KPI comes first"
-    assert pick([TEXT_ONLY, HOURS]) == (HOURS, "inspire"), "else the first computable one, never a KPI Inspire cannot measure"
+    assert pick([TEXT_ONLY, HOURS]) == (HOURS, "inspire"), "else the first computable one, never a KPI go/inspire cannot measure"
     assert pick([TEXT_ONLY]) == (TEXT_ONLY, "inspire")
     assert pick([REVENUE], "Some other KPI") == (REVENUE, "inspire"), "a pick that is not one of the KPIs is not taken"
     assert pick([]) == (None, "")
@@ -289,7 +289,7 @@ def test_inspire_s_own_kpi_is_used_without_asking_and_a_failed_evaluation_keeps_
     assert asked == [] and (record["name"], record["source"], record["picked_by"]) == (HOURS["name"], "inspire", "user")
     missing, warned = inst._implement_target_kpi(make_uc(KPIs=[REVENUE]), dict(spec, kpi={"target": "Gone KPI"}), {})
     assert missing["name"] == "Retained revenue" and warned == [
-        "Target KPI: 'Gone KPI' is not one of this use case's KPIs (Retained revenue), so Inspire tracks 'Retained revenue'"]
+        "Target KPI: 'Gone KPI' is not one of this use case's KPIs (Retained revenue), so go/inspire tracks 'Retained revenue'"]
 
     def broken(*_a):
         raise RuntimeError("endpoint unavailable")
@@ -298,7 +298,7 @@ def test_inspire_s_own_kpi_is_used_without_asking_and_a_failed_evaluation_keeps_
     text, failed = inst._implement_target_kpi(make_uc(KPIs=[], elite_assessment={"kpi": "Late shipments", "kpi_direction": "decrease"}),
                                               agent_ns["validate_implement_spec"](VALID)[0], {})
     assert (text["name"], text["computable"], text["query"]) == ("Late shipments", False, None)
-    assert failed == [] and text["reason"] == ("Inspire could not evaluate a KPI for this use case (endpoint unavailable), so it tracks "
+    assert failed == [] and text["reason"] == ("go/inspire could not evaluate a KPI for this use case (endpoint unavailable), so it tracks "
                                                "the KPI the assessment names as text"), "the App shows why the KPI is not measured"
     inst.data_loader = None
     inst._implement_llm_object = lambda *_a: pytest.fail("no table columns, so no KPI to ask the model for")
@@ -476,12 +476,12 @@ def test_the_impact_reason_says_where_the_kind_came_from(agent_ns):
     impact = agent_ns["kpi_impact"]
     assert impact({"name": "Handling time", "unit": "hrs", "impact_kind": "money"})["reason"] == "its definition gives its impact kind, money"
     assert impact({"name": "Analyst hours", "unit": "hours"})["reason"] == "its definition gives its impact kind, hours, as its unit"
-    fallback = "its definition gives no impact kind, so Inspire read hours from its unit hrs and its name"
+    fallback = "its definition gives no impact kind, so go/inspire read hours from its unit hrs and its name"
     assert impact({"name": "Handling time", "unit": "hrs"})["reason"] == fallback
     assert impact({"name": "Handling time", "unit": "hrs", "impact_kind": "shares"})["reason"] == (
-        "its definition gives no impact kind Inspire can use (shares is not money, count, hours, percent or number), so Inspire read "
+        "its definition gives no impact kind go/inspire can use (shares is not money, count, hours, percent or number), so go/inspire read "
         "hours from its unit hrs and its name")
-    assert impact({"name": "Monthly revenue"})["reason"] == "its definition gives no impact kind, so Inspire read money from its name"
+    assert impact({"name": "Monthly revenue"})["reason"] == "its definition gives no impact kind, so go/inspire read money from its name"
     record = agent_ns["implement_tracked_kpi"](dict(HOURS, unit="hrs"), "inspire", "inspire")
     assert (record["impact_kind"], record["impact_from"], record["impact_reason"]) == ("hours", "classifier", fallback)
 

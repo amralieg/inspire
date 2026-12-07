@@ -28,7 +28,7 @@ test('a job link opens the job on the host with https, and only a numeric job id
 test('an MVP saved under /Shared warns that everyone can edit it, and no other folder does', async () => {
   const { sharedFolderWarning, generationFolder } = await load();
   const said = sharedFolderWarning('/Workspace/Shared/demos/acme');
-  assert.equal(said, 'Inspire saves this MVP in /Workspace/Shared/demos/acme_implemented, a shared folder: anyone in the workspace can change or delete it, '
+  assert.equal(said, 'go/inspire saves this MVP in /Workspace/Shared/demos/acme_implemented, a shared folder: anyone in the workspace can change or delete it, '
     + 'and each person sees its data only with their own access. To keep it to yourself, run Discover again and save it under your own user folder.');
   assert.doesNotMatch(said, /republish|generation path/i);
   assert.match(sharedFolderWarning('/Shared/demos/acme/'), /in \/Workspace\/Shared\/demos\/acme_implemented,/);

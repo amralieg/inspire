@@ -135,13 +135,13 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
       + (pics.get('logo') ? paraXml(picRun(pics.get('logo'), 'Logo'), { before: 400, after: 100 }) : '')
       + paraXml(run('DATABRICKS INSPIRE AI', { bold: true, color: K.gold, size: 24 }), { before: pics.get('logo') ? 100 : 600, after: 200 })
       + paraXml(run('Strategic AI Use Cases from go/inspire', { bold: true, color: 'FFFFFF', size: 72 }), { style: 'Title', before: 0, after: 300 })
-      + paraXml(run(m.businessName || 'Inspire', { bold: true, color: K.gold, size: 48 }), { after: 120 })
+      + paraXml(run(m.businessName || 'go/inspire', { bold: true, color: K.gold, size: 48 }), { after: 120 })
       + paraXml(run(LB('Where data and AI pay back first'), { color: K.mint2, size: 28 }), { after: 120 })
       + paraXml(run(dateText, { color: K.mint2, size: 24 }), { after: 600 })
       + '</w:tc></w:tr></w:tbl>');
     gap(200);
     const tl = [[String(m.total.n), LB('use cases'), K.coral], [String(groups.length), LB('domains'), K.gold_dark]];
-    tl.unshift(m.total.nWithValue ? [m.total.text, LB('Value a year'), TEAL] : top.length ? [Math.max(...top).toFixed(1), LB('Top Inspire score'), TEAL] : [String(m.total.n), LB('use cases'), TEAL]);
+    tl.unshift(m.total.nWithValue ? [m.total.text, LB('Value a year'), TEAL] : top.length ? [Math.max(...top).toFixed(1), LB('Top go/inspire score'), TEAL] : [String(m.total.n), LB('use cases'), TEAL]);
     if (!m.total.nWithValue && !top.length) tl.shift();
     tiles(tl, { bigSize: 52 });
 
@@ -180,7 +180,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
         const sub = [u.subdomain, u.id, u.technique].filter(Boolean).join('  |  ');
         if (sub) para(sub, { color: GREY, after: 120 });
         const chips = [];
-        if (has(m, 'inspire_score') && u.score != null) chips.push([fmt1(u.score), LB('Inspire score'), TEAL]);
+        if (has(m, 'inspire_score') && u.score != null) chips.push([fmt1(u.score), LB('go/inspire score'), TEAL]);
         if (u.priorityScore != null) chips.push([fmt1(u.priorityScore), 'Priority', K.coral]);
         if (u.valueScore != null) chips.push([fmt1(u.valueScore), LB('Value'), K.gold_dark]);
         if (u.feasibility != null) chips.push([fmt1(u.feasibility), 'Feasibility', K.teal_mid]);

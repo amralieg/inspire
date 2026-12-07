@@ -1,16 +1,16 @@
 """v2.1.8 MVP builds that failed for a reason the build could have caught or carried.
 
-1. Inspire sets the App layout from the use case's kind. A network page holds one chart section, yet the page had to carry at
-   least 3 charts, so the builder added line and bar charts that only the asked charts section holds, and Inspire refused
+1. go/inspire sets the App layout from the use case's kind. A network page holds one chart section, yet the page had to carry at
+   least 3 charts, so the builder added line and bar charts that only the asked charts section holds, and go/inspire refused
    them round after round while the builder's own check, run on the layout it chose, passed. The chart minimum now follows
-   the sections the layout has, the builder's check runs on the layout Inspire sets, and after the last round a part the
+   the sections the layout has, the builder's check runs on the layout go/inspire sets, and after the last round a part the
    layout cannot hold is left out with a warning instead of failing the build.
 2. A layout section asks for at least 20 rows. When the data holds 10 records and the page shows all 10, the build warns
    instead of failing; when the default filters hide records, it still goes back to the builder.
 3. An ask for columns no source table has ("each driver's name and license number") now names the missing column before
    Genie builds, from the same matcher that checks the other asks.
-4. Inspire could not manage the App it was about to change, and found out only at deploy, after the
-   whole build. Every output Inspire is about to change is checked before the build, and one it cannot manage stops at
+4. go/inspire could not manage the App it was about to change, and found out only at deploy, after the
+   whole build. Every output go/inspire is about to change is checked before the build, and one it cannot manage stops at
    once, naming the permission and who can grant it.
 """
 import json
@@ -102,7 +102,7 @@ def test_the_builders_check_runs_on_the_layout_inspire_sets(agent_ns, tmp_path):
     code, out = _run_check(agent_ns, tmp_path / "forced", page, "network_explorer", False)
     assert code == 1 and "chart moved_by_account sits in the charts section" in out and "network_explorer layout" in out
     code, out = _run_check(agent_ns, tmp_path / "asked", page, "network_explorer", True)
-    assert "sits in the charts section" not in out, "with asks the builder's check leaves the ask match to Inspire's check"
+    assert "sits in the charts section" not in out, "with asks the builder's check leaves the ask match to go/inspire's check"
 
 
 def _page_file(ns, tmp_path, page, turn):
@@ -131,7 +131,7 @@ def test_after_the_last_round_the_misfits_are_left_out_and_the_build_goes_on(age
     page, notes = _page_file(agent_ns, tmp_path, _network_page(agent_ns, section), turn)
     assert [c["id"] for c in page["charts"]] == ["graph"]
     left = [n for n in notes if "was left out because no ask for this page names it" in n]
-    assert left == ["App: chart moved_by_account was left out because no ask for this page names it, and Inspire sets the "
+    assert left == ["App: chart moved_by_account was left out because no ask for this page names it, and go/inspire sets the "
                     "network_explorer layout from the use case's kind; ask for it by its type and what it shows to add it in the "
                     "charts section"]
 
@@ -161,7 +161,7 @@ def test_the_record_minimum_follows_the_records_the_data_holds(capsys):
     page = _monitor()
     assert shell_sql.row_shortfalls(page, {RECORDS: 10}, {RECORDS: 10}) == ([], [
         "the triage queue shows 10 rows: every record the data holds (the page is laid out for 20 or more). "
-        "This follows Inspire's rules, so there is nothing to fix."])
+        "This follows go/inspire's rules, so there is nothing to fix."])
     assert "[LAYOUT-ROWS-HELD FIRED]" in capsys.readouterr().out
     short, held = shell_sql.row_shortfalls(page, {RECORDS: 10}, {RECORDS: 15})
     assert held == [] and short == ["the triage_queue section of a monitor_triage page shows at least 15 rows; the decision list "
@@ -324,9 +324,9 @@ def test_an_app_the_builder_cannot_manage_stops_before_the_build_naming_the_gran
     locked, calls, emitted = _locked(agent_ns, {"/api/2.0/permissions/apps/churn-desk": denied,
                                                 "/api/2.0/apps/churn-desk": {"creator": "App Owner"}})
     assert set(locked) == {"app"}
-    assert locked["app"] == ("Inspire can open the App churn-desk of this use case but cannot change it, "
-                             "so Inspire did not change it: ask App Owner, who created it, or a workspace admin to give Build Robot "
-                             "Can manage on it, or delete it so Inspire builds a new one, then build again")
+    assert locked["app"] == ("go/inspire can open the App churn-desk of this use case but cannot change it, "
+                             "so go/inspire did not change it: ask App Owner, who created it, or a workspace admin to give Build Robot "
+                             "Can manage on it, or delete it so go/inspire builds a new one, then build again")
     assert ("GET", "/api/2.0/permissions/dashboards/d1") in calls and ("GET", "/api/2.0/permissions/genie/g1") in calls
     assert not [c for c in calls if "alertsv2" in c[1]], "an output with no asset has nothing to check"
     assert len(emitted) == 1 and emitted[0][1] == "App" and emitted[0][3] == "ended_warning"
@@ -344,7 +344,7 @@ def test_every_output_kind_is_checked_and_only_a_denial_stops_it(agent_ns):
     assert locked == {} and calls == [], "an output added to another use case's keeps its own shared check"
     hosted = {"app": True, "app_placement": agent_ns["IMPLEMENT_APP_HOSTED"]}
     locked, calls, _emitted = _locked(agent_ns, {"/api/2.0/permissions/apps/churn-desk": denied}, touched=("app",), outputs=hosted)
-    assert locked == {} and calls == [], "a page Inspire hosts in its own App leaves the standalone App alone"
+    assert locked == {} and calls == [], "a page go/inspire hosts in its own App leaves the standalone App alone"
 
 
 def test_the_permission_check_runs_before_genie_and_its_stop_comes_before_the_output_build(agent_ns):

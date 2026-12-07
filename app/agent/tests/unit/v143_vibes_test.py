@@ -19,7 +19,7 @@ BUILT = {"notebook_path": "/W/nb", "job_id": 77, "last_preview_run_id": 5, "resu
          "dashboard_url": "https://h/d", "genie_space_id": "g1", "app_name": "churn-desk", "alert_id": "al-1"}
 LIVE = {name: {"state": "ready", "spec_version": 2} for name in LABELS}
 NOT_DONE = [{"ask": "Add a map of the regions", "reason": "no table holds a location"}]
-GONE_WARNING = "Dashboard: v1 could not be put back because the Dashboard no longer exists, so Inspire builds a new Dashboard with Genie instead"
+GONE_WARNING = "Dashboard: v1 could not be put back because the Dashboard no longer exists, so go/inspire builds a new Dashboard with Genie instead"
 SNAPSHOT_SQL = ("SELECT asset_snapshots FROM `main`.`inspire`.__inspire_implement WHERE session_id = :sid AND use_case_id = :uc AND "
                 "spec_version = :v")
 
@@ -186,9 +186,9 @@ def test_a_rollback_that_must_build_names_why_for_a_new_output_and_a_renamed_app
     assert renamed["build"] == ["app"] and renamed["rollback_built"] == {"app": {"version": 2, "why": "renamed"}}
     warn = agent_ns["implement_rollback_built_warning"]
     assert warn("app", renamed["rollback_built"]["app"]) == ("App: v2 could not be put back because the App now has a different name or "
-                                                            "target, so Inspire builds a new App with Genie instead")
+                                                            "target, so go/inspire builds a new App with Genie instead")
     assert warn("dashboard", {"version": 1, "why": "new"}) == ("Dashboard: v1 could not be put back because the version before had no "
-                                                              "Dashboard, so Inspire builds a new Dashboard with Genie instead")
+                                                              "Dashboard, so go/inspire builds a new Dashboard with Genie instead")
 
 
 def test_the_vibes_block_reuses_the_one_supremacy_preamble_and_quotes_the_asks_word_for_word(agent_ns):
@@ -197,7 +197,7 @@ def test_the_vibes_block_reuses_the_one_supremacy_preamble_and_quotes_the_asks_w
         block = _block(agent_ns, name)
         assert block.startswith(preamble) and block.count(preamble) == 1
         assert f"The customer's asks for this {label}, word for word:\n\"\"\"\n{VIBES}\n\"\"\"\n" in block
-        assert "the customer's asks win, without exception" in block and "Inspire's checks still run" in block
+        assert "the customer's asks win, without exception" in block and "go/inspire's checks still run" in block
         assert "every query must run and pass them" in block and "metadata only" in block and "business output table rules" in block
         assert '"vibes_not_done"' in block or "vibes_not_done.json" in block
         assert '[{"ask": "<the ask, word for word>", "reason": "<one sentence on why>"}]' in block
@@ -418,7 +418,7 @@ def test_a_version_whose_judge_gives_no_usable_answer_is_held_as_unchecked_and_s
     assert status == "ready_with_warnings" and len(runner.prompts) == 1, \
         "a judge that gives no usable answer leaves the ask unchecked, so it never goes back to Genie; the alert still publishes"
     assert seen.count("judge") == 2, "an unusable verdict is asked again once, past the cache, before the ask is unchecked"
-    assert "Inspire split them into these asks and checks each one in what you write:\n1. Add a map of the regions\n" in runner.prompts[0]
+    assert "go/inspire split them into these asks and checks each one in what you write:\n1. Add a map of the regions\n" in runner.prompts[0]
     final, missed = inst.updates[-1], agent_ns["IMPLEMENT_VIBES_NO_ANSWER"]
     assert final["status"] == "ready_with_warnings" and "held" not in final["asset_status"]
     assert final["status_message"].startswith("v3 is published with 1 unmet ask (not met or could not be checked)")
@@ -483,7 +483,7 @@ def test_only_outputs_that_deployed_save_a_snapshot_and_a_version_with_none_writ
     _verdicts(plain, ["Answer in plain words"])
     assert _run(plain, dict(previous, outputs={**ALL, "dashboard_vibes": VIBES})) == "ready_with_warnings", \
         "a build that leaves nothing to check its asks against is never a silent ready"
-    assert ("Dashboard: Answer in plain words: Inspire has nothing built for the Dashboard to check"
+    assert ("Dashboard: Answer in plain words: go/inspire has nothing built for the Dashboard to check"
             in plain.updates[-1]["status_message"])
     assert not any("asset_snapshots" in u for u in plain.updates)
     assert "snapshot" not in plain.updates[-1]["asset_status"]["dashboard"]
@@ -628,7 +628,7 @@ def test_a_rollback_of_a_gone_dashboard_whose_new_build_fails_says_both(agent_ns
     assert _run(inst, dict(previous, rollback_outputs={"dashboard": 1})) == "failed", inst.updates[-1]  # REQ-252 / D-INCOMPLETE
     assert waits == [60, 60], "a stopped warehouse starts on the next query, so each retry waits a minute for it"
     final = inst.updates[-1]
-    assert final["status_message"] == f"Dashboard not published: Inspire tried 3 times and could not build it: the warehouse is stopped; {GONE_WARNING}" + NEXT_UNPUBLISHED
+    assert final["status_message"] == f"Dashboard not published: go/inspire tried 3 times and could not build it: the warehouse is stopped; {GONE_WARNING}" + NEXT_UNPUBLISHED
     assert final["asset_status"]["dashboard"]["state"] == "failed"
 
 
@@ -761,8 +761,8 @@ def test_the_alert_rolls_back_in_place_to_its_saved_condition_and_a_failed_check
     locked._implement_genie_loop = _no_loop
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         locked._implement_alert(dict(context, replay={"alert": _saved(artifact, 2, VIBES)}), None)
-    assert str(raised.value) == ("Inspire can open the alert al-1 of this use case but cannot change it, so Inspire did "
-                                 "not change it: give that identity Can manage on it, or delete it so Inspire builds a new one, then build again")
+    assert str(raised.value) == ("go/inspire can open the alert al-1 of this use case but cannot change it, so go/inspire did "
+                                 "not change it: give that identity Can manage on it, or delete it so go/inspire builds a new one, then build again")
 
 
 def test_a_merged_dashboard_rolls_back_through_the_merge_path_into_its_host(agent_ns, tmp_path):
@@ -908,12 +908,12 @@ def test_putting_the_live_app_version_back_is_logged_as_an_app_update_not_a_roll
     assert _run(inst, dict(previous, rollback_outputs={"app": 2})) == "ready"
     assert replayed == [((2, saved["app"]), None)]
     out = capsys.readouterr().out
-    assert "🔄 [IMPLEMENT-APP-UPDATE] N01-U01 App v2 -> v3: App updated to the current Inspire App code" in out
+    assert "🔄 [IMPLEMENT-APP-UPDATE] N01-U01 App v2 -> v3: App updated to the current go/inspire App code" in out
     assert "IMPLEMENT-ROLLBACK" not in out
-    assert inst.updates[-1]["asset_status"]["app"]["notes"] == ["App updated to the current Inspire App code"]
+    assert inst.updates[-1]["asset_status"]["app"]["notes"] == ["App updated to the current go/inspire App code"]
     plan = [e for e in inst.emitted if e["step_name"] == "Plan"][0]
-    assert "; update the App to the current Inspire App code" in plan["message"] and "roll back" not in plan["message"]
-    assert inst.updates[0]["status_message"] == "Genie updates the App to the current Inspire App code"
+    assert "; update the App to the current go/inspire App code" in plan["message"] and "roll back" not in plan["message"]
+    assert inst.updates[0]["status_message"] == "Genie updates the App to the current go/inspire App code"
 
 
 def test_only_the_live_app_version_makes_an_app_update(agent_ns):
@@ -926,5 +926,5 @@ def test_only_the_live_app_version_makes_an_app_update(agent_ns):
     assert update({"rollback": {}}, {}) == []
     message = agent_ns["implement_plan_message"]
     assert message({"rollback": {"app": 2, "dashboard": 1}, "update": ["app"]}) == \
-        "Genie rolls back the Dashboard and updates the App to the current Inspire App code"
+        "Genie rolls back the Dashboard and updates the App to the current go/inspire App code"
     assert message({"rollback": {"app": 1}, "update": []}) == "Genie rolls back the App"

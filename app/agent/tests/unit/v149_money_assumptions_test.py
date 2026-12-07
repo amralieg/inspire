@@ -41,12 +41,12 @@ def test_the_expression_reads_numbers_names_signs_and_two_functions_into_sql(age
 
 
 @pytest.mark.parametrize("text,problem", [
-    ("margin_lost_week ** WEEKS_LEFT * KEEP_RATE", "is not arithmetic Inspire can read: expected a number, a name or ( at *"),
-    ("sum(margin_lost_week) * WEEKS_LEFT * KEEP_RATE", "is not arithmetic Inspire can read: sum( ) is not greatest( ) or least( )"),
+    ("margin_lost_week ** WEEKS_LEFT * KEEP_RATE", "is not arithmetic go/inspire can read: expected a number, a name or ( at *"),
+    ("sum(margin_lost_week) * WEEKS_LEFT * KEEP_RATE", "is not arithmetic go/inspire can read: sum( ) is not greatest( ) or least( )"),
     ("margin_lost_week * WEEKS_LEFT * KEEP_RATE; DROP TABLE x", "has '; DROP TABLE x', which is not a number, a name"),
     ("greatest(margin_lost_week) * WEEKS_LEFT * KEEP_RATE", "greatest( ) needs at least two values"),
     ("margin_lost_week * WEEKS_LEFT * KEEP_RATE + 'x'", "has \"'x'\", which is not a number"),
-    ("margin_lost_week WEEKS_LEFT KEEP_RATE", "is not arithmetic Inspire can read: unexpected WEEKS_LEFT"),
+    ("margin_lost_week WEEKS_LEFT KEEP_RATE", "is not arithmetic go/inspire can read: unexpected WEEKS_LEFT"),
     ("greatest * WEEKS_LEFT * KEEP_RATE", "greatest is a function, so it takes values in ( )"),
     ("region * WEEKS_LEFT * KEEP_RATE", "region in VALUE_AT_STAKE_EXPRESSION names a column of the rows that is not a number"),
     ("margin_lost_week * WEEKS_LEFT * KEEP_RATE * UNKNOWN", "UNKNOWN in VALUE_AT_STAKE_EXPRESSION is neither a numeric column"),
@@ -163,7 +163,7 @@ def test_the_genie_rules_ask_for_the_expression_and_for_acceptance_before_any_ac
         spec = inst._genie_notebook_spec(make_uc(**{"Analytics Technique": technique}))
         rules = inst._genie_platform_rules(spec)
         assert "Define `VALUE_AT_STAKE_EXPRESSION` next to it whenever the formula names an assumption constant" in rules, technique
-        assert "Inspire sets each changed constant before `run_use_case()` runs" in rules, technique
+        assert "go/inspire sets each changed constant before `run_use_case()` runs" in rules, technique
         stop = inst._genie_acceptance_stop_rule(spec)
         assert (agent_ns["GENIE_PREDICTED_ACCEPTED_RULE"] in stop) is (not measured), technique
         assert (agent_ns["GENIE_MEASURED_TIER_RULE"] in stop) is measured, technique
@@ -203,7 +203,7 @@ def test_a_run_uses_the_assumptions_people_changed_in_the_app(agent_ns):
         "Value at stake: the App holds a value for run_use_case, which this notebook does not define as a number, so this run leaves it out"]
     broken, printed = _latest(EDITS, fail="SELECT name"), []
     assert agent_ns["inspire_apply_assumptions"](broken, TABLE, "N01-U01", dict(scope), printed.append) == {}
-    assert printed == ["Value at stake: Inspire could not read the assumptions people changed in the App from "
+    assert printed == ["Value at stake: go/inspire could not read the assumptions people changed in the App from "
                        "main.inspire.churn_out_assumptions, so this run uses the notebook's own values: PERMISSION_DENIED: SELECT name"]
     assert agent_ns["inspire_apply_assumptions"](None, TABLE, "N01-U01", dict(scope), printed.append) == {}
     for formula in (None, "{margin_lost_week:money} margin lost", "{margin_lost_week:money} x {run_use_case}"):

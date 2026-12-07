@@ -176,6 +176,6 @@ test('a target the person may not change shows the reason in its row and no Chan
   const row = page.locator('[data-setting="kpi_target_value"]');
   await row.waitFor({ state: 'visible' });
   assert.equal(await row.getByRole('button', { name: 'Change Target for the KPI' }).count(), 0);
-  assert.match(await row.textContent(), /Change it on the Build page of the Inspire App/);
+  assert.match(await row.textContent(), /Change it on the Build page of the go\/inspire App/);
   await context.close();
 });

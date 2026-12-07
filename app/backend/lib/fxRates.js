@@ -55,7 +55,7 @@ async function currencyRates({ base, codes, fetchImpl = fetch, sourceUrl = proce
   const averaged = Object.keys(sources).filter((c) => sources[c] === 'average');
   const pegged = Object.keys(sources).filter((c) => sources[c] === 'peg');
   let message = '';
-  if (offline) message = `${problem.startsWith('no live') ? 'No live rate source' : 'No internet'}: every rate is saved in Inspire, the ${AVERAGE_PERIOD.from.slice(0, 4)} ECB average or an official peg${problem ? ` (${problem})` : ''}.`;
+  if (offline) message = `${problem.startsWith('no live') ? 'No live rate source' : 'No internet'}: every rate is saved in go/inspire, the ${AVERAGE_PERIOD.from.slice(0, 4)} ECB average or an official peg${problem ? ` (${problem})` : ''}.`;
   else if (averaged.length) message = `${averaged.join(', ')} ${averaged.length === 1 ? 'is' : 'are'} not in today's source, so ${averaged.length === 1 ? 'its rate is' : 'their rates are'} the ${AVERAGE_PERIOD.from.slice(0, 4)} average from the ECB.`;
   if (pegged.length) message = `${message} ${pegged.join(', ')} ${pegged.length === 1 ? 'is' : 'are'} at the official peg to the US dollar.`.trim();
   if (missing.length) message = `${message} No rate is known for ${missing.join(', ')}; type it in.`.trim();

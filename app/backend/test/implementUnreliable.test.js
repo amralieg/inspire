@@ -56,7 +56,7 @@ test('a build that just started says so in words, never the job run link or a ba
   assert.equal(W.shownStatusMessage({ status_message: ` ${I.IMPLEMENT_RUN_STARTED_MESSAGE} ` }), I.IMPLEMENT_RUN_STARTED_MESSAGE);
   assert.equal(W.shownStatusMessage({ status_message: 'Genie stopped the build: see https://x/y for the run' }), 'Genie stopped the build: see https://x/y for the run');
   const started = I.implementRunStartedStatement('t', { sessionId: 1, useCaseId: 'N01-U01', specVersion: 1, runId: '5', message: I.IMPLEMENT_RUN_STARTED_MESSAGE });
-  assert.equal(started.parameters[1].value, 'Inspire started building this version.');
+  assert.equal(started.parameters[1].value, 'go/inspire started building this version.');
   const routes = require('node:fs').readFileSync(path.resolve(__dirname, '..', 'implementRoutes.js'), 'utf8');
   assert.match(routes, /implementRunStartedStatement\(table, \{ \.\.\.version, runId: out\.run_id, message: I\.IMPLEMENT_RUN_STARTED_MESSAGE \}\)/);
   assert.doesNotMatch(routes, /message: out\.job_run_url/);

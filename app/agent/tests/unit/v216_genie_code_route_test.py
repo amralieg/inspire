@@ -274,7 +274,7 @@ def test_a_check_that_crashes_is_an_unknown_verdict_not_a_stop(fresh_ns, monkeyp
     inst = _inspire(fresh_ns, Gateway(), monkeypatch)
     inst._implement_genie_found = lambda: (_ for _ in ()).throw(ValueError("boom"))
     verdict = inst.genie_code_verdict()
-    assert verdict["available"] is None and verdict["reason"].startswith("Inspire could not check Databricks AI")
+    assert verdict["available"] is None and verdict["reason"].startswith("go/inspire could not check Databricks AI")
 
 
 def test_gpt_oss_models_are_never_probed_or_chosen_on_either_route_because_they_reject_parallel_tool_calls(agent_ns):

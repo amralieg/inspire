@@ -83,7 +83,7 @@ def test_taking_back_access_drops_only_what_inspire_raised_back_to_the_level_it_
                    {"user_name": "admin@example.com", "permission_level": "CAN_RUN"}], \
         "the owner, a manager, one someone raised further and one who had it before keep what they have; inherited access is not set"
     assert agent_ns["implement_revoke_acl"](current, [_raised("before@example.com", level="CAN_USE")]) == (None, []), \
-        "a level Inspire did not leave in place is not Inspire's to take back"
+        "a level go/inspire did not leave in place is not go/inspire's to take back"
 
 
 def test_a_joiner_leaving_a_shared_dashboard_takes_back_only_the_access_it_raised_that_no_one_else_needs(agent_ns):
@@ -100,7 +100,7 @@ def test_a_joiner_leaving_a_shared_dashboard_takes_back_only_the_access_it_raise
     assert [c[0] for c in inst.calls].index("PUT") > [c[0] for c in inst.calls].index("POST"), \
         "access is taken back only after the dashboard is published without this use case's pages"
     assert "dA" not in status["grants"]["dashboard"]
-    assert status["dashboard"]["note"].endswith("which Inspire published again; Inspire took back the access it gave only@example.com on "
+    assert status["dashboard"]["note"].endswith("which go/inspire published again; go/inspire took back the access it gave only@example.com on "
                                                 "it; it stays for use case N01-U07")
 
 
@@ -112,7 +112,7 @@ def test_a_use_case_an_older_inspire_shared_takes_nothing_back_and_names_who_may
     status = {"dashboard": {"state": "ready", "merged_into": "dA"}}
     warnings = inst._implement_delete_outputs(["dashboard"], {"dashboard": "dA"}, KEY, None, status, ())
     assert _puts(inst) == [] and not [c for c in inst.calls if c[:2] == ("GET", PERMS)]
-    assert warnings == ["Sharing Dashboard: an older Inspire shared this use case and kept no record of the access it gave, so "
+    assert warnings == ["Sharing Dashboard: an older go/inspire shared this use case and kept no record of the access it gave, so "
                         "only@example.com may still open the dashboard dA; check who may open it"]
 
 
@@ -122,7 +122,7 @@ def test_a_failed_take_back_names_who_may_still_open_it_and_keeps_the_record_for
                             put=RuntimeError("PERMISSION_DENIED: cannot set permissions"))
     status = {"dashboard": {"state": "ready", "merged_into": "dA"}, "grants": {"dashboard": {"dA": {"people": [_raised("only@example.com")]}}}}
     warnings = inst._implement_delete_outputs(["dashboard"], {"dashboard": "dA"}, KEY, None, status, ())
-    assert warnings == ["Sharing Dashboard: Inspire could not take back the access it gave only@example.com on the dashboard dA, so they "
+    assert warnings == ["Sharing Dashboard: go/inspire could not take back the access it gave only@example.com on the dashboard dA, so they "
                         "may still open it: PERMISSION_DENIED: cannot set permissions"]
     assert status["grants"]["dashboard"]["dA"]["people"] == [_raised("only@example.com")]
 
@@ -171,8 +171,8 @@ def test_a_page_leaving_a_hub_app_takes_back_the_service_principal_s_reads_of_it
     assert _puts(inst, genie) == [[{"user_name": "owner@example.com", "permission_level": "CAN_MANAGE"}]], \
         "the App no longer asks this use case's Genie Agent, so the App may no longer run it"
     assert "sales-desk" not in status["grants"]["app"]
-    assert status["app"]["note"].count("Inspire took back the access it gave only@example.com") == 1
-    assert ("the App no longer has the access Inspire gave it to main.inspire.churn_out, "
+    assert status["app"]["note"].count("go/inspire took back the access it gave only@example.com") == 1
+    assert ("the App no longer has the access go/inspire gave it to main.inspire.churn_out, "
             "main.inspire.churn_out_assumptions, main.inspire.churn_out_reasons and main.inspire.churn_out_summary, nor to the Genie Agent "
             "g1; its USE CATALOG and USE SCHEMA grants stay, because they open no data by themselves") in status["app"]["note"]
 
@@ -235,11 +235,11 @@ def test_an_app_deploy_hands_back_every_sql_grant_it_ran_for_the_service_princip
     granted = fields["_grants"]
     assert granted["name"] == "sp-1" and granted["genie"] == []
     statements = [agent_ns["implement_grant_sql"](g, "sp-1") for g in granted["sql"]]
-    assert statements and all(s in inst.spark.statements for s in statements), "every recorded grant is one Inspire ran"
+    assert statements and all(s in inst.spark.statements for s in statements), "every recorded grant is one go/inspire ran"
     reads = sorted({g["table"] for g in granted["sql"] if g["level"] == "table"})
     ledger = agent_ns["inspire_shell_facts"].ledger_table("main.inspire")
     assert reads == sorted([ledger, "main.inspire.churn_out", "main.inspire.churn_out_feedback", REASONS_VIEW, "main.s.orders"]), \
-        "the value ledger SELECT and MODIFY that Inspire grants the App's principal are handed back with the rest"
+        "the value ledger SELECT and MODIFY that go/inspire grants the App's principal are handed back with the rest"
     assert GRANT_REASONS.format("sp-1") in statements
 
 
@@ -281,7 +281,7 @@ def test_uninstall_all_says_the_people_it_was_shared_with_keep_the_sql_warehouse
     from v143_vibes_test import _locked, _run
     inst, previous = _locked(agent_ns)
     inst._implement_notebook_paths = lambda uc, key: ("/W/impl/N01", "/W/impl/N01/nb")
-    inst._implement_api = lambda method, path, body=None, query=None: {"description": "Inspire use case N01-U01 (session 5150): x"} \
+    inst._implement_api = lambda method, path, body=None, query=None: {"description": "go/inspire use case N01-U01 (session 5150): x"} \
         if method == "GET" and path.startswith("/api/2.0/apps/") else {}
     inst._implement_api_items = lambda path, key, query=None: []
     inst._implement_delete_digest = lambda uc, digest: []

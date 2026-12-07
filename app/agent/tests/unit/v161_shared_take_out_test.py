@@ -143,7 +143,7 @@ def test_a_shared_dashboard_is_never_deleted_its_own_pages_come_out_and_it_is_pu
     assert patched["pages"] == HOST_BOARD["pages"] and patched["datasets"] == HOST_BOARD["datasets"]
     assert next(c[2] for c in inst.calls if c[1].endswith("/published")) == {"warehouse_id": "whA", "embed_credentials": False}
     assert outcome == {"state": "released", "warnings": [], "refused": False, "taken_out_of": "dA", "stays_for": ["N01-U07"],
-                       "note": "this use case's pages were taken out of the dashboard Sales board (dA), which Inspire published again; "
+                       "note": "this use case's pages were taken out of the dashboard Sales board (dA), which go/inspire published again; "
                                "it stays for use case N01-U07", "grants_left": None}, \
         "with no access on record and no one this use case shared with, nothing is left to take back"
     assert inst.updates == [{"dashboard_id": None, "dashboard_url": None}], "this version no longer holds the dashboard"
@@ -160,7 +160,7 @@ def test_a_failed_republish_puts_the_dashboard_back_and_fails_the_version_withou
               ("POST", "/api/2.0/lakeview/dashboards/dA/published"): RuntimeError("the warehouse is stopped")}
     inst = _taker(agent_ns, routes, [{"session_id": 777, "use_case_id": "N01-U07"}], {"N01-U07": ({"dashboard_id": "dA"}, {})})
     with pytest.raises(agent_ns["ImplementBlocked"], match=r"could not be published again without this use case's pages \(the warehouse "
-                                                           r"is stopped\), so Inspire put its pages back as they were"):
+                                                           r"is stopped\), so go/inspire put its pages back as they were"):
         inst._implement_delete_output("dashboard", "dA", KEY, status={"merged_into": "dA"})
     patches = [c[2] for c in inst.calls if c[0] == "PATCH"]
     assert len(patches) == 2 and patches[1]["serialized_dashboard"] == json.dumps(merged) and _deleted(inst.calls) == []
@@ -172,12 +172,12 @@ def test_a_shared_dashboard_inspire_may_not_change_says_how_to_take_this_use_cas
     routes = {("GET", "/api/2.0/lakeview/dashboards/dA"): dict(DASH, serialized_dashboard=json.dumps(merged)),
               ("PATCH", "/api/2.0/lakeview/dashboards/dA"): RuntimeError("PERMISSION_DENIED: you cannot edit dA")}
     inst = _taker(agent_ns, routes, [{"session_id": 777, "use_case_id": "N01-U07"}], {"N01-U07": ({"dashboard_id": "dA"}, {})})
-    inst._implement_builder_label = lambda: "Inspire Runner"
+    inst._implement_builder_label = lambda: "go/inspire Runner"
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_delete_output("dashboard", "dA", KEY, status={"merged_into": "dA"})
-    assert str(raised.value) == ("Inspire can open the dashboard dA that use case N01-U07 also uses but "
-                                 "cannot change it, so Inspire did not take this use case's part out of it: ask its owner in the workspace to "
-                                 "give Inspire Runner Can manage on it, then uninstall it again")
+    assert str(raised.value) == ("go/inspire can open the dashboard dA that use case N01-U07 also uses but "
+                                 "cannot change it, so go/inspire did not take this use case's part out of it: ask its owner in the workspace to "
+                                 "give go/inspire Runner Can manage on it, then uninstall it again")
     assert _deleted(inst.calls) == []
 
 
@@ -205,12 +205,12 @@ def test_a_genie_agent_whose_parts_inspire_cannot_tell_apart_is_left_as_it_is_wi
     inst._implement_output_holders = lambda name, asset, key: [joined]
     outcome = inst._implement_delete_output("genie_space", "gA", KEY, status={})
     assert outcome["refused"] is True and not [c for c in inst.calls if c[0] in ("PATCH", "DELETE")]
-    assert outcome["warnings"] == ["Genie Agent: Inspire has no record of which tables, instructions and sample questions use case N01-U08 "
+    assert outcome["warnings"] == ["Genie Agent: go/inspire has no record of which tables, instructions and sample questions use case N01-U08 "
                                    "added to Sales questions (gA), so it cannot tell this use case's part from theirs and left it as it "
                                    "is; it stays for use case N01-U08"]
 
 
-def _hub(ns, tmp_path, monkeypatch, owner="Inspire use case N01-U07 (session 777): Sales desk", ours_id="n01_u01_s5150", extra=()):
+def _hub(ns, tmp_path, monkeypatch, owner="go/inspire use case N01-U07 (session 777): Sales desk", ours_id="n01_u01_s5150", extra=()):
     core = _app_shell(ns, tmp_path)[1]["shell_core"]
     ours = dict(_host_page(ns, "N01-U01", "Churn desk"), id=ours_id)
     pages = [_host_page(ns)] + [ours] + list(extra)
@@ -251,7 +251,7 @@ def test_a_joining_use_case_leaves_a_hub_app_by_taking_out_its_page_and_deployin
     patch = next(c[2] for c in inst.calls if c[0] == "PATCH")
     assert patch["description"] == app["description"], "the host keeps owning it"
     assert [r["name"] for r in patch["resources"]] == ["sql-warehouse", "job-n07"], "the App can no longer start runs of this use case's job"
-    assert outcome["note"] == ("this use case's pages were taken out of the App sales-desk, which Inspire deployed again; it stays for use "
+    assert outcome["note"] == ("this use case's pages were taken out of the App sales-desk, which go/inspire deployed again; it stays for use "
                                "case N01-U07") and outcome["taken_out_of"] == "sales-desk"
     assert not [c for c in inst.calls if c[1] == "/api/2.0/workspace/delete"], "the host's source folder is left where it is"
 
@@ -275,10 +275,10 @@ def test_the_owner_leaving_a_shared_app_hands_it_to_a_use_case_that_stays_and_mo
     assert settings["title"] == "Sales desk", "the use case whose page now comes first owns the App, under its name (REQ-063)"
     assert source == "/W/inspire/acme/apps/sales-desk", "its source moves out of the leaving use case's folder, which an uninstall deletes"
     patch = next(c[2] for c in inst.calls if c[0] == "PATCH")
-    assert patch["description"] == "Inspire use case N01-U07 (session 5150): Sales desk"
+    assert patch["description"] == "go/inspire use case N01-U07 (session 5150): Sales desk"
     assert agent_ns["implement_app_owner"]({"description": patch["description"]}) == ("N01-U07", "5150")
     assert ("POST", "/api/2.0/workspace/delete", {"path": SOURCE, "recursive": True}, None) in inst.calls, "the old source folder goes"
-    assert outcome["note"].startswith("this use case's pages were taken out of the App sales-desk, which Inspire deployed again; use case "
+    assert outcome["note"].startswith("this use case's pages were taken out of the App sales-desk, which go/inspire deployed again; use case "
                                       "N01-U07 now owns it and its source is in /W/inspire/acme/apps/sales-desk")
 
 
@@ -289,7 +289,7 @@ def test_a_shared_app_with_no_page_of_the_others_is_refused_and_never_deleted(ag
     inst = _app_taker(agent_ns, tmp_path, monkeypatch, app, [dict(HOST, joining=True)])
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_delete_output("app", "sales-desk", KEY, status={})
-    assert str(raised.value) == ("the App sales-desk holds no page of use case N01-U07, which also uses it, so Inspire neither deleted it nor "
+    assert str(raised.value) == ("the App sales-desk holds no page of use case N01-U07, which also uses it, so go/inspire neither deleted it nor "
                                  "deployed it again without this use case's pages; use case N01-U07 is adding itself to it right now, so "
                                  "uninstall it again once its build ends")
     assert _deleted(inst.calls) == [] and inst.deployed == []
@@ -339,13 +339,13 @@ def test_when_sharing_cannot_be_checked_nothing_is_deleted_or_changed_and_the_ve
     inst._implement_select = broken
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_delete_output("app", "sales-desk", KEY)
-    assert str(raised.value) == ("App: Inspire could not check whether other use cases share sales-desk, so it neither deleted it nor took "
+    assert str(raised.value) == ("App: go/inspire could not check whether other use cases share sales-desk, so it neither deleted it nor took "
                                  "this use case's pages out of it: TABLE_OR_VIEW_NOT_FOUND: __inspire_implement; submit again")
     assert inst.calls == [] and inst.updates == []
 
 
 def test_the_last_use_case_of_a_hub_whose_owner_already_left_may_delete_it(agent_ns):
-    app = dict(HOST_APP, description="Inspire use case N01-U07 (session 777): Sales desk")
+    app = dict(HOST_APP, description="go/inspire use case N01-U07 (session 777): Sales desk")
     routes = {("GET", "/api/2.0/apps/sales-desk"): app, ("DELETE", "/api/2.0/apps/sales-desk"): {}}
     inst = _taker(agent_ns, routes)
     inst._implement_app_leftovers = lambda name, dirs: []

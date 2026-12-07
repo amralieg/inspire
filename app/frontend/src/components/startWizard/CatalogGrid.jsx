@@ -169,10 +169,10 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           ) : note === 'Request sent' ? (
             <><span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>{tryBtn}{still}</>
           ) : (
-            <span data-grid-status="" title={row.state === 'app' ? 'Runs read your data as Inspire, so Inspire needs read access too.' : `Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
-              {row.state === 'app' ? 'Inspire cannot read this yet' : 'No access'} ·{' '}
-              <button type="button" aria-label={row.state === 'app' ? 'Let Inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
-                <KeyRound size={14} aria-hidden className="me-1 inline" />{row.state === 'app' ? 'Let Inspire read' : 'Request'}
+            <span data-grid-status="" title={row.state === 'app' ? 'Runs read your data as go/inspire, so go/inspire needs read access too.' : `Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
+              {row.state === 'app' ? 'go/inspire cannot read this yet' : 'No access'} ·{' '}
+              <button type="button" aria-label={row.state === 'app' ? 'Let go/inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
+                <KeyRound size={14} aria-hidden className="me-1 inline" />{row.state === 'app' ? 'Let go/inspire read' : 'Request'}
               </button>
               {tryBtn}
               {note && note !== 'Sending' && <PlainMessage as="span" role="alert" securable="row" text={note} className="block whitespace-normal break-words text-xs text-error-fg" />}

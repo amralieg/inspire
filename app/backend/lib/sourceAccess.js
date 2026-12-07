@@ -110,7 +110,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   function unverifiedOffer(tables) {
     return { tables, app: { name: '', id: '' }, grants: [], can_grant: false, builtin: [],
-      text: 'Inspire cannot check what the App can read right now, so the build waits. Try again in a moment' };
+      text: 'go/inspire cannot check what the App can read right now, so the build waits. Try again in a moment' };
   }
 
   // The tables whose policies show a row filter or column mask, read as the App, a few at a time (no table probe: the launch's own probes cover reads).
@@ -168,7 +168,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
     const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id, wholeCatalogs: scope.wholeCatalogs || [],
-      why: 'Inspire reads these source tables as the Inspire App, the same for every person.' })] : [];
+      why: 'go/inspire reads these source tables as the go/inspire App, the same for every person.' })] : [];
     const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
     // A table the App cannot read that a grant can cover is an offer, not a missing table (REQ-418: the App's own read decides).
@@ -250,7 +250,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // Who may open a user-authorization App right now, read from its sharing so a viewer shared later is included.
   async function audienceOf(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`Inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
+    if (!resp.ok) throw I.badRequest(`go/inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
     return I.appAudience(parseExactJson((await resp.text()) || '{}')).map((p) => p.name);
   }
 
@@ -290,10 +290,10 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // never the Inspire host's identity: grants on a built App's data go to the App that reads them.
   async function builtAppIdentity(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`Inspire could not read the App ${appName} (HTTP ${resp.status}), so it cannot tell what reads its data. Try again in a minute.`, resp.status < 500 ? resp.status : 500);
+    if (!resp.ok) throw I.badRequest(`go/inspire could not read the App ${appName} (HTTP ${resp.status}), so it cannot tell what reads its data. Try again in a minute.`, resp.status < 500 ? resp.status : 500);
     const app = parseExactJson((await resp.text()) || '{}');
     const id = String(app.service_principal_client_id || '').trim();
-    if (!id) throw I.badRequest(`The App ${appName} is not ready yet, so Inspire has not given it access. Try again in a minute.`, 409);
+    if (!id) throw I.badRequest(`The App ${appName} is not ready yet, so go/inspire has not given it access. Try again in a minute.`, 409);
     return { id, name: String(app.service_principal_name || '') };
   }
 

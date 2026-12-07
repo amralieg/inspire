@@ -7,13 +7,13 @@ const SCHEMA_GAP = { privilege: 'USE SCHEMA', level: 'schema', object: '`main`.`
 
 test('REQ-456, REQ-478: when the only gap is USE CATALOG, the advice names the installer and the admin, with no GRANT SQL', () => {
   const text = I.appAccessMessage('main.s.t', [USE_CATALOG_GAP]);
-  assert.ok(text.includes('it cannot open the catalog yet. Ask your Databricks admin to run the Inspire installer again'), text);
+  assert.ok(text.includes('it cannot open the catalog yet. Ask your Databricks admin to run the go/inspire installer again'), text);
   assert.doesNotMatch(text, /GRANT |service principal|MANAGE/);
   assert.match(text, /installer/i);
 });
 
 test('REQ-456 must-keep: a gap below the catalog keeps the old advice', () => {
   const text = I.appAccessMessage('main.s.t', [USE_CATALOG_GAP, SCHEMA_GAP]);
-  assert.match(text, /choose a result table in a catalog and schema Inspire manages/);
+  assert.match(text, /choose a result table in a catalog and schema go\/inspire manages/);
   assert.doesNotMatch(text, /GRANT /);
 });

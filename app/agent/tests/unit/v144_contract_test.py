@@ -152,7 +152,7 @@ def test_the_run_line_reports_the_dismissed_records_kept_out_of_act_now_and_the_
         raise RuntimeError("PERMISSION_DENIED: no SELECT")
 
     _tables, _sql, failed = _merge(agent_ns, counts=broken)
-    assert ("the actions people took in the App were carried forward, but Inspire could not count them: PERMISSION_DENIED: no "
+    assert ("the actions people took in the App were carried forward, but go/inspire could not count them: PERMISSION_DENIED: no "
             "SELECT") in failed[-5], "a count that fails never fails the run that already merged"
     assert failed[-4:] == [OUTCOME_LINE, RUN_LOG_LINE, FACTS_LINE, LAYOUT_LINE], \
         "the run goes on to write its outcome, its run log, its facts and its layout"
@@ -475,7 +475,7 @@ def test_an_app_built_from_the_inspire_app_names_the_person_who_asked_for_it_not
     assert inst._implement_one_locked(target, (5150, "N01-U01", 3)) == "ready"
     assert json.loads(inst.deployed[0][1]["inspire_app.json"])["admin"] == "person@example.com"
     assert grants == [("directories", 42, [{"type": "user", "name": "person@example.com"}], "CAN_MANAGE")], \
-        "the person who asked, not the identity Inspire runs as, can manage the MVP folder"
+        "the person who asked, not the identity go/inspire runs as, can manage the MVP folder"
     for asked, admin in (("person@example.com", "person@example.com"), ("", "sp-app-id"), (None, "sp-app-id")):
         inst, context, seen = _app_flow(agent_ns, tmp_path / f"build_{admin}_{asked}", outputs={"app_access": "user"})
         inst.spark = FakeSpark(responder=lambda s: [{"me": "sp-app-id"}] if s == ME else [])
@@ -603,7 +603,7 @@ def test_an_existing_app_gets_this_job_s_resource_and_keeps_every_other_one(agen
 def test_a_merged_app_keeps_another_page_s_job_and_adds_this_page_s(agent_ns, sdk_stub):
     host_job = {"name": "job-n01-u07", "job": {"id": "555", "permission": "CAN_MANAGE_RUN"}}
     ours = {"name": "job-n01-u01-s5150", "job": {"id": "77", "permission": "CAN_MANAGE_RUN"}}
-    app = {"description": "Inspire use case N01-U07 (session 777): Sales desk", "compute_status": {"state": "ACTIVE"},
+    app = {"description": "go/inspire use case N01-U07 (session 777): Sales desk", "compute_status": {"state": "ACTIVE"},
            "service_principal_client_id": "sp-7", "user_api_scopes": ["sql:restricted-query"], "resources": [WAREHOUSE, host_job]}
     inst, context, calls = _deploy(agent_ns, [app, dict(app, resources=[WAREHOUSE, host_job, ours])] + DEPLOYED,
                                    jobs={"n01_u07": "555", "n01_u01_s5150": "77"},
@@ -618,7 +618,7 @@ def test_a_job_resource_the_app_cannot_get_is_a_warning_and_the_app_still_deploy
     inst, context, calls = _deploy(agent_ns, [app, RuntimeError("PERMISSION_DENIED: no CAN MANAGE on job 77")] + DEPLOYED)
     fields = inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
     assert fields["app_url"] == "https://churn-desk.example"
-    assert fields["_warnings"] == [f"{APP_LABEL}: Refresh now cannot start a run of job 77, because Inspire could not give the App "
+    assert fields["_warnings"] == [f"{APP_LABEL}: Refresh now cannot start a run of job 77, because go/inspire could not give the App "
                                    "CAN MANAGE RUN on it: PERMISSION_DENIED: no CAN MANAGE on job 77. Give it CAN MANAGE RUN on "
                                    "the job, or build the App again with Add or change features on the Build page"]
 
@@ -798,7 +798,7 @@ def _cluster_inspire(ns, detail, fail=None):
 
 
 CLUSTER_ALTER = f"ALTER TABLE {QUOTED} CLUSTER BY (`as_of_date`, `region`, `segment_or_item`, `channel`)"
-CLUSTER_FAILED = (f"{APP_LABEL}: Inspire could not cluster main.inspire.churn_out on as_of_date, region, segment_or_item, channel, so the App's "
+CLUSTER_FAILED = (f"{APP_LABEL}: go/inspire could not cluster main.inspire.churn_out on as_of_date, region, segment_or_item, channel, so the App's "
                   f"queries may be slow on a large table: PERMISSION_DENIED: not the owner of churn_out. Run {CLUSTER_ALTER} to cluster it")
 
 
@@ -809,7 +809,7 @@ CLUSTER_FAILED = (f"{APP_LABEL}: Inspire could not cluster main.inspire.churn_ou
     ({"clusteringColumns": ["Channel", "AS_OF_DATE", "segment_or_item", "region"], "partitionColumns": []}, None, True, "", ""),
     ({"clusteringColumns": ["as_of_date"], "partitionColumns": []}, None, True, "", ""),
     ({"clusteringColumns": [], "partitionColumns": ["as_of_date"]}, None, False, "",
-     f"{APP_LABEL}: main.inspire.churn_out is partitioned by as_of_date, so Inspire did not cluster it on as_of_date, region, segment_or_item, "
+     f"{APP_LABEL}: main.inspire.churn_out is partitioned by as_of_date, so go/inspire did not cluster it on as_of_date, region, segment_or_item, "
      "channel for the App's filters; the App's queries may be slow on a large table"),
     ({"clusteringColumns": [], "partitionColumns": []}, "ALTER TABLE", True, CLUSTER_FAILED, ""),
     ({"clusteringColumns": [], "partitionColumns": []}, "DESCRIBE DETAIL", False, CLUSTER_FAILED, ""),
@@ -832,7 +832,7 @@ def test_an_app_build_clusters_the_table_after_it_deploys_and_never_blocks_on_it
     inst.spark = _cluster_inspire(agent_ns, {"clusteringColumns": [], "partitionColumns": []}, "ALTER TABLE").spark
     fields = inst._implement_app(context, None)
     assert len(seen["deployed"]) == 1 and fields["app_name"] == "churn-desk"
-    assert any(w.startswith(f"{APP_LABEL}: Inspire could not cluster main.inspire.churn_out on as_of_date") for w in fields["_warnings"])
+    assert any(w.startswith(f"{APP_LABEL}: go/inspire could not cluster main.inspire.churn_out on as_of_date") for w in fields["_warnings"])
     clustered = [s for s in inst.spark.statements if "CLUSTER BY" in s]
     assert len(clustered) == 1 and clustered[0].startswith(f"ALTER TABLE {QUOTED} CLUSTER BY (`as_of_date`")
 
@@ -1036,8 +1036,8 @@ def _controls_case(agent_ns, cells=None, recorded_at=1000, modified_at=1000, **f
     spec_nb = inst._genie_notebook_spec(uc)
     instruction = inst._genie_cell("code", inst._genie_instruction_cell_source(uc, uc["genie_instruction"]), "Databricks AI instruction")
     user = {"cell_type": "code", "metadata": {}, "source": ["def run_use_case():\n    return 'mine'\n"]}
-    stale = {"cell_type": "code", "metadata": {"application/vnd.databricks.v1+cell": {"title": "Run controls (Inspire, do not edit)"}},
-             "source": ["# Run controls built by an older Inspire\nmain()\n"]}
+    stale = {"cell_type": "code", "metadata": {"application/vnd.databricks.v1+cell": {"title": "Run controls (go/inspire, do not edit)"}},
+             "source": ["# Run controls built by an older go/inspire\nmain()\n"]}
     header = {"cell_type": "markdown", "metadata": {}, "source": ["# N01-U01"]}
     notebook = {"cells": cells(header, instruction, user, stale) if cells else [header, instruction, user, stale], "metadata": {"k": 1}}
     workspace = _StampedNotebook(notebook, modified_at, **failures)
@@ -1045,7 +1045,7 @@ def _controls_case(agent_ns, cells=None, recorded_at=1000, modified_at=1000, **f
     inst.updates = []
     inst._implement_update = lambda key, **f: inst.updates.append(json.loads(json.dumps(f)))
     status = {"notebook": {"modified_at": recorded_at, "spec_version": 2, "result_history": 1}, "app": {"state": "ready"}}
-    fresh = inst._genie_cell("code", inst._genie_run_controls_source(uc, spec_nb, ast_text(instruction)), "Run controls (Inspire, do not edit)")
+    fresh = inst._genie_cell("code", inst._genie_run_controls_source(uc, spec_nb, ast_text(instruction)), "Run controls (go/inspire, do not edit)")
     return inst, workspace, uc, spec_nb, status, (header, instruction, user, stale, fresh)
 
 
@@ -1072,7 +1072,7 @@ def test_a_kept_notebook_gets_the_run_controls_of_this_inspire_and_keeps_every_o
     assert "inspire_action_summary" in controls and "'refresh_requested_by': 'schedule'" in controls and "'top_k'" in controls
     assert status["notebook"] == {"modified_at": 1500, "spec_version": 2, "result_history": 1}
     assert inst.updates == [{"asset_status": status}], "the new stamp is saved at once, so the next run does not see a user edit"
-    assert any("brought the Run controls of" in m and "edited the 'Run controls (Inspire, do not edit)' cell" in m
+    assert any("brought the Run controls of" in m and "edited the 'Run controls (go/inspire, do not edit)' cell" in m
                for _lvl, m in inst.logger.records)
     again = []
     inst._implement_refresh_run_controls("N01-U01", (5150, "N01-U01", 4), uc, spec_nb, NB, status, again)
@@ -1121,14 +1121,14 @@ def test_run_controls_that_cannot_be_rebuilt_are_a_warning_and_the_notebook_is_l
     inst, workspace, uc, spec_nb, status, _cells = _controls_case(agent_ns, cells=cells)
     warnings = []
     inst._implement_refresh_run_controls("N01-U01", (5150, "N01-U01", 3), uc, spec_nb, NB, status, warnings)
-    assert len(warnings) == 1 and warnings[0].startswith(f"Notebook: Inspire could not bring the Run controls of {NB} up to date")
+    assert len(warnings) == 1 and warnings[0].startswith(f"Notebook: go/inspire could not bring the Run controls of {NB} up to date")
     assert reason in warnings[0] and warnings[0].endswith("build the notebook again with Add or change features on the Build page")
     assert workspace.imported == [] and inst.updates == [] and status["notebook"]["modified_at"] == 1000
 
 
 @pytest.mark.parametrize("failure,start", [
-    ({"fail_export": True}, f"Notebook: Inspire could not read {NB} to bring its Run controls up to date"),
-    ({"fail_import": True}, f"Notebook: Inspire could not write the up-to-date Run controls into {NB}"),
+    ({"fail_export": True}, f"Notebook: go/inspire could not read {NB} to bring its Run controls up to date"),
+    ({"fail_import": True}, f"Notebook: go/inspire could not write the up-to-date Run controls into {NB}"),
 ])
 def test_a_notebook_that_cannot_be_read_or_written_is_a_warning(agent_ns, sdk_stub, failure, start):
     inst, workspace, uc, spec_nb, status, _cells = _controls_case(agent_ns, **failure)

@@ -28,7 +28,7 @@ const RESULT_WORDS = {
 
 const key = (value) => String(value ?? '').trim().toUpperCase();
 
-export const RUN_STATE_UNKNOWN = 'In a state Inspire does not know';
+export const RUN_STATE_UNKNOWN = 'In a state go/inspire does not know';
 
 export const runResultText = (result) => RESULT_WORDS[key(result)] || '';
 

@@ -1,7 +1,7 @@
 """REQ-185: the waiting page never names a service principal id as whom to ask.
 
-An App-owned view is owned by Inspire's own identity, so its waiting card says the plain action (press Check again after a rebuild, or
-Inspire grants it on the next build). A raw principal id is dropped from every owner list the page can show.
+An App-owned view is owned by go/inspire's own identity, so its waiting card says the plain action (press Check again after a rebuild, or
+go/inspire grants it on the next build). A raw principal id is dropped from every owner list the page can show.
 """
 import os
 import sys
@@ -22,7 +22,7 @@ RESULTS = "inspire_kinds_rc7._inspire.inspire_walk_v153_e2e_n01_u01_n01_u01_resu
 def test_an_inspire_owned_view_gets_the_plain_action_and_no_principal_id(  ):
     text = shell_core.card_waiting_text(["Inspire"])
     assert text == shell_core.CARD_WAITING_INSPIRE
-    assert "Check again" in text and "Inspire grants it on the next build" in text
+    assert "Check again" in text and "go/inspire grants it on the next build" in text
     assert UUID_OWNER not in text and " to grant it" not in text
 
 

@@ -143,7 +143,7 @@ def test_a_choices_list_that_cannot_be_read_is_refused_and_the_reason_names_the_
     assert agent_ns["implement_widget_default_patch"](cells, "group_by", "all", PICK, any_literal=True) is False
     unset = [(w, held, planned) for w, held, planned in fixes]
     reason = agent_ns["implement_default_restore_reason"](unset)
-    assert reason.startswith("the group_by widget default is all, and Inspire could not write accounts.segment back into the notebook"), reason
+    assert reason.startswith("the group_by widget default is all, and go/inspire could not write accounts.segment back into the notebook"), reason
 
 
 def test_a_cell_that_cannot_be_parsed_and_declares_the_widget_is_refused(agent_ns):

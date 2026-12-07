@@ -24,18 +24,18 @@ def test_a_page_leaving_an_app_a_released_build_granted_names_the_grants_nobody_
     needs = {"service_principal": "sp-9", "departed": TABLE}
     out = inst._implement_take_back("app", "churn-desk", KEY, [], None, needs)
     tables = agent_ns["implement_and_list"](agent_ns["implement_companion_tables"](TABLE))
-    assert out["warnings"] == [f"{APP_LABEL}: an older Inspire built this use case's page and kept no record of the grants it ran, so the App "
+    assert out["warnings"] == [f"{APP_LABEL}: an older go/inspire built this use case's page and kept no record of the grants it ran, so the App "
                                f"may still read {tables}; check its grants on them"]
     inst._implement_revoke_app_sp = lambda asset_id, sp, wanted, own=(): ([], [], sp)
     recorded = inst._implement_take_back("app", "churn-desk", KEY, [], {"people": [], "service_principal": {"sql": []}}, needs)
-    assert not any("older Inspire" in w for w in recorded["warnings"]), "an App whose grants this version recorded gets no such note"
+    assert not any("older go/inspire" in w for w in recorded["warnings"]), "an App whose grants this version recorded gets no such note"
 
 
 def test_an_output_a_released_build_shared_names_the_people_nobody_recorded(agent_ns):
     inst = _inspire(agent_ns, FakeSpark())
     inst._implement_own_sharing = lambda key: ([{"type": "user", "name": "pat"}], [])
     out = inst._implement_take_back("dashboard", "d1", KEY, [], None, None)
-    assert out["warnings"] == ["Sharing Dashboard: an older Inspire shared this use case and kept no record of the access it gave, so pat may "
+    assert out["warnings"] == ["Sharing Dashboard: an older go/inspire shared this use case and kept no record of the access it gave, so pat may "
                                "still open the dashboard d1; check who may open it"]
     inst._implement_revoke_people = lambda name, asset_id, people, needed: ([], [], [], [])
     assert inst._implement_take_back("dashboard", "d1", KEY, [], {"people": []}, None)["warnings"] == [], \

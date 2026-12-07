@@ -62,7 +62,7 @@ test('RC6-B-04: the Story data line names records for a plain record count, neve
     await dialog.locator('[data-scope-choice="all"]').click();
     await goTo507(dialog, 'story:draft');
     const line = await textOf(dialog.locator('[data-story-line="Data"]'));
-    assert.match(line, /Inspire read 3,333 records/);
+    assert.match(line, /go\/inspire read 3,333 records/);
     assert.doesNotMatch(line, /transaction/);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }

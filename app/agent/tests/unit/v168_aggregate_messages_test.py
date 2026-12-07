@@ -40,7 +40,7 @@ def test_ai_checks_the_run_wrote_as_text_inspire_cannot_read_are_described_by_th
     findings = inst._implement_ai_findings("N01-U01", {"result_table": TABLE}, {"run_id": "r-1"})
     summary = agent_ns["inspire_ai_summary_table"](TABLE)
     assert findings["problems"][0] == (f"the AI step of the run failed: the run recorded {len(raw)} characters in column ai_checks of "
-                                       f"{summary}, and that value is not JSON, so Inspire cannot read its AI checks"), findings
+                                       f"{summary}, and that value is not JSON, so go/inspire cannot read its AI checks"), findings
     assert _clean(findings, *[m for _l, m in inst.logger.records]) == []
 
 

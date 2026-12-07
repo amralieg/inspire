@@ -37,7 +37,7 @@ const SHARED_CONTROL_ASSETS = ['app', 'dashboard'];
 
 function sharedControlProblem(asset, action, id, shared, sharedError = '') {
   if (!SHARED_CONTROL_ASSETS.includes(asset) || !Object.hasOwn(SHARED_CONTROL_EFFECTS, action)) return '';
-  if (sharedError) return `Inspire could not check whether other use cases hold pages in it (${sharedError}); confirm to ${action} it anyway`;
+  if (sharedError) return `go/inspire could not check whether other use cases hold pages in it (${sharedError}); confirm to ${action} it anyway`;
   const entry = shared && shared[asset];
   if (!entry || str(entry.id) !== str(id)) return '';
   const names = (Array.isArray(entry.use_cases) ? entry.use_cases : []).map((u) => str(u && (u.name || u.use_case_id))).filter(Boolean);
@@ -74,22 +74,22 @@ function controlAction(asset, action) {
 function controlTarget(asset, targets) {
   const id = Object.hasOwn(targets || {}, asset) ? str(targets[asset]) : '';
   if (!id && asset === 'build') throw I.badRequest('no version of this MVP is building now', 409);
-  if (!id) throw I.badRequest(`this MVP has no ${asset === 'job' ? 'job' : I.IMPLEMENT_OUTPUT_LABELS[asset]} that Inspire built`, 409);
+  if (!id) throw I.badRequest(`this MVP has no ${asset === 'job' ? 'job' : I.IMPLEMENT_OUTPUT_LABELS[asset]} that go/inspire built`, 409);
   return id;
 }
 
 function jobOwnerProblem(got, { useCaseId, sessionId } = {}) {
-  if (!got || !got.ok) return `Inspire cannot read this job: ${errorOf(got)}`;
+  if (!got || !got.ok) return `go/inspire cannot read this job: ${errorOf(got)}`;
   const tags = (dataOf(got).settings || {}).tags || {};
-  if (str(tags.dbx_inspire_ai_run_type) !== 'implement') return 'the job is not an Inspire MVP job';
-  if (str(tags.dbx_inspire_ai_session_id) !== str(sessionId)) return 'the job belongs to another Inspire session';
+  if (str(tags.dbx_inspire_ai_run_type) !== 'implement') return 'the job is not a go/inspire MVP job';
+  if (str(tags.dbx_inspire_ai_session_id) !== str(sessionId)) return 'the job belongs to another go/inspire session';
   if (tags.dbx_inspire_ai_usecase_id && !inspireTagListItems(tags.dbx_inspire_ai_usecase_id, '_').includes(str(useCaseId))) return 'the job belongs to another use case';
   return '';
 }
 
 function appOwnerProblem(got, ctx) {
   const status = I.appStatusFrom(got, ctx);
-  return status && status.ok ? '' : (status ? status.error : 'Inspire cannot read the App');
+  return status && status.ok ? '' : (status ? status.error : 'go/inspire cannot read the App');
 }
 
 function controlRequest(asset, action, id, { warehouseId } = {}) {
@@ -113,10 +113,10 @@ function ownerProblem(asset, got, ctx) {
   if (asset === 'app') return appOwnerProblem(got, ctx);
   if (asset === 'job') return jobOwnerProblem(got, ctx);
   if (asset === 'build') {
-    if (!got || !got.ok) return `Inspire cannot read the build run: ${errorOf(got)}`;
+    if (!got || !got.ok) return `go/inspire cannot read the build run: ${errorOf(got)}`;
     return RUN_ENDED.includes(str((dataOf(got).state || {}).life_cycle_state)) ? 'the build already ended' : '';
   }
-  if (!got || !got.ok) return `Inspire cannot read the dashboard: ${errorOf(got)}`;
+  if (!got || !got.ok) return `go/inspire cannot read the dashboard: ${errorOf(got)}`;
   return str(dataOf(got).lifecycle_state) === 'TRASHED' ? 'the dashboard is in the trash' : '';
 }
 
@@ -127,7 +127,7 @@ function liveStatus(targets, got, ctx) {
     const hosted = I.hostedRecord(I.previousBuilt(ctx && ctx.history));
     out.inside = hosted && hosted.id === targets.inside
       ? { ok: true, id: hosted.id, page: hosted.page, version: hosted.version, published_at: hosted.published_at }
-      : { ok: false, error: 'Inspire cannot find the page it runs Inside Inspire' };
+      : { ok: false, error: 'go/inspire cannot find the page it runs Inside go/inspire' };
   }
   if (targets.job) {
     const problem = jobOwnerProblem(got.job, ctx);
@@ -144,7 +144,7 @@ function liveStatus(targets, got, ctx) {
   if (targets.dashboard) {
     const d = dataOf(got.dashboard);
     out.dashboard = !got.dashboard || !got.dashboard.ok
-      ? { ok: false, error: got.dashboard && got.dashboard.status === 404 ? 'the dashboard no longer exists' : `Inspire cannot read the dashboard: ${errorOf(got.dashboard)}` }
+      ? { ok: false, error: got.dashboard && got.dashboard.status === 404 ? 'the dashboard no longer exists' : `go/inspire cannot read the dashboard: ${errorOf(got.dashboard)}` }
       : { ok: true, name: str(d.display_name), trashed: str(d.lifecycle_state) === 'TRASHED', published: Boolean(got.published && got.published.ok),
           published_at: got.published && got.published.ok ? str(dataOf(got.published).revision_create_time) : '',
           embedded: Boolean(got.published && got.published.ok && dataOf(got.published).embed_credentials === true) };
@@ -152,14 +152,14 @@ function liveStatus(targets, got, ctx) {
   if (targets.genie_space) {
     out.genie_space = got.genie_space && got.genie_space.ok
       ? { ok: true, title: str(dataOf(got.genie_space).title) }
-      : { ok: false, error: got.genie_space && got.genie_space.status === 404 ? 'the Genie Agent no longer exists' : `Inspire cannot read the Genie Agent: ${errorOf(got.genie_space)}` };
+      : { ok: false, error: got.genie_space && got.genie_space.status === 404 ? 'the Genie Agent no longer exists' : `go/inspire cannot read the Genie Agent: ${errorOf(got.genie_space)}` };
   }
   if (targets.alert) {
     const a = dataOf(got.alert);
     out.alert = got.alert && got.alert.ok
       ? { ok: true, name: str(a.display_name), state: str((a.evaluation || {}).state || a.state), checked_at: str((a.evaluation || {}).last_evaluated_at),
         trashed: str(a.lifecycle_state) === 'TRASHED' }
-      : { ok: false, error: got.alert && got.alert.status === 404 ? 'the alert no longer exists' : `Inspire cannot read the alert: ${errorOf(got.alert)}` };
+      : { ok: false, error: got.alert && got.alert.status === 404 ? 'the alert no longer exists' : `go/inspire cannot read the alert: ${errorOf(got.alert)}` };
   }
   return out;
 }
@@ -215,7 +215,7 @@ function controlLogTableName(catalog, schema) {
 function controlLogCreateSql(table) {
   const columns = CONTROL_LOG_COLUMNS.map(([name, kind]) => `\`${name}\` ${kind}`).join(', ');
   return `CREATE TABLE IF NOT EXISTS ${table} (${columns}) USING DELTA CLUSTER BY (\`session_id\`, \`use_case_id\`) `
-    + "COMMENT 'Start Use Case MVP with Genie control tower: one row per Stop, Start, Publish, Unpublish or Stop-the-run click in the Inspire App'";
+    + "COMMENT 'Start Use Case MVP with Genie control tower: one row per Stop, Start, Publish, Unpublish or Stop-the-run click in the go/inspire App'";
 }
 
 function controlLogInsert(table, { sessionId, useCaseId, asset, assetId, action, result, message, actedBy }) {
@@ -319,18 +319,18 @@ async function lakebaseCatalogProbe({ name, who, groups = [], get, held }) {
 
 function lakebaseCatalogOffer(catalog) {
   const { name, exists, canCreate } = catalog;
-  const who = 'Inspire'; // RC7-C-01, REQ-483: never a raw principal id or service-principal wording in text
-  const installer = 'run the Inspire installer again as someone with CREATE CATALOG on the metastore, which creates it and grants it ALL PRIVILEGES on it';
+  const who = 'go/inspire'; // RC7-C-01, REQ-483: never a raw principal id or service-principal wording in text
+  const installer = 'run the go/inspire installer again as someone with CREATE CATALOG on the metastore, which creates it and grants it ALL PRIVILEGES on it';
   if (exists === true || (exists === false && canCreate === true)) return { state: 'available', detail: '' };
-  if (exists === 'hidden') return { state: 'no_catalog', detail: `${who || 'the build'} has no USE CATALOG on the catalog ${name}; run the Inspire installer again as an owner of it, which grants it ALL PRIVILEGES on it` };
+  if (exists === 'hidden') return { state: 'no_catalog', detail: `${who || 'the build'} has no USE CATALOG on the catalog ${name}; run the go/inspire installer again as an owner of it, which grants it ALL PRIVILEGES on it` };
   if (exists === false && canCreate === false) return { state: 'no_catalog', detail: `the catalog ${name} does not exist and ${who} has no CREATE CATALOG on the metastore; ${installer}` };
   const why = catalog.detail ? ` (${catalog.detail})` : '';
-  if (exists === false) return { state: 'unknown', detail: `the catalog ${name} does not exist and Inspire could not tell whether ${who || 'the build'} has CREATE CATALOG on the metastore${why}; if it does not, ${installer}` };
-  return { state: 'unknown', detail: `Inspire could not check the catalog ${name}${catalog.detail ? `: ${catalog.detail}` : ''}` };
+  if (exists === false) return { state: 'unknown', detail: `the catalog ${name} does not exist and go/inspire could not tell whether ${who || 'the build'} has CREATE CATALOG on the metastore${why}; if it does not, ${installer}` };
+  return { state: 'unknown', detail: `go/inspire could not check the catalog ${name}${catalog.detail ? `: ${catalog.detail}` : ''}` };
 }
 
 function lakebaseOffer(got, backends, catalog) {
-  if (!(backends || []).includes(LAKEBASE_KIND)) return { state: 'absent', detail: 'the App in this Inspire version reads only Delta tables' };
+  if (!(backends || []).includes(LAKEBASE_KIND)) return { state: 'absent', detail: 'the App in this go/inspire version reads only Delta tables' };
   if (got && got.ok) return catalog ? lakebaseCatalogOffer(catalog) : { state: 'available', detail: '' };
   const code = str(dataOf(got).error_code).toUpperCase();
   if (got && (got.status === 404 || got.status === 501 || LAKEBASE_ABSENT_CODES.includes(code))) {

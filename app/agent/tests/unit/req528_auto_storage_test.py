@@ -15,7 +15,7 @@ def test_a_lakebase_step_that_fails_in_the_build_leaves_the_app_on_delta_and_nev
     assert out["kind"] == "delta" and out["files"] is out["delta_files"], "the build carries on with the Delta App"
     assert [e["status"] for e in inst.emitted] == ["started", "ended_warning"]
     (warning,) = out["warnings"]
-    assert warning.startswith(f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: ")
+    assert warning.startswith(f"{APP_LABEL}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: ")
     assert "the Lakebase sync ended failed" in warning
     assert OLD_CHOICE not in warning and "wizard" not in warning, "the storage is not a choice any more"
 

@@ -175,11 +175,11 @@ test('the App look defaults to style A, sidebar, the default palette and light, 
   assert.deepEqual(picked.errors, []);
   assert.deepEqual(picked.spec.outputs.app_look, { style: 'c', layout: 'home', palette: 'nordic', theme: 'dark' });
   const unknownPalette = check({ app_look: { palette: 'rainbow' } });
-  assert.ok(unknownPalette.errors.includes(`the App palette 'rainbow' is not one Inspire offers; pick one of ${SHELL.palettes.join(', ')}`), JSON.stringify(unknownPalette.errors));
+  assert.ok(unknownPalette.errors.includes(`the App palette 'rainbow' is not one go/inspire offers; pick one of ${SHELL.palettes.join(', ')}`), JSON.stringify(unknownPalette.errors));
   assert.equal(unknownPalette.spec.outputs.app_look.palette, 'default');
-  assert.ok(check({ app_look: { style: 'd' } }).errors.includes("the App style 'd' is not one Inspire offers; pick one of a, b, c"));
-  assert.ok(check({ app_look: { layout: 'grid' } }).errors.includes("the App layout 'grid' is not one Inspire offers; pick one of sidebar, tabs, home"));
-  assert.ok(check({ app_look: { theme: 'sepia' } }).errors.includes("the App theme 'sepia' is not one Inspire offers; pick one of light, dark"));
+  assert.ok(check({ app_look: { style: 'd' } }).errors.includes("the App style 'd' is not one go/inspire offers; pick one of a, b, c"));
+  assert.ok(check({ app_look: { layout: 'grid' } }).errors.includes("the App layout 'grid' is not one go/inspire offers; pick one of sidebar, tabs, home"));
+  assert.ok(check({ app_look: { theme: 'sepia' } }).errors.includes("the App theme 'sepia' is not one go/inspire offers; pick one of light, dark"));
   assert.ok(check({ app_look: { font: 'serif' } }).errors.includes("the App look has no setting 'font'; it sets only style, layout, palette, theme"));
   assert.ok(check({ app_look: 'dark' }).errors.includes('outputs.app_look must be an object'));
 });
@@ -199,9 +199,9 @@ test('a merge names an existing App, dashboard or Genie Agent, "" creates a new 
   assert.deepEqual(merged.errors, []);
   assert.deepEqual(merged.spec.outputs.merge, { app: 'churn-desk', dashboard: '01ef2a3b4c5d6e7f', genie_space: '01abc_def-9' });
   assert.equal(merged.spec.outputs.app_name, 'churn-desk', 'joining an App deploys to that App');
-  assert.ok(check({ merge: { app: 'Churn_Desk' } }).errors.includes("outputs.merge.app 'Churn_Desk' must name an existing Inspire App"));
-  assert.ok(check({ merge: { dashboard: 'a b' } }).errors.includes("outputs.merge.dashboard 'a b' must name an existing Inspire dashboard"));
-  assert.ok(check({ merge: { genie_space: 'x'.repeat(65) } }).errors.includes(`outputs.merge.genie_space '${'x'.repeat(65)}' must name an existing Inspire Genie Agent`));
+  assert.ok(check({ merge: { app: 'Churn_Desk' } }).errors.includes("outputs.merge.app 'Churn_Desk' must name an existing go/inspire App"));
+  assert.ok(check({ merge: { dashboard: 'a b' } }).errors.includes("outputs.merge.dashboard 'a b' must name an existing go/inspire dashboard"));
+  assert.ok(check({ merge: { genie_space: 'x'.repeat(65) } }).errors.includes(`outputs.merge.genie_space '${'x'.repeat(65)}' must name an existing go/inspire Genie Agent`));
   assert.ok(check({ merge: { alert: 'a1' } }).errors.includes('outputs.merge.alert is not one of dashboard, genie_space, app'));
   for (const [name, label] of [['app', 'App'], ['dashboard', 'dashboard'], ['genie_space', 'Genie Agent']]) {
     for (const value of [7, true, ['d1']]) {
@@ -274,11 +274,11 @@ test('the merge registry lists the assets other use cases hold, with their use c
   const only = I.mergeRegistry(rows, { sessionId: '42', useCaseId: 'N01-U01', only: { app: 'churn-desk', dashboard: '', genie_space: '' } });
   assert.deepEqual([only.app.length, only.dashboard.length, only.genie_space.length], [1, 0, 0]);
   const app = I.mergeTarget('app', reg.app[0], { ok: true, data: { name: 'churn-desk', url: 'https://churn-desk.example.com',
-    description: 'Inspire use case N01-U02 (session 42): Forecast demand' } });
+    description: 'go/inspire use case N01-U02 (session 42): Forecast demand' } });
   assert.deepEqual([app.access, app.use_cases.map((u) => u.name)], ['sp', ['Forecast demand', 'Score suppliers']],
     'the App signs people in the way the use case that built it does, whatever a joiner asked');
   assert.equal(I.mergeTarget('app', reg.app[0], { ok: true, data: { name: 'churn-desk', description: 'Sales forecasting tool' } }), null,
-    'an App whose description is not an Inspire owner tag is not Inspire-built');
+    'an App whose description is not a go/inspire owner tag is not Inspire-built');
   assert.equal(I.mergeTarget('app', reg.app[0], { ok: false, status: 404, data: {} }), null);
   assert.equal(I.mergeTarget('dashboard', reg.dashboard[0], { ok: true, data: { lifecycle_state: 'TRASHED' } }), null);
   assert.deepEqual(I.mergeTarget('dashboard', reg.dashboard[0], { ok: true, data: { display_name: 'Demand' } }, 'https://w.example.com/'),
@@ -311,7 +311,7 @@ test('the use case\'s own App, dashboard or Genie Agent is shared when another u
   assert.equal(alone.app, null, 'the App the use case built alone is its own to uninstall');
 });
 
-test('a per-user use case cannot join a service-principal App, and a merge target must be one Inspire listed', () => {
+test('a per-user use case cannot join a service-principal App, and a merge target must be one go/inspire listed', () => {
   const sp = { id: 'churn-desk', name: 'churn-desk', access: 'sp', use_cases: [] };
   const user = { id: 'care-desk', name: 'care-desk', access: 'user', use_cases: [] };
   const targets = { app: [sp, user], dashboard: [{ id: 'd1' }], genie_space: [] };
@@ -324,8 +324,8 @@ test('a per-user use case cannot join a service-principal App, and a merge targe
   assert.deepEqual(I.mergeProblems(spec({ app_access: 'user', merge: { app: 'care-desk' } }), targets), [], 'per-user into per-user is fine');
   assert.deepEqual(I.mergeProblems(spec({ merge: { app: 'care-desk' } }), targets), [], 'an internal use case may join a per-user App');
   assert.deepEqual(I.mergeProblems(spec({ merge: { dashboard: 'd2', genie_space: 'g1' } }), targets), [
-    'd2 is not a dashboard Inspire built that Inspire can open: pick one Inspire lists, or create a new one',
-    'g1 is not a Genie Agent Inspire built that Inspire can open: pick one Inspire lists, or create a new one',
+    'd2 is not a dashboard go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one',
+    'g1 is not a Genie Agent go/inspire built that go/inspire can open: pick one go/inspire lists, or create a new one',
   ]);
   assert.deepEqual(I.mergeProblems(spec({ merge: { dashboard: 'd2' } }), targets, { dashboard: 'd2' }), [], 'the dashboard it already holds is not re-checked');
 });
@@ -343,7 +343,7 @@ const REGISTRY = [
 ];
 const REST = {
   appsByName: {
-    'churn-desk': { name: 'churn-desk', url: 'https://churn-desk.example.com', description: 'Inspire use case N01-U02 (session 42): Forecast demand' },
+    'churn-desk': { name: 'churn-desk', url: 'https://churn-desk.example.com', description: 'go/inspire use case N01-U02 (session 42): Forecast demand' },
     'not-ours': { name: 'not-ours', description: 'Somebody else built this' },
   },
   responses: { 'GET /api/2.0/genie/spaces/g1': [{ space_id: 'g1', title: 'Demand agent' }] },
@@ -359,12 +359,12 @@ test('a merge target App shows the look of the use case that built it, never a j
   const [entry] = I.mergeRegistry(rows, { sessionId: '42', useCaseId: 'N01-U01' }).app;
   assert.deepEqual(entry.holders.map((h) => h.use_case_id), ['N04-U01', 'N01-U02', 'N01-U05'], 'the joiner is listed first');
   const owned = (description) => I.mergeTarget('app', entry, { ok: true, data: { name: 'churn-desk', description } });
-  assert.deepEqual(owned('Inspire use case N01-U02 (session 42): Forecast demand').look, look('a', 'forest').app_look);
-  assert.deepEqual(owned('Inspire use case N04-U01 (session 77): Route trucks').look, look('b', 'ocean').app_look);
-  assert.equal(owned('Inspire use case N01-U05 (session 42): Plan shifts').look, null, 'an owner with no recorded look shows none');
+  assert.deepEqual(owned('go/inspire use case N01-U02 (session 42): Forecast demand').look, look('a', 'forest').app_look);
+  assert.deepEqual(owned('go/inspire use case N04-U01 (session 77): Route trucks').look, look('b', 'ocean').app_look);
+  assert.equal(owned('go/inspire use case N01-U05 (session 42): Plan shifts').look, null, 'an owner with no recorded look shows none');
 });
 
-test('the App lists the merge targets Inspire built and confirms each one live', async () => {
+test('the App lists the merge targets go/inspire built and confirms each one live', async () => {
   const { app, fetches } = makeApp({ registry: REGISTRY, ...REST });
   const srv = await listen(app);
   try {
@@ -380,16 +380,16 @@ test('the App lists the merge targets Inspire built and confirms each one live',
   }
 });
 
-test('an App target carries where each of its use cases was placed and when, and the wizard learns their business and domain from Inspire\'s tables', () => {
+test('an App target carries where each of its use cases was placed and when, and the wizard learns their business and domain from go/inspire\'s tables', () => {
   const rows = [
     row('42', 'N01-U02', 2, { app_name: 'churn-desk', dashboard_id: 'd1', spec_json: named('Forecast demand', { app_placement: 'domain' }) }),
     row('77', 'N04-U01', 1, { app_name: 'churn-desk', spec_json: named('Route trucks', { app_placement: 'team' }) }),
   ].map(I.parseImplementRow);
   const reg = I.mergeRegistry(rows, { sessionId: '42', useCaseId: 'N01-U01' });
-  const description = 'Inspire use case N01-U02 (session 42): Forecast demand';
+  const description = 'go/inspire use case N01-U02 (session 42): Forecast demand';
   const app = I.mergeTarget('app', reg.app[0], { ok: true, data: { name: 'churn-desk', description } });
   assert.deepEqual(app.use_cases.map((u) => [u.use_case_id, u.placement, u.updated_at]),
-    [['N01-U02', 'domain', '2026-10-22T00:00:00Z'], ['N04-U01', '', '2026-10-21T00:00:00Z']], 'a placement Inspire does not know reads as none');
+    [['N01-U02', 'domain', '2026-10-22T00:00:00Z'], ['N04-U01', '', '2026-10-21T00:00:00Z']], 'a placement go/inspire does not know reads as none');
   const dash = I.mergeTarget('dashboard', reg.dashboard[0], { ok: true, data: { display_name: 'Demand' } });
   assert.deepEqual(Object.keys(dash.use_cases[0]), ['session_id', 'use_case_id', 'name'], 'App placement means nothing to a dashboard');
   const many = [{ use_cases: Array.from({ length: 150 }, (_, i) => ({ session_id: String(1000 + i) })) }];
@@ -406,13 +406,13 @@ test('an App target carries where each of its use cases was placed and when, and
     { session_id: '77', use_case_id: 'N04-U02', business: 'Globex', domain: 'Logistics' },
   ]);
   assert.deepEqual(scoped[0].use_cases.map((u) => [u.use_case_id, u.business, u.domain]), [['N01-U02', 'Acme', 'Customer'], ['N04-U01', null, null]],
-    'a use case Inspire cannot find has no business or domain, so the wizard never recommends its App');
+    'a use case go/inspire cannot find has no business or domain, so the wizard never recommends its App');
   assert.deepEqual(I.withUseCaseScope([{ use_cases: [{ session_id: '42', use_case_id: 'N01-U02' }] }], [{ session_id: '42', use_case_id: 'N01-U02', business: null, domain: null }])[0].use_cases[0],
     { session_id: '42', use_case_id: 'N01-U02', business: '', domain: '' });
   assert.deepEqual(I.withUseCaseScope(null, []), []);
 });
 
-test('the merge targets route adds each App use case\'s business and domain, and a missing Inspire table leaves them unknown instead of failing', async () => {
+test('the merge targets route adds each App use case\'s business and domain, and a missing go/inspire table leaves them unknown instead of failing', async () => {
   const useCaseScope = [{ session_id: '42', use_case_id: 'N01-U02', business: 'Acme', domain: 'Customer' }];
   const { app, sqlCalls } = makeApp({ registry: REGISTRY, ...REST, useCaseScope });
   const srv = await listen(app);
@@ -456,13 +456,13 @@ test('plan and submit refuse a per-user use case joining a service-principal App
     assert.match(refused.data.error, /churn-desk shows everyone the same rows, so a per-user \(sensitive\) use case cannot join it/);
     const notListed = await call(srv.url, '/api/inspire/implement/submit', body({ merge: { app: 'not-ours' } }));
     assert.equal(notListed.status, 400);
-    assert.match(notListed.data.error, /not-ours is not an App Inspire built that Inspire can open/);
+    assert.match(notListed.data.error, /not-ours is not an App go\/inspire built that go\/inspire can open/);
     assert.equal(jobs.length, 0);
     fetches.length = 0;
     const ok = await call(srv.url, '/api/inspire/implement/plan', body({}));
     assert.equal(ok.status, 200, JSON.stringify(ok.data));
     assert.deepEqual(fetches.filter((f) => f.path.startsWith('/api/2.0/apps/') && !f.path.includes('?')).map((f) => f.path), ['/api/2.0/apps/churn-desk'],
-      'a plan checks only the App it joins, not every App Inspire built');
+      'a plan checks only the App it joins, not every App go/inspire built');
     assert.deepEqual(ok.data.summary.build, ['dashboard', 'genie_space', 'app']);
   } finally {
     await srv.close();
@@ -565,13 +565,13 @@ test('alerts are off unless asked for, a shared App keeps them on, and a per-use
   assert.ok(SHELL.user_off.includes('alerts'), 'the bundled App shell turns alerts off for a per-user App');
 });
 
-test('the App charts and pages come from the shell: its kinds, Inspire\'s pick and the pages it can turn off', () => {
+test('the App charts and pages come from the shell: its kinds, go/inspire\'s pick and the pages it can turn off', () => {
   const payload = S.appShellPayload(S.bundledAppShellText());
   const sql = payload.files['shell_sql.py'];
   assert.deepEqual(SHELL.chart_kinds, ['trend', 'bars', 'split', 'pareto', 'scatter']);
   assert.deepEqual(SHELL.chart_kinds, S.pythonTuple(sql, 'CHART_KINDS'));
   assert.deepEqual(SHELL.chart_pick, S.pythonTuple(sql, 'CHART_PICK'));
-  assert.ok(SHELL.chart_pick.length >= I.IMPLEMENT_APP_CHARTS_MIN, 'Inspire\'s pick meets the minimum');
+  assert.ok(SHELL.chart_pick.length >= I.IMPLEMENT_APP_CHARTS_MIN, 'go/inspire\'s pick meets the minimum');
   assert.deepEqual(SHELL.screens, S.pythonTuple(payload.files['shell_core.py'], 'SCREENS'));
   assert.deepEqual(SHELL.screens, ['runs', 'impact']);
   const stray = { ...payload.files, 'shell_sql.py': sql.replace(/^CHART_PICK = .*$/m, 'CHART_PICK = ("trend", "pie", "bars")') };
@@ -582,7 +582,7 @@ test('picked charts are ordered the shell\'s way and need at least 3 kinds, and 
   const picked = check({ app_charts: ['scatter', 'Trend', 'bars', 'trend'] });
   assert.deepEqual(picked.errors, []);
   assert.deepEqual(picked.spec.outputs.app_charts, ['trend', 'bars', 'scatter']);
-  assert.deepEqual(check({}).spec.outputs.app_charts, [], 'no pick is Inspire\'s pick');
+  assert.deepEqual(check({}).spec.outputs.app_charts, [], 'no pick is go/inspire\'s pick');
   assert.deepEqual(check({}).spec.outputs.app_pages, { runs: true, impact: true });
   assert.deepEqual(check({ app_charts: ['trend', 'bars'] }).errors, ['pick at least 3 kinds of chart for the App, not 2']);
   assert.deepEqual(check({ app_charts: 'trend' }).errors, ['the App charts must be a list of the kinds of chart the App draws, from trend, bars, split, pareto, scatter']);
@@ -596,7 +596,7 @@ test('picked charts are ordered the shell\'s way and need at least 3 kinds, and 
   assert.deepEqual([off.errors, off.spec.outputs.app_charts, off.spec.outputs.app_pages], [[], [], {}], 'an App that is not built takes no charts or pages');
 });
 
-test('a shell without chart kinds or screens refuses a pick it cannot honour instead of dropping it, and takes Inspire\'s pick', () => {
+test('a shell without chart kinds or screens refuses a pick it cannot honour instead of dropping it, and takes go/inspire\'s pick', () => {
   const payload = S.appShellPayload(S.bundledAppShellText());
   const core = payload.files['shell_core.py'].replace(/^SCREENS = .*$/m, '');
   const { 'shell_sql.py': _sql, ...files } = { ...payload.files, 'shell_core.py': core };
@@ -609,7 +609,7 @@ test('a shell without chart kinds or screens refuses a pick it cannot honour ins
   assert.equal(Object.prototype.hasOwnProperty.call(plain.spec.outputs, 'app_pages'), false);
   assert.deepEqual(check({ app_charts: [], app_pages: { runs: true } }, { shell: older }).errors, []);
   assert.deepEqual(check({ app_charts: ['trend', 'bars', 'pareto'] }, { shell: older }).errors,
-    ['this Inspire agent notebook draws the charts Genie picks, so it cannot take the kinds of chart you picked; update Inspire to pick them']);
+    ['this go/inspire agent notebook draws the charts Genie picks, so it cannot take the kinds of chart you picked; update go/inspire to pick them']);
   assert.deepEqual(check({ app_pages: { impact: false } }, { shell: older }).errors,
-    ['this Inspire agent notebook shows every App page, so it cannot turn one off; update Inspire to turn pages off']);
+    ['this go/inspire agent notebook shows every App page, so it cannot turn one off; update go/inspire to turn pages off']);
 });

@@ -286,7 +286,7 @@ def measure_list(page: dict, names, unreadable: str = "") -> list:
     out = []
     for m in shell_sql.watch_measures(page):
         reach = [f for f in page.get("filters") or [] if f.get("type") == "multi_select" and m["dataset"] in (f.get("columns") or {})]
-        problem = (unreadable or "Inspire could not read the result table") if not names else shell_sql.baseline_problem(page, m, names)
+        problem = (unreadable or "go/inspire could not read the result table") if not names else shell_sql.baseline_problem(page, m, names)
         count = counts_rows(m)
         out.append(dict({k: m[k] for k in ("id", "label", "format", "currency")}, filters=[f["id"] for f in reach], baseline=not problem,
                         baseline_filters=[] if problem else [f["id"] for f in reach], baseline_note=problem,
@@ -514,7 +514,7 @@ def _cli_listing(args: dict) -> dict:
     page, person = args["page"], str(args.get("person") or "").strip()
     names = _cli_names(args) if page.get("result_table") else set()
     unreadable = ("this page keeps no earlier runs" if not page.get("result_table")
-                  else "" if names else str(args.get("unreadable") or "Inspire could not read the result table"))
+                  else "" if names else str(args.get("unreadable") or "go/inspire could not read the result table"))
     measures = measure_list(page, names, unreadable)
     listing = page_listing(page, entries_of(args.get("alerts")), person, args.get("admin") is True, str(args.get("host") or ""),
                            str(args.get("built") or ""), int(args.get("unread") or 0), measures)
@@ -615,7 +615,7 @@ class Alerts:
     def require(self) -> None:
         state = self.status()
         if not state["on"]:
-            raise HttpError(409, state["reason"] or f"Alerts are off for this App; turn them on in Inspire and {shell_sql.rebuild_action('the App')}")
+            raise HttpError(409, state["reason"] or f"Alerts are off for this App; turn them on in go/inspire and {shell_sql.rebuild_action('the App')}")
 
     def admin(self, headers: dict) -> bool:
         names = [headers.get(h) for h in ("x-forwarded-email", "x-forwarded-preferred-username")]

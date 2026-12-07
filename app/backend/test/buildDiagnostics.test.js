@@ -32,7 +32,7 @@ const spec = {
   outputs: { dashboard: true, app: true, app_name: 'contoso-churn-desk', alert_recipients: [EMAIL] },
 };
 const step = (phase, status, at, message, extra = {}) => ({
-  step_id: `${phase}-${status}`, stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
+  step_id: `${phase}-${status}`, stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, message, last_updated: at, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase, spec_version: 2, ...extra }),
 });
 const ERROR = `[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column with name \`lifetime_spend\` cannot be resolved in ${OTHER_TABLE}. SQL: SELECT tier_name FROM ${TABLE} WHERE amount > 1500 AND status = 'VIP' AND region_code IN ('A', 'B') -- by ${EMAIL} on ${HOST}/editor/notebooks/1 with Bearer ${FAKE_JWT}`;
@@ -65,7 +65,7 @@ const STATE = {
   ].join('\n'),
   runs: { runs: [{ run_id: 990000000000003, start_time: Date.parse('2026-11-08T10:09:30Z'), run_duration: 150000, state: { result_state: 'FAILED', state_message: `Task failed on ${TABLE}: ${EMAIL}` }, trigger: 'ONE_TIME', run_page_url: `${HOST}/#job/1/run/2` }] },
   appExists: true,
-  app: { name: 'contoso-churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', url: 'https://contoso-churn-desk-1.aws.databricksapps.com', compute_status: { state: 'ACTIVE' }, app_status: { state: 'CRASHED', message: `crashed reading ${TABLE} for ${EMAIL}` } },
+  app: { name: 'contoso-churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', url: 'https://contoso-churn-desk-1.aws.databricksapps.com', compute_status: { state: 'ACTIVE' }, app_status: { state: 'CRASHED', message: `crashed reading ${TABLE} for ${EMAIL}` } },
   buildStamp: { version: '1.5.0', shell: 'abcdef0123456789abcdef' },
 };
 
@@ -145,11 +145,11 @@ test('Report issue opens a new GitHub issue with the version, the build step and
     assert.deepEqual([...u.searchParams.keys()], ['title', 'body']);
     const title = u.searchParams.get('title');
     const body = u.searchParams.get('body');
-    assert.equal(title, 'Build failed at Preview run in Inspire 1.5.0');
-    assert.match(body, /^Inspire version: 1\.5\.0\nCloud: unknown\nBuild step: Preview run \(error\)\nError: /);
+    assert.equal(title, 'Build failed at Preview run in go/inspire 1.5.0');
+    assert.match(body, /^go\/inspire version: 1\.5\.0\nCloud: unknown\nBuild step: Preview run \(error\)\nError: /);
     assert.match(body, /\nError code: UNRESOLVED_COLUMN\.WITH_SUGGESTION\n/);
     assert.match(body, /column_\d+/);
-    for (const logOnly of ['Genie turns', 'relay', 'Steps (', 'run 990000000000003', 'Job id', 'Inspire is working on']) assert.ok(!body.includes(logOnly), `no ${logOnly} in the issue`);
+    for (const logOnly of ['Genie turns', 'relay', 'Steps (', 'run 990000000000003', 'Job id', 'go/inspire is working on']) assert.ok(!body.includes(logOnly), `no ${logOnly} in the issue`);
     assert.ok(body.length < 1000);
     assert.ok(text.length > body.length * 3);
   });
@@ -157,9 +157,9 @@ test('Report issue opens a new GitHub issue with the version, the build step and
 
 test('a build with no version yet still answers with the App facts and an issue link', () => {
   const got = buildDiagnostics({ latest: null, history: [], steps: [], feed: [], runs: null, app_status: null }, { host: `https://${['x', 'gcp', 'databricks', 'com'].join('.')}`, useCaseId: 'N02-U03', stamp: {} });
-  assert.match(got.text, /Build: Inspire has no build of this use case yet\./);
+  assert.match(got.text, /Build: go\/inspire has no build of this use case yet\./);
   assert.match(got.text, /Cloud: GCP/);
-  assert.match(got.issue.title, /^Build issue at start in Inspire unknown$/);
+  assert.match(got.issue.title, /^Build issue at start in go\/inspire unknown$/);
 });
 
 test('the cloud comes from the workspace address and the address itself never shows', () => {
@@ -177,7 +177,7 @@ test('maskPrivate keeps error codes, versions, file names and plain words, and m
   assert.equal(mask("WHERE x = 'a' AND y >= 10 AND z IN (1, 2)"), "WHERE column_1 = '[value]' AND column_2 >= [value] AND column_3 IN ([values])");
   assert.equal(mask('read `s`.`t` and `c`'), 'read schema_1.table_1 and column_1');
   assert.equal(mask('see /Workspace/Users/someone/nb and /Volumes/a/b/c/log.log'), 'see /Workspace/[path] and /Volumes/[path]');
-  assert.equal(mask('Inspire read inspire.x.y', { schema: ['inspire'] }), 'Inspire read catalog_1.schema_1.table_1', 'a lowercase database name never masks the product name');
+  assert.equal(mask('go/inspire read inspire.x.y', { schema: ['inspire'] }), 'go/inspire read catalog_1.schema_1.table_1', 'a lowercase database name never masks the product name');
   assert.equal(mask('the region column', { column: ['region'] }), 'the column_1 column');
   assert.equal(mask('[value] stays', { column: ['value'] }), '[value] stays');
 });
@@ -225,11 +225,11 @@ const withErrors = (extra = {}) => ({
   runs: { ok: true, runs: [{ run_id: 9001, state: 'FAILED', message: `Run failed with error message ${LIMIT} Host ${HOST} at ${IP} for ${EMAIL} in ${HOME}/nb reading ${CUSTOMER} and ${INSPIRE_TABLE}` }] },
   run_error: { message: `${LIMIT} ${CUSTOMER}`, trace: `at ${HOME}/nb/cell1 on ${IP}` },
   feed: [{ kind: 'error', at: '2026-11-09T09:05:00.000Z', phase: 'build', text: `Genie space refresh failed for ${EMAIL} at ${HOST}: ${CUSTOMER} unreachable (${IP})` }],
-  app_status: { ok: false, error: `Inspire could not read the App: 403 forbidden for ${EMAIL} on ${HOST}` },
+  app_status: { ok: false, error: `go/inspire could not read the App: 403 forbidden for ${EMAIL} on ${HOST}` },
   ...extra,
 });
 
-test('the report has an Errors section with the Job, Genie and App errors, the limit message intact, and no host, IP, email, user path or customer table; an Inspire table stays (REQ-618)', () => {
+test('the report has an Errors section with the Job, Genie and App errors, the limit message intact, and no host, IP, email, user path or customer table; a go/inspire table stays (REQ-618)', () => {
   const { text } = buildDiagnostics(withErrors(), { host: HOST, catalog: 'main', schema: 'inspire', useCaseId: 'N01-U01', stamp: { version: '1.5.0' } });
   const errors = text.split('\n\n').find((s) => s.startsWith('Errors'));
   assert.ok(errors, text);

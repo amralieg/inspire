@@ -476,7 +476,7 @@ def test_the_notebook_stamps_the_result_table_on_every_app_page(agent_ns):
     assert "result_table" not in stamp(dict(copy.deepcopy(PAGE), result_table="genie.wrote.this"), "N01-U05", {})
     source = _agentload.agent_source()
     assert source.count('implement_app_page(raw, context["uc_id"], context["use_case"], context["result_table"],') == 1
-    assert "Inspire sets id, use_case_id, result_table, review, domain, subdomain and sponsor." in source
+    assert "go/inspire sets id, use_case_id, result_table, review, domain, subdomain and sponsor." in source
 
 
 def test_the_fastapi_adapter_returns_the_403_as_json(tmp_path, monkeypatch):

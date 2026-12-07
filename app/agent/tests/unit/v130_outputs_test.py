@@ -168,7 +168,7 @@ def test_the_stale_0_baked_into_key_results_and_benefits_reads_as_measured_by_th
     assert items("Measures of Success", "lines") == [f"Trips up from {pending}, twice: {pending}"]
     assert items("Financial Benefits", "lines") == [f"Fares grow from {KEPT_NOTE}"]
     assert items("Non-Financial Benefits", "lines") == [f"Riders wait less than at {pending}"]
-    assert items("Foundations", "list") == [f"F1 {STALE_NOTE}"], "only the fields Inspire fills with a baseline are cleared"
+    assert items("Foundations", "list") == [f"F1 {STALE_NOTE}"], "only the fields go/inspire fills with a baseline are cleared"
     source = obj._genie_kpi_source(uc)
     assert STALE_NOTE not in source and f"Raise weekly trips served from {pending} to {target}" in source
     assert "  - Weekly trips served (\u2191)\n" in source and KEPT_NOTE in source

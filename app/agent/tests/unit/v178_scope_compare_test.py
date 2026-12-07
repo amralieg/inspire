@@ -328,7 +328,7 @@ def test_a_run_whose_earlier_scopes_cannot_be_read_says_so_and_marks_nothing(fre
                      fail="SELECT CAST(run_id AS STRING) AS run_id, MAX(regexp_extract(run_segments, ")
     _rows, printed = tables.run()
     insert = next(s for s in tables.spark.statements if s.startswith(f"INSERT INTO {QUOTED_LOG} SELECT n.*"))
-    assert "AND FALSE" in insert and any(p.startswith("Run log: Inspire could not read which earlier runs") for p in printed)
+    assert "AND FALSE" in insert and any(p.startswith("Run log: go/inspire could not read which earlier runs") for p in printed)
     fresh_ns["INSPIRE_RUN"], fresh_ns["INSPIRE_RUN_LOG"] = {}, {}
     plain = _Tables(fresh_ns, target=CORE + HISTORY, properties=LOG_PROPS,
                     fail="SELECT CAST(run_id AS STRING) AS run_id, MAX(regexp_extract(run_segments, ")

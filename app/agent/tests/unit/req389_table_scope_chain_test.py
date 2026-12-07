@@ -108,14 +108,14 @@ def test_a_saved_generation_section_is_read_with_the_scope_in_force_now(fresh_ns
     _set_session_scope(ns, WHOLE)
     saved = "\n".join([HEADER, "", "The following instructions were provided by the user.", "", "Keep the goal in view.",
                        "", "**Structured user directives (parsed from the user's Generation Instructions):**",
-                       f"- TABLE SCOPE of `{TABLE}`: Inspire reads only the columns `id`, `paymentMethod`, and only the rows where "
+                       f"- TABLE SCOPE of `{TABLE}`: go/inspire reads only the columns `id`, `paymentMethod`, and only the rows where "
                        "`paymentMethod` in visa or amex. Every use case that uses this table MUST say so.",
                        "- GOAL: find the repeat buyers"])
     inst = build_inspire(ns, quality="Good")
     inst.parsed_generation_instructions = {"per_prompt_instructions": {"GENIE": saved}}
     text = inst._get_generation_instruction_for_prompt("GENIE")
     assert "visa or amex" not in text, text
-    assert f"- TABLE SCOPE of `{TABLE}`: Inspire reads only the columns `id`, `paymentMethod`, and every row" in text
+    assert f"- TABLE SCOPE of `{TABLE}`: go/inspire reads only the columns `id`, `paymentMethod`, and every row" in text
     assert "- GOAL: find the repeat buyers" in text and "Keep the goal in view." in text
 
 
@@ -132,7 +132,7 @@ def test_a_saved_section_with_no_scope_line_gets_the_current_scope_under_the_dir
 
 
 def test_a_scope_line_in_the_raw_generation_instructions_is_taken_out_and_the_user_text_kept(agent_ns):
-    raw = "\n".join(["- GOAL: find the repeat buyers", f"- TABLE SCOPE of `{TABLE}`: Inspire reads only the rows where `x` in a or b.",
+    raw = "\n".join(["- GOAL: find the repeat buyers", f"- TABLE SCOPE of `{TABLE}`: go/inspire reads only the rows where `x` in a or b.",
                       "- USE CASE LABEL (the user ticked Use case labeling enhanced using filters): every use case carries \"Promo\"."])
     assert agent_ns["without_table_scope_directives"](raw) == "- GOAL: find the repeat buyers"
 

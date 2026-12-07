@@ -7,7 +7,7 @@ Usage:
 
 A produced use case is a candidate for a gold entry only when its tables include every table the
 entry requires (deterministic pre-filter). An LLM judge then says which candidates support the
-same business decision. Recall is reported overall and within the top 25 by Inspire Score.
+same business decision. Recall is reported overall and within the top 25 by go/inspire Score.
 `--judge none` reports the pre-filter alone, an upper bound. Judge answers are cached by the
 SHA-256 of the prompt, so a re-score with the same cache makes no new LLM call.
 

@@ -23,7 +23,7 @@ export default function UseCaseLabel({ scopes, tables, label, onLabel }) {
         <Tag size={14} className="text-text-tertiary mt-0.5 shrink-0" />
         <span className="min-w-0">
           <span className="block text-xs font-bold text-text-primary">Name the use cases for</span>
-          <span className="block text-xs text-text-tertiary">A name Inspire works into each use case title, for example &quot;Improve Contoso customer experience&quot;.</span>
+          <span className="block text-xs text-text-tertiary">A name go/inspire works into each use case title, for example &quot;Improve Contoso customer experience&quot;.</span>
         </span>
         <span data-label-summary className="ms-auto text-xs text-text-secondary" dir="auto">{name || 'Off'}</span>
         <ChevronDown size={14} className={`text-text-tertiary transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />

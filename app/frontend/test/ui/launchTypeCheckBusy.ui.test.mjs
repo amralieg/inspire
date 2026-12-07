@@ -22,7 +22,7 @@ test('a Launch table whose type check is busy is listed with Try again, not disa
     await idle(page);
     const busy = page.locator(`[data-type-check-busy="${CUSTOMERS}"]`);
     await busy.waitFor({ timeout: 15000 });
-    assert.match(await busy.innerText(), /Inspire could not check this table's type right now\./);
+    assert.match(await busy.innerText(), /go\/inspire could not check this table's type right now\./);
     assert.equal(await busy.getByRole('button', { name: 'Try again', exact: true }).count(), 1, 'Try again is offered');
     assert.equal(await page.locator('button[title="customers"]').count(), 0, 'a busy table cannot be picked while its check is busy');
     assert.equal(await page.locator('[data-unusable-reason]', { hasText: 'could not read' }).count(), 0, 'not shown as not usable');

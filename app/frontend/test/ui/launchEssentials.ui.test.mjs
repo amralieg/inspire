@@ -15,7 +15,7 @@ test('Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions
     for (const label of ['Business Name', 'Unity Catalog Metadata', 'Discovery Type', 'Generation Instructions']) {
       assert.ok(await essentials.getByText(new RegExp(`^${label}`)).count() > 0, `${label} is in Essentials`);
     }
-    for (const label of ['Inspire Database', 'Business Priorities', 'Business Domains', 'Strategy (optional)']) {
+    for (const label of ['go/inspire Database', 'Business Priorities', 'Business Domains', 'Strategy (optional)']) {
       assert.equal(await essentials.getByText(label, { exact: true }).count(), 0, `${label} stays out of Essentials (must-exclude)`);
     }
     const footer = page.locator('[data-admin-footer]');
@@ -26,13 +26,13 @@ test('Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions
     assert.equal(await page.getByText('Business Priorities', { exact: true }).count(), 0, 'nothing inside it shows while closed (must-exclude)');
     await toggle.click();
     const admin = section(page, 'Advanced Settings');
-    for (const label of ['Business Priorities', 'Business Domains', 'Strategy (optional)', 'Inspire Database', 'Generation Path', 'Auto-Genie scope', 'Table Election']) {
+    for (const label of ['Business Priorities', 'Business Domains', 'Strategy (optional)', 'go/inspire Database', 'Generation Path', 'Auto-Genie scope', 'Table Election']) {
       assert.ok(await admin.getByText(label, { exact: true }).count() > 0, `${label} is in Advanced Settings`);
     }
     const options = await admin.locator('select option').allInnerTexts();
     for (const name of ['Let Inspire Decides']) assert.ok(options.includes(name), `${name} keeps its rc.3 name`);
     assert.equal(options.some((t) => /Rewrite Genie|Let Inspire decide$/.test(t)), false, 'no renamed option (must-exclude)');
-    assert.equal(await page.getByText(/Which data should Inspire look at|this year's goals|Admin settings|Which tables to use/).count(), 0, 'no renamed label (must-exclude)');
+    assert.equal(await page.getByText(/Which data should go\/inspire look at|this year's goals|Admin settings|Which tables to use/).count(), 0, 'no renamed label (must-exclude)');
     const body = await page.locator('body').innerText();
     assert.doesNotMatch(body, /\bwidget\b/i);
     assert.doesNotMatch(body, /\b\d\d_[a-z]+_[a-z_]+\b/, 'no notebook widget id such as 03_discovery_type');
@@ -125,7 +125,7 @@ test('Advanced Settings opens by itself when a field inside it has a problem, an
     await until(async () => (await toggle.getAttribute('aria-expanded')) === 'true', 'Advanced Settings opens for the refused output folder', 15000);
     assert.equal(await page.getByLabel('Generation Path').count(), 1, 'the field with the problem is on screen');
     await toggle.click();
-    assert.equal(await page.locator('[data-launch-advanced-problem]').innerText(), 'Change the Generation Path: Inspire cannot write to it.',
+    assert.equal(await page.locator('[data-launch-advanced-problem]').innerText(), 'Change the Generation Path: go/inspire cannot write to it.',
       'closed again, the title still names the problem');
   } finally {
     await ui.close();

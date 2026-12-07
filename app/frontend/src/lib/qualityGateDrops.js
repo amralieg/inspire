@@ -1,5 +1,5 @@
 export const DROPPED_GROUP_TITLE = 'Dropped by quality gates';
-export const DROPPED_GROUP_NOTE = 'Inspire left these out of the catalog because each scored below 3 out of 10 on one quality check. They are not counted in the figures and are not in any download.';
+export const DROPPED_GROUP_NOTE = 'go/inspire left these out of the catalog because each scored below 3 out of 10 on one quality check. They are not counted in the figures and are not in any download.';
 
 const finite = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 const scoreText = (value) => String(Math.round(value * 10) / 10);

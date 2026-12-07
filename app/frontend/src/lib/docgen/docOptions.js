@@ -36,7 +36,7 @@ export const CONTENT_BLOCKS = [
   { id: 'value_story', label: 'Value story', hint: 'Why the money figure makes sense' },
   { id: 'value_projection', label: 'Value projection', hint: 'Three-year low, likely and high' },
   { id: 'value_formula', label: 'Value formula', hint: 'The factors behind the figure' },
-  { id: 'inspire_score', label: 'Inspire score', hint: 'The 0 to 10 score' },
+  { id: 'inspire_score', label: 'go/inspire score', hint: 'The 0 to 10 score' },
   { id: 'strategy_link', label: 'Strategy link', hint: 'How it ties to the business strategy' },
   { id: 'genie_questions', label: 'Genie questions', hint: 'Questions to ask the data' },
   { id: 'build_status', label: 'Build status', hint: 'Where the build stands' },
@@ -107,7 +107,7 @@ const safe = (s) => String(s ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^
 export function planFiles(options, useCases = []) {
   const ids = (useCases || []).map((u, i) => trackingIdOf(u) || String(i + 1));
   const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || options.layout === 'each'); // C28: no overall infographic
-  const biz = safe(options.businessName) || 'Inspire';
+  const biz = safe(options.businessName) || 'go/inspire';
   const multi = (options.languages || []).length > 1;
   const partial = options.runTotal > ids.length ? `_${ids.length}_selected` : ''; // C38-C03br3-05: a file of some of the run's use cases never takes the run-level file's name
   const out = [];

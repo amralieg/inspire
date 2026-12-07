@@ -8,7 +8,7 @@ import CheckAccessNow from './CheckAccessNow';
 const lineOf = (r) => {
   const where = (Array.isArray(r.destinations) ? r.destinations.filter(Boolean) : []).join(', ');
   const reason = String(r.reason || '').trim();
-  if (r.for === 'inspire') return r.sent ? `${r.full_name}: Request for Inspire sent to ${where}` : `${r.full_name}: Request for Inspire not sent: ${reason}`;
+  if (r.for === 'inspire') return r.sent ? `${r.full_name}: Request for go/inspire sent to ${where}` : `${r.full_name}: Request for go/inspire not sent: ${reason}`;
   return r.sent ? `${r.full_name}: Request sent to ${where}` : `${r.full_name}: Not sent: ${reason}`;
 };
 

@@ -87,7 +87,7 @@ def _notebook(default="0", other=""):
         "dbutils.widgets.text(\"result_table\", \"main.inspire.out\", \"Business output table\")\n",
         f"dbutils.widgets.text(\"min_rows\", \"{default}\", \"Minimum usable rows\")\n", other]}
     owned = {"cell_type": "code", "source": ["dbutils.widgets.text(\"min_rows\", \"0\")\n"],
-             "metadata": {"application/vnd.databricks.v1+cell": {"title": "Run controls (Inspire, do not edit)"}}}
+             "metadata": {"application/vnd.databricks.v1+cell": {"title": "Run controls (go/inspire, do not edit)"}}}
     return {"cells": [genie, owned], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
 
 

@@ -54,10 +54,10 @@ export default function PortfolioCards({ portfolio, error, sessions, active = ''
           <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-md uppercase tracking-[0.18em] hover:text-text-primary">
             <ChevronDown size={14} aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
-            Totals in this Inspire Database
+            Totals in this go/inspire Database
           </button>
         </h2>
-        {error && <PlainMessage text={`Inspire could not count across the runs: ${error}`} role="alert" className="text-[12px] text-error-fg" />}
+        {error && <PlainMessage text={`go/inspire could not count across the runs: ${error}`} role="alert" className="text-[12px] text-error-fg" />}
         {portfolio?.truncated && <p className="text-caption text-text-secondary">The run list holds 1,000 runs; the totals count every run.</p>}
       </div>
       <div id={bodyId} hidden={!open}>

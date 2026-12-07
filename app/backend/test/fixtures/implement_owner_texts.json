@@ -6,12 +6,12 @@
   {
    "live": 1,
    "requester": "someone.else@example.com",
-   "refusal": "Only the owners of this use case can change its settings: the person who asked for v1 and the App owners it names, and someone.else@example.com, who asked for v2, is not one of them, so Inspire applied nothing of v2 and v1 stays live"
+   "refusal": "Only the owners of this use case can change its settings: the person who asked for v1 and the App owners it names, and someone.else@example.com, who asked for v2, is not one of them, so go/inspire applied nothing of v2 and v1 stays live"
   },
   {
    "live": 7,
    "requester": null,
-   "refusal": "Only the owners of this use case can change its settings: the person who asked for v7 and the App owners it names, and this run does not name who asked for it, so Inspire cannot check that they are one of them; it applied nothing of v8 and v7 stays live. Submit the change again from the Inspire App, which records who asks"
+   "refusal": "Only the owners of this use case can change its settings: the person who asked for v7 and the App owners it names, and this run does not name who asked for it, so go/inspire cannot check that they are one of them; it applied nothing of v8 and v7 stays live. Submit the change again from the go/inspire App, which records who asks"
   },
   {
    "live": 2,
@@ -106,17 +106,17 @@
  ],
  "run_words": [
   "Sign in so the App can record who asked for the run",
-  "No one can run this use case from the App, because the App names no owner of it; build it again with Add or change features on Inspire's Build page",
+  "No one can run this use case from the App, because the App names no owner of it; build it again with Add or change features on go/inspire's Build page",
   "Only the owners of this use case can run it now"
  ],
  "setting_words": [
   "Sign in so the App can record who changed the setting",
-  "No one can change the settings of this use case, because the App names no owner of it; build it again with Add or change features on Inspire's Build page",
+  "No one can change the settings of this use case, because the App names no owner of it; build it again with Add or change features on go/inspire's Build page",
   "Only the owners of this use case can change its settings"
  ],
  "assumption_words": [
   "Sign in so the App can record who changed the assumption",
-  "No one can change the assumptions of this use case, because the App names no owner of it; build it again with Add or change features on Inspire's Build page",
+  "No one can change the assumptions of this use case, because the App names no owner of it; build it again with Add or change features on go/inspire's Build page",
   "Only the owners of this use case can change its assumptions"
  ],
  "use_case_owners_max": 51,

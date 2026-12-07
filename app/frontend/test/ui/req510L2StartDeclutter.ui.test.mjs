@@ -94,7 +94,7 @@ test('Generate data: at most 60 words above the fold, one primary "Generate data
     await settle(page);
     const f = await screenFacts(page);
     assert.ok(f.bodyWords <= 60, `Generate data body words ${f.bodyWords} > 60 (${describe(f)})`);
-    assert.deepEqual(f.primaries, ['Generate data & run Inspire'], `one primary (${describe(f)})`);
+    assert.deepEqual(f.primaries, ['Generate data & run go/inspire'], `one primary (${describe(f)})`);
   } finally {
     await ui.close();
   }

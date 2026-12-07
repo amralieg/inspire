@@ -1,5 +1,5 @@
 """REQ-311: the App shell's Request for Access sends each grant as the person it is for, only where a destination is set, and says plainly
-when it cannot. The contract matches the Inspire App backend (backend/lib/accessRequest.js).
+when it cannot. The contract matches the go/inspire App backend (backend/lib/accessRequest.js).
 """
 from urllib.parse import quote
 

@@ -157,7 +157,7 @@ const COMBOS = [
   ['per-user', { 'Who uses the App and storage': radio(/^Sensitive data/) }],
   ['per-user-edit', { 'Who uses the App and storage': both(radio(/^Sensitive data/), async (page) => { await goToStep(page, 'App features'); await check(/^Let people edit data/)(page); }) }],
   ['one-app-per-use-case', { 'Where it lives': radio(/^One App per use case/) }],
-  ['inside-inspire', { 'Where it lives': radio(/^Inside Inspire/) }],
+  ['inside-inspire', { 'Where it lives': radio(/^Inside go\/inspire/) }],
   ['schedule-off-holdout-off', { 'First run': freshPress('Run once now'), Measure: impactUncheck(/^Hold back/) }],
   ['schedule-weekly', { 'First run': freshPress('Weekly') }],
   ['first-run-everything', { 'First run': radio(/^Everything/) }],
@@ -401,8 +401,8 @@ test('ticking two columns whose groups multiply past 500 says so before the buil
     if (DUMP) fs.writeFileSync(`${DUMP}/combine-past-500.groups.txt`, `${JSON.stringify(calls)}\n${groups}`);
     const summary = seen.find((st) => st.step === 'Review & build').text;
     if (DUMP) fs.writeFileSync(`${DUMP}/combine-past-500.summary.txt`, summary);
-    assert.match(groups, /region, then store splits the data into 1,200 groups\. Inspire models each group on its own\.\s*That is more than the 500 groups Inspire models one by one/);
-    assert.doesNotMatch(groups, /region, then country splits the data/, 'the headline is the split the person ticked, not the one Inspire suggested (must-exclude)');
+    assert.match(groups, /region, then store splits the data into 1,200 groups\. go\/inspire models each group on its own\.\s*That is more than the 500 groups go\/inspire models one by one/);
+    assert.doesNotMatch(groups, /region, then country splits the data/, 'the headline is the split the person ticked, not the one go/inspire suggested (must-exclude)');
     assert.match(summary, /region, then store · 1,200 groups/, 'the Summary has the Data groups row of the combined split');
     assert.doesNotMatch(summary, /whole groups of store(?!.)/m, 'the First run keeps every ticked column (must-exclude)');
   } finally {
@@ -486,7 +486,7 @@ test('reloading after only moving between steps opens the wizard again cleanly o
 
 for (const [name, opts] of [['slow-profile', { delay: 12000 }], ['profile-error', { status: 500 }], ['profile-denied', { status: 403 }]]) {
   test(`profile read ${name}: the wizard says what happened and still reaches the Summary`, async () => {
-    const body = opts.status ? { error: 'Inspire could not read main.s.orders for Data groups.' } : PROFILE;
+    const body = opts.status ? { error: 'go/inspire could not read main.s.orders for Data groups.' } : PROFILE;
     const { seen, ui } = await scenario(name, { profile: body, ...opts, extra: counted(PROFILE) });
     try {
       noLeaks(seen, name);

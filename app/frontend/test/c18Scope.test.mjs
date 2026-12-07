@@ -8,9 +8,9 @@ test('RC6-SET-02: 40 dev catalogs give one short warning, a few keep one line ea
   const many = Array.from({ length: 40 }, (_, i) => ({ kind: 'catalog', name: `dev_c${i}` }));
   const lines = devWarningLines([{ kind: 'catalog', name: 'main' }, ...many]);
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^40 catalogs look like dev catalogs; Inspire advises production data\./);
+  assert.match(lines[0], /^40 catalogs look like dev catalogs; go\/inspire advises production data\./);
   assert.ok(lines[0].includes('dev_c0') && !lines[0].includes('dev_c39'), 'names are collapsed');
-  assert.deepEqual(devWarningLines([{ kind: 'catalog', name: 'dev_sales' }]), ['dev_sales looks like a dev catalog; Inspire advises production data.']);
+  assert.deepEqual(devWarningLines([{ kind: 'catalog', name: 'dev_sales' }]), ['dev_sales looks like a dev catalog; go/inspire advises production data.']);
   assert.deepEqual(devWarningLines([{ kind: 'catalog', name: 'main' }]), []);
 });
 

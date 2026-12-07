@@ -23,7 +23,7 @@ def test_the_child_run_names_its_session_in_the_output_it_writes(agent_ns):
     out = []
     result = ns["inspire_run_controls"](ns["INSPIRE_RUN"], dbu=dbu, launcher_cls=None, out=out.append)
     assert result == {"execution": "child"}
-    assert any(f"Inspire session {session}" in line for line in out), out
+    assert any(f"go/inspire session {session}" in line for line in out), out
 
 
 def test_the_implement_job_parameters_carry_the_session_that_owns_the_spec_on_both_profiles(agent_ns):

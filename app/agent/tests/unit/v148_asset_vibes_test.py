@@ -164,12 +164,12 @@ def test_an_unbuilt_part_or_new_part_vibes_without_a_rebuild_keep_the_wizard_s_r
     for part in ("dashboard:gone", "dashboard:by_store", "value_formula"):
         retried = _spec(agent_ns, outputs=ALL, retry_outputs=[part])[0]
         assert problems(status, before, retried) == [
-            f"Inspire has not built the {agent_ns['implement_part'](part)[1]} on this MVP, so it cannot rebuild it with your vibes; "
+            f"go/inspire has not built the {agent_ns['implement_part'](part)[1]} on this MVP, so it cannot rebuild it with your vibes; "
             "pick one this MVP built"], part
     rolled = _spec(agent_ns, outputs={**ALL, "dashboard:by_store_vibes": "x"}, rollback_outputs={"dashboard": 1})[0]
     assert problems(status, before, rolled) == [], "a rolled back output takes its saved vibes, as the wizard does"
     inst, previous = _locked(agent_ns)
-    with pytest.raises(agent_ns["ImplementBlocked"], match="^Inspire has not built the dashboard chart by_store on this MVP"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="^go/inspire has not built the dashboard chart by_store on this MVP"):
         _run(inst, _vibed(previous, ["dashboard:by_store"], **{"dashboard:by_store_vibes": "Red"}))
 
 
@@ -217,12 +217,12 @@ def test_try_again_rebuilds_only_the_missed_asks_on_top_of_the_built_part_and_ke
                                 "kept": {"app:page:n01_u01": ["Keep the region filter"]}, "file": "page.json", "based": True}
     assert json.loads(built["bases"]["app"]["page.json"]) == PAGE, "Genie starts from the page as it is now"
     block = built["block"]
-    assert ("This time Inspire rebuilds only part of this App: the page n01_u01 of the App alone.\nThe page.json in your working folder "
+    assert ("This time go/inspire rebuilds only part of this App: the page n01_u01 of the App alone.\nThe page.json in your working folder "
             "is the App as it is now: start from it, change only what the parts and asks named here need, and keep everything else in "
             "it as it is.") in block
     assert "try again on only these asks, which the last build missed:\n1. Add a count of customers at risk" in block
     assert "These asks of it are already done; keep them as they are:\n1. Keep the region filter" in block
-    assert f'"""\n{PAGE_VIBES}\n"""' in block and "Inspire split them into these asks" not in block
+    assert f'"""\n{PAGE_VIBES}\n"""' in block and "go/inspire split them into these asks" not in block
     assert [k for k, _p in seen] == ["judge"], "the split is reused and only the retried ask is judged"
     assert "1. Add a count of customers at risk" in seen[0][1] and "Keep the region filter" not in seen[0][1]
     record = inst.updates[-1]["asset_status"]["app:page:n01_u01"]
@@ -375,10 +375,10 @@ def test_a_split_or_a_judge_that_fails_checks_the_vibes_as_one_ask_and_warns(age
 
     inst._implement_vibes_llm = broken
     assert _run(inst, _vibed(previous, ["app:page:n01_u01"], **{"app:page:n01_u01_vibes": PAGE_VIBES})) == "ready_with_warnings", \
-        "an ask Inspire could not check is not shown as met"
+        "an ask go/inspire could not check is not shown as met"
     assert inst.updates[-1]["asset_status"]["app:page:n01_u01"]["vibes_checks"] == [
         {"ask": " ".join(PAGE_VIBES.split()), "status": "missing",
-         "evidence": "Inspire could not check this ask: [REQUEST_LIMIT_EXCEEDED] the endpoint is busy"}]
+         "evidence": "go/inspire could not check this ask: [REQUEST_LIMIT_EXCEEDED] the endpoint is busy"}]
 
 
 def test_the_split_keeps_every_ask_and_only_checks_it_can_trust(agent_ns):
@@ -439,7 +439,7 @@ def test_an_ask_for_a_part_this_build_does_not_have_says_exactly_why(agent_ns):
     assert target("dashboard:by_store", PAGE) == (None, "the built dashboard has no widget by_store; its widgets are at_risk, by_region, "
                                                         "region, records")
     assert target("app:page:n02_u07", PAGE) == (None, "this use case builds the App page n01_u01, so the page n02_u07 is not one "
-                                                      "Inspire builds here; open the use case that owns that page and give it these vibes")
+                                                      "go/inspire builds here; open the use case that owns that page and give it these vibes")
     fact = agent_ns["implement_vibes_fact"]
     assert fact({"kind": "chart_type", "value": "map"}, PAGE, "App", ("bar",)) == (
         "missing", "the App cannot draw a map chart: it draws bar charts"), \
@@ -495,7 +495,7 @@ def test_the_reasoning_asks_reach_only_the_record_reasoning_and_the_formula_asks
     run = ast.literal_eval(source.split("INSPIRE_RUN = ", 1)[1].split("\n\n\n", 1)[0])
     asks = run["ai_asks"]
     assert asks == ('The user\'s asks for the AI reasoning, word for word: """Answer in Arabic and name the store manager"""\n'
-                    "Inspire split them into these asks; follow each one in every key below it concerns, and never change the keys "
+                    "go/inspire split them into these asks; follow each one in every key below it concerns, and never change the keys "
                     "or their format for one:\n1. Answer in Arabic\n2. Name the store manager\n"
                     "The last run missed these asks, so follow each one closely:\n1. Name the store manager")
     categories = {"ai_cat_driver": {"meaning": "what moved it", "values": ["Price", "Volume"]}}
@@ -511,7 +511,7 @@ def test_the_reasoning_asks_reach_only_the_record_reasoning_and_the_formula_asks
                                                   impact=agent_ns["INSPIRE_MONEY_IMPACT"])
     assert ('- The customer\'s asks for the value at stake formula, word for word: """Count only the weeks left in the season""" They '
             "are explicit user directives for `VALUE_AT_STAKE_FORMULA`") in text
-    assert ("- Inspire split the asks for the value at stake formula into these, and checks each one in the value_at_stake_formula "
+    assert ("- go/inspire split the asks for the value at stake formula into these, and checks each one in the value_at_stake_formula "
             "the run writes: 1. Count only the weeks left in the season") in text
     assert ("- Try again on only these asks for the value at stake formula, which the last build missed, and keep the rest of the "
             "formula as it is: 1. Count only the weeks left in the season") in text

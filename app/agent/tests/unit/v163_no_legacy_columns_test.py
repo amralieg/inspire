@@ -27,8 +27,8 @@ def _read(*parts):
 
 
 def test_the_checks_for_tables_an_older_inspire_built_are_gone_from_the_agent_and_the_app_shell(agent_ns):
-    assert [n for n in GONE_AGENT if n in agent_ns] == [], "the agent keeps no migration for a result table an older Inspire built"
-    assert [n for n in GONE_SHELL if hasattr(shell_sql, n)] == [], "the App shell keeps no check for a result table an older Inspire built"
+    assert [n for n in GONE_AGENT if n in agent_ns] == [], "the agent keeps no migration for a result table an older go/inspire built"
+    assert [n for n in GONE_SHELL if hasattr(shell_sql, n)] == [], "the App shell keeps no check for a result table an older go/inspire built"
     server = "".join(_read("agent", "app_shell", "server", f) for f in ("shell_sql.py", "shell_core.py", "shell_alerts.py"))
     web = "".join(_read("agent", "app_shell", "web", "src", f) for f in ("impact.js", "Home.jsx", "hub.js", "Page.jsx"))
     assert [t for t in GONE_TEXTS if t in server + web] == []
@@ -99,7 +99,7 @@ def test_an_alert_baseline_needs_no_run_columns_and_still_needs_a_dataset_over_t
     assert loss["baseline"] is True and loss["baseline_note"] == "", \
         "run_id and as_of_date are on every result table, so no check asks for them"
     assert orders["baseline"] is False and "does not read the result table" in orders["baseline_note"]
-    assert [m["baseline_note"] for m in Alerts(set()).measures(page)] == ["Inspire could not read the result table"] * 2
+    assert [m["baseline_note"] for m in Alerts(set()).measures(page)] == ["go/inspire could not read the result table"] * 2
 
 
 def test_the_run_still_adds_the_columns_a_feature_or_a_rebuilt_notebook_brings(agent_ns):

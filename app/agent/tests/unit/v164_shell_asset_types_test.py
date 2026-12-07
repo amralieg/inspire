@@ -45,7 +45,7 @@ def _served(c, rel):
 def test_the_shell_server_types_every_asset_class_by_its_own_table_and_the_app_holds_the_same_table():
     assert _asset_types() == EXPECTED
     with open(FIXTURE, encoding="utf-8") as handle:
-        assert json.load(handle)["asset_types"] == EXPECTED, "the shared fixture carries the table the Inspire App serves the demo with"
+        assert json.load(handle)["asset_types"] == EXPECTED, "the shared fixture carries the table the go/inspire App serves the demo with"
 
 
 def test_every_built_and_embedded_shell_file_is_served_with_its_own_type_and_nosniff_whatever_the_host_says(agent_ns, tmp_path, monkeypatch):

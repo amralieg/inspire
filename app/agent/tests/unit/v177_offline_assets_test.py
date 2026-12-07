@@ -31,7 +31,7 @@ def _refuse_pip_and_network(monkeypatch) -> list:
 
 
 def _install_step(ns, root) -> str:
-    return (f"Install step: run the Inspire installer with the Inspire assets download for {ns['__AGENT_VERSION__']}; it puts every file "
+    return (f"Install step: run the go/inspire installer with the go/inspire assets download for {ns['__AGENT_VERSION__']}; it puts every file "
             f"manifest.json lists into {root}.")
 
 
@@ -60,13 +60,13 @@ def test_a_missing_assets_folder_names_the_manifest_and_the_install_step(fresh_n
     root = str(tmp_path / "assets")
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         fresh_ns["InspireAssets"](root, local=str(tmp_path / "local"), machine=MACHINE).manifest()
-    assert str(raised.value) == f"The Inspire assets file {root}/manifest.json is missing. " + _install_step(fresh_ns, root)
+    assert str(raised.value) == f"The go/inspire assets file {root}/manifest.json is missing. " + _install_step(fresh_ns, root)
     assert calls == []
 
 
 def test_a_manifest_for_another_inspire_version_is_refused(fresh_ns, tmp_path):
     assets = make_assets(fresh_ns, tmp_path / "assets", [], inspire_version="v0.9.9")
-    with pytest.raises(fresh_ns["InspireAssetError"], match=r"manifest\.json is for Inspire v0\.9\.9, not v"):
+    with pytest.raises(fresh_ns["InspireAssetError"], match=r"manifest\.json is for go/inspire v0\.9\.9, not v"):
         assets.manifest()
 
 
@@ -75,13 +75,13 @@ def test_a_changed_a_missing_and_an_other_version_file_are_each_refused_by_name(
     assets = make_assets(fresh_ns, root, [{"kind": "python", "name": "zqv-dist", "version": "1.0", "data": wheel(ZQV)}])
     entry = assets.entry("python", "zqv-dist", "1.0")
     assert entry["file"] == "python/zqv-dist.whl" and assets.path(entry) == f"{root}/python/zqv-dist.whl"
-    with pytest.raises(fresh_ns["InspireAssetError"], match=r"zqv-dist\.whl holds zqv-dist 1\.0, and this Inspire needs zqv-dist 2\.0"):
+    with pytest.raises(fresh_ns["InspireAssetError"], match=r"zqv-dist\.whl holds zqv-dist 1\.0, and this go/inspire needs zqv-dist 2\.0"):
         assets.entry("python", "zqv-dist", "2.0")
     fresh = make_assets(fresh_ns, root, [{"kind": "python", "name": "zqv-dist", "version": "1.0", "data": wheel(ZQV)}])
     (root / "python" / "zqv-dist.whl").write_bytes(b"changed")
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         fresh.path(fresh.entry("python", "zqv-dist", "1.0"))
-    assert str(raised.value).startswith(f"The Inspire assets file {root}/python/zqv-dist.whl does not match its size and sha256 in "
+    assert str(raised.value).startswith(f"The go/inspire assets file {root}/python/zqv-dist.whl does not match its size and sha256 in "
                                         "manifest.json, so it is damaged or was changed. Install step:")
     (root / "python" / "zqv-dist.whl").unlink()
     with pytest.raises(fresh_ns["InspireAssetError"], match=r"zqv-dist\.whl is missing\. Install step:"):
@@ -111,7 +111,7 @@ def test_a_package_already_loaded_from_elsewhere_is_refused_with_a_restart(fresh
     monkeypatch.setitem(sys.modules, "zqvmod", types.SimpleNamespace(__file__="/usr/lib/python3/zqvmod/__init__.py"))
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         assets.python("zqvmod")
-    assert str(raised.value) == ("zqvmod is already loaded in this Python process from /usr/lib/python3/zqvmod/__init__.py, so Inspire "
+    assert str(raised.value) == ("zqvmod is already loaded in this Python process from /usr/lib/python3/zqvmod/__init__.py, so go/inspire "
                                  "cannot load zqv-dist 1.0 from its assets; restart Python and run again")
 
 
@@ -166,7 +166,7 @@ def test_a_run_on_a_cpu_the_assets_hold_no_cli_build_for_names_that_cpu_and_copi
     runner = fresh_ns["GenieCodeRunner"]("https://h", "t", CapturingLogger(), root=str(tmp_path / "root"), assets=assets)
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         runner.install()
-    assert str(raised.value) == (f"The Inspire assets file {root}/manifest.json lists no genie-code-cli for {machine}. "
+    assert str(raised.value) == (f"The go/inspire assets file {root}/manifest.json lists no genie-code-cli for {machine}. "
                                  + _install_step(fresh_ns, str(root)))
     assert not os.path.exists(assets.local) or os.listdir(assets.local) == []
     assert not os.path.exists(tmp_path / "root" / "bin" / "genie")
@@ -178,7 +178,7 @@ def test_a_cli_missing_from_the_assets_names_the_manifest_and_the_install_step(f
     runner = fresh_ns["GenieCodeRunner"]("https://h", "t", CapturingLogger(), root=str(tmp_path / "root"), assets=assets)
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         runner.install()
-    assert str(raised.value) == (f"The Inspire assets file {root}/manifest.json lists no genie-code-cli for aarch64. "
+    assert str(raised.value) == (f"The go/inspire assets file {root}/manifest.json lists no genie-code-cli for aarch64. "
                                  + _install_step(fresh_ns, str(root)))
 
 
@@ -195,11 +195,11 @@ class _Assets:
 def test_a_document_package_loads_once_per_run_and_a_missing_one_names_the_install_step(fresh_ns, monkeypatch):
     calls = _refuse_pip_and_network(monkeypatch)
     obj = make_inspire(fresh_ns)
-    obj._assets = _Assets(fresh_ns["InspireAssetError"]("The Inspire assets file /W/a/manifest.json is missing. Install step: run it."))
+    obj._assets = _Assets(fresh_ns["InspireAssetError"]("The go/inspire assets file /W/a/manifest.json is missing. Install step: run it."))
     for _ in range(3):
         with pytest.raises(RuntimeError) as raised:
             obj._require_asset_package("sqlglot", "The SQL checks (French)")
-        assert str(raised.value) == "The SQL checks (French) cannot be generated: The Inspire assets file /W/a/manifest.json is missing. " \
+        assert str(raised.value) == "The SQL checks (French) cannot be generated: The go/inspire assets file /W/a/manifest.json is missing. " \
                                     "Install step: run it."
     assert obj._assets.calls == ["sqlglot"] and calls == []
 
@@ -212,7 +212,7 @@ def test_a_package_whose_native_library_fails_to_load_says_so_without_pip(fresh_
     monkeypatch.setattr(importlib, "import_module", lambda name, *a, **k: (_ for _ in ()).throw(OSError("cannot load library 'gobject-2.0-0'")))
     with pytest.raises(RuntimeError) as raised:
         obj._require_asset_package("sqlglot", "The SQL checks")
-    assert str(raised.value).startswith("The SQL checks cannot be generated: 'sqlglot' from the Inspire assets cannot be loaded: cannot "
+    assert str(raised.value).startswith("The SQL checks cannot be generated: 'sqlglot' from the go/inspire assets cannot be loaded: cannot "
                                         "load library "), "the one redaction still masks the quoted value"
     assert calls == []
 
@@ -235,7 +235,7 @@ def test_a_lakebase_app_gets_the_python_3_11_packages_and_never_the_agent_ones(f
 
 def test_an_app_asset_for_another_version_is_refused(fresh_ns, tmp_path):
     entries = [{"kind": "python", "name": name, "version": "0.0.1", "data": wheel({f"{name}/x.py": "x"})} for name in ("psycopg", "psycopg-binary", "sqlglot")]
-    with pytest.raises(fresh_ns["InspireAssetError"], match=r"python/psycopg\.whl holds psycopg 0\.0\.1, and this Inspire needs psycopg 3\.3\.6"):
+    with pytest.raises(fresh_ns["InspireAssetError"], match=r"python/psycopg\.whl holds psycopg 0\.0\.1, and this go/inspire needs psycopg 3\.3\.6"):
         make_assets(fresh_ns, tmp_path / "assets", entries).app_files()
 
 

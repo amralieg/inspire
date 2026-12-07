@@ -473,11 +473,11 @@ function inspireJobEnvironmentChange(settings) {
 
 function inspireJobEnvironmentWarning(jobId, { from = '', reason }) {
   const need = `In a workspace with no internet the run needs serverless environment ${INSPIRE_ENVIRONMENT_VERSION}, `
-    + 'because the packages Inspire installs offline are built for it.';
+    + 'because the packages go/inspire installs offline are built for it.';
   return from
-    ? `Inspire could not move job ${jobId} from serverless environment ${from} to environment ${INSPIRE_ENVIRONMENT_VERSION} `
+    ? `go/inspire could not move job ${jobId} from serverless environment ${from} to environment ${INSPIRE_ENVIRONMENT_VERSION} `
       + `(${reason}), so this run uses environment ${from}. ${need}`
-    : `Inspire could not read job ${jobId} to check its serverless environment (${reason}), `
+    : `go/inspire could not read job ${jobId} to check its serverless environment (${reason}), `
       + `so this run uses the environment the job already has. ${need}`;
 }
 
@@ -492,8 +492,8 @@ function inspireJobTestTagChange(settings) {
 
 function inspireJobTestTagWarning(jobId, { from = '', to = '', reason }) {
   return to
-    ? `Inspire could not tag job ${jobId} with ${INSPIRE_TEST_TAG}=${to} (${reason}), so usage reports may count this test run.`
-    : `Inspire could not remove the tag ${INSPIRE_TEST_TAG}=${from} from job ${jobId} (${reason}), so usage reports may leave this run out.`;
+    ? `go/inspire could not tag job ${jobId} with ${INSPIRE_TEST_TAG}=${to} (${reason}), so usage reports may count this test run.`
+    : `go/inspire could not remove the tag ${INSPIRE_TEST_TAG}=${from} from job ${jobId} (${reason}), so usage reports may leave this run out.`;
 }
 
 function parseMaybeJson(value) {

@@ -105,7 +105,7 @@ def test_every_endpoint_refusing_leaves_the_ask_unchecked_naming_each_and_why_an
                            "ep-work-small": {"verdict": "maybe"}})
     found = _image_round(inst)
     [check] = found["checks"][ASSET]
-    assert check["status"] == "missing" and check["evidence"].startswith("Inspire could not check this ask: block hero: no model of this "
+    assert check["status"] == "missing" and check["evidence"].startswith("go/inspire could not check this ask: block hero: no model of this "
                                                                          "workspace could see the picture: ")
     assert "ep-think-large: BAD_REQUEST: image input is not supported" in check["evidence"]
     assert "ep-work-small: it gave no verdict" in check["evidence"]
@@ -184,7 +184,7 @@ def test_a_dashboard_picture_missing_from_the_store_is_fetched_and_checked_again
     monkeypatch.setitem(agent_ns, "implement_checked_image", lambda url, shell: (PNG, ""))
     assert inst._implement_dashboard_block_images(page)[0]["bytes"] == PNG
     monkeypatch.setitem(agent_ns, "implement_checked_image", lambda url, shell: (PNG + b"changed", ""))
-    assert inst._implement_dashboard_block_images(page)[0]["error"] == "Inspire's copy is not the image Inspire checked"
+    assert inst._implement_dashboard_block_images(page)[0]["error"] == "go/inspire's copy is not the image go/inspire checked"
 
 
 def test_a_dashboard_with_no_picture_is_unchanged(agent_ns, monkeypatch, tmp_path):
@@ -252,7 +252,7 @@ def test_a_look_change_with_no_live_page_checks_the_saved_copy_and_never_copies_
     context.pop("previous_artifacts")
     inst._implement_kept_vibes(context, "app", {ASSET: ask}, {})
     [check] = context["asset_status"][ASSET]["vibes_checks"]
-    assert check["status"] == "missing" and check["evidence"].startswith("Inspire could not check this ask: the App only changed its look")
+    assert check["status"] == "missing" and check["evidence"].startswith("go/inspire could not check this ask: the App only changed its look")
 
 
 def test_a_color_ask_a_restyle_newly_meets_is_met_and_never_called_nothing_new(agent_ns):
@@ -296,7 +296,7 @@ def test_an_edited_vibe_splits_again_its_old_asks_are_gone_and_the_split_sees_th
     assert record["vibes_split"]["text"] == new and [a["ask"] for a in record["vibes_split"]["asks"]] == [old, "Add a map"]
     assert [c["ask"] for c in record["vibes_checks"]] == [old, "Add a map"]
     [split_prompt] = [prompt for kind, prompt in seen if kind == "split"]
-    assert f"Inspire split this part's earlier words into these asks:\n1. {old}\n" in split_prompt
+    assert f"go/inspire split this part's earlier words into these asks:\n1. {old}\n" in split_prompt
 
 
 @pytest.mark.parametrize("stored", [None, {"text": "Show the Fix plan table", "asks": [{"ask": ""}]},
@@ -325,13 +325,13 @@ def test_every_checklist_part_is_one_of_the_seven_and_every_status_is_met_or_not
                "genie_space_vibes": texts["genie_space"], f"{ASSET}_vibes": texts[ASSET], "alert_vibes": texts["alert"]}
     cache = {(asset, text): [_ask(text)] for asset, text in texts.items()}
     status = _records(texts)
-    status["genie_space"]["vibes_checks"][0].update(status="missing", evidence="Inspire could not check this ask: the endpoint is busy")
+    status["genie_space"]["vibes_checks"][0].update(status="missing", evidence="go/inspire could not check this ask: the endpoint is busy")
     context = {"uc_id": "N01-U01", "key": (5150, "N01-U01", 3), "spec": {"outputs": outputs, "data": {"notes": texts["notebook"]}},
                "asset_status": status, "vibes_split": cache, "vibes_checked": dict(texts)}
     entries = inst._implement_vibe_checklist(context)
     assert sorted(e["part"] for e in entries) == sorted(PARTS) and {e["status"] for e in entries} == {"met", "not_met"}
     unchecked = next(e for e in entries if e["part"] == "genie_space")
-    assert unchecked["status"] == "not_met" and unchecked["evidence"].startswith("Inspire could not check this ask:")
+    assert unchecked["status"] == "not_met" and unchecked["evidence"].startswith("go/inspire could not check this ask:")
 
 
 def test_nothing_on_the_checklist_is_copied_from_a_record_this_version_did_not_check(agent_ns):
@@ -342,7 +342,7 @@ def test_nothing_on_the_checklist_is_copied_from_a_record_this_version_did_not_c
                "asset_status": _records({ASSET: text}), "vibes_split": {(ASSET, text): [_ask(text)]}}
     [entry] = inst._implement_vibe_checklist(context)
     assert entry["status"] == "not_met" and entry["unchecked"] is True
-    assert entry["evidence"] == f"Inspire could not check this ask: Inspire did not check it in this version{UNCHECKED_AGAIN}"
+    assert entry["evidence"] == f"go/inspire could not check this ask: go/inspire did not check it in this version{UNCHECKED_AGAIN}"
 
 
 def test_a_retried_ask_never_lets_the_other_asks_keep_their_old_verdicts(agent_ns):

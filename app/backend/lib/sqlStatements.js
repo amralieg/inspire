@@ -35,7 +35,7 @@ function conflictAttempts() {
 
 const CONFLICT_ATTEMPTS = conflictAttempts();
 const SLOW_WAREHOUSE_MESSAGE =
-  `The SQL warehouse did not answer in time, so Inspire stopped the query. ` +
+  `The SQL warehouse did not answer in time, so go/inspire stopped the query. ` +
   'The warehouse may be starting or waiting for compute. Try again in a minute.';
 
 const WAREHOUSE_BUSY_MESSAGE = 'The SQL warehouse is busy; try again in a minute.';
@@ -68,7 +68,7 @@ function sqlDeadlineError(statementId) {
 }
 
 function sqlCancelledError(statementId) {
-  return Object.assign(new Error('The query was cancelled, so Inspire stopped it.'), { code: 'SQL_CANCELLED', statementId });
+  return Object.assign(new Error('The query was cancelled, so go/inspire stopped it.'), { code: 'SQL_CANCELLED', statementId });
 }
 
 // The API's error_code is a string enum (REST API errors page). Legacy endpoints send an integer, which is treated as absent.
@@ -199,7 +199,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
         if (attempt >= CONFLICT_ATTEMPTS || !isDeltaWriteConflict(err.message)) throw err;
         const ceiling = conflictDelayCeiling(attempt);
         const wait = ceiling + Math.floor(random() * ceiling);
-        console.warn(`   🔄 Delta write conflict with another Inspire run, SQL retry ${attempt}/${CONFLICT_ATTEMPTS - 1} in ${wait}ms`);
+        console.warn(`   🔄 Delta write conflict with another go/inspire run, SQL retry ${attempt}/${CONFLICT_ATTEMPTS - 1} in ${wait}ms`);
         await sleep(wait);
       }
     }

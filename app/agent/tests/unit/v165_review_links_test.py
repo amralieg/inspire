@@ -44,7 +44,7 @@ def test_every_page_inspire_writes_carries_the_review_link_of_its_own_use_case_a
                                           review=_review(agent_ns))
     assert page["review"] == f"{URL}/?review=5150&uc=N01-U01"
     bare = agent_ns["implement_app_page"](dict(_churn_page(agent_ns), review="javascript:alert(1)"), "N01-U01", {}, "main.inspire.churn_out")
-    assert "review" not in bare, "a page Genie wrote never keeps a review link Inspire did not build"
+    assert "review" not in bare, "a page Genie wrote never keeps a review link go/inspire did not build"
 
 
 def test_an_app_of_its_own_writes_its_page_with_the_review_link(agent_ns, tmp_path, monkeypatch):
@@ -89,11 +89,11 @@ def test_the_shell_shows_only_inspires_review_link_for_a_named_use_case_and_refu
                 f"{URL}/?review=5150&uc=N01-U01&x=1", "https://Inspire.example.com/?review=5150&uc=N01-U01",
                 f"{URL}/?review=5 150&uc=N01-U01", f"{URL}/?uc=N01-U01&review=5150", f"{URL}/?review=&uc=N01-U01", 5150, ["x"]):
         assert shell_sql.review_problems(dict(base, review=bad)) == [
-            "the page review must be the link to its use case on Inspire's Review page, as Inspire writes it"], bad
+            "the page review must be the link to its use case on go/inspire's Review page, as go/inspire writes it"], bad
     lost = {"id": "n01_u01", "review": good}
     assert shell_sql.review_problems(lost) == ["the page has a review link but no use_case_id, so the link names no use case"]
     page = dict(_churn_page(agent_ns), review="javascript:alert(1)")
-    assert "page n01_u05: the page review must be the link to its use case on Inspire's Review page, as Inspire writes it" in (
+    assert "page n01_u05: the page review must be the link to its use case on go/inspire's Review page, as go/inspire writes it" in (
         shell_core.settings_problems({"pages": [page["id"]]}, [page]))
 
 
@@ -101,4 +101,4 @@ def test_the_review_label_inspire_writes_is_the_one_the_app_shows(agent_ns):
     with open(os.path.join(WEB, "Home.jsx"), encoding="utf-8") as handle:
         home = handle.read()
     assert f"export const REVIEW_LABEL = '{agent_ns['IMPLEMENT_REVIEW_LABEL']}';" in home
-    assert agent_ns["IMPLEMENT_REVIEW_LABEL"] == "Open in Inspire Review"
+    assert agent_ns["IMPLEMENT_REVIEW_LABEL"] == "Open in go/inspire Review"

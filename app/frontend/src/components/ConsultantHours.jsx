@@ -18,7 +18,7 @@ export function ConsultantHours({ counts, onDraft, className = '' }) {
       <table className="w-full border-collapse text-sm tabular-nums">
         <thead>
           <tr className="text-start text-caption font-semibold text-text-secondary">
-            <th scope="col" className="py-1 pe-2 text-start font-semibold">Work Inspire did</th>
+            <th scope="col" className="py-1 pe-2 text-start font-semibold">Work go/inspire did</th>
             {counts && <th scope="col" className="px-2 text-end font-semibold">Count</th>}
             <th scope="col" className="px-2 text-end font-semibold">Hours each</th>
             {counts && <th scope="col" className="ps-2 text-end font-semibold">Hours</th>}

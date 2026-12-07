@@ -19,7 +19,7 @@ test('(a) three dashed tier curves and four tier names', () => {
     const x = +svg.match(new RegExp(`<text x="([\\d.-]+)"[^>]*>${n}</text>`))[1];
     assert.ok(x < 560 / 2, `${n} is on the left axis, not the right edge`);
   }
-  assert.ok(svg.includes('>Inspire Score</text>') && svg.includes('>Value a year</text>') && svg.includes('bubble = tables used'));
+  assert.ok(svg.includes('>go/inspire Score</text>') && svg.includes('>Value a year</text>') && svg.includes('bubble = tables used'));
 });
 
 test('(b) x grows with score, y with value, radius with tables', () => {

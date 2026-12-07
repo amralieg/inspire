@@ -419,7 +419,7 @@ export default function Page({ app, page, meta, state, onState, look = EMPTY_LOO
               <button type="button" className="btn" onClick={onTour} data-take-tour><Icon name="info" size={15} />Take the tour</button>
             </SettingGroup>
           )}
-          <SettingGroup id="share" title="Share and follow" why="Copy a link to what you see, save a view, open the use case in Inspire Review, or get an alert.">
+          <SettingGroup id="share" title="Share and follow" why="Copy a link to what you see, save a view, open the use case in go/inspire Review, or get an alert.">
             <PageLink pageId={page.id} meta={meta} state={state} view={shown} address={address} />
             {review && <ReviewLink page={page} app={app} />}
             {notifyButton}

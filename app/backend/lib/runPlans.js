@@ -212,7 +212,7 @@ function createRunPlans(deps) {
 
   async function mine(ctx, planId, owner) {
     const row = (await rows(ctx)).find((r) => r.plan_id === planId);
-    if (!row || lower(row.owner) !== lower(owner)) throw fail(404, 'Inspire has no such run for you.');
+    if (!row || lower(row.owner) !== lower(owner)) throw fail(404, 'go/inspire has no such run for you.');
     return row;
   }
 

@@ -3,7 +3,7 @@
 // Monitor page before starting again.
 export const START_DEADLINE_MS = 240000;
 
-export function startDeadlineError(label = 'Inspire', ms = START_DEADLINE_MS) {
+export function startDeadlineError(label = 'go/inspire', ms = START_DEADLINE_MS) {
   const minutes = Math.round(ms / 60000) || 1;
   return new Error(`${label} did not answer within ${minutes} minute${minutes === 1 ? '' : 's'}. `
     + 'It may still have started, so check the Monitor page before you start it again.');
@@ -27,6 +27,6 @@ export async function withDeadline(send, { ms, error }) {
   }
 }
 
-export function withStartDeadline(send, { ms = START_DEADLINE_MS, label = 'Inspire' } = {}) {
+export function withStartDeadline(send, { ms = START_DEADLINE_MS, label = 'go/inspire' } = {}) {
   return withDeadline(send, { ms, error: startDeadlineError(label, ms) });
 }

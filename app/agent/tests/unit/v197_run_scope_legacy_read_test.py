@@ -55,7 +55,7 @@ def test_a_first_run_that_cannot_be_known_runs_on_the_table_default_or_everythin
     if given is None:
         assert "could not read how many records main.sales.orders holds" in logs[0], logs[0]
     elif given == case["run_scope"]:
-        assert "the First run Inspire suggests for main.sales.orders" in logs[0], logs[0]
+        assert "the First run go/inspire suggests for main.sales.orders" in logs[0], logs[0]
 
 
 @pytest.mark.parametrize("run_scope", ["all", "groups", "recent", "records", "", None])

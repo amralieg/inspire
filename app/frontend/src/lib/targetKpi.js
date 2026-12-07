@@ -5,12 +5,12 @@ import { pyCasefold, pySpaced, pyTruthy } from './pythonText.js';
 import { v130View } from './v130UseCase.js';
 
 export const KPI_TARGET_MAX = 200;
-export const KPI_INSPIRE_PICKS = 'Let Inspire pick';
+export const KPI_INSPIRE_PICKS = 'Let go/inspire pick';
 export const IMPACT_KINDS = ['money', 'count', 'hours', 'percent', 'number'];
 export const KPI_STATUSES = ['measured', 'not_measured', 'failed'];
 export const KPI_NOT_MEASURED = 'Not measured';
-export const KPI_PICK_RULE = 'Inspire picks it when it builds: your strategy\u2019s KPI, else the first it can compute. Records count in its unit, and in money only for a money KPI.';
-export const KPI_NONE_YET = `This use case has no Inspire KPI yet. ${KPI_PICK_RULE}`;
+export const KPI_PICK_RULE = 'go/inspire picks it when it builds: your strategy\u2019s KPI, else the first it can compute. Records count in its unit, and in money only for a money KPI.';
+export const KPI_NONE_YET = `This use case has no go/inspire KPI yet. ${KPI_PICK_RULE}`;
 export const KPI_CHANGE_NOTE = 'A new target KPI rebuilds the notebook, so every run counts records in the new KPI\u2019s unit.';
 
 const DIRECTIONS = { increase: 'Increase', decrease: 'Decrease', maintain: 'Maintain' };
@@ -73,7 +73,7 @@ export function kpiTargetProblems(spec, options = []) {
   const size = [...target].length;
   if (size > KPI_TARGET_MAX) return [`the target KPI name is ${size} characters; at most ${KPI_TARGET_MAX} are allowed`];
   if (options.some((o) => kpiKey(o.name) === kpiKey(target))) return [];
-  if (!options.length) return [`this use case has no KPI to pick yet, so choose ${KPI_INSPIRE_PICKS}: Inspire evaluates the best KPIs for it when it builds`];
+  if (!options.length) return [`this use case has no KPI to pick yet, so choose ${KPI_INSPIRE_PICKS}: go/inspire evaluates the best KPIs for it when it builds`];
   return [`'${target}' is not one of this use case\u2019s KPIs, so pick one from the list or ${KPI_INSPIRE_PICKS}`];
 }
 
@@ -163,12 +163,12 @@ export function kpiPickText(record) {
   if (!record) return '';
   if (record.picked_by === 'user') return 'You picked it.';
   if (record.source === 'evaluated') {
-    return 'Inspire picked it: this use case has no Inspire KPI, so Inspire evaluated the KPIs that best measure it from its tables and tracks the first.';
+    return 'go/inspire picked it: this use case has no go/inspire KPI, so go/inspire evaluated the KPIs that best measure it from its tables and tracks the first.';
   }
-  if (record.kpi_id) return 'Inspire picked it: your strategy links it to this use case.';
+  if (record.kpi_id) return 'go/inspire picked it: your strategy links it to this use case.';
   return record.computable
-    ? 'Inspire picked it: it is the first KPI of this use case Inspire can compute from its tables.'
-    : 'Inspire picked it: it is the first KPI of this use case Inspire could compute, or its first KPI when Inspire could compute none.';
+    ? 'go/inspire picked it: it is the first KPI of this use case go/inspire can compute from its tables.'
+    : 'go/inspire picked it: it is the first KPI of this use case go/inspire could compute, or its first KPI when go/inspire could compute none.';
 }
 
 export function impactText(impact) {
@@ -184,8 +184,8 @@ export function trackedKpiText(record, impact) {
 }
 
 function pendingNote(record, measured) {
-  if (!record.computable) return `${KPI_NOT_MEASURED}: ${spaced(record.reason) || 'Inspire has no query for it'}`;
-  if (measured) return `Not measured yet: the notebook has not run since Inspire started tracking ${spaced(record.name)}`;
+  if (!record.computable) return `${KPI_NOT_MEASURED}: ${spaced(record.reason) || 'go/inspire has no query for it'}`;
+  if (measured) return `Not measured yet: the notebook has not run since go/inspire started tracking ${spaced(record.name)}`;
   return 'Not measured yet: the notebook has not run since this version was built';
 }
 
@@ -216,7 +216,7 @@ export function targetKpiView(record, run, impact = null) {
   const reason = (mismatch && recorded && !recorded.computable ? spaced(recorded.reason) : '') || spaced(measured?.reason);
   let note = '';
   if (status === 'pending') note = pendingNote(recorded, Boolean(reported));
-  else if (mismatch || status !== 'measured' || latest == null) note = `${KPI_NOT_MEASURED}: ${reason || 'Inspire has no query for it'}`;
+  else if (mismatch || status !== 'measured' || latest == null) note = `${KPI_NOT_MEASURED}: ${reason || 'go/inspire has no query for it'}`;
   const direction = spaced(recorded?.direction || measured?.direction).toLowerCase();
   const flag = mismatch || status === 'not_measured' || status === 'failed' ? ''
     : spaced(recorded?.baseline_reason) || (status === 'measured' ? spaced(measured.reason) : '');

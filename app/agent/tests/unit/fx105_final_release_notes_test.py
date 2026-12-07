@@ -13,7 +13,7 @@ SOURCES = {"tag": TAG, "app_sha": SHA, "agent_sha": SHA, "version": "9.9.9"}
 V160_NOTES = '''
 # Inspire v1.6.0
 
-This release puts a business value on every use case: a step-by-step Calculate value wizard, value boxes on cards, runs and the Review header, and an estimated-value disclaimer wherever a value shows. Inspire's App identity now holds every permission it needs up front, so a Build no longer stops on read access, and model calls go through the Unity AI Gateway.
+This release puts a business value on every use case: a step-by-step Calculate value wizard, value boxes on cards, runs and the Review header, and an estimated-value disclaimer wherever a value shows. go/inspire's App identity now holds every permission it needs up front, so a Build no longer stops on read access, and model calls go through the Unity AI Gateway.
 
 ## Changes
 
@@ -21,7 +21,7 @@ This release puts a business value on every use case: a step-by-step Calculate v
 - Each driver shows a live formula line and input help; the dialog adds a formula diagram, a parts chart and a confidence meter.
 - Market and customer factors have their own revenue-only step.
 - The Save step shows every number and the terms, and saving needs the accept tick.
-- A value reads "Provisional estimate" when Inspire computed it and "Reviewed calculation" once you accept it.
+- A value reads "Provisional estimate" when go/inspire computed it and "Reviewed calculation" once you accept it.
 - Calculate many use cases at once from the defaults; the run keeps going in the background with a progress bar.
 - Each card shows its score and value boxes, with How we got this number; the Review header and each run show the run's value.
 - Every value uses the use case's own rule and baseline, with no double counting, and the run total is AI-checked.
@@ -49,9 +49,9 @@ This release puts a business value on every use case: a step-by-step Calculate v
 
 ## Install
 
-Download `inspire_installer.py` from this release, import it into a workspace folder, and run it. The install restarts the App, so start it when no Inspire job is running.
+Download `inspire_installer.py` from this release, import it into a workspace folder, and run it. The install restarts the App, so start it when no go/inspire job is running.
 '''
-VALID = V160_NOTES.replace("# Inspire v1.6.0", "# Inspire v9.9.9", 1)
+VALID = V160_NOTES.replace("# go/inspire v1.6.0", "# go/inspire v9.9.9", 1)
 
 
 def _notes(tmp_path, text):
@@ -95,7 +95,7 @@ def test_a_final_tag_without_a_notes_file_stops_before_any_call(release_tool, mo
     assert calls == []
 
 
-@pytest.mark.parametrize("missing", ["## Known issues", "## Install", "## Changes", "# Inspire v9.9.9"])
+@pytest.mark.parametrize("missing", ["## Known issues", "## Install", "## Changes", "# go/inspire v9.9.9"])
 def test_b_notes_lacking_a_part_name_that_part(release_tool, monkeypatch, tmp_path, missing):
     release = release_tool.load("rc_release")
     calls = _guard(release, monkeypatch)
@@ -111,7 +111,7 @@ def test_b_empty_notes_and_a_changes_section_without_a_bullet_are_refused(releas
     release = release_tool.load("rc_release")
     calls = _guard(release, monkeypatch)
     _work(release, TAG)
-    for text in ("", "   \n", "# Inspire v9.9.9\n\nSummary.\n\n## Changes\n\nnothing\n\n## Known issues\n\n- x\n\n## Install\n\nrun it\n"):
+    for text in ("", "   \n", "# go/inspire v9.9.9\n\nSummary.\n\n## Changes\n\nnothing\n\n## Known issues\n\n- x\n\n## Install\n\nrun it\n"):
         _argv(monkeypatch, TAG, "--notes-file", _notes(tmp_path, text))
         with pytest.raises(SystemExit, match="rc_release"):
             release.main()
@@ -223,5 +223,5 @@ def test_f_the_validator_accepts_the_v160_notes_and_names_every_gap(release_tool
     assert release.final_notes_problems(V160_NOTES, "v1.6.0") == []
     assert release.final_notes_problems(V160_NOTES, "v1.7.0") != []
     assert release.final_notes_problems("", TAG)
-    joined = " ".join(release.final_notes_problems("# Inspire v9.9.9\n", TAG))
+    joined = " ".join(release.final_notes_problems("# go/inspire v9.9.9\n", TAG))
     assert "Changes" in joined and "Known issues" in joined and "Install" in joined

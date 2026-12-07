@@ -95,7 +95,7 @@ def test_routes_carry_each_ask_by_its_number_and_send_an_ask_for_a_part_not_buil
     got, fallback = routes({"routes": [{"ask": 1, "asset": "dashboard", "words": RISKY},
                                        {"ask": 2, "asset": "app:page:map", "words": "a map somewhere"}]}, targets, asks)
     assert got == {"dashboard": RISKY, "notebook": f"{MAP}."}, "words the person did not write give way to the whole ask"
-    assert fallback == [{"ask": f"{MAP}.", "reason": "it names app:page:map, which Inspire did not build for this use case",
+    assert fallback == [{"ask": f"{MAP}.", "reason": "it names app:page:map, which go/inspire did not build for this use case",
                          "asset": "notebook"}]
     both, _fallback = routes({"routes": [{"ask": 1, "asset": "dashboard", "words": RISKY}, {"ask": 1.0, "asset": "notebook", "words": "riskiest"},
                                          {"ask": "2", "asset": "notebook", "words": ""}]}, targets, asks)
@@ -119,7 +119,7 @@ def test_a_router_answer_that_leaves_an_ask_out_or_sends_one_twice_is_caught_wit
     with pytest.raises(ValueError) as caught:
         agent_ns["implement_vibe_routes"](answer, {"dashboard": "Dashboard", "notebook": "the analysis notebook"}, [f"{RISKY}.", f"{MAP}."])
     assert str(caught.value) == problem
-    assert agent_ns["raised_by_inspire"](caught.value), "Inspire composed it from the user's own asks, so it is shown as is"
+    assert agent_ns["raised_by_inspire"](caught.value), "go/inspire composed it from the user's own asks, so it is shown as is"
 
 
 def test_a_router_answer_shows_the_model_s_own_words_only_through_the_one_redaction(agent_ns):
@@ -132,7 +132,7 @@ def test_a_router_answer_shows_the_model_s_own_words_only_through_the_one_redact
                                  "router/invocations; sent ask 1 ('" + RISKY + ".') to dashboard twice; sent ask 2 ('" + MAP + ".') to no part")
     _routes, fallback = agent_ns["implement_vibe_routes"]({"routes": [{"ask": 1, "asset": HOST, "words": ""},
                                                                   {"ask": 2, "asset": "notebook", "words": ""}]}, targets, asks)
-    assert fallback == [{"ask": f"{RISKY}.", "reason": "it names https://<host>/serving-endpoints/router/invocations, which Inspire "
+    assert fallback == [{"ask": f"{RISKY}.", "reason": "it names https://<host>/serving-endpoints/router/invocations, which go/inspire "
                          "did not build for this use case", "asset": "notebook"}]
 
 
@@ -143,7 +143,7 @@ def _not_decided(inst):
 def test_a_router_that_keeps_failing_builds_nothing_and_lists_every_ask_as_not_decided(agent_ns, monkeypatch):
     monkeypatch.setitem(agent_ns, "IMPLEMENT_ROUTER_BACKOFF_S", 0)
     inst, previous = _locked(agent_ns)
-    inst._implement_runner = lambda uc: pytest.fail("a vibe Inspire could not route asks Genie nothing")
+    inst._implement_runner = lambda uc: pytest.fail("a vibe go/inspire could not route asks Genie nothing")
     seen = _llm(inst, {}, fail=f"timed out calling {HOST} with {TOKEN}")
     with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
         _run(inst, _vibe(previous))
@@ -157,7 +157,7 @@ def test_a_router_that_keeps_failing_builds_nothing_and_lists_every_ask_as_not_d
     assert status["checklist_summary"] == {"met": 0, "total": 2, "not_decided": 2}
     assert agent_ns["implement_unmet_asks"](status) == [], "an ask the router never placed is not a held ask"
     steps = [(e["status"], e["message"]) for e in inst.emitted if e["step_name"] == "Vibe"]
-    assert steps[-1] == ("ended_error", f"the vibe router is out, so Inspire built nothing of v3: {reason}")
+    assert steps[-1] == ("ended_error", f"the vibe router is out, so go/inspire built nothing of v3: {reason}")
     logged = [message for _level, message in inst.logger.matching("[IMPLEMENT-VIBE] N01-U01: the vibe router failed on attempt ")]
     assert len(logged) == 3 and all("<redacted>" in line and "<host>" in line for line in logged)
     assert TOKEN not in json.dumps([inst.updates, inst.emitted, [m for _l, m in inst.logger.records]], default=str)
@@ -167,7 +167,7 @@ def test_a_router_that_keeps_failing_builds_nothing_and_lists_every_ask_as_not_d
 def test_a_router_that_leaves_an_ask_out_every_time_builds_nothing_and_says_which(agent_ns, monkeypatch):
     monkeypatch.setitem(agent_ns, "IMPLEMENT_ROUTER_BACKOFF_S", 0)
     inst, previous = _locked(agent_ns)
-    inst._implement_runner = lambda uc: pytest.fail("a vibe Inspire could not route asks Genie nothing")
+    inst._implement_runner = lambda uc: pytest.fail("a vibe go/inspire could not route asks Genie nothing")
     seen = _llm(inst, {"dashboard": RISKY})
     with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
         _run(inst, _vibe(previous))
@@ -286,14 +286,14 @@ def test_a_vibe_the_router_gives_a_part_this_mvp_cannot_build_goes_to_the_notebo
     _llm(inst, {"maps": MAP})
     spec = agent_ns["validate_implement_spec"](_vibe(previous, MAP))[0]
     routed, vibe, changed = inst._implement_route_vibe((5150, "N01-U01", 3), spec, json.loads(json.dumps(LIVE)), False)
-    fallback = {"ask": MAP, "reason": "it names maps, which Inspire did not build for this use case", "asset": "notebook"}
+    fallback = {"ask": MAP, "reason": "it names maps, which go/inspire did not build for this use case", "asset": "notebook"}
     assert vibe["routes"] == {"notebook": MAP} and vibe["fallback"] == [fallback] and "not_routed" not in vibe
     assert routed["data"]["notes"] == MAP and changed == {}
     assert agent_ns["implement_version_asks"](routed) is True
     before = agent_ns["validate_implement_spec"](previous)[0]
     assert agent_ns["implement_plan"](before, routed, {}, has_built_notebook=True)["refill"] is True, "Genie rebuilds the notebook for it"
     line = agent_ns["implement_vibe_fallback_line"](fallback)
-    assert line == (f"'{MAP}' went to the notebook, because it names maps, which Inspire did not build for this use case, so Genie tries "
+    assert line == (f"'{MAP}' went to the notebook, because it names maps, which go/inspire did not build for this use case, so Genie tries "
                     "it there with up to 3 rounds")
     step = [event for event in inst.emitted if event["step_name"] == "Vibe"][-1]
     assert step["status"] == "ended_warning" and step["message"].endswith(line)
@@ -324,7 +324,7 @@ def _api(inst, apps=None):
     def api(method, path, body=None, query=None):
         calls.append((method, path, body))
         if method == "GET" and path.startswith("/api/2.0/apps/"):
-            return {"description": "Inspire use case N01-U01 (session 5150): Predict churn"} if apps is None else apps
+            return {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"} if apps is None else apps
         return {}
 
     inst._implement_api = api
@@ -401,8 +401,8 @@ def test_a_kept_part_inspire_could_not_remove_stays_listed_so_the_next_remove_ca
     _run(inst, dict(previous, remove_kept=[1]))
     final = _final(inst)
     assert final["asset_status"]["kept"]["assets"] == [kept["assets"][1]], \
-        "the App Inspire refused to delete is still tracked; the dashboard this use case was taken out of is not"
-    assert "App: churn-desk-v1 is no longer this use case's App, so Inspire did not delete it" in final["status_message"]
+        "the App go/inspire refused to delete is still tracked; the dashboard this use case was taken out of is not"
+    assert "App: churn-desk-v1 is no longer this use case's App, so go/inspire did not delete it" in final["status_message"]
     assert ("DELETE", "/api/2.0/lakeview/dashboards/d0") not in [(m, p) for m, p, _b in calls], "a shared kept dashboard is never deleted"
     assert ("DELETE", "/api/2.0/apps/churn-desk-v1") not in [(m, p) for m, p, _b in calls]
 
@@ -422,7 +422,7 @@ def test_removing_an_app_also_removes_its_lakebase_copies_source_and_alerts_fold
     foreign = _inspire(agent_ns, FakeSpark())
     foreign._implement_update = lambda key, **f: None
     foreign_calls = _api(foreign, apps={"description": "Finance team tool"})
-    foreign._implement_lakebase_retire = lambda gone: pytest.fail("an App Inspire did not delete keeps its Lakebase copies")
+    foreign._implement_lakebase_retire = lambda gone: pytest.fail("an App go/inspire did not delete keeps its Lakebase copies")
     assert "no longer this use case's App" in foreign._implement_delete_output("app", "churn-desk", (5150, "N01-U01", 3),
                                                                                 dirs=["/W/impl/N01"])["note"]
     assert [p for m, p, b in foreign_calls if p == "/api/2.0/workspace/delete"] == []

@@ -21,7 +21,7 @@ export default function useBuildDiagnostics({ apiFetch, query, enabled = true })
     setCopied(false);
     setShown({ pending: true });
     copyText(answer.then((d) => d.text)).then(() => setCopied(true), () => {});
-    answer.then((d) => setShown({ text: d.text, issue: d.issue }), (err) => setShown({ error: `Inspire could not read the build report: ${err?.message || err}` }));
+    answer.then((d) => setShown({ text: d.text, issue: d.issue }), (err) => setShown({ error: `go/inspire could not read the build report: ${err?.message || err}` }));
   };
 
   return {

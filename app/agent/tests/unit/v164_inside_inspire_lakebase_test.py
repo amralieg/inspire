@@ -1,5 +1,5 @@
 """A build that leaves the Lakebase backend takes the Lakebase sync task off the use case's job, whether it moves the page inside
-Inspire, switches the App to Delta tables or renames the App to one on Delta. It removes only the task its own App added, the one
+go/inspire, switches the App to Delta tables or renames the App to one on Delta. It removes only the task its own App added, the one
 that runs the sync pipeline Inspire recorded for it, and never a task someone else added or pointed at another pipeline, offline."""
 import json
 
@@ -17,7 +17,7 @@ RUN_TASK = {"task_key": "inspire_task", "notebook_task": {"notebook_path": "/W/n
 OURS = {"task_key": "inspire_lakebase_sync", "pipeline_task": {"pipeline_id": "pipe-1"}, "depends_on": [{"task_key": "inspire_task"}]}
 FOREIGN = dict(OURS, pipeline_task={"pipeline_id": "pipe-9"})
 ON_LAKEBASE = {"state": "ready", "spec_version": 2, "backend": "lakebase", "sync_pipeline": "pipe-1"}
-KEPT = (f"{APP_LABEL}: job 77 keeps its task inspire_lakebase_sync, because Inspire cannot tell that it is the Lakebase sync Inspire added for "
+KEPT = (f"{APP_LABEL}: job 77 keeps its task inspire_lakebase_sync, because go/inspire cannot tell that it is the Lakebase sync go/inspire added for "
         "this use case's App; remove it from the job if nothing needs it")
 REMOVED = {"job_id": 77, "fields_to_remove": ["tasks/inspire_lakebase_sync"]}
 OLD_SOURCE = "/W/acme_implemented/Sales/N01-U01/apps/old-desk"
@@ -80,7 +80,7 @@ def test_an_app_built_before_inspire_recorded_its_sync_reads_the_old_app_to_know
     _inst, fields, calls = _after(agent_ns, monkeypatch, record=record, before="old-desk", apps=apps, files=files)
     assert _job_writes(calls) == [REMOVED] and "_warnings" not in fields
     inst, fields, calls = _after(agent_ns, monkeypatch, record=record, before="old-desk", apps={}, files={})
-    assert _job_writes(calls) == [] and fields["_warnings"] == [KEPT], "an old App Inspire cannot read proves nothing, so the task stays"
+    assert _job_writes(calls) == [] and fields["_warnings"] == [KEPT], "an old App go/inspire cannot read proves nothing, so the task stays"
     assert any("the App old-desk could not be read" in m for kind, m in inst.logger.records if kind == "WARNING")
 
 
@@ -150,7 +150,7 @@ def test_a_held_move_into_inspire_leaves_the_job_as_it_is(agent_ns, tmp_path, mo
 def test_a_sync_task_that_cannot_be_removed_is_a_warning_and_stays_on_record_for_the_next_build(agent_ns, tmp_path, monkeypatch):
     inst, context, seen = _hosted_move(agent_ns, tmp_path, monkeypatch, [OURS], fail=RuntimeError("PERMISSION_DENIED: job 77"))
     fields = inst._implement_app(context, _pages(_churn_page(agent_ns)))
-    assert (f"{APP_LABEL}: job 77 still syncs Lakebase after each run, because Inspire could not remove that task: PERMISSION_DENIED: job 77. "
+    assert (f"{APP_LABEL}: job 77 still syncs Lakebase after each run, because go/inspire could not remove that task: PERMISSION_DENIED: job 77. "
             f"Remove the task {agent_ns['IMPLEMENT_LAKEBASE_TASK_KEY']} from the job" in fields["_warnings"])
     assert fields["_asset"]["sync_pipeline"] == "pipe-1"
     again, context, seen = _hosted_move(agent_ns, tmp_path / "again", monkeypatch, [OURS],
@@ -166,7 +166,7 @@ def _deleting_app(ns, tasks, status):
     inst.calls, inst.updates = [], []
     inst._implement_update = lambda key, **f: inst.updates.append(f)
     inst._implement_emit = lambda *a, **k: None
-    owned = {"description": "Inspire use case N01-U01 (session 5150): Predict churn"}
+    owned = {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"}
     inst._implement_api = _job_api(inst.calls, [RUN_TASK, *tasks], apps={"churn-desk": owned})
     inst._implement_app_leftovers = lambda name, dirs: []
     return inst._implement_delete_output("app", "churn-desk", (5150, "N01-U01", 3), job_id=77, status=dict(status)), inst.calls

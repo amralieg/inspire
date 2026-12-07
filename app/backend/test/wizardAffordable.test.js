@@ -41,7 +41,7 @@ test('one shared block shape: a short plain reason, and Details with the exact g
   assert.deepEqual(Object.keys(off).sort(), ['alert', 'app', 'genie_space']);
   for (const block of Object.values(off)) assert.deepEqual(Object.keys(block).sort(), ['details', 'why']);
   const denied = w.outputBlocks(ON, null, {}, { checks: { app_access: APP_DENIED } });
-  assert.equal(denied.app.why, 'Needs access Inspire does not have on the schema.', 'CREATE TABLE is a right on the schema, not a table');
+  assert.equal(denied.app.why, 'Needs access go/inspire does not have on the schema.', 'CREATE TABLE is a right on the schema, not a table');
   assert.match(denied.app.details, /GRANT USE SCHEMA, CREATE TABLE ON SCHEMA `main`.`n01_u01` TO `sp`/);
   assert.deepEqual(w.outputBlocks(ON, { app: APP_DENIED }, { app: 'churn-desk' }), {}, 'an App that already exists is kept, never blocked (must-exclude)');
   assert.deepEqual(w.outputBlocks(ON, { app: { ok: true } }, {}, { checks: { app_access: { ok: true } } }), {});
@@ -122,12 +122,12 @@ test('the step list stays the same while the access checks come back; only a per
 test('the short reason names the place Inspire lacks access to, never a schema when the gap is the warehouse', async () => {
   const w = await lib('implementWizard.js');
   const warehouse = 'Inspire cannot manage wh1, so it cannot give a new App access to it: ask the warehouse owner to grant Inspire CAN MANAGE on it';
-  assert.equal(w.blockWhy(warehouse), 'Needs access Inspire does not have on the SQL warehouse.');
+  assert.equal(w.blockWhy(warehouse), 'Needs access go/inspire does not have on the SQL warehouse.');
   assert.equal(w.blockWhy('its service principal needs USE CATALOG on catalog `main`; Inspire cannot manage the warehouse wh1'),
-    'Needs access Inspire does not have on the catalog and the SQL warehouse.');
-  assert.equal(w.blockWhy('you lack USE CATALOG, USE SCHEMA and CREATE TABLE'), 'Needs access Inspire does not have yet.', 'a right named alone is no place (must-exclude)');
+    'Needs access go/inspire does not have on the catalog and the SQL warehouse.');
+  assert.equal(w.blockWhy('you lack USE CATALOG, USE SCHEMA and CREATE TABLE'), 'Needs access go/inspire does not have yet.', 'a right named alone is no place (must-exclude)');
   assert.equal(w.blockWhy('its service principal needs USE CATALOG on catalog `main`. Ask your data owner to run: GRANT MANAGE ON CATALOG `main`; or choose a result table in a catalog and schema Inspire manages'),
-    'Needs access Inspire does not have on the catalog.', 'advice that names a table or schema adds no place (must-exclude)');
+    'Needs access go/inspire does not have on the catalog.', 'advice that names a table or schema adds no place (must-exclude)');
   assert.equal(w.blockWhy('the name is taken'), w.CANNOT_HERE, 'not an access gap (must-exclude)');
   const blocks = w.outputBlocks(ON, null, {}, { checks: { app_access: { ok: false, detail: warehouse } } });
   assert.doesNotMatch(blocks.app.why, /schema/i);

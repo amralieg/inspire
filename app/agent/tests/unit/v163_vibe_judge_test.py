@@ -121,7 +121,7 @@ def test_a_real_new_filter_on_the_named_table_is_done(agent_ns):
     found, judged = _checks(agent_ns, PAGE, VIBE, {VIBE: SPLIT}, [{"status": "done", "evidence": "column filter: priority tier",
                                                                    "where": "records"}], V3, V2)
     assert found[0] == {"ask": ALL_COLUMNS, "status": "missing", "where": TABLE,
-                        "evidence": "the ask asks this of every column, and the check quoted one line, which shows one; Inspire proves an "
+                        "evidence": "the ask asks this of every column, and the check quoted one line, which shows one; go/inspire proves an "
                                     "ask about every column only with a check on each column"}, \
         "one new column filter is no proof of a filter on all columns, and the check records the element its ask points to"
     assert "[records] Fix plan table:\n" in judged[0][1] and "- column filter: priority tier" in judged[0][1]
@@ -376,7 +376,7 @@ def test_one_judge_call_per_round_judges_every_part_on_what_a_person_sees_now_an
                                         "N01-U01 round 1/3")
     [(_kind, prompt, schema)] = [p for p in prompts if p[0] == "judge"]
     assert schema["properties"]["checks"]["items"]["properties"]["status"]["enum"] == ["done", "missing", "no_data"]
-    assert "What a person sees in part 1 as Inspire built it now" in prompt and "What a person sees in part 2" in prompt
+    assert "What a person sees in part 1 as go/inspire built it now" in prompt and "What a person sees in part 2" in prompt
     assert prompt.count("What a person saw in it in the version before") == 2
     assert f"1. (part 1) {ALL_COLUMNS} [names {TABLE}]\n2. (part 2) {GENIE_ASK}\n" in prompt
     assert "SUM(act_now_row)" not in prompt and "SELECT store" not in prompt and "CASE WHEN" not in prompt

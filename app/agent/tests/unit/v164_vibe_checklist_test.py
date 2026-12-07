@@ -157,7 +157,7 @@ def test_a_vision_call_that_fails_is_unchecked_and_never_resent(agent_ns):
     context = _gate_context(ask)
     inst._implement_output_vibes_gate(context, "app", PAGE)
     [check] = context["round_vibes"]["app"]["checks"][ASSET]
-    assert check["status"] == "missing" and check["evidence"].startswith("Inspire could not check this ask: block hero:")
+    assert check["status"] == "missing" and check["evidence"].startswith("go/inspire could not check this ask: block hero:")
     assert context["round_vibes"]["app"]["resend"] == {}
 
 
@@ -326,7 +326,7 @@ def test_no_held_ask_is_ever_dropped_from_the_checklist_even_one_nothing_checked
     entries = inst._implement_vibe_checklist(context)
     assert [(e["requirement"], e["status"]) for e in entries] == [
         ("Hold out the last 8 weeks", "not_met"), ("Show the Fix plan table", "met"), ("Add a map", "not_met"), ("Send it at 7am", "not_met")]
-    assert entries[0]["evidence"] == entries[3]["evidence"] == ("Inspire could not check this ask: Inspire did not check it in this "
+    assert entries[0]["evidence"] == entries[3]["evidence"] == ("go/inspire could not check this ask: go/inspire did not check it in this "
                                                                 "version. Nothing shows the ask was missed: press Try again to check it again")
     assert entries[2]["tried"] == missed["tried"] and entries[2]["rounds"] == 3
     assert context["asset_status"]["checklist_summary"] == {"met": 1, "total": 4}

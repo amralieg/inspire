@@ -13,7 +13,7 @@ export default function StatBox({ label, value, icon, context, metric, size, ren
         <div className={`flex h-5 w-5 items-center justify-center rounded-md ring-1 ring-inset ${s.tile}`}>
           {Icon && <Icon size={14} className={metric ? s.fg : 'text-db-red-fg'} />}
         </div>
-        <span className="text-caption font-semibold uppercase tracking-[0.18em] text-text-tertiary">{label}</span>
+        <span className="min-w-0 text-caption font-semibold uppercase tracking-[0.18em] text-text-tertiary">{label}</span>
       </div>
       <div data-stat-value="" {...figureHooks} className={`${size === 'lg' ? 'text-[28px] font-extrabold' : 'text-2xl font-bold'} tabular-nums tracking-tight ${s.fg}`}>{shown}</div>
       {context && <div className="mt-0.5 text-caption text-text-secondary">{context}</div>}

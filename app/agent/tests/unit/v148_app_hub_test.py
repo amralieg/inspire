@@ -156,7 +156,7 @@ def overview(s, headers=None, **body):
 
 def test_the_hub_title_puts_the_business_name_first_and_keeps_the_built_title_without_one(tmp_path):
     s, _ws, _made = hub_shell(tmp_path / "a", settings=dict(SETTINGS, business="  Contoso   Retail "))
-    assert call(s, "GET", "app")[1]["title"] == "Contoso Retail - Databricks Inspire Use Cases Hub"
+    assert call(s, "GET", "app")[1]["title"] == "Contoso Retail - Databricks go/inspire Use Cases Hub"
     s, _ws, _made = hub_shell(tmp_path / "b")
     assert call(s, "GET", "app")[1]["title"] == "Pricing desk"
 

@@ -186,8 +186,8 @@ def test_the_lift_readout_needs_the_action_its_suggested_choice_reads_and_a_keep
     (SEGMENT, "segment_profile", "x", "goes in one of"),
     (SEGMENT, "size_value_treemap", "scatter", "goes in one of: projection"),
     (SEGMENT, "migration_flow", "treemap", "goes in one of: size_value_treemap"),
-    (RECS, "affinity_heatmap", "sankey", "which no section of a recommendation_desk page draws, and Inspire sets the recommendation_desk layout"),
-    (LIFT, "response_curves", "radar", "which no section of a lift_readout page draws, and Inspire sets the lift_readout layout"),
+    (RECS, "affinity_heatmap", "sankey", "which no section of a recommendation_desk page draws, and go/inspire sets the recommendation_desk layout"),
+    (LIFT, "response_curves", "radar", "which no section of a lift_readout page draws, and go/inspire sets the lift_readout layout"),
 ])
 def test_each_chart_type_goes_only_in_a_section_that_draws_it(page, section, kind, fragment):
     if kind == "x":
@@ -314,7 +314,7 @@ def test_the_layout_brief_tells_the_page_author_the_sections_and_companion_table
     contract = shell_sql.layout_contract({"layout": name})
     assert sorted(tables) == sorted(f"{example(name)['result_table']}{s}" for s in contract)
     brief = agent_ns["implement_layout_brief"](name, tables, shell_sql)
-    assert f'Inspire sets layout to "{name}"' in brief
+    assert f'go/inspire sets layout to "{name}"' in brief
     for section in shell_sql.layouts()[name]["min_items"]:
         assert section in brief
     if name == "segment_explorer":

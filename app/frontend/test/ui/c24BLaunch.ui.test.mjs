@@ -23,14 +23,14 @@ const catalogsWorld = () => (app) => {
   app.get('/api/tables/:catalog/:schema', (_req, res) => res.json({ tables: [], count: 0, metric_views: [] }));
 };
 
-test('B-06: with Show everything off the catalog list holds only catalogs Inspire can use; ticking it reveals the rest (must-exclude, must-keep)', async () => {
+test('B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)', async () => {
   const ui = await openUi('launch', {}, '', { mount: catalogsWorld() });
   const { page } = ui;
   try {
     await page.getByPlaceholder(BUSINESS).fill('Acme');
     await page.locator('button[title="main"]').waitFor({ timeout: 15000 });
-    assert.equal(await page.locator('button[title="dim"]').count(), 1, 'a catalog whose Inspire access is not known yet is still listed');
-    assert.equal(await page.locator('button[title="ops"]').count(), 0, 'a catalog Inspire needs access to is not listed by default');
+    assert.equal(await page.locator('button[title="dim"]').count(), 1, 'a catalog whose go/inspire access is not known yet is still listed');
+    assert.equal(await page.locator('button[title="ops"]').count(), 0, 'a catalog go/inspire needs access to is not listed by default');
     await page.getByRole('checkbox', { name: "Show tables I can't read yet", exact: true }).check();
     await page.locator('button[title="ops"]').waitFor({ timeout: 15000 });
   } finally {
@@ -38,7 +38,7 @@ test('B-06: with Show everything off the catalog list holds only catalogs Inspir
   }
 });
 
-test('B-07: three schemas picked read as "3 schemas" in the basket and the footer, and the one Inspire can read is still the only one the run reads (must-fail, must-keep)', async () => {
+test('B-07: three schemas picked read as "3 schemas" in the basket and the footer, and the one go/inspire can read is still the only one the run reads (must-fail, must-keep)', async () => {
   const ui = await openUi('launch', {}, '', { mount: catalogsWorld() });
   const { page, made } = ui;
   try {
@@ -51,11 +51,11 @@ test('B-07: three schemas picked read as "3 schemas" in the basket and the foote
     await idle(page);
     assert.equal(await page.getByText('3 schemas', { exact: true }).count() >= 2, true, 'the basket and the footer chip both say 3 schemas');
     assert.equal(await page.getByText('1 schema', { exact: true }).count(), 0, 'no count says 1 schema');
-    assert.match(await page.locator('[data-scope-unread]').innerText(), /2 .*Inspire/, 'the basket says 2 of them are not read until Inspire has access');
+    assert.match(await page.locator('[data-scope-unread]').innerText(), /2 .*go\/inspire/, 'the basket says 2 of them are not read until go/inspire has access');
     await page.getByRole('button', { name: 'Start run' }).click();
     await page.locator('[data-launch-run-unsaved]').click();
     for (let i = 0; i < 100 && made.launches.length === 0; i += 1) await page.waitForTimeout(100);
-    assert.equal(made.launches[0].params['01_uc_metadata'], 'main.a', 'the run reads only the schema Inspire can read');
+    assert.equal(made.launches[0].params['01_uc_metadata'], 'main.a', 'the run reads only the schema go/inspire can read');
   } finally {
     await ui.close();
   }

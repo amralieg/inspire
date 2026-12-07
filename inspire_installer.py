@@ -56,8 +56,8 @@ STAGE = os.path.join(tempfile.gettempdir(), "inspire_release")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}")
 VERSION = re.compile(r"v[0-9]\.[0-9]\.[0-9]")
-NOT_REACHED = "I am not able to connect to GitHub to download the Inspire code"
-CUT_SHORT = "I reached GitHub, but could not download every Inspire file"
+NOT_REACHED = "I am not able to connect to GitHub to download the go/inspire code"
+CUT_SHORT = "I reached GitHub, but could not download every go/inspire file"
 RUN_AGAIN = "Run this installer again first: it keeps the files it already checked and downloads only the rest."
 
 
@@ -250,7 +250,7 @@ def safe_path(path):
 
 def check_manifest(manifest):
     def bad(why):
-        return InspireReleaseError(f"{MANIFEST} is not an Inspire release manifest this installer reads ({why}). Download it again.")
+        return InspireReleaseError(f"{MANIFEST} is not a go/inspire release manifest this installer reads ({why}). Download it again.")
 
     if not isinstance(manifest, dict) or manifest.get("format") != 1:
         raise bad("format")
@@ -290,21 +290,21 @@ def check_manifest(manifest):
 def check_pinned(manifest):
     if manifest["tag"] != RELEASE_TAG or manifest["version"] != RELEASE_TAG.split("-rc.")[0]:
         raise InspireMixedRelease(
-            f"This installer belongs to {RELEASE_TAG}, but {MANIFEST} next to it is {manifest['tag']} (Inspire {manifest['version']}). "
+            f"This installer belongs to {RELEASE_TAG}, but {MANIFEST} next to it is {manifest['tag']} (go/inspire {manifest['version']}). "
             "This installer installs only its own release, so it is refused. Download every file of one release again and import them here.")
 
 
 def check_starter(manifest):
     if manifest["starter_min_version"] > STARTER_VERSION:
         raise InspireStarterTooOld(
-            f"Inspire {manifest['version']} needs a newer installer than this one (installer {STARTER_VERSION}, needed "
+            f"go/inspire {manifest['version']} needs a newer installer than this one (installer {STARTER_VERSION}, needed "
             f"{manifest['starter_min_version']}). Download the installer from {release_base(manifest['tag'])}/{INSTALLER}, import it in place "
             "of this notebook, and run it.")
 
 
 def mixed(name, version):
     return InspireMixedRelease(
-        f"The files next to this installer are not one Inspire release: {name} does not match {MANIFEST} of Inspire {version}. "
+        f"The files next to this installer are not one go/inspire release: {name} does not match {MANIFEST} of go/inspire {version}. "
         "It comes from another release or it was changed. Download every file of one release again and import them here.")
 
 
@@ -494,7 +494,7 @@ def offline_page(base, folder, notebook, reasons, manifest=None, reached=False):
              f"({', '.join(RELEASE_FILES)}) and check the sha256 of each against {MANIFEST}.")
     step2 = [f"Import {', '.join((MANIFEST,) + WHOLE_FILES)} into this workspace folder, next to this installer.",
              f"The workspace import unpacks {WHOLE_FILES[0]}: its files (app.yaml, start.sh, the backend, frontend and installer folders "
-             "and the Inspire notebooks) appear next to this installer. Leave them as they are: the installer checks every file in them.",
+             "and the go/inspire notebooks) appear next to this installer. Leave them as they are: the installer checks every file in them.",
              "To import every file whole instead, run these Databricks CLI commands from the folder that holds the download:",
              f"You already have {INSTALLER} here. Import the downloaded one in place of this notebook only when this installer says it is too old."]
     text = [title, ""] + [f"  {reason}" for reason in reasons] + [""] + ([RUN_AGAIN, ""] if reached else []) + [
@@ -607,7 +607,7 @@ def acquire(folder, notebook, settings, opener=None, exporter=None):
     opener, exporter = opener or open_trusted, exporter or workspace_exporter
     base, repo = release_source(settings)
     reasons, known, reached = [], None, False
-    print(f"Inspire installer {STARTER_VERSION}: release {base}")
+    print(f"go/inspire installer {STARTER_VERSION}: release {base}")
     # Test setting local_files = "1": the installer never asks GitHub; it uses the complete release files next to it.
     if str(settings.get("local_files") or "").strip() == "1":
         reasons.append("GitHub was not asked, because the test setting local_files is 1")
@@ -615,7 +615,7 @@ def acquire(folder, notebook, settings, opener=None, exporter=None):
         try:
             return acquire_online(base, repo, folder, opener)
         except InspireStarterTooOld as exc:
-            show(*stop_page("This installer is too old for this Inspire release", str(exc)))
+            show(*stop_page("This installer is too old for this go/inspire release", str(exc)))
             raise InspireNotInstalled(str(exc)) from None
         except InspireDownloadCut as exc:
             reasons.append(f"GitHub: {exc}")
@@ -626,10 +626,10 @@ def acquire(folder, notebook, settings, opener=None, exporter=None):
     try:
         return acquire_local(folder, exporter)
     except InspireMixedRelease as exc:
-        show(*stop_page("The files next to this installer are not one Inspire release", str(exc)))
+        show(*stop_page("The files next to this installer are not one go/inspire release", str(exc)))
         raise InspireNotInstalled(str(exc)) from None
     except InspireStarterTooOld as exc:
-        show(*stop_page("This installer is too old for the Inspire files next to it", str(exc)))
+        show(*stop_page("This installer is too old for the go/inspire files next to it", str(exc)))
         raise InspireNotInstalled(str(exc)) from None
     except InspireIncomplete as exc:
         reasons.append(str(exc))
@@ -651,7 +651,7 @@ def install_redacted():
         folder, notebook = installer_folder()
         settings = read_settings(folder)
         release = acquire(folder, notebook, settings)
-        print(f"Inspire {release['manifest']['version']}: every file checked ({release['source']}), starting the install")
+        print(f"go/inspire {release['manifest']['version']}: every file checked ({release['source']}), starting the install")
         run = load_entry(release)
         return run({
             "dbutils": dbutils,

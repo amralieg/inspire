@@ -88,7 +88,7 @@ test('showcaseKey drops the workspace settings, sorts the query and the body, an
   assert.equal(S.showcaseKey('GET', '/api/app', { q: '' }), 'GET /api/app');
 });
 
-test('a demo bundle must be complete before Inspire offers it', () => {
+test('a demo bundle must be complete before go/inspire offers it', () => {
   assert.equal(S.showcaseProblem(bundle(), '/x/taxi.json'), '');
   assert.match(S.showcaseProblem(bundle({ version: 2 }), '/x/taxi.json'), /not version 1/);
   assert.match(S.showcaseProblem(bundle(), '/x/other.json'), /must be named taxi\.json/);
@@ -209,7 +209,7 @@ test('a hosted MVP serves the App shell under its own address and answers its AP
   }
 });
 
-test('a broken demo bundle turns the demo off without stopping the Inspire App', async () => {
+test('a broken demo bundle turns the demo off without stopping the go/inspire App', async () => {
   const { srv, errors, reached } = await serve({ 'taxi.json': '{not json' });
   try {
     const got = await call(srv.url, '/api/showcase');
@@ -350,7 +350,7 @@ test('the App shell files carry its binary fonts as bytes, and a shell whose bin
   assert.deepEqual(appShellFiles(appShellPayload(notebook(base))), { 'static/index.html': '<html>' }, 'a shell with no binary files still loads');
   for (const binary of [[], 'x', null, { 'static/assets/fonts/a.woff2': 5 }]) {
     assert.throws(() => appShellPayload(notebook({ ...base, binary })),
-      /^Error: the bundled App shell carries binary files Inspire cannot read; update the Inspire App so it carries an agent notebook with the App shell$/,
+      /^Error: the bundled App shell carries binary files go\/inspire cannot read; update the go\/inspire App so it carries an agent notebook with the App shell$/,
       JSON.stringify(binary));
   }
   const bundled = appShellFiles(appShellPayload(bundledAppShellText()));

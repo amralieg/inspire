@@ -13,7 +13,7 @@ test('REQ-456: a catalog-only gap does not suggest choosing another result table
   assert.doesNotMatch(text, /choose a result table/);
 });
 
-test('REQ-456 must-keep: a gap below the catalog still suggests a result table Inspire manages', () => {
+test('REQ-456 must-keep: a gap below the catalog still suggests a result table go/inspire manages', () => {
   const text = I.appAccessMessage('main.s.t', [USE_CATALOG_GAP, SCHEMA_GAP]);
-  assert.match(text, /choose a result table in a catalog and schema Inspire manages/);
+  assert.match(text, /choose a result table in a catalog and schema go\/inspire manages/);
 });

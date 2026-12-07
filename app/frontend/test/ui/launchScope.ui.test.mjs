@@ -35,7 +35,7 @@ test('a whole catalog picked next to a schema of another catalog stays in scope,
     assert.equal(await page.getByText(/^The whole catalog samples is in scope/).count() > 0, true, 'the catalog picked whole still warns that it is read whole');
     const params = await launchOf(page, made);
     assert.equal(params['01_uc_metadata'], 'main.s,samples');
-    assert.equal(params['04_table_election'], 'Let Inspire Decides', 'no table is picked, so the default table choice stays');
+    assert.equal(params['04_table_election'], 'Let go/inspire decide', 'no table is picked, so the default table choice stays');
   } finally {
     await ui.close();
   }
@@ -73,7 +73,7 @@ test('the Table Election the person chose is kept when they pick tables, and an 
     await idle(page);
     await page.getByRole('button', { name: /Advanced Settings/ }).click();
     const election = page.locator('select:has(option[value="Transactional Only"])');
-    assert.equal(await election.inputValue(), 'Let Inspire Decides', 'clearing the only picked table puts back the default the run started with');
+    assert.equal(await election.inputValue(), 'Let go/inspire decide', 'clearing the only picked table puts back the default the run started with');
     await election.selectOption('Transactional Only');
     await page.locator('button[title="customers"]').click();
     const params = await launchOf(page, made);
@@ -93,7 +93,7 @@ test('a schema listing Unity Catalog refuses says so, never "No schemas", and na
   const { page } = ui;
   try {
     await page.locator('button[title="locked"]').click();
-    await page.getByText('Inspire could not list the schemas. The message above says why.').waitFor({ timeout: 15000 });
+    await page.getByText('go/inspire could not list the schemas. The message above says why.').waitFor({ timeout: 15000 });
     assert.equal(await page.getByText(/No schemas/).count(), 0);
     assert.match(await page.locator('body').innerText(), /locked/);
   } finally {
@@ -111,8 +111,8 @@ test('a table listing that fails says so, never "No tables", while a schema with
   try {
     await page.locator('button[title="main"]').click();
     await page.locator('button[title="s"]').click();
-    await page.getByText('Inspire could not list the tables. The message above says why.').waitFor({ timeout: 15000 });
-    assert.match(await page.locator('body').innerText(), /Inspire could not list the tables of main\.s: listing failed/);
+    await page.getByText('go/inspire could not list the tables. The message above says why.').waitFor({ timeout: 15000 });
+    assert.match(await page.locator('body').innerText(), /go\/inspire could not list the tables of main\.s: listing failed/);
     await page.locator('button[title="s"]').click();
     await page.locator('button[title="e"]').click();
     await page.getByText('No tables you can see in main.e').waitFor({ timeout: 15000 });

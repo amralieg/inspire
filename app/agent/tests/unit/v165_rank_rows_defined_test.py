@@ -11,7 +11,7 @@ USE = ("def build_rank(frame):\n"
 TOP_USE = "scored['rank'] = rank_rows(scored['passes'], scored['flag'], scored['value'], scored['entity_id'])\n"
 LAMBDA = "ranker = lambda f: rank_rows(f['passes'], f['flag'], f['value'], f['entity_id'])\n"
 OUTER = "def run_use_case(f):\n    return build_rank(f)\n"
-TAIL = ("so the run stops with a NameError: no Inspire cell provides rank_rows, so define it yourself at the top level of a cell above "
+TAIL = ("so the run stops with a NameError: no go/inspire cell provides rank_rows, so define it yourself at the top level of a cell above "
         "the first cell that calls it, as the rank rule says")
 
 
@@ -93,11 +93,11 @@ def test_a_nested_definition_is_not_one_the_run_can_call(agent_ns):
 def test_the_cell_check_after_each_genie_round_reports_an_undefined_rank_rows_and_skips_inspire_cells(agent_ns, sdk_stub):
     notebook = {"cells": [_cell("Databricks AI instruction", "# instruction"), _cell(None, "import pandas as pd"), _cell(None, USE),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], DEFINE),
-                          _cell("Run controls (Inspire, do not edit)", "def main():\n    inspire_write_summary('f', 't', 'r', 'd')\n")]}
+                          _cell("Run controls (go/inspire, do not edit)", "def main():\n    inspire_write_summary('f', 't', 'r', 'd')\n")]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     problems = [p for p in inst._implement_cell_problems("/W/nb") if "rank_rows" in p]
     assert problems == [f"cell 3 line 2 calls rank_rows, but no cell defines it, {TAIL}"], \
-        "a definition in one of Inspire's cells is not one Genie wrote and is not counted"
+        "a definition in one of go/inspire's cells is not one Genie wrote and is not counted"
     notebook["cells"][1] = _cell(None, "import pandas as pd\n" + DEFINE)
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert [p for p in inst._implement_cell_problems("/W/nb") if "rank_rows" in p] == []
@@ -114,5 +114,5 @@ def test_the_repair_round_tells_genie_why_and_the_rank_rule_says_to_define_it_fi
     assert "Inspire checked your last attempt and found: cell 4 line 2 calls rank_rows, but no cell defines it" in runner.prompts[1]
     rule = agent_ns["GENIE_RANK_ORDER_RULE"]
     assert rule.startswith("Build `rank` with one function you define yourself, `rank_rows(passes, data_quality_flag, impact, key)`, "
-                           "at the top level of a cell above the first cell that calls it: no Inspire cell provides it")
-    assert "Inspire sends such a notebook back" in rule
+                           "at the top level of a cell above the first cell that calls it: no go/inspire cell provides it")
+    assert "go/inspire sends such a notebook back" in rule

@@ -140,7 +140,7 @@ export default function UseCaseDrawer({
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <ScoreTile label="Inspire score" value={row.inspire} hint="Inspire composite score" />
+            <ScoreTile label="go/inspire score" value={row.inspire} hint="go/inspire composite score" />
             <ScoreTile label="Value" value={row.value} />
             <ScoreTile label="Feasibility" value={row.feasibility} />
             <ScoreTile label="Quality" value={row.quality} />

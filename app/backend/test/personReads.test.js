@@ -245,7 +245,7 @@ test('with no forwarded person token the run is refused and says to sign in, and
   await withInspire(async (url, workspace) => {
     const down = await launch(url, { '01_uc_metadata': 'main.s.orders' });
     assert.equal(down.status, 200, JSON.stringify(down.data));
-    assert.deepEqual(down.data.warnings, ['Inspire could not check that the App can read main.s.orders (metastore unavailable), so the run reads it as picked.']);
+    assert.deepEqual(down.data.warnings, ['go/inspire could not check that the App can read main.s.orders (metastore unavailable), so the run reads it as picked.']);
     assert.equal(scopeOf(workspace), 'main.s.orders');
   }, { '/api/2.1/unity-catalog/tables/main.s.orders': [500, { message: 'metastore unavailable' }] });
 });

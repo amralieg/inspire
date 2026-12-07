@@ -95,7 +95,7 @@ test('the failure sentences load in their own chunk, so the main bundle carries 
   const assets = new URL('../dist/assets/', import.meta.url);
   const main = readFileSync(new URL('app.js', assets), 'utf8');
   const lazy = readFileSync(new URL('failureCauses.js', assets), 'utf8');
-  for (const sentence of ['reached its limit of Apps', 'your Databricks sign-in has expired', 'Inspire lost its connection to Databricks']) {
+  for (const sentence of ['reached its limit of Apps', 'your Databricks sign-in has expired', 'go/inspire lost its connection to Databricks']) {
     assert.ok(!main.includes(sentence), `app.js carries: ${sentence}`);
     assert.ok(lazy.includes(sentence), `failureCauses.js lacks: ${sentence}`);
   }

@@ -31,7 +31,7 @@ def test_an_unreadable_source_table_stops_the_user_app_build_with_its_cause_and_
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_app(context, None)
     rebuild = agent_ns["inspire_rebuild_action"]("the App")
-    assert str(raised.value) == (f"the App's pages read {RAW} directly, but Inspire could not read the columns of {RAW}, so it gave them no "
+    assert str(raised.value) == (f"the App's pages read {RAW} directly, but go/inspire could not read the columns of {RAW}, so it gave them no "
                                  f"App-owned view. Make sure each table exists and the build can read its columns, then {rebuild}. {TAIL}")
     assert seen["deployed"] == [], "nothing is deployed, so no viewer is given the raw table"
 
@@ -43,7 +43,7 @@ def test_a_readable_source_table_the_views_do_not_cover_is_sent_to_table_filters
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_app(context, None)
     rebuild = agent_ns["inspire_rebuild_action"]("the App")
-    assert str(raised.value) == (f"the App's pages still read {RAW} directly after Inspire gave them App-owned views. Add each one under "
+    assert str(raised.value) == (f"the App's pages still read {RAW} directly after go/inspire gave them App-owned views. Add each one under "
                                  "Table filters or Column roles in Data & results, which Open all settings on the Build page opens, "
                                  f"then {rebuild}. {TAIL}")
     assert seen["deployed"] == []

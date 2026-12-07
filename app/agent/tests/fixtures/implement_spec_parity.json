@@ -8077,7 +8077,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.dashboard 'it's' must name an existing Inspire dashboard"
+        "outputs.merge.dashboard 'it's' must name an existing go/inspire dashboard"
       ],
       "changes": [],
       "removed": []
@@ -8095,7 +8095,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.dashboard 'x\"y' must name an existing Inspire dashboard"
+        "outputs.merge.dashboard 'x\"y' must name an existing go/inspire dashboard"
       ],
       "changes": [],
       "removed": []
@@ -8172,7 +8172,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.genie_space 'it's' must name an existing Inspire Genie Agent"
+        "outputs.merge.genie_space 'it's' must name an existing go/inspire Genie Agent"
       ],
       "changes": [],
       "removed": []
@@ -8190,7 +8190,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.genie_space 'x\"y' must name an existing Inspire Genie Agent"
+        "outputs.merge.genie_space 'x\"y' must name an existing go/inspire Genie Agent"
       ],
       "changes": [],
       "removed": []
@@ -8267,7 +8267,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.app 'it's' must name an existing Inspire App"
+        "outputs.merge.app 'it's' must name an existing go/inspire App"
       ],
       "changes": [],
       "removed": []
@@ -8285,7 +8285,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.app 'x\"y' must name an existing Inspire App"
+        "outputs.merge.app 'x\"y' must name an existing go/inspire App"
       ],
       "changes": [],
       "removed": []
@@ -12316,7 +12316,7 @@
         ]
       ],
       "errors": [
-        "the App palette true is not one Inspire offers; pick one of default, muted, vivid, ocean, sunset, earth, jewel, nordic, berry, pop, neon, solid, mono"
+        "the App palette true is not one go/inspire offers; pick one of default, muted, vivid, ocean, sunset, earth, jewel, nordic, berry, pop, neon, solid, mono"
       ],
       "changes": [],
       "removed": []
@@ -12335,7 +12335,7 @@
         ]
       ],
       "errors": [
-        "the App palette 'it's' is not one Inspire offers; pick one of default, muted, vivid, ocean, sunset, earth, jewel, nordic, berry, pop, neon, solid, mono"
+        "the App palette 'it's' is not one go/inspire offers; pick one of default, muted, vivid, ocean, sunset, earth, jewel, nordic, berry, pop, neon, solid, mono"
       ],
       "changes": [],
       "removed": []
@@ -12453,7 +12453,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.dashboard 'it's' must name an existing Inspire dashboard"
+        "outputs.merge.dashboard 'it's' must name an existing go/inspire dashboard"
       ],
       "changes": [],
       "removed": []
@@ -12472,7 +12472,7 @@
         ]
       ],
       "errors": [
-        "outputs.merge.dashboard 'x\"y' must name an existing Inspire dashboard"
+        "outputs.merge.dashboard 'x\"y' must name an existing go/inspire dashboard"
       ],
       "changes": [],
       "removed": []
@@ -13610,7 +13610,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not true"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not true"
       ],
       "changes": [],
       "removed": []
@@ -13627,7 +13627,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not false"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not false"
       ],
       "changes": [],
       "removed": []
@@ -13659,7 +13659,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 1.5"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 1.5"
       ],
       "changes": [],
       "removed": []
@@ -13676,7 +13676,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 7"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 7"
       ],
       "changes": [],
       "removed": []
@@ -13693,7 +13693,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 1"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 1"
       ],
       "changes": [],
       "removed": []
@@ -13710,7 +13710,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 0.00001"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 0.00001"
       ],
       "changes": [],
       "removed": []
@@ -13727,7 +13727,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'it's'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'it's'"
       ],
       "changes": [],
       "removed": []
@@ -13744,7 +13744,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'x\"y'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'x\"y'"
       ],
       "changes": [],
       "removed": []
@@ -13764,7 +13764,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not [\"a\",1]"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not [\"a\",1]"
       ],
       "changes": [],
       "removed": []
@@ -13783,7 +13783,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not {\"k\":1}"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not {\"k\":1}"
       ],
       "changes": [],
       "removed": []
@@ -13803,7 +13803,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not {\"2\":1,\"a\":2}"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not {\"2\":1,\"a\":2}"
       ],
       "changes": [],
       "removed": []
@@ -13820,7 +13820,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not []"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not []"
       ],
       "changes": [],
       "removed": []
@@ -13837,7 +13837,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not {}"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not {}"
       ],
       "changes": [],
       "removed": []
@@ -13884,7 +13884,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'constructor'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'constructor'"
       ],
       "changes": [],
       "removed": []
@@ -13901,7 +13901,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '__proto__'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '__proto__'"
       ],
       "changes": [],
       "removed": []
@@ -13918,7 +13918,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'toString'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'toString'"
       ],
       "changes": [],
       "removed": []
@@ -13935,7 +13935,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '﻿x﻿'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '﻿x﻿'"
       ],
       "changes": [],
       "removed": []
@@ -13952,7 +13952,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '\u001cx\u001d'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '\u001cx\u001d'"
       ],
       "changes": [],
       "removed": []
@@ -13969,7 +13969,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'x'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'x'"
       ],
       "changes": [],
       "removed": []
@@ -13986,7 +13986,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '​x'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '​x'"
       ],
       "changes": [],
       "removed": []
@@ -14003,7 +14003,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'x\n'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'x\n'"
       ],
       "changes": [],
       "removed": []
@@ -14020,7 +14020,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not ' SP　'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not ' SP　'"
       ],
       "changes": [],
       "removed": []
@@ -14037,7 +14037,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '٣'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '٣'"
       ],
       "changes": [],
       "removed": []
@@ -14054,7 +14054,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '１'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '１'"
       ],
       "changes": [],
       "removed": []
@@ -14071,7 +14071,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 0"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 0"
       ],
       "changes": [],
       "removed": []
@@ -14088,7 +14088,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 1e+21"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 1e+21"
       ],
       "changes": [],
       "removed": []
@@ -14105,7 +14105,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 1e-7"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 1e-7"
       ],
       "changes": [],
       "removed": []
@@ -14122,7 +14122,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not '😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not '😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀'"
       ],
       "changes": [],
       "removed": []
@@ -14139,7 +14139,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'"
       ],
       "changes": [],
       "removed": []
@@ -14158,7 +14158,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not {\"constructor\":1}"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not {\"constructor\":1}"
       ],
       "changes": [],
       "removed": []
@@ -14177,7 +14177,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not {\"__proto__\":1}"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not {\"__proto__\":1}"
       ],
       "changes": [],
       "removed": []
@@ -14194,7 +14194,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'delta'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'delta'"
       ],
       "changes": [],
       "removed": []
@@ -14211,7 +14211,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'DELTA'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'DELTA'"
       ],
       "changes": [],
       "removed": []
@@ -14228,7 +14228,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not ' Lakebase '"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not ' Lakebase '"
       ],
       "changes": [],
       "removed": []
@@ -14245,7 +14245,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'postgres'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'postgres'"
       ],
       "changes": [],
       "removed": []
@@ -14262,7 +14262,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'lakebase '"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'lakebase '"
       ],
       "changes": [],
       "removed": []
@@ -14394,7 +14394,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'use-case'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'use-case'"
       ],
       "changes": [],
       "removed": []
@@ -14411,7 +14411,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'per_domain'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'per_domain'"
       ],
       "changes": [],
       "removed": []
@@ -14451,7 +14451,7 @@
         ]
       ],
       "errors": [
-        "choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not recommended, only for testing), not 'app'"
+        "choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), 'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not recommended, only for testing), not 'app'"
       ],
       "changes": [],
       "removed": []
@@ -20738,7 +20738,7 @@
       ]
     },
     {
-      "name": "inside Inspire with per-viewer access, Delta tables and a SQL warehouse",
+      "name": "inside go/inspire with per-viewer access, Delta tables and a SQL warehouse",
       "set": [
         [
           [
@@ -20810,7 +20810,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire ignores the App name",
+      "name": "inside go/inspire ignores the App name",
       "set": [
         [
           [
@@ -20889,7 +20889,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire as the App's service principal on Lakebase with no SQL warehouse",
+      "name": "inside go/inspire as the App's service principal on Lakebase with no SQL warehouse",
       "set": [
         [
           [
@@ -20900,8 +20900,8 @@
         ]
       ],
       "errors": [
-        "a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it",
-        "a page inside Inspire reads Delta tables; Lakebase needs an App of its own"
+        "a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it",
+        "a page inside go/inspire reads Delta tables; Lakebase needs an App of its own"
       ],
       "changes": [
         [
@@ -20922,7 +20922,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire added to another App",
+      "name": "inside go/inspire added to another App",
       "set": [
         [
           [
@@ -20962,7 +20962,7 @@
         ]
       ],
       "errors": [
-        "a page inside Inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty"
+        "a page inside go/inspire belongs to this use case alone, so it cannot be added to another App; leave outputs.merge.app empty"
       ],
       "changes": [
         [
@@ -21012,7 +21012,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with a blank SQL warehouse",
+      "name": "inside go/inspire with a blank SQL warehouse",
       "set": [
         [
           [
@@ -21044,7 +21044,7 @@
         ]
       ],
       "errors": [
-        "a page inside Inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it"
+        "a page inside go/inspire needs outputs.app_warehouse_id, the SQL warehouse the App reads with; the App needs CAN MANAGE on it"
       ],
       "changes": [
         [
@@ -21079,7 +21079,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with a SQL warehouse that is not an id",
+      "name": "inside go/inspire with a SQL warehouse that is not an id",
       "set": [
         [
           [
@@ -21146,7 +21146,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire written with capitals",
+      "name": "inside go/inspire written with capitals",
       "set": [
         [
           [
@@ -21218,7 +21218,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with the Inspire address",
+      "name": "inside go/inspire with the go/inspire address",
       "set": [
         [
           [
@@ -21297,7 +21297,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with the Inspire address in capitals and spaces",
+      "name": "inside go/inspire with the go/inspire address in capitals and spaces",
       "set": [
         [
           [
@@ -21376,7 +21376,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with a blank Inspire address",
+      "name": "inside go/inspire with a blank go/inspire address",
       "set": [
         [
           [
@@ -21415,7 +21415,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -21464,7 +21464,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that has a path",
+      "name": "inside go/inspire with an go/inspire address that has a path",
       "set": [
         [
           [
@@ -21503,7 +21503,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -21552,7 +21552,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that ends in a slash",
+      "name": "inside go/inspire with an go/inspire address that ends in a slash",
       "set": [
         [
           [
@@ -21631,7 +21631,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that has a query",
+      "name": "inside go/inspire with an go/inspire address that has a query",
       "set": [
         [
           [
@@ -21670,7 +21670,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -21719,7 +21719,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that has a fragment",
+      "name": "inside go/inspire with an go/inspire address that has a fragment",
       "set": [
         [
           [
@@ -21758,7 +21758,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -21807,7 +21807,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address over http",
+      "name": "inside go/inspire with an go/inspire address over http",
       "set": [
         [
           [
@@ -21846,7 +21846,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -21895,7 +21895,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that names a port",
+      "name": "inside go/inspire with an go/inspire address that names a port",
       "set": [
         [
           [
@@ -21934,7 +21934,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -21983,7 +21983,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that names a user",
+      "name": "inside go/inspire with an go/inspire address that names a user",
       "set": [
         [
           [
@@ -22022,7 +22022,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -22071,7 +22071,7 @@
       "removed": []
     },
     {
-      "name": "inside Inspire with an Inspire address that is not text",
+      "name": "inside go/inspire with an go/inspire address that is not text",
       "set": [
         [
           [
@@ -22110,7 +22110,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23124,7 +23124,7 @@
       "removed": []
     },
     {
-      "name": "an App of its own refuses an Inspire address with a path",
+      "name": "an App of its own refuses an go/inspire address with a path",
       "set": [
         [
           [
@@ -23142,7 +23142,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23163,7 +23163,7 @@
       "removed": []
     },
     {
-      "name": "a dashboard with no App refuses an Inspire address that is not one",
+      "name": "a dashboard with no App refuses an go/inspire address that is not one",
       "set": [
         [
           [
@@ -23188,7 +23188,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23314,7 +23314,7 @@
       ]
     },
     {
-      "name": "an App of its own with no Inspire address",
+      "name": "an App of its own with no go/inspire address",
       "set": [
         [
           [
@@ -23332,7 +23332,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23353,7 +23353,7 @@
       "removed": []
     },
     {
-      "name": "an App for the domain with no Inspire address",
+      "name": "an App for the domain with no go/inspire address",
       "set": [
         [
           [
@@ -23371,7 +23371,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23392,7 +23392,7 @@
       "removed": []
     },
     {
-      "name": "one App for all use cases with no Inspire address",
+      "name": "one App for all use cases with no go/inspire address",
       "set": [
         [
           [
@@ -23410,7 +23410,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23431,7 +23431,7 @@
       "removed": []
     },
     {
-      "name": "a dashboard with no App and no Inspire address",
+      "name": "a dashboard with no App and no go/inspire address",
       "set": [
         [
           [
@@ -23449,7 +23449,7 @@
         ]
       ],
       "errors": [
-        "outputs.inspire_url must be the https address of the Inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on Inspire's Review page"
+        "outputs.inspire_url must be the https address of the go/inspire App with nothing after its host, such as https://inspire.example.com: every App page and dashboard links to its use case on go/inspire's Review page"
       ],
       "changes": [
         [
@@ -23575,7 +23575,7 @@
       ]
     },
     {
-      "name": "an App of its own with the Inspire address in capitals and a slash",
+      "name": "an App of its own with the go/inspire address in capitals and a slash",
       "set": [
         [
           [
@@ -23605,7 +23605,7 @@
       "removed": []
     },
     {
-      "name": "no App and no dashboard drops the Inspire address",
+      "name": "no App and no dashboard drops the go/inspire address",
       "set": [
         [
           [

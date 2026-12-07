@@ -156,7 +156,7 @@ test('GET money does not read or show the totals of a result whose run summary a
     const got = await call(base, `/api/inspire/implement/money?${Q}`);
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual([got.data.run, got.data.model, got.data.history], [null, null, []]);
-    assert.equal(got.data.withheld, 'Inspire does not show the totals of main.inspire.churn_out, because they are worked out over rows some '
+    assert.equal(got.data.withheld, 'go/inspire does not show the totals of main.inspire.churn_out, because they are worked out over rows some '
       + 'people may not see; open the App, where each person sees the rows they may read.');
     assert.equal(made.sqlCalls.filter((c) => c.sql.includes('churn_out_summary')).length, 0, 'the summary is never read through the App');
   });

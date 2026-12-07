@@ -72,7 +72,7 @@ def test_one_view_drives_the_markdown_entry(docs):
     sponsor = dict((key, value) for key, _label, value in views[2]["facts"])
     assert sponsor["sponsor"] == "Not provided"
     for business in ("Sponsor", "Beneficiary", "Business Priority Alignment", "Strategic Goals Alignment", "Analytics Technique",
-                     "Tables Involved", "Statement", "Solution", "Business Value", "Quality Score", "Inspire Score",
+                     "Tables Involved", "Statement", "Solution", "Business Value", "Quality Score", "go/inspire Score",
                      "Best-of-Best Score", "Priority", "Value", "Feasibility"):
         assert business in view_labels(views[0]), business
     assert set(views[0]) == {"uc", "id", "rank", "title", "subtitle", "domain", "subdomain", "kind", "quality", "metrics", "narrative",

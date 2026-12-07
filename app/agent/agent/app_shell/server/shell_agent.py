@@ -130,7 +130,7 @@ REPAIR_SYSTEM = ("One tile of a data page failed to read its data. Fix the singl
                  "columns listed for the tables it reads. The person's filters and the page's meaning win: keep the same measures and grain, never drop "
                  "a filter, and read no table the query does not already read. Reply with JSON only: "
                  '{"sql": "<the replacement query>", "said": "<one plain sentence saying what changed, with no codes>"}.')
-REPAIR_SAID = "Inspire adjusted this part of the page to match the changed data."
+REPAIR_SAID = "go/inspire adjusted this part of the page to match the changed data."
 DRAFT_ATTEMPTS = 20
 DRAFT_SUBJECT_CHARS = 120
 DRAFT_BODY_CHARS = 900

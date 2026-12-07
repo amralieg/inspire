@@ -175,7 +175,7 @@ def test_good_mode_auto_genie_picks_top_n_by_final_rank_not_priority(agent_ns, c
     inst._run_discover_skeleton_phase(ucs, schema_details())
     assert sorted(no for no, _ in calls["generated"]) == ["N01-U02", "N02-U02"]
     out = capsys.readouterr().out
-    assert "top 2 by final rank" in out and "by Inspire Score" not in out
+    assert "top 2 by final rank" in out and "by go/inspire Score" not in out
 
 
 @pytest.mark.parametrize("value", [None, "", "many"])

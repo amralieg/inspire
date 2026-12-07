@@ -609,19 +609,19 @@ def test_grant_sql_renders_one_need_for_one_principal(agent_ns):
 def test_access_gap_messages_name_the_privilege_the_owner_and_the_dialog_not_inline_sql(agent_ns):
     # REQ-131, REQ-260: the prose names the Permission Required dialog; the GRANT statements are never in the message
     assert agent_ns["implement_access_gap_message"]("bob@x", [GAP_CATALOG]) == (
-        "bob@x may not be able to read the result table: Inspire cannot grant this access, because it "
+        "bob@x may not be able to read the result table: go/inspire cannot grant this access, because it "
         "neither owns nor holds MANAGE on it. If bob@x does not have it yet, ask your data owner to grant it: "
         "the commands are in Permission Required")
     assert agent_ns["implement_access_gap_message"]("bob@x", [GAP_CATALOG, dict(GAP_SCHEMA, owner="")]) == (
-        "bob@x may not be able to read the result table: Inspire cannot grant these accesses, because it "
+        "bob@x may not be able to read the result table: go/inspire cannot grant these accesses, because it "
         "neither owns nor holds MANAGE on them. If bob@x does not have them yet, "
         "ask your data owner to grant them: the commands are in Permission Required")
     assert agent_ns["implement_app_access_message"](ACCESS_TABLE, [GAP_CATALOG, GAP_SCHEMA], "inspire-sp") == (
         "a new App could not read the result table: the App needs these accesses, which not all "
-        "account users have, and Inspire can grant them only "
+        "account users have, and go/inspire can grant them only "
         "with MANAGE or ownership. Ask your data owner to grant them on the catalog and on the schema: the commands are in Permission Required, or give all account users "
         "the same access, which open no data by themselves; or choose a result table in a catalog and schema "
-        "Inspire manages")
+        "go/inspire manages")
     assert ("on the catalog: the commands are in Permission Required, or give all account users the same access, which opens no data by itself; "
             "or choose") in agent_ns["implement_app_access_message"](ACCESS_TABLE, [GAP_CATALOG], "")
     with_select = agent_ns["implement_app_access_message"](ACCESS_TABLE, [GAP_CATALOG, dict(NEED_SELECT, owner="data-eng")], "inspire-sp")
@@ -969,7 +969,7 @@ def test_targets_build_only_the_newest_queued_spec_per_use_case(agent_ns):
 
 def test_implement_mode_needs_a_database_and_a_queued_spec(agent_ns):
     inst = _inspire(agent_ns, FakeSpark(), inspire_database="")
-    with pytest.raises(ValueError, match="needs the Inspire Database"):
+    with pytest.raises(ValueError, match="needs the go/inspire Database"):
         inst._run_implement_mode()
     inst = _inspire(agent_ns, FakeSpark())
     inst.atomic_writer = types.SimpleNamespace(_ensure_implement_table=lambda: None)
@@ -1194,7 +1194,7 @@ def test_the_cell_check_flags_a_permission_catch_only_in_genie_cells(agent_ns, s
     notebook = {"cells": [_cell("Databricks AI instruction", "# instruction"),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], agent_ns["GENIE_NUMBER_TEXT_SOURCE"]),
                           _cell(None, "z = fmt_num(3)\ninspire_write_summary(z, result_table, run_id, as_of_date)"),
-                          _cell(None, _SWALLOW), _cell("Run controls (Inspire, do not edit)", _SWALLOW)]}
+                          _cell(None, _SWALLOW), _cell("Run controls (go/inspire, do not edit)", _SWALLOW)]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == [_caught("cell 4", 3)]
     notebook["cells"][3] = _cell(None, "x = 1")
@@ -1220,7 +1220,7 @@ def test_a_stop_goes_back_to_genie_to_repair_and_ends_without_a_preview_when_it_
                                                          None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert {k: outcome[k] for k in ("status", "stop_reason", "stopped_by")} == {
         "status": "stopped", "stop_reason": "History covers 1 closed outcome window", "stopped_by": "genie"}
-    assert len(runner.prompts) == 3 and "Inspire read your last attempt's stop: History covers 1 closed outcome window" in runner.prompts[1]
+    assert len(runner.prompts) == 3 and "go/inspire read your last attempt's stop: History covers 1 closed outcome window" in runner.prompts[1]
 
 
 def test_an_unchanged_notebook_is_only_re_previewed(agent_ns):
@@ -1232,7 +1232,7 @@ def test_an_unchanged_notebook_is_only_re_previewed(agent_ns):
 
 def test_a_genie_round_that_changes_inspires_cells_is_told_and_the_preview_runs_the_restored_cells(agent_ns):
     inst = _flow_inspire(agent_ns, [({"status": "failed", "error": "boom"}, 11, 101), ({"status": "written", "rows_written": 40}, 11, 102)])
-    order, reports = [], [["edited the 'Run controls (Inspire, do not edit)' cell"], []]
+    order, reports = [], [["edited the 'Run controls (go/inspire, do not edit)' cell"], []]
     inst._implement_restore_owned_cells = lambda path: order.append(("restore", path)) or reports.pop(0)
     queued = inst._implement_preview
     inst._implement_preview = lambda *a: order.append(("preview",)) or queued(*a)
@@ -1241,12 +1241,12 @@ def test_a_genie_round_that_changes_inspires_cells_is_told_and_the_preview_runs_
                                                            None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert outcome == {"status": "written", "rows_written": 40} and job_id == 11
     assert order == [("restore", "/W/nb"), ("preview",), ("restore", "/W/nb"), ("preview",)]
-    assert "Those three cells are Inspire's: never edit, move, copy or delete them" in runner.prompts[0]
+    assert "Those three cells are go/inspire's: never edit, move, copy or delete them" in runner.prompts[0]
     assert ("between the instruction cell and the 'Number helpers' cell, which sits directly above the 'Run controls' cell"
             in runner.prompts[0])
-    assert "you edited the 'Run controls (Inspire, do not edit)' cell. Those cells are Inspire's" in runner.prompts[1]
+    assert "you edited the 'Run controls (go/inspire, do not edit)' cell. Those cells are go/inspire's" in runner.prompts[1]
     warned = [e for e in inst.emitted if e["step_name"] == "Genie build" and e["status"] == "ended_warning"]
-    assert len(warned) == 1 and "Inspire put them back as it wrote them" in warned[0]["message"]
+    assert len(warned) == 1 and "go/inspire put them back as it wrote them" in warned[0]["message"]
     assert [e["status"] for e in inst.emitted if e["step_name"] == "Genie build"].count("ended_success") == 1
 
 
@@ -1273,7 +1273,7 @@ def test_a_preview_job_that_cannot_start_fails_the_step_without_another_genie_ro
     outcome, job_id, fill = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, agent_ns["validate_implement_spec"](VALID)[0],
                                                              None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert outcome == {"status": "failed", "launched": False, "error": error} and job_id == 11 and fill["status"] == "built"
-    assert len(runner.prompts) == 1, "Genie never gets a launch failure to fix: Inspire's own cells start the job"
+    assert len(runner.prompts) == 1, "Genie never gets a launch failure to fix: go/inspire's own cells start the job"
 
 
 def test_artifact_loop_feeds_deploy_errors_back_and_gives_up_after_three_rounds(agent_ns):
@@ -1465,7 +1465,7 @@ def test_an_app_name_taken_by_someone_else_gets_a_hash_never_an_overwrite(agent_
     long_name = "a" * 30
     inst2, _ = _app_inspire(agent_ns, {long_name: {"description": "x"}})
     assert len(inst2._implement_app_name(dict(context), long_name)) <= 30
-    ours, _ = _app_inspire(agent_ns, {"churn-desk": {"description": "Inspire use case N01-U01 (session 5150): Predict churn"}})
+    ours, _ = _app_inspire(agent_ns, {"churn-desk": {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"}})
     kept = {"uc_id": "N01-U01", "key": (5150, "N01-U01", 1), "assets": {}}
     assert ours._implement_app_name(kept, "churn-desk") == "churn-desk" and "app_renamed" not in kept
     free, _ = _app_inspire(agent_ns, {})
@@ -1474,7 +1474,7 @@ def test_an_app_name_taken_by_someone_else_gets_a_hash_never_an_overwrite(agent_
     assert inst._implement_app_name(recorded, "churn-desk") == renamed, \
         "a recorded App name is not proof: the App under that name must still carry this use case's tag"
     assert recorded["app_renamed"] == context["app_renamed"] == (
-        f"App: an App named churn-desk exists but is not this use case's App, so Inspire deployed this one as {renamed}; pick another App "
+        f"App: an App named churn-desk exists but is not this use case's App, so go/inspire deployed this one as {renamed}; pick another App "
         "name in the wizard to name it yourself")
     assert not [e for e in getattr(inst, "emitted", []) if "ended_warning" in e], "the rename is a warning of the App, never a yellow step"
 
@@ -1565,7 +1565,7 @@ def _notebook_inspire(ns, workspace):
     inst._implement_notebook_paths = lambda uc, key: ("/W/acme_implemented/Sales", "/W/acme_implemented/Sales/N01-U01")
     inst._genie_notebook_cells = lambda uc, instruction: ([_cell(None, "# header"), _cell("Databricks AI instruction", instruction),
                                                           _cell(ns["GENIE_NUMBER_HELPERS_TITLE"], "def fmt_num(x):\n    return str(x)\n"),
-                                                          _cell("Run controls (Inspire, do not edit)", "main()")], {})
+                                                          _cell("Run controls (go/inspire, do not edit)", "main()")], {})
     inst._genie_notebook_object = lambda cells, name: {"cells": cells}
     return inst
 
@@ -1609,7 +1609,7 @@ def test_a_notebook_counts_as_edited_only_when_inspire_cannot_have_made_the_chan
 
 def test_a_notebook_edited_since_inspire_built_it_is_not_overwritten_without_confirmation(agent_ns, sdk_stub, monkeypatch):
     built = {"cells": [_cell(None, "# header"), _cell("Databricks AI instruction", "old"), _cell(None, "genie step 1"),
-                       _cell("Run controls (Inspire, do not edit)", "main()")]}
+                       _cell("Run controls (go/inspire, do not edit)", "main()")]}
     inst, workspace, asked, spec, status = _claim(agent_ns, monkeypatch, 2000, {"modified_at": 1000, "spec_version": 3}, built=built)
     use_case = {"No": "N01-U01", "genie_instruction": "Build churn"}
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
@@ -1648,7 +1648,7 @@ def test_a_version_that_stopped_while_rewriting_does_not_make_its_own_edits_look
 def test_a_notebook_edited_after_the_stopped_version_ended_still_needs_a_confirmation(agent_ns, monkeypatch):
     inst, workspace, asked, spec, status = _claim(agent_ns, monkeypatch, 2600, STOPPED_REWRITE,
                                                   run={"state": "CANCELED", "end_time": 2500})
-    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after Inspire last built it"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after go/inspire last built it"):
         inst._implement_claim_notebook({"No": "N01-U01"}, spec, (5150, "N01-U01", 5), status)
     assert status["notebook"] == dict(STOPPED_REWRITE, state="edited", edited_at=2600)
     assert inst.updates == [{"asset_status": status}] and workspace.imported == []
@@ -1656,7 +1656,7 @@ def test_a_notebook_edited_after_the_stopped_version_ended_still_needs_a_confirm
 
 def test_a_stopped_rewrite_whose_run_cannot_be_read_still_asks_before_overwriting(agent_ns, monkeypatch):
     inst, workspace, asked, spec, status = _claim(agent_ns, monkeypatch, 2000, STOPPED_REWRITE, run=None)
-    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after Inspire last built it"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match="was edited after go/inspire last built it"):
         inst._implement_claim_notebook({"No": "N01-U01"}, spec, (5150, "N01-U01", 5), status)
     assert asked == ["4444444444444444"] and status["notebook"]["state"] == "edited"
 
@@ -1684,13 +1684,13 @@ def test_a_refill_marks_the_notebook_before_its_first_write_and_records_it_after
     assert got == "ready"
     write = [i for i, e in enumerate(events) if e[0] == "write"]
     marks = [i for i, e in enumerate(events) if e[0] == "update" and "rewriting" in e[1].get("asset_status", {}).get("notebook", {})]
-    assert len(write) == 1 and marks and marks[0] < write[0], "the rewrite is recorded before Inspire's first write to the notebook"
-    assert events.index(("copy", "/W/nb")) < write[0], "Inspire saves a copy of the notebook before it changes it"
+    assert len(write) == 1 and marks and marks[0] < write[0], "the rewrite is recorded before go/inspire's first write to the notebook"
+    assert events.index(("copy", "/W/nb")) < write[0], "go/inspire saves a copy of the notebook before it changes it"
     assert events[marks[0]][1]["asset_status"]["notebook"]["rewriting"] == {"spec_version": 3, "run_id": TASK_RUN}
     assert inst.updates[-1]["asset_status"]["notebook"] == {"modified_at": 3000, "spec_version": 3, "result_history": 1, "state": "ready",
                                                             "title": "Notebook", "impact": {"kind": "money", "unit": "", "kpi": ""},
                                                             "reads": {"main.s.orders_v2": [], "main.s.returns": []}}, \
-        "a source table whose columns Inspire cannot read records no column it reads"
+        "a source table whose columns go/inspire cannot read records no column it reads"
     assert "notebook_path" not in inflight and "notebook_before" not in inflight and inflight["asset_status"] is not None
 
 
@@ -1743,7 +1743,7 @@ def test_a_notebook_without_the_inspire_cells_is_rewritten_from_the_instruction(
     assert len(fresh.imported) == 1
 
 
-_INSTRUCTION, _CONTROLS = "Databricks AI instruction", "Run controls (Inspire, do not edit)"
+_INSTRUCTION, _CONTROLS = "Databricks AI instruction", "Run controls (go/inspire, do not edit)"
 
 
 def _owned_cells():
@@ -1841,12 +1841,12 @@ def test_a_notebook_left_by_a_failed_attempt_is_written_fresh_and_a_built_one_ke
     title = agent_ns["implement_cell_title"]
     assert len(kept) == 5 and "ws_sold_date_sk" in text(kept[2]) and "Build" in text(kept[1]), "a built notebook keeps Genie's cells"
     assert title(kept[3]) == agent_ns["GENIE_NUMBER_HELPERS_TITLE"] and title(kept[-1]) == _CONTROLS, \
-        "a notebook built before Inspire owned the number helpers gets them directly above the Run controls, after Genie's cells"
+        "a notebook built before go/inspire owned the number helpers gets them directly above the Run controls, after Genie's cells"
     workspace = _NotebookWorkspace({"cells": kept[:3] + [_cell(title(kept[3]), "old helpers")] + kept[4:]}, modified_at=5)
     _notebook_inspire(agent_ns, workspace)._implement_write_notebook({"No": "N01-U01", "genie_instruction": "Build"}, spec, dict(spec), (5150, "N01-U01", 1))
     again = workspace.imported[-1]["cells"]
     assert [title(c) for c in again] == [title(c) for c in kept] and "old helpers" not in text(again[3]) and "def fmt_num" in text(again[3]), \
-        "a notebook that holds the helpers cell gets Inspire's current copy in its place, never a second one"
+        "a notebook that holds the helpers cell gets go/inspire's current copy in its place, never a second one"
 
 
 @pytest.mark.parametrize("written_by,rebuilt", [(2, False), (3, True)], ids=["left_by_the_ready_version", "left_by_a_failed_attempt"])
@@ -1873,7 +1873,7 @@ def test_a_notebook_a_failed_attempt_rewrote_is_rebuilt_from_the_instruction_eve
         assert calls == [("write", None), ("fill", None, True)], "cells a failed attempt left are never built on"
     else:
         assert [c[0] for c in calls] == ["controls", "fill"] and calls[0] == ("controls", "/W/nb"), \
-            "a kept notebook gets the Run controls of this Inspire before it runs"
+            "a kept notebook gets the Run controls of this go/inspire before it runs"
         assert calls[1][1] is not None and calls[1][2] is False, "the ready version's notebook is kept when only the outputs change"
 
 
@@ -1936,7 +1936,7 @@ def test_assets_carry_from_a_failed_version_and_stop_at_a_delete(agent_ns):
     assert "status" not in seen[0][0] and seen[0][2] == "spec_version DESC"
     rows[0]["asset_status"] = {"dashboard": {"state": "deleted"}, "app": {"state": "released", "note": "not this use case's App"}}
     carried, _status = inst._implement_carried({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 4})
-    assert "app_name" not in carried and "app_url" not in carried, "an App Inspire released is never carried back from an older version"
+    assert "app_name" not in carried and "app_url" not in carried, "an App go/inspire released is never carried back from an older version"
     assert carried["genie_space_id"] == "g3"
 
 
@@ -1970,13 +1970,13 @@ def _delete_app_inspire(ns, app):
 
 
 def test_deleting_an_app_deletes_only_this_use_cases_app(agent_ns):
-    ours = _delete_app_inspire(agent_ns, {"description": "Inspire use case N01-U01 (session 5150): Predict churn"})
+    ours = _delete_app_inspire(agent_ns, {"description": "go/inspire use case N01-U01 (session 5150): Predict churn"})
     assert ours._implement_delete_output("app", "churn-desk", (5150, "N01-U01", 3))["warnings"] == []
     assert ours.calls == [("GET", "/api/2.0/apps/churn-desk"), ("DELETE", "/api/2.0/apps/churn-desk")]
     assert ours.emitted[-1][2:4] == ("deleted churn-desk at the user's request", "ended_success")
     foreign = _delete_app_inspire(agent_ns, {"description": "Finance team tool"})
     refused = foreign._implement_delete_output("app", "churn-desk", (5150, "N01-U01", 3))["note"]
-    assert refused == "App: churn-desk is no longer this use case's App, so Inspire did not delete it"
+    assert refused == "App: churn-desk is no longer this use case's App, so go/inspire did not delete it"
     assert foreign.calls == [("GET", "/api/2.0/apps/churn-desk")], "an App another team now owns under the same name is never deleted"
     assert foreign.updates == [{"app_name": None, "app_url": None}] and foreign.emitted[-1][2:4] == (refused, "ended_warning")
     gone = _delete_app_inspire(agent_ns, None)
@@ -2228,7 +2228,7 @@ def test_a_round_whose_files_held_the_token_never_deploys(agent_ns, tmp_path):
     deployed = []
     fields = inst._implement_genie_loop(LOOP_CONTEXT, runner, "App", "write it", lambda work: deployed.append(work) or {"app_name": "a"})
     assert fields == {"app_name": "a"} and len(deployed) == 1
-    assert "app/app.py held the access token (Inspire removed it)" in runner.prompts[1]
+    assert "app/app.py held the access token (go/inspire removed it)" in runner.prompts[1]
 
 
 def test_genie_exits_are_reported_with_the_time_limit_and_the_last_round_says_no_rounds_left(agent_ns, tmp_path):
@@ -2264,15 +2264,15 @@ def test_a_leaked_token_and_a_failed_preview_both_reach_genie(agent_ns):
     assert outcome["status"] == "written" and redacted == [("/W/nb", "tok-1"), ("/W/nb", "tok-1")]
     second = runner.prompts[1]
     assert "the run failed: 401 Unauthorized" in second
-    assert "Inspire also found: helper.py held the access token" in second and "the notebook held the access token" in second
-    assert "Inspire also found" not in runner.prompts[0]
+    assert "go/inspire also found: helper.py held the access token" in second and "the notebook held the access token" in second
+    assert "go/inspire also found" not in runner.prompts[0]
 
 
 def test_the_fill_prompt_carries_the_number_rule_and_never_a_cli_profile(agent_ns):
     prompt = agent_ns["DatabricksInspire"]._IMPLEMENT_FILL_PROMPT.format(
         path="/W/nb", task="Build it.", feedback="", number_rule=agent_ns["GENIE_NUMBER_FORMAT_RULE"])
     assert "Numbers in text: Every number written into top_reasons" in prompt and "--profile" not in prompt
-    assert "is written by Inspire's number helpers" in prompt and "and never define, copy or change them" in prompt
+    assert "is written by go/inspire's number helpers" in prompt and "and never define, copy or change them" in prompt
     assert "def fmt_num" not in prompt and agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in prompt
 
 
@@ -2335,15 +2335,15 @@ def test_a_notebook_that_calls_inspires_number_helpers_passes(agent_ns):
     check = agent_ns["implement_number_text_problems"]
     assert check(_number_cells(agent_ns, "%pip install prophet==1.1.5\n", NUMBER_USES)) == []
     assert check(_number_cells(agent_ns, "reasons = keep_reasons([(fmt_count(n, 'day'), (n,)) for n in gaps])")) == [], \
-        "a notebook that writes its reasons through fmt_count writes every number with Inspire's helpers"
+        "a notebook that writes its reasons through fmt_count writes every number with go/inspire's helpers"
     assert check(_number_cells(agent_ns, "def fmt_share(v):\n    return fmt_num(v * 100) + '%'\n", "x = fmt_share(0.4)")) == [], \
-        "a function of the notebook's own that calls Inspire's helpers is not a copy of them"
+        "a function of the notebook's own that calls go/inspire's helpers is not a copy of them"
     assert check(_number_cells(agent_ns, "def broken(:\n", NUMBER_USES)) == [], "a cell that does not parse is skipped"
     assert check(_number_cells(agent_ns, "shown = f'{n:,}'"), required=False) == [], "a check that does not require a call passes"
 
 
-DEFINED = ("which Inspire's 'Number helpers (Inspire, do not edit)' cell already defines: delete those definitions and call "
-           "Inspire's is_missing, fmt_num, fmt_count, fmt_rank, keep_reasons")
+DEFINED = ("which go/inspire's 'Number helpers (go/inspire, do not edit)' cell already defines: delete those definitions and call "
+           "go/inspire's is_missing, fmt_num, fmt_count, fmt_rank, keep_reasons")
 
 
 @pytest.mark.parametrize("cells,needle", [
@@ -2381,7 +2381,7 @@ def test_a_copy_of_the_number_helpers_is_reported_once_and_never_for_the_text_in
         "the rstrip inside a copied fmt_num is part of the copy, so the one problem is the copy itself"
     alone = check(_number_cells(agent_ns, "<rule>"))
     assert len(alone) == 2 and alone[0] == problems[0] and alone[1].startswith("no cell calls fmt_num or fmt_count or fmt_rank"), \
-        "calls inside a copy are not calls of Inspire's helpers"
+        "calls inside a copy are not calls of go/inspire's helpers"
 
 
 def test_number_problems_send_the_build_back_to_genie_before_any_preview(agent_ns):
@@ -2392,7 +2392,7 @@ def test_number_problems_send_the_build_back_to_genie_before_any_preview(agent_n
     outcome, _job, _f = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
                                                          ["result_table", "run_profile"], runner, True)
     assert outcome == {"status": "written", "rows_written": 7} and len(runner.prompts) == 2
-    assert "Inspire checked your last attempt and found: cell 5 line 2 strips zeros" in runner.prompts[1]
+    assert "go/inspire checked your last attempt and found: cell 5 line 2 strips zeros" in runner.prompts[1]
     last = _flow_inspire(agent_ns, [({"status": "written", "rows_written": 7}, 11, 101)])
     last.number_reports = [["cell 5 line 2 strips zeros"]] * 3
     runner = _FakeRunner([{"exit": 0, "final": _fill()}] * 3)
@@ -2407,7 +2407,7 @@ def test_the_number_check_reads_only_genie_cells_and_skips_a_notebook_it_cannot_
                           _cell("Databricks AI instruction", "y = f'{v:g}'"),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], RULE_FORMATTERS),
                           _cell(None, "z = fmt_num(3)\ninspire_write_summary(z, result_table, run_id, as_of_date)"),
-                          _cell("Run controls (Inspire, do not edit)", "w = str(v).rstrip('0')")]}
+                          _cell("Run controls (go/inspire, do not edit)", "w = str(v).rstrip('0')")]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == []
     notebook["cells"][3] = _cell(None, "z = fmt_num(3)\nw = str(v).rstrip('0')")
@@ -2429,7 +2429,7 @@ def test_the_notebook_cell_carries_the_current_platform_rules(agent_ns, sdk_stub
     inst._implement_write_notebook({"No": "N01-U01", "genie_instruction": stored}, agent_ns["validate_implement_spec"](VALID)[0], None, (5150, "N01-U01", 1))
     text = workspace.imported[-1]["cells"][1]["source"][0]
     assert "strip trailing zeros" not in text and text.count("## Platform Rules") == 1
-    assert "is written by Inspire's number helpers" in text and agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in text
+    assert "is written by go/inspire's number helpers" in text and agent_ns["GENIE_NUMBER_TEXT_SOURCE"] not in text
     assert text.index("## Platform Rules") < text.index("## Implementation Choices")
 
 
@@ -2627,7 +2627,7 @@ def test_the_brief_names_the_reasons_view_and_says_people_never_see_raw_json(age
             "from its current rows WHERE is_current, since it lists every version of each record. Each reason holds its record's own "
             "numbers, so never group a chart by reason; group by a categorical column many records share, such as an ai_cat_ category "
             "or priority_tier. A record repeats once per reason here, so never SUM or AVG a per-record measure such as value_at_stake "
-            "over this view or a join to it, and never count records there with COUNT(*) or COUNT of a per-record column: Inspire "
+            "over this view or a join to it, and never count records there with COUNT(*) or COUNT of a per-record column: go/inspire "
             "rejects both; add each record's value once from the records dataset, or count records with COUNT(DISTINCT record_key).\n") in brief
     assert brief.endswith("Input tables: `main.s.orders`\n"), "the view is not listed as an input table"
     context.update(run_log="main.inspire.churn_out_run_log", allowed=context["allowed"] + ["main.inspire.churn_out_run_log"])
@@ -2770,7 +2770,7 @@ def test_alert_texts_say_why_who_and_what_to_do_first(agent_ns):
         "problem, not a business one.",
         "4. Retention lead decides: Call at-risk customers.", "5. How the use case acts on it: Score every account weekly and call the riskiest first.",
         "Where to look:", "Dashboard: https://h/d", "When it clears: you get one more email when it returns to OK.",
-        "Quiet when not reliable: it never fires on a run Inspire marks not reliable yet, such as one whose model or rule missed its "
+        "Quiet when not reliable: it never fires on a run go/inspire marks not reliable yet, such as one whose model or rule missed its "
         "acceptance check or one that stopped on too little data.",
         "Why it matters: Customers leave.", "KPI it moves: churn rate."]
     assert agent_ns["implement_alert_subscribers"](outputs) == [{"user_name": "owner@example.com"}, {"destination_id": "dest-0001"}]
@@ -3019,7 +3019,7 @@ def test_sharing_gives_view_on_the_job_so_its_run_links_open(agent_ns):
 
 def test_sharing_gives_use_on_this_use_cases_app_only(agent_ns):
     spec = _spec(agent_ns, outputs={**VALID["outputs"], "app": True, "app_name": "churn-desk"})[0]
-    for description, shared in (("Inspire use case N01-U01 (session 5150): Predict churn", True), ("Finance team tool", False)):
+    for description, shared in (("go/inspire use case N01-U01 (session 5150): Predict churn", True), ("Finance team tool", False)):
         inst = _inspire(agent_ns, _access_spark())
         calls = []
 
@@ -3034,7 +3034,7 @@ def test_sharing_gives_use_on_this_use_cases_app_only(agent_ns):
             assert warnings == [] and patched == ["/api/2.0/permissions/apps/churn-desk"]
             assert calls[-1][2] == {"access_control_list": [{"group_name": "planners", "permission_level": "CAN_USE"}, {"group_name": "users", "permission_level": "CAN_USE"}]}
         else:
-            assert warnings == ["Sharing App: churn-desk is no longer this use case's App, so Inspire did not share it"]
+            assert warnings == ["Sharing App: churn-desk is no longer this use case's App, so go/inspire did not share it"]
             assert patched == [], "an App that is no longer this use case's gets no permission change"
 
 
@@ -3081,7 +3081,7 @@ def test_sharing_gives_use_on_the_warehouse_only_for_a_dashboard_or_genie_space(
         inst = _inspire(agent_ns, _access_spark())
         calls = []
         inst._implement_api = lambda method, path, body=None, query=None: (calls.append((method, path, body))
-                                                                            or {"description": "Inspire use case N01-U01 (session 5150): x"})
+                                                                            or {"description": "go/inspire use case N01-U01 (session 5150): x"})
         inst._implement_share("N01-U01", "main.inspire.churn_out", spec, assets, None)
         assert ("/api/2.0/permissions/sql/warehouses/wh1" in [p for _, p, _ in _patches(calls)]) is expected, assets
     inst = _inspire(agent_ns, _access_spark())
@@ -3184,7 +3184,7 @@ def test_sharing_when_access_cannot_be_read_grants_blind_and_says_so(agent_ns):
     inst._implement_emit = lambda *a, **k: None
     spec = dict(_spec(agent_ns)[0], sharing={"principals": [{"type": "group", "name": "planners"}]})
     warnings = inst._implement_share("N01-U01", ACCESS_TABLE, spec, {}, None)
-    assert warnings == ["Sharing: Inspire could not read who can access main.inspire.churn_out, so it grants without checking: "
+    assert warnings == ["Sharing: go/inspire could not read who can access main.inspire.churn_out, so it grants without checking: "
                         "PERMISSION_DENIED: system catalog"]
     assert _not_access_reads(inst.spark.statements) == [GRANT_CATALOG.format("planners"), GRANT_SCHEMA.format("planners"),
                                                          GRANT_SELECT.format("planners")]
@@ -3197,7 +3197,7 @@ PIP_CONFLICT = (
     "ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/\n")
 
 
-OURS_APP = "Inspire use case N01-U01 (session 5150): Predict churn"
+OURS_APP = "go/inspire use case N01-U01 (session 5150): Predict churn"
 
 
 # The App's permissions list with nobody but its owner on it. A user-authorization deploy reads it (GET permissions) to find who may open
@@ -3287,13 +3287,13 @@ def test_app_deploy_imports_the_shell_as_files_and_grants_every_table_the_page_a
     assert [c[:2] for c in calls] == [("GET", "/api/2.0/apps/churn-desk"), ("POST", "/api/2.0/apps"), ("GET", "/api/2.0/apps/churn-desk"),
                                       ("POST", "/api/2.0/apps/churn-desk/deployments"), ("GET", "/api/2.0/apps/churn-desk")]
     assert calls[1][2]["resources"] == [{"name": "sql-warehouse", "sql_warehouse": {"id": "wh1", "permission": "CAN_USE"}}]
-    assert calls[1][2]["description"].startswith("Inspire use case N01-U01 (session 5150): Predict churn")
+    assert calls[1][2]["description"].startswith("go/inspire use case N01-U01 (session 5150): Predict churn")
     assert calls[3][2] == {"source_code_path": "/W/acme_implemented/Sales/apps/churn-desk", "mode": "SNAPSHOT"}
     assert inst.spark.statements[0].startswith("SELECT level, privilege, principal")
     statements = _not_access_reads(inst.spark.statements)
     feedback = [s for s in statements if ("CREATE TABLE" in s or "MODIFY" in s) and "__inspire_value_ledger" not in s]
     assert feedback and all("`churn_out_feedback`" in s or "`__inspire_app_feedback_churn_desk`" in s for s in feedback), (
-        "the App only reads its tables; the tables Inspire creates and lets it change are where people report issues")
+        "the App only reads its tables; the tables go/inspire creates and lets it change are where people report issues")
     assert GRANT_SELECT.format("sp-1") in statements and GRANT_ORDERS.format("sp-1") in statements
     assert inst.genie_grants == [("genie", "g1", [{"type": "service_principal", "name": "sp-1"}], "CAN_RUN")]
     assert sorted(imported) == [f"/W/acme_implemented/Sales/apps/churn-desk/{name}" for name in sorted(SHELL_FILES)]
@@ -3336,7 +3336,7 @@ def test_an_app_without_a_genie_agent_gets_no_genie_grant_and_a_failed_grant_is_
       {"description": OURS_APP, "compute_status": {"state": "ERROR", "message": "boom"}, "user_api_scopes": ["sql:restricted-query"]}],
      "the App compute failed to start: boom"),
     ([{"description": "Finance team tool", "compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-9"}],
-     "the App churn-desk exists but is not this use case's App, so Inspire neither deploys to it nor grants it access to "
+     "the App churn-desk exists but is not this use case's App, so go/inspire neither deploys to it nor grants it access to "
      "main.inspire.churn_out; pick another App name"),
 ])
 def test_app_read_create_and_compute_failures_are_not_sent_to_genie(agent_ns, sdk_stub, answers, needle):
@@ -3348,7 +3348,7 @@ def test_app_read_create_and_compute_failures_are_not_sent_to_genie(agent_ns, sd
 
 def test_an_app_that_is_not_this_use_cases_gets_no_code_and_no_grant(agent_ns, sdk_stub):
     inst, context, calls, imported = _deploy_inspire(agent_ns, [
-        {"description": "Inspire use case N01-U02 (session 5150): Another use case", "service_principal_client_id": "sp-9"}])
+        {"description": "go/inspire use case N01-U02 (session 5150): Another use case", "service_principal_client_id": "sp-9"}])
     with pytest.raises(agent_ns["ImplementBlocked"], match="is not this use case's App"):
         inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
     assert calls == [("GET", "/api/2.0/apps/churn-desk", None)] and imported == []
@@ -3374,7 +3374,7 @@ def test_an_existing_app_that_cannot_read_its_tables_is_never_shipped_and_the_bu
     with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
         inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
     message = str(blocked.value)
-    assert "could not be given read access to 2 source tables" in message and "so Inspire did not deploy the App" in message
+    assert "could not be given read access to 2 source tables" in message and "so go/inspire did not deploy the App" in message
     assert GRANT_CATALOG.format("sp-2") in message and GRANT_SCHEMA.format("sp-2") in message
     assert not [c for c in calls if c[1].endswith("/deployments")], "the block fires before any deploy call"
 
@@ -3630,7 +3630,7 @@ def test_an_app_gets_only_the_missing_and_changed_tags_and_keeps_everyone_elses(
         ("PATCH", f"{base}/apps/churn-desk/tags/dbx_inspire_ai_spec_version",
          {"entity_type": "apps", "entity_id": "churn-desk", "tag_key": "dbx_inspire_ai_spec_version", "tag_value": "3"},
          {"update_mask": "tag_value"})]
-    assert not [c for c in calls if c[0] == "DELETE"] and "cost_center" not in posted, "a tag Inspire did not set is never touched"
+    assert not [c for c in calls if c[0] == "DELETE"] and "cost_center" not in posted, "a tag go/inspire did not set is never touched"
     assert emitted == []
     fresh, context, calls, _ = _tag_inspire(agent_ns, None)
     fresh._implement_tag_app(context, "churn-desk")
@@ -3689,8 +3689,8 @@ def test_a_retry_only_edit_rebuilds_just_the_alert_without_genie_or_a_preview(ag
 
 
 ASSETS_ROOT = "/zqv/assets"
-INSTALL_ERROR = (f"The Inspire assets file {ASSETS_ROOT}/manifest.json is missing. Install step: run the Inspire installer with the "
-                 f"Inspire assets download for {{version}}; it puts every file manifest.json lists into {ASSETS_ROOT}.")
+INSTALL_ERROR = (f"The go/inspire assets file {ASSETS_ROOT}/manifest.json is missing. Install step: run the go/inspire installer with the "
+                 f"go/inspire assets download for {{version}}; it puts every file manifest.json lists into {ASSETS_ROOT}.")
 
 
 def _failed_download(agent_ns, tmp_path, monkeypatch):
@@ -3817,7 +3817,7 @@ def test_an_app_that_runs_behind_sign_in_is_ready_and_only_other_health_results_
 
 
 @pytest.mark.parametrize("description,state,status", [
-    ("Inspire use case N01-U01 (session 5150): Predict churn", "deleted", "ready"),
+    ("go/inspire use case N01-U01 (session 5150): Predict churn", "deleted", "ready"),
     ("Finance team tool", "released", "ready_with_warnings"),
 ])
 def test_unticking_the_app_with_delete_deletes_only_this_use_cases_app(agent_ns, description, state, status):
@@ -3851,7 +3851,7 @@ def test_unticking_the_app_with_delete_deletes_only_this_use_cases_app(agent_ns,
     assert (("DELETE", "/api/2.0/apps/churn-desk") in calls) == (state == "deleted")
     assert (("POST", "/api/2.0/workspace/delete") in calls) == (state == "deleted"), "only a deleted App loses its source folder"
     if state == "released":
-        assert "churn-desk is no longer this use case's App, so Inspire did not delete it" in final["status_message"]
+        assert "churn-desk is no longer this use case's App, so go/inspire did not delete it" in final["status_message"]
 
 
 def test_the_ready_message_counts_the_rows_of_a_preview_only_when_one_ran(agent_ns):
@@ -4458,14 +4458,14 @@ def test_a_preview_that_wrote_a_date_key_instead_of_a_date_fails_with_what_to_fi
                                                   {"job_tags": {}, "job_slug": "basket", "schedule_cron": None}, "/W/nb",
                                                   ["result_table", "run_profile"])
     assert outcome["status"] == "failed" and "launched" not in outcome
-    assert outcome["error"].startswith("the run wrote 10,000 rows that Inspire cannot accept: run_use_case() returned as_of_date "
+    assert outcome["error"].startswith("the run wrote 10,000 rows that go/inspire cannot accept: run_use_case() returned as_of_date "
                                        "2452642, which is not a calendar date (YYYY-MM-DD)")
     assert "join that table to read the date" in outcome["error"]
     assert ("of the 10,000 rows of run 1e860fca-a09a-4b4a-a1ac-4d012bf10a1f, 10,000 have no as_of_date, so the change history cannot "
             "say which run date such a row belongs to") in outcome["error"]
     ended = [e for e in inst.emitted if e["step_name"] == "Preview run" and e["status"] != "started"]
     assert len(ended) == 1 and ended[0]["status"] == "ended_error" and ended[0]["message"] == outcome["error"][:1500]
-    assert DROP_UNDATED_SQL not in inst.spark.statements, "a run Inspire rejects removes nothing"
+    assert DROP_UNDATED_SQL not in inst.spark.statements, "a run go/inspire rejects removes nothing"
     assert any(level == "WARNING" and msg.startswith("[IMPLEMENT-KEYS] N05-U01: run_use_case() returned as_of_date 2452642")
                for level, msg in inst.logger.records)
 
@@ -4535,8 +4535,8 @@ def test_the_instruction_is_retargeted_to_the_table_the_wizard_chose(agent_ns):
                    "| `model_name` | text | `main.inspire.churn_out_model` | any | Unity Catalog model name |\n"
                    "Decisions land in `main`.`inspire`.`churn_out_actions`; write to `main.inspire.churn_out`.\n"
                    f"Leave {DEFAULT_TABLE}_history, {DEFAULT_TABLE}_model_v2, other.{DEFAULT_TABLE} and {DEFAULT_TABLE}2 alone.")
-    assert agent_ns["inspire_output_names"]("main.inspire.churn_out")["model_name"] in got, "the model name follows the table as Inspire derives it"
-    assert agent_ns["inspire_table_name"]("main.inspire.churn_out", "_actions") in got, "the decisions table follows the table as Inspire derives it"
+    assert agent_ns["inspire_output_names"]("main.inspire.churn_out")["model_name"] in got, "the model name follows the table as go/inspire derives it"
+    assert agent_ns["inspire_table_name"]("main.inspire.churn_out", "_actions") in got, "the decisions table follows the table as go/inspire derives it"
     assert retarget(text, DEFAULT_TABLE, DEFAULT_TABLE.upper()) == text, "the same table in other letters is not a change"
     assert retarget("", DEFAULT_TABLE, "main.inspire.churn_out") == ""
     with pytest.raises(ValueError, match="catalog.schema.table"):
@@ -4626,7 +4626,7 @@ def test_a_preview_whose_rows_cannot_be_read_back_is_not_accepted(agent_ns):
     got = inst._implement_checked_outcome("N01-U01", CHURN_UC, {"status": "written", "rows_written": 12, "as_of_date": "2026-10-01",
                                                                 "run_id": "r-1"})
     assert got["status"] == "failed"
-    assert got["error"] == ("the run wrote 12 rows that Inspire cannot accept: Inspire could not read run r-1 back from "
+    assert got["error"] == ("the run wrote 12 rows that go/inspire cannot accept: go/inspire could not read run r-1 back from "
                             "main.inspire.churn_out: [TABLE_OR_VIEW_NOT_FOUND] main.inspire.churn_out")
     assert DROP_UNDATED_SQL not in inst.spark.statements
     ok = _inspire(agent_ns, _key_spark({"row_count": 12, "dated_rows": 12, "own_rows": 12}))
@@ -4900,7 +4900,7 @@ def test_genie_fill_widgets_take_core_ranges_and_flag_unreadable_ones(agent_ns):
     problems = agent_ns["normalize_genie_fill_widgets"](result, core)
     assert {w["name"]: w["allowed"] for w in result["widgets"] if isinstance(w, dict)} == {
         "act_now_share": "0 to 1", "segment": "", "lookback_months": "whole number, 1 to 120", "window": ""}
-    assert problems == ["widget window has an allowed range Inspire cannot read, which is not one of Inspire's range forms "
+    assert problems == ["widget window has an allowed range go/inspire cannot read, which is not one of go/inspire's range forms "
                         "('0 to 1', 'at least 1', 'at most 5', 'above 0 and below 1', 'whole number, 1 to 10', or empty for any value): "
                         "write allowed for window as one of those forms that holds its default 30, in place of the text a month or so"]
     honest = {"widgets": [{"name": "holdout_fraction", "type": "text", "default": "0.2", "allowed": "greater than 0 and less than 1"}]}
@@ -5112,7 +5112,7 @@ def test_misfit_roles_stop_the_run_before_genie_and_name_each_column(agent_ns):
     text = str(blocked.value)
     assert text.startswith("the column roles set in the wizard do not fit this use case: ")
     assert "ws_sold_date_sk (INT, a date key) cannot be the entity id" in text and "c_first_name (STRING) cannot be the label" in text
-    assert text.endswith("Set them back with Reset roles to Inspire's choice in the Data step, or pick columns of the right kind")
+    assert text.endswith("Set them back with Reset roles to go/inspire's choice in the Data step, or pick columns of the right kind")
     assert asked == [["samples.tpcds_sf1.customer", "samples.tpcds_sf1.web_sales"], ["samples.tpcds_sf1.date_dim"]]
 
 
@@ -5123,13 +5123,13 @@ def test_a_stop_names_the_wizard_roles_only_when_the_user_set_some(agent_ns):
     assert message(stopped, {}) == "the preview run did not write usable rows: History covers 0 closed outcome windows."
     assert message(stopped, spec) == ("the preview run did not write usable rows: History covers 0 closed outcome windows. The run "
                                       "used the column roles set in the wizard (entity id = c.s.t.k, label = c.s.t.flag) in place of "
-                                      "the use case's own; if they do not fit, set them back with Reset roles to Inspire's choice in "
+                                      "the use case's own; if they do not fit, set them back with Reset roles to go/inspire's choice in "
                                       "the Data step")
     plain = dict(stopped, stop_reason="History covers 0 closed outcome windows")
     assert message(plain, spec).startswith("the preview run did not write usable rows: History covers 0 closed outcome windows. The run")
     sent_back = dict(stopped, sent_back=True, not_a_stop="the run stopped with \"No approved model yet\".")
     assert message(sent_back, spec).startswith("the preview run did not write usable rows: History covers 0 closed outcome windows. "
-                                               "Inspire sent it back to Genie, and it still stopped: the run stopped with \"No approved "
+                                               "go/inspire sent it back to Genie, and it still stopped: the run stopped with \"No approved "
                                                "model yet\". The run used the column roles")
     assert ".." not in message(sent_back, spec) and ".." not in message(dict(stopped, stopped_by="genie"), spec)
     assert "label = c.s.t.flag" not in message(stopped, spec, trains_model=False)
@@ -5346,7 +5346,7 @@ def test_page_ids_and_catalog_fields_come_from_inspire_not_genie(agent_ns):
     page = agent_ns["implement_app_page"]({"id": "x", "use_case_id": "N9", "domain": "Made up", "sponsor": "CFO", "title": "T"},
                                           "N01-U05", {"Business Domain": "Pricing", "Subdomain": " Markdown   control ", "Sponsor": ""})
     assert (page["id"], page["use_case_id"], page["domain"], page["subdomain"]) == ("n01_u05", "N01-U05", "Pricing", "Markdown control")
-    assert page["title"] == "T" and page["sponsor"] == "CFO", "Genie's own text stays where Inspire has no catalog value"
+    assert page["title"] == "T" and page["sponsor"] == "CFO", "Genie's own text stays where go/inspire has no catalog value"
     assert agent_ns["implement_app_page_id"]("9-A") == "p_9_a"
     assert agent_ns["implement_app_page"]({}, "N01-U05", {"Sponsor": "x" * 90})["sponsor"] == "x" * 80
     with pytest.raises(RuntimeError, match="page.json must hold one JSON object"):
@@ -5532,7 +5532,7 @@ def test_the_tools_inspire_gives_genie_are_in_every_round_and_never_count_as_its
 
     assert inst._implement_genie_loop(LOOP_CONTEXT, runner, "App", "write it", deploy, tools={tool: "print('ok')\n"}) == {"app_name": "a"}
     assert runner.seen == [[".inspire_check"], [".inspire_check", "page.json"]]
-    assert texts == ["tampered", "print('ok')\n"], "each round starts from Inspire's own copy of the tool, whatever Genie did to it"
+    assert texts == ["tampered", "print('ok')\n"], "each round starts from go/inspire's own copy of the tool, whatever Genie did to it"
     assert [e["message"] for e in inst.emitted][2] == "round 2 of up to 4: Genie is writing the App from its last attempt (1 file)"
 
 
@@ -5765,11 +5765,11 @@ def test_a_genie_exit_says_its_reason_in_plain_text_without_terminal_codes_or_cl
 
 @pytest.mark.parametrize("outcome, ended", [
     ({"status": "unknown", "text": "", "job_url": "https://example.net/runs/1"}, "without saying what it wrote"),
-    ({"status": "unknown", "text": "{}"}, "with output Inspire does not read as a result"),
+    ({"status": "unknown", "text": "{}"}, "with output go/inspire does not read as a result"),
 ])
 def test_a_preview_that_ends_without_its_outcome_sentence_says_so_in_plain_words_and_tells_genie_the_sentence(agent_ns, outcome, ended):
     said = agent_ns["implement_stop_message"](outcome, {})
-    assert said == (f"the preview run did not write usable rows: the notebook ran but ended {ended}, so Inspire could not check its rows; "
+    assert said == (f"the preview run did not write usable rows: the notebook ran but ended {ended}, so go/inspire could not check its rows; "
                     "its run step must return how many rows it wrote or why it stopped, and the notebook must not end itself before that")
     assert "{" not in said and "job_url" not in said and "status" not in said
     for word in ("run_id", "as_of_date", "wrote N rows", "stopped without writing", "'"):

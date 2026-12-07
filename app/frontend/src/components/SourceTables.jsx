@@ -76,7 +76,7 @@ export default function SourceTables({
           <>
             {/* busy-ok: a native option holds no icon, so a spinning Loader2 follows the select while options load */}
             <select aria-label={`Table to use for ${original}`} disabled={locked} className={selectClass} value={chosen} onChange={(e) => onPick(original, e.target.value)}>
-              <option value={original}>{original} (Inspire's pick)</option>
+              <option value={original}>{original} (go/inspire's pick)</option>
               {chosen !== original && !(options || []).some((s) => s.table === chosen) && <option value={chosen}>{chosen}</option>}
               {options === undefined && <option disabled value="">Finding similar tables…</option>}
               {options && options.length === 0 && !why && <option disabled value="">No similar table found</option>}

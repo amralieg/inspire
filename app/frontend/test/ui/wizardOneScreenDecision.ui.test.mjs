@@ -48,7 +48,7 @@ const PLACEMENTS = {
   domain: /^One App per business domain/,
   use_case: /^One App per use case/,
   business: /^One App for all use cases/,
-  inside: /^Inside Inspire/,
+  inside: /^Inside go\/inspire/,
 };
 // Ticks the App tile on What to deliver, then picks the placement on Where it lives when the walk reaches it.
 const appPath = (placement) => {

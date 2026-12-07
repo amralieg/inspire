@@ -140,10 +140,10 @@ function StripRow({ row, controls }) {
 // busy-ok: the look text is drawn in one paragraph that spins while building, planning or checking
 const PENDING_LOOK = {
   building: (tile) => ({ tone: 'red', text: tile.now ? tile.doing || 'Genie is building it now' : 'Waiting for its turn in this run' }),
-  planning: () => ({ tone: 'idle', text: 'Inspire is working out whether this version changes it' }),
+  planning: () => ({ tone: 'idle', text: 'go/inspire is working out whether this version changes it' }),
   failed: (tile) => ({ tone: 'error', text: tile.error ? `It failed: ${tile.error}` : 'It failed on this version' }),
   // busy-ok: the paragraph that draws look.text spins for planning and checking
-  checking: (_tile, liveError) => ({ tone: 'idle', text: liveError ? 'Inspire cannot read its live status' : 'Reading its live status' }),
+  checking: (_tile, liveError) => ({ tone: 'idle', text: liveError ? 'go/inspire cannot read its live status' : 'Reading its live status' }),
   missing: () => ({ tone: 'warning', text: 'Not built on this version' }),
   held: (tile) => ({ tone: 'warning', text: tile.note }),
 };
@@ -475,7 +475,7 @@ export function BuildControls({
           </button>
         )}
       />
-      {liveError && <PlainMessage text={`Inspire cannot read the live status: ${liveError}`} className="px-4 pt-3 text-[12px] text-error-fg" data-live-error="" onRetry={onRefresh} copy />}
+      {liveError && <PlainMessage text={`go/inspire cannot read the live status: ${liveError}`} className="px-4 pt-3 text-[12px] text-error-fg" data-live-error="" onRetry={onRefresh} copy />}
       {live && !strips.length && <p className="px-4 py-3 text-[12px] text-text-secondary">This MVP has no job yet.</p>}
       {strips.length > 0 && (
         <ul className="divide-y divide-border border-b border-border">
@@ -502,7 +502,7 @@ export function BuildControls({
         <ConfirmDialog title={`Remove v${removingKept.version}`} confirmLabel={`Remove v${removingKept.version}`} useCaseId={useCaseId} busy={submitBusy}
           onCancel={() => setRemovingKept(null)} onConfirm={confirmRemoveKept}>
           <p>
-            Inspire deletes what v{removingKept.version} kept live ({keptNames(removingKept)}) in a new version of this MVP. The live version stays as it is.
+            go/inspire deletes what v{removingKept.version} kept live ({keptNames(removingKept)}) in a new version of this MVP. The live version stays as it is.
           </p>
         </ConfirmDialog>
       )}

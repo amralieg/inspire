@@ -19,7 +19,7 @@ const RECENT = Array.from({ length: 41 }, (_, i) => {
 });
 const HUB_ROWS = [row('7', 'N09-U01', HUB, '2026-09-01T00:00:00Z', { app_placement: 'business' }),
   row('7', 'N09-U02', HUB, '2026-09-02T00:00:00Z', { app_placement: 'business', merge: { app: HUB, dashboard: '', genie_space: '' } })];
-const described = (name, uc, sid) => ({ name, description: `Inspire use case ${uc} (session ${sid}): Case ${uc}` });
+const described = (name, uc, sid) => ({ name, description: `go/inspire use case ${uc} (session ${sid}): Case ${uc}` });
 const STATE = {
   registry: [...RECENT, ...HUB_ROWS],
   hubRows: HUB_ROWS,
@@ -83,7 +83,7 @@ test('hub entries come once, never the use case\'s own, only Apps of all use cas
   assert.deepEqual(I.withHubEntries([], rows, { ...opts, only: { app: HUB } }).map((e) => e.id), [HUB]);
 });
 
-test('the sessions Inspire reads business and domain for start with the hub, so a long list never leaves it unknown', () => {
+test('the sessions go/inspire reads business and domain for start with the hub, so a long list never leaves it unknown', () => {
   const many = Array.from({ length: 41 }, (_, i) => ({ id: `desk-${i}`, use_cases: [0, 1, 2].map((k) => ({ session_id: String(1000 + i * 3 + k) })) }));
   const hub = { id: HUB, placement: 'business', use_cases: [{ session_id: '7' }] };
   assert.ok(!I.scopeSessions([...many, hub]).includes('7'), 'more than 100 sessions leave the last App out');

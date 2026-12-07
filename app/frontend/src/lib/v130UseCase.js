@@ -16,10 +16,10 @@ export const STRATEGY_BUILTIN_NO_MATCH = 'General Improvement';
 export const STRATEGY_PATH_SEPARATOR = ' > ';
 export const NOT_ALIGNED_FILTER = '__not_aligned__';
 export const STRATEGY_NOT_TIED = 'Not tied to your strategy';
-export const STRATEGY_BUILTIN_NOTE = 'No strategy was given, so Inspire used its built-in goals.';
+export const STRATEGY_BUILTIN_NOTE = 'No strategy was given, so go/inspire used its built-in goals.';
 export const FEEDBACK_STATUSES = ['accepted', 'planned', 'implemented', 'rejected'];
 export const FEEDBACK_LABELS = { accepted: 'Accepted', planned: 'Planned', implemented: 'Implemented', rejected: 'Rejected' };
-export const FEEDBACK_OFF_TEXT = 'Feedback turns on after the next Inspire run in this Inspire Database; then mark each use case Accepted, Planned, Implemented or Reject on its card.';
+export const FEEDBACK_OFF_TEXT = 'Feedback turns on after the next go/inspire run in this go/inspire Database; then mark each use case Accepted, Planned, Implemented or Reject on its card.';
 export const FEEDBACK_EMPTY_TEXT = 'No feedback yet: open a use case, mark it Accepted, Planned, Implemented or Reject, and it shows here.';
 
 export const V130_TRACKING_FIELDS = [

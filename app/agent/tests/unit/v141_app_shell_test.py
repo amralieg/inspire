@@ -20,7 +20,7 @@ import shell_sql  # noqa: E402
 with open(os.path.join(ROOT, "agent", "app_shell", "example_page.json"), encoding="utf-8") as _handle:
     PAGE = json.load(_handle)
 
-SETTINGS = {"version": 2, "title": "Pricing desk", "subtitle": "Built by Inspire", "style": "a", "layout": "sidebar", "auth": "sp",
+SETTINGS = {"version": 2, "title": "Pricing desk", "subtitle": "Built by go/inspire", "style": "a", "layout": "sidebar", "auth": "sp",
             "theme": "light", "palette": "default", "options": {"modify": False, "replace_edits": False, "decisions": False},
             "genie": {"space_id": "01f0aa11bb22cc33", "title": "Pricing desk"}, "pages": ["n01_u05"], "built_at": "2026-10-26T10:00:00Z",
             "admin": "@".join(("owner", "example.com")), "jobs": {}}

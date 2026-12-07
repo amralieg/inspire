@@ -31,7 +31,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const phrase = statusLabel(calculated).toLowerCase();
   const counts = [Number(value?.n_calculated) > 0 && `${value.n_calculated} calculated`, Number(value?.n_estimated) > 0 && `${value.n_estimated} ${Number(value.n_estimated) === 1 ? 'estimate' : 'estimates'}`].filter(Boolean).join(' + ') || '0 estimates';
-  const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average Inspire score' };
+  const scoreBox = waiting ? none(waiting) : score == null ? none('not scored') : { value: score.toFixed(1), context: 'average go/inspire score' };
   const valueBox = waiting ? none(waiting) : !valueKnown ? none('loading') : amount ? { value: money(amount), context: (
     <>
     <span title={`${phrase} (${counts})`} className="flex flex-wrap items-center gap-x-1.5">

@@ -46,7 +46,7 @@ test('a listing that left tables out names the schema and the count in one plain
     const line = page.locator('[data-tables-left-out]');
     await line.waitFor();
     assert.equal(await line.innerText(),
-      '5 tables in main.s were left out of this list: Inspire lists at most 1000 tables from one schema.');
+      '5 tables in main.s were left out of this list: go/inspire lists at most 1000 tables from one schema.');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

@@ -228,8 +228,8 @@ def final_notes_problems(text, tag):
     if not lines:
         return ["the notes file is empty"]
     found = []
-    if lines[0].strip() != f"# Inspire {tag}":
-        found.append(f"the first line is not '# Inspire {tag}'")
+    if lines[0].strip() != f"# go/inspire {tag}":
+        found.append(f"the first line is not '# go/inspire {tag}'")
     heads = [line.strip() for line in lines]
     if "## Changes" not in heads:
         found.append("no '## Changes' section")

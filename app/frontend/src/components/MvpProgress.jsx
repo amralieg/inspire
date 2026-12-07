@@ -113,7 +113,7 @@ function StageArrows({ stages }) {
   );
 }
 
-export function StageNotes({ stages, label = 'What Inspire noted on the build', heading = '' }) {
+export function StageNotes({ stages, label = 'What go/inspire noted on the build', heading = '' }) {
   const noted = (stages || []).filter((stage) => stage.notes?.length);
   if (!noted.length) return null;
   const list = (

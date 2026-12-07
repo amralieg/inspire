@@ -2,7 +2,7 @@ const { pageOrigin } = require('./hostedRun');
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const OWN_SITES = new Set(['same-origin', 'none']);
-const CROSS_SITE_REFUSAL = 'Inspire takes changes only from its own pages, and this request came from another site, so nothing changed. Open Inspire and try again there.';
+const CROSS_SITE_REFUSAL = 'go/inspire takes changes only from its own pages, and this request came from another site, so nothing changed. Open go/inspire and try again there.';
 
 function crossSiteProblem(req) {
   if (SAFE_METHODS.has(String(req.method || '').toUpperCase())) return '';

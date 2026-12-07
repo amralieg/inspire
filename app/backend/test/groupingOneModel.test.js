@@ -28,7 +28,7 @@ test('a segmentation profile recommends no column, lists only the whole data, an
   const d = GP.profileView(base('Segmentation'));
   assert.deepEqual([d.one_model, d.applies, d.qualifies, d.recommended, d.recommended_by, d.columns], [true, true, false, [], '', []]);
   // REQ-266: the Data groups step says plainly what the whole data is; no refusal wording on any step.
-  assert.equal(d.reason, 'Inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.');
+  assert.equal(d.reason, 'go/inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.');
   const choices = groupingChoices(d, ['region', 'all']).map((c) => c.value);
   assert.deepEqual(choices, ['all'], 'the Run page offers no column for a one-model kind, whatever the widget lists');
 });
@@ -36,7 +36,7 @@ test('a segmentation profile recommends no column, lists only the whole data, an
 test('an anomaly use case keeps its planned Grouping: the statistics recommendation and its per-group reason (must-exclude)', () => {
   const d = GP.profileView(base('Anomaly Detection'));
   assert.deepEqual([d.one_model, d.qualifies, d.recommended, d.recommended_by], [false, true, ['payment'], 'statistics']);
-  assert.match(d.reason, /^Inspire recommends payment because Anomaly Detection works out what is normal inside each group/);
+  assert.match(d.reason, /^go\/inspire recommends payment because Anomaly Detection works out what is normal inside each group/);
   assert.ok(groupingChoices(d, ['all']).some((c) => c.value === 'payment'), 'the planned column stays on the Run page');
 });
 

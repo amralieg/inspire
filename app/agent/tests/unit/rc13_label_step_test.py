@@ -1,7 +1,7 @@
 """rc13 label step (REQ-119): the Data Filter Label step reaches the App's step list with its FIRED line in the message.
 
 The emitter hands the FIRED line to _emit_pipeline_status. The story layer rewrites the stage and step names for the App
-("Inspire is working on data filter label") and by default keeps a detail only on a warning or error status, so the line
+("go/inspire is working on data filter label") and by default keeps a detail only on a warning or error status, so the line
 must be kept explicitly on a successful completion.
 """
 import json
@@ -48,7 +48,7 @@ def test_the_row_the_app_shows_carries_the_story_name_of_the_label_step(run):
                               status="ended_success", message=LINE, keep_detail=True)
     row = run.atomic_writer.calls[-1]
     assert row["stage_name"] == "Final Gate"
-    assert row["step_name"] == "Inspire is working on data filter label", "the App shows this name, not Data Filter Label"
+    assert row["step_name"] == "go/inspire is working on data filter label", "the App shows this name, not Data Filter Label"
 
 
 def test_the_run_emits_the_fired_line_as_the_label_step_with_the_detail_kept(agent_ns):

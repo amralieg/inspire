@@ -19,7 +19,7 @@
    shape check first.
 6. The check Genie runs before it hands a page back skipped the chart kind check whenever fewer_charts held any text, and never
    checked the fewer_charts, fewer_rows and reason_charts quotes, the filters the user asked the dashboard for, html blocks on a
-   dashboard or the decision list dataset. Inspire then sent the page back for problems Genie's check had passed, costing a round
+   dashboard or the decision list dataset. go/inspire then sent the page back for problems Genie's check had passed, costing a round
    each. Both now run one shared set of page rules.
 7. A dashboard page or widget with no name was named in the check as "page None" or "widgets  name no dataset", and two unnamed
    widgets read as "two widgets share the name". Each check now says which page holds the widget and that it has no name.

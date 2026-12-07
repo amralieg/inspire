@@ -291,7 +291,7 @@ def enforce_plan(filters: list, result_columns, masked=()) -> dict:
     enforce = []
     for row in filters:
         if row.get("unreadable") or row.get("body") is None:
-            return refuse(f"Inspire could not read the row filter of {row['table']}")
+            return refuse(f"go/inspire could not read the row filter of {row['table']}")
         mapping = row_filter_mapping(row["body"], row["column"], row["parameter"])
         if mapping is None:
             return refuse(f"the row filter of {row['table']} is not a user-to-key mapping table")

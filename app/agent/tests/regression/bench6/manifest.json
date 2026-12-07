@@ -10,7 +10,7 @@
         "business_context": "",
         "priorities": "",
         "generation_instructions": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "quality_mode": "Good"
       },
       "answer_key": "bench6/keys/bakehouse.json",
@@ -24,7 +24,7 @@
         "business_context": "",
         "priorities": "",
         "generation_instructions": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "quality_mode": "Good"
       },
       "answer_key": "bench6/keys/nyctaxi.json",
@@ -38,7 +38,7 @@
         "business_context": "",
         "priorities": "",
         "generation_instructions": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "quality_mode": "Good"
       },
       "answer_key": "bench6/keys/tpcds_sf1.json",
@@ -52,7 +52,7 @@
         "business_context": "",
         "priorities": "",
         "generation_instructions": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "quality_mode": "Good"
       },
       "answer_key": "bench6/keys/tpch.json",
@@ -66,7 +66,7 @@
         "business_context": "",
         "priorities": "",
         "generation_instructions": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "quality_mode": "Good"
       },
       "answer_key": "bench6/keys/bench6_adv_a.json",
@@ -86,7 +86,7 @@
         "business_context": "",
         "priorities": "",
         "generation_instructions": "",
-        "04_table_election": "Let Inspire Decides",
+        "04_table_election": "Let go/inspire decide",
         "quality_mode": "Good"
       },
       "answer_key": "bench6/keys/bench6_adv_b.json",

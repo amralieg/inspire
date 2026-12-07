@@ -150,7 +150,7 @@ def test_an_implement_run_is_planned_on_its_use_cases_only(agent_ns, tmp_path, m
 
 def test_every_story_stage_is_planned_or_deliberately_outside_the_plan(agent_ns):
     phase_of = agent_ns["RunProgressPlan"].phase_of
-    outside = {"Inspire Journey", "Inspire Progress"}
+    outside = {"go/inspire Journey", "go/inspire Progress"}
     stages = {stage for stage, _title in agent_ns["PROMPT_STORY_TITLES"].values()}
     stages.add(agent_ns["BEST_OF_BEST_STORY_TITLE"][0])
     unplanned = sorted(stage for stage in stages - outside if phase_of(stage) is None)

@@ -84,7 +84,7 @@ def test_a_free_text_column_or_a_refused_index_never_takes_the_other_indexes_dow
                                  "prefix_ordered": ["district", "service_type"]}}, \
         "each index is built on its own, so the point column Postgres cannot index and the free-text notes leave the others standing"
     held = _held(bills)
-    assert STALE not in held, "an earlier Inspire index on a whole text column is dropped, so it can never fail a sync"
+    assert STALE not in held, "an earlier go/inspire index on a whole text column is dropped, so it can never fail a sync"
     assert len(held) == 3 and all(agent_ns["IMPLEMENT_LAKEBASE_INDEX_NAME"].match(name) for name in held)
     assert {d.split(" USING btree ", 1)[1] for d in held.values()} == {"(\"left\"(district, 256))", "(\"left\"(service_type, 256))",
                                                                        "(bill_date)"}
@@ -158,7 +158,7 @@ def test_the_index_plan_keeps_short_categories_and_bounded_columns_and_skips_fre
     assert {name for _c, name, _w in skipped} == {"blob", "tags"}
     planned, skipped = agent_ns["implement_lakebase_index_plan"](wanted, {"k": None})
     assert [kept for _c, kept in planned] == [[("rank", "plain")]]
-    assert all(why == "Inspire could not read how long its values are" for _c, n, why in skipped if n in ("record_key", "label", "notes"))
+    assert all(why == "go/inspire could not read how long its values are" for _c, n, why in skipped if n in ("record_key", "label", "notes"))
 
 
 def test_a_build_that_cannot_reach_lakebase_or_indexes_nothing_says_so_and_claims_none(agent_ns, bills):
@@ -166,7 +166,7 @@ def test_a_build_that_cannot_reach_lakebase_or_indexes_nothing_says_so_and_claim
     inst.logger = CapturingLogger()
     inst._implement_lakebase_connection = lambda env: (_ for _ in ()).throw(RuntimeError("connection refused"))
     assert inst._implement_lakebase_indexes("N01-U01", {}, [_copy(agent_ns)], [PAGE], shell_sql) == {}
-    assert any(level == "WARNING" and "keep no index, because Inspire could not reach their database" in m
+    assert any(level == "WARNING" and "keep no index, because go/inspire could not reach their database" in m
                for level, m in inst.logger.records)
     only_text = dict(PAGE, filters=[], tables=[{"id": "bills", "dataset": "bill_activity", "columns": [{"column": "notes", "format": "text"}]}])
     inst = _inspire(agent_ns, FakeSpark())

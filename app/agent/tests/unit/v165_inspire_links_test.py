@@ -39,7 +39,7 @@ def test_the_email_lines_go_through_the_builder(agent_ns):
     line = agent_ns["implement_digest_page_line"]
     assert line("https://churn-desk-5150.example.com/", "", "") == "Open the Impact page of the App: https://churn-desk-5150.example.com/?open=impact"
     assert line("", "n01-u01-5150", "https://inspire.example.com") == (
-        "Open this use case's page in Inspire's Run tab: https://inspire.example.com/?run=n01-u01-5150")
+        "Open this use case's page in go/inspire's Run tab: https://inspire.example.com/?run=n01-u01-5150")
 
 
 def test_the_notebook_formats_a_link_query_in_one_place_only():

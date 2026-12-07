@@ -28,7 +28,7 @@ test('the App of all use cases of a business is the one its builder placed for t
   const other = { ...HUB, use_cases: [use('N09-U01', 'Demand', 'business', 'NYC Taxi Analytics')] };
   assert.equal(w.businessHubOf({ app: [other] }, BUSINESS), null, 'an App of another business with the same name is not this business\'s');
   const unknown = { ...HUB, use_cases: [{ ...use('N01-U01', null, ''), domain: null }] };
-  assert.equal(w.businessHubOf({ app: [unknown] }, BUSINESS), unknown, 'a holder whose domain Inspire cannot read does not hide the hub');
+  assert.equal(w.businessHubOf({ app: [unknown] }, BUSINESS), unknown, 'a holder whose domain go/inspire cannot read does not hide the hub');
   assert.equal(w.appPlacementFit(unknown, { ...SCOPE, placement: 'domain' }).fit, 'not_recommended', 'one App per domain still needs the domain');
 });
 
@@ -90,14 +90,14 @@ test('the merge target says where its builder placed it', () => {
   const holder = (uc, placement) => ({ session_id: '42', use_case_id: uc, use_case_name: uc, app_access: 'sp', app_look: null, app_placement: placement,
     updated_at: '2026-10-31T00:00:00Z' });
   const entry = { id: 'hub', holders: [holder('N01-U01', 'business'), holder('N02-U01', 'domain')] };
-  const got = { ok: true, data: { name: 'hub', description: 'Inspire use case N01-U01 (session 42): Demand' } };
+  const got = { ok: true, data: { name: 'hub', description: 'go/inspire use case N01-U01 (session 42): Demand' } };
   assert.equal(I.mergeTarget('app', entry, got).placement, 'business');
 });
 
 test('a decision list with nobody to act on shows as a note under Done, for this version only', async () => {
   const { mvpStages, DECISION_LIST_NOTES } = await lib('mvpProgress.js');
   assert.equal(DECISION_LIST_NOTES, 'decision_list', 'the record the agent writes');
-  const step = (phase, status, time) => ({ step_id: phase.length, step_name: `Inspire is working on ${phase.toLowerCase()}`, status,
+  const step = (phase, status, time) => ({ step_id: phase.length, step_name: `go/inspire is working on ${phase.toLowerCase()}`, status,
     last_updated: `2026-01-02T${time}.000Z`, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase }) });
   const steps = [step('Preview run', 'ended_success', '10:05:00'), step('Done', 'ended_success', '10:09:30')];
   const row = (version) => ({ status: 'ready', spec_version: 3, created_at: '2026-01-02T10:00:00.000Z', spec_json: { outputs: {} },

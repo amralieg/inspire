@@ -34,7 +34,7 @@ test('RC6-C-04: the API answers but the catalog is missing and the build identit
     assert.notEqual(offer.state, 'available');
     assert.ok(offer.detail.includes(CATALOG), offer.detail);
     assert.ok(offer.detail.includes('CREATE CATALOG'), offer.detail);
-    assert.match(offer.detail, /run the Inspire installer again/);
+    assert.match(offer.detail, /run the go\/inspire installer again/);
   });
 });
 
@@ -111,7 +111,7 @@ test('RC6-C-04b: the App service principal the build runs as is the identity pro
   }
 });
 
-test('REQ-593: with an Inspire builder the job runs as it, so the catalog check reads the builder’s privileges, not the App’s', async () => {
+test('REQ-593: with a go/inspire builder the job runs as it, so the catalog check reads the builder’s privileges, not the App’s', async () => {
   const BUILDER = 'b1d2e3f4-0000-4000-8000-00000000b11d';
   process.env.INSPIRE_BUILDER_SP_ID = BUILDER;
   try {

@@ -61,7 +61,7 @@ export default function UseCaseSettings({ view, error = '', readOnly = false, im
     if (readOnly) return null;
     return (
       <section role="region" aria-label="Settings" className={`${PANEL_CLASS} p-4 space-y-3 text-[12px]`}>
-        <PlainMessage text={`Inspire could not read the settings: ${error}`} className="text-error-fg" />
+        <PlainMessage text={`go/inspire could not read the settings: ${error}`} className="text-error-fg" />
         {children}
       </section>
     );
@@ -113,7 +113,7 @@ export default function UseCaseSettings({ view, error = '', readOnly = false, im
         {editable && draft && draft.value !== draft.was && (
           <div className="space-y-2 rounded-lg border border-border bg-bg-subtle/50 px-3 py-2.5">
             {preview
-              ? <PlainMessage text={preview.error ? `Inspire could not preview it: ${preview.error}` : preview.text} data-setting-preview="" className="text-text-primary" />
+              ? <PlainMessage text={preview.error ? `go/inspire could not preview it: ${preview.error}` : preview.text} data-setting-preview="" className="text-text-primary" />
               : <BusyNote text="Working out which records it moves" data-setting-preview="" className="text-text-primary" />}
             <div className="flex flex-wrap items-center gap-2">
               <input dir="auto" aria-label="Note for the change" placeholder="Why, for the history (optional)" maxLength={300} className={`${INPUT} w-64`} value={note}

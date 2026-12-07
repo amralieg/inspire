@@ -8,7 +8,7 @@ const PERSON = ['pat.lee', 'example.com'].join('@');
 const SP = { userName: '5d1e7c3a-9b2f-4e6a-8c4d-1f2e3a4b5c6d', displayName: 'app-q7k2m9 inspire-ai', applicationId: '5d1e7c3a-9b2f-4e6a-8c4d-1f2e3a4b5c6d' };
 const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };
 const Q = 'inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case_id=N01-U01';
-const NOT_KNOWN = 'Inspire could not tell who you are, so it cannot check that you own this MVP';
+const NOT_KNOWN = 'go/inspire could not tell who you are, so it cannot check that you own this MVP';
 const BASE = {
   use_case_id: 'N01-U01',
   use_case_name: 'Predict churn',

@@ -10,7 +10,7 @@ import { PlainMessage } from './TechnicalDetails';
 const NOTE = 'text-[12px] text-text-secondary';
 
 export function RunScopeLine({ facts, all = false }) {
-  if (facts?.error) return <PlainMessage text={`Inspire could not read the scope of the last run: ${facts.error}`} data-run-scope-error="" className={NOTE} />;
+  if (facts?.error) return <PlainMessage text={`go/inspire could not read the scope of the last run: ${facts.error}`} data-run-scope-error="" className={NOTE} />;
   if (!facts || !(all || facts.scoped || facts.note) || !(facts.text || facts.covered)) return null;
   return (
     <div data-run-scope-last="" className="space-y-0.5">
@@ -51,7 +51,7 @@ export default function RunScope({ page, settings }) {
     setView((prev) => settingsViewSaved(prev, got));
     return got;
   }, [apiPostJson, query]);
-  if (error) return <PlainMessage text={`Inspire could not read the Data groups and ${FIRST_RUN_LABEL} of this use case: ${error}`} role="alert" className="text-[12px] text-error-fg" />;
+  if (error) return <PlainMessage text={`go/inspire could not read the Data groups and ${FIRST_RUN_LABEL} of this use case: ${error}`} role="alert" className="text-[12px] text-error-fg" />;
   if (!view || !runs) return <p className={NOTE}><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden /> Reading the Data groups and {FIRST_RUN_LABEL}</p>;
   if (!scopeList.length) return null;
   const facts = runScopeFacts(runs.runs);

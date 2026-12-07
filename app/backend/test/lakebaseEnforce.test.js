@@ -53,7 +53,7 @@ test('a masked column that is not the filter column leaves the table enforced; a
 
 test('a row filter Inspire cannot read, or that reads more than one column, is not enforced and says why', () => {
   const filtered = { row_filter: { function_name: 'main.s.fn', input_column_names: ['region'] }, columns: [] };
-  assert.equal(LE.tableEnforcement('main.s.t', filtered, null).reason, 'Inspire could not read the row filter main.s.fn');
+  assert.equal(LE.tableEnforcement('main.s.t', filtered, null).reason, 'go/inspire could not read the row filter main.s.fn');
   const two = { row_filter: { function_name: 'main.s.fn', input_column_names: ['region', 'day'] }, columns: [] };
   const got = LE.tableEnforcement('main.s.t', two, { body: MAPPED, parameters: ['region_key', 'day'] });
   assert.equal(got.enforced, false);
@@ -84,7 +84,7 @@ test('every table is judged on its own: one that translates does not carry one t
   assert.equal(got['main.s.returns'].enforced, false);
   assert.equal(got['main.s.plain'].enforced, true);
   assert.equal(got['main.s.gone'].enforced, false);
-  assert.equal(got['main.s.gone'].reason, 'Inspire could not read the table main.s.gone');
+  assert.equal(got['main.s.gone'].reason, 'go/inspire could not read the table main.s.gone');
   assert.equal(fetched.filter((p) => p.includes('/functions/')).length, 2, 'only tables with a row filter have their function read');
 });
 
@@ -94,7 +94,7 @@ test('a fetch that throws marks that table unreadable and leaves the others judg
     return { ok: true, status: 200, data: {} };
   };
   const got = await LE.tablesEnforcement(['main.s.bad', 'main.s.good'], fetchJson);
-  assert.deepEqual(got['main.s.bad'], { table: 'main.s.bad', enforced: false, masked: [], filtered: false, reason: 'Inspire could not read the table main.s.bad' });
+  assert.deepEqual(got['main.s.bad'], { table: 'main.s.bad', enforced: false, masked: [], filtered: false, reason: 'go/inspire could not read the table main.s.bad' });
   assert.equal(got['main.s.good'].enforced, true);
 });
 

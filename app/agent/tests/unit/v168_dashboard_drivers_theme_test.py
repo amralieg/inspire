@@ -258,7 +258,7 @@ def _copy(doc, name, new, y=None):
     (lambda doc: _named(_canvas(doc)[0], "chart_0")["widget"]["spec"]["encodings"].update(size={"fieldName": "x"}),
      "widget chart_0 carries the channel size, which a line does not take"),
     (lambda doc: _named(_canvas(doc)[0], "chart_0")["widget"]["spec"].update(widgetType="choropleth-map"),
-     "widget chart_0 is a choropleth-map widget, which Inspire does not draw"),
+     "widget chart_0 is a choropleth-map widget, which go/inspire does not draw"),
     (lambda doc: _named(_canvas(doc)[0], "filter_1")["widget"]["spec"]["encodings"]["fields"][0].update(queryName="nope"),
      "widget filter_1 is a filter whose fields do not use its queries one for one"),
     (lambda doc: _named(_canvas(doc)[0], "kpi_0")["widget"]["queries"][0].update(name="other"), "widget kpi_0 does not read a main_query"),

@@ -150,7 +150,7 @@ def test_an_app_built_before_the_feedback_table_says_to_rebuild(tmp_path):
     s, _ws = _shell(tmp_path, table=False)
     status, out = _report(s)
     assert status == 409 and "loss_desk_out_feedback` does not exist yet" in out["error"]
-    assert "so Inspire creates it" in out["error"]
+    assert "so go/inspire creates it" in out["error"]
     status, listed = call(s, "GET", "feedback", query={"page": "n01_u05"}, headers={"x-forwarded-email": PERSON})
     assert status == 200 and listed["missing"] is True and listed["items"] == []
 

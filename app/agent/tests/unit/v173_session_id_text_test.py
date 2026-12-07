@@ -1,6 +1,6 @@
 """v1.7.3 SESSION IDS AS TEXT: a 63-bit Inspire session id reaches every JavaScript reader with its digits.
 
-The Inspire App backend, the App UI and the App shell web parse the agent's JSON with JavaScript, which reads
+The go/inspire App backend, the App UI and the App shell web parse the agent's JSON with JavaScript, which reads
 every JSON number as an IEEE double, so a 19-digit session id written as a number arrives with other digits.
 Session ids leave the agent as decimal text through inspire_session_id: the use cases of the JSON catalog and
 of results_json, the portfolio history and the pipeline steps. A small whole number, such as a count or a

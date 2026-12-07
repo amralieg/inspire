@@ -68,7 +68,7 @@ export function buildDesignDeck(pptx, m, theme) {
   // RC7-B-08: a name is printed in full everywhere (tables wrap, chart labels wrap); nothing is cut with "...".
   const full = (str) => S(str);
   // The score breakdown of a use case as percent of each maximum: the native chart of a use case that has no yearly projection.
-  const breakdown = (u) => [['Inspire score', u.score, 10], ['Priority', u.priorityScore, 10], ['Feasibility', u.feasibility, 5], ['Value', u.valueScore, 5]]
+  const breakdown = (u) => [['go/inspire score', u.score, 10], ['Priority', u.priorityScore, 10], ['Feasibility', u.feasibility, 5], ['Value', u.valueScore, 5]]
     .filter(([, v]) => Number.isFinite(v)).map(([l, v, max]) => ({ label: LB(l), pct: Math.round((Math.max(0, Math.min(max, v)) / max) * 100) }));
   // Sponsor, beneficiary and technique are one short line each: they share one block instead of three labelled parts.
   const SHORT = new Set(['Sponsor', 'Beneficiary', 'Technique']);
@@ -90,7 +90,7 @@ export function buildDesignDeck(pptx, m, theme) {
   else text(cover, 'DATABRICKS INSPIRE AI', { x: 0.8, y: 0.6, w: 8, h: 0.4, fontSize: 14, bold: true, charSpacing: 3, bg: P.coverBg, color: P.coverAccent });
   const title = { original: 'Data and AI use cases, ranked by value', editorial_ink: 'Use case review', bold: 'Use case portfolio', consulting: 'Use case portfolio review' }[id];
   text(cover, title, { x: 0.8, y: 1.5, w: 9, h: 1.7, fontSize: id === 'bold' ? 54 : 44, bold: true, bg: P.coverBg, color: P.coverInk, font: face });
-  text(cover, `${LB('Prepared for')} ${m.businessName || 'Inspire'}`, { x: 0.8, y: 3.3, w: 9, h: 0.6, fontSize: 24, bg: P.coverBg, color: P.coverMuted });
+  text(cover, `${LB('Prepared for')} ${m.businessName || 'go/inspire'}`, { x: 0.8, y: 3.3, w: 9, h: 0.6, fontSize: 24, bg: P.coverBg, color: P.coverMuted });
   if (P.edge || P.masthead) box(cover, 0.8, 4.05, 1.4, 0.05, P.accent);
   const nDom = domainsOf().length;
   [[m.total.nWithValue ? m.total.text : NOT_YET, 'estimated value a year'], [S(m.total.n), 'use cases'], [S(nDom), 'domains'], ...(dm.saved ? [[dm.saved.text, 'discovery cost saved']] : [])].forEach(([v, l], i, all) => {
@@ -130,8 +130,8 @@ export function buildDesignDeck(pptx, m, theme) {
       const scoredUcs = d.ucs.filter((u) => Number.isFinite(u.score)).slice(0, 10);
       text(s, `Value ${NOT_YET}`, { x: 6.1, y: 1.95, w: 6.6, h: 0.4, fontSize: 16, bg: P.page, color: P.muted });
       if (showScore && scoredUcs.length) {
-        text(s, 'Inspire score by use case', { x: 6.1, y: 2.5, w: 6.6, h: 0.35, fontSize: 14, bold: true, bg: P.page, color: P.muted });
-        scoreChart(s, scoredUcs.map((u) => ({ label: full(u.name), pct: Math.round(u.score * 10) })), 6.1, 2.9, 6.6, 4.0, 'Inspire score');
+        text(s, 'go/inspire score by use case', { x: 6.1, y: 2.5, w: 6.6, h: 0.35, fontSize: 14, bold: true, bg: P.page, color: P.muted });
+        scoreChart(s, scoredUcs.map((u) => ({ label: full(u.name), pct: Math.round(u.score * 10) })), 6.1, 2.9, 6.6, 4.0, 'go/inspire score');
       }
     }
   });
@@ -147,14 +147,14 @@ export function buildDesignDeck(pptx, m, theme) {
     heading(s, u.name, 1.1, 24, W - 2.2, 1.6);
     box(s, 0.6, 1.85, W - 1.2, 0.04, id === 'consulting' ? P.edge : P.accent);
     const cards = [[u.value ? `${u.value.text} a year` : NOT_YET, u.value ? `${LB('Estimated yearly value')} (${LB(S(u.value.status))})` : 'Yearly value']];
-    if (showScore) cards.push([Number.isFinite(u.score) ? `${u.score.toFixed(1)} / 10` : '-', 'Inspire score']);
+    if (showScore) cards.push([Number.isFinite(u.score) ? `${u.score.toFixed(1)} / 10` : '-', 'go/inspire score']);
     if (u.quality) cards.push([u.quality, 'Quality']);
     if (u.value?.verb) cards.push([u.value.verb, 'Value verb']);
     const cw = (W - 1.2 - (cards.length - 1) * 0.2) / cards.length;
     cards.forEach(([v, l], k) => {
       const x = 0.6 + k * (cw + 0.2);
-      kpi(s, x, 2.05, cw, 1.2, v, l, { size: 22, color: k === 0 ? METRIC_HEX.value : l === 'Inspire score' ? METRIC_HEX.score : P.ink });
-      if (showScore && l === 'Inspire score' && Number.isFinite(u.score)) { box(s, x + 0.2, 3.05, cw - 0.4, 0.08, P.track); box(s, x + 0.2, 3.05, (cw - 0.4) * Math.max(0, Math.min(1, u.score / 10)), 0.08, P.accent); }
+      kpi(s, x, 2.05, cw, 1.2, v, l, { size: 22, color: k === 0 ? METRIC_HEX.value : l === 'go/inspire score' ? METRIC_HEX.score : P.ink });
+      if (showScore && l === 'go/inspire score' && Number.isFinite(u.score)) { box(s, x + 0.2, 3.05, cw - 0.4, 0.08, P.track); box(s, x + 0.2, 3.05, (cw - 0.4) * Math.max(0, Math.min(1, u.score / 10)), 0.08, P.accent); }
     });
     const proj = has(m, 'value_projection') && u.value?.yearly?.length;
     const rows = proj ? null : (showScore ? breakdown(u) : []);
@@ -170,7 +170,7 @@ export function buildDesignDeck(pptx, m, theme) {
       const y = u.value.yearly; const lbl = y.map((r) => LB(`Year ${r.year}`));
       s.addChart(pptx.charts.BAR, [{ name: LB('Low'), labels: lbl, values: y.map((r) => r.low) }, { name: LB('Likely'), labels: lbl, values: y.map((r) => r.likely) }, { name: LB('High'), labels: lbl, values: y.map((r) => r.high) }], { x: 8.4, y: 3.5, w: 4.3, h: 3.3, barDir: 'col', chartColors: [hex(P.rule), accent, hex(P.warm)], showLegend: true, legendPos: 'b', legendColor: tc(P.ink, P.page, 'legend'), legendFontSize: 12, ...chartBase(P.page) });
     } else if (rows.length) {
-      scoreChart(s, rows, 8.4, 3.5, 4.3, 3.3, 'Inspire score');
+      scoreChart(s, rows, 8.4, 3.5, 4.3, 3.3, 'go/inspire score');
     }
     if (has(m, 'disclaimer')) text(s, 'Estimated value, not a promised value. Your business value team must validate it.', { x: 0.6, y: 6.95, w: 9, h: 0.3, fontSize: 12, italic: true, bg: P.page, color: P.muted });
 
@@ -193,15 +193,15 @@ export function buildDesignDeck(pptx, m, theme) {
     p.addChart(pptx.charts.BAR, [{ name: LB('Value'), labels: dm.domains.slice(0, 8).map((d) => full(d.name)), values: dm.domains.slice(0, 8).map((d) => d.value) }], { x: 0.6, y: 3.65, w: 5.8, h: 3.2, barDir: 'bar', catAxisOrientation: 'maxMin', chartColors: [accent], showLegend: false, showValue: true, dataLabelColor: tc(P.ink, P.page, 'chart label'), dataLabelFontSize: 12, dataLabelFormatCode: '#,##0', valAxisHidden: true, valGridLine: { style: 'none' }, ...chartBase(P.page) });
   }
   if (dm.useCases.length) {
-    text(p, 'Inspire score against yearly value', { x: 6.9, y: 1.9, w: 5.8, h: 0.35, fontSize: 14, bold: true, bg: P.page, color: P.muted });
-    p.addChart(pptx.charts.SCATTER, [{ name: LB('Inspire score'), values: dm.useCases.map((u) => u.score) }, { name: LB('Yearly value'), values: dm.useCases.map((u) => u.value.amount) }], { x: 6.9, y: 2.25, w: 5.8, h: 4.2, chartColors: [accent], lineSize: 0, lineDataSymbolSize: 9, showLegend: false, showCatAxisTitle: true, catAxisTitle: LB('Inspire score'), catAxisTitleColor: tc(P.ink, P.page, 'axis title'), catAxisTitleFontSize: 12, showValAxisTitle: true, valAxisTitle: LB('Yearly value'), valAxisTitleColor: tc(P.ink, P.page, 'axis title'), valAxisTitleFontSize: 12, valAxisLabelFormatCode: '#,##0', ...chartBase(P.page) });
+    text(p, 'go/inspire score against yearly value', { x: 6.9, y: 1.9, w: 5.8, h: 0.35, fontSize: 14, bold: true, bg: P.page, color: P.muted });
+    p.addChart(pptx.charts.SCATTER, [{ name: LB('go/inspire score'), values: dm.useCases.map((u) => u.score) }, { name: LB('Yearly value'), values: dm.useCases.map((u) => u.value.amount) }], { x: 6.9, y: 2.25, w: 5.8, h: 4.2, chartColors: [accent], lineSize: 0, lineDataSymbolSize: 9, showLegend: false, showCatAxisTitle: true, catAxisTitle: LB('go/inspire score'), catAxisTitleColor: tc(P.ink, P.page, 'axis title'), catAxisTitleFontSize: 12, showValAxisTitle: true, valAxisTitle: LB('Yearly value'), valAxisTitleColor: tc(P.ink, P.page, 'axis title'), valAxisTitleFontSize: 12, valAxisLabelFormatCode: '#,##0', ...chartBase(P.page) });
   }
   // RC6-B-12: with no calculated value the portfolio still charts the Inspire score per use case; with nothing to chart it says how to get a chart.
   if (!dm.domains.length) {
     const scored = m.useCases.filter((u) => Number.isFinite(u.score));
     if (showScore && scored.length) {
-      text(p, 'Inspire score by use case', { x: 6.9, y: 1.9, w: 5.8, h: 0.35, fontSize: 14, bold: true, bg: P.page, color: P.muted });
-      p.addChart(pptx.charts.BAR, [{ name: LB('Inspire score'), labels: scored.slice(0, 12).map((u) => full(u.name)), values: scored.slice(0, 12).map((u) => u.score) }], { x: 6.9, y: 2.25, w: 5.8, h: 4.4, barDir: 'bar', catAxisOrientation: 'maxMin', chartColors: [accent], showLegend: false, showValue: true, dataLabelColor: tc(P.ink, P.page, 'chart label'), dataLabelFontSize: 12, valAxisHidden: true, valGridLine: { style: 'none' }, ...chartBase(P.page) });
+      text(p, 'go/inspire score by use case', { x: 6.9, y: 1.9, w: 5.8, h: 0.35, fontSize: 14, bold: true, bg: P.page, color: P.muted });
+      p.addChart(pptx.charts.BAR, [{ name: LB('go/inspire score'), labels: scored.slice(0, 12).map((u) => full(u.name)), values: scored.slice(0, 12).map((u) => u.score) }], { x: 6.9, y: 2.25, w: 5.8, h: 4.4, barDir: 'bar', catAxisOrientation: 'maxMin', chartColors: [accent], showLegend: false, showValue: true, dataLabelColor: tc(P.ink, P.page, 'chart label'), dataLabelFontSize: 12, valAxisHidden: true, valGridLine: { style: 'none' }, ...chartBase(P.page) });
     } else text(p, 'Calculate value to add the projection', { x: 6.9, y: 1.9, w: 5.8, h: 0.5, fontSize: 16, bg: P.page, color: P.muted });
   }
   if (has(m, 'disclaimer')) text(p, DISCLAIMER, { x: 0.6, y: 6.95, w: W - 1.2, h: 0.4, fontSize: 12, italic: true, bg: P.page, color: P.muted });

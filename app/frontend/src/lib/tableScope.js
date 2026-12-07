@@ -58,7 +58,7 @@ export function scopeProblems(entry, tableColumns = null) {
     else if (known && !known.has(row.column.toLowerCase())) problems.push(`${label} uses ${row.column}, which is not in this table.`);
     const def = scopeOpOf(row.op);
     if (!def) {
-      problems.push(`${label} has an operator Inspire does not support.`);
+      problems.push(`${label} has an operator go/inspire does not support.`);
       return;
     }
     const filled = row.values.filter(Boolean);
@@ -194,8 +194,8 @@ export function accessNeedOf(row) {
   return need;
 }
 
-export const ACCESS_NEED_TEXT = { person: 'You need access', inspire: 'Inspire needs access', both: 'You and Inspire need access' };
-export const INSPIRE_NEED_TITLE = 'Runs read your data as Inspire, so Inspire needs read access too.';
+export const ACCESS_NEED_TEXT = { person: 'You need access', inspire: 'go/inspire needs access', both: 'You and go/inspire need access' };
+export const INSPIRE_NEED_TITLE = 'Runs read your data as go/inspire, so go/inspire needs read access too.';
 export const accessNeedText = (need) => (need.length === 2 ? ACCESS_NEED_TEXT.both : need[0] ? ACCESS_NEED_TEXT[need[0]] : '');
 export const MAX_ACCESS_OBJECTS = 50;
 

@@ -40,7 +40,7 @@ def test_the_stop_feedback_names_the_hidden_value_instead_of_quoting_the_placeho
     """Fail-pre: the stop text Genie reads must not carry the placeholder as a quoted value."""
     reason = f"run_use_case() raised ValueError: group_by='{PLACEHOLDER}' is outside the allowed range: all"
     shown = agent_ns["implement_hidden_text"](reason)
-    assert f"'{PLACEHOLDER}'" not in shown and PLACEHOLDER not in shown.replace("a value Inspire hid", ""), shown
-    assert "a value Inspire hid (not a real value)" in shown and "allowed range: all" in shown
+    assert f"'{PLACEHOLDER}'" not in shown and PLACEHOLDER not in shown.replace("a value go/inspire hid", ""), shown
+    assert "a value go/inspire hid (not a real value)" in shown and "allowed range: all" in shown
     assert agent_ns["implement_hidden_text"]("group_by='region' is outside the allowed range: all") == \
         "group_by='region' is outside the allowed range: all"

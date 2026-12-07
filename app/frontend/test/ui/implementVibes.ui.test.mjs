@@ -277,7 +277,7 @@ const HISTORY = [
   versionRow(1, { assets: { dashboard: ready(1, { snapshot: false }), genie_space: ready(1, { snapshot: true }), app: ready(1, { snapshot: true }), alert: ready(1) } }),
 ];
 
-const STATE = { history: HISTORY, appExists: true, app: { name: 'churn-desk', description: 'Inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } };
+const STATE = { history: HISTORY, appExists: true, app: { name: 'churn-desk', description: 'go/inspire use case N01-U01 (session 42): Predict churn', compute_status: { state: 'ACTIVE' }, app_status: { state: 'RUNNING' } } };
 
 const OUTPUTS = ['dashboard', 'genie_space', 'app', 'alert'];
 
@@ -515,7 +515,7 @@ test('a notebook ask the notes hold is removed in Add or change features and bui
     await wizardBox(page).fill('Score every model on the same held-out baskets');
     const choice = wizard.getByRole('group', { name: 'What happens to v3?' });
     await choice.getByRole('radio', { name: /^Keep v3 live/ }).waitFor();
-    await choice.getByText('v3 stays as it is. Inspire builds each changed part again next to it, named v4, so you can compare them. Remove v3 later on the Build page. '
+    await choice.getByText('v3 stays as it is. go/inspire builds each changed part again next to it, named v4, so you can compare them. Remove v3 later on the Build page. '
       + 'The alert is changed in place.', { exact: true }).waitFor();
     assert.equal(await choice.getByRole('radio', { name: /^Keep v3 live/ }).isChecked(), true, 'keep live is the choice until another is made');
     await toSummary(page);

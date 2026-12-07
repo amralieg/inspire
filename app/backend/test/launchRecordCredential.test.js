@@ -42,7 +42,7 @@ test('must-exclude: with no App credential at all, the run read fails closed wit
     const read = await fetch(`${inspire.url}/api/run/99`, { headers: { 'x-forwarded-email': PERSON } });
     const body = await read.json();
     assert.equal(read.status, 503, JSON.stringify(body));
-    assert.match(body.error, /^Inspire could not check its record of run 99 just now \(Inspire has no credential of its own/);
+    assert.match(body.error, /^go\/inspire could not check its record of run 99 just now \(go\/inspire has no credential of its own/);
     assert.doesNotMatch(body.error, /no record of run|Credential was not sent/);
     assert.equal(workspace.calls.filter((c) => c.path === '/api/2.0/sql/statements').length, 0, 'no SQL call goes out without a credential');
   } finally {

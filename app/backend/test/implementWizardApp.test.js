@@ -160,7 +160,7 @@ test('joining an existing App deploys to it with its look, Create new brings the
   assert.equal(w.mergeTargetText(sp), 'Forecast demand, Score suppliers, Plan stock and 1 more');
   assert.equal(w.mergeTargetText(user), 'Care calls');
   const stale = w.withMergeTarget(w.withOutput(w.withAppAccess(spec, 'sp'), 'dashboard', true), 'dashboard', { id: 'gone' });
-  assert.deepEqual(w.stepErrors('delivery', stale, { mergeTargets: targets }), ['pick a Dashboard Inspire built to add to, or choose Create new']);
+  assert.deepEqual(w.stepErrors('delivery', stale, { mergeTargets: targets }), ['pick a Dashboard go/inspire built to add to, or choose Create new']);
   assert.deepEqual(w.stepErrors('delivery', stale, { mergeTargets: targets, held: { dashboard: 'gone' } }), [], 'the one it already holds is fine');
   assert.deepEqual(w.stepErrors('delivery', stale, {}), [], 'nothing is judged before the list loads');
 });
@@ -211,7 +211,7 @@ test('the App reads Lakebase when the workspace has it and Inspire can use it, D
   const perUser = w.withAppAccess(oldLakebase, 'user');
   assert.equal(w.appBackendOf(perUser, offer('available')), 'delta');
   assert.equal(w.appStorageText(spec, offer('unknown')), 'Delta tables (Lakebase is not set up in this workspace)');
-  assert.equal(w.appStorageText(spec, null), 'Inspire is still checking whether Lakebase is available here');
+  assert.equal(w.appStorageText(spec, null), 'go/inspire is still checking whether Lakebase is available here');
   assert.equal(w.appBackendOf(w.withAppAccess(perUser, 'sp'), offer('available')), 'lakebase', 'back to a shared App, Lakebase comes back');
   const joined = w.withMergeTarget(spec, 'app', { id: 'churn-desk', name: 'churn-desk', access: 'sp' });
   assert.equal(w.appBackendOf(joined, offer('available')), 'delta', 'a use case that joins an App sends no new backend of its own');

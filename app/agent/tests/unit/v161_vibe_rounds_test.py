@@ -180,7 +180,7 @@ def test_a_genie_agent_that_missed_a_doable_ask_goes_back_before_anything_is_sav
     done = {SPACE_ASK: ("done", "Rank 1 is the most urgent.")}
     fields, runner, judge, inst, calls, context = _space_round(agent_ns, tmp_path, [missed, done])
     assert len(runner.prompts) == 2 and fields["genie_space_id"] == "s9"
-    assert ("Inspire checked what you wrote against the user's asks before saving it, and these of the user's asks are not done yet: "
+    assert ("go/inspire checked what you wrote against the user's asks before saving it, and these of the user's asks are not done yet: "
             "1. for the Genie Agent, 'Always explain rank 1': no instruction explains rank 1.") in runner.prompts[1]
     assert "Your files from that attempt are in your working folder" in runner.prompts[1]
     assert len(_calls_to(calls, "POST", "/api/2.0/genie/spaces")) == 1, "the round that missed the ask saved nothing"
@@ -222,7 +222,7 @@ def test_the_judge_has_only_done_and_missing_and_keeps_the_user_directive_rule(a
         {"asset": "notebook", "asks": [{"ask": NOTES}], "seen": seen("notebook", CELL)},
         {"asset": "ai_reasoning", "asks": [{"ask": REASONING}], "seen": seen("ai_reasoning", AI_ROWS)}])
     assert "The customer's asks are explicit user directives" in prompt and "impossible" not in prompt
-    assert ("The person is an expert and a rule or default of Inspire never makes an ask wrong to want, so the verdict is \"done\" "
+    assert ("The person is an expert and a rule or default of go/inspire never makes an ask wrong to want, so the verdict is \"done\" "
             "or \"missing\", or \"no_data\" only when the ask needs a real-world quantity") in prompt
     assert "The asks:\n1. (part 1) Hold out the last 8 weeks\n2. (part 2) Answer in Spanish\n\n" in prompt
     assert prompt.count("What a person sees in part ") == 2 and "except in the notebook" in prompt

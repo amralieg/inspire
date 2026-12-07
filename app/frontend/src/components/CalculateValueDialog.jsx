@@ -85,7 +85,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     askedFacts.current.promise
       .then((got) => {
         if (!live) return;
-        if (!got?.facts) throw new Error('Inspire could not read the data for this use case.');
+        if (!got?.facts) throw new Error('go/inspire could not read the data for this use case.');
         setFactsState({ status: 'ready', facts: got.facts, error: '' });
       })
       .catch((err) => { if (live) setFactsState({ status: 'error', facts: null, error: messageOf(err), final: isDeterministicFailure(err) }); });
@@ -101,7 +101,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     asked.current.promise
       .then((got) => {
         if (!live) return;
-        if (!got?.plan) throw new Error('Inspire got no plan back for this use case.');
+        if (!got?.plan) throw new Error('go/inspire got no plan back for this use case.');
         setPlanState({ status: 'ready', plan: got.plan, error: '' });
         setAnswers((prev) => {
           const next = prev ? carryAnswers(got.plan, prev) : initialAnswers(got.plan, saved);
@@ -207,7 +207,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   // Last 12 months is counted first (its window is part of the ask), so the plan is asked once, with the window.
   const countLast12 = async () => {
     const out = await post(FILTER_ROUTE, filterBodyOfChoice('last_12', facts));
-    if (!out?.scope) throw new Error('Inspire could not count the last 12 months.');
+    if (!out?.scope) throw new Error('go/inspire could not count the last 12 months.');
     return { ...out.scope, choice: 'last_12' };
   };
   const unCounted = (sc) => sc?.choice === 'last_12' && sc.rows_after == null;
@@ -266,7 +266,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const scopeDone = scope?.choice && (scope.choice !== 'filter' || Number.isFinite(Number(scope.rows_after)));
   const nextOff = busy || (page === 'data' && (!facts || !scopeDone)) || (page !== 'data' && !ready) || (page === 'kinds' && !anyOn);
   const calcOff = busy || calcWaiting || (!ready && (!facts || (page === 'data' && !scopeDone))) || (ready && !anyOn);
-  const calcWhy = !ready ? (!facts ? 'Inspire is reading your data' : page === 'data' && !scopeDone ? 'Check your filter first' : 'Work out the value with the numbers so far')
+  const calcWhy = !ready ? (!facts ? 'go/inspire is reading your data' : page === 'data' && !scopeDone ? 'Check your filter first' : 'Work out the value with the numbers so far')
     : !anyOn ? 'Tick a kind of value first' : 'Save these numbers as a provisional estimate';
   const money = page !== 'data';
   // D21/D24: "Up to date" only when a value exists; a missing one says Calculating; no kind ticked says what to tick. No money before the Data step is done.
@@ -306,7 +306,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       const counted = Number.isFinite(Number(scope?.rows_after)) && scope?.choice !== 'all';
       return (
         <div data-wizard-page="data" className="flex flex-1 flex-col space-y-5">
-          <StepQuestion question="Which records should we count to work out the value?" explainer={`Inspire works out the value from the ${noun}s you choose here, so pick the rows that still reflect how things work today.`} example={`all records, or only the last 12 months when older ${noun}s no longer look like today's.`} />
+          <StepQuestion question="Which records should we count to work out the value?" explainer={`go/inspire works out the value from the ${noun}s you choose here, so pick the rows that still reflect how things work today.`} example={`all records, or only the last 12 months when older ${noun}s no longer look like today's.`} />
           {['scope:facts', 'scope:choice'].map((p) => (
             <StepScope key={p} page={p} facts={facts} scope={scope} useCase={{ noun }} post={post}
               onScope={(s) => { setError(''); setScope(s); }} onFacts={(f) => { setFactsState({ status: 'ready', facts: f, error: '' }); setScope(null); }} />
@@ -348,7 +348,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             {hasMacro && <StepMacro plan={plan} onPlan={setPlan} get={get} post={post} inspireDatabase={inspireDatabase} warehouseId={warehouseId} page={macroPage} onPage={onMacroPage} />}
           </>
         )}
-        {page === 'adjustments' && <StepQuestion question="Is there anything we did not consider?" explainer="Add a factor from your business that Inspire cannot see in the data. It changes the value by an amount or a percentage." example="a signed contract worth 50,000 a year, or a 10% price rise next year" />}
+        {page === 'adjustments' && <StepQuestion question="Is there anything we did not consider?" explainer="Add a factor from your business that go/inspire cannot see in the data. It changes the value by an amount or a percentage." example="a signed contract worth 50,000 a year, or a 10% price rise next year" />}
         {page === 'adjustments' && <StepAdjustments plan={plan} answers={answers} yearly={yearly} onAdjustments={setAdjustments} status={preview.status} error={preview.error} />}
         {page === 'economics' && (
           <>

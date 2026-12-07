@@ -167,9 +167,9 @@ const shapesOf = async (kind, key = '') => {
 
 test('(f) REQ-593 L5i: the look round 2: a use case with no value says so, the summary text starts at the top, no roadmap card or value box is mostly empty', async () => {
   // 1: the Value card of a use case with no value never shows its Inspire Score as the value.
-  const card = (await shapesOf('uc_info', 'AI02-UC02')).filter((s) => s.x > 6 && s.y >= 2.2).map((s) => s.text).join('\n'); // REQ-593g: the scores row shows the Inspire Score, the value box never does
+  const card = (await shapesOf('uc_info', 'AI02-UC02')).filter((s) => s.x > 6 && s.y >= 2.2).map((s) => s.text).join('\n'); // REQ-593g: the scores row shows the go/inspire Score, the value box never does
   assert.ok(card.includes('Value not calculated yet'), 'the Value card says the value is not calculated');
-  assert.ok(!/5\.1/.test(card), 'the Value card does not show the Inspire Score');
+  assert.ok(!/5\.1/.test(card), 'the Value card does not show the go/inspire Score');
   // 2: the executive summary text is anchored at the top of its box.
   const sum = (await shapesOf('summary')).find((s) => s.text.includes(SUMMARY[0]));
   assert.equal(sum.anchor, 't', 'the summary text is anchored at the top');
@@ -264,6 +264,6 @@ test('(GI-3b) the cover says go/inspire with the Nova image; each use case slide
 // RC11K3-K12-02: a fixed label or definition is never cut mid-sentence ("Inspire Score, from 0.", "High quality or.", "Total value per.", "A business area that.").
 test('RC11K3-K12-02: the guide, glossary and value slides print their labels and definitions whole', () => {
   const all = slides.map((s) => s.runs.join('\n')).join('\n');
-  for (const whole of ['Inspire Score, from 0 to 10', 'Total value per year', 'A business area that groups related use cases']) assert.ok(all.includes(whole), `${whole} is whole on a slide`);
+  for (const whole of ['go/inspire Score, from 0 to 10', 'Total value per year', 'A business area that groups related use cases']) assert.ok(all.includes(whole), `${whole} is whole on a slide`);
   for (const cut of ['from 0.', 'value per.', 'area that.']) assert.ok(!all.includes(cut), `no cut text "${cut}"`);
 });

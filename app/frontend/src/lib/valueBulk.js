@@ -96,7 +96,7 @@ export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, session
   if (!item.table) throw Object.assign(new Error('This use case names no table to plan its value on.'), { status: 422 });
   const got = await apiPostJson(CASE_PLAN_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId),
     use_case_id: item.id, table: item.table });
-  if (!got?.plan) throw new Error('Inspire got no plan back for this use case.');
+  if (!got?.plan) throw new Error('go/inspire got no plan back for this use case.');
   const plan = got.plan;
   const answers = initialAnswers(plan);
   // FX-51: the server says a plan's value is outside the range after one retry; it is saved as an estimate (calculated false) and the row says so.

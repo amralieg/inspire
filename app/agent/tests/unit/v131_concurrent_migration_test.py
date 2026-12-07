@@ -267,5 +267,5 @@ def test_a_result_table_keeps_a_column_another_run_added(agent_ns, sleeps):
 def test_a_result_table_column_that_cannot_be_added_stops_the_run(agent_ns, sleeps):
     table = Table(["entity_id"], "lift", ["PERMISSION_DENIED: MODIFY"], other_run_adds=False)
     spark = FakeSpark(responder=table)
-    with pytest.raises(RuntimeError, match=r"Inspire could not add 1 column to `main`.`inspire`.`churn_out`: lift \(PERMISSION_DENIED"):
+    with pytest.raises(RuntimeError, match=r"go/inspire could not add 1 column to `main`.`inspire`.`churn_out`: lift \(PERMISSION_DENIED"):
         agent_ns["inspire_add_required_columns"](spark, "main.inspire.churn_out", [("lift", "DOUBLE")])

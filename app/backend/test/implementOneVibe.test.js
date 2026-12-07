@@ -169,9 +169,9 @@ test('Remove on a held ask takes only that ask out of its part in the next spec,
   for (const id of ['app_vibes', 'genie_space_vibes', 'alert_vibes', `${CHART}_vibes`, 'value_formula_vibes']) assert.equal(got.spec.outputs[id], HELD.outputs[id], `${id} is left as it was`);
   assert.deepEqual(got.spec.retry_outputs, [PAGE, 'ai_reasoning'], 'a part whose asks changed is rebuilt on its own; a whole output or the notebook needs no retry');
   assert.equal(W.collectedVibesText(got),
-    'The ask you collected is in the box below. Check it, then build. Inspire also takes out the 4 earlier asks you removed. Not taken out: “Show the last 12 weeks”, because no part holds it any more.');
+    'The ask you collected is in the box below. Check it, then build. go/inspire also takes out the 4 earlier asks you removed. Not taken out: “Show the last 12 weeks”, because no part holds it any more.');
   assert.equal(W.collectedVibesText({ added: 2, removed: 1, gone: [] }),
-    'The 2 asks you collected are in the box below. Check them, then build. Inspire also takes out the earlier ask you removed.');
+    'The 2 asks you collected are in the box below. Check them, then build. go/inspire also takes out the earlier ask you removed.');
   assert.equal(W.collectedVibesText({ added: 0, removed: 0, gone: [] }), '');
 
   const built = row(3, 'ready', {
@@ -233,7 +233,7 @@ test('the Build page collects asks for the whole MVP, once each, and a held ask 
 
 test('the Vibes step note and the outputs Genie does not build say there is one box for the whole MVP', async () => {
   const W = await lib('implementWizard.js');
-  assert.match(W.VIBES_STEP_NOTE, /^Tell Genie what you want in your own words\. Your asks win over Inspire's defaults\. /);
+  assert.match(W.VIBES_STEP_NOTE, /^Tell Genie what you want in your own words\. Your asks win over go\/inspire's defaults\. /);
   assert.match(W.VIBES_STEP_NOTE, /One optional box for the whole MVP; the gray text is only an example\.$/);
   assert.doesNotMatch(W.VIBES_STEP_NOTE, /Each box/);
   assert.equal(W.vibesSkippedText({ outputs: { dashboard: true, genie_space: true, app: true, alert: false } }),

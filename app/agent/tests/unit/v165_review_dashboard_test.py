@@ -1,4 +1,4 @@
-"""Every dashboard Inspire builds links its use case on Inspire's Review page, from the one link the page carries, and a page with no
+"""Every dashboard Inspire builds links its use case on go/inspire's Review page, from the one link the page carries, and a page with no
 link to a use case never shows one."""
 from v140_implement_test import _churn_page
 from v142_dash_test import RESULT, _canvas, _doc, _flow, _page, _runner, _shell
@@ -11,7 +11,7 @@ def _texts(doc):
 
 
 def _line(ns, review):
-    return [f"[{ns['IMPLEMENT_REVIEW_LABEL']}]({review}) to read how Inspire found and scored this use case."]
+    return [f"[{ns['IMPLEMENT_REVIEW_LABEL']}]({review}) to read how go/inspire found and scored this use case."]
 
 
 def test_the_dashboard_links_its_use_case_on_inspire_s_review_page(agent_ns, tmp_path):

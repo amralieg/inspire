@@ -37,7 +37,7 @@ const shortName = (table) => table.split('.').pop();
 // The catalog and schema of a table: the part a row collapses to <..> (REQ-385).
 const prefixOf = (table) => table.split('.').slice(0, -1).join('.');
 const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(new Error('Inspire did not get an answer in time.')), ms);
+  const timer = setTimeout(() => reject(new Error('go/inspire did not get an answer in time.')), ms);
   promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
 });
 const browseQuery = (warehouseId, table) => `warehouse_id=${encodeURIComponent(warehouseId || '')}&table=${encodeURIComponent(table)}`;
@@ -431,7 +431,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     const job = jobs.find((j) => j.table === table);
     const count = counts[table];
     if (job && count && count.key === job.key && count.rows === 0) {
-      list.push(`${short}: its row filters keep 0 rows, so Inspire will not run them. Change a filter.`);
+      list.push(`${short}: its row filters keep 0 rows, so go/inspire will not run them. Change a filter.`);
     }
     return list;
   };
@@ -445,7 +445,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
     const unread = updates.filter((u) => !u.columns && !tableScopeOf(scopes, u.table) && !columnsRef.current[u.table]?.columns).map((u) => u.table);
     if (!unread.length) return writeRows(updates, {});
     Promise.all(unread.map((table) => ensureColumns(table).then((names) => [table, names])))
-      .then((pairs) => writeRows(updates, Object.fromEntries(pairs)), () => setNote('Inspire could not read the columns of this table. Try again.'));
+      .then((pairs) => writeRows(updates, Object.fromEntries(pairs)), () => setNote('go/inspire could not read the columns of this table. Try again.'));
     return undefined;
   };
   // The scopes after one write: the tables in updates replaced, the others kept as they are in `current`.
@@ -478,7 +478,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
   };
   const droppedNote = (updates) => {
     const dropped = updates.filter((u) => u.dropped.length);
-    return dropped.map((u) => `Removed ${u.dropped.length} row filter${u.dropped.length === 1 ? '' : 's'} on ${[...new Set(u.dropped)].join(', ')} in ${shortName(u.table)}: a column Inspire does not read cannot be filtered.`).join(' ');
+    return dropped.map((u) => `Removed ${u.dropped.length} row filter${u.dropped.length === 1 ? '' : 's'} on ${[...new Set(u.dropped)].join(', ')} in ${shortName(u.table)}: a column go/inspire does not read cannot be filtered.`).join(' ');
   };
   // Read or stop reading one column in the tables given. A table read whole already reads the column, so reading it changes nothing
   // there; the column names of the other tables are read first (one table each, only when the person changes a read).
@@ -504,7 +504,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
         const note = droppedNote(pairs.map(([table]) => readUpdateIn(scopes, table, name, read, namesFor[table])));
         if (note) setNote(note);
         settle();
-      }, () => { settle(); setNote('Inspire could not read the columns of these tables. Try again.'); });
+      }, () => { settle(); setNote('go/inspire could not read the columns of these tables. Try again.'); });
   };
   const readsColumn = (table, name) => {
     const entry = tableScopeOf(scopes, table);

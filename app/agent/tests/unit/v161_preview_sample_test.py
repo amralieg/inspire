@@ -300,8 +300,8 @@ def test_a_build_whose_cells_never_pass_the_training_rows_through_the_sample_is_
     assert check([("cell 4", "train = inspire_training_sample(rows, 'customer_id')\nmodel.fit(train)\n")], required=True) == []
     assert check([("cell 4", "model.fit(train)\n")], required=False) == []
     assert check([("cell 4", "def inspire_training_sample(frame, key):\n    return frame\n"), ("cell 5", "x = inspire_training_sample(r, 'k')")],
-                 required=True) == ["cell 4 defines inspire_training_sample, which Inspire's Run controls cell defines: delete that "
-                                    "definition and call Inspire's"]
+                 required=True) == ["cell 4 defines inspire_training_sample, which go/inspire's Run controls cell defines: delete that "
+                                    "definition and call go/inspire's"]
     assert check([("cell 4", "def broken(:\n")], required=False) == []
 
 
@@ -309,7 +309,7 @@ def test_the_cell_check_asks_for_the_sample_only_in_genie_cells_and_only_when_it
     notebook = {"cells": [_cell("Databricks AI instruction", "# instruction"),
                           _cell(agent_ns["GENIE_NUMBER_HELPERS_TITLE"], agent_ns["GENIE_NUMBER_TEXT_SOURCE"]),
                           _cell(None, "z = fmt_num(3)\nmodel.fit(rows)\ninspire_write_summary(spark, table, facts, run_id, as_of_date)"),
-                          _cell("Run controls (Inspire, do not edit)", "x = inspire_training_sample(rows, 'k')")]}
+                          _cell("Run controls (go/inspire, do not edit)", "x = inspire_training_sample(rows, 'k')")]}
     inst = _notebook_inspire(agent_ns, _NotebookWorkspace(notebook, modified_at=5))
     assert inst._implement_cell_problems("/W/nb") == []
     assert [p.split(":")[0] for p in inst._implement_cell_problems("/W/nb", training_sample=True)] == [

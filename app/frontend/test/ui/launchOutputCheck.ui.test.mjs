@@ -134,7 +134,7 @@ test('changing a passed folder turns Get Started off at once, and a check that c
     const field = page.locator('#output-folder-check-field');
     await until(async () => (await field.getAttribute('data-output-check')) === 'unchecked', 'the note under the field');
     assert.equal(await nearLaunch(page).count(), 0, 'nothing holds Get Started');
-    assert.match(await field.innerText(), /^Inspire could not check the output folder \(.*upstream timeout\)\. Start run still works, and the run checks the folder again\.$/);
+    assert.match(await field.innerText(), /^go\/inspire could not check the output folder \(.*upstream timeout\)\. Start run still works, and the run checks the folder again\.$/);
     assert.equal(await launchButton(page).isDisabled(), false, 'a check that could not answer never holds Get Started');
     await setPath(page, BOSS_FOLDER);
     await until(async () => (await page.locator('#output-folder-check-field').getAttribute('data-output-check')) === 'passed', 'the manager skip');

@@ -10,7 +10,7 @@ after(async () => { await browser?.close(); served?.close(); });
 
 const INSPIRE = 'https://inspire.example.com';
 const review = (uc) => `${INSPIRE}/?review=2222222222222222222&uc=${encodeURIComponent(uc)}`;
-const LABEL = 'Open in Inspire Review';
+const LABEL = 'Open in go/inspire Review';
 const IMPACT = { visible: true, tracked: false, note: 'no run of this use case has written its results yet', promised: null };
 const SUMMARY = { run: { currency: 'USD', decision_basis: 'measured', as_of_date: '2026-10-20' }, categories: {}, note: '' };
 const MY_WORK = { period: { window: 'week', from: '2026-10-19', to: '2026-10-25', today: '2026-10-24', zone: 'UTC' }, pages: {}, activity: [], total: 0, errors: {} };
@@ -19,7 +19,7 @@ const links = (scope) => scope.locator('[data-review]').evaluateAll((all) => all
   page: a.dataset.review, href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), text: a.textContent })));
 const stub = (context) => context.route(`${INSPIRE}/**`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Inspire Review</p>' }));
 
-test('an App of its own shows Open in Inspire Review on its page, and it opens the use case on Inspire in a new tab', async () => {
+test('an App of its own shows Open in go/inspire Review on its page, and it opens the use case on Inspire in a new tab', async () => {
   const info = appInfo({}, 1, { ...TABLE, review: review('N01-U05') });
   assert.equal(info.inside, false);
   assert.equal(info.pages[0].review, review('N01-U05'));

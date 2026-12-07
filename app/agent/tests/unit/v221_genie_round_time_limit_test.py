@@ -35,7 +35,7 @@ def test_a_build_round_cut_off_with_files_resumes_from_them_and_is_not_counted(a
     assert outcome == {"status": "written", "rows_written": 40} and len(runner.prompts) == 2
     assert runner.seen == [[], ["build_notebook.py"]], "the next round starts from the cut-off round's files"
     second = runner.prompts[1]
-    assert "your last round reached the 45-minute time limit and Inspire stopped it before it replied, after it wrote 1 file in " \
+    assert "your last round reached the 45-minute time limit and go/inspire stopped it before it replied, after it wrote 1 file in " \
            "its working folder (build_notebook.py)" in second
     assert "its last steps were: Genie edited build_notebook.py | Genie ran: databricks workspace import /W/nb (exit 1)" in second
     assert "That round is not counted as a failed round" in second and "Resume from that work rather than starting over" in second
@@ -61,7 +61,7 @@ def test_a_build_round_cut_off_with_nothing_done_is_a_failed_round(agent_ns, tmp
     _fill_rounds(agent_ns, inst, runner)
     assert len(runner.prompts) == 3, "no extra round when the cut-off round did nothing"
     assert runner.seen == [[], [], []]
-    assert "Genie exited with code -9 after the time limit" in runner.prompts[1] and "time limit and Inspire stopped it" not in runner.prompts[1]
+    assert "Genie exited with code -9 after the time limit" in runner.prompts[1] and "time limit and go/inspire stopped it" not in runner.prompts[1]
     assert not any("[GENIE-TIMEOUT-RESUME FIRED]" in msg for _level, msg in inst.logger.records)
 
 
@@ -92,7 +92,7 @@ def test_an_output_round_cut_off_with_only_the_files_inspire_wrote_is_a_failed_r
     runner = _FakeRunner([{"exit": -9, "timed_out": True}, {"exit": 0}])
     tools = {"tools/check.py": "print(1)"}
     inst._implement_genie_loop(LOOP_CONTEXT, runner, "App", "write it", lambda work: {"app_name": "a"}, tools=tools)
-    assert "Genie exited with code -9 after the time limit" in runner.prompts[1] and "time limit and Inspire stopped" not in runner.prompts[1]
+    assert "Genie exited with code -9 after the time limit" in runner.prompts[1] and "time limit and go/inspire stopped" not in runner.prompts[1]
     assert inst.updates[1] == {"status_message": "App: Genie round 2 of up to 4"}
 
 
@@ -119,7 +119,7 @@ def test_the_cut_off_note_names_what_was_done_and_caps_the_list(agent_ns):
     note = agent_ns["implement_cut_off_note"]
     many = [f"f{n}.py" for n in range(12)]
     text = note({"said": ["  ", "a" * 300] + [f"step {n}" for n in range(7)]}, many, True, 45, False)
-    assert text.startswith("your last round reached the 45-minute time limit and Inspire stopped it before it replied, after it "
+    assert text.startswith("your last round reached the 45-minute time limit and go/inspire stopped it before it replied, after it "
                            "imported the notebook into the workspace and wrote 12 files in its working folder (f0.py, ")
     assert "f9.py, and more)" in text and "f10.py" not in text
     assert "its last steps were: step 2 | step 3 | step 4 | step 5 | step 6" in text and "a" * 201 not in text
@@ -128,7 +128,7 @@ def test_the_cut_off_note_names_what_was_done_and_caps_the_list(agent_ns):
 
 def test_every_build_prompt_names_the_time_limit_and_the_runner_keeps_genie_s_last_steps(agent_ns, tmp_path):
     prompt = agent_ns["DatabricksInspire"]._IMPLEMENT_FILL_PROMPT
-    assert "Each round has 45 minutes, after which Inspire stops it: import the notebook into the workspace each time a step runs" in prompt
+    assert "Each round has 45 minutes, after which go/inspire stops it: import the notebook into the workspace each time a step runs" in prompt
     events = [{"type": "item.completed", "item": {"type": "command_execution", "command": f"step{n}", "exit_code": 0}} for n in range(7)]
     result = _runner(agent_ns, tmp_path, popen=lambda c, **k: _FakeProc(events, 0)).run("x", str(tmp_path / "w"))
     assert result["said"] == [f"Genie ran: step{n} (exit 0)" for n in range(2, 7)]

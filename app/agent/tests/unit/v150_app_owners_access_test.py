@@ -148,10 +148,10 @@ def test_a_per_user_app_gets_a_service_principal_grant_only_on_the_table_it_reco
 
 @pytest.mark.parametrize("fail,reason", [
     ({"GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out_assumptions`": RuntimeError("PERMISSION_DENIED: not a manager")},
-     "Inspire could not grant it: GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out_assumptions` TO `sp-1` failed: "
+     "go/inspire could not grant it: GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out_assumptions` TO `sp-1` failed: "
      "PERMISSION_DENIED: not a manager"),
     ({"CREATE TABLE IF NOT EXISTS `main`.`inspire`.`churn_out_assumptions`": RuntimeError("PERMISSION_DENIED: no CREATE TABLE")},
-     "Inspire could not create it: main.inspire.churn_out_assumptions: PERMISSION_DENIED: no CREATE TABLE"),
+     "go/inspire could not create it: main.inspire.churn_out_assumptions: PERMISSION_DENIED: no CREATE TABLE"),
 ])
 def test_an_assumptions_grant_that_fails_is_a_plain_warning_and_the_app_still_ships(agent_ns, sdk_stub, fail, reason):
     spark = Catalog(fail=fail)
@@ -181,7 +181,7 @@ def test_an_assumptions_table_inspire_cannot_manage_names_the_grants_to_ask_for(
     owners_warning = [w for w in fields["_warnings"] if "value at stake assumptions" in w]
     assert owners_warning == [
         f"{APP_LABEL}: the owners of this use case cannot change its value at stake assumptions in the App until the App "
-        "can read and change the result table. Inspire cannot grant these accesses, because it neither owns nor holds MANAGE on them. "
+        "can read and change the result table. go/inspire cannot grant these accesses, because it neither owns nor holds MANAGE on them. "
         "If sp-1 does not have them yet, ask your data owner to grant them: the commands are in Permission Required"]
     # REQ-260: the GRANT statements are not in the warning; the dialog carries them
     assert "GRANT " not in owners_warning[0]
@@ -198,7 +198,7 @@ def test_an_app_that_writes_its_records_gets_modify_on_the_result_table(agent_ns
                       fail={"GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out`": RuntimeError("PERMISSION_DENIED: no MANAGE")})
     _inst, fields = _deploy(agent_ns, failing, {"app_options": dict({"modify": False, "decisions": False}, **options)})
     assert fields["_warnings"] == [
-        f"{APP_LABEL}: people cannot {what} in this App until the App can read and change the result table. Inspire could not "
+        f"{APP_LABEL}: people cannot {what} in this App until the App can read and change the result table. go/inspire could not "
         "grant it: GRANT MODIFY ON TABLE `main`.`inspire`.`churn_out` TO `sp-1` failed: PERMISSION_DENIED: no MANAGE"]
 
 
@@ -314,7 +314,7 @@ def test_a_hub_whose_use_cases_name_more_than_fifty_owners_lets_each_of_them_cha
     assert merged["use_case_owners"] == {"n01_u07": first, page["id"]: owners}
     assert len(owners) == 51 == shell_core.USE_CASE_OWNERS_MAX == agent_ns["IMPLEMENT_APP_OWNERS_MAX"] + 1
     problems = shell_core.settings_problems(dict(merged, version=shell_core.SETTINGS_VERSION), [{"id": "n01_u07"}, {"id": page["id"]}])
-    assert not any("owners" in p for p in problems), "the App accepts every owner list Inspire writes"
+    assert not any("owners" in p for p in problems), "the App accepts every owner list go/inspire writes"
 
 
 def _disk_shell(ns, tmp_path):
@@ -340,7 +340,7 @@ def test_the_built_app_names_its_owners_and_the_app_lets_them_change_assumptions
     settings = json.loads(seen["deployed"][0][1]["inspire_app.json"])
     assert "owners" not in settings and settings["admin"] == "builder@example.com"
     assert settings["use_case_owners"] == {settings["pages"][0]: [OWNERS[1]]}, "the run names no requester, so only its App owner, as "\
-                                                                              "Inspire names them"
+                                                                              "go/inspire names them"
     shell = shell_core.Shell.__new__(shell_core.Shell)
     shell.settings = settings
     assert shell.page_editors({"id": settings["pages"][0]}) == {OWNERS[1]}

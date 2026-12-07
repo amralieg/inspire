@@ -125,7 +125,7 @@ def test_alert_query_measures_a_dataset_against_a_fixed_number():
     (("COUNT(*)", "=", 1, "baseline"), {"table": TABLE}, "rise or a fall"),
     (("COUNT(*)", ">", 1, "baseline"), {"source": "SELECT 1", "table": TABLE, "columns": HISTORY}, "its dataset must read the result table"),
     (("COUNT(*)", ">", 1, "baseline"), {"source": f"SELECT * FROM {TABLE}", "table": TABLE, "columns": ()},
-     "whose columns Inspire must read"),
+     "whose columns go/inspire must read"),
     (("COUNT(*)", ">", 1, "baseline"), {"source": f"SELECT * FROM {TABLE}", "columns": HISTORY}, "its dataset must read the result table"),
     (("COUNT(*)", ">", 1), {}, "an alert reads one dataset"),
     (("COUNT(*)", ">", 1), {"table": TABLE}, "an alert reads one dataset"),
@@ -198,7 +198,7 @@ def test_watch_query_counts_the_filtered_list_with_safely_quoted_values():
     (dict(WATCH, basis="baseline", operator=">"), (),
      "so Records on the list cannot be compared with earlier runs; use a fixed number"),
     (dict(WATCH, what="k0", basis="baseline", operator=">", filters={}), (),
-     "Inspire could not read the columns of the result table"),
+     "go/inspire could not read the columns of the result table"),
 ])
 def test_watch_query_refuses_an_alert_it_cannot_build(watch, names, needle):
     with pytest.raises(ValueError, match=re.escape(needle)):
@@ -535,7 +535,7 @@ def test_the_build_creates_the_alerts_folder_and_gives_the_app_service_principal
         {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1"},
         RuntimeError("PERMISSION_DENIED: folder"), {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://churn-desk.example/"}])
     fields = inst._implement_deploy_app(context, "churn-desk", files, READS, "g1", poll_s=0)
-    assert fields["_warnings"] == [f"App: people cannot set up alerts in it yet, because Inspire could not give the App CAN "
+    assert fields["_warnings"] == [f"App: people cannot set up alerts in it yet, because go/inspire could not give the App CAN "
                                    f"MANAGE on the alerts folder {folder}: PERMISSION_DENIED: folder. Give it CAN MANAGE on that folder, or "
                                    "build the App again with Add or change features on the Build page"]
 
@@ -543,7 +543,7 @@ def test_the_build_creates_the_alerts_folder_and_gives_the_app_service_principal
 def test_turning_alerts_off_pauses_the_alerts_people_set_up(agent_ns, sdk_stub):
     folder = "/W/acme_implemented/Sales/alerts/churn-desk"
     inst, context, calls, _imported = _deploy_inspire(agent_ns, [
-        {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1", "description": "Inspire use case N01-U01 (session 5150): x"},
+        {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1", "description": "go/inspire use case N01-U01 (session 5150): x"},
         {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://churn-desk.example/"},
         {"objects": [{"object_type": "ALERT", "object_id": 11}, {"object_type": "ALERT", "object_id": 12},
                      {"object_type": "ALERT", "object_id": 13}, {"object_type": "NOTEBOOK", "object_id": 14}]},
@@ -555,7 +555,7 @@ def test_turning_alerts_off_pauses_the_alerts_people_set_up(agent_ns, sdk_stub):
     inst._implement_owns_app = lambda uc, app: True
     context["app_host"] = {"name": "churn-desk", "merged": False, "settings": {"options": {"alerts": True}, "alert_folder": folder}}
     fields = inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, "", poll_s=0)
-    assert fields["_notes"] == ["App: alerts are off now, so Inspire paused the 1 alert people set up in it; turn alerts on again "
+    assert fields["_notes"] == ["App: alerts are off now, so go/inspire paused the 1 alert people set up in it; turn alerts on again "
                                 "to resume it"]
     assert "_warnings" not in fields, "pausing the alerts of an App whose alerts were turned off is a fact, not a warning"
     assert ("PATCH", "/api/2.0/alerts/11", {"schedule": {"quartz_cron_schedule": "0 0 8 * * ?", "timezone_id": "UTC",

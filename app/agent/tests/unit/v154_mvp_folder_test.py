@@ -78,7 +78,7 @@ def test_without_its_own_notebook_path_inspire_says_it_does_not_know_the_mvp_fol
     inst = _inspire(agent_ns)
     inst._implement_root_dir = ""
     monkeypatch.setattr(agent_ns["JobLauncher"], "get_current_notebook_path", staticmethod(lambda: ""))
-    with pytest.raises(RuntimeError, match="does not know the folder of the Inspire App that holds every MVP"):
+    with pytest.raises(RuntimeError, match="does not know the folder of the go/inspire App that holds every MVP"):
         inst._implement_root()
 
 
@@ -109,7 +109,7 @@ def test_an_edited_notebook_blocks_the_build_and_names_the_notebook_the_person_e
     inst = _inspire(agent_ns)
     inst._implement_notebook_edit_state = lambda path, recorded: (5000, True)
     old = f"{USE_CASE_DIR}/mvp/v2/{FILE}"
-    with pytest.raises(agent_ns["ImplementBlocked"], match=f"the notebook {old} was edited after Inspire last built it"):
+    with pytest.raises(agent_ns["ImplementBlocked"], match=f"the notebook {old} was edited after go/inspire last built it"):
         inst._implement_claim_notebook(UC, {}, (5150, "N01-U01", 3), {"notebook": {"modified_at": 1000}}, current=old)
     assert inst.updates[-1]["asset_status"]["notebook"]["state"] == "edited"
 
@@ -118,7 +118,7 @@ def _writer(agent_ns, workspace):
     inst = _inspire(agent_ns)
     inst.w_client = types.SimpleNamespace(workspace=workspace, config=types.SimpleNamespace(host="https://h"))
     inst._genie_notebook_cells = lambda uc, instruction: ([_cell(None, "# header"), _cell("Databricks AI instruction", instruction),
-                                                          _cell("Run controls (Inspire, do not edit)", "main()")], {})
+                                                          _cell("Run controls (go/inspire, do not edit)", "main()")], {})
     inst._genie_notebook_object = lambda cells, name: {"cells": cells}
     inst._implement_dismissals = lambda uc_id, table: None
     return inst
@@ -126,7 +126,7 @@ def _writer(agent_ns, workspace):
 
 OLD = f"{USE_CASE_DIR}/mvp/v2/{FILE}"
 NEW = f"{USE_CASE_DIR}/mvp/v3/{FILE}"
-OLD_NOTEBOOK = {"cells": [_cell(None, "# header"), _cell("Databricks AI instruction", "old"), _cell("Run controls (Inspire, do not edit)", "old"),
+OLD_NOTEBOOK = {"cells": [_cell(None, "# header"), _cell("Databricks AI instruction", "old"), _cell("Run controls (go/inspire, do not edit)", "old"),
                           _cell("Feature prep", "df = spark.table('main.s.orders')")]}
 
 
@@ -244,7 +244,7 @@ def test_the_folder_is_made_but_nobody_else_is_given_it_when_there_is_no_one_to_
 def test_a_grant_that_fails_is_a_warning_naming_the_person_and_the_folder(agent_ns):
     inst, _grants = _access_inspire(agent_ns, _Workspace(), grant_error=RuntimeError("PERMISSION_DENIED: not an admin"))
     [warning] = inst._implement_folder_access(UC, (5150, "N01-U01", 3), "someone@example.com")
-    assert warning.startswith(f"Folder: someone@example.com may not open this MVP in {USE_CASE_DIR}, because Inspire could not give")
+    assert warning.startswith(f"Folder: someone@example.com may not open this MVP in {USE_CASE_DIR}, because go/inspire could not give")
     inst, grants = _access_inspire(agent_ns, _Workspace(object_id=None))
     [warning] = inst._implement_folder_access(UC, (5150, "N01-U01", 3), "someone@example.com")
     assert "did not return an id" in warning and grants == []
@@ -343,7 +343,7 @@ def test_discover_without_the_folder_of_the_inspire_app_wipes_as_before_and_says
     inst.w_client = types.SimpleNamespace(workspace=types.SimpleNamespace(delete=lambda path, recursive=False: deleted.append(path)))
     inst._discover_clean_output()
     assert deleted == [f"{APP}/acme"]
-    assert any(level == "DEBUG" and "folder of the Inspire App is unknown" in line for level, line in inst.logger.records)
+    assert any(level == "DEBUG" and "folder of the go/inspire App is unknown" in line for level, line in inst.logger.records)
 
 
 def test_a_discover_delete_that_fails_is_logged_and_the_run_goes_on(agent_ns):
@@ -504,7 +504,7 @@ def test_an_instruction_notebook_that_is_gone_is_reported_as_gone_not_as_a_permi
 
     inst, grants = _access_inspire(agent_ns, _Gone())
     warnings = inst._implement_folder_access(dict(UC, notebook_path=notebook), (5150, "N01-U01", 3), "someone@example.com")
-    assert warnings == [f"Folder: the Databricks AI instruction notebook {notebook} is no longer in the workspace, so Inspire did not "
+    assert warnings == [f"Folder: the Databricks AI instruction notebook {notebook} is no longer in the workspace, so go/inspire did not "
                         "share it with someone@example.com."]
     assert len(grants) == 1
 

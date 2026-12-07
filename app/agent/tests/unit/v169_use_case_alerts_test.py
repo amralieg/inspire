@@ -92,7 +92,7 @@ def test_the_inspire_app_plans_the_same_alert_body_the_app_shell_saves(tmp_path,
     planned = ok("save", dict(save_args(hub_page(), name="Category A grows", watch=WATCH, emails=[PERSON, SAM]),
                               link="https://loss-desk-1.example.com/?open=n01_u05"))
     assert (planned["method"], planned["path"], planned["params"]) == ("POST", "/api/2.0/alerts", {})
-    assert planned["body"] == shell_body, "one builder: the body the Inspire App sends is the body the App shell sends"
+    assert planned["body"] == shell_body, "one builder: the body the go/inspire App sends is the body the App shell sends"
     assert planned["meta"]["by"] == PERSON and planned["body"]["parent_path"] == FOLDER
 
 

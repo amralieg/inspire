@@ -48,15 +48,15 @@ test('the stage chips group the planned stages into steps, drop the skipped ones
   assert.deepEqual(P.stageSteps(null), []);
 });
 
-test('the sorted-to line counts the changes the build carries and names the parts Inspire sent them to, once each', async () => {
+test('the sorted-to line counts the changes the build carries and names the parts go/inspire sent them to, once each', async () => {
   const P = await lib('mvpProgress.js');
   const latest = (routes, text) => ({ spec_version: 3, spec_json: { vibes: text }, asset_status: { vibe: { spec_version: 3, text, routes } } });
   const two = P.sortedTo([], latest({ app: 'Answer in euros', dashboard: 'Add a map', genie_space: 'Answer in euros' }, 'Answer in euros\nAdd a map'));
   assert.equal(two.count, 2);
   assert.deepEqual(two.parts, ['App', 'Dashboard', 'Genie Agent']);
-  assert.equal(two.text, 'This build carries 2 changes. Inspire sorted them to: App, Dashboard, Genie Agent.');
+  assert.equal(two.text, 'This build carries 2 changes. go/inspire sorted them to: App, Dashboard, Genie Agent.');
   const one = P.sortedTo([], latest({ app: 'Answer in euros' }, 'Answer in euros'));
-  assert.equal(one.text, 'This build carries 1 change. Inspire sorted it to: App.');
+  assert.equal(one.text, 'This build carries 1 change. go/inspire sorted it to: App.');
   assert.equal(P.sortedTo([], latest({}, 'Answer in euros')), null, 'nothing sorted yet shows no line');
   assert.equal(P.sortedTo([], { spec_version: 3, spec_json: {}, asset_status: { vibe: { spec_version: 2, text: 'old', routes: { app: 'old' } } } }), null,
     'the routes of another version never show');
@@ -153,7 +153,7 @@ test('the Plan stage folds into the Job step: one Job chip first, its clock is p
 
 test('a build stored before the fold still reads its recorded Plan step as the Job chip', async () => {
   const P = await lib('mvpProgress.js');
-  const row = (phase, status, time, extra = {}) => ({ step_id: 1, step_name: `Inspire is working on ${phase.toLowerCase()}`, status, message: extra.message || '',
+  const row = (phase, status, time, extra = {}) => ({ step_id: 1, step_name: `go/inspire is working on ${phase.toLowerCase()}`, status, message: extra.message || '',
     last_updated: `2026-01-02T${time}.000Z`, result_json: { use_case_id: 'N01-U01', phase, spec_version: 1 } });
   const latest = (status) => ({ status, spec_version: 1, created_at: '2026-01-02T10:00:00.000Z', spec_json: { outputs: { dashboard: true } } });
   const steps = [row('Plan', 'started', '10:00:00'), row('Plan', 'ended_success', '10:01:00'), row('Genie Code', 'started', '10:01:00'), row('Genie Code', 'ended_success', '10:03:00'),

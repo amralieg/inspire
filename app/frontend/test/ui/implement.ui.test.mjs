@@ -138,7 +138,7 @@ test('the wizard opens on Use case with no MVP or notebook choice, Deliver ticks
     assert.equal(params.inspire_implement_spec_version, '1');
     const spec = submittedSpec(made);
     assert.equal(spec.use_case.decision_owner, OWNER);
-    assert.deepEqual(spec.data.column_roles, {}, 'a new MVP leaves every column role to Inspire');
+    assert.deepEqual(spec.data.column_roles, {}, 'a new MVP leaves every column role to go/inspire');
     assert.equal(spec.config.result_table, RESULT_TABLE);
     assert.deepEqual(
       { dashboard: spec.outputs.dashboard, genie_space: spec.outputs.genie_space, app: spec.outputs.app, alert: spec.outputs.alert },
@@ -283,11 +283,11 @@ test('a new App that could not get access is disabled up front with the reason, 
     await page.locator('[data-output="app"]').waitFor();
     assert.equal(await page.locator('[data-output="app"] input').count(), 0, 'REQ-514: the blocked App is a fixed card with no checkbox');
     const blocked = page.locator('[data-blocked-reason="app"]');
-    assert.equal(await blocked.locator('p').textContent(), 'Needs access Inspire does not have on the catalog, the schema and the SQL warehouse.', 'one short plain line says why, naming the place');
+    assert.equal(await blocked.locator('p').textContent(), 'Needs access go/inspire does not have on the catalog, the schema and the SQL warehouse.', 'one short plain line says why, naming the place');
     await blocked.getByText('Details', { exact: true }).click();
     const reason = await blocked.locator('[data-technical-details] pre').textContent();
-    assert.ok(reason.includes(`a new App could not read the result table: it needs access on the catalog and on the schema that Inspire cannot give it`), reason);
-    assert.ok(reason.includes('Inspire cannot manage'), reason);
+    assert.ok(reason.includes(`a new App could not read the result table: it needs access on the catalog and on the schema that go/inspire cannot give it`), reason);
+    assert.ok(reason.includes('go/inspire cannot manage'), reason);
     assert.equal(await page.locator('[data-output="app"] [data-recommended]').count(), 0, 'the blocked App carries no badge');
     assert.equal(await page.getByRole('checkbox', { name: /^Genie Agent/ }).count(), 0, 'REQ-514: the Genie Agent is not a choice');
     await toSummary(page);
@@ -295,7 +295,7 @@ test('a new App that could not get access is disabled up front with the reason, 
     await warn.waitFor();
     assert.equal(await warn.count(), 1, 'the warning shows on the main view, once');
     assert.match(await warn.textContent(), new RegExp(`${OWNER} needs CAN USE on .* to open the Genie Agent, because they query with their own access`));
-    assert.equal(await page.getByRole('note', { name: 'Where Inspire saves the MVP' }).count(), 0, 'a session outside /Shared shows no folder warning');
+    assert.equal(await page.getByRole('note', { name: 'Where go/inspire saves the MVP' }).count(), 0, 'a session outside /Shared shows no folder warning');
     await implementWhenReady(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     assert.equal(submittedSpec(made).outputs.app, false);
@@ -305,13 +305,13 @@ test('a new App that could not get access is disabled up front with the reason, 
   }
 });
 
-test('a use case that trains a model stops on Results until Inspire may register its model, and says which grant is missing', async () => {
+test('a use case that trains a model stops on Results until go/inspire may register its model, and says which grant is missing', async () => {
   const sp = (level, privilege, principal, mine) => ({ level, privilege, principal, mine: mine ? 'true' : 'false', me: 'inspire-sp' });
   const writes = [sp('catalog', 'OWNER', 'admins', false), sp('schema', 'OWNER', 'data-eng', false), sp('catalog', 'USE_CATALOG', 'inspire-sp', true),
     sp('schema', 'USE_SCHEMA', 'inspire-sp', true), sp('schema', 'CREATE_TABLE', 'inspire-sp', true)];
   const useCase = { ...HARNESS_USE_CASE, code_structure_mandate: 'Execution pattern: family B (classification).' };
   // D-SL-10B: the build runs as the App, so the sentence names the App's identity, not 'you'.
-  const builds = 'Inspire';
+  const builds = 'go/inspire';
   const missing = `${builds} needs CREATE MODEL on main.inspire to register the model ${RESULT_TABLE}_model`;
   for (const [access, blocked] of [[writes, true], [[...writes, sp('schema', 'CREATE_MODEL', 'inspire-sp', true)], false]]) {
     const ui = await openUi('wizard', { access, useCase, me: { userName: OWNER, displayName: 'Owner' } });
@@ -349,9 +349,9 @@ test('a session that saves under /Shared says on Summary that everyone can edit 
   const { page } = ui;
   try {
     await toSummary(page);
-    const note = page.getByRole('note', { name: 'Where Inspire saves the MVP' });
+    const note = page.getByRole('note', { name: 'Where go/inspire saves the MVP' });
     await note.waitFor();
-    assert.match(await note.textContent(), /^Inspire saves this MVP in \/Workspace\/Shared\/demos\/acme_implemented, a shared folder: anyone in the workspace can change or delete it/);
+    assert.match(await note.textContent(), /^go\/inspire saves this MVP in \/Workspace\/Shared\/demos\/acme_implemented, a shared folder: anyone in the workspace can change or delete it/);
     assert.equal(await note.evaluate((el) => el.className.includes('text-warning-fg')), true);
     await implementWhenReady(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
@@ -361,7 +361,7 @@ test('a session that saves under /Shared says on Summary that everyone can edit 
   }
 });
 
-test('every column role starts as Inspire\'s choice, a picked column is type-checked, and only the roles the user picked are sent', async () => {
+test('every column role starts as go/inspire\'s choice, a picked column is type-checked, and only the roles the user picked are sent', async () => {
   const columns = [{ column_name: 'order_id', data_type: 'STRING', ordinal_position: 1 }, { column_name: 'order_date', data_type: 'DATE', ordinal_position: 2 }];
   const ui = await openUi('wizard', { columns, me: { userName: OWNER, displayName: 'Owner' } });
   const { page, made } = ui;
@@ -372,7 +372,7 @@ test('every column role starts as Inspire\'s choice, a picked column is type-che
     await role('event date').locator('option[value="main.s.orders.order_date"]').waitFor({ state: 'attached' });
     for (const name of ['entity id', 'event date', 'measure', 'label', 'segment']) {
       assert.equal(await role(name).inputValue(), '', `${name} starts empty`);
-      assert.equal(await role(name).evaluate((s) => s.selectedOptions[0]?.textContent), "Inspire's choice", name);
+      assert.equal(await role(name).evaluate((s) => s.selectedOptions[0]?.textContent), "go/inspire's choice", name);
     }
     await role('event date').selectOption('main.s.orders.order_id');
     await next(page);
@@ -387,14 +387,14 @@ test('every column role starts as Inspire\'s choice, a picked column is type-che
     await implementWhenReady(page);
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     assert.deepEqual(submittedSpec(made).data.column_roles, { entity_id: 'main.s.orders.order_id' },
-      'a role set back to Inspire\'s choice is not sent');
+      'a role set back to go/inspire\'s choice is not sent');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
   }
 });
 
-test('roles an older wizard guessed come back with the version, and one click sets every role back to Inspire\'s choice', async () => {
+test('roles an older wizard guessed come back with the version, and one click sets every role back to go/inspire\'s choice', async () => {
   const columns = [{ column_name: 'order_id', data_type: 'STRING', ordinal_position: 1 }, { column_name: 'order_date', data_type: 'DATE', ordinal_position: 2 }];
   const guessed = { ...builtSpec(), data: { ...builtSpec().data, column_roles: { entity_id: 'main.s.orders.order_date', event_date: 'main.s.orders.order_id' } } };
   const failed = built({
@@ -404,7 +404,7 @@ test('roles an older wizard guessed come back with the version, and one click se
   const ui = await openUi('wizard', { columns, me: { userName: OWNER, displayName: 'Owner' }, history: [failed], policies: POLICIED_SOURCE }); // D-SL-11: the access choice shows for a row-filtered source
   const { page, made } = ui;
   const role = (name) => page.locator('label').filter({ has: page.locator('span', { hasText: new RegExp(`^${name}$`) }) }).locator('select');
-  const reset = page.getByRole('button', { name: "Reset roles to Inspire's choice", exact: true });
+  const reset = page.getByRole('button', { name: "Reset roles to go/inspire's choice", exact: true });
   try {
     await toData(page);
     await advanced(page).click();
@@ -415,12 +415,12 @@ test('roles an older wizard guessed come back with the version, and one click se
     await page.locator('[role="alert"]').waitFor();
     const shown = await footerErrors(page);
     assert.ok(shown.some((e) => e.startsWith('entity id main.s.orders.order_date:')), shown.join(' | '));
-    assert.ok(shown.includes("Reset roles to Inspire's choice, under Change data settings, sets every role back at once"), shown.join(' | '));
+    assert.ok(shown.includes("Reset roles to go/inspire's choice, under Change data settings, sets every role back at once"), shown.join(' | '));
     await reset.click();
     for (const name of ['entity id', 'event date', 'measure', 'label', 'segment']) {
-      assert.equal(await role(name).inputValue(), '', `${name} is back to Inspire's choice`);
+      assert.equal(await role(name).inputValue(), '', `${name} is back to go/inspire's choice`);
     }
-    assert.equal(await reset.count(), 0, 'with every role on Inspire\'s choice there is nothing to reset');
+    assert.equal(await reset.count(), 0, 'with every role on go/inspire\'s choice there is nothing to reset');
     await toDelivery(page);
     await throughApp(page);
     await implementWhenReady(page);
@@ -458,7 +458,7 @@ test('Next warns, without stopping, when the data to work with has no rows and s
     made.state.readinessRows = [{ row_count: '1200' }];
     await eventDate().selectOption('main.s.returns.order_date');
     await toSummary(page);
-    await page.getByText('Inspire found 1,200 rows to work with in main.s.orders. This count leaves out the date window on main.s.returns; the preview run applies it.').waitFor();
+    await page.getByText('go/inspire found 1,200 rows to work with in main.s.orders. This count leaves out the date window on main.s.returns; the preview run applies it.').waitFor();
     assert.equal(made.jobs.length, 0);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -506,7 +506,7 @@ test('a row count the warehouse cannot finish never holds Next: the wizard goes 
   try {
     await toData(page);
     await toDelivery(page);
-    await page.locator('[data-check-note]').filter({ hasText: 'Inspire could not count the rows in main.s.orders. You can go on; the preview run checks the data.' }).waitFor();
+    await page.locator('[data-check-note]').filter({ hasText: 'go/inspire could not count the rows in main.s.orders. You can go on; the preview run checks the data.' }).waitFor();
     assert.ok(made.sqlCalls.some((c) => String(c.sql).startsWith('SELECT COUNT(*) AS row_count')), 'the count was tried');
     assert.equal(made.jobs.length, 0);
     assert.deepEqual(ui.pageErrors.filter((e) => !/status of 5\d\d/.test(e)), []);
@@ -561,7 +561,7 @@ test('an App name another App already uses is changed to the next free name, and
     await toData(page);
     await toDelivery(page);
     await goToStep(page, 'App placement');
-    await page.getByText("'inspire-hub-acme' is used by another App in this workspace, so Inspire named this App 'inspire-hub-acme-2'.").waitFor();
+    await page.getByText("'inspire-hub-acme' is used by another App in this workspace, so go/inspire named this App 'inspire-hub-acme-2'.").waitFor();
     assert.equal(await page.getByLabel('App name').inputValue(), 'inspire-hub-acme-2');
     await page.getByLabel('App name').fill('inspire-hub-acme');
     await page.getByText("'inspire-hub-acme' is used by another App in this workspace; pick another name.", { exact: false }).waitFor();
@@ -668,7 +668,7 @@ test('the Build page shows its tiles in a fixed order, no label is clipped besid
     await page.context().route('https://workspace.example.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>asset</p>' }));
     const [popup] = await Promise.all([page.waitForEvent('popup'), open('dashboard').click()]);
     const opened = await popup.evaluate(() => window.opener === null).catch(() => true);
-    assert.equal(opened, true, 'the asset opens without a handle back to Inspire');
+    assert.equal(opened, true, 'the asset opens without a handle back to go/inspire');
     assert.equal(await page.evaluate(() => window.location.pathname).then((p) => p.endsWith('implement.html')), true, 'the Build page stays where it was');
     await popup.close();
 
@@ -700,7 +700,7 @@ test('the Build page shows its tiles in a fixed order, no label is clipped besid
     assert.deepEqual(await agentFacts.locator('ul.list-disc li > span').allTextContents(), ['Which customers should we call first?', 'How many customers are in Act now?']);
     assert.deepEqual(await agentFacts.locator('ul.list-disc li').evaluateAll((items) => items.map((li) => li.querySelector('p')?.textContent || '')),
       ['', 'The rows are accounts, so it counts accounts in Act now.']);
-    await agentFacts.getByText('Inspire checked the Genie Agent with: Which customers should we call first?').waitFor();
+    await agentFacts.getByText('go/inspire checked the Genie Agent with: Which customers should we call first?').waitFor();
     await agentFacts.getByText(`SELECT entity_id FROM ${RESULT_TABLE} ORDER BY rank LIMIT 10`).waitFor();
     await shot(page, 'agent-drawer', false);
 
@@ -764,7 +764,7 @@ test('a quick re-run is a preview that sends only the widgets the person changed
   }
 });
 
-test('a quick re-run of a job Inspire may not move to the App environment version still runs, and the page says why it may fail offline', async () => {
+test('a quick re-run of a job go/inspire may not move to the App environment version still runs, and the page says why it may fail offline', async () => {
   const ui = await openUi('implement', {
     ...STUDIO_STATE,
     job: { job_id: 77, settings: { environments: [{ environment_key: 'Default', spec: { client: '1' } }] } },
@@ -819,7 +819,7 @@ test('a version that ended with a warning says why under its status, and a ready
   }
 });
 
-test('a build whose job ended before Inspire picked the version up says so in plain words, with the choices, and never shows the raw job state', async () => {
+test('a build whose job ended before go/inspire picked the version up says so in plain words, with the choices, and never shows the raw job state', async () => {
   const queued = built({ spec_version: 2, status: 'failed', status_message: 'the run building v2 ended (Finished) while v2 was still queued',
     implement_run_id: '5555555555555555', ...NOTHING_BUILT });
   const run = { run_id: 5555555555555555, run_page_url: 'https://workspace.example.com/#job/77/run/5555555555555555',
@@ -830,7 +830,7 @@ test('a build whose job ended before Inspire picked the version up says so in pl
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await expandBuild(page);
     const failed = page.getByRole('region', { name: 'Build failed' });
-    await failed.getByText('The build job ended before Inspire started building v2. Rebuild in Add or change features submits a new version.',
+    await failed.getByText('The build job ended before go/inspire started building v2. Rebuild in Add or change features submits a new version.',
       { exact: true }).waitFor();
     assert.equal(await failed.locator('p').first().innerText(), 'The build stopped');
     assert.doesNotMatch(await failed.innerText(), /Finished|still queued/, 'the raw job state stays out of the panel');
@@ -856,7 +856,7 @@ test('a version whose run stopped reads as Stopped with the reason and the run, 
   const ui = await openUi('implement', { ...STUDIO_STATE, history: [stopped, built()], implementRun: run });
   const { page } = ui;
   // REQ-231 (950f54476): no Stop record in the control log, so the CANCELED run reads as stopped outside Inspire, never by a person.
-  const why = 'the run building v2 ended (stopped outside Inspire) while v2 was still filling. Rebuild in Add or change features submits a new version.';
+  const why = 'the run building v2 ended (stopped outside go/inspire) while v2 was still filling. Rebuild in Add or change features submits a new version.';
   try {
     await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
     await expandBuild(page);
@@ -937,7 +937,7 @@ test('REQ-607: a finished build and a failed build still link to their job run, 
 });
 
 const stepRow = (phase, status, time) => ({
-  stage_name: 'Implement Use Cases', step_id: phase.length, step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
+  stage_name: 'Implement Use Cases', step_id: phase.length, step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, last_updated: `2026-10-26T${time}.000Z`, result_json: JSON.stringify({ use_case_id: 'N01-U01', phase }),
 });
 
@@ -1106,7 +1106,7 @@ test('the Build progress box scrolls Genie\'s messages itself: the page never gr
 });
 
 const FAILED_REASON = 'Genie stopped the build: No approved model yet: candidate precision 0.455 was below baseline precision 0.527.';
-const RUN_STOPPED_AFTER_ROUNDS = 'Genie stopped the build: the sample query failed. Inspire sent it back to Genie 2 times with the error, and it still stopped';
+const RUN_STOPPED_AFTER_ROUNDS = 'Genie stopped the build: the sample query failed. go/inspire sent it back to Genie 2 times with the error, and it still stopped';
 const RUN_FAILED_REASON = 'The build run failed: the notebook raised NameError: history_pdf.';
 const NOTHING_BUILT = { result_rows: null, asset_status: null, dashboard_id: null, dashboard_url: null, genie_space_id: null, genie_space_url: null,
   app_name: null, app_url: null, alert_id: null, alert_url: null };
@@ -1174,7 +1174,7 @@ test('a build Genie stopped after two repair rounds lists what Genie changed in 
   }
 });
 
-test('a build that failed the same way twice lists what Inspire tried, drops Try again, and offers choices that change the build', async () => {
+test('a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build', async () => {
   const rounds = [
     { attempt: 1, error: 'run_use_case() returned None', repair: 'rebuild_with_error', why: 'the notebook failed when it ran' },
     { attempt: 2, error: 'run_use_case() returned None', repair: 'stop', why: 'the same failure came back' },
@@ -1186,12 +1186,12 @@ test('a build that failed the same way twice lists what Inspire tried, drops Try
   const { page, made } = ui;
   try {
     const banner = page.getByRole('region', { name: 'Build failed' });
-    const tried = banner.getByLabel('What Inspire tried');
+    const tried = banner.getByLabel('What go/inspire tried');
     await tried.waitFor();
     const lines = await tried.getByRole('listitem').allInnerTexts();
     assert.equal(lines.length, 2);
-    assert.match(lines[0], /^Attempt 1 failed: run_use_case\(\) returned None\. Inspire had Genie rebuild the notebook with this error/);
-    assert.match(lines[1], /^Attempt 2 failed: .*Inspire stopped/);
+    assert.match(lines[0], /^Attempt 1 failed: run_use_case\(\) returned None\. go\/inspire had Genie rebuild the notebook with this error/);
+    assert.match(lines[1], /^Attempt 2 failed: .*go\/inspire stopped/);
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 0, 'an unchanged resend would fail the same way');
     const choices = banner.locator('[data-failure-choice]');
     assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask']);
@@ -1213,7 +1213,7 @@ test('a build that failed the same way twice lists what Inspire tried, drops Try
   const once = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()], steps: [ended(false)] });
   try {
     const banner = once.page.getByRole('region', { name: 'Build failed' });
-    await banner.getByLabel('What Inspire tried').waitFor();
+    await banner.getByLabel('What go/inspire tried').waitFor();
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 1, 'a failure that may pass on a resend keeps Try again');
     await banner.getByRole('button', { name: 'Switch technique' }).click();
     await once.page.locator('textarea').filter({ hasText: /simpler analytical technique/ }).first().waitFor();
@@ -1346,7 +1346,7 @@ test('a build that finishes bursts confetti from the bundled package, never for 
 test('an App that wanted Lakebase and fell back to Delta tables says so in its drawer, and Switch to Lakebase rebuilds only the App', async () => {
   const assets = JSON.parse(built().asset_status);
   const spec = builtSpec();
-  const fallback = 'App: it reads Delta tables, so its pages take a few seconds to load, because Inspire could not set up Lakebase: no capacity.';
+  const fallback = 'App: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: no capacity.';
   const fell = built({
     spec_version: 2, status: 'ready_with_warnings', status_message: fallback,
     spec_json: JSON.stringify({ ...spec, outputs: { ...spec.outputs, app_access: 'sp', app_backend: 'lakebase' } }),
@@ -1687,14 +1687,14 @@ test('Edit of a use case whose own App no longer exists says so and puts the use
   };
   const ui = await openUi('wizard', {
     me: { userName: OWNER, displayName: 'Owner' }, history: [built()], registry: [hubRow],
-    appsByName: { 'inspire-hub-acme': { name: 'inspire-hub-acme', description: 'Inspire use case N01-U05 (session 42): Price promos' } },
+    appsByName: { 'inspire-hub-acme': { name: 'inspire-hub-acme', description: 'go/inspire use case N01-U05 (session 42): Price promos' } },
     useCaseScope: [{ session_id: '42', use_case_id: 'N01-U05', business: 'Acme', domain: '' }],
   });
   const { page, made } = ui;
   try {
     await toData(page);
     await toDelivery(page);
-    await page.getByText('The App this use case had, churn-desk, no longer exists, so Genie can add the use case to one Inspire built or create a new one.').waitFor();
+    await page.getByText('The App this use case had, churn-desk, no longer exists, so Genie can add the use case to one go/inspire built or create a new one.').waitFor();
     assert.equal(await page.locator('[data-merge="dashboard"]').count(), 0, 'a dashboard that still exists is updated in place');
     await goToStep(page, 'App placement');
     const place = page.getByRole('region', { name: 'App placement' });
@@ -1727,7 +1727,7 @@ test('Edit of a version whose swapped table is gone goes back to the use case\'s
   const { page, made } = ui;
   try {
     await toData(page);
-    const said = 'main.s.returns_old is missing or not readable (not found), so this version goes back to main.s.returns, the table Inspire picked. '
+    const said = 'main.s.returns_old is missing or not readable (not found), so this version goes back to main.s.returns, the table go/inspire picked. '
       + 'Use Change to pick another table.';
     await page.getByRole('dialog').getByText(said).waitFor();
     const row = page.locator('[data-table="main.s.returns"]');
@@ -1911,7 +1911,7 @@ test('a use case with no MVP offers to start one, reads no result table, and the
 });
 
 const EDITED_AT = Date.UTC(2026, 9, 25, 5, 0, 0);
-const EDITED_REASON = 'the notebook /tmp/out/acme_implemented/Sales/N01-U01 was edited after Inspire last built it, so this version did not '
+const EDITED_REASON = 'the notebook /tmp/out/acme_implemented/Sales/N01-U01 was edited after go/inspire last built it, so this version did not '
   + 'rebuild it: rebuild it with Add or change features on the Build page to overwrite those edits, or keep them and change only the outputs or the schedule';
 
 const editedVersion = () => {
@@ -2256,7 +2256,7 @@ test('a card offers Start Use Case MVP with Genie until an MVP starts, then Open
   }
 });
 
-test('each output drawer shows its asset live, the App drawer stops the App through Inspire, and the Dashboard drawer uninstalls it only once the use case id is typed', async () => {
+test('each output drawer shows its asset live, the App drawer stops the App through go/inspire, and the Dashboard drawer uninstalls it only once the use case id is typed', async () => {
   const mvpJob = { job_id: 77, settings: { tags: { dbx_inspire_ai_run_type: 'implement', dbx_inspire_ai_session_id: '42', dbx_inspire_ai_usecase_id: 'N01-U01' },
     schedule: { quartz_cron_expression: '0 0 6 * * ?', timezone_id: 'UTC', pause_status: 'UNPAUSED' } } };
   const ui = await openUi('implement', { ...STUDIO_STATE, job: mvpJob, spacesOk: true, alertsOk: true,
@@ -2286,7 +2286,7 @@ test('each output drawer shows its asset live, the App drawer stops the App thro
     await assetPanel(page, 'app').getByRole('button', { name: 'Stop the App' }).click();
     await until(() => made.fetches.some((f) => f.path === '/api/2.0/apps/churn-desk/stop' && f.opts.method === 'POST'), 'the App stop call');
     await until(() => made.sqlCalls.some((c) => String(c.sql).startsWith('INSERT INTO `main`.`inspire`.`__inspire_control_log`')), 'the audit row');
-    assert.equal(made.jobs.length, 0, 'stopping the App starts no Inspire run');
+    assert.equal(made.jobs.length, 0, 'stopping the App starts no go/inspire run');
 
     await showView(page, 'dashboard');
     await assetPanel(page, 'dashboard').getByRole('button', { name: 'Uninstall the Dashboard', exact: true }).click(); // home#5
@@ -2345,7 +2345,7 @@ test('while its status loads, the Build page shows the built version from the ra
     }
     assert.deepEqual(kinds, { app: 'checking', dashboard: 'checking', alert: 'checking', genie_space: 'checking' }, 'every built output reads its live status');
     assert.equal(added, 0, 'no built output is offered as missing');
-    await page.locator('[data-asset-facts="genie_space"]').getByText('Inspire checked the Genie Agent with: Which customers should we call first?').waitFor();
+    await page.locator('[data-asset-facts="genie_space"]').getByText('go/inspire checked the Genie Agent with: Which customers should we call first?').waitFor();
     assert.equal(await page.getByRole('progressbar', { name: 'Build progress' }).count(), 0, 'a ready version shows no progress bar, so it never reads 0%');
     assert.equal(await page.locator('[data-progress-percent]').count(), 0);
     assert.equal(await page.locator('[data-stage-state="waiting"]').count(), 0, 'no stage reads not started');
@@ -2521,7 +2521,7 @@ test('the Data step of Build lists every source table: a scoped one with its kep
     await toData(page);
     const note = page.locator('[data-table-scope-notes]');
     await note.waitFor({ timeout: 15000 });
-    assert.match(await note.innerText(), /What Inspire reads from each table/);
+    assert.match(await note.innerText(), /What go\/inspire reads from each table/);
     assert.match(await note.innerText(), /main\.s\.orders: 2 columns, rows where status is gold \(columns: order_id, status\)/);
     assert.match(await note.innerText(), /main\.s\.returns: all columns, all rows/, 'an unscoped source is named, not left out (must-exclude: no invented filter)');
     assert.equal(await page.locator('[data-scope-table="main.s.returns"]').count(), 1);
@@ -2530,7 +2530,7 @@ test('the Data step of Build lists every source table: a scoped one with its kep
   }
 });
 
-test('the Data step of Build names each table Inspire reads only in scope, with its columns and rows (must-exclude: other steps do not show it)', async () => {
+test('the Data step of Build names each table go/inspire reads only in scope, with its columns and rows (must-exclude: other steps do not show it)', async () => {
   const TABLE_SCOPE = JSON.stringify({ 'main.s.orders': { columns: ['order_id', 'status'], rows: [{ column: 'status', op: '=', values: ['gold'] }] } });
   const ui = await openUi('wizard&discovery=Deep', { session: { business_name: 'Acme', discovery_type: 'Deep', catalogs: 'main', schemas_str: 's', tables_str: 'main.s.orders', generation_path: '/tmp/out', inspire_database_name: 'main.inspire', table_scope: TABLE_SCOPE } });
   const { page } = ui;

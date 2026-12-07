@@ -42,7 +42,7 @@ def test_a_dashboard_that_saved_but_did_not_publish_is_put_back_and_the_next_rou
                                       ("POST", "/api/2.0/lakeview/dashboards/d1/published")]
     assert calls[3][2] == {"display_name": "Sales board", "serialized_dashboard": json.dumps(HOST_BOARD), "warehouse_id": "whA"}, \
         "the undo writes back the definition, name and warehouse the dashboard had before this round"
-    assert _undo_lines(inst) == ["[IMPLEMENT-UNDO] N01-U01: the Dashboard build failed after Inspire had saved changes, so Inspire put "
+    assert _undo_lines(inst) == ["[IMPLEMENT-UNDO] N01-U01: the Dashboard build failed after go/inspire had saved changes, so go/inspire put "
                                  "the Dashboard d1 back as it was: INTERNAL_ERROR: publish failed"]
 
 
@@ -84,8 +84,8 @@ def test_an_undo_that_fails_stops_the_build_and_names_both_errors(agent_ns, tmp_
     context["assets"] = {"dashboard": "d1"}
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_dashboard(context, _page_rounds(agent_ns))
-    assert str(raised.value) == ("the Dashboard build failed after Inspire had saved changes (INTERNAL_ERROR: publish failed), and "
-                                 "Inspire could not undo them: PERMISSION_DENIED: no CAN EDIT")
+    assert str(raised.value) == ("the Dashboard build failed after go/inspire had saved changes (INTERNAL_ERROR: publish failed), and "
+                                 "go/inspire could not undo them: PERMISSION_DENIED: no CAN EDIT")
     assert sum(c[:2] == ("POST", "/api/2.0/lakeview/dashboards/d1/published") for c in calls) == 1, \
         "a dashboard left half changed is never handed back to Genie for another round"
 
@@ -230,7 +230,7 @@ def test_an_existing_app_whose_deployment_failed_gets_its_files_back_and_keeps_r
     assert [c[2] for c in calls if c[:2] == ("POST", "/api/2.0/workspace/delete")] == [
         {"path": f"{APP_DIR}/inspire_app.json"}, {"path": f"{APP_DIR}/pages/n01_u01.json"}], "files this build added are removed"
     assert [c[:2] for c in calls][-1] == ("GET", "/api/2.0/apps/churn-desk"), "no second deployment while the earlier one still runs"
-    assert _undo_lines(inst) == ["[IMPLEMENT-UNDO] N01-U01: the App build failed after Inspire had saved changes, so Inspire put the "
+    assert _undo_lines(inst) == ["[IMPLEMENT-UNDO] N01-U01: the App build failed after go/inspire had saved changes, so go/inspire put the "
                                  "App churn-desk's files back as they were; its earlier deployment kept running: the App deployment "
                                  "FAILED: boom"]
 
@@ -464,13 +464,13 @@ def test_a_rebuild_that_did_not_end_written_puts_the_notebook_back_so_the_job_ke
     final = inst.updates[-1]
     assert final["status"] == "failed"
     assert final["asset_status"]["notebook"] == {"modified_at": 3000, "spec_version": 2}, \
-        "the record says the notebook is v2's again, at the time Inspire put it back"
+        "the record says the notebook is v2's again, at the time go/inspire put it back"
     assert not agent_ns["implement_notebook_edited"](notebooks.modified_at, final["asset_status"]["notebook"]), \
-        "the next build does not mistake Inspire's own undo for an edit by the user"
+        "the next build does not mistake go/inspire's own undo for an edit by the user"
     assert agent_ns["implement_reusable_notebook"]({"spec_version": 2}, final["asset_status"]["notebook"]), \
         "the next build edits the restored notebook instead of rewriting it"
     assert [m for lvl, m in inst.logger.records if "[IMPLEMENT-UNDO]" in m] == [
-        "[IMPLEMENT-UNDO] N01-U01: this version did not build, so Inspire put the notebook /W/nb back as it was; the job keeps "
+        "[IMPLEMENT-UNDO] N01-U01: this version did not build, so go/inspire put the notebook /W/nb back as it was; the job keeps "
         "running the last built version"]
 
 
@@ -496,8 +496,8 @@ def test_a_notebook_that_cannot_be_read_first_is_not_rebuilt(agent_ns, sdk_stub,
     notebooks = _Notebooks(Exception)
     inst = _refill(agent_ns, monkeypatch, notebooks, {"status": "written"})
     assert inst._implement_one(REFILL) == "failed"
-    assert notebooks.imported == [], "Inspire never overwrites a notebook it could not save a copy of"
-    assert inst.updates[-1]["status_message"].startswith("the notebook /W/nb could not be read before Inspire rebuilt it, so Inspire did "
+    assert notebooks.imported == [], "go/inspire never overwrites a notebook it could not save a copy of"
+    assert inst.updates[-1]["status_message"].startswith("the notebook /W/nb could not be read before go/inspire rebuilt it, so go/inspire did "
                                                          "not change it: PERMISSION_DENIED: cannot read")
 
 
@@ -517,5 +517,5 @@ def test_a_notebook_that_could_not_be_put_back_is_recorded_as_this_version_left_
     inst = _refill(agent_ns, monkeypatch, notebooks, RuntimeError("Genie exited with code 1"))
     assert inst._implement_one(REFILL) == "failed"
     assert inst.updates[-1]["asset_status"]["notebook"] == {"modified_at": 2000, "spec_version": 3, "result_history": 1}
-    assert any(lvl == "ERROR" and m.startswith("[IMPLEMENT-UNDO FAILED] N01-U01: this version did not build, and Inspire could not put "
+    assert any(lvl == "ERROR" and m.startswith("[IMPLEMENT-UNDO FAILED] N01-U01: this version did not build, and go/inspire could not put "
                                                "the notebook /W/nb back as it was") for lvl, m in inst.logger.records)

@@ -1236,7 +1236,7 @@ def step_schema_and_notebooks(ctx):
         ctx["LAKEBASE"] = agent_lakebase(lib_text)
     except Exception as exc:
         ctx["LAKEBASE"] = None
-        ctx["LAKEBASE_NOTE"] = (f"Inspire could not read the Lakebase project and catalog from the bundled agent notebook ({_error_words(exc, None)}), "
+        ctx["LAKEBASE_NOTE"] = (f"go/inspire could not read the Lakebase project and catalog from the bundled agent notebook ({_error_words(exc, None)}), "
                                 f"so it set up no Lakebase: {LAKEBASE_DELTA}")
         print(f"  ⚠️ {ctx['LAKEBASE_NOTE']}")
 
@@ -1685,7 +1685,7 @@ def _new_apps_access_check(ctx, sp):
     needed = [sql for sql in statements if sql != manage]
     own = "" if _customer_catalog(ctx) else f", or, because `{catalog}` is Inspire's own catalog, {manage} so Inspire can grant it"
     raise RuntimeError(f"{line[3:] if line.startswith('⚠️ ') else line}. A catalog owner runs {' and '.join(needed)} (opens no data){own}. Or pick another catalog. "
-                       "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                       "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
 def _grant_account_users(ctx):
@@ -2034,7 +2034,7 @@ def _grant_data_catalogs(ctx, sp):
         raise RuntimeError(f"Inspire's App cannot read {_plural(len(failed), 'data catalog')} you picked (first reason: {str(next(iter(failed.values())))}). "
                            f"A catalog owner runs {'; '.join(ctx['READ_REFUSED'])}, "
                            "or you pick other catalogs in the data-catalog setting. "
-                           "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                           "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")
     return failed
 
@@ -2380,13 +2380,13 @@ def step_grant_permissions(ctx):
         missing = _missing_privileges(w, sp, [sql for sql in grants if sql != lakebase_sql])
         if missing:
             raise RuntimeError(f"{sp} does not hold every privilege the install needs. Missing: {'; '.join(missing)}. "
-                               "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                               "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                                "A catalog owner can run the missing grants, then run this installer again.")
         blocking = _blocking_read_grants(failed)
         if blocking:
             shown = "; ".join(f"{sql}: {str(error)}" for sql, error in blocking.items())
             raise RuntimeError(f"{sp} could not be given read access to {_plural(len(blocking), 'grant')}: {shown}. "
-                               "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
+                               "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                                "A catalog owner can run the grant, then run this installer again.")
         if not shared_ok:
             raise RuntimeError(f"{shared_said}. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
@@ -2644,7 +2644,7 @@ def _schema_mode_problems(ctx):
     try:
         full, held = _catalog_privileges(ctx, catalog)
     except Exception as exc:
-        return [f"Inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}."]
+        return [f"go/inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}."]
     try:
         existing = ctx["w"].schemas.get(f"{catalog}.{schema}")
     except Exception:
@@ -2756,7 +2756,7 @@ def step_preflight(ctx):
                 problems.append(f"You cannot create the schema `{catalog}`.`{schema}`. A catalog owner can run "
                                 f"GRANT CREATE SCHEMA ON CATALOG `{catalog}` TO `{ctx['USER_EMAIL']}`.")
         except Exception as exc:
-            problems.append(f"Inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}.")
+            problems.append(f"go/inspire cannot check catalog `{catalog}`: {_rights_unread(exc, ctx)}.")
     for folder in ((ctx["APP_FOLDER"], _workspace_api_path(ctx["BUNDLE_ROOT"]), _workspace_api_path(ctx["ASSETS_PARENT"]))
                    if not problems else ()):
         made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})

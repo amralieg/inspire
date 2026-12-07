@@ -4,10 +4,10 @@ import { OWNER, STUDIO_STATE, built, builtSpec } from './implementFixtures.js';
 import { closeBrowser, goToStep, goToStorage, onStep, openAdvanced, openUi, startMvp, toVibes, until, toSummary } from './uiSupport.mjs';
 import { wheelEveryRegion, wheelScrolls } from './wheelScroll.mjs';
 
-const HOSTED_NO_TOKEN = 'Inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, then reopen Inspire';
-const RUN_BANNER = 'Inside Inspire, only for testing. Give it its own App for real use.';
+const HOSTED_NO_TOKEN = 'go/inspire needs permission to act as you to show this page; a workspace admin turns on user authorization for Apps, then reopen go/inspire';
+const RUN_BANNER = 'Inside go/inspire, only for testing. Give it its own App for real use.';
 const RUN_EMPTY = 'No MVP is deployed yet. Start one from Build, and it shows here once its App is built.';
-const INSIDE_BLURB = 'Inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, '
+const INSIDE_BLURB = 'go/inspire runs the page in its Run tab, with no App of its own. The page reads with the App\u2019s own access, so everyone sees the same rows. Use it to try a page, '
   + 'then give it its own App.';
 const INSIDE_BACKEND_REASON = 'Fast pages need an App of its own';
 const INSIDE_WAREHOUSE_LABEL = 'SQL warehouse the App reads with (the App needs CAN MANAGE on it)';
@@ -68,11 +68,11 @@ const onFull = (page, id) => page.locator(`[data-run-full="inspire:${id}"]`).wai
 const toggle = (page) => page.locator('[data-run-control-toggle]');
 const backToInspire = async (page) => {
   if (await toggle(page).getAttribute('aria-expanded') !== 'true') await toggle(page).click();
-  await page.getByRole('button', { name: 'Back to Inspire', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to go/inspire', exact: true }).click();
   await page.locator('[data-run-page-root]').waitFor({ timeout: 20000 });
 };
 
-test('Run lists every deployed use case by domain, opens an Inside Inspire page full window with its banner in the Inspire menu, and an App of its own with Open App', async () => {
+test('Run lists every deployed use case by domain, opens an Inside go/inspire page full window with its banner in the go/inspire menu, and an App of its own with Open App', async () => {
   const ui = await openRun({ registry: REGISTRY, useCaseScope: SCOPE, hostedRun: hostedFake({ state: 'ready' }) },
     { 'x-forwarded-access-token': 'user-token', 'x-forwarded-email': OWNER });
   const { page } = ui;
@@ -92,18 +92,18 @@ test('Run lists every deployed use case by domain, opens an Inside Inspire page 
     await page.frameLocator('[data-run-frame]').locator('[data-hosted="n01-u01-a"]').waitFor({ timeout: 15000 });
     assert.equal(await page.locator('[data-run-page-root]').count(), 0);
     await toggle(page).click();
-    assert.equal((await page.locator('[data-run-full] [data-run-banner]').textContent()).trim(), RUN_BANNER, 'the Inspire menu still says it is only for testing');
+    assert.equal((await page.locator('[data-run-full] [data-run-banner]').textContent()).trim(), RUN_BANNER, 'the go/inspire menu still says it is only for testing');
     assert.equal(await page.locator('[data-run-full] [data-run-state]').textContent(), 'Ready');
-    assert.equal(await page.locator('[data-run-no-token]').count(), 0, 'Inspire may act as this viewer');
+    assert.equal(await page.locator('[data-run-no-token]').count(), 0, 'go/inspire may act as this viewer');
     await backToInspire(page);
     await page.locator('[data-run-page="app:43:N02-U01"]').click();
     const open = page.locator('[data-run-open-app]');
     await open.waitFor();
     assert.deepEqual([await open.getAttribute('href'), await open.getAttribute('target'), (await open.textContent()).trim()],
       ['https://inspire-hub-acme.example.com', '_blank', 'Open App']);
-    assert.equal(await page.locator('[data-run-frame]').count(), 0, 'an App of its own opens outside Inspire');
+    assert.equal(await page.locator('[data-run-frame]').count(), 0, 'an App of its own opens outside go/inspire');
     assert.equal(await page.locator('[data-run-banner]').count(), 0);
-    assert.equal(await page.locator('[data-run-full]').count(), 0, 'an App of its own never opens full window inside Inspire');
+    assert.equal(await page.locator('[data-run-full]').count(), 0, 'an App of its own never opens full window inside go/inspire');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -166,7 +166,7 @@ test('Run shows a page that cannot start as Failed with its reason, the stderr l
     await owner.page.locator('[data-run-open="n01-u01-a"]').click();
     await onFull(owner.page, 'n01-u01-a');
     assert.equal(await owner.page.getByRole('status', { name: 'Run full window' }).textContent(), 'yes', 'the page tells its host it fills the window');
-    assert.equal(await toggle(owner.page).getAttribute('aria-expanded'), 'true', 'a page that failed opens the Inspire menu so its reason shows');
+    assert.equal(await toggle(owner.page).getAttribute('aria-expanded'), 'true', 'a page that failed opens the go/inspire menu so its reason shows');
     assert.equal(await owner.page.locator('[data-run-control-state]').textContent(), 'Failed');
     assert.equal(await owner.page.locator('[data-run-full] [data-run-stderr]').textContent(), 'Traceback (most recent call last):\nValueError: no pages');
   } finally {
@@ -182,7 +182,7 @@ test('Run shows a page that cannot start as Failed with its reason, the stderr l
     await viewer.page.locator('[data-run-open="n01-u01-a"]').click();
     await onFull(viewer.page, 'n01-u01-a');
     assert.equal(await toggle(viewer.page).getAttribute('aria-expanded'), 'true');
-    assert.equal(await viewer.page.locator('[data-run-full] [data-run-no-token]').textContent(), HOSTED_NO_TOKEN, 'the Inspire menu says why the page cannot open');
+    assert.equal(await viewer.page.locator('[data-run-full] [data-run-no-token]').textContent(), HOSTED_NO_TOKEN, 'the go/inspire menu says why the page cannot open');
     assert.deepEqual(viewer.pageErrors, []);
   } finally {
     await viewer.close();
@@ -201,26 +201,26 @@ test('with nothing deployed Run says in one sentence where an MVP comes from, wi
   }
 });
 
-test('the wizard offers Inside Inspire as not recommended, then locks per-user access, Delta tables and a warehouse, and sends a valid spec', async () => {
+test('the wizard offers Inside go/inspire as not recommended, then locks per-user access, Delta tables and a warehouse, and sends a valid spec', async () => {
   const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' } });
   const { page, made } = ui;
   const next = () => page.getByRole('button', { name: 'Next' }).click();
   try {
     await goToStep(page, 'What to build');
     await goToStep(page, 'App placement');
-    await page.getByText('Finding the Apps Inspire built').waitFor({ state: 'detached' });
+    await page.getByText('Finding the Apps go/inspire built').waitFor({ state: 'detached' });
     const card = page.locator('[data-app-place="inspire"]');
     await card.getByText('For trying a page only.', { exact: true }).waitFor();
     assert.equal(await card.getByText(/Not recommended/).count(), 0, 'no Not recommended tag: the badge sits on the best place');
     assert.equal(await page.getByLabel('App name').count(), 1, 'a new App asks for its name');
-    await page.getByRole('radio', { name: /^Inside Inspire/ }).check();
+    await page.getByRole('radio', { name: /^Inside go\/inspire/ }).check();
     await openAdvanced(page, INSIDE_WAREHOUSE_TOGGLE);
     await card.locator('[data-app-warehouse="pick"]').waitFor();
     assert.equal(await card.locator('[data-placement-blurb]').textContent(), INSIDE_BLURB);
     assert.equal(await card.getByText(INSIDE_WAREHOUSE_LABEL).count(), 1);
-    assert.equal(await page.getByLabel('App name').count(), 0, 'no App name Inside Inspire');
+    assert.equal(await page.getByLabel('App name').count(), 0, 'no App name Inside go/inspire');
     assert.equal(await page.locator('[data-app-list]').count(), 0, 'the list of existing Apps is hidden');
-    assert.equal(await page.getByRole('radiogroup', { name: 'How Inspire organizes Apps' }).count(), 0);
+    assert.equal(await page.getByRole('radiogroup', { name: 'How go/inspire organizes Apps' }).count(), 0);
     // No access choice is shown without a policied source: Inside Inspire reads as the App's service principal (REQ-418 ruling 1).
     assert.equal(await page.getByRole('region', { name: 'App access' }).count(), 0, 'no access choice without a policied source (must-exclude)');
     const storageStep = await goToStorage(page);
@@ -253,9 +253,9 @@ const inspireApp = (app) => {
 test('a #/run/<id> link opens the Run tab on that page, and a link to a page that is not there opens the plain Run tab with the reason', async () => {
   const cases = [
     ['#/run/n01-u01-a', null],
-    ['#/run/n09-u09-x', 'Inspire has no page n09-u09-x Inside Inspire that you can open: it may be uninstalled, moved to an App of its own, or not shared with you. '
+    ['#/run/n09-u09-x', 'go/inspire has no page n09-u09-x Inside go/inspire that you can open: it may be uninstalled, moved to an App of its own, or not shared with you. '
       + 'Here is every deployed use case.'],
-    ['#/run/Not_An_Id', 'That link names no page Inside Inspire. Here is every deployed use case.'],
+    ['#/run/Not_An_Id', 'That link names no page Inside go/inspire. Here is every deployed use case.'],
   ];
   for (const [hash, reason] of cases) {
     const missing = new Set();
@@ -277,12 +277,12 @@ test('a #/run/<id> link opens the Run tab on that page, and a link to a page tha
       } else {
         await onFull(page, 'n01-u01-a');
         assert.equal(await page.locator('[data-run-frame]').getAttribute('src'), '/run/n01-u01-a/#/n01_u01');
-        assert.equal(await page.locator('header').count(), 0, `${hash}: the link opens the page full window, with no Inspire header over it`);
+        assert.equal(await page.locator('header').count(), 0, `${hash}: the link opens the page full window, with no go/inspire header over it`);
         await backToInspire(page);
         assert.equal(await page.locator('[data-run-unknown]').count(), 0, hash);
         assert.equal(await page.locator('[data-run-page="inspire:n01-u01-a"]').getAttribute('aria-current'), 'true');
         const active = await page.locator('header nav button', { hasText: 'Run' }).getAttribute('class');
-        assert.ok(active.includes('text-db-red-fg'), `${hash}: Back to Inspire lands on the Run tab`);
+        assert.ok(active.includes('text-db-red-fg'), `${hash}: Back to go/inspire lands on the Run tab`);
       }
       assert.deepEqual([...missing], [], `${hash}: nothing the App asks for is missing`);
       assert.deepEqual(ui.pageErrors, [], hash);
@@ -292,14 +292,14 @@ test('a #/run/<id> link opens the Run tab on that page, and a link to a page tha
   }
 });
 
-const MOVE_NOTE = "churn-desk is left as it is and no longer refreshed; Inspire runs this use case's page in its Run tab instead and deletes nothing.";
+const MOVE_NOTE = "churn-desk is left as it is and no longer refreshed; go/inspire runs this use case's page in its Run tab instead and deletes nothing.";
 
 async function toPlacement(page) {
   await goToStep(page, 'What to build');
   await goToStep(page, 'App placement');
 }
 
-test('a use case with its own App can move its page Inside Inspire: the wizard says the App is left as it is before the build, and Keep it goes back', async () => {
+test('a use case with its own App can move its page Inside go/inspire: the wizard says the App is left as it is before the build, and Keep it goes back', async () => {
   const ui = await openUi('wizard', { ...STUDIO_STATE, me: { userName: OWNER, displayName: 'Owner' } }, '', {
     init: (page) => page.setExtraHTTPHeaders({ 'x-forwarded-host': 'inspire.example.com' }),
   });
@@ -309,13 +309,13 @@ test('a use case with its own App can move its page Inside Inspire: the wizard s
     const keep = page.locator('[data-app-place="held"]');
     assert.equal(await keep.getByRole('radio').isChecked(), true, 'the App it has is kept unless you choose otherwise');
     assert.equal((await keep.textContent()).includes('Keep it in churn-desk'), true);
-    await page.getByRole('radio', { name: /^Inside Inspire/ }).check();
+    await page.getByRole('radio', { name: /^Inside go\/inspire/ }).check();
     const note = page.getByRole('note', { name: 'What happens to the App it has now' });
     assert.equal(await note.textContent(), MOVE_NOTE);
     await keep.getByRole('radio').check();
     assert.equal(await note.count(), 0);
     assert.equal(await page.getByLabel('App name').inputValue(), 'churn-desk', 'Keep it puts the App back');
-    await page.getByRole('radio', { name: /^Inside Inspire/ }).check();
+    await page.getByRole('radio', { name: /^Inside go\/inspire/ }).check();
     await note.waitFor();
     await toSummary(page);
     await page.locator('[data-plan-move-note]').waitFor({ timeout: 15000 });
@@ -326,14 +326,14 @@ test('a use case with its own App can move its page Inside Inspire: the wizard s
     const [sent] = made.sqlCalls.filter((c) => String(c.sql).includes('INSERT INTO') && (c.parameters || []).some((p) => p.name === 'spec'))
       .map((c) => JSON.parse(c.parameters.find((p) => p.name === 'spec').value));
     assert.deepEqual([sent.outputs.app_placement, sent.outputs.app_name, sent.outputs.merge.app, sent.outputs.inspire_url],
-      ['inspire', '', '', 'https://inspire.example.com'], 'the page moves Inside Inspire and the weekly email can link to it');
+      ['inspire', '', '', 'https://inspire.example.com'], 'the page moves Inside go/inspire and the weekly email can link to it');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
   }
 });
 
-test('a use case whose page sits in an App shared with others says that App keeps what Inspire built there when the page moves Inside Inspire', async () => {
+test('a use case whose page sits in an App shared with others says that App keeps what go/inspire built there when the page moves Inside go/inspire', async () => {
   const spec = builtSpec();
   const joined = built({ app_name: 'inspire-hub-acme', app_url: 'https://inspire-hub-acme-1.aws.databricksapps.com',
     spec_json: JSON.stringify({ ...spec, outputs: { ...spec.outputs, app_name: 'inspire-hub-acme', merge: { dashboard: '', genie_space: '', app: 'inspire-hub-acme' } } }) });
@@ -341,9 +341,9 @@ test('a use case whose page sits in an App shared with others says that App keep
   const { page } = ui;
   try {
     await toPlacement(page);
-    await page.getByRole('radio', { name: /^Inside Inspire/ }).check();
+    await page.getByRole('radio', { name: /^Inside go\/inspire/ }).check();
     const note = page.getByRole('note', { name: 'What happens to the App it has now' });
-    assert.match(await note.textContent(), /^inspire-hub-acme (is shared with other use cases|also holds the pages of .+), so it keeps what Inspire built there for this use case; /);
+    assert.match(await note.textContent(), /^inspire-hub-acme (is shared with other use cases|also holds the pages of .+), so it keeps what go\/inspire built there for this use case; /);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -395,7 +395,7 @@ test('a second run link in a tab that is already open moves the Run tab to that 
     await onRunPage(page, 'n01-u01-a');
     await page.evaluate(() => { window.location.hash = '#/run/n09-u09-x'; });
     await page.locator('[data-run-unknown]').waitFor({ timeout: 20000 });
-    assert.equal(await page.locator('[data-run-unknown]').textContent(), 'Inspire has no page n09-u09-x Inside Inspire that you can open: it may be '
+    assert.equal(await page.locator('[data-run-unknown]').textContent(), 'go/inspire has no page n09-u09-x Inside go/inspire that you can open: it may be '
       + 'uninstalled, moved to an App of its own, or not shared with you. Here is every deployed use case.');
     assert.deepEqual(ui.pageErrors, []);
     await toResults(page);
@@ -411,7 +411,7 @@ test('a second run link in a tab that is already open moves the Run tab to that 
 
 const SETUP_FIRST = { isDatabricksApp: false, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1', inspireDatabase: 'main.inspire' };
 
-test('a run link opened before Inspire is set up waits through setup and then opens its page on the Run tab', async () => {
+test('a run link opened before go/inspire is set up waits through setup and then opens its page on the Run tab', async () => {
   const ui = await openUi('app', runState(), '&run=n01-u01-a', {
     mount: (app) => {
       app.get('/api/defaults', (_req, res) => res.json(SETUP_FIRST));
@@ -442,7 +442,7 @@ const sizedApp = (app) => {
 const windowOf = (el) => ({ w: window.innerWidth, h: window.innerHeight, vh: Math.round(el.getBoundingClientRect().height) });
 
 for (const [width, height] of [[1440, 900], [1920, 1080]]) {
-  test(`at ${width}x${height} an Inside Inspire page fills the whole window, the same size as the page opened on its own, with no Inspire frame around it`, async () => {
+  test(`at ${width}x${height} an Inside go/inspire page fills the whole window, the same size as the page opened on its own, with no go/inspire frame around it`, async () => {
     const ui = await openUi('app', runState(), '#/run/n01-u01-a', {
       mount: sizedApp,
       init: async (page) => {
@@ -473,12 +473,12 @@ for (const [width, height] of [[1440, 900], [1920, 1080]]) {
       await page.goto(`${ui.origin}/run/n01-u01-a/#/n01_u01`);
       const standalone = await page.locator('[data-vh]').evaluate(windowOf);
       assert.deepEqual(standalone, { w: width, h: height, vh: height }, 'the page opened on its own fills the window');
-      assert.deepEqual(framed, standalone, 'Inside Inspire the page sees the same window, and its 100vh is the real window height');
+      assert.deepEqual(framed, standalone, 'Inside go/inspire the page sees the same window, and its 100vh is the real window height');
       assert.deepEqual(host.box, [0, 0, width, height], 'the frame covers the whole window');
       assert.deepEqual(host.capped, [], 'no max-width wrapper, use case column or height cap sits around the frame');
       assert.doesNotMatch(host.cls, /72vh|max-w/);
-      assert.deepEqual(host.scroll, host.client, 'Inspire itself does not scroll, so there is never a second scrollbar');
-      assert.deepEqual([host.list, host.header], [0, 0], 'the Run list and the Inspire header are not drawn behind the page');
+      assert.deepEqual(host.scroll, host.client, 'go/inspire itself does not scroll, so there is never a second scrollbar');
+      assert.deepEqual([host.list, host.header], [0, 0], 'the Run list and the go/inspire header are not drawn behind the page');
       assert.deepEqual(ui.pageErrors, []);
     } finally {
       await ui.close();
@@ -496,16 +496,16 @@ const hashOf = (page) => page.evaluate(() => window.location.hash);
 const switchItems = (page) => page.getByRole('navigation', { name: 'Switch use case' }).locator('[data-run-switch]')
   .evaluateAll((els) => els.map((e) => [e.dataset.runSwitch, e.getAttribute('aria-current')]));
 
-test('full window, the Inspire menu switches use case, opens the page in a new tab and goes back to Inspire, and browser back and forward move between them', async () => {
+test('full window, the go/inspire menu switches use case, opens the page in a new tab and goes back to go/inspire, and browser back and forward move between them', async () => {
   const ui = await openUi('app', TWO_PAGES, '#/run/n01-u01-a', { mount: inspireApp, init: (page) => page.setExtraHTTPHeaders(VIEWER_HEADERS) });
   const { page } = ui;
   try {
     await onFull(page, 'n01-u01-a');
     assert.equal(await toggle(page).getAttribute('aria-expanded'), 'false', 'a ready page starts with the menu folded away');
-    assert.equal(await toggle(page).getAttribute('aria-label'), 'Inspire menu: back to Inspire, switch use case, or open in a new tab');
+    assert.equal(await toggle(page).getAttribute('aria-label'), 'go/inspire menu: back to go/inspire, switch use case, or open in a new tab');
     await toggle(page).click();
     assert.deepEqual(await switchItems(page), [['inspire:n03-u01-b', null], ['inspire:n01-u01-a', 'true']],
-      'every page Inside Inspire is one click away, in the order the Run list shows them');
+      'every page Inside go/inspire is one click away, in the order the Run list shows them');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('[data-run-control-toggle]').getAttribute('aria-expanded') === 'false');
     await toggle(page).click();
@@ -526,7 +526,7 @@ test('full window, the Inspire menu switches use case, opens the page in a new t
 
     await backToInspire(page);
     assert.equal(await hashOf(page), '#/run');
-    assert.equal(await page.locator('[data-run-page="inspire:n03-u01-b"]').getAttribute('aria-current'), 'true', 'Inspire shows the page you came back from');
+    assert.equal(await page.locator('[data-run-page="inspire:n03-u01-b"]').getAttribute('aria-current'), 'true', 'go/inspire shows the page you came back from');
     assert.equal(await page.locator('header').count(), 1);
     await page.goBack();
     await onFull(page, 'n03-u01-b');
@@ -581,7 +581,7 @@ test('Run shows each MVP\'s last result: when it ran, what it flagged with the v
   }
 });
 
-test('a failed page with 120 stderr lines takes the mouse wheel to its last line on the Run tab and in the Inspire menu at 1280x800 and 1024x700', async () => {
+test('a failed page with 120 stderr lines takes the mouse wheel to its last line on the Run tab and in the go/inspire menu at 1280x800 and 1024x700', async () => {
   const stderr = [...Array.from({ length: 119 }, (_, i) => `  File "app.py", line ${i}, in render`), 'ValueError: the last stderr line'];
   const ui = await openRun({ registry: REGISTRY, useCaseScope: SCOPE, hostedRun: hostedFake({ state: 'failed', error: 'the page stopped with exit code 1', stderr }) },
     { 'x-forwarded-access-token': 'user-token', 'x-forwarded-email': OWNER });
@@ -597,7 +597,7 @@ test('a failed page with 120 stderr lines takes the mouse wheel to its last line
     await onFull(page, 'n01-u01-a');
     const menu = page.locator('#run-control-menu');
     await menu.waitFor();
-    const names = await wheelEveryRegion(page, menu, 'Inspire menu', { min: 1, copies: 0 });
+    const names = await wheelEveryRegion(page, menu, 'go/inspire menu', { min: 1, copies: 0 });
     assert.ok(names.some((n) => n.includes('wheeled')), JSON.stringify(names));
     assert.deepEqual(ui.pageErrors, []);
   } finally {

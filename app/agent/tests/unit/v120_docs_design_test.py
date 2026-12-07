@@ -271,7 +271,7 @@ def test_a_counted_label_never_puts_its_number_before_a_word_whose_form_depends_
     one = obj._doc_text({}, "doc_domain_fallback", "English", count=1, subdomains="Pricing")
     assert one.startswith("This domain brings together use cases across Pricing, 1 in total.") and "1 use cases" not in one
     assert obj._doc_text({}, "doc_data_access_read", "English", tables=1).startswith(
-        "Inspire read aggregates from the tables in scope, 1 in total (row counts")
+        "go/inspire read aggregates from the tables in scope, 1 in total (row counts")
     assert obj._doc_text({}, "doc_index_lead", "English", count=1) == "All use cases in final rank order, 1 in total."
     assert obj._doc_text({}, "doc_deck_scope", "Russian", count=22, total=95) == (
         "В этой презентации подробно описаны сценарии использования с наивысшим рейтингом (22 из 95). В PDF-каталоге описаны все.")

@@ -84,11 +84,11 @@ test('the back button after a handled review link returns to the run page withou
   }
 });
 
-test('a link to a run the Inspire Database does not have, or one the person cannot read, or with no run id, says which and lists the runs', async () => {
+test('a link to a run the go/inspire Database does not have, or one the person cannot read, or with no run id, says which and lists the runs', async () => {
   const cases = [
-    ['&review=999&uc=N01-U01', 'Inspire has no run 999 in the Inspire Database main.inspire. Here is every run.', 'error', '#/review/999'],
-    ['&review=77&uc=N01-U01', 'The App cannot read run 77: it has no read access to the Inspire Database main.inspire. Ask your data owner for SELECT on it.', 'error', '#/review/77'],
-    ['&review=abc&uc=N01-U01', 'That link names no run Inspire can open: abc is not a run id. Here is every run.', 'note', '#/review'],
+    ['&review=999&uc=N01-U01', 'go/inspire has no run 999 in the go/inspire Database main.inspire. Here is every run.', 'error', '#/review/999'],
+    ['&review=77&uc=N01-U01', 'The App cannot read run 77: it has no read access to the go/inspire Database main.inspire. Ask your data owner for SELECT on it.', 'error', '#/review/77'],
+    ['&review=abc&uc=N01-U01', 'That link names no run go/inspire can open: abc is not a run id. Here is every run.', 'note', '#/review'],
     ['&review=&uc=N01-U01', 'That link names no run. Here is every run.', 'note', '#/review'],
   ];
   for (const [query, text, where, hash] of cases) {
@@ -180,7 +180,7 @@ test('a review link that arrives during the demo leaves the demo and opens the w
 
 const SETUP_FIRST = { isDatabricksApp: false, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1', inspireDatabase: 'main.inspire' };
 
-test('a review link opened before Inspire is set up waits through setup and then opens its use case', async () => {
+test('a review link opened before go/inspire is set up waits through setup and then opens its use case', async () => {
   const ui = await openUi('app', KNOWN, '&review=42&uc=N01-U02', {
     mount: (app) => {
       app.get('/api/defaults', (_req, res) => res.json(SETUP_FIRST));

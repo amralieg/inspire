@@ -59,7 +59,7 @@ def test_an_overran_preview_is_cancelled_once_and_the_status_names_inspire(agent
     outcome = launcher._implement_preview_overran(777, {"status": "RUNNING"}, own_run_id=555)
     assert calls == [("POST", "/api/2.2/jobs/runs/cancel", {"run_id": 777})], calls
     assert outcome["stopped_by"] == "inspire"
-    assert outcome["error"].startswith("Stopped by Inspire because the preview run 777 was still running"), outcome
+    assert outcome["error"].startswith("Stopped by go/inspire because the preview run 777 was still running"), outcome
 
 
 def test_a_refused_cancel_of_an_overran_preview_says_so(agent_ns):

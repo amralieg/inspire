@@ -142,15 +142,15 @@ def test_run_4b_the_checklist_shows_the_put_back_chart_as_a_self_fix_that_counts
     fixed = [e for e in entries if e.get("kind") == "self_fix"]
     assert fixed == [{"n": 2, "requirement": "Keep the Cash buffer by action tier chart as v3 built it: no ask of v4 targets it",
                       "part": "app", "where": "the Cash buffer by action tier chart", "status": "met", "kind": "self_fix",
-                      "evidence": "Genie changed the Cash buffer by action tier chart: its type from stacked_bar to stacked_area; Inspire "
+                      "evidence": "Genie changed the Cash buffer by action tier chart: its type from stacked_bar to stacked_area; go/inspire "
                                   "put it back as v3 built it",
-                      "fact": "Genie changed the Cash buffer by action tier chart: its type from stacked_bar to stacked_area; Inspire "
+                      "fact": "Genie changed the Cash buffer by action tier chart: its type from stacked_bar to stacked_area; go/inspire "
                               "put it back as v3 built it", "rounds": 0, "tried": [], "checks": [], "published_anyway": None}]
     assert context["asset_status"]["checklist_summary"] == {"met": 0, "total": 1, "self_fixed": 1}, "the self-fix is no ask of the user"
     steps = [e for e in inst.emitted if e["step_name"] == "Self-fix"]
     assert len(steps) == 1 and steps[0]["status"] == "ended_success" and steps[0]["result_json"]["self_fixed"] == fixed
     checklist = [e for e in inst.emitted if e["step_name"] == "Vibe checklist"][-1]
-    assert checklist["message"] == "0 of 1 vibe requirement met; Inspire put back 1 element no ask targets"
+    assert checklist["message"] == "0 of 1 vibe requirement met; go/inspire put back 1 element no ask targets"
     assert agent_ns["implement_unmet_asks"](context["asset_status"]) and all(
         e.get("kind") != "self_fix" for e in agent_ns["implement_unmet_asks"](context["asset_status"]))
 
@@ -229,12 +229,12 @@ def test_an_untargeted_chart_whose_dataset_a_targeted_change_removed_goes_to_rep
     inst, context, deployed, deploy = _page_inspire(agent_ns, tmp_path, prior=SHARED)
     runner = _Runner([SHARED_GONE])
     inst._implement_page_spec(context, runner, "app", deploy)
-    assert len(runner.prompts) == 3, "each round with a change Inspire cannot put back is sent back to Genie"
-    assert ("- the Cash buffer by action tier chart: you removed the Cash buffer by action tier chart, and Inspire could not put it back "
+    assert len(runner.prompts) == 3, "each round with a change go/inspire cannot put back is sent back to Genie"
+    assert ("- the Cash buffer by action tier chart: you removed the Cash buffer by action tier chart, and go/inspire could not put it back "
             "because its dataset outlook is gone for the asks of the Fourteen-day takings outlook chart. As it was: ") in runner.prompts[1]
     assert OUTLOOK_SQL in runner.prompts[1] and "give the ask a dataset of its own" in runner.prompts[1]
     sent_back = [e for e in inst.emitted if "missed the user's asks, sent back to Genie" in e["message"]]
-    assert len(sent_back) == 2 and "changed what no ask targets, and Inspire could not put it back" in sent_back[0]["message"]
+    assert len(sent_back) == 2 and "changed what no ask targets, and go/inspire could not put it back" in sent_back[0]["message"]
     assert "buffer_by_tier" not in [c["id"] for c in deployed[0]["charts"]], "a restore that would undo an ask is never made silently"
     record = context["untargeted"]["app"]
     assert record["restored"] == [] and [c["key"] for c in record["blocked"]] == ["charts:buffer_by_tier"] and record["rounds"] == 3
@@ -340,7 +340,7 @@ def test_the_records_list_and_page_header_are_elements_too(agent_ns):
     renamed = dict(_copy(V3), title="A new title", records=dict(V3["records"], title="Another brief"), id="other", use_case_id="X")
     targets = {"keys": {"charts:takings_outlook"}, "adds": False, "groups": set()}
     changes = agent_ns["implement_untargeted_changes"]("app", V3, renamed, targets, "records")
-    assert [c["key"] for c in changes] == ["page", "records"], "the ids Inspire sets on a page are never Genie's change"
+    assert [c["key"] for c in changes] == ["page", "records"], "the ids go/inspire sets on a page are never Genie's change"
     merged = agent_ns["implement_restore_untargeted"]("app", V3, renamed, changes, targets, "records")[0]
     assert merged["title"] == V3["title"] and merged["records"] == V3["records"] and merged["id"] == "other"
 

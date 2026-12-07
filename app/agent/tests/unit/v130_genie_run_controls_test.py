@@ -118,8 +118,8 @@ def test_every_notebook_has_the_card_the_instruction_and_the_run_controls(agent_
     assert 'without the surrounding quotes (the `r"""` and `"""` lines)' in cls._GENIE_COPY_LINE
     assert len(head.strip().splitlines()) <= 14, "the card was 44 lines with two tables"
     titles = [c["metadata"]["application/vnd.databricks.v1+cell"].get("title") for c in nb["cells"]]
-    assert titles[1:] == ["Databricks AI instruction", agent_ns["GENIE_NUMBER_HELPERS_TITLE"], "Run controls (Inspire, do not edit)"]
-    assert _text(nb["cells"][2]) == agent_ns["GENIE_NUMBER_TEXT_SOURCE"], "the helpers cell holds Inspire's tested copy as it is"
+    assert titles[1:] == ["Databricks AI instruction", agent_ns["GENIE_NUMBER_HELPERS_TITLE"], "Run controls (go/inspire, do not edit)"]
+    assert _text(nb["cells"][2]) == agent_ns["GENIE_NUMBER_TEXT_SOURCE"], "the helpers cell holds go/inspire's tested copy as it is"
     controls = _text(nb["cells"][-1])
     ast.parse(controls)
     assert "class JobLauncher" in controls and 'dropdown("execution", "As job", ["As job", "Here"], "Execution")' in controls
@@ -129,7 +129,7 @@ def test_every_notebook_has_the_card_the_instruction_and_the_run_controls(agent_
     assert run["job_tags"]["dbx_inspire_ai_usecase"] and run["job_slug"] == run["job_tags"]["dbx_inspire_ai_usecase"]
     assert run["job_tags"]["dbx_inspire_ai_usecase_id"] == uc["No"] == "N01-U01"
     assert run["job_tags"]["dbx_inspire_ai_business"] == agent_ns["JobLauncher"]._sanitize_tag(_inst.business_name), \
-        "the business tag is spelled the way every other Inspire job spells it, so one filter finds them all"
+        "the business tag is spelled the way every other go/inspire job spells it, so one filter finds them all"
     assert run["job_tags"]["dbx_inspire_ai_session"] == run["job_tags"]["dbx_inspire_ai_session_id"]
     assert run["job_tags"]["inspire_version"] == run["job_tags"]["dbx_inspire_ai_version"] == agent_ns["__AGENT_VERSION__"]
     assert _kind_tag_problems(agent_ns, run["job_tags"], technique) == [], \
@@ -390,8 +390,8 @@ def test_a_failed_launch_runs_here_and_a_failed_job_run_raises(agent_ns):
 def test_genie_code_adds_its_cells_above_the_last_run_controls_cell_and_builds_run_use_case(agent_ns):
     rule = agent_ns["GENIE_RUN_CONTROLS_RULE"]
     assert "never edit, move or remove it" in rule and "set its Execution widget to Here" in rule and "set it back to As job" in rule
-    assert "Inspire's Run controls cell is the last cell of the notebook and ends with `inspire_main()`" in rule
-    assert ("add every cell between the instruction cell and Inspire's Number helpers cell, which sits directly above the Run "
+    assert "go/inspire's Run controls cell is the last cell of the notebook and ends with `inspire_main()`" in rule
+    assert ("add every cell between the instruction cell and go/inspire's Number helpers cell, which sits directly above the Run "
             "controls cell, never editing, moving or removing the Number helpers cell either") in rule
     assert "Put each build step in a function and define `run_use_case()`, with no arguments" in rule
     assert "only imports, function definitions and the Parameters cell's widgets and typed reads run at top level" in rule, \
@@ -410,9 +410,9 @@ def test_genie_code_adds_its_cells_above_the_last_run_controls_cell_and_builds_r
     for technique in FAMILIES.values():
         assert rule in inst._genie_platform_rules(inst._genie_notebook_spec(make_uc(**{"Analytics Technique": technique}))), technique
     prompt = agent_ns["PROMPT_TEMPLATES"]["USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT"]
-    assert "never creates or deletes jobs (Inspire's Run controls cell runs its tagged job)" in prompt
+    assert "never creates or deletes jobs (go/inspire's Run controls cell runs its tagged job)" in prompt
     agents = agent_ns["GENIE_AGENTS_FILE_TEMPLATE"]
-    assert "Run controls" in agents and "Never edit or delete Inspire's four cells" in agents
+    assert "Run controls" in agents and "Never edit or delete go/inspire's four cells" in agents
     assert "between the instruction cell and the Number helpers cell, which sits directly above the Run controls cell, the last cell" \
         in agents
     assert "run_use_case()" in agents and "Add your cells below the Run controls cell" not in agents
@@ -446,7 +446,7 @@ def test_round_41_a_test_run_is_submitted_with_the_widget_name_and_only_after_th
     assert ("submit each test run in one command that first lists the active runs with their tasks (`databricks jobs list-runs "
             "--active-only --expand-tasks`, since without `--expand-tasks` a run lists no tasks, so no path matches and nothing is "
             "canceled) and cancels only the runs whose task's notebook_path is exactly this use case's notebook path, with or "
-            "without `/Workspace` before it, never a prefix, a substring, or Inspire's agent notebook `dbx_inspire_ai_agent`, and "
+            "without `/Workspace` before it, never a prefix, a substring, or go/inspire's agent notebook `dbx_inspire_ai_agent`, and "
             "never a run whose job carries the tag `dbx_inspire_ai_launcher_source` = `Inspire App`") in rule, \
         ("round 41: the delisting notebook listed the active runs without --expand-tasks and filtered them on r.get('tasks'), "
          "which no run had, so it canceled nothing")
@@ -537,5 +537,5 @@ def test_app_builds_carry_the_launcher_tag_the_run_controls_rule_spares(agent_ns
     assert "`dbx_inspire_ai_launcher_source` = `Inspire App`" in agent_ns["GENIE_RUN_CONTROLS_RULE"]
     backend = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "backend", "lib", "inspireJobParams.js")
     with open(backend, encoding="utf-8") as handle:
-        assert "dbx_inspire_ai_launcher_source: inspireTagValue('Inspire App')" in handle.read(), \
+        assert "dbx_inspire_ai_launcher_source: inspireTagValue('go/inspire App')" in handle.read(), \
             "the App's launch path must tag its runs with the same key the rule names"

@@ -6,7 +6,7 @@ Pins `14_session_id` per section 9.0 so live logging and step-table
 polling are stable from t=0.
 
 Volume log root:  `/Volumes/<catalog>/<schema>/vol_root/logs/`
-Inspire database: `<catalog>.<schema>` (set INSPIRE_TEST_CATALOG env var)
+go/inspire database: `<catalog>.<schema>` (set INSPIRE_TEST_CATALOG env var)
 Notebook path:    `/Users/<workspace-user>/dbx_inspire_ai_agent_v101`
 
 Environment variables:

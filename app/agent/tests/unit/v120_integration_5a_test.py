@@ -2,7 +2,7 @@
 
 1. Bound parameters are never escaped. `_ai_query_rows` doubled every apostrophe of a prompt it then bound as
    `:prompt_text`, so the model received `product''s` and wrote it back. Values that must be interpolated into
-   SQL text use one escaper, `inspire_sql_literal`, defined in the Genie harness (which Inspire executes) and
+   SQL text use one escaper, `inspire_sql_literal`, defined in the Genie harness (which go/inspire executes) and
    reused by the tracking writer. It escapes with a backslash, which every Spark version reads; `''` is chained
    into nothing by the Spark 3.5 and 4.0 lexers, so the tracking tables silently lost apostrophes there. The
    harness prompts no longer strip apostrophes, backslashes and percent signs.

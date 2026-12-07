@@ -96,7 +96,7 @@ def test_explaining_a_chart_asks_the_page_s_genie_agent_and_names_the_hub_not_th
     s, sp_ws, _user, _made = hub(tmp_path)
     status, out = call(s, "POST", "genie/explain", body=explain_body(page="n02_u01"))
     assert status == 200 and sp_ws.genie[-1][0] == SECOND_SPACE
-    assert out["question"].startswith('Explain a chart from the App "Acme taxis - Databricks Inspire Use Cases Hub", on the page '
+    assert out["question"].startswith('Explain a chart from the App "Acme taxis - Databricks go/inspire Use Cases Hub", on the page '
                                       '"Unusual trip queue" (N02-U01).')
     assert "Pricing desk" not in out["question"]
     record = explain_body(page="n02_u01", kind="record", title="Trip 7", context=copy.deepcopy(RECORD))

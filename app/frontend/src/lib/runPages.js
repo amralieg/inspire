@@ -5,7 +5,7 @@ import { SHOWCASE_BUTTON } from './showcase.js';
 import { HOME_TAB } from './tabs.js';
 
 export const RUN_TAB = 'run';
-export const RUN_BANNER = 'Inside Inspire, only for testing. Give it its own App for real use.';
+export const RUN_BANNER = 'Inside go/inspire, only for testing. Give it its own App for real use.';
 export const RUN_EMPTY = 'No MVP is deployed yet. Start one from Build, and it shows here once its App is built.';
 export const RUN_NO_DOMAIN = 'No domain';
 export const RUN_OPEN_APP = 'Open App';
@@ -14,17 +14,17 @@ export const RUN_POLL_MS = 3000;
 export const RUN_STATE_LABELS = { starting: 'Starting', ready: 'Ready', stopped: 'Stopped', failed: 'Failed' };
 export const RUN_STOPPED_FIRST = 'Opening it starts it';
 export const RUN_OPEN = 'Open full window';
-export const RUN_BACK = 'Back to Inspire';
+export const RUN_BACK = 'Back to go/inspire';
 export const RUN_NEW_TAB = 'Open in a new tab';
 export const RUN_SWITCH = 'Switch use case';
-export const RUN_CONTROL = 'Inspire menu: back to Inspire, switch use case, or open in a new tab';
+export const RUN_CONTROL = 'go/inspire menu: back to go/inspire, switch use case, or open in a new tab';
 export const RUN_FULL_STATE = 'inspireRunFull';
 export const INSPIRE_ENTRY = 'inspirePage';
 export const RUN_OPENING = 'Opening the page';
 const RUN_PATH_RE = /^\/run\/[a-z0-9-]{1,63}\/#\/[A-Za-z0-9_%-]{1,192}$/;
 
 export const RUN_DEMO_KIND = 'demo';
-export const RUN_DEMO_NOTE = 'In the demo, each MVP App answers from its recording, so it shows the numbers and charts Inspire built.';
+export const RUN_DEMO_NOTE = 'In the demo, each MVP App answers from its recording, so it shows the numbers and charts go/inspire built.';
 const RUN_DEMO_PATH_RE = /^\/showcase\/[a-z0-9][a-z0-9-]{0,39}\/mvp\/[A-Za-z0-9-]{1,20}\/$/;
 
 export function demoRunPages(showcase) {
@@ -142,25 +142,25 @@ export function queryLink({ pathname = '', search = '' } = {}) {
 // server said; only a plain 403 with no policy body is a real access denial, and only that gets the denied review link.
 export function resultsReadFailure(err, { sid, inspireDb } = {}) {
   if (err?.body?.policy) return { outcome: 'refused', message: err.message };
-  if (err?.status === 503) return { outcome: 'retry', message: err.message || 'Inspire could not read the results just now; try again' };
+  if (err?.status === 503) return { outcome: 'retry', message: err.message || 'go/inspire could not read the results just now; try again' };
   if (sid && err?.status === 403) return { outcome: 'denied', message: reviewLinkText({ sessionId: String(sid), valid: true }, inspireDb, 'denied') };
   return { outcome: 'error', message: err?.message || String(err) };
 }
 
 export function reviewLinkText(link, inspireDatabase, outcome) {
   const db = String(inspireDatabase || '').trim();
-  const where = db ? `the Inspire Database ${db}` : 'this Inspire Database';
+  const where = db ? `the go/inspire Database ${db}` : 'this go/inspire Database';
   const shown = String(link?.sessionId ?? '').slice(0, 80);
   if (!link?.valid) {
-    return shown ? `That link names no run Inspire can open: ${shown} is not a run id. Here is every run.` : 'That link names no run. Here is every run.';
+    return shown ? `That link names no run go/inspire can open: ${shown} is not a run id. Here is every run.` : 'That link names no run. Here is every run.';
   }
-  if (outcome === 'missing') return `Inspire has no run ${link.sessionId} in ${where}. Here is every run.`;
+  if (outcome === 'missing') return `go/inspire has no run ${link.sessionId} in ${where}. Here is every run.`;
   if (outcome === 'denied') return `The App cannot read run ${link.sessionId}: it has no read access to ${where}. Ask your data owner for SELECT on it.`;
   if (outcome === 'no_use_case') return `Run ${link.sessionId} has no use case ${displayId(String(link.useCaseId).slice(0, 80))}, so Review shows every use case of the run.`;
   return '';
 }
 
-export const RESULTS_PENDING_TEXT = 'Inspire is still writing the use cases of this run. They show here as soon as the first one is saved.';
+export const RESULTS_PENDING_TEXT = 'go/inspire is still writing the use cases of this run. They show here as soon as the first one is saved.';
 
 export function noResultsText(session, { inMonitor = false } = {}) {
   const why = inMonitor ? '' : ' Open it in Monitor to see why.';
@@ -172,8 +172,8 @@ export function noResultsText(session, { inMonitor = false } = {}) {
 
 export function runUnknownText(id) {
   return id
-    ? `Inspire has no page ${id} Inside Inspire that you can open: it may be uninstalled, moved to an App of its own, or not shared with you. Here is every deployed use case.`
-    : 'That link names no page Inside Inspire. Here is every deployed use case.';
+    ? `go/inspire has no page ${id} Inside go/inspire that you can open: it may be uninstalled, moved to an App of its own, or not shared with you. Here is every deployed use case.`
+    : 'That link names no page Inside go/inspire. Here is every deployed use case.';
 }
 
 export function runKey(page) {

@@ -84,7 +84,7 @@ def test_a_non_owner_gets_no_settings_menu_and_cannot_save_or_preview(tmp_path):
      "review_amount is 900, above act_now_amount 800; a record needs at least as much at stake to act on now as to review"),
     ({"name": "mode", "value": "slow", "was": "full"}, 400, "mode is 'slow'; allowed: fast, full"),
     ({"name": "alert_threshold", "value": "3", "was": "0"}, 409,
-     "Alert threshold is changed on the Build page of the Inspire App until the alert is built again to read the App's settings"),
+     "Alert threshold is changed on the Build page of the go/inspire App until the alert is built again to read the App's settings"),
     ({"name": "GONE", "value": "3", "was": "0"}, 400, "this use case has no setting 'GONE'"),
     ({"name": "act_now_amount", "value": "1000", "was": "700"}, 409, "act_now_amount changed to 800 since you opened it; check it and save again"),
     ({"name": "act_now_amount", "value": "800", "was": "800"}, 400, "act_now_amount is already 800"),

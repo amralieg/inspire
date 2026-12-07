@@ -139,7 +139,7 @@ def test_standard_keeps_a_must_have_use_case_short_of_the_minimum_with_its_reaso
     assert [u["No"] for u in kept] == ["N01-U01"] and [u["No"] for u in dropped] == ["N01-U02"]
     record = ucs[0]["data_signal"]
     assert record["status"] == "no_signal" and record["data_reason"] == FEW_TEXT
-    assert record["reason"] == (f"The data shows no signal: {FEW_TEXT} Inspire kept it because the instructions ask for a churn "
+    assert record["reason"] == (f"The data shows no signal: {FEW_TEXT} go/inspire kept it because the instructions ask for a churn "
                                 "model (at least 1) and only 0 of 1 such use case are kept on the data, so it ships with thin data.")
 
 
@@ -149,7 +149,7 @@ def test_standard_keeps_the_strongest_use_case_of_a_user_named_domain(agent_ns):
                                    user_business_domains=["Sales"])
     kept, dropped = inst._check_data_signal(ucs, [])
     assert len(kept) == 1 and len(dropped) == 1
-    assert kept[0]["data_signal"]["reason"].endswith("Inspire kept it because it is the strongest use case of the business domain "
+    assert kept[0]["data_signal"]["reason"].endswith("go/inspire kept it because it is the strongest use case of the business domain "
                                                      "Sales, which the business domains name.")
 
 
@@ -273,9 +273,9 @@ def test_the_disclaimer_names_each_mode_and_what_the_ai_saw(agent_ns):
     for mode, read in (("Standard Discovery", 4), ("AI Enhanced Discovery", 4), ("Standard", 0), ("", 0)):
         _title, items = inst._doc_disclaimer({"discovery_type": mode, "tables_read": read, "language": "English", "tiers": {}}, t)
         texts[(mode, read)] = items[0]
-    assert texts[("Standard Discovery", 4)].startswith("Discovery: Inspire read aggregates from the tables in scope, 4 in")
+    assert texts[("Standard Discovery", 4)].startswith("Discovery: go/inspire read aggregates from the tables in scope, 4 in")
     assert texts[("Standard Discovery", 4)].endswith("none of them was sent to the AI, which saw metadata only.")
-    assert texts[("AI Enhanced Discovery", 4)].startswith("Discovery: Inspire read aggregates")
+    assert texts[("AI Enhanced Discovery", 4)].startswith("Discovery: go/inspire read aggregates")
     assert texts[("AI Enhanced Discovery", 4)].endswith("The AI also saw these aggregates, to sharpen each use case.")
     assert texts[("Standard", 0)] == t["doc_data_access_none"] and "read no customer data" in texts[("Standard", 0)]
     assert texts[("", 0)] == t["doc_method_1"]
@@ -343,7 +343,7 @@ def test_a_build_short_of_the_minimum_counts_again_and_sends_the_measured_number
     assert status["data"]["state"] == "short" and len(count_statements(spark)) == 1 and agent.calls == []
     told = inst._implement_emit.call_args.args
     assert told[1] == "Data minimum" and told[3] == "ended_warning"
-    assert told[2].startswith(f"Inspire counted the data before Genie started: {FEW_TEXT} Genie builds with a method that is valid "
+    assert told[2].startswith(f"go/inspire counted the data before Genie started: {FEW_TEXT} Genie builds with a method that is valid "
                               "at 11 past examples of the outcome instead of stopping")
 
 
@@ -426,7 +426,7 @@ def test_a_minimum_the_user_set_is_never_lowered_before_the_build(agent_ns):
     inst, _agent, _spark = inspire(agent_ns, "Standard Discovery", responder=outcome_rows(FEW))
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         inst._implement_data_minimum(KEY, {"config": {"widgets": {"min_positives": "200"}}}, discovered, {})
-    assert "(11); at least 200" in str(raised.value) and "so Inspire kept your setting" in str(raised.value)
+    assert "(11); at least 200" in str(raised.value) and "so go/inspire kept your setting" in str(raised.value)
     assert "Your choices" not in str(raised.value)
     assert "_implement_measured_short" not in discovered
 
@@ -441,7 +441,7 @@ def test_the_build_starts_with_the_measured_shortfall_and_ends_buildable_when_ge
     use_case = {"_implement_measured_short": {"feedback": first["feedback"], "short": first["short"], "repaired": repaired}}
     outcome, _job, _f = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), use_case, spec, None, "/W/nb",
                                                          ["result_table", "run_profile"], runner, True)
-    assert "Inspire measured the data before you started: History holds too few past examples of the outcome (11)" in runner.prompts[0]
+    assert "go/inspire measured the data before you started: History holds too few past examples of the outcome (11)" in runner.prompts[0]
     assert len(runner.prompts) == 2 and outcome["status"] == "stopped"
     assert "Build the simplest method the data supports" in runner.prompts[1] and "accepted=False" in runner.prompts[1]
     assert outcome["buildable"].startswith("Genie found no method that is valid at 11 past examples of the outcome")

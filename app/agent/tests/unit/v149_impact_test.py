@@ -572,7 +572,7 @@ def test_deleting_the_alert_deletes_its_weekly_email_and_a_failed_build_keeps_it
     inst, calls, _q = _digest_inspire(agent_ns, tmp_path)
     assert inst._implement_delete_digest("N01-U01", "dg-7") == [] and ("DELETE", "/api/2.0/alerts/dg-7") in [(m, p) for m, p, _b, _q2 in calls]
     gone, _calls, _q = _digest_inspire(agent_ns, tmp_path / "b", {("DELETE", "/api/2.0/alerts/dg-8"): RuntimeError("PERMISSION_DENIED: no")})
-    assert gone._implement_delete_digest("N01-U01", "dg-8") == ["Alert: Inspire could not delete the weekly impact email dg-8 of N01-U01: "
+    assert gone._implement_delete_digest("N01-U01", "dg-8") == ["Alert: go/inspire could not delete the weekly impact email dg-8 of N01-U01: "
                                                                 "PERMISSION_DENIED: no"]
     kept = agent_ns["implement_kept_asset"]
     assert (kept({"state": "ready", "digest_id": "dg-7", "trigger": "x"}), kept(None), kept({"digest_id": ""})) == ({"digest_id": "dg-7"}, {}, {})

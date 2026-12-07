@@ -27,7 +27,7 @@ BANNED = (
     "NEVER fabricate data using random number generators", "w.jobs.delete", "Job cleanup", "delete the job",
     "LATEST registered model", "main_train", "main_infer", "ai_sys_confidence", "databricks-gpt-oss-120b",
     "ZERO executable code", "ai_query is the FINAL EXPLANATION layer only",
-    "GENIE SLOT", "Contract check", "contract-check", "InspireReadinessStop", "Inspire cells", "run controls", "Smoke test",
+    "GENIE SLOT", "Contract check", "contract-check", "InspireReadinessStop", "go/inspire cells", "run controls", "Smoke test",
 )
 REQUIRED_PLACEHOLDERS = ("decision", "decision_owner", "cadence", "kpi", "kpi_direction", "value_tier", "outcome_definition",
                          "time_column", "entity_key_column", "join_path", "signal_columns", "build_path", "blockers",

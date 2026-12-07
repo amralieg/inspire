@@ -7,7 +7,7 @@
    does not.
 2. Discovery gate R13 dropped a use case naming an invented column only when it named fewer than 2 real ones, so a design
    naming driver_name next to 2 real columns passed. Any source column no table in scope has now fails the use case unless
-   a real column obviously matches it, which Inspire writes in its place. A computed metric or alias the use case defines
+   a real column obviously matches it, which go/inspire writes in its place. A computed metric or alias the use case defines
    is not a source column.
 """
 import logging

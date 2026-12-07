@@ -1,5 +1,5 @@
 """v1.4.0 WP1: one use-case kind registry, `app_shell/kinds.json`. The notebook pins its sha256 through the App shell
-packer, reads it from the Inspire assets only through `_inspire_kinds()`; the App shell web code and the Inspire App frontend import the
+packer, reads it from the go/inspire assets only through `_inspire_kinds()`; the App shell web code and the go/inspire App frontend import the
 same file, and no other file holds a copy of the kind list."""
 import copy
 import importlib.util
@@ -305,10 +305,10 @@ def test_inspire_kinds_refuses_a_missing_or_foreign_registry_with_a_plain_error(
     held = fresh_ns["_INSPIRE_NOTEBOOK_ASSET_TEXT"]
     fresh_ns["_INSPIRE_KINDS_REGISTRY"] = None
     held["kinds"] = ""
-    with pytest.raises(RuntimeError, match="kind registry in the Inspire assets does not decode"):
+    with pytest.raises(RuntimeError, match="kind registry in the go/inspire assets does not decode"):
         fresh_ns["_inspire_kinds"]()
     held["kinds"] = "not json at all!"
-    with pytest.raises(RuntimeError, match="kind registry in the Inspire assets does not decode"):
+    with pytest.raises(RuntimeError, match="kind registry in the go/inspire assets does not decode"):
         fresh_ns["_inspire_kinds"]()
     held["kinds"] = json.dumps(dict(_registry(), version=2))
     with pytest.raises(RuntimeError, match="no usable kind registry"):

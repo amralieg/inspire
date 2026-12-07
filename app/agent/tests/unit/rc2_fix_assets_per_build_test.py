@@ -1,7 +1,7 @@
 """REQ-339: an install of one Inspire build never shares its assets folder with another build of the same version.
 
 Before the fix every build of v1.5.3 wrote into /Workspace/Shared/inspire-ai/assets/v1.5.3, so a second install replaced the
-files the first install's notebooks pin, and Uninstall all on the first App raised "is from another Inspire build".
+files the first install's notebooks pin, and Uninstall all on the first App raised "is from another go/inspire build".
 """
 import json
 import pathlib
@@ -94,5 +94,5 @@ def test_a_notebook_still_refuses_another_builds_folder(agent_ns, tmp_path):
     pins = agent_ns["INSPIRE_NOTEBOOK_ASSETS"]
     other = dict(pins, app_shell=dict(pins["app_shell"], sha256="e" * 64, size=pins["app_shell"]["size"]))
     folder = _write_folder(tmp_path / "other", VERSION, other, {"app_shell": b"y" * pins["app_shell"]["size"]})
-    with pytest.raises(agent_ns["InspireAssetError"], match="is from another Inspire build than this notebook"):
+    with pytest.raises(agent_ns["InspireAssetError"], match="is from another go/inspire build than this notebook"):
         agent_ns["InspireAssets"](str(folder), local=str(tmp_path / "local_b")).notebook_file("app_shell")

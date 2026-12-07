@@ -1487,7 +1487,7 @@ export default function ImplementWizard({
 
   const dataSummary = [
     spec.data.window?.start || spec.data.window?.end ? `Window ${spec.data.window.start || 'open'} to ${spec.data.window.end || 'open'}` : 'No date window',
-    spec.data.column_roles && Object.values(spec.data.column_roles).some(Boolean) ? 'Column roles set by you' : "Column roles chosen by Inspire",
+    spec.data.column_roles && Object.values(spec.data.column_roles).some(Boolean) ? 'Column roles set by you' : "Column roles chosen by go/inspire",
     spec.config.warehouse_id ? warehouseLabel(warehouses, spec.config.warehouse_id) : 'No SQL warehouse picked',
   ].join(' · ');
   const chosenDestinations = spec.outputs.alert_destinations || [];
@@ -1619,7 +1619,7 @@ export default function ImplementWizard({
           <section className="space-y-3" aria-label="Tables the notebook uses">
             <h3 className="text-sm font-semibold text-text-primary">Tables the notebook uses</h3>
             <p className="text-[12px] text-text-secondary">
-              Inspire writes the notebook over the tables this use case was discovered with.
+              go/inspire writes the notebook over the tables this use case was discovered with.
             </p>
             <ul className="space-y-1.5">
               {tablesOf(ucRow).map((t) => (
@@ -1639,13 +1639,13 @@ export default function ImplementWizard({
           <section className="space-y-3 text-[12px] text-text-secondary" aria-label="Notebook">
             <h3 className="text-sm font-semibold text-text-primary">Write the Databricks AI notebook</h3>
             <p>
-              Inspire runs Implement Use Cases for this session with only {displayId(spec.use_case_id)} selected. It writes the Databricks AI instruction for this use case
+              go/inspire runs Implement Use Cases for this session with only {displayId(spec.use_case_id)} selected. It writes the Databricks AI instruction for this use case
               and saves it as the use case notebook{notebookFolder ? ` under ${notebookFolder}` : ''}. Nothing else is built, and no other use case changes.
             </p>
             {ucRow.notebook_path && (
               <p>
                 The current notebook, <span className="font-mono text-text-primary">{ucRow.notebook_path}</span>, is replaced.
-                If you edited it, Inspire keeps it and writes the new notebook beside it.
+                If you edited it, go/inspire keeps it and writes the new notebook beside it.
               </p>
             )}
             {editing && <p>Your MVP (v{context.latest.spec_version}) is not changed.</p>}
@@ -1663,7 +1663,7 @@ export default function ImplementWizard({
             {sourcesShown && <section className="space-y-2">
               <div>
                 <h3 className="text-sm font-semibold text-text-primary">Source tables</h3>
-                <p className="text-xs text-text-tertiary">Inspire picked these for this use case. Genie builds on them unless you change one.</p>
+                <p className="text-xs text-text-tertiary">go/inspire picked these for this use case. Genie builds on them unless you change one.</p>
               </div>
               {notice && <p className="text-xs text-text-secondary bg-bg border border-border rounded-md px-3 py-2">{notice}</p>}
               <SourceTables
@@ -1701,7 +1701,7 @@ export default function ImplementWizard({
               />
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs text-text-secondary">
-                  Column roles: Inspire&apos;s choice uses the columns the use case&apos;s Databricks AI instruction names. Pick a column
+                  Column roles: go/inspire&apos;s choice uses the columns the use case&apos;s Databricks AI instruction names. Pick a column
                   only to override it.
                 </p>
                 {Object.values(spec.data.column_roles).some(Boolean) && (
@@ -1718,7 +1718,7 @@ export default function ImplementWizard({
                       value={spec.data.column_roles[role] || ''}
                       onChange={(e) => patch('data.column_roles', { ...spec.data.column_roles, [role]: e.target.value })}
                     >
-                      <option value="">Inspire&apos;s choice</option>
+                      <option value="">go/inspire&apos;s choice</option>
                       {sourceTables.flatMap((table) => (columnsByTable[table] || []).map((c) => (
                         <option key={`${table}.${c.column_name}`} value={`${table}.${c.column_name}`}>
                           {table}.{c.column_name}
@@ -1875,7 +1875,7 @@ export default function ImplementWizard({
                 </Field>
               </SettingRow>
               {trainsModel && (
-                <SettingRow label="Retrain" value={spec.config.profiles?.retrain?.every_runs ? `every ${spec.config.profiles.retrain.every_runs} runs` : 'Inspire sets it'} changeLabel="retrain">
+                <SettingRow label="Retrain" value={spec.config.profiles?.retrain?.every_runs ? `every ${spec.config.profiles.retrain.every_runs} runs` : 'go/inspire sets it'} changeLabel="retrain">
                   <div className="grid grid-cols-2 gap-2">
                     <ProfileInput spec={spec} path="retrain.every_runs" onChange={setProfile} />
                     <ProfileInput spec={spec} path="retrain.drift_threshold" onChange={setProfile} />
@@ -1908,7 +1908,7 @@ export default function ImplementWizard({
                   {blocks.app && <div className="ps-7"><BlockedReason block={blocks.app} id="app" /></div>}
                   {!context?.assets?.app && appRefusal?.offer && (
                     <div className="ps-7 space-y-1.5 text-xs">
-                      <GrantList label="Grant Inspire can run for new Apps" items={appRefusal.offer.grants} />
+                      <GrantList label="Grant go/inspire can run for new Apps" items={appRefusal.offer.grants} />
                       <Button type="button" disabled={granting} onClick={grantNewApps}
                         >
                         {granting ? 'Granting with your sign-in' : NEW_APPS_ACCESS_ACTION}
@@ -1918,7 +1918,7 @@ export default function ImplementWizard({
                   {newAppsGrant && (
                     <div role="status" aria-label="New Apps access result" className="ps-7 space-y-1 text-xs text-text-secondary">
                       <p>{newAppsGrant.text}</p>
-                      <GrantList label="Grants Inspire ran for new Apps" items={newAppsGrant.ran} />
+                      <GrantList label="Grants go/inspire ran for new Apps" items={newAppsGrant.ran} />
                     </div>
                   )}
                   {(context?.gone_assets || []).includes('app') && <p className="ps-7 text-xs text-text-secondary">{goneAssetText(IMPLEMENT_OUTPUTS.find((o) => o.id === 'app')?.label, context.assets.app)}</p>}
@@ -1961,7 +1961,7 @@ export default function ImplementWizard({
                       {cannot && <div className="ps-7"><BlockedReason block={block} id={item.id} /></div>}
                       {noAppAccess && appRefusal.offer && (
                         <div className="ps-7 space-y-1.5 text-xs">
-                          <GrantList label="Grant Inspire can run for new Apps" items={appRefusal.offer.grants} />
+                          <GrantList label="Grant go/inspire can run for new Apps" items={appRefusal.offer.grants} />
                           <Button type="button" disabled={granting} onClick={grantNewApps}
                             >
                             {granting ? 'Granting with your sign-in' : NEW_APPS_ACCESS_ACTION}
@@ -1971,7 +1971,7 @@ export default function ImplementWizard({
                       {item.id === 'app' && newAppsGrant && (
                         <div role="status" aria-label="New Apps access result" className="ps-7 space-y-1 text-xs text-text-secondary">
                           <p>{newAppsGrant.text}</p>
-                          <GrantList label="Grants Inspire ran for new Apps" items={newAppsGrant.ran} />
+                          <GrantList label="Grants go/inspire ran for new Apps" items={newAppsGrant.ran} />
                         </div>
                       )}
                       {gone && <p className="ps-7 text-xs text-text-secondary">{goneAssetText(item.label, context.assets[item.id])}</p>}
@@ -2090,7 +2090,7 @@ export default function ImplementWizard({
                     <div className="space-y-1">
                       <span className="text-xs font-bold uppercase tracking-[0.18em] text-text-tertiary">Slack, Teams and other destinations</span>
                       {destinations === null && <p className="text-xs text-text-tertiary"><Loader2 size={14} className="inline animate-spin" /> Loading destinations…</p>}
-                      {destinationsError && <PlainMessage text={`Inspire could not list the notification destinations: ${destinationsError}`} after="Use email recipients." onRetry={onDestinationsRetry} copy data-destinations-error="" className="text-xs text-text-tertiary" />}
+                      {destinationsError && <PlainMessage text={`go/inspire could not list the notification destinations: ${destinationsError}`} after="Use email recipients." onRetry={onDestinationsRetry} copy data-destinations-error="" className="text-xs text-text-tertiary" />}
                       {destinations && !destinationsError && destinations.length === 0 && (
                         <p className="text-xs text-text-tertiary">This workspace has no notification destinations. A workspace admin can add Slack or Teams ones.</p>
                       )}
@@ -2259,7 +2259,7 @@ export default function ImplementWizard({
               <VibesPanel spec={spec} built={built} live={liveFor} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
                 onPrevious={(choice) => patch('vibe_previous', choice)} />
             )}
-            <section aria-label="What Inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
+            <section aria-label="What go/inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
               <dl className="grid grid-cols-1 sm:grid-cols-[10rem_1fr_auto] gap-x-4 gap-y-2 text-[12px]">
                 {summaryRows.map((row) => (
                   <div key={row.id} data-picked-row={row.id} className="contents">
@@ -2305,7 +2305,7 @@ export default function ImplementWizard({
               </label>
             )}
 
-            {folderWarning && <p role="note" aria-label="Where Inspire saves the MVP" className="text-xs text-warning-fg">{folderWarning}</p>}
+            {folderWarning && <p role="note" aria-label="Where go/inspire saves the MVP" className="text-xs text-warning-fg">{folderWarning}</p>}
             {plan?.summary?.app_reads?.text && <p role="note" aria-label="Data the new App cannot read" data-app-reads-warning="" className="text-xs text-warning-fg">{plan.summary.app_reads.text}</p>}
             {generalChecks.some(([, v]) => !v.ok || v.warn) && (
               <section className="space-y-1" aria-label="Access checks">
@@ -2377,7 +2377,7 @@ export default function ImplementWizard({
         )}
         {stepId === 'data' && sourceTables.length > 0 && (
           <div aria-label="Table scope" data-table-scope-notes="" className="bg-bg-subtle border border-border rounded-md px-3 py-2 text-xs text-text-secondary space-y-1">
-            <p className="font-semibold text-text-primary">What Inspire reads from each table</p>
+            <p className="font-semibold text-text-primary">What go/inspire reads from each table</p>
             <ul className="list-disc ps-4">
               {sourceTables.map((table) => {
                 const entry = scopeEntryOf(dataScope, table);
@@ -2591,10 +2591,10 @@ function AppNameField({ name, nameCheck, onName }) {
 
 function joinListText(targets, choices, open) {
   // busy-ok: the caller draws a spinning icon while targets is null
-  if (targets === null) return 'Finding the Apps Inspire built';
-  if (!choices.length) return 'Inspire has built none yet.';
+  if (targets === null) return 'Finding the Apps go/inspire built';
+  if (!choices.length) return 'go/inspire has built none yet.';
   if (!open.length) return 'None can take a per-user use case.';
-  return `${choices.length} App${choices.length === 1 ? '' : 's'} Inspire built, the best fit first.`;
+  return `${choices.length} App${choices.length === 1 ? '' : 's'} go/inspire built, the best fit first.`;
 }
 
 function JoinedWarehouse({ target, warehouses }) {
@@ -2670,7 +2670,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
         <div>
           <h3 className="text-sm font-semibold text-text-primary">Where does the App of this use case go?</h3>
           <p className="text-xs text-text-tertiary">
-            {inside ? `This use case already has its App, ${heldApp}. Its page moves Inside Inspire instead.`
+            {inside ? `This use case already has its App, ${heldApp}. Its page moves Inside go/inspire instead.`
               : `This use case already has its App, ${heldApp}, so Genie rebuilds it there.`}
           </p>
         </div>
@@ -2697,7 +2697,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
     <section className="space-y-4" aria-label="App placement">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">Where does the App of this use case go?</h3>
-        <p className="text-xs text-text-tertiary">Add it to an App Inspire built, or create a new one.{memory && ` ${memory}`}</p>
+        <p className="text-xs text-text-tertiary">Add it to an App go/inspire built, or create a new one.{memory && ` ${memory}`}</p>
       </div>
       <div role="radiogroup" aria-label="Where the App goes" aria-busy={listing} data-choice="app-place" className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
         {(joined || choices.length > 0 || targets === null || targetsError) && <div data-app-place="join" className={placeCard(Boolean(joined))}>
@@ -2710,14 +2710,14 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
                 {targets === null && !targetsError && <Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />}
                 {!targetsError && joinListText(targets, choices, open)}
               </span>
-              {targetsError && <PlainMessage as="span" text={`Inspire could not list the Apps it built: ${targetsError}`} after="Genie creates a new one."
+              {targetsError && <PlainMessage as="span" text={`go/inspire could not list the Apps it built: ${targetsError}`} after="Genie creates a new one."
                 onRetry={onTargetsRetry} copy data-app-targets-error="" className="block text-xs text-text-secondary" />}
             </span>
           </label>
           {/* One decision per screen (REQ-001, REQ-265): the Apps list is the detail of the join card, shown once it is picked. When no App
               can be joined, the list is the only account of why each one does not fit, so it stays. */}
           {choices.length > 0 && (joined || !open.length) && !inside && (
-            <ul ref={listRef} aria-label="Apps Inspire built" data-app-list="" data-choice="app-target"
+            <ul ref={listRef} aria-label="Apps go/inspire built" data-app-list="" data-choice="app-target"
               className={`relative ms-7 space-y-1.5 overflow-y-auto rounded-md border border-border bg-surface px-2 py-1.5 ${APP_LIST_HEIGHT}`}>
               {choices.map((c) => (
                 <li key={c.target.id} data-app-target={c.target.id}>
@@ -2744,7 +2744,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
           )}
           {chosen && !chosen.block && <JoinedWarehouse target={chosen.target} warehouses={warehouses} />}
           {joined && !chosen && targets !== null && (
-            <p className="ps-7 text-xs text-error-fg">{joined} is not one Inspire built that you can open: pick another, or create a new App.</p>
+            <p className="ps-7 text-xs text-error-fg">{joined} is not one go/inspire built that you can open: pick another, or create a new App.</p>
           )}
         </div>}
         <div data-app-place="new" className={placeCard(fresh)}>
@@ -2758,7 +2758,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
           {fresh && listing && (
             <p data-app-new-waiting="" className="ps-7 text-xs text-text-secondary">
               <Loader2 size={14} className="inline animate-spin me-1" aria-hidden="true" />
-              A new App it is. Inspire names it once it has listed the Apps it built, so the name never takes one of theirs.
+              A new App it is. go/inspire names it once it has listed the Apps it built, so the name never takes one of theirs.
             </p>
           )}
           {fresh && !listing && (
@@ -2768,7 +2768,7 @@ function AppPlacementStep({ spec, targets, targetsError, onTargetsRetry, heldApp
                 const blocks = APP_OWN_PLACEMENTS.map((p) => [p, newAppPlacementBlock(spec, targets, scope, p.id)]);
                 return (
                   <>
-                    <OptionCards label="How Inspire organizes Apps" data-choice="app-policy" value={placement} onChange={onNew}
+                    <OptionCards label="How go/inspire organizes Apps" data-choice="app-policy" value={placement} onChange={onNew}
                       options={blocks.filter(([p, off]) => !off || placement === p.id).map(([p]) => ({ id: p.id, label: p.label, icon: POLICY_ICONS[p.id] || Settings2,
                         detail: <>{p.blurb}<span className="block"><Recommended best={best?.policy} id={p.id} /></span></> }))} />
                     {blocks.filter(([p, off]) => off && placement !== p.id).map(([p, off]) => (
@@ -2805,17 +2805,17 @@ function MergeChoice({ name, label, chosen, targets, targetsError, onTargetsRetr
             </div>
           </div>
         )}
-        {!chosen && targets === null && <span className="text-xs text-text-tertiary"><Loader2 size={14} className="inline animate-spin" /> Finding the ones Inspire built</span>}
-        {!chosen && targets !== null && !targetsError && !list.length && <span className="text-xs text-text-tertiary">Genie creates a new one, since Inspire has built none yet</span>}
+        {!chosen && targets === null && <span className="text-xs text-text-tertiary"><Loader2 size={14} className="inline animate-spin" /> Finding the ones go/inspire built</span>}
+        {!chosen && targets !== null && !targetsError && !list.length && <span className="text-xs text-text-tertiary">Genie creates a new one, since go/inspire has built none yet</span>}
       </div>
-      {targetsError && <PlainMessage text={`Inspire could not list the ${label}s it built: ${targetsError}`} after="Genie creates a new one." onRetry={onTargetsRetry} copy className="text-xs text-text-tertiary" />}
+      {targetsError && <PlainMessage text={`go/inspire could not list the ${label}s it built: ${targetsError}`} after="Genie creates a new one." onRetry={onTargetsRetry} copy className="text-xs text-text-tertiary" />}
       {chosen && (
         <>
           <select aria-label={`${label} to add this use case to`} className={inputCls} value={chosen} onChange={(e) => onPick(mergeTargetOf(targets, name, e.target.value))}>
             {!target && <option value={chosen}>{chosen}</option>}
             {list.map((t) => <option key={t.id} value={t.id}>{optionText(t)}</option>)}
           </select>
-          {!target && targets !== null && <p className="text-xs text-error-fg">{chosen} is not one Inspire built that you can open: pick another, or choose Create new.</p>}
+          {!target && targets !== null && <p className="text-xs text-error-fg">{chosen} is not one go/inspire built that you can open: pick another, or choose Create new.</p>}
         </>
       )}
     </div>
@@ -2862,7 +2862,7 @@ function ResultPlaceFields({ parts, catalogs, catalogsCut = false, catalogsError
           </Field>
         </div>
         {(catalogsError || (schemas && schemas.error)) && (
-          <PlainMessage text={`Inspire could not list the ${catalogsError ? 'catalogs' : 'schemas'}: ${catalogsError || schemas.error}`} after="Type the name instead."
+          <PlainMessage text={`go/inspire could not list the ${catalogsError ? 'catalogs' : 'schemas'}: ${catalogsError || schemas.error}`} after="Type the name instead."
             onRetry={catalogsError ? onCatalogsRetry : onSchemasRetry} copy data-place-list-error="" className="text-xs text-text-secondary" />
         )}
       </div>
@@ -2884,7 +2884,7 @@ function NewPlace({ catalog, onCreate }) {
       setState({ busy: false, error: '', done: `Created ${want === 'schema' ? `${catalog}.${name.trim()}` : name.trim()}.` });
       setName('');
     } catch (e) {
-      setState({ busy: false, error: `Inspire could not create it: ${e.message}`, done: '' });
+      setState({ busy: false, error: `go/inspire could not create it: ${e.message}`, done: '' });
     }
   };
   return (
@@ -2916,7 +2916,7 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
     <section className="space-y-2" aria-label="Where the result table lives">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">Where should the result table live?</h3>
-        <p className="text-xs text-text-tertiary">Genie writes this MVP&apos;s results to this table, and Inspire writes nowhere else. Next checks live that you can create or write it.</p>
+        <p className="text-xs text-text-tertiary">Genie writes this MVP&apos;s results to this table, and go/inspire writes nowhere else. Next checks live that you can create or write it.</p>
       </div>
       <div role="radiogroup" aria-label="Where the tables go" data-choice="result-table" className="flex flex-wrap gap-3">
         {RESULT_PLACES.filter((option) => !blocks[option.id] && (option.id === 'pick' || named[option.id])).map((option) => (
@@ -3096,7 +3096,7 @@ function BuildWarehouseField({ value, warehouses, warehousesError, onWarehousesR
         </Field>
       )}
       {note && <p data-build-warehouse-note="" className="text-xs text-warning-fg">{note}</p>}
-      {warehousesError && <PlainMessage text={`Inspire could not list the SQL warehouses: ${warehousesError}`} after="Type the warehouse id instead."
+      {warehousesError && <PlainMessage text={`go/inspire could not list the SQL warehouses: ${warehousesError}`} after="Type the warehouse id instead."
         securable="compute" onRetry={onWarehousesRetry} copy data-build-warehouse-error="" className="text-xs text-warning-fg" />}
       {!note && !warehousesError && state && <p data-build-warehouse-state="" className="text-xs text-text-tertiary">{state}</p>}
     </div>
@@ -3120,7 +3120,7 @@ function AppWarehouseField({ spec, lakebase, warehouses, warehousesError, onWare
           ))}
         </select>
       </label>
-      {warehousesError && <PlainMessage text={`Inspire could not list the SQL warehouses: ${warehousesError}`} after={buildWarehouseNote(listed, build)}
+      {warehousesError && <PlainMessage text={`go/inspire could not list the SQL warehouses: ${warehousesError}`} after={buildWarehouseNote(listed, build)}
         securable="compute" onRetry={onWarehousesRetry} copy data-app-warehouse-error="" className="text-xs text-text-tertiary" />}
       {chosen !== build && !warehousesError && <p className="text-xs text-text-tertiary">{buildWarehouseNote(listed, build)}</p>}
       {check && !check.ok && <p data-app-warehouse-check="" className="text-xs text-error-fg">{check.detail}</p>}
@@ -3454,7 +3454,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
       <div>
         <h3 className="text-sm font-semibold text-text-primary">How should the App look?</h3>
         <p className="text-xs text-text-tertiary">Each preview draws with the palette and the mode you pick.</p>
-        {lookError && <PlainMessage text={`Inspire could not read the App looks from its agent notebook: ${lookError}`} onRetry={onLookRetry} copy data-look-error="" className="text-xs text-error-fg" />}
+        {lookError && <PlainMessage text={`go/inspire could not read the App looks from its agent notebook: ${lookError}`} onRetry={onLookRetry} copy data-look-error="" className="text-xs text-error-fg" />}
       </div>
       <div data-choice="app-look-groups" className="space-y-1">
       <div role="tablist" aria-label="App look sections" onKeyDown={tabKeys(APP_LOOK_TABS, tab, setTab)} className="grid grid-cols-4 gap-3">
@@ -3584,7 +3584,7 @@ function SourceTableBlocks({ tables, spec, setSpec }) {
           <div key={table} data-source-table={table} className="border border-border rounded-lg p-3 space-y-3">
             <p className="text-[12px] font-semibold text-text-primary">{table}</p>
             <p data-table-columns="" className="text-xs text-text-secondary">
-              Columns Inspire reads: {reads.length ? reads.join(', ') : 'Inspire\'s choice, from the use case\'s Databricks AI instruction'}
+              Columns go/inspire reads: {reads.length ? reads.join(', ') : 'go/inspire\'s choice, from the use case\'s Databricks AI instruction'}
             </p>
           </div>
         );

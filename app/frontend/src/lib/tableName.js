@@ -21,17 +21,17 @@ function shown(c) {
 }
 
 function badCharacter(c, at) {
-  return new Refused('character', at, `The table name has the character ${shown(c)} at character ${at}, which Inspire refuses outside a string or a name in backticks.`);
+  return new Refused('character', at, `The table name has the character ${shown(c)} at character ${at}, which go/inspire refuses outside a string or a name in backticks.`);
 }
 
 function screen(cs) {
   for (let i = 0; i < cs.length; i += 1) {
     const cp = cs[i].codePointAt(0);
     if ((cp < 0x20 && cs[i] !== '\t' && cs[i] !== '\n') || cp === 0x7f || (cp >= 0xd800 && cp <= 0xdfff) || isBidi(cp)) {
-      throw new Refused('character', i, `The table name has the character ${shown(cs[i])} at character ${i}, which Inspire refuses anywhere in the SQL.`);
+      throw new Refused('character', i, `The table name has the character ${shown(cs[i])} at character ${i}, which go/inspire refuses anywhere in the SQL.`);
     }
     if (cs[i] === '$' && cs[i + 1] === '{') {
-      throw new Refused('substitution', i, `The table name holds \${ at character ${i}; Inspire refuses variable substitution anywhere, even inside a string.`);
+      throw new Refused('substitution', i, `The table name holds \${ at character ${i}; go/inspire refuses variable substitution anywhere, even inside a string.`);
     }
   }
 }
@@ -148,7 +148,7 @@ function tokenize(cs) {
 }
 
 function parameter(at) {
-  return new Refused('parameter', at, `The table name uses a parameter at character ${at}; write the value itself, since Inspire runs the SQL with no parameters.`);
+  return new Refused('parameter', at, `The table name uses a parameter at character ${at}; write the value itself, since go/inspire runs the SQL with no parameters.`);
 }
 
 const isP = (t, raw) => Boolean(t) && t.type === 'punct' && t.raw === raw;

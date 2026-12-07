@@ -59,7 +59,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
     e.preventDefault();
     if (!businessName.trim()) return setError('Business name is required.');
     if (!description.trim()) return setError('Describe the data you want to create.');
-    if (!inspireDatabase) return setError('The Inspire database is not set yet. Set it in Workspace setup.');
+    if (!inspireDatabase) return setError('The go/inspire database is not set yet. Set it in Workspace setup.');
     if (demoSchemaError(demoSchema)) return setError(demoSchemaError(demoSchema));
 
     setSubmitting(true);
@@ -81,7 +81,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
       setLastResult(data);
       onLaunched?.(data.session_id, data.inspire_run_id);
     } catch (err) {
-      setError(err.message || 'Failed to generate data and start Inspire');
+      setError(err.message || 'Failed to generate data and start go/inspire');
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +100,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
 
       <PageHeader className="mb-8" icon={Sparkles} title="I don't have data"
         subtitle={<>
-          Inspire builds <strong>{plural(demoTablesTotal(), 'table')}</strong> of made-up data
+          go/inspire builds <strong>{plural(demoTablesTotal(), 'table')}</strong> of made-up data
           {inspireDatabase ? <> in <code className="font-mono text-xs">{inspireDatabase.split('.')[0]}</code></> : ''} and finds use cases in them.
         </>} />
 
@@ -139,7 +139,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
             `${plural(DEMO_GENERATED_TABLES, 'table')} from your description, plus ${DEMO_KIND_SIGNAL_TABLES} for every use-case kind`,
             `Tables: ${inspireDatabase?.split('.')[0] || 'catalog'}.${demoSchema.trim() || 'inspire_demo_*'}`,
             `Run tracking: ${inspireDatabase || 'catalog._inspire'}`,
-            'Schema name left blank: Inspire picks a name',
+            'Schema name left blank: go/inspire picks a name',
           ]} />
         </div>
 
@@ -188,12 +188,12 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
           <div className="p-3 rounded-lg border border-success/30 bg-success-bg text-sm text-success-fg">
             <div className="flex items-center gap-2 font-medium mb-1">
               <CheckCircle2 size={16} />
-              Inspire started
+              go/inspire started
             </div>
             <ol className="text-xs list-decimal list-inside space-y-0.5 mt-1">
               <li>{demoTablesLine(lastResult.pipeline?.demo_tables)}</li>
               <li>
-                Inspire finds use cases in them with {lastResult.pipeline?.discovery_type || discoveryType}
+                go/inspire finds use cases in them with {lastResult.pipeline?.discovery_type || discoveryType}
               </li>
             </ol>
             <TechnicalDetails className="mt-2" items={`Notebook: ${lastResult.pipeline?.inspire_agent_notebook || '/Shared/inspire-ai/inspire_discover'}`} />
@@ -220,7 +220,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
               </>
             ) : (
               <>
-                Generate data &amp; run Inspire
+                Generate data &amp; run go/inspire
                 <ArrowRight size={16} />
               </>
             )}

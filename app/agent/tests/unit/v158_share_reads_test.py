@@ -76,7 +76,7 @@ def test_tables_inspire_cannot_check_are_a_warning_and_nothing_is_granted_blind(
                                          "spec_json": dict(previous, retry_outputs=["dashboard"])}, (5150, "N01-U01", 3))
     assert status == "ready_with_warnings"
     assert inst.updates[-1]["status_message"] == (
-        "Sharing: App reads: Inspire could not check who reads main.inspire.churn_out, so a table this run made may stay closed to "
+        "Sharing: App reads: go/inspire could not check who reads main.inspire.churn_out, so a table this run made may stay closed to "
         "the App until the next run: PERMISSION_DENIED: no USE SCHEMA")
     assert _grants(inst) == []
 

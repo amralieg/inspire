@@ -14,21 +14,21 @@ const ALERT_RULES_TIMEOUT_MS = 30000;
 const ALERT_RULES_MAX_BYTES = 8 * 1024 * 1024;
 const ALERT_RULES_TMP = path.join(os.tmpdir(), 'inspire_alert_rules');
 const ALERT_PYTHON_CHECK = 'import json, math, re, uuid, html.parser';
-const ALERT_STEP_TEXT = { stopped: 'Inspire stopped planning the alert', step: 'the alert step', purpose: 'to plan the alert' };
+const ALERT_STEP_TEXT = { stopped: 'go/inspire stopped planning the alert', step: 'the alert step', purpose: 'to plan the alert' };
 const ALERT_LIST_CAP = 100;
 const ALERTS_DIR = 'alerts';
 const ALERT_SAVE_KEYS = ['id', 'name', 'watch', 'schedule', 'emails', 'paused', 'notify_on_ok'];
 const ALERT_TEXT = {
-  noSignIn: 'Inspire saves alerts as you, and this request carries no sign-in of yours. A workspace admin turns on user authorization for the Inspire App, then you open Inspire again.',
-  noEmail: 'Inspire cannot tell who you are from this request, so it cannot record who set up the alert. Open Inspire from Databricks again.',
-  noRules: 'This Inspire App carries an agent notebook that cannot plan alerts yet. Update the Inspire App to the latest version.',
-  noPython: 'Inspire found no Python 3 to plan the alert with.',
+  noSignIn: 'go/inspire saves alerts as you, and this request carries no sign-in of yours. A workspace admin turns on user authorization for the go/inspire App, then you open go/inspire again.',
+  noEmail: 'go/inspire cannot tell who you are from this request, so it cannot record who set up the alert. Open go/inspire from Databricks again.',
+  noRules: 'This go/inspire App carries an agent notebook that cannot plan alerts yet. Update the go/inspire App to the latest version.',
+  noPython: 'go/inspire found no Python 3 to plan the alert with.',
   notBuilt: 'Nothing of this MVP is built yet, so it has no results to alert on. Build the MVP first.',
   noTable: 'This MVP names no result table, so it has nothing to alert on.',
   noWarehouse: `This MVP names no SQL warehouse, so an alert cannot run. Pick one in ${I.IMPLEMENT_ALL_SETTINGS}.`,
-  noFolder: 'Inspire cannot tell which workspace folder keeps the files of this MVP, so it cannot keep alerts for it. Build the MVP again.',
-  scope: 'Inspire saves alerts as you, and your sign-in to Inspire does not allow Databricks SQL. Ask a workspace admin to add the sql scope to the user authorization of the Inspire App, then open Inspire again.',
-  off: 'Alerts are not turned on in this workspace, so Inspire cannot save the alert. A workspace admin turns on Databricks SQL alerts.',
+  noFolder: 'go/inspire cannot tell which workspace folder keeps the files of this MVP, so it cannot keep alerts for it. Build the MVP again.',
+  scope: 'go/inspire saves alerts as you, and your sign-in to go/inspire does not allow Databricks SQL. Ask a workspace admin to add the sql scope to the user authorization of the go/inspire App, then open go/inspire again.',
+  off: 'Alerts are not turned on in this workspace, so go/inspire cannot save the alert. A workspace admin turns on Databricks SQL alerts.',
 };
 
 function coded(statusCode, message) {
@@ -191,7 +191,7 @@ function unavailableListing(err) {
   return {
     on: false, reason: '', built: '', alerts: [], unread: 0, caps: null, schedules: [], operators: [], baseline_operators: [], operator_words: {},
     measures: [], admin: false, filters: [], built_alert: null, person: '', can_add: false, unavailable: true,
-    why: str(err && err.message) || 'Inspire could not read the alerts of this use case.',
+    why: str(err && err.message) || 'go/inspire could not read the alerts of this use case.',
   };
 }
 
@@ -199,7 +199,7 @@ function createUseCaseAlerts({ rules = createAlertRules(), listCap = ALERT_LIST_
   async function readJson(io, file) {
     const got = await io.sp(`/api/2.0/workspace/export?path=${encodeURIComponent(file)}&direct_download=true`);
     if (!got.ok || !isObject(got.data) || Object.prototype.hasOwnProperty.call(got.data, 'raw')) {
-      throw coded(502, `Inspire could not read ${file}, which says what the page shows: ${answerText(got)}`);
+      throw coded(502, `go/inspire could not read ${file}, which says what the page shows: ${answerText(got)}`);
     }
     return got.data;
   }
@@ -229,13 +229,13 @@ function createUseCaseAlerts({ rules = createAlertRules(), listCap = ALERT_LIST_
       const got = await io.sp(`/api/2.0/apps/${encodeURIComponent(base.app.name)}`);
       const deployed = isObject(got.data) && isObject(got.data.active_deployment) ? got.data.active_deployment : {};
       const source = str(deployed.source_code_path || (isObject(got.data) ? got.data.default_source_code_path : '')).replace(/\/+$/, '');
-      if (!got.ok || !source) throw coded(502, `Inspire could not read where the App ${base.app.name} keeps its pages: ${got.ok ? 'it has no deployment' : answerText(got)}`);
+      if (!got.ok || !source) throw coded(502, `go/inspire could not read where the App ${base.app.name} keeps its pages: ${got.ok ? 'it has no deployment' : answerText(got)}`);
       const { settings, page } = await pageFrom(io, source, base.app.page);
       return { ...base, settings, page, source: 'app', folder: appAlertFolder(settings) || folderOf(base, base.app.page),
         link: base.app.url ? `${base.app.url}/#/${base.app.page}` : io.link };
     }
     const table = await schema(io, base.table, base.warehouse);
-    if (!table.manifest) throw coded(table.error === ALERT_TEXT.noSignIn ? 401 : 409, table.error === ALERT_TEXT.noSignIn ? table.error : `Inspire could not read the result table ${base.table} as you: ${table.error}`);
+    if (!table.manifest) throw coded(table.error === ALERT_TEXT.noSignIn ? 401 : 409, table.error === ALERT_TEXT.noSignIn ? table.error : `go/inspire could not read the result table ${base.table} as you: ${table.error}`);
     const useCase = io.useCase ? await io.useCase().catch((err) => {
       console.warn(`[alerts] ${useCaseId}: the alert steps go without the use case solution, which could not be read: ${err.message}`);
       return null;
@@ -250,7 +250,7 @@ function createUseCaseAlerts({ rules = createAlertRules(), listCap = ALERT_LIST_
     if (!listed.ok) {
       const code = isObject(listed.data) ? str(listed.data.error_code) : '';
       if (listed.status === 404 || code === 'RESOURCE_DOES_NOT_EXIST') return { alerts: [], unread: 0 };
-      throw coded(503, `Inspire cannot read the alerts folder ${ctx.folder}: ${answerText(listed)}`);
+      throw coded(503, `go/inspire cannot read the alerts folder ${ctx.folder}: ${answerText(listed)}`);
     }
     const objects = isObject(listed.data) && Array.isArray(listed.data.objects) ? listed.data.objects : [];
     const ids = objects.filter((o) => o && o.object_type === 'ALERT' && o.object_id).map((o) => str(o.object_id)).slice(0, listCap);
@@ -298,7 +298,7 @@ function createUseCaseAlerts({ rules = createAlertRules(), listCap = ALERT_LIST_
     const text = str(err && err.message);
     if (/required scope|oauth scope/i.test(text)) return coded(403, ALERT_TEXT.scope);
     if (/SQL failed \((403|404)\)/.test(text) || /warehouse/i.test(text)) {
-      return coded(409, `Inspire could not check the value on the SQL warehouse ${ctx.warehouse} as you: ${text}. You need Can Use on it.`);
+      return coded(409, `go/inspire could not check the value on the SQL warehouse ${ctx.warehouse} as you: ${text}. You need Can Use on it.`);
     }
     if (/PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS|privilege/i.test(text)) return coded(403, `The App cannot read ${ctx.page.result_table || ctx.table}: ${text}`);
     return coded(502, `The check of the current value failed: ${text}`);
@@ -381,7 +381,7 @@ function createUseCaseAlerts({ rules = createAlertRules(), listCap = ALERT_LIST_
       warehouse: ctx.warehouse, link: ctx.link, manifest, folder: ctx.folder, name_from_rule: true });
     if (planned.method === 'POST') {
       const made = await io.sp('/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: ctx.folder }) });
-      if (!made.ok) throw coded(503, `Inspire could not make the alerts folder ${ctx.folder}: ${answerText(made)}`);
+      if (!made.ok) throw coded(503, `go/inspire could not make the alerts folder ${ctx.folder}: ${answerText(made)}`);
     }
     const alert = await person(io, ctx, planned, planned.method === 'POST' ? 'create the alert' : 'save the alert');
     return { alert: await saved(ctx, io, who, alert, planned.meta) };

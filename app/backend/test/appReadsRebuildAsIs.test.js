@@ -19,7 +19,7 @@ const SPEC = {
   outputs: { dashboard: true, genie_space: true, alert: false, app: true, app_name: 'riverside-assets', app_access: 'sp' },
 };
 
-test('submit with rebuild_as_is is not refused for a source Inspire cannot share: the build starts and the warning names the gap', async () => {
+test('submit with rebuild_as_is is not refused for a source go/inspire cannot share: the build starts and the warning names the gap', async () => {
   const made = makeApp({
     useCase: { id: 'N01-U01', use_case: 'Assess water assets', primary_table: 'main.s.orders', tables_involved: 'main.s.orders' },
     me: { applicationId: 'app-sp-2', displayName: 'riverside-assets' },
@@ -33,7 +33,7 @@ test('submit with rebuild_as_is is not refused for a source Inspire cannot share
     const data = await resp.json();
     assert.equal(resp.status, 200, JSON.stringify(data));
     assert.equal(made.jobs.length, 1);
-    assert.ok((data.warnings || []).some((w) => /^Inspire cannot share main\.s\.orders/.test(w) && /Grant access with my permissions/.test(w)), JSON.stringify(data.warnings));
+    assert.ok((data.warnings || []).some((w) => /^go\/inspire cannot share main\.s\.orders/.test(w) && /Grant access with my permissions/.test(w)), JSON.stringify(data.warnings));
   } finally {
     await srv.close();
   }

@@ -20,7 +20,7 @@ from v164_inside_inspire_deploy_test import ID, OWN, _hosted_locked  # noqa: E40
 
 URL_A, URL_B = "https://inspire.example.com", "https://inspire-2.example.com"
 DIGEST = "dg-7"
-RUN_TAB = "Open this use case's page in Inspire's Run tab"
+RUN_TAB = "Open this use case's page in go/inspire's Run tab"
 SHELL = {"shell_sql": shell_sql, "shell_alerts": shell_alerts}
 
 
@@ -90,7 +90,7 @@ def test_a_blank_inspire_address_is_refused_before_the_email_is_read(agent_ns, t
     with pytest.raises(agent_ns["ImplementBlocked"]) as refused:
         _run(inst, dict(old, outputs={**old["outputs"], "inspire_url": ""}))
     assert agent_ns["IMPLEMENT_APP_HOSTED_ERRORS"]["inspire_url"] in str(refused.value)
-    assert inst.calls == [], "nothing is read or written for a spec Inspire refuses"
+    assert inst.calls == [], "nothing is read or written for a spec go/inspire refuses"
 
 
 def test_an_unchanged_address_never_reads_or_writes_the_email(agent_ns, tmp_path, monkeypatch):
@@ -172,7 +172,7 @@ def test_the_relink_step_skips_an_email_it_cannot_read_and_says_so_when_it_canno
 
     inst._implement_api = refusing
     warned = inst._implement_digest_relink(context)
-    assert len(warned) == 1 and warned[0].startswith("Alert: the weekly impact email keeps the link it had, because Inspire could not "
+    assert len(warned) == 1 and warned[0].startswith("Alert: the weekly impact email keeps the link it had, because go/inspire could not "
                                                      "update its text:")
 
 
@@ -181,7 +181,7 @@ def test_the_weekly_email_links_with_a_query_a_sign_in_keeps_and_never_with_a_fr
     assert line("", ID, URL_A) == f"{RUN_TAB}: {URL_A}/?run={ID}"
     assert line("", "a b/c?d#e", URL_A) == f"{RUN_TAB}: {URL_A}/?run=a%20b%2Fc%3Fd%23e", "the page id is URL-encoded"
     assert line("https://desk.example.com/", "", "") == "Open the Impact page of the App: https://desk.example.com/?open=impact"
-    assert line("", ID, "") == "" and line("", "", "") == "", "with no Inspire address there is no Run tab to link to"
+    assert line("", ID, "") == "" and line("", "", "") == "", "with no go/inspire address there is no Run tab to link to"
     for text in (_email(agent_ns, url=URL_A), _email(agent_ns, app_url="https://desk.example.com", hosted="")):
         links = [part for part in text.split() if part.startswith("https://")]
         assert len(links) == 1 and "#" not in links[0], links
@@ -193,7 +193,7 @@ def _alert_steps(inst):
 
 def test_a_relink_shows_as_an_alert_step_with_the_plan_text_the_app_mirrors(agent_ns, tmp_path, monkeypatch):
     plan_text = agent_ns["IMPLEMENT_DIGEST_RELINK_PLAN"]
-    assert plan_text == "point the weekly impact email at the new Inspire address"
+    assert plan_text == "point the weekly impact email at the new go/inspire address"
     inst, _status, patched, _alert = _relinking(agent_ns, tmp_path, monkeypatch, {"inspire_url": URL_A}, {"inspire_url": URL_B},
                                                 _email(agent_ns, url=URL_A))
     assert len(patched) == 1
@@ -216,7 +216,7 @@ def test_a_relink_that_cannot_write_the_email_ends_its_alert_step_with_the_warni
 
     inst._implement_api = api
     warnings = inst._implement_digest_relink(context)
-    assert len(warnings) == 1 and warnings[0].startswith("Alert: the weekly impact email keeps the link it had, because Inspire could not update "
+    assert len(warnings) == 1 and warnings[0].startswith("Alert: the weekly impact email keeps the link it had, because go/inspire could not update "
                                                          "its text: ") and "Can manage" in warnings[0]
     assert _alert_steps(inst) == [("Alert", "started", agent_ns["IMPLEMENT_DIGEST_RELINK_PLAN"]), ("Alert", "ended_warning", warnings[0])]
 

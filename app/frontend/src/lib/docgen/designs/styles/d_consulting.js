@@ -174,7 +174,7 @@ function deckUseCase(m, th, u, idx) {
   s += t(rx + 20, f.top + 80, u.value.yearText, { size: 40, weight: 700, fill: metricInk('value', vb), bg: vb, font: BODY, ctx: 'vb v' });
   let sy = f.top + 150;
   s += t(rx, sy, 'Scorecard', { size: 18, weight: 700, fill: th.ink, bg: th.page, font: BODY, ctx: 'sc' }); sy += 14;
-  [['Inspire score', u.score, 10], ['Priority', u.priorityScore, 10], ['Feasibility', u.feasibility, 5], ['Value', u.valueScore, 5]].forEach(([l, v, max]) => {
+  [['go/inspire score', u.score, 10], ['Priority', u.priorityScore, 10], ['Feasibility', u.feasibility, 5], ['Value', u.valueScore, 5]].forEach(([l, v, max]) => {
     sy += 46; s += line(rx, sy + 14, rx + rw, sy + 14, th.rule, 1);
     s += t(rx, sy, l, { size: 17, fill: th.ink, bg: th.page, font: BODY, ctx: 'sc l' });
     s += harvey(rx + rw - 100, sy - 6, 12, (v / max) * 10, th.navy, th.page) + t(rx + rw, sy, `${v.toFixed(1)} / ${max}`, { size: 17, weight: 700, fill: th.ink, bg: th.page, anchor: 'end', font: BODY, ctx: 'sc v' });
@@ -238,7 +238,7 @@ function ucSkin(m, th, u, showScore) {
       let s = rect(P, y, CW, 84, th.panel);
       if (u.value) s += t(P + 18, y + 42, u.value.text, { size: 28, weight: 700, fill: metricInk('value', th.panel), bg: th.panel, font: BODY, ctx: 'uc value' }) + t(P + 18, y + 64, `${u.value.status || 'estimated'} a year`, { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc value l' });
       else s += t(P + 18, y + 48, NOT_YET, { size: 16, weight: 700, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc nv' });
-      if (showScore && u.score != null) s += line(P + 236, y + 14, P + 236, y + 70, th.rule, 1) + harvey(P + 272, y + 42, 16, u.score, th.navy, th.page) + t(P + 302, y + 40, u.score.toFixed(1), { size: 20, weight: 700, fill: metricInk('score', th.panel), bg: th.panel, font: BODY, ctx: 'uc score' }) + t(P + 302, y + 62, 'Inspire score of 10', { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc score l' });
+      if (showScore && u.score != null) s += line(P + 236, y + 14, P + 236, y + 70, th.rule, 1) + harvey(P + 272, y + 42, 16, u.score, th.navy, th.page) + t(P + 302, y + 40, u.score.toFixed(1), { size: 20, weight: 700, fill: metricInk('score', th.panel), bg: th.panel, font: BODY, ctx: 'uc score' }) + t(P + 302, y + 62, 'go/inspire score of 10', { size: 12, fill: th.slate, bg: th.panel, font: BODY, ctx: 'uc score l' });
       if (u.verb) s += line(P + 490, y + 14, P + 490, y + 70, th.rule, 1) + icon(VERB_ICON[u.verb] || 'target', P + 508, y + 30, 24, th.blueText, 1.8) + T(P + 542, y + 38, u.verb, { size: 13, weight: 700, fill: th.ink, bg: th.panel, font: BODY, maxW: 150, lines: 2, lh: 16, ctx: 'uc verb' }).svg;
       return { h: 84, svg: s };
     },

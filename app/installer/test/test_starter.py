@@ -268,7 +268,7 @@ class OnlineTest(StarterCase):
                 self.acquire({}, Cut(failure))
             page, text = self.ns["shown"][-1], printed[-1]
             for body in (page, text, str(caught.exception)):
-                self.assertIn("I reached GitHub, but could not download every Inspire file", html.unescape(body), failure)
+                self.assertIn("I reached GitHub, but could not download every go/inspire file", html.unescape(body), failure)
                 self.assertNotIn("not able to connect to GitHub", html.unescape(body), failure)
                 self.assertIn("Run this installer again first: it keeps the files it already checked and downloads only the rest.",
                               html.unescape(body), failure)
@@ -401,9 +401,9 @@ class LocalTest(StarterCase):
         with self.assertRaises(self.ns["InspireNotInstalled"]) as caught:
             self.acquire({}, self.unreachable())
         message = str(caught.exception)
-        self.assertIn("are not one Inspire release: inspire-assets.tar does not match manifest.json of Inspire v1.3.0", message)
+        self.assertIn("are not one go/inspire release: inspire-assets.tar does not match manifest.json of go/inspire v1.3.0", message)
         self.assertIn("Download every file of one release again", message)
-        self.assertIn("not one Inspire release", self.ns["shown"][-1])
+        self.assertIn("not one go/inspire release", self.ns["shown"][-1])
 
     def test_a_missing_tar_is_named_and_the_links_list_the_four_files_with_the_sizes_of_the_local_manifest(self):
         out = self.release()
@@ -488,7 +488,7 @@ class OfflinePageTest(StarterCase):
                                opener=support.FakeGitHub(LATEST, fail=TimeoutError("timed out")))
         page, text = self.ns["shown"][-1], printed[-1]
         for body in (page, text):
-            for words in ("I am not able to connect to GitHub to download the Inspire code", "curl -fL --retry 3",
+            for words in ("I am not able to connect to GitHub to download the go/inspire code", "curl -fL --retry 3",
                           "plutil -extract", "| shasum -a 256 -c", "| sha256sum -c", "Invoke-WebRequest", "Get-FileHash", "ConvertFrom-Json",
                           "macOS", "Linux", "Windows PowerShell", str(self.folder), "run this installer again",
                           "download the 4 release files (manifest.json, inspire_installer.py, inspire-app.zip, inspire-assets.tar)",

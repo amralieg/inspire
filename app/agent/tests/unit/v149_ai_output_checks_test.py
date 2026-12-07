@@ -114,7 +114,7 @@ def test_the_run_flags_what_still_fails_after_one_retry_and_counts_it(agent_ns):
     flags = [s for s in retried.spark.statements if s.startswith(f"MERGE INTO {QUOTED} ") and "ai_problem_kind IS NOT NULL" in s]
     assert len(flags) == 1, "one flag write, after the retry, for the rows that failed twice"
     assert report["kinds"] == {"hedged explanation": 1} and report["flagged"] == 1 and report["missing"] == 0
-    assert "1 flagged in ai_check, with no AI reasoning shown, after failing Inspire's checks twice (1 hedged explanation)" in printed[-2]
+    assert "1 flagged in ai_check, with no AI reasoning shown, after failing go/inspire's checks twice (1 hedged explanation)" in printed[-2]
     assert printed[-1] == ("AI reasoning: of the 7 current records flagged 'Act now' or 'Review' with facts, 6 hold AI reasoning, "
                            "1 flagged in ai_check")
     clean = _Explain(needed=3, tallies=[[{"kind": "", "n": 3}]])
@@ -160,7 +160,7 @@ def test_every_run_records_its_ai_checks_in_the_summary_table(agent_ns):
     assert _saved_checks(saved[0])["error"] == "the ai_endpoint widget is empty"
     broken = _Explain(needed=3, fail="CREATE OR REPLACE TABLE")
     report, saved, printed = _after(agent_ns, broken)
-    assert report is None and _saved_checks(saved[0])["error"].startswith("Inspire could not explain the records with databricks-fast-a: ")
+    assert report is None and _saved_checks(saved[0])["error"].startswith("go/inspire could not explain the records with databricks-fast-a: ")
     assert any("could not explain them with databricks-fast-a" in p for p in printed)
 
 
@@ -189,7 +189,7 @@ def test_a_new_check_contract_explains_every_record_again_and_the_config_carries
     (None, None, []),
     (dict(CHECKED, flagged=0, kinds={}), "Six records need action.", []),
     (CHECKED, "Six records need action.",
-     ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after one repair round, so they are flagged in "
+     ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after one repair round, so they are flagged in "
       "ai_check and show no AI reasoning (2 hedged explanation, 1 ai_cat_driver outside its values)"]),
     (dict(CHECKED, flagged=0, kinds={}, missing=4), "s", ["4 records flagged 'Act now' or 'Review' with facts hold neither AI reasoning nor a flag"]),
     (dict(CHECKED, flagged=0, kinds={}, one_level="High"), "s",
@@ -231,7 +231,7 @@ def test_the_build_reads_the_ai_checks_of_the_run_it_previewed(agent_ns):
     inst.spark = _checks_spark([{"summary": "ok", "ai_checks": "{oops"}])
     assert inst._implement_ai_problems("N01-U01", use_case, outcome) == [
         "the AI step of the run failed: the run recorded 5 characters in column ai_checks of "
-        f"{agent_ns['inspire_ai_summary_table']('main.inspire.churn_out')}, and that value is not JSON, so Inspire cannot read its AI "
+        f"{agent_ns['inspire_ai_summary_table']('main.inspire.churn_out')}, and that value is not JSON, so go/inspire cannot read its AI "
         "checks"]
     for spark in (_checks_spark([]), _checks_spark([{"summary": None, "ai_checks": None}]),
                   _checks_spark(error=RuntimeError("[UNRESOLVED_COLUMN] ai_checks"))):
@@ -272,7 +272,7 @@ GOOD = {"summary": "ok", "ai_checks": json.dumps(dict(CHECKED, flagged=0, kinds=
 def test_a_preview_whose_ai_output_fails_goes_back_to_genie_once_and_a_clean_retry_ships_without_warnings(agent_ns):
     outcome, runner, inst = _fill_preview(agent_ns, [_preview("r-1"), _preview("r-2")], {"r-1": BAD, "r-2": GOOD})
     assert outcome == {"status": "written", "rows_written": 40, "run_id": "r-2"} and len(runner.prompts) == 2
-    assert "the run's AI output failed Inspire's checks: 3 of the 12 records flagged 'Act now' or 'Review'" in runner.prompts[1]
+    assert "the run's AI output failed go/inspire's checks: 3 of the 12 records flagged 'Act now' or 'Review'" in runner.prompts[1]
     assert "The user's Implementation Choices still win over this." in runner.prompts[1]
     assert "Inspire checked your last attempt" not in runner.prompts[1]
     assert any("sent back to Genie" in str(e.get("message")) for e in inst.emitted)
@@ -440,7 +440,7 @@ def test_failed_ai_checks_make_the_build_ready_with_warnings_and_mark_the_ai_rea
     inst._implement_keep_edits_setting = lambda *a, **k: None
     inst._implement_missing_tables = lambda tables: []
     inst._implement_role_problems = lambda spec, uc: []
-    problems = ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed Inspire's AI checks after one repair round"]
+    problems = ["3 of the 12 records flagged 'Act now' or 'Review' with facts failed go/inspire's AI checks after one repair round"]
     inst._implement_fill_and_preview = lambda *a: ({"status": "written", "rows_written": 40, "run_id": "r-9", "ai_problems": problems}, 77, {})
     inst._implement_result_history = lambda *a: None
     inst._implement_fallback_warning = lambda *a: ""

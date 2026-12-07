@@ -153,7 +153,7 @@ def test_a_fact_table_that_already_has_the_join_column_name_is_not_joined(agent_
     inst, _agent, spark = deep_inspire(agent_ns, [{"results": [answer("N01-U01", SERIES_ROLES)]}], columns=columns)
     inst._check_data_signal(ucs, [])
     assert ucs[0]["data_signal"]["reason"] == ("Not checked: main.s.web_sales already has a column named inspire_time_date, "
-                                               "which Inspire needs for the date it joins.")
+                                               "which go/inspire needs for the date it joins.")
     assert spark.statements == []
 
 

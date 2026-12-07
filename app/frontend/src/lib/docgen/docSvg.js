@@ -70,7 +70,7 @@ function backdrop(theme, W, H, id) {
 
 // RC6-B-12: a long business name wraps to at most two lines and the sub-title sits below the last line, so the two never overlap. Returns the svg and its height.
 function header(m, theme, W, y0, sub) {
-  const lines = wrap(m.businessName || 'Inspire', Math.floor((W - 96) / (36 * 0.56)), 2);
+  const lines = wrap(m.businessName || 'go/inspire', Math.floor((W - 96) / (36 * 0.56)), 2);
   const title = lines.map((l, i) => txt(m, l, 48, y0 + 44 + i * 44, { size: 36, weight: 700, fill: theme.ink, w: W - 96 })).join('');
   const dy = (lines.length - 1) * 44;
   return { svg: `${title}${txt(m, sub, 48, y0 + 72 + dy, { size: 15, fill: theme.muted, w: W - 96 })}`, extra: dy };
@@ -225,7 +225,7 @@ function briefPagesSvgOf(m, theme) {
   }
   const W = 794; const H = 1123;
   const wrapPage = (id, body) => `<svg ${NS} viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${esc(theme.font)}"${m.rtl ? ' direction="rtl"' : ''}>${defs(theme, id)}${backdrop(theme, W, H, id)}${body}</svg>`;
-  const cover = txt(m, m.businessName || 'Inspire', 60, 420, { size: 44, weight: 700, fill: theme.ink, w: W - 120, max: 24, lines: 3, lh: 54 })
+  const cover = txt(m, m.businessName || 'go/inspire', 60, 420, { size: 44, weight: 700, fill: theme.ink, w: W - 120, max: 24, lines: 3, lh: 54 })
     + txt(m, 'Use case brief', 60, 520, { size: 22, fill: theme.accents[0], w: W - 120 })
     + txt(m, `${LB(`${m.total.n} use cases`)} | ${m.total.nWithValue ? m.total.text : LB(NOT_YET)}`, 60, 560, { size: 16, fill: theme.muted, w: W - 120 })
     + mark(theme, 60, 600, 260, 22, theme.accents[0], 0) + mark(theme, 60, 634, 180, 22, theme.accents[1], 1) + mark(theme, 60, 668, 110, 22, theme.accents[2], 2);

@@ -298,7 +298,7 @@ def test_runs_and_settings_offer_run_now_only_when_the_refresh_would_accept_it(t
     inside = shell(tmp_path / "in", ws, dict(owned, host=shell_core.INSIDE, auth="user"), page)
     signed = dict(headers, **{"x-forwarded-access-token": "tok-a"})
     status, out = call(inside, "GET", route, query={"page": page["id"]}, headers=signed)
-    assert status == 200 and out["can_run"] is False, "inside Inspire a refresh answers 403, so no Run now is offered"
+    assert status == 200 and out["can_run"] is False, "inside go/inspire a refresh answers 403, so no Run now is offered"
     status, refused = call(inside, "POST", "refresh", body={"page": page["id"]}, headers=signed)
     assert status == 403
 

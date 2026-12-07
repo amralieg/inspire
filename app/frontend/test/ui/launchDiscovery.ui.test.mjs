@@ -13,7 +13,7 @@ const PRIVACY = [
   'The AI runs on Databricks model serving, so your data never leaves Databricks.',
 ];
 const WHY = [
-  'Before Inspire keeps a use case, it counts what the use case needs',
+  'Before go/inspire keeps a use case, it counts what the use case needs',
   'how many past examples of the outcome there are. A use case the data cannot support is dropped with its reason.',
 ];
 const QUALITY = 'A use case you asked for is always kept, and it shows why the data may be thin.';

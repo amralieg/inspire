@@ -48,7 +48,7 @@ def test_a_real_denial_is_still_listed(agent_ns):
 def test_a_view_whose_privileges_cannot_be_read_lists_every_grant(agent_ns):
     obj = _obj(agent_ns, None)
     unread = obj._implement_app_audience_unread([VIEW], AUDIENCE)
-    assert unread[VIEW]["grants"], "Inspire cannot show the grants are held, so they are listed rather than dropped"
+    assert unread[VIEW]["grants"], "go/inspire cannot show the grants are held, so they are listed rather than dropped"
 
 
 def test_a_group_that_holds_the_grant_counts_as_held(agent_ns):

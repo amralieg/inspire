@@ -6,7 +6,8 @@ const UUID = 'b2b3b070-1da5-45c3-b5b6-81a2feaf85bb';
 
 test('a view Inspire owns says the plain action, never a principal id or a person to ask (REQ-185)', () => {
   assert.equal(waitingAskOf([INSPIRE_OWNER]), WAITING_INSPIRE_ACTION);
-  assert.equal(waitingAskOf(['Inspire']), 'Its owner can press Check again after a rebuild, or Inspire grants it on the next build.');
+  assert.equal(waitingAskOf(['go/inspire']), WAITING_INSPIRE_ACTION);
+  assert.equal(waitingAskOf(['Inspire']), WAITING_INSPIRE_ACTION);
 });
 
 test('a principal id is never named as whom to ask; with nobody known the page says your data owner (REQ-185)', () => {

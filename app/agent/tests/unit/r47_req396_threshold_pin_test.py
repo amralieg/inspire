@@ -47,7 +47,7 @@ def test_the_refusal_says_what_genie_wanted_to_change_and_that_the_threshold_is_
     moved = agent_ns["implement_choice_changes"]([fill([("min_entities_per_k", "1")])], pinned)
     text = agent_ns["implement_choice_refusal"](GROUPING, moved)
     assert text == ("could not keep the thresholds you set: a repair tried to change them (the threshold min_entities_per_k from 10 to 1), "
-                    "and Inspire keeps every threshold the use case states; change the threshold on the Use case page, then build again"), text
+                    "and go/inspire keeps every threshold the use case states; change the threshold on the Use case page, then build again"), text
 
 
 def test_a_threshold_kept_at_its_stated_value_in_any_number_form_is_not_refused(agent_ns):
@@ -159,7 +159,7 @@ def test_a_method_change_with_an_inspire_rule_cause_is_named_not_silent(agent_ns
               "method_was": "KMeans segmentation", "method_now": "Rule-based spend-gap tiers", "setting": "", "value_was": "", "value_now": ""}
     assert agent_ns["implement_genie_change_notes"](fill(changes=[method]), None) == [
         "Genie used Rule-based spend-gap tiers instead of KMeans segmentation: the grouping rule asks for it. "
-        "This follows Inspire's rules, so there is nothing to fix."]  # RC3-03 (4f1ef7115) rule-cause suffix
+        "This follows go/inspire's rules, so there is nothing to fix."]  # RC3-03 (4f1ef7115) rule-cause suffix
 
 
 APPLIES = dict(GROUPING, applies=True)  # the guard reads only a use case whose Grouping applies
@@ -210,7 +210,7 @@ def test_a_module_level_group_by_is_visible_to_every_function(agent_ns):
 def test_an_unparseable_python_cell_is_named_with_its_line(agent_ns):
     problems = agent_ns["implement_unparseable_cell_problems"]([("cell 2", "x = 1\ndef f(:\n    pass\n")])
     assert len(problems) == 1 and problems[0].startswith("cell 2 line 2 does not parse as Python ("), problems
-    assert problems[0].endswith("so Inspire cannot check the rest of the cell: fix the syntax at that line"), problems
+    assert problems[0].endswith("so go/inspire cannot check the rest of the cell: fix the syntax at that line"), problems
 
 
 def test_sql_markdown_and_pip_cells_are_not_parsed_as_python(agent_ns):
@@ -236,4 +236,4 @@ def test_a_rule_caused_technique_change_reaches_the_build_outcome_as_a_named_cha
     outcome, _job, _fill_out = _run(agent_ns, inst, runner)
     assert outcome["status"] == "written"
     assert outcome["genie_changes"] == ["Genie used Rule-based spend-gap tiers instead of KMeans segmentation: the grouping rule asks for it. "
-        "This follows Inspire's rules, so there is nothing to fix."]  # RC3-03 (4f1ef7115) rule-cause suffix
+        "This follows go/inspire's rules, so there is nothing to fix."]  # RC3-03 (4f1ef7115) rule-cause suffix

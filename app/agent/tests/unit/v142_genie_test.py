@@ -177,7 +177,7 @@ def test_a_join_compiles_and_only_the_business_output_table_side_of_its_tag_is_r
                                   "`as_of_date` IS NOT NULL GROUP BY `entity_id`, `as_of_date` HAVING COUNT(*) > 1"), tag
         assert repeats["expect"] == "none"
     assert len(_join_checks(agent_ns, space, "ONE_TO_MANY", composite)) == 1, \
-        "a tag that calls an input table's key unique is left to Genie: Inspire never reads input-table rows"
+        "a tag that calls an input table's key unique is left to Genie: go/inspire never reads input-table rows"
     assert len(_join_checks(agent_ns, space, "ONE_TO_ONE", "`o`.`customer_id` LIKE `c`.`entity_id`")) == 1, \
         "a condition that is not key equality is only compiled"
     flipped = copy.deepcopy(space)

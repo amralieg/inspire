@@ -169,8 +169,8 @@ test('the card reads a summary row as its KPI only when the agent would: the sam
   const legacy = Object.fromEntries(Object.entries(record).filter(([k]) => k !== 'prior_rows'));
   assert.deepEqual(seen(legacy, row({ query: '' })), ['measured', '1,100 hours', '1,500 hours'], 'a version built before prior_rows reads the row by name as before');
   assert.equal(K.summaryRowIsKpi(record, null), false);
-  const other = K.targetKpiView({ ...record, computable: false, query: null, reason: 'Inspire cannot build its query: no table' }, row({ query }), hours);
-  assert.equal(other.note, 'Not measured: Inspire cannot build its query: no table', 'a KPI with no query says why even beside a run of another query');
+  const other = K.targetKpiView({ ...record, computable: false, query: null, reason: 'go/inspire cannot build its query: no table' }, row({ query }), hours);
+  assert.equal(other.note, 'Not measured: go/inspire cannot build its query: no table', 'a KPI with no query says why even beside a run of another query');
 });
 
 test('the summary row hands the card the query the agent wrote, spaced as the agent spaces it', () => {

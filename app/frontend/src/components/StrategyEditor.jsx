@@ -278,7 +278,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
   return (
     <div className="space-y-4">
       <p className="text-caption text-text-secondary leading-relaxed">
-        Applied after discovery: Inspire aligns each final use case to this strategy with evidence from its own data, adds
+        Applied after discovery: go/inspire aligns each final use case to this strategy with evidence from its own data, adds
         KPIs, key results and benefits, and orders the results. The strategy is never used to find, keep or remove a use case.
       </p>
       <LevelEditor model={model} setModel={setModel} />
@@ -490,7 +490,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
       <div>
         <p className="text-xs font-semibold text-text-primary mb-0.5">Sponsor roster</p>
         <p className="text-caption text-text-tertiary mb-1.5">
-          When you list roles here, every use case gets its sponsor from this list, never a role Inspire makes up. Reports to builds
+          When you list roles here, every use case gets its sponsor from this list, never a role go/inspire makes up. Reports to builds
           your leadership structure; owns ties a role to strategy entries or business domains.
         </p>
         <datalist id="strategy-sponsor-roles">

@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 const lib = (name) => import(pathToFileURL(path.resolve(__dirname, '..', '..', 'frontend', 'src', 'lib', name)).href);
 
 const row = (phase, status, time, extra = {}) => ({
-  step_id: phase.length, step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
+  step_id: phase.length, step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'Completed: n01-u01',
   status, last_updated: `2026-01-02T${time}.000Z`, result_json: ({ use_case_id: 'N01-U01', phase }), ...extra,
 });
 const at = (time) => Date.parse(`2026-01-02T${time}Z`);
@@ -49,7 +49,7 @@ test('a running build names what Genie is doing, how long it has run, and moves 
   const between = mvpStages(BUILT, latestOf('previewing'), { now: at('10:09:30') });
   assert.equal(between[4].state, 'next');
   assert.equal(between[4].elapsed, '30s');
-  assert.equal(mvpProgressSummary(between, latestOf('previewing'), { now: at('10:09:30') }).headline, 'Inspire is running the notebook on a preview…');
+  assert.equal(mvpProgressSummary(between, latestOf('previewing'), { now: at('10:09:30') }).headline, 'go/inspire is running the notebook on a preview…');
 });
 
 test('a queued build waits for its job, and a stage the plan did not need is skipped rather than waiting', async () => {
@@ -57,7 +57,7 @@ test('a queued build waits for its job, and a stage the plan did not need is ski
   const queued = mvpStages([], latestOf('queued'), { now: at('10:00:20') });
   assert.equal(queued[0].state, 'next');
   assert.equal(queued[0].elapsed, '20s');
-  assert.equal(mvpProgressSummary(queued, latestOf('queued'), { now: at('10:00:20') }).headline, 'Inspire is working out what this version rebuilds…');
+  assert.equal(mvpProgressSummary(queued, latestOf('queued'), { now: at('10:00:20') }).headline, 'go/inspire is working out what this version rebuilds…');
   const fresh = { ...latestOf('queued'), created_at: '' };
   assert.equal(mvpProgressSummary(mvpStages([], fresh), fresh).headline, 'Waiting for the build job to start');
   const noInstruction = mvpStages([row('Plan', 'ended_success', '10:01:00'), row('Genie Code', 'started', '10:01:02')], latestOf('filling'), { now: at('10:01:10') });
@@ -342,9 +342,9 @@ const repairRow = (time, payload) => ({
   step_id: 99, step_name: 'Self-repair', sub_step_name: 'n01-u01', status: 'started', last_updated: `2026-01-02T${time}.000Z`,
   result_json: ({ use_case_id: 'N01-U01', phase: 'Self-repair', attempts: 3, step: 'the MVP build', ...payload }),
 });
-const BUSY = 'a Databricks call timed out or was busy, so Inspire tries it again';
+const BUSY = 'a Databricks call timed out or was busy, so go/inspire tries it again';
 
-test('attempt 2 of a build shows only its own stages and says what Inspire is fixing', async () => {
+test('attempt 2 of a build shows only its own stages and says what go/inspire is fixing', async () => {
   const { mvpStages, mvpProgressSummary, mvpRepairOf } = await lib('mvpProgress.js');
   const steps = [...BUILT, row('Preview run', 'started', '10:09:05'), row('Preview run', 'ended_error', '10:10:00'),
     repairRow('10:10:05', { attempt: 2, why: BUSY }), row('Plan', 'ended_success', '10:10:40'), row('Instruction', 'started', '10:10:41')];
@@ -356,7 +356,7 @@ test('attempt 2 of a build shows only its own stages and says what Inspire is fi
   ], "attempt 1's failed preview is not shown as attempt 2's");
   const repair = mvpRepairOf(steps, latest);
   assert.deepEqual(repair, { attempt: 2, attempts: 3, step: 'the MVP build', why: BUSY, at: at('10:10:05') });
-  assert.equal(mvpProgressSummary(stages, latest, { now: at('10:11:00'), repair }).detail, `Attempt 2 of 3: Inspire is fixing it: ${BUSY}`);
+  assert.equal(mvpProgressSummary(stages, latest, { now: at('10:11:00'), repair }).detail, `Attempt 2 of 3: go/inspire is fixing it: ${BUSY}`);
 });
 
 test('a retry of one part says which part and keeps the stages already built', async () => {
@@ -370,14 +370,14 @@ test('a retry of one part says which part and keeps the stages already built', a
     ['Preview run', 'done'], ['Dashboard', 'running'], ['Done', 'waiting'],
   ]);
   const summary = mvpProgressSummary(stages, latest, { now: at('10:12:10'), repair: mvpRepairOf(steps, latest) });
-  assert.equal(summary.detail, `Attempt 2 of 3 for the Dashboard: Inspire is fixing it: ${BUSY}`);
+  assert.equal(summary.detail, `Attempt 2 of 3 for the Dashboard: go/inspire is fixing it: ${BUSY}`);
 });
 
 test('a build that needed another attempt says so once built, and a failed or stalled one leaves the reasons to its failure', async () => {
   const { mvpStages, mvpProgressSummary } = await lib('mvpProgress.js');
   const repair = { attempt: 2, attempts: 3, step: 'the MVP build', why: BUSY, at: at('10:10:05') };
   const stages = mvpStages(BUILT, latestOf('ready'), { now: at('10:20:00') });
-  assert.equal(mvpProgressSummary(stages, latestOf('ready'), { repair }).detail, `Built on attempt 2 of 3. What Inspire fixed: ${BUSY}`);
+  assert.equal(mvpProgressSummary(stages, latestOf('ready'), { repair }).detail, `Built on attempt 2 of 3. What go/inspire fixed: ${BUSY}`);
   assert.equal(mvpProgressSummary(stages, latestOf('failed'), { repair }).detail, '');
   assert.equal(mvpProgressSummary(stages, latestOf('filling'), { repair, stalled: { reason: 'the run stopped' } }).detail, '');
   assert.equal(mvpProgressSummary(stages, latestOf('ready')).detail, '', 'a build that worked first time says nothing extra');
@@ -401,7 +401,7 @@ test('the attempt and the Genie round read as one line while both apply', async 
   const latest = latestOf('filling');
   const stages = mvpStages(steps, latest, { now: at('10:12:30') });
   assert.equal(mvpProgressSummary(stages, latest, { now: at('10:12:30'), repair: mvpRepairOf(steps, latest) }).detail,
-    `Attempt 2 of 3: Inspire is fixing it: ${BUSY}. Round 2 of up to 3: Genie is fixing what failed in round 1`);
+    `Attempt 2 of 3: go/inspire is fixing it: ${BUSY}. Round 2 of up to 3: Genie is fixing what failed in round 1`);
 });
 
 test('progressPercent: a ready version reads 100% even when a stage was skipped; anything else reads the stage count', async () => {
@@ -427,13 +427,13 @@ const v2 = (status, extra = {}) => ({
   ...extra,
 });
 const step = (phase, status, time, payload = {}, message = '') => ({
-  step_id: 1, stage_name: 'Implement Use Cases', step_name: `Inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'n01-u01', status, message,
+  step_id: 1, stage_name: 'Implement Use Cases', step_name: `go/inspire is working on ${phase.toLowerCase()}`, sub_step_name: 'n01-u01', status, message,
   last_updated: `2026-01-02T${time}.000Z`,
   result_json: ({ use_case_id: 'N01-U01', phase, spec_version: 2, event_at: `2026-01-02T${time}+00:00`, ...payload }),
 });
 const unversioned = (phase, status, time) => ({ ...step(phase, status, time), result_json: ({ use_case_id: 'N01-U01', phase, event_at: `2026-01-02T${time}+00:00` }) });
 const routed = (lines, status = 'ended_success') => step('Vibe', status, '10:00:27', { lines },
-  status === 'ended_warning' ? `Inspire has completed vibe with caution: ${lines.join('\n')}` : 'Inspire has completed vibe');
+  status === 'ended_warning' ? `go/inspire has completed vibe with caution: ${lines.join('\n')}` : 'go/inspire has completed vibe');
 const APP_VIBE_STEPS = [
   step('Vibe', 'started', '10:00:23'), routed([`sent to App: ${VIBE}`]), step('Plan', 'ended_success', '10:00:32', { plan: APP_ONLY }),
   unversioned('Genie Code', 'started', '10:00:50'), unversioned('Genie Code', 'ended_success', '10:00:59'), step('App', 'started', '10:01:21', { round: 1, rounds: 3 }),
@@ -452,7 +452,7 @@ test('an App-only vibe shows Vibe, Plan, Start Databricks AI, the App rebuild an
   const summary = mvpProgressSummary(stages, latest, { now: at('10:02:00') });
   assert.equal(summary.headline, 'Genie is rebuilding the App…');
   assert.equal(summary.percent, 60);
-  assert.equal(stages.at(-1).working, 'Inspire is sharing the MVP');
+  assert.equal(stages.at(-1).working, 'go/inspire is sharing the MVP');
   assert.deepEqual(versionPlan(APP_VIBE_STEPS, latest).refresh, ['app']);
   assert.equal(versionPlan(APP_VIBE_STEPS, { ...latest, spec_version: 3 }), null, 'the plan of another version is never this one');
 });
@@ -483,10 +483,10 @@ test('a core plan shows the notebook stages, the preview run and every output it
   assert.deepEqual(ids(stages), ['Plan', 'Instruction', 'Genie Code', 'Genie build', 'Preview run', 'Genie Agent', 'Dashboard', 'Alert', 'App', 'Done']);
   assert.deepEqual(labels(stages).slice(5, 9), ['Rebuild the Genie Agent', 'Rebuild the Dashboard', 'Rebuild the Alert', 'Rebuild the App']);
   assert.deepEqual(states(stages).slice(0, 3), [['Plan', 'done'], ['Instruction', 'skipped'], ['Genie Code', 'running']]);
-  assert.equal(stages.at(-1).working, 'Inspire is scheduling the job');
+  assert.equal(stages.at(-1).working, 'go/inspire is scheduling the job');
 });
 
-test('a restyle, a roll back, a new build after a lost roll back, a removal and a repoint are each worded by what Inspire does', async () => {
+test('a restyle, a roll back, a new build after a lost roll back, a removal and a repoint are each worded by what go/inspire does', async () => {
   const { mvpStages } = await lib('mvpProgress.js');
   const latest = { ...v2('building_outputs'), spec_json: { outputs: ALL_OUTPUTS } };
   const stagesOf = (p) => mvpStages([step('Plan', 'ended_success', '10:00:32', { plan: p })], latest, { now: at('10:01:00') });
@@ -496,24 +496,24 @@ test('a restyle, a roll back, a new build after a lost roll back, a removal and 
   const back = stagesOf(plan({ classes: ['outputs', 'rollback'], rollback: { dashboard: 2 } }));
   assert.deepEqual(labels(back), ['Plan', 'Roll the Dashboard back to v2', 'Done']);
   assert.ok(!ids(back).includes('Genie Code'), 'a roll back never calls Genie');
-  assert.equal(back[1].working, 'Inspire is putting v2 of the Dashboard back');
+  assert.equal(back[1].working, 'go/inspire is putting v2 of the Dashboard back');
   const lost = stagesOf(plan({ classes: ['outputs', 'rollback'], build: ['dashboard'], rollback_built: { dashboard: { version: 2, why: 'gone' } } }));
   assert.deepEqual(labels(lost), ['Plan', 'Start Databricks AI', 'Build a new Dashboard', 'Done']);
   assert.equal(lost[2].working, 'Genie is building a new Dashboard, because v2 could not be put back');
   const removed = stagesOf(plan({ classes: ['deselect'], delete: ['alert'], sharing: false }));
   assert.deepEqual(labels(removed), ['Plan', 'Remove the Alert', 'Done']);
-  assert.equal(removed.at(-1).working, 'Inspire is finishing this version');
+  assert.equal(removed.at(-1).working, 'go/inspire is finishing this version');
   const pointed = stagesOf(plan({ classes: ['retry'], refresh: ['genie_space'], repoint: ['app'] }));
   assert.deepEqual(labels(pointed), ['Plan', 'Start Databricks AI', 'Rebuild the Genie Agent', 'Point the App at the Genie Agent', 'Done']);
   const alertOnly = stagesOf(plan({ classes: ['outputs'], refresh: ['alert'] }));
-  assert.deepEqual(labels(alertOnly), ['Plan', 'Rebuild the Alert', 'Done'], 'Inspire writes the alert without starting Databricks AI');
+  assert.deepEqual(labels(alertOnly), ['Plan', 'Rebuild the Alert', 'Done'], 'go/inspire writes the alert without starting Databricks AI');
 });
 
 test('an AI reasoning ask runs the notebook again on a preview and rebuilds no output', async () => {
   const { mvpStages, mvpScope } = await lib('mvpProgress.js');
   const latest = v2('previewing');
   const steps = [step('Vibe', 'started', '10:00:23'),
-    routed(['sent to AI reasoning: say how sure each row is; this ask changes the AI reasoning, so Inspire runs the notebook again']),
+    routed(['sent to AI reasoning: say how sure each row is; this ask changes the AI reasoning, so go/inspire runs the notebook again']),
     step('Plan', 'ended_success', '10:00:32', { plan: plan({ preview: true }) }), step('Preview run', 'started', '10:00:40')];
   const stages = mvpStages(steps, latest, { now: at('10:01:00') });
   assert.deepEqual(labels(stages), ['Vibe', 'Plan', 'Preview run', 'Done']);
@@ -521,7 +521,7 @@ test('an AI reasoning ask runs the notebook again on a preview and rebuilds no o
   assert.deepEqual(scope.notes.map((n) => n.kind), ['rerun', 'kept']);
   assert.equal(scope.notes[1].text, 'Kept as is: the Dashboard, the Genie Agent, the App and the Alert', 'the notebook runs again, so it is not listed as kept');
   assert.deepEqual(scope.vibe, [{ kind: 'route', id: 'ai_reasoning', text: 'Sent to the AI reasoning: “say how sure each row is”',
-    note: 'This ask changes the AI reasoning, so Inspire runs the notebook again.' }]);
+    note: 'This ask changes the AI reasoning, so go/inspire runs the notebook again.' }]);
 });
 
 test('before the plan lands the stepper shows only the vibe and the plan, never the full list, and percent waits for the plan', async () => {
@@ -529,11 +529,11 @@ test('before the plan lands the stepper shows only the vibe and the plan, never 
   const latest = v2('queued');
   const reading = mvpStages([step('Vibe', 'started', '10:00:23')], latest, { now: at('10:00:25') });
   assert.deepEqual(states(reading), [['Vibe', 'running'], ['Plan', 'waiting']]);
-  assert.equal(mvpProgressSummary(reading, latest, { now: at('10:00:25') }).headline, 'Inspire is reading your vibe to send each ask to the part it changes…');
+  assert.equal(mvpProgressSummary(reading, latest, { now: at('10:00:25') }).headline, 'go/inspire is reading your vibe to send each ask to the part it changes…');
   const planning = mvpStages(APP_VIBE_STEPS.slice(0, 2), latest, { now: at('10:00:30') });
   assert.deepEqual(states(planning), [['Vibe', 'done'], ['Plan', 'next']]);
   const summary = mvpProgressSummary(planning, latest, { now: at('10:00:30') });
-  assert.equal(summary.headline, 'Inspire is working out what this version rebuilds…');
+  assert.equal(summary.headline, 'go/inspire is working out what this version rebuilds…');
   assert.equal(summary.percent, 0, 'no share of an unknown list');
   assert.equal(versionPlan([], latest), PLAN_PENDING);
   const broken = mvpStages([step('Vibe', 'started', '10:00:23'), step('Vibe', 'ended_error', '10:00:24')], v2('failed'));
@@ -572,7 +572,7 @@ test('the vibe step shows where each ask went, and the finished record names whe
 
 test('one parser reads every vibe line form, the lines of the step result first and the message of an older run after', async () => {
   const { vibeLine, vibeRouting } = await lib('mvpProgress.js');
-  const core = 'this ask changes the analysis, so Inspire rebuilds the notebook and every part after it';
+  const core = 'this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it';
   assert.deepEqual(vibeLine(`sent to Notebook: count returns by week; ${core}`), { id: 'notebook', words: 'count returns by week', note: core });
   assert.deepEqual(vibeLine(`sent to Value at stake formula: net of refunds; ${core}`), { id: 'value_formula', words: 'net of refunds', note: core });
   for (const [heading, id] of [['Dashboard', 'dashboard'], ['App', 'app'], ['Genie Agent', 'genie_space'], ['Alert', 'alert'], ['AI reasoning', 'ai_reasoning'],
@@ -580,26 +580,26 @@ test('one parser reads every vibe line form, the lines of the step result first 
     assert.equal(vibeLine(`sent to ${heading}: keep it short: two lines`).id, id, heading);
     assert.equal(vibeLine(`sent to ${heading}: keep it short: two lines`).words, 'keep it short: two lines');
   }
-  for (const bad of ['sent to Somewhere: x', 'sent to App:', 'routed to App: x', '', null, 'Inspire has completed vibe']) assert.equal(vibeLine(bad), null, String(bad));
+  for (const bad of ['sent to Somewhere: x', 'sent to App:', 'routed to App: x', '', null, 'go/inspire has completed vibe']) assert.equal(vibeLine(bad), null, String(bad));
   const latest = v2('building_outputs');
-  const oneLine = vibeRouting([step('Vibe', 'ended_success', '10:00:27', {}, 'Inspire has completed vibe: sent to App: dark header; Dashboard: weekly trend')], latest);
+  const oneLine = vibeRouting([step('Vibe', 'ended_success', '10:00:27', {}, 'go/inspire has completed vibe: sent to App: dark header; Dashboard: weekly trend')], latest);
   assert.deepEqual(oneLine.routes.map((r) => [r.id, r.words]), [['app', 'dark header'], ['dashboard', 'weekly trend']]);
   const multi = vibeRouting([step('Vibe', 'ended_success', '10:00:27', {},
-    'Inspire has completed vibe: sent to App: dark header\nrows first\nsent to Alert: only Act now')], latest);
+    'go/inspire has completed vibe: sent to App: dark header\nrows first\nsent to Alert: only Act now')], latest);
   assert.deepEqual(multi.routes.map((r) => [r.id, r.words]), [['app', 'dark header\nrows first'], ['alert', 'only Act now']]);
-  const listed = vibeRouting([step('Vibe', 'ended_success', '10:00:27', { lines: ['sent to Genie Agent: answer in euros'] }, 'Inspire has completed vibe')], latest);
+  const listed = vibeRouting([step('Vibe', 'ended_success', '10:00:27', { lines: ['sent to Genie Agent: answer in euros'] }, 'go/inspire has completed vibe')], latest);
   assert.deepEqual(listed.routes.map((r) => [r.id, r.words]), [['genie_space', 'answer in euros']], 'a successful step keeps its lines in the result');
 });
 
-test('a new Inspire address is worded the way the agent plans it, shows as its own Alert stage and is done when the Alert step ends', async () => {
+test('a new go/inspire address is worded the way the agent plans it, shows as its own Alert stage and is done when the Alert step ends', async () => {
   const { mvpStages, mvpScope, PLAN_RELINK } = await lib('mvpProgress.js');
   const { contract_tables: tables } = require('../../agent/tests/fixtures/implement_change_classes.json');
   assert.equal(PLAN_RELINK, tables.IMPLEMENT_DIGEST_RELINK_PLAN, 'the App holds the agent text byte for byte');
   const latest = { ...v2('building_outputs'), spec_json: { outputs: ALL_OUTPUTS } };
   const planned = step('Plan', 'ended_success', '10:00:32', { plan: plan({ classes: [], relink: ['alert'], sharing: false }) });
   const running = mvpStages([planned, step('Alert', 'started', '10:00:40')], latest, { now: at('10:01:00') });
-  assert.deepEqual(labels(running), ['Plan', 'Point the weekly impact email at the new Inspire address', 'Done']);
-  assert.equal(running[1].working, 'Inspire is pointing the weekly impact email at the new Inspire address');
+  assert.deepEqual(labels(running), ['Plan', 'Point the weekly impact email at the new go/inspire address', 'Done']);
+  assert.equal(running[1].working, 'go/inspire is pointing the weekly impact email at the new go/inspire address');
   assert.deepEqual(states(running).slice(0, 2), [['Plan', 'done'], ['Alert', 'running']]);
   const done = mvpStages([planned, step('Alert', 'started', '10:00:40'), step('Alert', 'ended_success', '10:00:44')], { ...latest, status: 'ready' },
     { now: at('10:01:00') });

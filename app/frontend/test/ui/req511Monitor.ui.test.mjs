@@ -5,7 +5,7 @@
 //   none while running, "Open in Review" when done, "Run again" when failed, "Check again" when the checks stopped.
 // - More (REQ-510 L1 MoreMenu): "Stop this run" while running (opens the existing Stop the run / Keep it running confirm), and "Run log".
 // - Region "Arriving now": live use cases as cards [data-live-use-case] in a grid of 2+ columns, domain chips [data-domain-chip]
-//   (aria-pressed) that filter the cards, and the live-use-case-count line. Region "What Inspire is doing" sits to its right.
+//   (aria-pressed) that filter the cards, and the live-use-case-count line. Region "What go/inspire is doing" sits to its right.
 // - "Every step" button opens a dialog named "Every step" with a search box and a status filter (the old Detailed Steps log).
 // - Full width: no 1200px cap; at 1440 the hero and the Arriving now region use the page width.
 // Fail-pre (lane/spec511 ef3e6588e): no [data-monitor-hero], Stop is a standalone button, no "Arriving now" region, no "Every step".
@@ -127,7 +127,7 @@ test('Monitor C running: Arriving now shows live use cases in a grid of 2+ colum
     await supply.click();
     assert.equal(await supply.getAttribute('aria-pressed'), 'true');
     await page.waitForFunction(() => document.querySelectorAll('[data-live-use-case]').length === 2, null, { timeout: 5000 });
-    const feed = page.getByRole('region', { name: 'What Inspire is doing', exact: true });
+    const feed = page.getByRole('region', { name: 'What go/inspire is doing', exact: true });
     assert.equal(await feed.count(), 1, 'the side feed is a named region');
     const [a, f] = [await region.boundingBox(), await feed.boundingBox()];
     assert.ok(a && f && f.x >= a.x + a.width - 4, 'the feed sits to the right of Arriving now');
@@ -152,7 +152,7 @@ test('Monitor C: full width at 1440, no 1200px cap on the hero or Arriving now',
     assert.deepEqual(widths.caps, [], 'no ancestor of the hero caps the page width');
     assert.ok(widths.hero >= 1240, `the hero uses the page width at 1440, got ${widths.hero}`);
     const box = await arriving(page).boundingBox();
-    const feed = await page.getByRole('region', { name: 'What Inspire is doing', exact: true }).boundingBox();
+    const feed = await page.getByRole('region', { name: 'What go/inspire is doing', exact: true }).boundingBox();
     assert.ok(box && feed && feed.x + feed.width - box.x >= 1240, 'Arriving now plus the feed span the page width');
   } finally {
     await ui.close();

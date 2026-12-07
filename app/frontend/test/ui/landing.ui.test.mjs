@@ -33,7 +33,7 @@ test('the home page offers one call to action, Get Started, in the hero and at t
     await groups(page).first().getByRole('button', { name: 'Get Started', exact: true }).click();
     await groups(page).last().getByRole('button', { name: 'Get Started', exact: true }).click();
     assert.equal(await clicks(page).textContent(), 'start,start');
-    assert.match(await page.locator('body').innerText(), /Point Inspire at your catalog to find your use cases\./);
+    assert.match(await page.locator('body').innerText(), /Point go\/inspire at your catalog to find your use cases\./);
     assert.doesNotMatch(await page.locator('body').innerText(), /demo/i);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
@@ -114,10 +114,10 @@ test('an App the installer set up shows no setup wizard on its home page, and a 
     assert.doesNotMatch(text, /setup wizard/i);
     assert.doesNotMatch(text, /host, token/i);
     assert.equal(await installed.page.getByRole('button', { name: 'Workspace setup' }).count(), 0);
-    const about = installed.page.getByRole('contentinfo', { name: 'About Inspire' });
+    const about = installed.page.getByRole('contentinfo', { name: 'About go/inspire' });
     assert.equal(await about.count(), 1);
-    assert.equal(await about.innerText(), 'Inspire is open source and provided as is. Databricks Support does not cover it: ask questions and request features on the Inspire GitHub Issues page.');
-    assert.equal(await about.getByRole('link', { name: 'Inspire GitHub Issues page' }).getAttribute('href'), 'https://github.com/amralieg/inspire/issues');
+    assert.equal(await about.innerText(), 'go/inspire is open source and provided as is. Databricks Support does not cover it: ask questions and request features on the go/inspire GitHub Issues page.');
+    assert.equal(await about.getByRole('link', { name: 'go/inspire GitHub Issues page' }).getAttribute('href'), 'https://github.com/amralieg/inspire/issues');
     const hero = installed.page.getByRole('button', { name: 'Get Started', exact: true }).first().locator('xpath=ancestor::section[1]');
     assert.doesNotMatch(await hero.innerText(), /support|provided as/i, 'the notice sits in the footer, not under Get Started (must-exclude)');
     assert.deepEqual(installed.pageErrors, []);
@@ -141,7 +141,7 @@ test('the home page walks through the five tabs as they work now and keeps none 
   const { page } = ui;
   try {
     await page.getByText('Scroll to explore').waitFor();
-    const steps = page.getByRole('list', { name: 'How Inspire works' }).getByRole('listitem');
+    const steps = page.getByRole('list', { name: 'How go/inspire works' }).getByRole('listitem');
     assert.equal(await steps.count(), APP_TABS.length);
     for (let i = 0; i < APP_TABS.length; i += 1) {
       const tab = APP_TABS[i];

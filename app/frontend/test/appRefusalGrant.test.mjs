@@ -25,7 +25,7 @@ test('REQ-669: a samples source is never refused and never asks for a copy; the 
   const W = await import('../src/lib/implementWizard.js');
   assert.equal(W.SAMPLES_REFUSED_REASON, undefined);
   assert.equal(W.samplesCopySql, undefined);
-  assert.equal(W.samplesCopyNotice({ tables: ['samples.a.b'], schema: 'main.inspire' }), 'Inspire copies the sample tables into main.inspire for this build');
+  assert.equal(W.samplesCopyNotice({ tables: ['samples.a.b'], schema: 'main.inspire' }), 'go/inspire copies the sample tables into main.inspire for this build');
   assert.equal(W.samplesCopyNotice(null), '');
   assert.equal(W.accessVerdictOf({ preflight: { checks: { sources: { ok: true } }, sample_copies: { tables: ['samples.a.b'], schema: 'main.inspire' } } }), 'ok');
 });

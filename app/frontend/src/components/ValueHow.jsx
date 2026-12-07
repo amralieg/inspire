@@ -23,7 +23,7 @@ export default function ValueHow({ yearly, onOpen }) {
   const g = yearly.groups;
   const who = yearly.calculated
     ? `reviewed and accepted by ${yearly.saved_by || 'a person'}${yearly.saved_at ? ` at ${new Date(yearly.saved_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}${yearly.version ? ` (version ${yearly.version})` : ''}`
-    : "Inspire's first estimate; nobody has checked the numbers yet";
+    : "go/inspire's first estimate; nobody has checked the numbers yet";
   return (
     <div className="mt-1.5" onClick={stop} onKeyDown={stop}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-caption font-semibold text-db-red-fg hover:underline underline-offset-2">

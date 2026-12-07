@@ -25,7 +25,7 @@ def _grouping_notebook(default="all", kind="dropdown"):
         "try:\n", "    " + call, "except Exception:\n", "    pass\n",
         'group_by = dbutils.widgets.get("group_by").strip()\n']}
     owned = {"cell_type": "code", "source": ['dbutils.widgets.text("result_table", "main.inspire.out")\n'],
-             "metadata": {"application/vnd.databricks.v1+cell": {"title": "Run controls (Inspire, do not edit)"}}}
+             "metadata": {"application/vnd.databricks.v1+cell": {"title": "Run controls (go/inspire, do not edit)"}}}
     return {"cells": [genie, owned], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
 
 
@@ -71,7 +71,7 @@ def test_a_grouping_already_at_the_plan_or_a_plan_a_dropdown_cannot_hold_is_left
     widget = fixes[0][0]
     assert "region, country" not in widget["choices"], "the planned value is absent from the dropdown, which is why it is added"
     assert agent_ns["implement_widget_default_fixes"](_grouping_fill("all"), [{"name": "group_by", "default": "", "allowed": ""}]) == [], (
-        "no plan means the Grouping is not Inspire's to set")
+        "no plan means the Grouping is not go/inspire's to set")
 
 
 def test_the_widget_a_run_reads_carries_the_planned_grouping_and_the_proof_check_follows_it(agent_ns, monkeypatch):

@@ -182,21 +182,21 @@ def test_genie_notebook_warns_about_unverified_references(agent_ns):
                                                genie_validation_errors=[f"{ORDERS}.ghost_col"]), {})
     texts = [_cell_text(c) for c in writes[0]["obj"]["cells"]]
     assert len(texts) == 4 and texts[2] == agent_ns["GENIE_NUMBER_TEXT_SOURCE"]
-    note = texts[1].index("Before you build: Inspire could not find these tables or columns")
+    note = texts[1].index("Before you build: go/inspire could not find these tables or columns")
     assert f"{ORDERS}.ghost_col. Check each one with DESCRIBE TABLE" in texts[1] and note < texts[1].index("instruction xxx")
 
     clean = build_inspire(agent_ns)
     clean_writes = _capture_writes(clean)
     clean._assemble_genie_code_notebook(make_uc(genie_instruction="instruction " + "x" * 200, genie_instruction_status="success"), {})
     clean_texts = [_cell_text(c) for c in clean_writes[0]["obj"]["cells"]]
-    controls = [t for t in clean_texts if t.startswith("# Run controls (Inspire, do not edit")]
-    assert len(controls) == 1 and "Inspire could not count them" in controls[0], "the run controls carry their own runtime messages"
+    controls = [t for t in clean_texts if t.startswith("# Run controls (go/inspire, do not edit")]
+    assert len(controls) == 1 and "go/inspire could not count them" in controls[0], "the run controls carry their own runtime messages"
     assert not any("Before you build" in t for t in clean_texts)
-    assert not any("Inspire could not" in t for t in clean_texts if t not in controls)
+    assert not any("go/inspire could not" in t for t in clean_texts if t not in controls)
     unverified = build_inspire(agent_ns)
     unverified_writes = _capture_writes(unverified)
     unverified._assemble_genie_code_notebook(make_uc(genie_instruction="instruction " + "x" * 200, genie_instruction_status="unverified"), {})
-    assert "Inspire could not check the tables and columns in this instruction" in _cell_text(unverified_writes[0]["obj"]["cells"][1])
+    assert "go/inspire could not check the tables and columns in this instruction" in _cell_text(unverified_writes[0]["obj"]["cells"][1])
 
 
 def test_genie_notebook_uses_the_current_instruction_not_a_stale_escaped_copy(agent_ns):

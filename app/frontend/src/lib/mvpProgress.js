@@ -6,14 +6,14 @@ import { splitTechnical } from './plainText.js';
 import { RUN_STATE_UNKNOWN, runStateText } from './runState.js';
 
 export const MVP_BUILD_STAGES = [
-  { id: 'Plan', label: 'Plan', working: 'Inspire is working out what this version rebuilds' },
-  { id: 'Instruction', label: 'Instruction', working: 'Inspire is writing the Databricks AI instruction' },
-  { id: 'Genie Code', label: 'Start Databricks AI', working: 'Inspire is starting Databricks AI' },
+  { id: 'Plan', label: 'Plan', working: 'go/inspire is working out what this version rebuilds' },
+  { id: 'Instruction', label: 'Instruction', working: 'go/inspire is writing the Databricks AI instruction' },
+  { id: 'Genie Code', label: 'Start Databricks AI', working: 'go/inspire is starting Databricks AI' },
   { id: 'Genie build', label: 'Genie builds the notebook', working: 'Genie is building the notebook' },
-  { id: 'Preview run', label: 'Preview run', working: 'Inspire is running the notebook on a preview' },
+  { id: 'Preview run', label: 'Preview run', working: 'go/inspire is running the notebook on a preview' },
 ];
 const STAGE = Object.fromEntries(MVP_BUILD_STAGES.map((s) => [s.id, s]));
-const VIBE_STAGE = { id: 'Vibe', label: 'Vibe', working: 'Inspire is reading your vibe to send each ask to the part it changes' };
+const VIBE_STAGE = { id: 'Vibe', label: 'Vibe', working: 'go/inspire is reading your vibe to send each ask to the part it changes' };
 
 export const MVP_BUILD_ORDER = ['genie_space', 'dashboard', 'alert', 'app'];
 const OUTPUT_LABEL = Object.fromEntries(IMPLEMENT_OUTPUTS.map((o) => [o.id, o.label]));
@@ -43,15 +43,15 @@ const GENIE_ACTIONS = ['build', 'rollback_built', 'rebuild'];
 
 const EARLIER_PHASES = { genie_space: ['Genie space'] };
 
-const FINISH_STAGE = { id: 'Done', label: 'Done', working: 'Inspire is scheduling and sharing the MVP', phases: ['Schedule', 'Sharing', 'Done'] };
+const FINISH_STAGE = { id: 'Done', label: 'Done', working: 'go/inspire is scheduling and sharing the MVP', phases: ['Schedule', 'Sharing', 'Done'] };
 export const SELF_FIX_PHASE = 'Self-fix';
-const SELF_FIX_STAGE = { id: SELF_FIX_PHASE, label: 'Self-fix', working: 'Inspire is putting back what no ask targets' };
+const SELF_FIX_STAGE = { id: SELF_FIX_PHASE, label: 'Self-fix', working: 'go/inspire is putting back what no ask targets' };
 
 function finishWords(plan) {
   if (plan.schedule && plan.sharing) return FINISH_STAGE.working;
-  if (plan.schedule) return 'Inspire is scheduling the job';
-  if (plan.sharing) return 'Inspire is sharing the MVP';
-  return 'Inspire is finishing this version';
+  if (plan.schedule) return 'go/inspire is scheduling the job';
+  if (plan.sharing) return 'go/inspire is sharing the MVP';
+  return 'go/inspire is finishing this version';
 }
 
 const STEP_STATES = { started: 'running', ended_success: 'done', ended_warning: 'warning', ended_error: 'error' };
@@ -67,7 +67,7 @@ function stepPayload(row) {
 function stepPhase(row, payload) {
   const phase = String(payload.phase || '');
   if (phase) return phase;
-  const named = /^Inspire is working on (.+)$/i.exec(String(row?.step_name || ''));
+  const named = /^(?:go\/inspire|Inspire) is working on (.+)$/i.exec(String(row?.step_name || ''));
   return named ? named[1] : '';
 }
 
@@ -147,8 +147,8 @@ function repairLine(repair, status) {
   if (!repair) return '';
   const count = `${repair.attempt}${repair.attempts ? ` of ${repair.attempts}` : ''}`;
   const part = repair.step === WHOLE_BUILD ? '' : ` for ${repair.step}`;
-  if (IMPLEMENT_ACTIVE_STATUSES.includes(status)) return `Attempt ${count}${part}: Inspire is fixing it${repair.why ? `: ${repair.why}` : ''}`;
-  if (IMPLEMENT_DONE_STATUSES.includes(status)) return `Built on attempt ${count}${part}${repair.why ? `. What Inspire fixed: ${repair.why}` : ''}`;
+  if (IMPLEMENT_ACTIVE_STATUSES.includes(status)) return `Attempt ${count}${part}: go/inspire is fixing it${repair.why ? `: ${repair.why}` : ''}`;
+  if (IMPLEMENT_DONE_STATUSES.includes(status)) return `Built on attempt ${count}${part}${repair.why ? `. What go/inspire fixed: ${repair.why}` : ''}`;
   return '';
 }
 
@@ -167,7 +167,7 @@ const versionMap = (value, read) => Object.fromEntries(Object.entries(isMap(valu
   .map(([id, entry]) => [id, Number(read(entry))]).filter(([id, version]) => Object.hasOwn(OUTPUT_LABEL, id) && Number.isInteger(version) && version > 0));
 
 export const PLAN_PENDING = Object.freeze({ pending: true });
-export const PLAN_RELINK = 'point the weekly impact email at the new Inspire address';
+export const PLAN_RELINK = 'point the weekly impact email at the new go/inspire address';
 
 function normalPlan(plan) {
   return {
@@ -226,19 +226,19 @@ export function planActions(plan) {
 export function planActionText(act) {
   const label = OUTPUT_LABEL[act.id];
   return {
-    delete: { label: `Remove the ${label}`, working: `Inspire is removing the ${label}`, now: 'Inspire is removing it now' },
+    delete: { label: `Remove the ${label}`, working: `go/inspire is removing the ${label}`, now: 'go/inspire is removing it now' },
     build: { label: `Build the ${label}`, working: `Genie is building the ${label}`, now: 'Genie is building it now' },
     rollback_built: {
       label: `Build a new ${label}`, working: `Genie is building a new ${label}, because v${act.version} could not be put back`, now: 'Genie is building a new one now',
     },
     rebuild: { label: `Rebuild the ${label}`, working: `Genie is rebuilding the ${label}`, now: 'Genie is rebuilding it now' },
-    restyle: { label: `Restyle the ${label}`, working: `Inspire is restyling the ${label}`, now: 'Inspire is restyling it now' },
-    update: { label: 'Update the App to the current Inspire App code', working: 'Inspire is updating the App to the current Inspire App code', now: 'Inspire is updating it now' },
-    rollback: { label: `Roll the ${label} back to v${act.version}`, working: `Inspire is putting v${act.version} of the ${label} back`, now: `Inspire is putting v${act.version} back now` },
-    repoint: { label: 'Point the App at the Genie Agent', working: 'Inspire is pointing the App at the Genie Agent', now: 'Inspire is pointing it at the Genie Agent now' },
+    restyle: { label: `Restyle the ${label}`, working: `go/inspire is restyling the ${label}`, now: 'go/inspire is restyling it now' },
+    update: { label: 'Update the App to the current go/inspire App code', working: 'go/inspire is updating the App to the current go/inspire App code', now: 'go/inspire is updating it now' },
+    rollback: { label: `Roll the ${label} back to v${act.version}`, working: `go/inspire is putting v${act.version} of the ${label} back`, now: `go/inspire is putting v${act.version} back now` },
+    repoint: { label: 'Point the App at the Genie Agent', working: 'go/inspire is pointing the App at the Genie Agent', now: 'go/inspire is pointing it at the Genie Agent now' },
     relink: {
-      label: `${PLAN_RELINK[0].toUpperCase()}${PLAN_RELINK.slice(1)}`, working: 'Inspire is pointing the weekly impact email at the new Inspire address',
-      now: 'Inspire is pointing it at the new Inspire address now',
+      label: `${PLAN_RELINK[0].toUpperCase()}${PLAN_RELINK.slice(1)}`, working: 'go/inspire is pointing the weekly impact email at the new go/inspire address',
+      now: 'go/inspire is pointing it at the new go/inspire address now',
     },
   }[act.action];
 }
@@ -413,7 +413,7 @@ export function mvpProgressSummary(stages, latest, { now = Date.now(), stalled =
   let headline = '';
   if (active && status === 'queued' && !current?.started) headline = 'Waiting for the build job to start';
   else if (active && current) headline = `${current.working}…`;
-  else if (active) headline = 'Inspire is working…';
+  else if (active) headline = 'go/inspire is working…';
   const round = active && current?.state === 'running' && current.round > 1 ? current.round : null;
   const rounds = round ? `Round ${round}${current.rounds ? ` of up to ${current.rounds}` : ''}: Genie is fixing what failed in round ${round - 1}` : '';
   const fixing = stalled ? '' : repairLine(repair, status);
@@ -496,7 +496,7 @@ export function sortedTo(steps, latest) {
   if (!routing || routing.state !== 'routed' || !routing.routes.length) return null;
   const parts = [...new Set(routing.routes.map((r) => r.label))];
   const count = heldAsks(routing.text).length || routing.routes.length;
-  return { count, parts, text: `This build carries ${plural(count, 'change')}. Inspire sorted ${count === 1 ? 'it' : 'them'} to: ${parts.join(', ')}.` };
+  return { count, parts, text: `This build carries ${plural(count, 'change')}. go/inspire sorted ${count === 1 ? 'it' : 'them'} to: ${parts.join(', ')}.` };
 }
 
 const VIBE_HEADINGS = {
@@ -599,7 +599,7 @@ export function mvpScope(steps, latest) {
   const unmanaged = plan.keep_unmanaged.map((id) => `the ${OUTPUT_LABEL[id]}`);
   const notes = [
     ...(plan.refill ? [{ kind: 'refill', text: 'This change reaches the analysis, so Genie rebuilds the notebook and every part after it' }] : []),
-    ...(!plan.refill && plan.preview ? [{ kind: 'rerun', text: 'Inspire runs the notebook again on a preview; the notebook itself stays as it is' }] : []),
+    ...(!plan.refill && plan.preview ? [{ kind: 'rerun', text: 'go/inspire runs the notebook again on a preview; the notebook itself stays as it is' }] : []),
     ...(kept.length ? [{ kind: 'kept', text: `Kept as is: ${joinWords(kept)}` }] : []),
     ...(unmanaged.length ? [{ kind: 'unmanaged', text: `Left in place and no longer refreshed: ${joinWords(unmanaged)}` }] : []),
   ];
@@ -611,7 +611,7 @@ export const SETTINGS_REFUSED = 'settings_refused';
 export const SELF_FIX_KIND = 'self_fix';
 export const UNREQUESTED_KIND = 'unrequested_change';
 export const NOT_DECIDED_KIND = 'not_decided';
-const SETTINGS_STAGE = { id: 'Settings', label: 'Settings change', working: 'Inspire is checking who may change the settings', phases: [VIBE_CHECKLIST_PHASE] };
+const SETTINGS_STAGE = { id: 'Settings', label: 'Settings change', working: 'go/inspire is checking who may change the settings', phases: [VIBE_CHECKLIST_PHASE] };
 
 function settingsRefused(steps, latest) {
   const summary = isMap(latest?.asset_status) ? latest.asset_status.checklist_summary : null;
@@ -680,7 +680,7 @@ export function checklistHeadline(checklist) {
   const refused = entries.find((e) => e.refused);
   if (refused) return [...`0 of ${checklist.refused} settings changes applied: ${refused.evidence}`].slice(0, AGENT_STEP_CHARS).join('');
   return `${shown(checklist.met)} of ${plural(checklist.total, 'vibe requirement')} met`
-    + (checklist.selfFixed ? `; Inspire put back ${plural(checklist.selfFixed, 'element')} no ask targets` : '');
+    + (checklist.selfFixed ? `; go/inspire put back ${plural(checklist.selfFixed, 'element')} no ask targets` : '');
 }
 
 export function checklistPlace(entry, assets = {}) {
@@ -701,7 +701,7 @@ export function checklistState(entry) {
 
 const STATE_WORDS = {
   met: 'Met', anyway: 'Not met', not_met: 'Not met', unchecked: 'Could not be checked', refused: 'Settings change refused',
-  self_fixed: 'Put back by Inspire', unrequested: 'Changed with no ask', not_decided: 'Not decided',
+  self_fixed: 'Put back by go/inspire', unrequested: 'Changed with no ask', not_decided: 'Not decided',
 };
 
 export function checklistRounds(entry) {

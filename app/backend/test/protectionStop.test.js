@@ -40,7 +40,7 @@ test('a denied policy read offers Let Inspire read these tables first, then Chec
 test('the grant result says what ran, names the owner and the statement when a table is not managed, and never says SQL keeps filters', async () => {
   const w = await load();
   const metadata = 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`';
-  assert.equal(w.abacGrantText({ ran: [metadata], failed: [], abac_gaps: [] }), 'Inspire granted 1 grant with your sign-in, and the checks run again');
+  assert.equal(w.abacGrantText({ ran: [metadata], failed: [], abac_gaps: [] }), 'go/inspire granted 1 grant with your sign-in, and the checks run again');
   const gap = w.abacGrantText({ ran: [], failed: [], abac_gaps: [{ table: 'main.s.orders', owner: 'data-eng', grants: [metadata] }] });
   // A table the person cannot grant on is shown as a Permission Required entry with the owner's statements, not as a sentence here (REQ-138).
   assert.equal(gap, '');

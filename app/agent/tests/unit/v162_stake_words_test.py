@@ -82,7 +82,7 @@ def test_the_notebook_helper_prints_name_the_kpi_s_unit(agent_ns):
     broken = []
     agent_ns["inspire_apply_assumptions"](_latest(EDITS, fail="SELECT name"), "main.inspire.churn_out", "N01-U01", dict(scope),
                                           broken.append)
-    assert broken[0].startswith("Hours at stake: Inspire could not read the assumptions people changed in the App")
+    assert broken[0].startswith("Hours at stake: go/inspire could not read the assumptions people changed in the App")
     plain = []
     agent_ns["inspire_apply_assumptions"](_latest(EDITS), "main.inspire.churn_out", "N01-U01", dict(scope, INSPIRE_RUN={}), plain.append)
     assert plain and all(line.startswith("Value at stake: ") for line in plain), "a notebook built before the impact unit is money"
@@ -93,7 +93,7 @@ def test_the_run_names_the_kpi_s_unit_when_it_leaves_out_the_formula_column(agen
     printed = []
     tables = _Tables(agent_ns, stage=PRICED + [("value_at_stake_formula", "string")], target=None)
     agent_ns["inspire_merge_run"](tables.spark, RESULT, STAGE, out=printed.append, value=dict(MEASURED, kind="hours", unit="hours"))
-    assert ("Hours at stake: left out value_at_stake_formula from the run's rows: Inspire writes it from VALUE_AT_STAKE_FORMULA and "
+    assert ("Hours at stake: left out value_at_stake_formula from the run's rows: go/inspire writes it from VALUE_AT_STAKE_FORMULA and "
             "each row's numbers") in printed
 
 
@@ -139,7 +139,7 @@ def test_the_app_grant_warning_names_the_use_case_s_unit(agent_ns, sdk_stub):
     fields = inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
     assert [w for w in fields["_warnings"] if "assumptions" in w] == [
         f"{APP_LABEL}: the owners of this use case cannot change its hours at stake assumptions in the App until the App "
-        "can read and change the result table. Inspire could not create it: main.inspire.churn_out_assumptions: PERMISSION_DENIED: no CREATE TABLE"]
+        "can read and change the result table. go/inspire could not create it: main.inspire.churn_out_assumptions: PERMISSION_DENIED: no CREATE TABLE"]
 
 
 class _Log:
@@ -174,7 +174,7 @@ def test_the_weekly_email_names_the_hours_people_entered_and_keeps_the_unit_when
     assert "Estimated: the hours at stake on the records still open" in digest["custom_description"]
     warned = [text for level, text in inst.logger.lines if level == "warning" and "run summary" in text]
     assert len(warned) == 1 and warned[0].startswith(
-        "[IMPLEMENT-ALERT] N01-U01: the weekly impact email shows the hours at stake the runs wrote, because Inspire could not read "
+        "[IMPLEMENT-ALERT] N01-U01: the weekly impact email shows the hours at stake the runs wrote, because go/inspire could not read "
         "the run summary: ") and "PERMISSION_DENIED" in warned[0], warned
     inst.logger = _Log()
     inst._implement_alert(_output_context(agent_ns, **ALERT, alert_destinations=[{"id": "dest-0001", "name": "Slack"}]), None)

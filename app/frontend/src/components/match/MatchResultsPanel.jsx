@@ -89,7 +89,7 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
       await saveDecision(postOf(settings), { ...where, input_no: inputNo, piece_no: pieceNo, decision });
       setChosen((held) => ({ ...held, [decisionKey(inputNo, pieceNo)]: decision }));
     } catch (err) {
-      setProblem(err && err.message ? err.message : 'Inspire could not save that choice.');
+      setProblem(err && err.message ? err.message : 'go/inspire could not save that choice.');
     } finally { setSaving(false); }
   };
   const accept = async () => {
@@ -101,14 +101,14 @@ export default function MatchResultsPanel({ settings, sessionId, apiFetch }) {
       const next = await readMatch(fetchRef.current, { ...where, run_id: got.run_id });
       if (next) setMatch(next);
     } catch (err) {
-      setProblem(err && err.message ? err.message : 'Inspire could not start the accept run.');
+      setProblem(err && err.message ? err.message : 'go/inspire could not start the accept run.');
     } finally { setSaving(false); }
   };
 
   return (
     <section data-match-panel="" aria-label={MATCH_REVIEW_TITLE} className="mb-6 space-y-4 rounded-2xl border border-border bg-surface p-5">
       <h2 className="text-lg font-semibold text-text-primary">{MATCH_REVIEW_TITLE}</h2>
-      {!reports.length && <p className="text-sm text-text-secondary">{match.state === 'failed' ? 'The match run ended before it matched your use cases.' : 'Inspire is still matching your use cases. This page fills in as each one finishes.'}</p>}
+      {!reports.length && <p className="text-sm text-text-secondary">{match.state === 'failed' ? 'The match run ended before it matched your use cases.' : 'go/inspire is still matching your use cases. This page fills in as each one finishes.'}</p>}
       {reports.map((report) => {
         // After Accept the final verdict, confidence and dropped pieces come from the Accept step; a dropped piece is never listed as matched.
         const final = acceptedOf(report.input_no);

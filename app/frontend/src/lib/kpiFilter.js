@@ -104,7 +104,7 @@ export function kpiFilterClause(part) {
   const kind = entry.filter_type;
   if (!KPI_FILTER_OPERATORS.includes(op)) throw new Error(`KPI filter operator ${pyRepr(op)} is not one of ${KPI_FILTER_OPERATORS.join(', ')}`);
   if (kind == null) {
-    if (op !== '=') throw new Error(`the KPI filter ${column} ${op} names no filter_type, so Inspire cannot type its value`);
+    if (op !== '=') throw new Error(`the KPI filter ${column} ${op} names no filter_type, so go/inspire cannot type its value`);
     return [column, op, pySqlLiteral(value)];
   }
   if (typeof kind !== 'string' || !KPI_FILTER_KINDS.includes(kind)) {

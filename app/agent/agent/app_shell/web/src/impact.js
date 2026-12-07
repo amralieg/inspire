@@ -85,7 +85,7 @@ export function targetKpiView(run) {
   const reason = String(run.kpi_reason ?? '').trim();
   return {
     name, direction: KPI_DIRECTIONS[run.kpi_direction] || '',
-    source: run.kpi_source === 'evaluated' ? 'Inspire chose this KPI for the use case' : 'This use case\u2019s KPI from Inspire',
+    source: run.kpi_source === 'evaluated' ? 'go/inspire chose this KPI for the use case' : 'This use case\u2019s KPI from go/inspire',
     baseline: shown(run.kpi_baseline) || NOT_MEASURED, baselineOn: run.kpi_baseline_on ? shortDay(run.kpi_baseline_on) : '',
     latest: measuredNow || 'Not measured', latestOn: measuredNow && run.kpi_measured_at ? shortDay(run.kpi_measured_at) : '',
     target: shown(run.kpi_target) || (hasUnsetTarget(run.kpi_target_text) ? '' : placeholderWords(run.kpi_target_text).trim()) || 'No target set',

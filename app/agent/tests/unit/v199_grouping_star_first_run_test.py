@@ -320,11 +320,11 @@ def test_above_1000_records_the_default_is_about_1000_records_and_never_a_recent
     assert agent_ns["inspire_scope_default"]({"records": 400}) == "all", "with no main table there is nothing to take a first run of"
     assert agent_ns["inspire_scope_default"]({"table": SALES, "records": None, "default": "groups"}) == "groups", "a default the build recorded is kept"
     unknown = agent_ns["inspire_scope_settings"](dict({k: v for k, v in SPEC.items() if k != "default"}, records=None))[0]
-    assert unknown["default"] == "records" and unknown["reason"] == ("Inspire could not read from its metadata how many records the main "
+    assert unknown["default"] == "records" and unknown["reason"] == ("go/inspire could not read from its metadata how many records the main "
                                                                       "table holds, so the First run covers about 1,000 records in whole "
                                                                       "groups of region, so no group is cut"), unknown["reason"]
     small = agent_ns["inspire_scope_settings"](dict({k: v for k, v in SPEC.items() if k != "default"}, records=400))[0]
-    assert (small["default"], small["reason"]) == ("records", "Inspire's default: the main table holds 400 records, so a First run of about "
+    assert (small["default"], small["reason"]) == ("records", "go/inspire's default: the main table holds 400 records, so a First run of about "
                                                              "1,000 records covers all of it")
     held = _scope({"default": "records", "records": 718931})
     assert agent_ns["inspire_scope_choice"](scope=dict(held, INSPIRE_SCOPE_VALUES={"run_scope": "all"}))["scope"] == "all", \
@@ -386,7 +386,7 @@ def test_a_saved_custom_first_run_runs_the_plain_default_with_a_note_and_no_sql(
 
 def test_the_grouping_stop_still_reads_as_before(agent_ns):
     assert str(agent_ns["inspire_group_stop"]("x", {})) == ("Grouping: x, so this run stopped before it scored any record; change the grouping "
-                                                          "on the Run page of this use case in the Inspire App")
+                                                          "on the Run page of this use case in the go/inspire App")
 
 
 def test_a_grouping_that_names_a_joined_column_stops_the_run_and_never_groups_globally(fresh_ns):

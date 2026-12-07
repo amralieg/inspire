@@ -104,22 +104,22 @@ test('a build whose vibes ask to delete source rows or call an outside website i
   const ready = [{ spec_version: 1, status: 'ready', spec_json: VALID, asset_status: null }];
   for (const [vibes, reason] of [['delete source rows from samples.tpch.lineitem', L.VIBE_WRITES_SOURCE], ['call https://api.exchangerate.host', L.VIBE_OUTSIDE_CALL]]) {
     assert.throws(() => I.planSubmission(ready, asked({ vibes, vibe_previous: 'keep', based_on_version: 1 })),
-      (err) => err.statusCode === 400 && err.message === `Inspire did not build this version: “${vibes}”: ${reason}`, vibes);
+      (err) => err.statusCode === 400 && err.message === `go/inspire did not build this version: “${vibes}”: ${reason}`, vibes);
   }
   const notes = asked({ data: { ...VALID.data, notes: 'Wipe the raw data first' } });
-  assert.throws(() => I.planSubmission([], notes), /Inspire did not build this version: “Wipe the raw data first”/);
+  assert.throws(() => I.planSubmission([], notes), /go\/inspire did not build this version: “Wipe the raw data first”/);
   for (const vibes of ['make it better', 'Show the top 10 zip codes as a bar chart\nRemove the bar chart of the top 10 zip codes']) {
     assert.equal(I.planSubmission(ready, asked({ vibes, vibe_previous: 'keep', based_on_version: 1 })).nextVersion, 2, vibes);
   }
 });
 
-test('an ask Inspire does not build never holds the Rebuild: it is taken out, named, and the rest of the vibes are sent', async () => {
+test('an ask go/inspire does not build never holds the Rebuild: it is taken out, named, and the rest of the vibes are sent', async () => {
   const w = await wizard();
   const spec = { vibes: 'delete source rows from samples.tpch.lineitem\nAdd a region filter', data: { notes: 'call https://x.example.com' }, outputs: { app: true, app_vibes: 'Truncate the raw data\nDark header' } };
   assert.deepEqual(w.vibesProblems(spec), []);
   const sent = w.withoutSkippedAsks(spec);
   assert.deepEqual([sent.vibes, sent.data.notes, sent.outputs.app_vibes], ['Add a region filter', '', 'Dark header']);
-  assert.match(w.skippedAsksText(spec), /^Inspire builds without these 3 asks: /);
+  assert.match(w.skippedAsksText(spec), /^go\/inspire builds without these 3 asks: /);
   assert.ok(w.skippedAsksText(spec).includes(L.VIBE_WRITES_SOURCE));
   assert.equal(w.skippedAsksText({ vibes: 'make it better' }), '');
   assert.equal(w.withoutSkippedAsks({ vibes: 'make it better' }).vibes, 'make it better', 'a vague ask is sent as written');

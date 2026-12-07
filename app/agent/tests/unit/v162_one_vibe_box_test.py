@@ -114,11 +114,11 @@ def test_the_route_prompt_says_what_is_built_lists_the_notebook_and_names_the_un
         assert text.startswith(agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"])
         assert "keep every ask, in their own words, and never drop, soften, merge away or add one" in text
         assert f"- dashboard: Dashboard\n- notebook: {NOTEBOOK}\n" in text
-        assert "Not ticked for this use case, so Inspire does not build them: Genie Agent, App, Alert.\n" in text
+        assert "Not ticked for this use case, so go/inspire does not build them: Genie Agent, App, Alert.\n" in text
         assert f"The customer's asks, word for word, by number:\n1. {TREND}\n2. {HOLDOUT}\n\n" in text and "goes to the notebook" in text
         assert "Every ask gets at least one route and never two routes to the same part" in text and '"ask": <its number>' in text
     assert "Nothing is built for this use case yet" in first and "Nothing is built" not in rebuild
-    assert "The parts Inspire built for this use case, or builds in this version, by id:" in rebuild
+    assert "The parts go/inspire built for this use case, or builds in this version, by id:" in rebuild
     every = {name: label for name, label in agent_ns["IMPLEMENT_OUTPUT_LABELS"].items()}
     assert "Not ticked" not in prompt([TREND], dict(every, notebook=NOTEBOOK), False)
 
@@ -130,9 +130,9 @@ def test_an_ask_for_an_unticked_output_goes_to_the_notebook_and_one_for_an_unbui
         {"dashboard": "Dashboard", "notebook": NOTEBOOK}, [PAGER, HOLDOUT, "Add a map", OLD])
     assert routes == {"notebook": f"{PAGER}\n{HOLDOUT}\nAdd a map", "dashboard": OLD}
     assert fallback == [{"ask": PAGER, "reason": UNTICKED, "asset": "notebook"},
-                        {"ask": "Add a map", "reason": "it names app:page:map, which Inspire did not build for this use case",
+                        {"ask": "Add a map", "reason": "it names app:page:map, which go/inspire did not build for this use case",
                          "asset": "notebook"},
-                        {"ask": OLD, "reason": "it names dashboard:old, which Inspire did not build for this use case", "asset": "dashboard"}]
+                        {"ask": OLD, "reason": "it names dashboard:old, which go/inspire did not build for this use case", "asset": "dashboard"}]
 
 
 def test_a_notebook_route_adds_to_the_notebook_vibes_and_rebuilds_it_only_through_them(agent_ns):
@@ -193,7 +193,7 @@ def test_a_first_build_sends_each_ask_to_a_ticked_output_or_the_notebook_and_nev
     prompt = _route_prompt(seen)
     assert "Nothing is built for this use case yet" in prompt and f"by number:\n1. {TREND}\n2. {HOLDOUT}\n3. {PAGER}\n" in prompt
     assert (f"by id:\n- genie_space: Genie Agent\n- dashboard: Dashboard\n- app: App\n- notebook: {NOTEBOOK}\n"
-            "Not ticked for this use case, so Inspire does not build them: Alert.\n") in prompt
+            "Not ticked for this use case, so go/inspire does not build them: Alert.\n") in prompt
     final = inst.updates[-1]
     notes = f"{HOLDOUT}\n{PAGER}"
     assert final["asset_status"]["vibe"] == {"state": "routed", "text": text, "previous": "", "asks": [TREND, HOLDOUT, PAGER],
@@ -255,7 +255,7 @@ def test_a_notebook_ask_on_a_rebuild_lands_in_the_notebook_vibes_and_reruns_the_
     seen = _llm(inst, {"notebook": HOLDOUT})
     assert _run(inst, dict(VALID, vibes=HOLDOUT, vibe_previous="remove")) in ("ready", "ready_with_warnings"), inst.updates[-1]
     prompt = _route_prompt(seen)
-    assert "The parts Inspire built for this use case, or builds in this version, by id:" in prompt
+    assert "The parts go/inspire built for this use case, or builds in this version, by id:" in prompt
     assert (f"- genie_space: Genie Agent (Churn agent)\n- dashboard: Dashboard (Churn board)\n- app: App\n- notebook: {NOTEBOOK}\n"
             "- dashboard:by_region: dashboard chart Customers by region\n") in prompt
     assert "dashboard:old" not in prompt, "a part that did not build is not a target"
@@ -310,9 +310,9 @@ def test_a_rebuild_sends_an_ask_for_an_unbuilt_part_to_its_owner_and_one_for_an_
         "the rebuilt dashboard has no chart at all, so no judge can meet an ask about its old chart"
     assert final["asset_status"]["vibe"]["routes"] == {"dashboard": OLD, "notebook": PAGER}
     assert final["asset_status"]["vibe"]["fallback"] == [
-        {"ask": OLD, "reason": "it names dashboard:old, which Inspire did not build for this use case", "asset": "dashboard"},
+        {"ask": OLD, "reason": "it names dashboard:old, which go/inspire did not build for this use case", "asset": "dashboard"},
         {"ask": PAGER, "reason": UNTICKED, "asset": "notebook"}]
-    assert (f"Vibe: '{OLD}' went to the Dashboard, because it names dashboard:old, which Inspire did not build for this use case, so "
+    assert (f"Vibe: '{OLD}' went to the Dashboard, because it names dashboard:old, which go/inspire did not build for this use case, so "
             "Genie tries it there with up to 3 rounds") in final["status_message"]
     assert f"Vibe: '{PAGER}' went to the notebook, because {UNTICKED}" in final["status_message"]
     assert ("fill", True) in calls and _built(calls) == ["genie_space", "dashboard", "app"]
@@ -324,8 +324,8 @@ APP_ASK = "Put the riskiest customers first on the App"
 COLUMN = "Add the days since the last order as a column and an App filter"
 FRENCH = "Answer in French"
 FORMULA = "Count only the weeks left in the season"
-REBUILD_NOTE = "this ask changes the analysis, so Inspire rebuilds the notebook and every part after it"
-RERUN_NOTE = "this ask changes the AI reasoning, so Inspire runs the notebook again"
+REBUILD_NOTE = "this ask changes the analysis, so go/inspire rebuilds the notebook and every part after it"
+RERUN_NOTE = "this ask changes the AI reasoning, so go/inspire runs the notebook again"
 EVERY = {"dashboard": "d1", "genie_space": "g1", "app": "churn-desk", "alert": "al-1", "preview_run_id": 5}
 
 
@@ -345,9 +345,9 @@ def test_the_route_prompt_names_part_asks_and_core_asks_and_sends_a_core_ask_to_
     text = agent_ns["implement_vibe_route_prompt"](TREND, {"app": "App", "notebook": NOTEBOOK}, False)
     assert "a column the results do not hold" not in text, "with the notebook a target, a new column is a core ask, not one no part can do"
     assert ("A part ask is about one part's look or behavior (a filter, a chart, a page, the wording, the layout, a Genie question, or "
-            "an alert's timing or recipients): it goes to that part alone, so Inspire rebuilds only that part.") in text
+            "an alert's timing or recipients): it goes to that part alone, so go/inspire rebuilds only that part.") in text
     assert ("A core ask changes the analysis itself (the output columns, the entity each row is about, the score or the model, the time "
-            "windows, the thresholds or tiers the notebook computes, or the data it reads): it goes to the notebook, so Inspire rebuilds "
+            "windows, the thresholds or tiers the notebook computes, or the data it reads): it goes to the notebook, so go/inspire rebuilds "
             "the notebook and every part after it") in text
     assert "Never send a part ask to the notebook." in text
     assert "a new column shown as an App filter goes to the notebook and to the App" in text

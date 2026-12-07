@@ -1,12 +1,12 @@
-"""How Inspire organizes a business's Apps, one per business domain, one per use case or one for all its use cases: the wizard's
+"""How go/inspire organizes a business's Apps, one per business domain, one per use case or one for all its use cases: the wizard's
 choice rides in the spec so the next use case can follow it, and choosing it alone never rebuilds an App, offline."""
 import pytest
 
 from v120_artifacts_support import FakeSpark  # noqa: F401
 from v140_implement_test import VALID
 
-PLACEMENT_ERROR = ("choose how Inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
-                   "'business' (one App for all use cases) or 'inspire' (Inside Inspire, each use case's page in Inspire's Run tab; not "
+PLACEMENT_ERROR = ("choose how go/inspire organizes Apps: 'domain' (one App per business domain), 'use_case' (one App per use case), "
+                   "'business' (one App for all use cases) or 'inspire' (Inside go/inspire, each use case's page in go/inspire's Run tab; not "
                    "recommended, only for testing), not {}")
 
 

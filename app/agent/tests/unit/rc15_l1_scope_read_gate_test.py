@@ -124,7 +124,7 @@ def test_a_rows_only_scope_names_the_columns_the_table_has_and_never_takes_every
 def test_a_rows_only_scope_whose_columns_cannot_be_read_is_refused_not_widened(agent_ns):
     data = {"tables": {}, "removed_tables": [], "filters": [{"table": SALES, "column": "brand", "op": "=", "values": ["alpha"]}],
             "column_roles": {}, "window": {}, "run_profile": "preview", "notes": ""}
-    with pytest.raises(ValueError, match="names no columns, and Inspire could not read the columns of its table"):
+    with pytest.raises(ValueError, match="names no columns, and go/inspire could not read the columns of its table"):
         agent_ns["implement_scope_text"](copy.deepcopy(data), [SALES], lambda table: [])
 
 

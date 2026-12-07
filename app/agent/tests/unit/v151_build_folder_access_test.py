@@ -42,8 +42,8 @@ def test_a_build_the_folder_refuses_names_the_folder_the_identity_and_the_share_
     inst = _inspire(agent_ns, PermissionDenied(DENIED))
     assert inst._implement_one({"session_id": 5150, "use_case_id": "N01-U01", "spec_version": 2}) == "failed"
     message = inst.updates[-1]["status_message"]
-    assert message == (f"Genie cannot open {APP_FOLDER}, the folder of the Inspire App that holds "
-                       "every MVP: ask a workspace admin to give app-abc123 inspire-app Can manage on that folder, or run the Inspire "
+    assert message == (f"Genie cannot open {APP_FOLDER}, the folder of the go/inspire App that holds "
+                       "every MVP: ask a workspace admin to give app-abc123 inspire-app Can manage on that folder, or run the go/inspire "
                        "workspace installer again, which gives it that access, then build again")
     assert "1234567890123456" not in message and SP_ID not in message
     step = [e for e in inst.emitted if e.get("status") == "ended_error"]

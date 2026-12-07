@@ -5,7 +5,7 @@ from v120_artifacts_support import CapturingLogger, FakeSpark
 from v140_implement_test import _inspire
 from v143_vibes_test import _locked, _run
 
-MOVED = "Dashboard: this use case is now part of the dashboard d9; the dashboard d1 keeps what Inspire built there before"
+MOVED = "Dashboard: this use case is now part of the dashboard d9; the dashboard d1 keeps what go/inspire built there before"
 
 
 def _tiers(agent_ns, facts):
@@ -103,7 +103,7 @@ def test_an_app_made_again_by_someone_else_is_an_info_note_at_delete(agent_ns):
     fact = agent_ns["implement_app_remade_text"]("desk")
     outcome, emitted, logger = _remade(agent_ns)
     assert (outcome["state"], outcome["warnings"]) == ("released", [])
-    assert emitted == [("App", f"App: {fact}, and Inspire left it as it is", "ended_success")]
+    assert emitted == [("App", f"App: {fact}, and go/inspire left it as it is", "ended_success")]
     assert logger.matching(f"[IMPLEMENT-NOTE] N01-U01: App: {fact}", "INFO")
     assert not [r for r in logger.records if r[0] == "WARNING" and fact in r[1]]
 

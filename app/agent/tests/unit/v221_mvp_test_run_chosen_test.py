@@ -3,7 +3,7 @@
 1. The wizard's run_scope, scope_groups, scope_days and scope_records reach the notebook's Run controls as its own start
    values, so the preview run and the grouping proof run cover the chosen scope, not the first records of the main table.
 2. A group of a joined column (customers.autopay_enrolled) is run on as a group, never replaced by the first records.
-3. Values the wizard cannot have meant are ignored, and a build with no wizard choice keeps Inspire's default.
+3. Values the wizard cannot have meant are ignored, and a build with no wizard choice keeps go/inspire's default.
 """
 import json
 import os
@@ -75,9 +75,9 @@ def test_the_run_page_settings_say_the_wizard_chose_them(agent_ns):
     assert run_scope["default"] == "groups" and run_scope["reason"] == "chosen in the Start MVP wizard"
     assert groups["default"] == json.dumps(JOINED) and groups["reason"] == "chosen in the Start MVP wizard"
     assert records["default"] == "500" and records["reason"] == "chosen in the Start MVP wizard"
-    assert days["default"] == "30" and days["reason"] == "Inspire's default for a First run on a recent period"
+    assert days["default"] == "30" and days["reason"] == "go/inspire's default for a First run on a recent period"
     plain = agent_ns["inspire_scope_settings"](dict(SPEC))
-    assert plain[0]["reason"].startswith("Inspire's default") and plain[1]["default"] == ""
+    assert plain[0]["reason"].startswith("go/inspire's default") and plain[1]["default"] == ""
 
 
 def test_the_build_carries_the_wizard_choice_into_the_run_controls(agent_ns):

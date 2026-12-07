@@ -1,10 +1,10 @@
 """v2.3.0 A build whose App was never published, rebuilt from that run's own widgets, Genie changes and page settings.
 
-1. Inspire wrote the App's settings itself, with a name two settings shared, and sent the failure back to Genie three rounds
-   running. Genie cannot change that part of the page, so a part Inspire writes that fails its own check now stops at once.
+1. go/inspire wrote the App's settings itself, with a name two settings shared, and sent the failure back to Genie three rounds
+   running. Genie cannot change that part of the page, so a part go/inspire writes that fails its own check now stops at once.
 2. The settings check asked a notebook step to read act_now_capacity, a setting the Run controls apply themselves, so Genie had
-   to add a widget for it. Inspire's checks then refused its empty default, which means no cap, and Genie set the cap to 1.
-3. The changes Genie made to follow Inspire's own rules were shown to the user as if Genie had moved away from the design.
+   to add a widget for it. go/inspire's checks then refused its empty default, which means no cap, and Genie set the cap to 1.
+3. The changes Genie made to follow go/inspire's own rules were shown to the user as if Genie had moved away from the design.
 """
 import json
 import os
@@ -107,7 +107,7 @@ def test_the_run_s_repeated_setting_name_stops_the_app_at_once_and_never_goes_ba
     with pytest.raises(agent_ns["ImplementBlocked"]) as raised:
         build()
     message = str(raised.value)
-    assert message.startswith("Inspire wrote its own part of the App page wrong, and Genie cannot change that part")
+    assert message.startswith("go/inspire wrote its own part of the App page wrong, and Genie cannot change that part")
     assert "repeats the name act_now_capacity of an earlier setting" in message
     assert inst.logger.matching("[INSPIRE-PAGE-PART FIRED] N01-U01")
     assert agent_ns["implement_known_repair"](raised.value, message)["kind"] == "stop", "no attempt repeats the same failure"
@@ -120,7 +120,7 @@ def test_the_run_s_own_settings_without_the_repeat_build_the_page(agent_ns, tmp_
     try:
         build()
     except agent_ns["ImplementBlocked"] as error:
-        pytest.fail(f"a page whose own parts pass is never stopped as Inspire's fault: {error}")
+        pytest.fail(f"a page whose own parts pass is never stopped as go/inspire's fault: {error}")
     except RuntimeError:
         pass
     assert not inst.logger.matching("[INSPIRE-PAGE-PART FIRED]")
@@ -176,7 +176,7 @@ def test_other_widgets_still_refuse_an_empty_default_and_an_unknown_range_form(a
                                   {"name": "max_supplier_shift", "type": "text", "default": "0.25", "allowed": "0 to 1, or empty"},
                                   {"name": "run_profile", "type": "dropdown", "default": "full", "choices": ["full"], "allowed": ""}])
     assert agent_ns["normalize_genie_fill_widgets"](fill, []) == [
-        "widget max_supplier_shift has an allowed range Inspire cannot read, which is not one of Inspire's range forms "
+        "widget max_supplier_shift has an allowed range go/inspire cannot read, which is not one of go/inspire's range forms "
         f"({agent_ns['GENIE_ALLOWED_FORMS_TEXT']}, or empty for any value): write allowed for max_supplier_shift as one of those forms "
         "that holds its default 0.25, in place of the text 0 to 1, or empty"]
     assert agent_ns["validate_genie_fill_result"](fill, []) == ["the default of widget min_line_move is ''; allowed: at least 1"]

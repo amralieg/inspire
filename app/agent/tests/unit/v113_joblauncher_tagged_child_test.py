@@ -9,7 +9,7 @@ GX-20, GX-21): the child used to receive only the marker, so every widget (run m
 sources) fell back to its default and "Inference" retrained; the child deleted its own job in a
 finally block, erasing the run history; the parent pinged ten times and printed "launched" as if it
 were a result; and a failed child was re-run in place by the parent. The launcher is now one
-function of the shared Inspire harness (`inspire_execution_gate`) driving a persistent per-notebook
+function of the shared go/inspire harness (`inspire_execution_gate`) driving a persistent per-notebook
 job, so the round trips below exercise that function with fakes for dbutils and JobLauncher.
 """
 import os
@@ -41,7 +41,7 @@ FILLED_SOURCE = ("# Databricks notebook source\n# COMMAND ----------\n# DBTITLE 
                  "# GENIE SLOT: readiness queries.\ndef measure_readiness(ctx):\n    return {}\n")
 UNFILLED_SOURCE = FILLED_SOURCE + ("# COMMAND ----------\n# DBTITLE 1,4. GENIE SLOT: inputs and outcome\n# GENIE SLOT: inputs and outcome.\n"
                                    "def build_inputs(ctx, as_of_dates, scoring=False):\n    raise InspireSlotNotFilled(\"build_inputs\")\n"
-                                   "# COMMAND ----------\n# DBTITLE 1,Inspire harness (do not edit)\n"
+                                   "# COMMAND ----------\n# DBTITLE 1,go/inspire harness (do not edit)\n"
                                    "def collect_slots(namespace, family):\n    raise InspireSlotNotFilled(\"fit_candidates\")\n")
 
 

@@ -35,7 +35,7 @@ export function NothingToActCard({ run }) {
 export default function MoneyReview({ money, error = '', impact = null, scope = null }) {
   const stake = liveImpact(money?.run, impact);
   const words = stakeWords(stake);
-  if (error) return <PlainMessage text={`Inspire could not read the ${words} of the last run: ${error}`} role="alert" className="text-[12px] text-error-fg" />;
+  if (error) return <PlainMessage text={`go/inspire could not read the ${words} of the last run: ${error}`} role="alert" className="text-[12px] text-error-fg" />;
   if (!money) return <BusyNote className="text-[12px] text-text-secondary" text={`Reading how the last run counted the ${words}`} />;
   if (money.withheld) return <p data-money-withheld="" className="text-[12px] text-text-secondary">{money.withheld}</p>;
   const { model, run } = money;
@@ -45,7 +45,7 @@ export default function MoneyReview({ money, error = '', impact = null, scope = 
     return (
       <>
         <p data-money-pending="" className="text-[12px] text-text-secondary">
-          Genie proposes how the {words} on each row is counted, and its assumptions, when the notebook first runs. Say below how it should be counted, and Inspire checks it after the build.
+          Genie proposes how the {words} on each row is counted, and its assumptions, when the notebook first runs. Say below how it should be counted, and go/inspire checks it after the build.
         </p>
         {sample && <p data-preview-sample="" className="text-[12px] text-text-secondary">{sample}</p>}
         {capacity && <p data-capacity="" className="text-[12px] text-text-secondary">{capacity}</p>}

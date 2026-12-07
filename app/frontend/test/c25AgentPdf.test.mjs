@@ -22,7 +22,7 @@ const OLD_UC_CARD_LABELS = [
   'Use Case Kind', 'Key measure', // REQ-561: Tables Involved, Data Foundations and Data Filters are technical and no longer on the card
   // REQ-593g: the one page no longer prints the value facts (What you get, KPIs, Expected Key Results, Value estimate, Measures of Success, Financial/Non-Financial Benefits); the value box carries Basis and Value story
   // metrics: quality, then _USE_CASE_VIEW_SCORES
-  'Quality', 'Inspire Score', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility',
+  'Quality', 'go/inspire Score', 'Elite Score', 'Quality Score', 'Best-of-Best Score', 'Priority', 'Value', 'Feasibility',
 ];
 // The ribbons and the notebook button of _pdf_use_case_card.
 const OLD_RIBBONS = { meets: 'Meets your quality bar', star: 'Best of Best', coverageReason: 'Reason', notebook: 'Open the Genie notebook' };

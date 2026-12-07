@@ -12,7 +12,7 @@ const label = (p) => p.split('.')[0];
 
 test('REQ-808: five labelled paragraphs in order, labels match EXEC_LABEL', () => {
   const p = execSummaryParas(model);
-  assert.deepEqual(p.map(label), ['The opportunity', 'The story', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(p.map(label), ['The opportunity', 'The story', 'What go/inspire did', 'Where to start', 'Next step']);
   p.forEach((x) => assert.match(x, EXEC_LABEL));
   assert.match(p[3], /1\. Beta .*2\. Gamma .*3\. Alpha /);
   assert.match(p[4], /Start with Beta/);
@@ -24,17 +24,17 @@ test('REQ-808: answer first, total value and top-3 share', () => {
 });
 
 test('REQ-808: counts sentence', () => {
-  assert.match(execSummaryParas(model)[2], /^What Inspire did\. Inspire produced 5 AI use cases across 2 business domains; 5 of 5 are rated High quality or better\.$/);
+  assert.match(execSummaryParas(model)[2], /^What go\/inspire did\. go\/inspire produced 5 AI use cases across 2 business domains; 5 of 5 are rated High quality or better\.$/);
 });
 
 test('REQ-808: no value leads with the top use case by Inspire Score', () => {
   const p = execSummaryParas({ ...model, useCases: model.useCases.map((u) => ({ ...u, value: null })) });
-  assert.match(p[0], /^The opportunity\. Acme has 5 AI use cases; the strongest is Alpha \(Inspire Score 9\)\. They cover /);
+  assert.match(p[0], /^The opportunity\. Acme has 5 AI use cases; the strongest is Alpha \(go\/inspire Score 9\)\. They cover /);
   assert.match(p[3], /^Where to start\. 1\. Alpha /);
 });
 
 test('REQ-808: no summary skips the story, the summary sentence opens the story body', () => {
-  assert.deepEqual(execSummaryParas({ ...model, summary: [] }).map(label), ['The opportunity', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(execSummaryParas({ ...model, summary: [] }).map(label), ['The opportunity', 'What go/inspire did', 'Where to start', 'Next step']);
   assert.equal(execSummaryParas(model)[1], 'The story. Acme sells goods and faces rising costs.');
 });
 
@@ -46,7 +46,7 @@ test('REQ-808: at most 300 words', () => {
 test('REQ-808: the work sentence names the distinct tables and schemas, and omits them when there are none', () => {
   const t = (id, tables) => ({ ...uc(id, id, 'Ops', 10, 5, 3), tables });
   const w = execSummaryParas({ businessName: 'Acme', useCases: [t('A', ['c.s.orders', 'c.s.items']), t('B', ['c.s.orders']), t('C', ['c.r.users'])] })[1];
-  assert.match(w, /^What Inspire did\. Inspire read the metadata of 2 schemas and drew on 3 tables to produce 3 AI use cases across 1 business domain; 3 of 3 are rated High quality or better\.$/);
+  assert.match(w, /^What go\/inspire did\. go\/inspire read the metadata of 2 schemas and drew on 3 tables to produce 3 AI use cases across 1 business domain; 3 of 3 are rated High quality or better\.$/);
   assert.match(w, /read the metadata of 2 schemas/);
   assert.doesNotMatch(execSummaryParas(model)[2], /table|schema/);
 });
@@ -58,7 +58,7 @@ test('REQ-808: a subset document drops summary sentences naming use cases outsid
   assert.equal(sub[1], 'The story. Acme faces rising costs. Alpha is the quickest win.');
   assert.deepEqual(execSummaryParas({ ...model, summary, outside: [] })[1], `The story. ${summary.join(' ')}`);
   assert.equal(run.length, 2);
-  assert.deepEqual(execSummaryParas({ ...model, summary: ['Optimize Ginger Pricing is big.'], outside: ['Optimize Ginger Pricing'] }).map(label), ['The opportunity', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(execSummaryParas({ ...model, summary: ['Optimize Ginger Pricing is big.'], outside: ['Optimize Ginger Pricing'] }).map(label), ['The opportunity', 'What go/inspire did', 'Where to start', 'Next step']);
 });
 
 test('REQ-808: buildDocModel computes the outside names from the run list', async () => {

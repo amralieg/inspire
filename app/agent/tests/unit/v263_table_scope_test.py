@@ -180,7 +180,7 @@ def _loader_for_evidence():
 def test_the_scope_reaches_every_prompt_as_a_directive_that_each_statement_must_honour(scoped):
     obj = make_inspire(scoped, spark=FakeSpark(responder=_deep_responder), discovery_type="Standard", data_loader=_loader_for_evidence())
     block = obj._get_generation_instruction_for_prompt("USE_CASE_GENERATION_PROMPT")
-    assert "- TABLE SCOPE of `main.s.orders`: Inspire reads only the columns `order_id`, `customer_id`, `order_date`, and only the rows where " in block
+    assert "- TABLE SCOPE of `main.s.orders`: go/inspire reads only the columns `order_id`, `customer_id`, `order_date`, and only the rows where " in block
     assert "`status` = gold" in block, block
     assert "MUST say in its statement that it covers only that scope" in block
 

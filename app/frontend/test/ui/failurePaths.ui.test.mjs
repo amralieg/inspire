@@ -29,9 +29,9 @@ test('a schema list Databricks refuses says so in one sentence with the code und
   const ui = await openUi('launch', { catalogs: ['main'] }, '', { mount });
   try {
     await ui.page.locator('button[title="main"]').click();
-    await ui.page.getByText('Inspire could not list the schemas. The message above says why.').waitFor({ timeout: 20000 });
+    await ui.page.getByText('go/inspire could not list the schemas. The message above says why.').waitFor({ timeout: 20000 });
     const shown = await visible(ui.page);
-    assert.match(shown, /Inspire cannot list your Unity Catalog data with your sign-in|give you access/);
+    assert.match(shown, /go\/inspire cannot list your Unity Catalog data with your sign-in|give you access/);
     assert.doesNotMatch(shown, RAW);
     assert.doesNotMatch(shown, /No schemas found/);
   } finally {
@@ -39,7 +39,7 @@ test('a schema list Databricks refuses says so in one sentence with the code und
   }
 });
 
-test('Databricks being busy while Inspire lists catalogs is never shown as a missing permission', async () => {
+test('Databricks being busy while go/inspire lists catalogs is never shown as a missing permission', async () => {
   const mount = (app) => app.get('/api/catalogs', (_req, res) => res.status(429).json({
     error: '{"error_code":"REQUEST_LIMIT_EXCEEDED","message":"Exceeded rate limit for /api/2.1/unity-catalog/catalogs."}' }));
   const ui = await openUi('launch', {}, '', { mount });
@@ -135,7 +135,7 @@ test('Home that cannot read the runs says why once, with what to do, and never c
   try {
     await ui.page.locator('[data-runs-error]').waitFor({ timeout: 20000 });
     const shown = await visible(ui.page);
-    assert.match(shown, /Inspire could not load your runs, and you can still start a new one: Databricks is busy right now, so wait a minute and try again\./);
+    assert.match(shown, /go\/inspire could not load your runs, and you can still start a new one: Databricks is busy right now, so wait a minute and try again\./);
     assert.doesNotMatch(shown, /\b0 completed\b/);
     assert.doesNotMatch(shown, RAW);
   } finally {
@@ -155,7 +155,7 @@ test('Launch says a lost connection once, not once per list', async () => {
     await ui.page.getByRole('button', { name: 'Recent runs' }).click(); // runs#8: a header button
     await ui.page.locator('[data-overview-error]').waitFor({ timeout: 20000 });
     const shown = await visible(ui.page);
-    assert.equal(shown.split('Inspire lost its connection to Databricks').length - 1, 1, shown);
+    assert.equal(shown.split('go/inspire lost its connection to Databricks').length - 1, 1, shown);
   } finally {
     await ui.close();
   }
@@ -209,7 +209,7 @@ for (const [label, answer, said, transient, statusText] of [
       assert.doesNotMatch(shown, RAW);
       if (!transient) assert.doesNotMatch(shown, /try again/i);
       assert.equal(await ui.page.locator('details[data-technical-details]').filter({ hasText: /PERMISSION_DENIED|quota of jobs|REQUEST_LIMIT_EXCEEDED/ }).count(), 1, 'the raw error sits once under Details');
-      assert.equal(await ui.page.getByText('Inspire started').count(), 0);
+      assert.equal(await ui.page.getByText('go/inspire started').count(), 0);
       assert.deepEqual(ui.pageErrors, [`Failed to load resource: the server responded with a status of ${answer[0]} (${statusText})`], 'the refused generate call is the only error');
     } finally {
       await ui.close();

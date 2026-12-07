@@ -26,7 +26,7 @@ const DEFAULTS = {
 const ASSUMED = 'assumed: please confirm'; // the text of an input the model did not price from the data
 const DATA_BY_DEFAULT = ['incidents_per_year', 'events_per_year'];
 const MAX_YEARLY_USD = VP.MAX_YEARLY_USD; // REQ-654: the most one use case can be worth in a year; no business case is larger
-const DISCLAIMER = 'These figures are estimates built from the records Inspire counted and the numbers you confirm; they are not a forecast.';
+const DISCLAIMER = 'These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.';
 const ID_SHAPE = /^[a-z][a-z0-9_]{0,30}$/;
 
 const text = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);

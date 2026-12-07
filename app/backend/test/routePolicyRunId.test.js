@@ -60,7 +60,7 @@ test('(2) a truly unrecorded run still refuses 403 with the run id in the senten
     const got = await t.get(`/api/run/${RUN}`);
     assert.equal(got.status, 403);
     assert.equal(got.data.policy.rule, 'recorded');
-    assert.match(got.data.error, new RegExp(`^Inspire shows only runs it launched and recorded in its own database, and it has no record of run ${RUN}, so it does not read it\\.$`));
+    assert.match(got.data.error, new RegExp(`^go/inspire shows only runs it launched and recorded in its own database, and it has no record of run ${RUN}, so it does not read it\\.$`));
     assert.equal(t.ran(), 0);
   } finally {
     await t.stop();

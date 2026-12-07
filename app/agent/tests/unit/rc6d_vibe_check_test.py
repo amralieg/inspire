@@ -2,7 +2,7 @@
 
 D-03  a column ask matches a written column after case, underscores, spaces and camelCase are normalized; a note (text block) ask at the top
       of a page is met by a text block at the top, whatever page name the ask carries.
-D-02  an unmet ask's reason is one plain sentence (no kind, place or block); a method change that follows Inspire's rules is information,
+D-02  an unmet ask's reason is one plain sentence (no kind, place or block); a method change that follows go/inspire's rules is information,
       not a warning.
 """
 import pytest
@@ -70,7 +70,7 @@ def test_the_person_checklist_and_warnings_show_the_plain_reason(agent_ns):
 
 
 def test_used_x_instead_of_y_notes_that_follow_the_rules_are_information_not_warnings(agent_ns):
-    rule = ("Genie used model B instead of model A. This follows Inspire's rules, so there is nothing to fix.")
+    rule = ("Genie used model B instead of model A. This follows go/inspire's rules, so there is nothing to fix.")
     other = "Genie used model B instead of model A: the data is small."
     warnings, info = agent_ns["implement_genie_note_split"]([rule, other])
     assert warnings == [other] and info == [rule]

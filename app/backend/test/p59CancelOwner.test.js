@@ -25,7 +25,7 @@ test('case 2, Inspire stopped the run: the row Inspire already wrote is not repl
 test('case 3, nothing was recorded: the run reads as stopped outside Inspire, never by a person', () => {
   const got = I.implementStalled(version('filling'), cancelled, NOW, null);
   assert.equal(got.ended_by, 'outside');
-  assert.equal(got.reason, 'the run building v4 ended (stopped outside Inspire) while v4 was still filling');
+  assert.equal(got.reason, 'the run building v4 ended (stopped outside go/inspire) while v4 was still filling');
   assert.doesNotMatch(got.reason, /by user|cancelled by user/);
 });
 

@@ -73,7 +73,7 @@ def test_a_put_back_that_breaks_the_page_checks_fails_inside_the_genie_round_not
     with pytest.raises(RuntimeError) as raised:
         checked(genie, broken, _Shell(_unreached), False, "App")
     assert "no filter reaches chart trips_by_pickup_hour (dataset hourly_pickups)" in str(raised.value)
-    assert "once Inspire put back the parts of the App no ask targets" in str(raised.value)
+    assert "once go/inspire put back the parts of the App no ask targets" in str(raised.value)
     assert checked(genie, genie, _Shell(_unreached), False, "App") is genie
     fine = _copy(genie)
     assert checked(genie, fine, _Shell(_unreached), False, "App") == fine

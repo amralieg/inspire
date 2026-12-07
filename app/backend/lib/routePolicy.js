@@ -14,13 +14,13 @@ const RULES = {
   launcher: 'the person who launched it, or an App manager',
   owners: 'an owner of the use case, or an App manager',
   delegated: 'the hosted MVP page, which checks the person itself',
-  recorded: 'a run Inspire launched and recorded in its own database',
+  recorded: 'a run go/inspire launched and recorded in its own database',
   writer: 'write access, with your own sign-in, to the output folder a run writes to',
 };
 
 const str = (v) => (v == null ? '' : String(v).trim());
-const NO_USER_TOKEN = 'the Databricks Apps proxy sent no user token; re-run the Inspire installer, which turns on user authorization with the apps scope';
-const NO_APPS_SCOPE = "the App's user token lacks the apps scope; re-run the Inspire installer, which adds it";
+const NO_USER_TOKEN = 'the Databricks Apps proxy sent no user token; re-run the go/inspire installer, which turns on user authorization with the apps scope';
+const NO_APPS_SCOPE = "the App's user token lacks the apps scope; re-run the go/inspire installer, which adds it";
 
 function aclReadOutcome(acl) {
   if (acl && acl.ok) return { readable: true };
@@ -79,7 +79,7 @@ function asksUninstall(req) {
 }
 
 const IDENTITIES = {
-  person: "the signed-in person's own token, so Inspire reads only what that person can read",
+  person: "the signed-in person's own token, so go/inspire reads only what that person can read",
   app: "the App's own token",
 };
 const MANAGER_SCOPES = ['apps'];
@@ -87,10 +87,10 @@ const MANAGER_SCOPES = ['apps'];
 // RC3-01: every App has these; the Apps API refuses them as a requested user scope, so appUserScopes never returns them.
 const DEFAULT_USER_SCOPES = ['iam.access-control:read', 'iam.current-user:read'];
 const OUTPUT_WRITE_SCOPES = ['workspace.workspace'];
-const NO_PERSON_TOKEN = 'Inspire needs your own sign-in for this, and the Databricks Apps proxy sent none, so it cannot act as you. '
+const NO_PERSON_TOKEN = 'go/inspire needs your own sign-in for this, and the Databricks Apps proxy sent none, so it cannot act as you. '
   + 'Ask an App manager to turn on user authorization.';
 const GATED = 'an action this table already limits to the people its rule names';
-const TRACKED = 'reads or writes the Inspire tracking tables in the App database, which every App user sees through the App';
+const TRACKED = 'reads or writes the go/inspire tracking tables in the App database, which every App user sees through the App';
 const BUNDLED = 'serves what ships inside the App and reads nothing from the workspace';
 const BUILD_CHECK = 'checks what a build, which runs as the App, can read, write and create';
 
@@ -100,7 +100,7 @@ const tracked = (action, why = TRACKED) => ({ ...anyone(action, why), appDatabas
 const yours = (action, scopes, extra = {}) => ({ rule: 'any', action, identity: 'person', scopes, ...extra });
 // D-SL-10B (REQ-418): every data read, check and launch uses the App's service principal, so a person's own grants never decide what Inspire
 // reads. Only who-did-what actions (sending a Request for Access, creating a schema or granting read access as the person) keep `yours`.
-const SP_READS = "reads with the App service principal, the same for every person, so a person's own grants never decide what Inspire reads";
+const SP_READS = "reads with the App service principal, the same for every person, so a person's own grants never decide what go/inspire reads";
 // SEC-02 (REQ-518): a read of data or metadata the caller names (a table, a column, a path, a catalog, a schema) runs as the signed-in person.
 // The person's own token decides what they see; with no token the route answers 401 and never falls back to the App.
 const personReads = (action, scopes, extra = {}) => yours(action, scopes, extra);
@@ -116,7 +116,7 @@ const sessionTarget = (req) => ({ kind: 'session', inspireDatabase: field(req, '
 const recorded = (action, why) => ({ rule: 'recorded', action, target: runTarget, identity: 'app', why });
 
 const ROUTE_POLICY = {
-  'ALL /run/:id/{*rest}': { rule: 'delegated', action: 'use a hosted MVP page', identity: 'app', why: 'serves an MVP page Inspire hosts from files the App wrote, and the page checks the person itself' },
+  'ALL /run/:id/{*rest}': { rule: 'delegated', action: 'use a hosted MVP page', identity: 'app', why: 'serves an MVP page go/inspire hosts from files the App wrote, and the page checks the person itself' },
   'GET /run/:id': anyone('open a hosted MVP page', 'redirects to the hosted page and reads nothing'),
   'GET /api-docs': anyone('read the API description page', BUNDLED),
   'GET /api/openapi.json': anyone('read the API description', BUNDLED),
@@ -133,9 +133,9 @@ const ROUTE_POLICY = {
   'GET /api/defaults': anyone('read the installer defaults', 'returns the settings the installer gave the App'),
   'GET /api/connection-test': { ...managers('test the server token'), why: "checks that the server's own token from its environment reaches the workspace" },
   'GET /api/me': anyone('read who is signed in', "names the person the proxy forwards and the App's own principal"),
-  'POST /api/setup/verify': { ...managers('check the setup'), why: 'checks what the App itself reaches for its own setup: its sign-in, its warehouse and its Inspire database' },
+  'POST /api/setup/verify': { ...managers('check the setup'), why: 'checks what the App itself reaches for its own setup: its sign-in, its warehouse and its go/inspire database' },
   'GET /api/notebook': anyone('find the agent notebook', "checks the agent notebook at the App's own fixed path, which every run uses"),
-  'POST /api/setup/create-database': managers('create the Inspire database'),
+  'POST /api/setup/create-database': managers('create the go/inspire database'),
   'POST /api/notebook/republish': managers('republish the agent notebook'),
   'POST /api/publish': managers('publish the agent notebook to a workspace path'),
   'POST /api/publish/upload': managers('upload and publish a notebook'),
@@ -162,7 +162,7 @@ const ROUTE_POLICY = {
     target: useCaseTarget, launcherOwnsUnbuilt: true, permissionRequired: true, why: GATED },
   // Check reads what a viewer still needs for anyone who can see the record; Grant changes read access, so it needs the same
   // owner-or-manager rule as the build and control routes (the action is in the body, read by ruleWhen).
-  'POST /api/inspire/implement/app-reads': { ...reads('check the read access an App Inspire built has'),
+  'POST /api/inspire/implement/app-reads': { ...reads('check the read access an App go/inspire built has'),
     ruleWhen: (req) => (requestAction(req) === 'grant' ? { rule: 'owners', action: 'grant read access to the App its build made', target: useCaseTarget,
       permissionRequired: true, why: GATED } : null) },
   // SEC-04: a catalog or schema a person names is created with that person's own sign-in, never the App's; the person's own right decides.
@@ -177,7 +177,7 @@ const ROUTE_POLICY = {
   'GET /api/run/:runId/cancel': anyone('read the cancel verdict', 'answers the cancel route verdict, changes nothing and reads nothing from the workspace'),
   'POST /api/run/:runId/cancel': { rule: 'launcher', action: 'cancel it', target: runTarget, identity: 'app', why: GATED },
   'POST /api/run/:runId/again': { rule: 'launcher', action: 'run it again', target: runTarget, identity: 'app', why: GATED },
-  'GET /api/run/pages': anyone('list the hosted pages', 'lists the MVP pages Inspire hosts'),
+  'GET /api/run/pages': anyone('list the hosted pages', 'lists the MVP pages go/inspire hosts'),
   'GET /api/inspire/session': tracked('read a session'),
   'GET /api/inspire/value': tracked('read the value at stake and saved of a run'),
   'GET /api/inspire/value/estimates': tracked('read the estimated value of the use cases with no measured value, from their money rules'),
@@ -189,9 +189,9 @@ const ROUTE_POLICY = {
   'POST /api/inspire/value/case-plan': personReads('plan the value of one use case: its case, filter, groups and what each driver asks, with the counts per group', ['sql'], { appDatabase: true }),
   'POST /api/inspire/value/scope': personReads('count the records of a use case table and the range of its dates, before any value is worked out', ['sql'], { appDatabase: true }),
   'POST /api/inspire/value/filter': personReads('turn a plain-English description of the records to keep into a checked filter and count the records it keeps', ['sql'], { appDatabase: true }),
-  'GET /api/inspire/macro/sources': anyone('list the public economic data sources', 'lists the fixed set of sources Inspire can read; fetches nothing'),
-  'POST /api/inspire/macro/series': tracked('read a public economic series, from the 7-day cache in the Inspire database or fetched from an allowed host, with its citation and optional factor',
-    'fetches from a fixed host allowlist and caches in the Inspire database with the signed-in person\'s token'),
+  'GET /api/inspire/macro/sources': anyone('list the public economic data sources', 'lists the fixed set of sources go/inspire can read; fetches nothing'),
+  'POST /api/inspire/macro/series': tracked('read a public economic series, from the 7-day cache in the go/inspire database or fetched from an allowed host, with its citation and optional factor',
+    'fetches from a fixed host allowlist and caches in the go/inspire database with the signed-in person\'s token'),
   // c33 (REQ-577): Find suitable data for me. sort reads catalog metadata only; start and advance launch runs like POST /api/run.
   'GET /api/inspire/scope/counts': personReads('count the schemas and tables of the catalogs you can read, from their names only', ['sql']),
   'POST /api/inspire/plan/sort': personReads('sort the tables of the picked catalogs into runs, from their names, columns and comments only', ['sql']),
@@ -271,7 +271,7 @@ const ROUTE_POLICY = {
   'POST /api/inspire/domains/propose': personReads('propose domains for the tables of the plan, from their names and comments only', ['sql']),
   'POST /api/inspire/usecases/assign': personReads('match use cases to the tables of the plan, from their names only', ['sql']),
   'POST /api/inspire/implement/submit': builders('build a new version of it', { managersWhen: asksUninstall, managersAction: 'uninstall an MVP' }),
-  'POST /api/inspire/implement/control': owners('stop, start, publish or cancel what Inspire built for it'),
+  'POST /api/inspire/implement/control': owners('stop, start, publish or cancel what go/inspire built for it'),
   'POST /api/inspire/implement/rerun': owners('re-run its build'),
   'POST /api/inspire/implement/uninstall-plan': tracked('preview which built Apps a bulk Uninstall removes and which other use cases share them'),
   'POST /api/inspire/implement/uninstall-one': owners('uninstall its App'),
@@ -432,7 +432,7 @@ function createRoutePolicy(deps) {
 
   async function readManagerVerdict(req, person) {
     const appName = str(deps.appName());
-    if (!appName) return { manager: false, unreadable: 'Inspire does not know the name of its own App' };
+    if (!appName) return { manager: false, unreadable: 'go/inspire does not know the name of its own App' };
     const personToken = str(deps.personToken(req));
     if (!personToken) return { manager: false, unreadable: NO_USER_TOKEN };
     const acl = await attempt(() => deps.readAcl(req, personToken));
@@ -448,7 +448,7 @@ function createRoutePolicy(deps) {
 
   function managersOnly(verdict, action, appName) {
     if (verdict.unreadable) {
-      return `Inspire could not read who manages the ${appName || 'Inspire'} App (${verdict.unreadable}), so it cannot let you ${action}; ask an App manager.`;
+      return `go/inspire could not read who manages the ${appName || 'go/inspire'} App (${verdict.unreadable}), so it cannot let you ${action}; ask an App manager.`;
     }
     return `Only an App manager can ${action}. You need CAN MANAGE on the ${appName} App, so ask one of its managers.`;
   }
@@ -462,12 +462,12 @@ function createRoutePolicy(deps) {
   // A run-wide write is the launcher's: with no use case named, the owner is the person who launched the session (an unreadable record throws).
   async function runLauncherVerdict(req, person, target, appDb) {
     if (!appDb || !splitInspireDatabase(appDb) || norm(target.inspireDatabase) !== appDb) {
-      return { owner: false, unbuilt: false, why: `Inspire reads who launched a run only from its own database ${appDb || '(not set)'}` };
+      return { owner: false, unbuilt: false, why: `go/inspire reads who launched a run only from its own database ${appDb || '(not set)'}` };
     }
     if (!isInt64Id(target.sessionId)) return { owner: false, unbuilt: false, why: 'the request names no valid session' };
     const launcher = await sessionLauncher(req, target);
     return { owner: Boolean(launcher) && launcher === person, unbuilt: false, name: '',
-      why: launcher ? `session ${target.sessionId} was launched by ${launcher}` : `Inspire has no record of who launched session ${target.sessionId}` };
+      why: launcher ? `session ${target.sessionId} was launched by ${launcher}` : `go/inspire has no record of who launched session ${target.sessionId}` };
   }
 
   async function ownersVerdict(req, person, target, entry = {}) {
@@ -476,7 +476,7 @@ function createRoutePolicy(deps) {
     if (!ids.length && entry.runWide) return runLauncherVerdict(req, person, target, appDb);
     if (!ids.length || !ids.every((id) => USE_CASE_ID_RE.test(id))) return { owner: false, unbuilt: false, why: 'the request names no valid use case' };
     if (!appDb || !splitInspireDatabase(appDb) || norm(target.inspireDatabase) !== appDb) {
-      return { owner: false, unbuilt: false, why: `Inspire reads use case owners only from its own database ${appDb || '(not set)'}` };
+      return { owner: false, unbuilt: false, why: `go/inspire reads use case owners only from its own database ${appDb || '(not set)'}` };
     }
     if (!isInt64Id(target.sessionId)) return { owner: false, unbuilt: false, why: 'the request names no valid session' };
     const history = await deps.readHistory(req, target.sessionId);
@@ -488,7 +488,7 @@ function createRoutePolicy(deps) {
     const notOwned = rows.find((r) => !ownersOf(r).includes(person));
     const unbuiltWhy = !entry.launcherOwnsUnbuilt ? 'has no build to own yet'
       : launcher ? `has no build, and session ${target.sessionId} was launched by ${launcher}`
-        : `has no build, and Inspire has no record of who launched session ${target.sessionId}`;
+        : `has no build, and go/inspire has no record of who launched session ${target.sessionId}`;
     return {
       owner: !notOwned,
       unbuilt: rows.every(({ row }) => !row),
@@ -502,13 +502,13 @@ function createRoutePolicy(deps) {
     const person = norm(deps.personOf(req));
     const named = entry.target && entry.target(req);
     if (named && named.kind === 'run' && !named.runId) {
-      return { allowed: false, rule: entry.rule, status: 400, message: 'Inspire needs the id of the run in the address to check it, so it refuses the request' };
+      return { allowed: false, rule: entry.rule, status: 400, message: 'go/inspire needs the id of the run in the address to check it, so it refuses the request' };
     }
     const managersWhen = entry.managersWhen && entry.managersWhen(req);
     const rule = managersWhen ? 'managers' : entry.rule;
     const action = managersWhen ? entry.managersAction : entry.action;
     if (!person) {
-      return { allowed: false, rule, message: `Inspire could not tell who you are, because the Databricks Apps proxy sent no signed-in person, so it cannot let you ${action}.` };
+      return { allowed: false, rule, message: `go/inspire could not tell who you are, because the Databricks Apps proxy sent no signed-in person, so it cannot let you ${action}.` };
     }
     if (rule === 'managers') {
       const verdict = await managerVerdict(req, person);
@@ -522,13 +522,13 @@ function createRoutePolicy(deps) {
       } catch (err) {
         // A failed read is not a missing record: it answers 503 so the caller tries again, never "no record" as a permanent refusal.
         console.warn(`route policy: the launch record for ${target.label} could not be read: ${err.message}`);
-        return { allowed: false, rule, status: 503, message: `Inspire could not read the launch record of ${target.label} just now (${oneLine(err.message)}), so it cannot tell who launched it; try again` };
+        return { allowed: false, rule, status: 503, message: `go/inspire could not read the launch record of ${target.label} just now (${oneLine(err.message)}), so it cannot tell who launched it; try again` };
       }
       if (launcher && launcher === person) return { allowed: true };
       const verdict = await managerVerdict(req, person);
       if (verdict.manager) return { allowed: true };
-      const known = launcher ? `${launcher} launched it` : 'Inspire has no record of who launched it';
-      const extra = verdict.unreadable ? `, and Inspire could not read who manages the App (${verdict.unreadable})` : '';
+      const known = launcher ? `${launcher} launched it` : 'go/inspire has no record of who launched it';
+      const extra = verdict.unreadable ? `, and go/inspire could not read who manages the App (${verdict.unreadable})` : '';
       return { allowed: false, rule, message: `Only the person who launched ${target.label}, or an App manager, can ${action}. ${known}${extra}; ask them or an App manager.` };
     }
     if (rule === 'recorded') {
@@ -538,10 +538,10 @@ function createRoutePolicy(deps) {
         known = Boolean(await deps.runRecorded(req, target.runId));
       } catch (err) {
         console.warn(`route policy: the launch record for ${target.label} could not be read: ${err.message}`);
-        return { allowed: false, rule, status: 503, message: `Inspire could not check its record of ${target.label} just now (${oneLine(err.message)}); try again` };
+        return { allowed: false, rule, status: 503, message: `go/inspire could not check its record of ${target.label} just now (${oneLine(err.message)}); try again` };
       }
       if (known) return { allowed: true };
-      return { allowed: false, rule, message: `Inspire shows only runs it launched and recorded in its own database, and it has no record of ${target.label}, so it does not read it.` };
+      return { allowed: false, rule, message: `go/inspire shows only runs it launched and recorded in its own database, and it has no record of ${target.label}, so it does not read it.` };
     }
     if (rule === 'owners') {
       const target = entry.target(req);
@@ -549,29 +549,29 @@ function createRoutePolicy(deps) {
       try {
         owned = await ownersVerdict(req, person, target, entry);
       } catch (err) {
-        owned = { owner: false, unbuilt: false, why: `Inspire could not read the owners of the use case (${oneLine(err.message)})`, unreadable: true };
+        owned = { owner: false, unbuilt: false, why: `go/inspire could not read the owners of the use case (${oneLine(err.message)})`, unreadable: true };
       }
       if (owned.owner || (entry.firstBuildOpen && owned.unbuilt)) return { allowed: true };
       const verdict = await managerVerdict(req, person);
       if (verdict.manager) return { allowed: true };
       const named = target.useCaseIds.length === 1 ? owned.name || 'this use case' : 'these use cases';
-      const extra = verdict.unreadable ? `; Inspire also could not read who manages the App (${verdict.unreadable})` : '';
+      const extra = verdict.unreadable ? `; go/inspire also could not read who manages the App (${verdict.unreadable})` : '';
       if (owned.unreadable) return { allowed: false, rule, status: 503, message: `Only an owner of ${named}, or an App manager, can ${action}: ${owned.why}${extra}. Try again` };
       return { allowed: false, rule, message: `Only an owner of ${named}, or an App manager, can ${action}: ${owned.why}${extra}. Ask an owner or an App manager to do it.` };
     }
-    return { allowed: false, rule, message: `Inspire has no access rule named ${rule} for ${key}, so it refuses it.` };
+    return { allowed: false, rule, message: `go/inspire has no access rule named ${rule} for ${key}, so it refuses it.` };
   }
 
   async function verdictFor(key, req) {
     const base = Object.hasOwn(ROUTE_POLICY, key) ? ROUTE_POLICY[key] : null;
-    if (!base) return { allowed: false, rule: 'none', message: `Inspire has no access rule for ${key}, so it refuses it.` };
+    if (!base) return { allowed: false, rule: 'none', message: `go/inspire has no access rule for ${key}, so it refuses it.` };
     const entry = base.ruleWhen ? { ...base, ...(base.ruleWhen(req) || {}) } : base;
     if (!deps.enforce() || entry.rule === 'any' || entry.rule === 'delegated') return { allowed: true };
     try {
       const verdict = await decide(key, entry, req);
       return verdict.allowed ? verdict : { ...verdict, permissionRequired: Boolean(entry.permissionRequired) };
     } catch (err) {
-      return { allowed: false, rule: entry.rule, message: `Inspire could not check that you may ${entry.action}: ${oneLine(err.message)}.` };
+      return { allowed: false, rule: entry.rule, message: `go/inspire could not check that you may ${entry.action}: ${oneLine(err.message)}.` };
     }
   }
 

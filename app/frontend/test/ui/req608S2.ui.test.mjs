@@ -76,7 +76,7 @@ test('runs#7: the checkbox says it reveals tables the person cannot read, with o
 
 test('runs#8: Recent runs and the privacy note are visible icon buttons in the header, no More menu', () => withPage(async (page) => {
   assert.equal(await page.getByRole('button', { name: 'More' }).count(), 0, 'no More menu');
-  for (const name of ['Recent runs', 'How Inspire keeps your data private']) {
+  for (const name of ['Recent runs', 'How go/inspire keeps your data private']) {
     const b = page.getByRole('button', { name });
     const bb = await b.boundingBox();
     assert.ok(bb && bb.width >= 24 && bb.height >= 24, `${name} is a visible target of 24px or more`);

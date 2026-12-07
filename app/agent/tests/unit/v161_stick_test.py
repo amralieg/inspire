@@ -153,7 +153,7 @@ def test_a_run_whose_model_missed_acceptance_writes_no_actionable_row_and_says_i
     assert not [s for s in statements if "AS seats" in s], "a run that is not reliable has no Act now row to cap"
     merge = tables.summary_merge()
     assert f"`not_reliable` = '{given.replace(chr(39), chr(92) + chr(39))}'" in merge and "`act_now_capacity`" not in merge
-    assert ("Not reliable yet: the run passed accepted=False, so Inspire writes its 'Act now' and 'Review' rows as 'Monitor'") in printed
+    assert ("Not reliable yet: the run passed accepted=False, so go/inspire writes its 'Act now' and 'Review' rows as 'Monitor'") in printed
     assert next(p for p in printed if p.startswith("Business output: 0 Act now")) == (
         "Business output: 0 Act now and 0 Review of 3 current records, so the App shows the run as not reliable yet, "
         f"and its alert and weekly email say so too: {given}")
@@ -409,7 +409,7 @@ def test_the_alert_build_reads_the_run_summary_and_says_it_stays_quiet_on_a_run_
     assert alert["evaluation"]["source"]["name"] == "alert_value"
     assert ("SELECT `not_reliable` IS NOT NULL FROM `main`.`inspire`.`churn_out_summary` WHERE `use_case_id` = 'N01-U01' ORDER BY "
             "`updated_at` DESC NULLS LAST LIMIT 1") in alert["query_text"] and queries[0] == alert["query_text"]
-    assert ("Quiet when not reliable: it never fires on a run Inspire marks not reliable yet, such as one whose model or rule missed "
+    assert ("Quiet when not reliable: it never fires on a run go/inspire marks not reliable yet, such as one whose model or rule missed "
             "its acceptance check or one that stopped on too little data.") in alert["custom_description"]
     texts = agent_ns["implement_alert_texts"](__import__("shell_alerts"), "N01-U01", {"Name": "Predict churn"},
                                               _output_context(agent_ns, **ALERT)["spec"]["outputs"])

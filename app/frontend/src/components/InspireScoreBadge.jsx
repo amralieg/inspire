@@ -14,9 +14,9 @@ export default function InspireScoreBadge({ score, row = false, avg = false, mat
         data-score-box=""
         data-metric="score"
         className={`${row ? ROW_BOX : BOX} ${metricStyle('score').box} ${metricStyle('score').fg} shadow-sm`}
-        title={match ? 'Inspire Match Score (0-10)' : avg ? 'Avg Inspire Score' : 'Inspire composite score'}
+        title={match ? 'go/inspire Match Score (0-10)' : avg ? 'Avg go/inspire Score' : 'go/inspire composite score'}
       >
-        <span className="flex items-center gap-1 text-caption font-bold uppercase tracking-[0.12em] leading-none"><Gauge size={14} aria-hidden="true" />{match ? 'Inspire Match Score' : avg ? 'Avg Inspire' : 'Inspire'}</span>
+        <span className="flex flex-wrap items-center justify-center gap-1 text-caption font-bold uppercase tracking-[0.12em] leading-none"><Gauge size={14} aria-hidden="true" />{match ? 'go/inspire Match Score' : avg ? 'Avg go/inspire' : 'go/inspire'}</span>
         <span className={`${row ? 'mt-0.5 text-2xl' : 'mt-1 text-3xl'} font-extrabold tabular-nums leading-none`}>{match ? score : score.toFixed(1)}</span>
         <span className={`${row ? 'mt-0.5' : 'mt-1'} text-caption`}>{match ? 'out of 10' : 'score'}</span>
       </div>

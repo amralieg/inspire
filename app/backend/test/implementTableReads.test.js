@@ -129,7 +129,7 @@ test('an MVP build drops a secondary table the person cannot read, says so, and 
   await withApp({ history: [], readableTables: { [APP_TOKEN]: ['main.s.returns_v2'] } }, async (url, made) => {
     const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: SPEC } });
     assert.deepEqual([got.status, got.data.unreadable], [403, ['main.s.orders']]);
-    assert.equal(got.data.error, `${tableCannotRead()}. It is the primary table, so Inspire cannot build without it.`);
+    assert.equal(got.data.error, `${tableCannotRead()}. It is the primary table, so go/inspire cannot build without it.`);
     ruleOut(made);
   });
   await withApp({ history: [], readableTables: { [APP_TOKEN]: ['main.s.orders', 'MAIN.S.RETURNS_V2'] } }, async (url, made) => {
@@ -235,7 +235,7 @@ test('when the tags cannot be read the columns route falls back to the name rule
     assert.equal(got.status, 200, JSON.stringify(got.data));
     assert.deepEqual(got.data.columns.map((c) => [c.column_name, c.personal]), [['order_id', false], ['ref_code', false], ['cardNumber', true]]);
     assert.deepEqual([got.data.tags_read, got.data.tags_note],
-      [false, 'Inspire could not read the Unity Catalog tags of this table, so only column names are checked for personal data']);
+      [false, 'go/inspire could not read the Unity Catalog tags of this table, so only column names are checked for personal data']);
   });
 });
 

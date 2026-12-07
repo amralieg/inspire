@@ -33,7 +33,7 @@ def test_every_build_again_try_again_and_submit_again_sentence_goes_through_its_
     assert _second_wordings(_server_text()) == []
 
 
-@pytest.mark.parametrize("planted", ["; rebuild the App to fix them", "; rebuild it from Inspire", "the edits: rebuild it with Add or change features",
+@pytest.mark.parametrize("planted", ["; rebuild the App to fix them", "; rebuild it from go/inspire", "the edits: rebuild it with Add or change features",
                                      "{error}; try again", "; build the notebook again so the App's settings apply",
                                      "; retry the {label} to build it again",
                                      "part: build use case {', '.join(unknown)} again, which records its part, then build this use case again",
@@ -44,7 +44,7 @@ def test_the_wording_scan_catches_a_sentence_that_words_the_action_itself(plante
 
 def test_the_wording_scan_keeps_facts_that_name_a_rebuild():
     assert _second_wordings("so this version did not rebuild it; have Genie rebuild the notebook; list it in retry_outputs to rebuild it "
-                            "with them; Inspire rebuilds only this page") == []
+                            "with them; go/inspire rebuilds only this page") == []
     assert _second_wordings('Build the notebook so this does not happen again. f"build {what} again with Add or change features on the Build page"') == []
 
 
@@ -55,7 +55,7 @@ def test_the_app_shell_and_the_notebook_word_the_rebuild_alike(agent_ns):
     for what in ("it", "the App", "this use case"):
         for first in (False, True):
             assert shell_sql.rebuild_action(what, first) == agent_ns["inspire_rebuild_action"](what, first).replace(
-                "the Build page", "Inspire's Build page")
+                "the Build page", "go/inspire's Build page")
     assert shell_sql.rebuild_action("this use case", True) in __import__("shell_core").JOINED_GENIE_NOTE
 
 

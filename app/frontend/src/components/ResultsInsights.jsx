@@ -111,7 +111,7 @@ export function DataAccessBadge({ results }) {
       <div className="mb-4 flex items-start gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-caption text-text-secondary shadow-sm">
         <Lock size={14} className="mt-0.5 shrink-0 text-success-fg" />
         <span>
-          <span className="font-semibold text-text-primary">Discovery: no data read.</span> Inspire used table and column
+          <span className="font-semibold text-text-primary">Discovery: no data read.</span> go/inspire used table and column
           metadata, metric views, lineage and access counts only.
         </span>
       </div>

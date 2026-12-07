@@ -39,19 +39,19 @@ function metricViewSkipLine(names) {
 
 /** The one plain line a Data Filters read returns for a metric view, instead of a SQL error. */
 function metricViewRefusal(name) {
-  return `${name} is a metric view, so Inspire leaves it out of Data Management; pick its source table instead.`;
+  return `${name} is a metric view, so go/inspire leaves it out of Data Management; pick its source table instead.`;
 }
 
 /** The plain reason a picker row gives while its type check is busy: not a verdict on the table, and it can be checked again. */
-const TYPE_CHECK_BUSY_REASON = "Inspire could not check this table's type right now. Try again.";
+const TYPE_CHECK_BUSY_REASON = "go/inspire could not check this table's type right now. Try again.";
 
 /** The one plain reason an unknown-type table gives in the picker and in swap suggestions. */
-const UNUSABLE_REASON = "Inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
+const UNUSABLE_REASON = "go/inspire could not read this table's type, so it cannot be used here. Pick another table you can read.";
 
 /** The one log line the picker writes for the tables whose type it could not read (fail closed: shown as not usable). */
 function tableTypeUnknownLine(count, where) {
   const noun = count === 1 ? 'table' : 'tables';
-  return `[TABLE-TYPE UNKNOWN] ${count} ${noun} shown as not usable in ${where}: Inspire could not read their type`;
+  return `[TABLE-TYPE UNKNOWN] ${count} ${noun} shown as not usable in ${where}: go/inspire could not read their type`;
 }
 
 // The probe bounds mirror the agent notebook's values (streaming_batch_size and METADATA_PARALLELISM); the App and the
@@ -86,7 +86,7 @@ function unknownTypeRefusal(name) {
 
 /** The plain line for a table whose type could not be checked right now (a transient failure, after one retry). Not a refusal of the pick. */
 function typeCheckBusyRefusal(name) {
-  return `Inspire could not check the type of ${name} right now, so the table cannot be read yet. The workspace did not answer; check again.`;
+  return `go/inspire could not check the type of ${name} right now, so the table cannot be read yet. The workspace did not answer; check again.`;
 }
 
 module.exports = {

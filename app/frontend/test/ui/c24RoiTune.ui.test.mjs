@@ -11,7 +11,7 @@ const VCP = createRequire(import.meta.url)('../../../backend/lib/valueCasePlan.j
 
 test.after(closeBrowser);
 
-const LABEL = 'Tune values from the data Inspire processed';
+const LABEL = 'Tune values from the data go/inspire processed';
 const settingsMount = (app) => {
   app.get('/api/defaults', (_req, res) => res.json({ envSkipsSetupWizard: true, isDatabricksApp: true, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1',
     inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai' }));

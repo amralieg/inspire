@@ -13,7 +13,7 @@ const SP = { userName: '5d1e7c3a-9b2f-4e6a-8c4d-1f2e3a4b5c6d', displayName: 'app
 const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };
 const Q = 'inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case_id=N01-U01';
 const OWNERS_ONLY = 'Only the owners of this use case can change its settings: the person who asked for v1 and the App owners it names';
-const NOT_KNOWN = 'Inspire could not tell who you are, so it cannot check that you own this MVP';
+const NOT_KNOWN = 'go/inspire could not tell who you are, so it cannot check that you own this MVP';
 
 const ORDERS = [['order_id', 'STRING'], ['customer_id', 'STRING'], ['order_date', 'DATE'], ['amount', 'DECIMAL(10,2)']];
 const rows = (pairs) => pairs.map(([column_name, data_type], i) => ({ column_name, data_type, ordinal_position: i + 1 }));
@@ -78,12 +78,12 @@ test('the panel text and the Save button say which change it is, before Save', (
     { text: 'The next run reads main.s.orders_v2 and main.s.returns_v2. Nothing is rebuilt.', save: 'Save as a settings change' });
   assert.deepEqual(I.implementTableChangeText(previous, next, { class: 'data', missing: [{ table: 'main.s.orders_lite', columns: ['amount', 'status'] },
     { table: 'main.s.returns_v2', columns: ['order_id'] }] }, 4), {
-    text: 'Inspire rebuilds this use case with Genie as version 4 and shows the checklist. Missing on main.s.orders_lite: amount, status. '
+    text: 'go/inspire rebuilds this use case with Genie as version 4 and shows the checklist. Missing on main.s.orders_lite: amount, status. '
       + 'Missing on main.s.returns_v2: order_id.',
     save: 'Save and rebuild as version 4',
   });
   assert.deepEqual(I.implementTableChangeText(previous, previous, { class: 'data', missing: [] }, 2),
-    { text: 'Inspire rebuilds this use case with Genie as version 2 and shows the checklist.', save: 'Save and rebuild as version 2' });
+    { text: 'go/inspire rebuilds this use case with Genie as version 2 and shows the checklist.', save: 'Save and rebuild as version 2' });
   assert.deepEqual(I.implementTableChangeText(previous, previous, { class: null, missing: [] }, 2), { text: '', save: '' });
 });
 
@@ -139,7 +139,7 @@ test('a table change is classified with the App\u2019s own read: a new table wit
       [['s.orders', 'tok'], ['s.orders_v2', 'tok']], 'both tables are read as the App (REQ-418), with the App\u2019s token, not the person\u2019s');
     const lost = await call(url, `/api/inspire/implement/table-change?${Q}`, { method: 'POST', body: { ...DB, spec: swapped({ 'main.s.orders': 'main.s.orders_lite' }) } });
     assert.deepEqual(lost.data, { class: 'data', missing: [{ table: 'main.s.orders_lite', columns: ['amount'] }],
-      text: 'Inspire rebuilds this use case with Genie as version 2 and shows the checklist. Missing on main.s.orders_lite: amount.',
+      text: 'go/inspire rebuilds this use case with Genie as version 2 and shows the checklist. Missing on main.s.orders_lite: amount.',
       save: 'Save and rebuild as version 2', next_version: 2 });
   });
 });
@@ -151,7 +151,7 @@ test('a table change is refused to anyone but an owner, without a sign-in, and f
     assert.deepEqual([other.status, other.data.error], [403, OWNERS_ONLY]);
     assert.equal(columnReads(made).length, 0, 'nothing is read for a person who may not change it');
     const hidden = await call(url, `/api/inspire/implement/table-change?${Q}`, { method: 'POST', body: { ...DB, spec: swapped({ 'main.s.orders': 'main.s.secret' }) } });
-    assert.deepEqual([hidden.status, hidden.data.error], [409, 'Inspire cannot read the columns of this table with your sign-in: the table does not exist or you cannot read it']);
+    assert.deepEqual([hidden.status, hidden.data.error], [409, 'go/inspire cannot read the columns of this table with your sign-in: the table does not exist or you cannot read it']);
   });
   await withApp({ me: SP, tokenKind: 'app', forwardedToken: '' }, async (url) => {
     const nobody = await call(url, `/api/inspire/implement/table-change?${Q}`, { method: 'POST', body, who: '' });

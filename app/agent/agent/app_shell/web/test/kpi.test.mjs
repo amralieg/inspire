@@ -140,15 +140,15 @@ test('the page unit comes from the run summary, the things to fix and the saved 
 
 test('the target KPI shows its baseline, latest value and target, and says not measured with the reason when it is not', () => {
   assert.deepEqual(targetKpiView(HOURS_RUN), {
-    name: 'Analyst hours spent on manual review', direction: '\u25bc Decrease', source: 'Inspire chose this KPI for the use case',
+    name: 'Analyst hours spent on manual review', direction: '\u25bc Decrease', source: 'go/inspire chose this KPI for the use case',
     baseline: '1,200 hours', baselineOn: 'Oct 1', latest: '1,100 hours', latestOn: 'Oct 28', target: '900 hours', note: '',
     baselineFlagged: false });
   const text = targetKpiView({ ...HOURS_RUN, kpi_source: 'inspire', kpi_status: 'not_measured', kpi_latest: null, kpi_target: null,
-    kpi_reason: 'its definition names no measure, table or column Inspire can aggregate, so it is tracked as text', kpi_unit: '%' });
+    kpi_reason: 'its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text', kpi_unit: '%' });
   assert.equal(text.latest, 'Not measured');
-  assert.equal(text.note, 'Not measured: Its definition names no measure, table or column Inspire can aggregate, so it is tracked as text');
+  assert.equal(text.note, 'Not measured: Its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text');
   assert.equal(text.target, 'Cut analyst hours to 900', 'a target that is no plain number or percent change is shown as its text');
-  assert.equal(text.source, 'This use case\u2019s KPI from Inspire');
+  assert.equal(text.source, 'This use case\u2019s KPI from go/inspire');
   assert.equal(targetKpiView({ ...HOURS_RUN, kpi_unit: '%', kpi_baseline: 12.5 }).baseline, '12.5%');
   assert.equal(targetKpiView({ ...HOURS_RUN, kpi_status: 'failed', kpi_reason: 'its query failed: denied' }).note, 'Not measured: Its query failed: denied');
   assert.equal(targetKpiView({ ...HOURS_RUN, kpi_target: null, kpi_target_text: '' }).target, 'No target set');

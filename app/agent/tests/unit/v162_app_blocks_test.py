@@ -1,5 +1,5 @@
 """Free content blocks on an App page: text, images and styled HTML placed anywhere on the page. The server's page check refuses
-what a block must never hold, so a bad block fails the build and never reaches a browser; Inspire reads each image from its
+what a block must never hold, so a bad block fails the build and never reaches a browser; go/inspire reads each image from its
 workspace or volume path, never from the internet, knows it by its bytes, and copies it into the App so the App never hot-links; an
 image it cannot use leaves its alt text and a note and the build goes on; the dashboard draws text and image blocks as text
 widgets; and the vibe judge sees each block as a person sees it, with the image bytes at hand, offline."""
@@ -136,7 +136,7 @@ REFUSED = [
     ("image height", block("b1", "image", content={"url": URL, "alt": "a", "height": 5000}),
      "block b1 height must be a whole number of pixels from 40 to 1200"),
     ("image file genie set", block("b1", "image", content={"url": URL, "alt": "a", "file": "../../app.py"}),
-     "block b1 file '../../app.py' is not an image Inspire copied into the App"),
+     "block b1 file '../../app.py' is not an image go/inspire copied into the App"),
     ("image extra field", block("b1", "image", content={"url": URL, "alt": "a", "srcset": "x"}), "block b1 content has srcset"),
     ("unknown kind", dict(block("b1"), kind="video"), "block b1 kind must be one of text, image, html"),
     ("unknown field", block("b1", style="x"), "block b1 has style; a block takes id, kind, place, width, align, content"),
@@ -292,7 +292,7 @@ def no_network(blocks_ns, monkeypatch):
 def test_an_internet_image_is_never_fetched_and_says_why(blocks_ns, no_network):
     for url in (URL, "http://93.184.216.34/mascot.png"):
         data, problem = blocks_ns["implement_checked_image"](url, shell_sql)
-        assert data is None and problem == "is an internet address, which Inspire never reads at run time"
+        assert data is None and problem == "is an internet address, which go/inspire never reads at run time"
     assert no_network == []
 
 
@@ -348,7 +348,7 @@ def test_genie_round_copies_the_image_into_the_app_and_the_page_names_the_copy(b
     assert seen["errors"] == [] and asked == [VOLUME]
     _name, files, _reads, _space = seen["deployed"][0]
     built = json.loads(files["pages/n01_u01.json"])
-    assert built["blocks"][0]["content"] == dict(CONTENT["image"], url=VOLUME, file=FILE), "Inspire sets the file from the bytes, never Genie"
+    assert built["blocks"][0]["content"] == dict(CONTENT["image"], url=VOLUME, file=FILE), "go/inspire sets the file from the bytes, never Genie"
     assert built["blocks"][1] == block("intro")
     stored = tmp_path / "implement" / "_app_blocks" / FILE
     assert stored.read_bytes() == PNG
@@ -360,7 +360,7 @@ def test_genie_round_copies_the_image_into_the_app_and_the_page_names_the_copy(b
     (VOLUME, b"<html>Not found</html>", "is not a PNG, JPEG, GIF or WebP image"),
     (VOLUME, SVG, "is an SVG image, which can carry code"),
     (VOLUME, RuntimeError("RESOURCE_DOES_NOT_EXIST: no such file"), "could not be read: RESOURCE_DOES_NOT_EXIST: no such file"),
-    (URL, AssertionError("an internet image is never read"), "is an internet address, which Inspire never reads at run time"),
+    (URL, AssertionError("an internet image is never read"), "is an internet address, which go/inspire never reads at run time"),
 ], ids=["not an image", "svg with script", "read fails", "internet address"])
 def test_an_image_inspire_cannot_use_is_left_out_and_the_page_still_deploys_with_a_build_note(blocks_ns, monkeypatch, tmp_path, url,
                                                                                                answer, needle):
@@ -506,7 +506,7 @@ def test_the_judge_gets_each_image_blocks_bytes_from_the_built_app(blocks_ns, tm
     assert found == [{"block": "mascot", "file": FILE, "alt": "The mascot waving", "caption": "Our mascot", "url": VOLUME,
                       "media_type": "image/png", "bytes": PNG, "error": ""}]
     held[f"/W/src/static/{FILE}"] = GIF
-    assert inst._implement_app_block_images(context)[0]["error"] == "the App's copy is not the image Inspire checked"
+    assert inst._implement_app_block_images(context)[0]["error"] == "the App's copy is not the image go/inspire checked"
     stored = tmp_path / "implement" / "_app_blocks" / FILE
     stored.parent.mkdir(parents=True)
     stored.write_bytes(PNG)
@@ -571,7 +571,7 @@ def test_genie_is_told_to_put_an_ask_the_page_cannot_show_into_a_block_where_the
     for words in ("add it as a block in the top-level \"blocks\" list, placed exactly where the ask says",
                   "The user's ask always wins: build what they asked, as they asked it",
                   "the /Workspace/... or /Volumes/... path of a PNG, JPEG, GIF or WebP image of exactly what was asked",
-                  "Inspire reads each image from that path to check it and copies it into the App",
+                  "go/inspire reads each image from that path to check it and copies it into the App",
                   "never reads an internet address: a block whose url is a web address, or is not such an image, shows its alt text "
                   "and a note, and the build notes name it", "the middle of the page is after kpis",
                   "no script, event handler, iframe, object, embed, stylesheet import or outside image",

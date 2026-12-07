@@ -30,7 +30,7 @@ function ProfileNote({ state, error }) {
     );
   }
   if (state === 'no_table') return <p data-scope-profile="no-table" className={NOTE}>{error}</p>;
-  if (state === 'error') return <PlainMessage text={`Inspire could not read the table for its suggestions: ${error}`} role="alert" data-scope-profile="error" className="text-caption text-error-fg" />;
+  if (state === 'error') return <PlainMessage text={`go/inspire could not read the table for its suggestions: ${error}`} role="alert" data-scope-profile="error" className="text-caption text-error-fg" />;
   return null;
 }
 
@@ -42,8 +42,8 @@ function combinable(profile) {
 // REQ-272: Load groups on the Data groups step. It lists the groups of a chosen column from the grouping profile (no extra query), and says plainly why it cannot.
 const LOAD_GROUPS = 'Load groups';
 const LOAD_GROUPS_COLUMN = 'Column to load groups for';
-const LOAD_GROUPS_UNREAD = 'Inspire has not read the table yet, so there are no groups to load.';
-const LOAD_GROUPS_ONE_MODEL = 'Inspire fits one model for this use case, so the whole data is one group and there are no groups to load.';
+const LOAD_GROUPS_UNREAD = 'go/inspire has not read the table yet, so there are no groups to load.';
+const LOAD_GROUPS_ONE_MODEL = 'go/inspire fits one model for this use case, so the whole data is one group and there are no groups to load.';
 const LOAD_GROUPS_NO_COLUMN = 'No column of this table can be grouped by, so there are no groups to load.';
 
 function LoadGroups({ profile }) {
@@ -116,7 +116,7 @@ function GroupingPart({ values, onChange, profile, read = null, settings, editab
       <legend className="text-[12px] font-semibold text-text-primary">{SCOPE_LABELS[GROUP_BY]}</legend>
       {nothing ? <p data-grouping-nothing="" className="text-[12px] text-text-primary">{nothing}</p> : lead ? (
         <p data-grouping-lead="" className="text-[12px] text-text-primary">
-          <strong>{lead.label}</strong> splits the data into {lead.groups == null ? 'groups' : <strong>{groupingCountText(lead.groups)}</strong>}. {lead.groups == null ? 'Inspire counts them when it reads the data, and models' : 'Inspire models'} each group on its own.
+          <strong>{lead.label}</strong> splits the data into {lead.groups == null ? 'groups' : <strong>{groupingCountText(lead.groups)}</strong>}. {lead.groups == null ? 'go/inspire counts them when it reads the data, and models' : 'go/inspire models'} each group on its own.
           {overLimit && <span role="alert" data-grouping-over-limit="" className="block text-warning-fg">{overLimit}</span>}
           {oneValue && (
             <span role="alert" data-grouping-one-value="" className="block text-warning-fg">
@@ -349,7 +349,7 @@ export default function ScopeSettings({
       <ProfileNote state={profileState} error={profileError} />
       {part !== 'first_run' && <GroupingPart values={values} onChange={onChange} profile={profile} read={groups?.state === 'ready' ? groups.profile : null} settings={settings} editable={editableOf(GROUP_BY)} chosenBy={groupingChosenBy} />}
       {part !== 'grouping' && groups && groups.state === 'error' && !(profileState === 'error' && groups.error === profileError) && (
-        <PlainMessage text={`Inspire could not read the groups of the Data groups you chose: ${groups.error}`} role="alert" data-first-run-groups-error="" className="text-caption text-error-fg" />
+        <PlainMessage text={`go/inspire could not read the groups of the Data groups you chose: ${groups.error}`} role="alert" data-first-run-groups-error="" className="text-caption text-error-fg" />
       )}
       {part !== 'grouping' && (
         <FirstRunPart values={values} onChange={onChange} profile={listing.state === 'ready' ? listing.profile : profile} groupsState={listing.state}

@@ -43,7 +43,7 @@ test('REQ-611 A: the card reads "Discovery effort saved", no user-facing "Consul
 test('REQ-610 B + REQ-609: counts row is Use cases, Avg Inspire score, Value calculated, MVPs live; two equal cards', async () => {
   const page = await open(() => window.showHeader());
   const labels = await page.locator('[data-run-stat] dt').allInnerTexts();
-  assert.deepEqual(labels.map((l) => l.toUpperCase()), ['USE CASES', 'AVG INSPIRE SCORE', 'VALUE CALCULATED', 'MVPS LIVE']);
+  assert.deepEqual(labels.map((l) => l.toUpperCase()), ['USE CASES', 'AVG GO/INSPIRE SCORE', 'VALUE CALCULATED', 'MVPS LIVE']);
   const w = await page.evaluate(() => ['Business value at stake', 'Discovery effort saved'].map((n) => Math.round(document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect().width)));
   assert.ok(w[0] > 100 && Math.max(...w) - Math.min(...w) <= 1, `equal widths ${w}`);
   await page.close();
@@ -51,7 +51,7 @@ test('REQ-610 B + REQ-609: counts row is Use cases, Avg Inspire score, Value cal
 
 test('REQ-610 B: the header takes the page avgInspireScore, no second calculation', () => {
   const src = fs.readFileSync(path.join(here, '../../src/pages/ResultsPage.jsx'), 'utf8');
-  assert.match(src, /\['Avg Inspire score'.*avgInspireScore/);
+  assert.match(src, /\['Avg go\/inspire score'.*avgInspireScore/);
   assert.equal((src.match(/_scoreSum \/ _scoreN/g) || []).length, 1);
 });
 

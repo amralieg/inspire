@@ -227,7 +227,7 @@ def test_a_run_that_cannot_cluster_what_it_wrote_says_so_and_still_writes_its_ro
     tables = _Tables(agent_ns, target=CORE + HISTORY, properties=LOGGED, fail="OPTIMIZE")
     rows, printed = tables.run()
     assert rows == 3 and printed[-2] == FACTS_LINE
-    assert printed[-1] == (f"Layout: Inspire could not cluster the versions this run wrote to {TABLE}, so the App's first records read more "
+    assert printed[-1] == (f"Layout: go/inspire could not cluster the versions this run wrote to {TABLE}, so the App's first records read more "
                            "files until a later run clusters them: PERMISSION_DENIED: OPTIMIZE")
 
 
@@ -304,7 +304,7 @@ def test_a_merge_that_meets_a_concurrent_app_edit_runs_again_and_any_other_failu
 ])
 def test_a_run_whose_rows_break_the_contract_writes_nothing(agent_ns, stage, profile, repeats, needle):
     tables = _Tables(agent_ns, stage=stage, target=CORE + HISTORY, profile=profile, repeats=repeats)
-    with pytest.raises(ValueError, match="Inspire did not write the business output") as raised:
+    with pytest.raises(ValueError, match="go/inspire did not write the business output") as raised:
         tables.run()
     assert needle in str(raised.value)
     for verb in ("CREATE", "MERGE", "ALTER", "INSERT"):
@@ -546,7 +546,7 @@ def test_the_build_records_the_edit_choice_on_the_table_and_warns_when_it_cannot
     denied = _inspire(agent_ns, FakeSpark(responder=refuse))
     denied._implement_keep_edits_setting("N01-U01", TABLE, spec, warnings)
     assert len(warnings) == 1 and warnings[0].startswith(
-        "Result table: runs may not replace the records people changed in the App, as this use case asks: Inspire could not record "
+        "Result table: runs may not replace the records people changed in the App, as this use case asks: go/inspire could not record "
         f"that choice on {TABLE}: PERMISSION_DENIED")
 
 
@@ -606,7 +606,7 @@ def test_a_moved_result_table_is_shared_again(agent_ns):
      False),
     (False, False, None, "ended_success", f"{TABLE} holds no results yet, so there is no change history to copy to main.sales.churn_v2",
      False),
-    (True, True, None, "ended_warning", f"main.sales.churn_v2 already exists, so Inspire left it as it is and copied no change history "
+    (True, True, None, "ended_warning", f"main.sales.churn_v2 already exists, so go/inspire left it as it is and copied no change history "
                                         f"from {TABLE} into it; {TABLE} is kept as it was", True),
     (True, False, "CREATE TABLE", "ended_warning", f"the change history of {TABLE} could not be copied to main.sales.churn_v2, so "
                                                    f"main.sales.churn_v2 starts with the next run; {TABLE} is kept as it was: "
@@ -660,7 +660,7 @@ def test_moving_off_a_table_another_session_also_names_copies_none_of_its_rows(a
     ended = [e for e in inst.emitted if e["step_name"] == "Result table" and e["status"] != "started"]
     assert [(e["status"], e["message"]) for e in ended] == [(
         "ended_success",
-        f"{TABLE} also holds the results of use case N01-U01 of session 2222222222222222222, so Inspire copied none of its rows to "
+        f"{TABLE} also holds the results of use case N01-U01 of session 2222222222222222222, so go/inspire copied none of its rows to "
         f"main.sales.churn_v2; main.sales.churn_v2 starts with the next run, and {TABLE} is kept as it was")]
     assert warnings == [], "leaving a shared table is the fix, not a problem to warn about"
     assert not any(s.startswith(("DROP", "DELETE", "CREATE OR REPLACE")) for s in inst.spark.statements)

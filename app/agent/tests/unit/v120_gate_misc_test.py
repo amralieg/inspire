@@ -160,9 +160,9 @@ class TestExecutiveSummary:
         o = make(ns, ai_agent=self._agent(seen))
         grouped = {"Sales": [
             {"Name": "Low Score High Priority", "Business Value": "x", "Inspire Score": 4.0, "Priority": 9.5},
-            {"Name": "Best Inspire Score", "Business Value": "y", "Inspire Score": 9.0, "Priority": 2.0},
+            {"Name": "Best go/inspire Score", "Business Value": "y", "Inspire Score": 9.0, "Priority": 2.0},
         ]}
         tr = {"pdf_fallback_summary_p1": "{total_cases} {business_name}", "pdf_fallback_summary_p2": "p2"}
         o._get_salesy_summary(grouped, "Acme", "English", tr)
         hl = seen[0]["domain_use_case_highlights"]
-        assert hl.index("Best Inspire Score") < hl.index("Low Score High Priority")
+        assert hl.index("Best go/inspire Score") < hl.index("Low Score High Priority")

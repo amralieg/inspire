@@ -70,7 +70,7 @@ test('a saved draft holding a catalog the App can no longer read opens without i
     await until(async () => (await listed(page)).length === 3, 'the granted catalogs are listed');
     const note = page.locator('[data-dropped-catalogs]');
     await note.waitFor({ timeout: 20000 });
-    assert.equal(await note.innerText(), 'Inspire can no longer read finance, so it was taken off your selection.');
+    assert.equal(await note.innerText(), 'go/inspire can no longer read finance, so it was taken off your selection.');
     const chips = await page.locator('[data-start-draft-scope], [data-picked-catalog]').count();
     assert.ok(chips >= 0);
     const scope = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) || '{}').spec || {}, DRAFT_KEY);

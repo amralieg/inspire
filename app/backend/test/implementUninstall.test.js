@@ -33,18 +33,18 @@ test('the Genie Agent can be uninstalled with the App on, since the App answers 
   assert.equal(C.assetUninstall('app', latest({ app: true, genie_space: true }), live({}), 'x').blocked, undefined, 'the App holds nothing that blocks it');
 });
 
-test('the confirm text says what is deleted, what is taken out of a shared asset, and what Inspire could not check', async () => {
+test('the confirm text says what is deleted, what is taken out of a shared asset, and what go/inspire could not check', async () => {
   const C = await lib('implementControl.js');
   const alone = C.assetUninstall('dashboard', latest({ dashboard: true }), live({}), 'Churn board');
   assert.equal(C.uninstallText(DASH, { name: 'Churn board' }, alone),
-    'Inspire deletes the Dashboard Churn board in a new version of this MVP and keeps the other outputs. You can add it back from its tile. '
-    + "Inspire checks again when the job runs: if another use case shares it by then, Inspire takes out only this use case's pages and keeps it for them.");
+    'go/inspire deletes the Dashboard Churn board in a new version of this MVP and keeps the other outputs. You can add it back from its tile. '
+    + "go/inspire checks again when the job runs: if another use case shares it by then, go/inspire takes out only this use case's pages and keeps it for them.");
   assert.doesNotMatch(C.uninstallText({ id: 'alert', label: 'Alert' }, { name: 'Churn alert' }, alone), /checks again/,
     'an alert is never shared, so there is nothing to check again');
   const hub = C.assetUninstall('app', latest({ app: true }), live({ app: HUB }), 'sales-hub');
   assert.equal(C.uninstallText(APP, { name: 'sales-hub' }, hub),
-    "Inspire takes this use case's pages out of sales-hub in a new version of this MVP and keeps the other outputs. sales-hub stays for Forecast demand. "
-    + 'If no other use case holds it by the time the job runs, Inspire deletes it instead.');
+    "go/inspire takes this use case's pages out of sales-hub in a new version of this MVP and keeps the other outputs. sales-hub stays for Forecast demand. "
+    + 'If no other use case holds it by the time the job runs, go/inspire deletes it instead.');
   const many = { ...hub, others: ['A', 'B', 'C', 'D'].map((name) => ({ name })) };
   assert.match(C.uninstallText(AGENT, { name: 'Agent' }, many), /tables, instructions and sample questions out of Agent .* stays for A, B and 2 more use cases\. If no other/);
   assert.match(C.uninstallText(APP, { name: 'x' }, { ...hub, others: [{ name: 'A' }, { use_case_id: 'N09-U09' }, { name: '  ' }] }), /stays for A and AI09-UC09\. If no other/,
@@ -67,7 +67,7 @@ test('an output this use case was taken out of says so on its tile, and one it d
   assert.equal(off('app').kind, 'off');
   assert.equal(off('app').note, "This use case's pages were taken out of sales-hub, which stays for N02-U01 and N02-U02.");
   assert.equal(off('alert').note, undefined, 'a deleted output has no note');
-  assert.equal(C.takenOutText({ state: 'released', note: 'refused' }, 'app'), '', 'an output Inspire only let go of was not taken out of anything');
+  assert.equal(C.takenOutText({ state: 'released', note: 'refused' }, 'app'), '', 'an output go/inspire only let go of was not taken out of anything');
   assert.equal(C.takenOutText({ state: 'released', taken_out_of: 'gA', stays_for: [] }, 'genie_space'),
     "This use case's tables, instructions and sample questions were taken out of gA.");
 });
@@ -103,7 +103,7 @@ test('the plan of a removal says which removed output other use cases share, so 
   assert.deepEqual(got.data.shared.app, { id: 'churn-desk', use_cases: [{ session_id: '42', use_case_id: 'N01-U02', name: 'Forecast demand' }] });
   assert.equal(got.data.shared_error, '');
   const blind = await plan({ registryError: 'PERMISSION_DENIED: no SELECT on __inspire_implement' });
-  assert.equal(blind.status, 200, 'a registry Inspire cannot read never stops the plan');
+  assert.equal(blind.status, 200, 'a registry go/inspire cannot read never stops the plan');
   assert.deepEqual([blind.data.shared, blind.data.shared_error], [null, 'PERMISSION_DENIED: no SELECT on __inspire_implement']);
   const kept = await plan({ registry }, { ...PLAN_SPEC, removed_outputs: { app: 'keep' } });
   assert.equal(kept.status, 200, JSON.stringify(kept.data));

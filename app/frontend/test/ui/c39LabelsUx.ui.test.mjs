@@ -20,7 +20,7 @@ const nextWhenReady = async (dialog, what) => {
   await until(async () => !(await next(dialog).isDisabled()), `${what} is ready`, 20000);
   await next(dialog).click();
 };
-const WARNING = (name) => `${name} looks like a dev catalog; Inspire advises production data.`;
+const WARNING = (name) => `${name} looks like a dev catalog; go/inspire advises production data.`;
 
 // REQ-600: the classifier and domains answers give the Runs step one run, so the walk from Data to Start is not blocked by an empty plan.
 const TREE = { catalogs: [{ fqn: 'main', level: 'catalog', in: true, reason: '', children: [{ fqn: 'main.s', level: 'schema', in: true, reason: '', children: [{ fqn: 'main.s.orders', level: 'table', in: true, reason: '', comment: '', children: [] }, { fqn: 'main.s.items', level: 'table', in: true, reason: '', comment: '', children: [] }] }] }] };

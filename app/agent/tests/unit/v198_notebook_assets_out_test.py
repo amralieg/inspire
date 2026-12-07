@@ -129,7 +129,7 @@ def test_the_installed_copy_loads_only_when_it_is_the_build_the_notebook_pins(ag
     assert _install(agent_ns, tmp_path / "good", "kinds", data).notebook_file("kinds") == data
     pin = agent_ns["INSPIRE_NOTEBOOK_ASSETS"]["kinds"]
     cases = (("damaged", dict(data=b"x" + data[1:]), "does not match its size and sha256"),
-             ("other_build", dict(data=data, pin=dict(pin, sha256="0" * 64)), "is from another Inspire build than this notebook"),
+             ("other_build", dict(data=data, pin=dict(pin, sha256="0" * 64)), "is from another go/inspire build than this notebook"),
              ("unlisted", dict(data=data, listed=False), f"lists no {pin['file']}"))
     for label, kwargs, words in cases:
         assets = _install(agent_ns, tmp_path / label, "kinds", **kwargs)
@@ -137,12 +137,12 @@ def test_the_installed_copy_loads_only_when_it_is_the_build_the_notebook_pins(ag
             assets.notebook_file("kinds")
         message = str(caught.value)
         assert words in message, label
-        assert "Install step: run the Inspire installer" in message and str(tmp_path / label) in message, label
+        assert "Install step: run the go/inspire installer" in message and str(tmp_path / label) in message, label
     missing = _install(agent_ns, tmp_path / "missing", "kinds", data)
     os.remove(os.path.join(missing.root, pin["file"]))
-    with pytest.raises(agent_ns["InspireAssetError"], match="Install step: run the Inspire installer"):
+    with pytest.raises(agent_ns["InspireAssetError"], match="Install step: run the go/inspire installer"):
         missing.notebook_file("kinds")
-    with pytest.raises(agent_ns["InspireAssetError"], match="manifest.json is missing. Install step: run the Inspire installer"):
+    with pytest.raises(agent_ns["InspireAssetError"], match="manifest.json is missing. Install step: run the go/inspire installer"):
         agent_ns["InspireAssets"](str(tmp_path / "nothing"), local=str(tmp_path / "nothing_local")).notebook_file("kinds")
 
 
@@ -180,7 +180,7 @@ def test_on_databricks_the_notebook_reads_the_installed_copy_once_and_never_the_
     fresh_ns["_INSPIRE_NOTEBOOK_ASSET_TEXT"].clear()
     os.remove(os.path.join(installed.root, "manifest.json"))
     installed._manifest = None
-    with pytest.raises(fresh_ns["InspireAssetError"], match="Install step: run the Inspire installer"):
+    with pytest.raises(fresh_ns["InspireAssetError"], match="Install step: run the go/inspire installer"):
         fresh_ns["inspire_notebook_asset"]("kinds")
     assert "kinds" not in fresh_ns["_INSPIRE_NOTEBOOK_ASSET_TEXT"]
 

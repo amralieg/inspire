@@ -237,7 +237,7 @@ def test_minutes_per_record_is_an_owner_setting_that_my_work_reads_at_once(tmp_p
     view = call(s, "GET", "settings", query={"page": "n01_u05"}, headers={"x-forwarded-email": OWNER})[1]
     minutes = next(x for x in view["settings"] if x["name"] == shell_sql.MY_WORK_MINUTES)
     assert (minutes["group"], minutes["editable"], minutes["value"], minutes["saved"]) == ("impact", True, "", False)
-    assert minutes["label"] == "Minutes a person spends per record without Inspire"
+    assert minutes["label"] == "Minutes a person spends per record without go/inspire"
     preview = call(s, "POST", "settings/preview", headers={"x-forwarded-email": OWNER},
                    body={"page": "n01_u05", "name": shell_sql.MY_WORK_MINUTES, "value": "6"})
     assert preview == (200, {"exact": True, "moves": [], "text": shell_core.APP_SETTING_AT_ONCE})

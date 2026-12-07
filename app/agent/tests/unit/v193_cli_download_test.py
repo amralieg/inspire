@@ -68,7 +68,7 @@ def _good(ns, machine="x86_64"):
 
 def _stop(ns, root, name, version, file, installed, why):
     return (f"Databricks AI needs {name} {version} built for the x86_64 CPU this run landed on. The installed copy {root}/{file} "
-            f"{installed}, and {why}. Run the Inspire installer again so it installs the Inspire {ns['__AGENT_VERSION__']} assets "
+            f"{installed}, and {why}. Run the go/inspire installer again so it installs the go/inspire {ns['__AGENT_VERSION__']} assets "
             f"into {root}, then run this again.")
 
 
@@ -136,7 +136,7 @@ def test_a_download_that_does_not_match_the_manifest_is_refused_and_never_used(f
         runner.install()
     assert str(raised.value) == _stop(fresh_ns, root, "genie-code-cli", fresh_ns["GENIE_CODE_CLI_VERSION"], "cli/genie-code-cli-x86_64.tar.gz",
                                       "is missing", f"the download from {genie} does not match its size and sha256 in manifest.json, "
-                                                    "so Inspire refuses it")
+                                                    "so go/inspire refuses it")
     assert not os.path.exists(assets.local) or os.listdir(assets.local) == [], "no partial or refused file is left to use"
     assert not (tmp_path / "root" / "bin" / "genie").exists() and "genie-code-cli" not in assets.cli_from
 
@@ -162,7 +162,7 @@ def test_an_outside_error_text_is_redacted_before_it_reaches_the_message(fresh_n
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         runner.install()
     text = str(raised.value)
-    assert "x86_64 CPU" in text and "cannot reach github.com within 10 seconds" in text and "Run the Inspire installer again" in text
+    assert "x86_64 CPU" in text and "cannot reach github.com within 10 seconds" in text and "Run the go/inspire installer again" in text
     assert token not in text and "adb-zqv.example.net" not in text and "ZQV9101QZ" not in text
 
 
@@ -170,7 +170,7 @@ def test_a_release_without_the_build_names_the_http_answer(fresh_ns, tmp_path, m
     opener = Opener({})
     root, _assets, runner = _setup(fresh_ns, tmp_path, monkeypatch, opener)
     (root / "cli" / "genie-code-cli-x86_64.tar.gz").unlink()
-    with pytest.raises(fresh_ns["InspireAssetError"], match=r"x86_64 CPU .* answered HTTP 404\. Run the Inspire installer again"):
+    with pytest.raises(fresh_ns["InspireAssetError"], match=r"x86_64 CPU .* answered HTTP 404\. Run the go/inspire installer again"):
         runner.install()
 
 
@@ -182,7 +182,7 @@ def test_a_download_that_lands_on_another_host_is_refused(fresh_ns, tmp_path, mo
     with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
         runner.install()
     assert ("https://<host>/genie.tar.gz is not an HTTPS release file of databricks/genie-code-cli on github.com or its "
-            "download host, so Inspire refuses it. Run the Inspire installer again") in str(raised.value)
+            "download host, so go/inspire refuses it. Run the go/inspire installer again") in str(raised.value)
     assert "evil.example.com" not in str(raised.value), "the address a platform reply named is redacted"
     assert not os.path.exists(assets.local) or os.listdir(assets.local) == []
 
@@ -221,7 +221,7 @@ def test_only_https_release_files_on_github_and_its_download_hosts_are_trusted(a
     if trusted:
         assert check(url, "databricks/cli") == url
     else:
-        with pytest.raises(agent_ns["InspireAssetError"], match="so Inspire refuses it"):
+        with pytest.raises(agent_ns["InspireAssetError"], match="so go/inspire refuses it"):
             check(url, "databricks/cli")
 
 

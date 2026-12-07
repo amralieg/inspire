@@ -72,7 +72,7 @@ test('a vibe on a rebuild needs keep or remove while a first build takes it alon
   const uninstall = spec({ uninstall: true });
   assert.deepEqual(I.mvpActionProblems([row(1)], uninstall), []);
   assert.deepEqual(I.mvpActionProblems([row(1, { ids: false, assets: {} })], uninstall),
-    ['Inspire has built nothing for this use case yet, so there is nothing to uninstall']);
+    ['go/inspire has built nothing for this use case yet, so there is nothing to uninstall']);
   const notebookOnly = { ...row(1, { ids: false, assets: {} }), notebook_path: '/W/impl/N01-U01', job_id: '77' };
   assert.deepEqual(I.mvpActionProblems([notebookOnly], uninstall), [], 'a notebook and its job are worth uninstalling on their own');
   assert.deepEqual(I.mvpActionProblems([uninstalledRow(2), row(1)], uninstall),

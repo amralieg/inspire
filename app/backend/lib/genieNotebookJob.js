@@ -1,18 +1,20 @@
 const { ACTIVE_RUN_STATES } = require('./genieJobGuard');
 const { int64Id, requireInt64Id } = require('./int64Id');
 
+const { inspireJobName, legacyJobName } = require('./jobNames');
+
 const LIST_PAGES = 5;
 
 function genieNotebookJobName(sessionId) {
   const sid = int64Id(sessionId);
-  if (!sid) throw new Error('session_id must be a numeric Inspire session id.');
-  return `Inspire AI - Databricks AI - ${sid}`;
+  if (!sid) throw new Error('session_id must be a numeric go/inspire session id.');
+  return inspireJobName('Databricks AI', sid);
 }
 
 // Installs made before REQ-529 named the session job with the old product wording; those jobs are still looked up.
 function legacyGenieNotebookJobName(sessionId) {
   const sid = int64Id(sessionId);
-  if (!sid) throw new Error('session_id must be a numeric Inspire session id.');
+  if (!sid) throw new Error('session_id must be a numeric go/inspire session id.');
   const LEGACY_JOB_NAME = `Inspire AI - Genie Code - ${sid}`;
   return LEGACY_JOB_NAME;
 }
@@ -90,7 +92,12 @@ async function genieRunOf(fetchJson, runId) {
 // Outside run-as the session's job is found by its name (created for the session). In run-as mode the installed job is the one to read.
 async function latestGenieNotebookRun(fetchJson, sessionId, { installedJobId = '' } = {}) {
   if (installedJobId) return installedActiveGenieRunOf(fetchJson, sessionId, installedJobId);
-  const job = (await newestJobNamed(fetchJson, genieNotebookJobName(sessionId))) || (await newestJobNamed(fetchJson, legacyGenieNotebookJobName(sessionId)));
+  const current = genieNotebookJobName(sessionId);
+  let job = null;
+  for (const name of [current, legacyJobName(current), legacyGenieNotebookJobName(sessionId)]) {
+    job = await newestJobNamed(fetchJson, name);
+    if (job) break;
+  }
   if (!job) return null;
   const got = await fetchJson(`/api/2.1/jobs/runs/list?job_id=${requireInt64Id(job.job_id, 'job_id')}&limit=1`);
   if (!got.ok) throw apiError('Reading the Databricks AI notebook run', got);

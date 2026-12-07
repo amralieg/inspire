@@ -107,7 +107,7 @@ function principalsOf(req) {
 function sessionIdOf(req) {
   const sid = int64Id(q(req, 'session_id'));
   if (!sid) {
-    const err = new Error('session_id must be a numeric Inspire session id.');
+    const err = new Error('session_id must be a numeric go/inspire session id.');
     err.statusCode = 400;
     throw err;
   }
@@ -375,8 +375,8 @@ function registerImplementRoutes(app, deps) {
       return await loadHistory(req.dbHost, await appTokenOf(req), warehouseId, catalog, schema, sid, useCaseId);
     } catch (err) {
       if (!I.isReadDenied(err && err.message)) throw err;
-      throw I.badRequest('Inspire cannot read the build record of this use case, so it cannot tell what the App still needs. '
-        + 'Ask your workspace admin to give the Inspire App SELECT on its tracking table, then click Try again.', 403);
+      throw I.badRequest('go/inspire cannot read the build record of this use case, so it cannot tell what the App still needs. '
+        + 'Ask your workspace admin to give the go/inspire App SELECT on its tracking table, then click Try again.', 403);
     }
   }
 
@@ -435,7 +435,7 @@ function registerImplementRoutes(app, deps) {
     // The saved involved tables and the build record are the App's own tracking tables: read as the App (REQ-268 sweep, as REQ-267).
     const appToken = await appTokenOf(req);
     const involved = await useCasesTables(req, warehouseId, catalog, schema, sid, [useCaseId], appToken);
-    if (!involved.length) throw I.badRequest(`Inspire has no source tables saved for use case ${useCaseId}, so it grants none.`, 409);
+    if (!involved.length) throw I.badRequest(`go/inspire has no source tables saved for use case ${useCaseId}, so it grants none.`, 409);
     let spec = asked;
     if (!spec) {
       const history = await loadHistory(req.dbHost, appToken, warehouseId, catalog, schema, sid, useCaseId);
@@ -445,7 +445,7 @@ function registerImplementRoutes(app, deps) {
     const filtered = Array.isArray(spec.data && spec.data.filters) ? spec.data.filters.map((f) => String((f && f.table) || '').trim()).filter(Boolean) : [];
     const allowed = I.uniqueTables([...involved, ...I.sourceTables(spec, I.uniqueTables([...involved, ...filtered]))]);
     const outside = tables.filter((t) => !allowed.some((a) => a.toLowerCase() === t.toLowerCase()));
-    if (outside.length) throw I.badRequest(`these tables are not source tables of use case ${useCaseId}, so Inspire grants none of them: ${outside.join(', ')}`, 400);
+    if (outside.length) throw I.badRequest(`these tables are not source tables of use case ${useCaseId}, so go/inspire grants none of them: ${outside.join(', ')}`, 400);
   }
 
   async function useCasesTables(req, warehouseId, catalog, schema, sid, useCaseIds, token = req.dbToken) {
@@ -584,7 +584,7 @@ function registerImplementRoutes(app, deps) {
       }
       if (problem) safety = { ok: false, detail: problem };
       else if (!columns.length) {
-        safety = { ok: true, detail: `${access.table} exists but its columns could not be read, so Inspire could not check whose rows it holds` };
+        safety = { ok: true, detail: `${access.table} exists but its columns could not be read, so go/inspire could not check whose rows it holds` };
       }
     }
     return { ...access, safety, ...(model ? { model } : {}), ok: access.write.ok && safety.ok && (!model || model.ok) };
@@ -639,7 +639,7 @@ function registerImplementRoutes(app, deps) {
       }
       const sidStr = int64Id(session_id);
       if (!sidStr) {
-        return res.status(400).json({ error: 'session_id must be a numeric Inspire session id.' });
+        return res.status(400).json({ error: 'session_id must be a numeric go/inspire session id.' });
       }
 
       const use_case_ids = Array.isArray(useCaseIdsRaw)
@@ -1098,7 +1098,7 @@ function registerImplementRoutes(app, deps) {
         await sqlRows(req.dbHost, token, warehouseId, I.tableProbeStatement(table));
       } catch (err) {
         // REQ-418: the table is checked as the App, which reads every source, so the refusal names the App's read.
-        const reason = I.tableAccessReason(table, err && err.message) || 'Inspire cannot read this table as the App';
+        const reason = I.tableAccessReason(table, err && err.message) || 'go/inspire cannot read this table as the App';
         return res.json({ table, readable: false, reason: `The App can't read ${table}: ${reason}. Pick a table the App can read` });
       }
       const [row] = await sqlRows(req.dbHost, token, warehouseId, I.tableMatchStatement(source, table));
@@ -1327,7 +1327,7 @@ function registerImplementRoutes(app, deps) {
     const gone = new Set(reads.skipped.map((t) => t.toLowerCase()));
     const picks = I.sourcePicks(spec, I.useCaseTables(useCase)).filter((p) => gone.has(p.chosen.toLowerCase()));
     const main = picks.find((p) => p.original.toLowerCase() === I.primaryTableOf(useCase).toLowerCase());
-    return main ? unreadableRefusal(`${U.runUnreadableTablesText([main.chosen])}. It is the primary table, so Inspire cannot build without it.`, 403, [main.chosen]) : null;
+    return main ? unreadableRefusal(`${U.runUnreadableTablesText([main.chosen])}. It is the primary table, so go/inspire cannot build without it.`, 403, [main.chosen]) : null;
   }
 
   async function preflightOf(req, res) {
@@ -1478,7 +1478,7 @@ function registerImplementRoutes(app, deps) {
       decided = I.catalogAccessDecision('', catalog, facts.accountUsers, facts.person, below, false);
     }
     const { ran, failed } = decided.decision === 'grant' ? await runPersonGrants(req, token, warehouseId, [I.newAppsCatalogGrant(catalog)]) : { ran: [], failed: [] };
-    if (failed.length) throw I.badRequest(`Inspire could not grant with your sign-in: ${failed.join('; ')}`, 403);
+    if (failed.length) throw I.badRequest(`go/inspire could not grant with your sign-in: ${failed.join('; ')}`, 403);
     return { ...decided, ran, detail: I.newAppsAccessText(catalog, decided.decision, decided.real) };
   }
 
@@ -1627,21 +1627,21 @@ function registerImplementRoutes(app, deps) {
             result: 'done', message: `Schema ${catalog}.${schema} created by ${requester || 'a signed-in person'}`, actedBy: requester });
           await executeSql(req.dbHost, appSql, warehouseId, row.sql, row.parameters);
         } catch (err) {
-          warnings.push(`Inspire could not record who requested ${catalog}.${schema}: ${String((err && err.message) || err).slice(0, 200)}`);
+          warnings.push(`go/inspire could not record who requested ${catalog}.${schema}: ${String((err && err.message) || err).slice(0, 200)}`);
         }
       }
       const tagged = ensure.tag ? I.useCaseSchemaTagsSql(catalog, schema, tags) : '';
       if (tagged) {
         await executeSql(req.dbHost, token, warehouseId, tagged)
-          .catch((err) => warnings.push(`Inspire could not tag ${catalog}.${schema}: ${String((err && err.message) || err).slice(0, 200)}`));
+          .catch((err) => warnings.push(`go/inspire could not tag ${catalog}.${schema}: ${String((err && err.message) || err).slice(0, 200)}`));
       }
       {
         // REQ-418: the build runs as the App's service principal, which is the identity the use case schema is granted to.
         const builder = await loadBuilderPrincipal(req);
         const grant = I.useCaseSchemaBuilderGrant(catalog, schema, builder.applicationId || builder.userName);
-        const { failed } = grant ? await runPersonGrants(req, token, warehouseId, [grant]) : { failed: ['Inspire could not read who it builds as'] };
+        const { failed } = grant ? await runPersonGrants(req, token, warehouseId, [grant]) : { failed: ['go/inspire could not read who it builds as'] };
         if (failed.length) {
-          warnings.push(`Inspire may not write to ${catalog}.${schema} until your data owner grants `
+          warnings.push(`go/inspire may not write to ${catalog}.${schema} until your data owner grants `
             + `${I.USE_CASE_SCHEMA_BUILDER_PRIVILEGES} on it: ${failed.join('; ')}`);
           if (grant) permissions.push(PM.builderPermission(catalog, grant, builder.applicationId || builder.userName));
         }
@@ -1926,7 +1926,7 @@ function registerImplementRoutes(app, deps) {
       // A refusal (ours, or the warehouse's access denial) is never downgraded to a warning: it reaches the person as the Permission Required payload (REQ-313).
       if (err && (err.refusal || PM_ERROR.accessDenied(err))) throw err;
       console.warn(`implement row count failed for ${scope.table}: ${err.message || err}`);
-      return `Inspire could not count the rows in ${scope.table}. The build checks the data itself.`;
+      return `go/inspire could not count the rows in ${scope.table}. The build checks the data itself.`;
     }
   }
 
@@ -1952,7 +1952,7 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       if ((err.statusCode && err.statusCode < 500) || I.isReadDenied(err.message) || PM_ERROR.accessDenied(err)) throw err;
       console.warn(`implement output check failed for ${planned.config.result_table}: ${err.message || err}`);
-      return { spec: planned, warnings: [`Inspire could not check the result table: ${err.message || err}. The build checks it again.`] };
+      return { spec: planned, warnings: [`go/inspire could not check the result table: ${err.message || err}. The build checks it again.`] };
     }
     if (!output.ok) throw I.badRequest(output.write.ok ? output.safety.detail : output.write.detail, 403);
     const target = moved ? I.withResultTable(planned, moved.to) : planned;
@@ -1998,7 +1998,7 @@ function registerImplementRoutes(app, deps) {
     const token = req.dbToken;
     // Only a rate-table read needs a credential; a build with typed or no rates never asks for one. The read is the App's (REQ-418).
     const runSql = async (sql, parameters = null) => {
-      if (!token) throw I.badRequest('Inspire has no credential for its App to read the rate table with. Reload the App and try again.');
+      if (!token) throw I.badRequest('go/inspire has no credential for its App to read the rate table with. Reload the App and try again.');
       return sqlResultToObjects(await executeSql(req.dbHost, token, warehouseOf(req), sql, parameters,
         { rowLimit: 500, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '10s' }));
     };
@@ -2006,7 +2006,7 @@ function registerImplementRoutes(app, deps) {
     Object.assign(params, await JC.implementCurrencyParams(spec?.money, { runSql, scopes }));
     if (!params['02_inspire_database']) params['02_inspire_database'] = inspire_database;
     if (!sessionParams['01_uc_metadata']) {
-      const err = new Error('This run has no saved data sources, so Inspire cannot rebuild it. Start a new run from Start to get them.');
+      const err = new Error('This run has no saved data sources, so go/inspire cannot rebuild it. Start a new run from Start to get them.');
       err.statusCode = 400;
       throw err;
     }
@@ -2075,7 +2075,7 @@ function registerImplementRoutes(app, deps) {
   }
 
   const buildGuard = createGenieJobGuard();
-  const BUILD_STARTING = 'Another tab or click is already starting a build of this use case, so Inspire did not start a second one. Open Build in a moment to follow it';
+  const BUILD_STARTING = 'Another tab or click is already starting a build of this use case, so go/inspire did not start a second one. Open Build in a moment to follow it';
 
   async function oneBuildAtATime(req, run) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
@@ -2131,7 +2131,7 @@ function registerImplementRoutes(app, deps) {
         if (!I.previousBuilt(history)) { items.push({ use_case_id: useCaseId, built: false }); continue; }
         items.push({ use_case_id: useCaseId, built: true });
         const got = await sharedOf(req, { sid, warehouseId, catalog, schema, useCaseId });
-        if (got.shared_error) throw I.badRequest(`Inspire could not check which use cases share this App, so it did not list them: ${got.shared_error}`, 502);
+        if (got.shared_error) throw I.badRequest(`go/inspire could not check which use cases share this App, so it did not list them: ${got.shared_error}`, 502);
         for (const name of I.IMPLEMENT_MERGE_OUTPUTS) {
           for (const h of (got.shared && got.shared[name] && got.shared[name].use_cases) || []) shared.set(`${h.session_id}|${h.use_case_id}`, h);
         }
@@ -2148,7 +2148,7 @@ function registerImplementRoutes(app, deps) {
     try {
       const sid = sessionIdOf(req);
       const got = await queueUninstall(req, { warehouseId: warehouseOf(req), ...dbOf(req, splitInspireDatabase) }, sid, I.validateUseCaseId(q(req, 'use_case_id')));
-      if (!got) throw I.badRequest('Inspire has built nothing for this use case yet, so there is nothing to uninstall');
+      if (!got) throw I.badRequest('go/inspire has built nothing for this use case yet, so there is nothing to uninstall');
       res.json(got);
     } catch (err) {
       sendError(res, err);
@@ -2159,7 +2159,7 @@ function registerImplementRoutes(app, deps) {
   // A holder that cannot be queued is reported on its own line; it never undoes the uninstall that already started.
   async function uninstallSharingUseCases(req, { sid, warehouseId, catalog, schema, useCaseId }) {
     const { shared, shared_error: sharedError } = await sharedOf(req, { sid, warehouseId, catalog, schema, useCaseId });
-    if (sharedError) throw I.badRequest(`Inspire could not check which use cases share this App, so it did not uninstall them: ${sharedError}`, 502);
+    if (sharedError) throw I.badRequest(`go/inspire could not check which use cases share this App, so it did not uninstall them: ${sharedError}`, 502);
     const holders = new Map();
     for (const name of I.IMPLEMENT_MERGE_OUTPUTS) {
       for (const h of (shared && shared[name] && shared[name].use_cases) || []) holders.set(`${h.session_id}|${h.use_case_id}`, h);
@@ -2473,10 +2473,10 @@ function registerImplementRoutes(app, deps) {
   async function appModelOf(req, token, spec, cannot) {
     const got = await appChatModels(chatCall(req, token), spec);
     if (got.names.length) return got.names[0];
-    if (!got.listed.ok) throw I.badRequest(`Inspire could not list the serving endpoints as the App: ${got.listed.data.message || got.listed.data.error || `HTTP ${got.listed.status}`}`, got.listed.status);
+    if (!got.listed.ok) throw I.badRequest(`go/inspire could not list the serving endpoints as the App: ${got.listed.data.message || got.listed.data.error || `HTTP ${got.listed.status}`}`, got.listed.status);
     // The refusal keeps its grant words; the empty answer keeps the wording the vibe and describe routes always gave, now naming the gateway.
     const empty = got.reason.startsWith('No chat model');
-    throw I.badRequest(empty ? `no chat model the App can use is ready on this workspace, as a serving endpoint or through the AI Gateway, so Inspire cannot ${cannot}` : `${got.reason} Inspire cannot ${cannot}`, 409);
+    throw I.badRequest(empty ? `no chat model the App can use is ready on this workspace, as a serving endpoint or through the AI Gateway, so go/inspire cannot ${cannot}` : `${got.reason} go/inspire cannot ${cannot}`, 409);
   }
 
   app.post('/api/inspire/implement/feedback/vibe', requireToken, async (req, res) => {
@@ -2617,13 +2617,13 @@ function registerImplementRoutes(app, deps) {
   }
 
   const profileFailures = (table) => ({
-    deadline: () => [504, `Inspire read ${table} for Data groups for ${GP.PROFILE_MS / 1000} seconds with no answer, so it stopped; `
+    deadline: () => [504, `go/inspire read ${table} for Data groups for ${GP.PROFILE_MS / 1000} seconds with no answer, so it stopped; `
       + 'try again once the warehouse is running.'],
     sign_in: (m) => [401, `Databricks did not accept your sign-in to read ${table} for Data groups: ${m}`],
     denied: () => [403, `${U.runUnreadableTablesText([table])}.`],
     submitted: (m) => [502, `Databricks could not read the table for Data groups: ${m}`],
     missing: () => [403, `${U.runUnreadableTablesText([table])}.`],
-    failed: (m) => [400, `Inspire could not read the table for Data groups: ${m}`],
+    failed: (m) => [400, `go/inspire could not read the table for Data groups: ${m}`],
   });
 
   // The Data Filters of the session the preview names: the money previews and the profile read their tables through them.
@@ -2631,7 +2631,7 @@ function registerImplementRoutes(app, deps) {
   async function launchScopesOf(req, warehouseId, asked, sid = sessionIdOf(req)) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
     const session = await fetchInspireSessionWidgetRow(req.dbHost, await appTokenOf(req), warehouseId, catalog, schema, sid);
-    if (!session) throw I.badRequest(`No Inspire session ${sid} is in this Inspire database, so Inspire cannot read its Data Filters.`, 404);
+    if (!session) throw I.badRequest(`No go/inspire session ${sid} is in this go/inspire database, so go/inspire cannot read its Data Filters.`, 404);
     return previewScopesOf(asked, parseTableScopeText(session.table_scope).scopes);
   }
 
@@ -2784,7 +2784,7 @@ function registerImplementRoutes(app, deps) {
     const unscaled = !dateColumn || (found.length && !(Number(basis.days) > 0));
     const read = VY.yearlyOf({ entries, sampled: basis.sampled, eligible: basis.eligible, days: unscaled ? period.days : basis.days, kpi: answers.kpi, rule: money.rule });
     const yearly = read && unscaled ? { ...read, period_days: period.days, period_assumed: period.assumed } : read;
-    if (!yearly) throw I.badRequest(`Inspire read a sample of ${table} and found no record that counts toward the value, so it shows no number.`, 422);
+    if (!yearly) throw I.badRequest(`go/inspire read a sample of ${table} and found no record that counts toward the value, so it shows no number.`, 422);
     const units = [...new Set(yearly.entries.map((e) => e.unit))];
     if (driven) {
       const other = units.find((u) => u !== driven.currency);
@@ -2831,7 +2831,7 @@ function registerImplementRoutes(app, deps) {
   // table. One grouped SQL reads the counts. A model that cannot answer gives the fallback plan, never a 5xx.
   // The reason a model gave no plan, in words the person can act on: a refusal names the grant, any other answer carries the model's own words.
   function modelRefusal(endpoint, got) {
-    if (got.status === 401 || got.status === 403) return `The App cannot query the model ${endpoint}. Give the Inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).`;
+    if (got.status === 401 || got.status === 403) return `The App cannot query the model ${endpoint}. Give the go/inspire App Can query on that serving endpoint (or EXECUTE on its system.ai model service).`;
     const said = String((got.data && (got.data.message || got.data.error)) || '').trim().replace(/[.\s]+$/, '');
     return `The model ${endpoint} answered HTTP ${got.status || 'error'}${said ? `: ${said}` : ''}.`;
   }
@@ -3047,7 +3047,7 @@ function registerImplementRoutes(app, deps) {
           if (outsideRange(last, range)) valueCheck = { amount: last, low: range.low, high: range.high };
         }
       }
-      if (!counted.days || !counted.groups.length) throw I.badRequest(`Inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422);
+      if (!counted.days || !counted.groups.length) throw I.badRequest(`go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422);
       // REQ-472 (c): the model reviews the plan's value and tunes it (up to 3 rounds); a review that could not run, or never approved, sets value_check.
       let review = null;
       if (plan.model && defaultYearlyOf({ ...plan, groups: counted.groups }) !== null) {
@@ -3459,7 +3459,7 @@ function registerImplementRoutes(app, deps) {
       table = profiledTable(useCase, data, req.body?.table ?? req.query.table);
       const main = G.groupingMainTable(table);
       if (!main || !/^[^`]+\.[^`]+\.[^`]+$/.test(table)) {
-        throw I.badRequest(`${String(useCase.use_case ?? '').trim() || 'This use case'} names no main table as catalog.schema.table, so Inspire cannot read it for Data groups.`);
+        throw I.badRequest(`${String(useCase.use_case ?? '').trim() || 'This use case'} names no main table as catalog.schema.table, so go/inspire cannot read it for Data groups.`);
       }
       await refuseTableTypes(req, warehouseId, [table], { unknownType: true });
       // REQ-389: the profile reads through the Data step's choice when the wizard names one, else the Discover run's scope.
@@ -3605,7 +3605,7 @@ function registerImplementRoutes(app, deps) {
     hostedRun.useAlerts(async (req, entry, step, body) => {
       const at = entry.ctx || {};
       if (!at.warehouseId || !at.catalog || !at.schema || !isInt64Id(entry.session_id)) {
-        throw Object.assign(new Error('Inspire cannot tell which use case this page belongs to, so it cannot keep its alerts; open it from the Run tab'),
+        throw Object.assign(new Error('go/inspire cannot tell which use case this page belongs to, so it cannot keep its alerts; open it from the Run tab'),
           { statusCode: 409 });
       }
       return alertsFor(req, at.warehouseId, at.catalog, at.schema, int64Id(entry.session_id), I.validateUseCaseId(entry.use_case_id), step, body);
@@ -3616,7 +3616,7 @@ function registerImplementRoutes(app, deps) {
     hostedRun.useDecisions(async (req, entry) => {
       const at = entry.ctx || {};
       if (!at.warehouseId || !at.catalog || !at.schema || !isInt64Id(entry.session_id)) {
-        throw Object.assign(new Error('Inspire cannot tell which use case this page belongs to, so it records no decision on it; open it from the Run tab'),
+        throw Object.assign(new Error('go/inspire cannot tell which use case this page belongs to, so it records no decision on it; open it from the Run tab'),
           { statusCode: 409 });
       }
       const useCaseId = I.validateUseCaseId(entry.use_case_id);
@@ -3624,18 +3624,18 @@ function registerImplementRoutes(app, deps) {
       const live = I.previousBuilt(history);
       const hosted = live ? I.hostedRecord(live) : null;
       if (!hosted || hosted.id !== entry.record.id || hosted.version !== entry.record.version) {
-        throw Object.assign(new Error('this page is no longer the live page of its use case, so Inspire records no decision on it; open it again from the Run tab'),
+        throw Object.assign(new Error('this page is no longer the live page of its use case, so go/inspire records no decision on it; open it again from the Run tab'),
           { statusCode: 409 });
       }
       const resultTable = String((live.spec_json && live.spec_json.config && live.spec_json.config.result_table) || '').trim();
       if (!resultTable) {
-        throw Object.assign(new Error('this MVP names no result table in its settings, so Inspire cannot check which table its decisions belong to; '
+        throw Object.assign(new Error('this MVP names no result table in its settings, so go/inspire cannot check which table its decisions belong to; '
           + 'pick the result table in Edit MVP and build it again'), { statusCode: 409 });
       }
       const token = (await appToken()) || '';
       if (!token) {
-        throw Object.assign(new Error('Inspire has no sign-in of its own here, so it cannot record decisions for this page; '
-          + 'open the page from the Inspire App in Databricks'), { statusCode: 503 });
+        throw Object.assign(new Error('go/inspire has no sign-in of its own here, so it cannot record decisions for this page; '
+          + 'open the page from the go/inspire App in Databricks'), { statusCode: 503 });
       }
       return { result_table: resultTable, writer: { token, warehouse: at.warehouseId } };
     });
@@ -3737,12 +3737,12 @@ function registerImplementRoutes(app, deps) {
       // Who may cancel stays as it is (C.ownerProblem); only the read of a build's run takes the run token (REQ-409).
       const owner = await jsonOf(dbFetch, req.dbHost, await controlTokenOf(req, ctx, asset, id), C.ownerCheckPath(asset, id));
       const problem = C.ownerProblem(asset, owner, { useCaseId: ctx.useCaseId, sessionId: ctx.sid, history: ctx.history });
-      if (problem) throw I.badRequest(`Inspire did not ${phrase}: ${problem}`, 409);
+      if (problem) throw I.badRequest(`go/inspire did not ${phrase}: ${problem}`, 409);
       const label = C.controlAction(asset, action);
       if (C.SHARED_CONTROL_ASSETS.includes(asset) && q(req, 'confirm_shared') !== 'true') {
         const { shared, shared_error: sharedError } = await sharedOf(req, ctx);
         const sharing = C.sharedControlProblem(asset, action, id, shared, sharedError);
-        if (sharing) throw I.badRequest(`Inspire did not ${C.controlPhrase(label)}: ${sharing}`, 409);
+        if (sharing) throw I.badRequest(`go/inspire did not ${C.controlPhrase(label)}: ${sharing}`, 409);
       }
       const spec = latest.spec_json ? I.validateImplementSpec(latest.spec_json).spec : null;
       const request = C.controlRequest(asset, action, id, { warehouseId: spec && spec.config.warehouse_id });
@@ -3752,12 +3752,12 @@ function registerImplementRoutes(app, deps) {
       const person = await personOf(req);
       if (C.isRunStop(asset, action)) {
         // REQ-231: the person is recorded before the run is cancelled. If the record cannot be written, nothing is cancelled.
-        if (!String(person.username || '').trim()) throw I.badRequest(`Inspire did not ${phrase}: Inspire cannot tell who is stopping it`, 409);
+        if (!String(person.username || '').trim()) throw I.badRequest(`go/inspire did not ${phrase}: go/inspire cannot tell who is stopping it`, 409);
         const recorded = C.controlLogInsert(ctx.logTable, { sessionId: ctx.sid, useCaseId: ctx.useCaseId, asset, assetId: id, action, result: 'requested', message: `${label} requested by ${person.username} from the Build page`, actedBy: person.username });
         try {
           await executeSql(req.dbHost, req.dbToken, ctx.warehouseId, recorded.sql, recorded.parameters);
         } catch (e) {
-          throw I.badRequest(`Inspire did not ${phrase}: it could not record who stopped it in ${C.CONTROL_LOG_TABLE} (${e.message})`, 502);
+          throw I.badRequest(`go/inspire did not ${phrase}: it could not record who stopped it in ${C.CONTROL_LOG_TABLE} (${e.message})`, 502);
         }
       }
       // REQ-409: a build's run is cancelled or read with the App's token when it is an installed job's run (run-as mode only).

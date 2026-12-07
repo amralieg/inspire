@@ -14,7 +14,7 @@ OTHER_JOB = "4343"
 REFUSED = {"settings": "Only the owners of this use case can change its settings",
            "run": "Only the owners of this use case can run it now",
            "assumptions": "Only the owners of this use case can change its assumptions"}
-UNNAMED = "No one can change the settings of this use case, because the App names no owner of it; build it again with Add or change features on Inspire's Build page"
+UNNAMED = "No one can change the settings of this use case, because the App names no owner of it; build it again with Add or change features on go/inspire's Build page"
 
 
 def _hub_settings(**changes):
@@ -73,7 +73,7 @@ def test_the_app_names_no_owner_of_a_use_case_it_holds_no_record_for_and_never_f
     assert s.page_editors(s.page(A)) == set() and s.page_editors(s.page(B)) == set()
     assert s.owner_refusal(signed(OWNER), s.page(A), shell_core.SETTING_WORDS) == UNNAMED, "the admin is no owner of a use case"
     assert call(s, "POST", "refresh", headers=signed(OWNER), body={"page": A}) == (
-        403, {"error": "No one can run this use case from the App, because the App names no owner of it; build it again with Add or change features on Inspire's Build page"})
+        403, {"error": "No one can run this use case from the App, because the App names no owner of it; build it again with Add or change features on go/inspire's Build page"})
     assert sp.jobs_calls("run-now") == []
 
 
@@ -145,10 +145,10 @@ def test_the_asker_and_the_most_app_owners_a_spec_can_name_all_own_the_use_case_
     merged, pages, page = agent_ns["implement_app_merge"](_host(agent_ns, held, [A]), _joiner(agent_ns, named),
                                                        {"id": "n02_u01", "use_case_id": "N02-U01"}, 9, {}, "", "", agent_ns["implement_owners"](row))
     assert merged["use_case_owners"][page["id"]] == [SAM] + named
-    assert not [p for p in shell_core.settings_problems(merged, pages) if "owners" in p], "the App accepts every owner Inspire records"
+    assert not [p for p in shell_core.settings_problems(merged, pages) if "owners" in p], "the App accepts every owner go/inspire records"
     s, _sp, _now = ops_shell(tmp_path, JobsWorkspace(), settings=_hub_settings(pages=[A, B], use_case_owners={A: [OWNER], B: [SAM] + named}),
                              pages=_pages())
-    assert s.page_editors(s.page(B)) == set(agent_ns["implement_owners"](row)), "the App and Inspire name the same owners"
+    assert s.page_editors(s.page(B)) == set(agent_ns["implement_owners"](row)), "the App and go/inspire name the same owners"
     assert s.owner_refusal(signed(named[-1]), s.page(B), shell_core.SETTING_WORDS) == "", "the last App owner a spec can name keeps the right"
     assert s.owner_refusal(signed(named[-1]), s.page(A), shell_core.SETTING_WORDS) == REFUSED["settings"]
     assert shell_core.USE_CASE_OWNERS_MAX == agent_ns["IMPLEMENT_APP_OWNERS_MAX"] + 1
@@ -159,7 +159,7 @@ def test_a_shared_app_whose_settings_hold_no_record_names_no_owner_of_its_other_
     assert "use_case_owners" not in held
     merged, _pages, page = agent_ns["implement_app_merge"](_host(agent_ns, held, [A, "n03_u02_s4"]), _joiner(agent_ns),
                                                        {"id": "n02_u01", "use_case_id": "N02-U01"}, 9, {}, "", "", _owners(agent_ns, SAM))
-    assert merged["use_case_owners"] == {page["id"]: [SAM]}, "nothing is made up for a page Inspire recorded no owners of"
+    assert merged["use_case_owners"] == {page["id"]: [SAM]}, "nothing is made up for a page go/inspire recorded no owners of"
 
 
 def test_a_restyle_or_repoint_records_the_live_version_s_owners_for_its_own_page(agent_ns):
@@ -173,7 +173,7 @@ def test_a_restyle_or_repoint_records_the_live_version_s_owners_for_its_own_page
     assert settings["use_case_owners"] == {A: [DANA, LEE], B: [SAM]}
     unnamed = inst._implement_app_kept_settings(dict(context, requested_by=""), _host(agent_ns, copy.deepcopy(held), [A, B], merged=False),
                                                 shell_core)
-    assert unnamed["use_case_owners"] == {A: [LEE, DANA], B: [SAM]}, "the App records the owners as Inspire names them"
+    assert unnamed["use_case_owners"] == {A: [LEE, DANA], B: [SAM]}, "the App records the owners as go/inspire names them"
     nobody = inst._implement_app_kept_settings(dict(context, requested_by="", spec={"outputs": {}}),
                                                _host(agent_ns, copy.deepcopy(held), [A, B], merged=False), shell_core)
     assert nobody["use_case_owners"] == {B: [SAM]}

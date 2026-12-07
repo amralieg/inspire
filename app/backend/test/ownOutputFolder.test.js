@@ -10,8 +10,8 @@ const PERSON = 'person-token';
 const APP = 'app-token';
 const APP_ID = 'app-sp-0001';
 const DEFAULTED = { folders: ['/Shared/demos'], defaulted: true };
-const SHARED_SENTENCE = `Inspire cannot save to your own folder ${OWN}, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
-const SCOPE_SENTENCE = `Inspire cannot save to your own folder ${OWN}, because this App may not use your sign-in for workspace folders (run the Inspire installer again to allow it), so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
+const SHARED_SENTENCE = `go/inspire cannot save to your own folder ${OWN}, so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
+const SCOPE_SENTENCE = `go/inspire cannot save to your own folder ${OWN}, because this App may not use your sign-in for workspace folders (run the go/inspire installer again to allow it), so it saves to /Shared/demos, a shared folder that everyone in the workspace can open.`;
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 function workspace(folders, overrides = {}) {
@@ -44,7 +44,7 @@ const plan = (ws, writes = DEFAULTED, options = {}, req = request()) => W.output
 const permissionCalls = (ws) => ws.calls.filter((c) => c.path.startsWith('/api/2.0/permissions/'));
 const SHARED_OPEN = { '/Shared': { id: 2, writers: '*' }, '/Shared/demos': { id: 7, writers: '*' } };
 
-test('an App manager with an empty Generation Path gets their own folder: Inspire creates it with their sign-in, gives the App CAN MANAGE on it alone, and says nothing', async () => {
+test('an App manager with an empty Generation Path gets their own folder: go/inspire creates it with their sign-in, gives the App CAN MANAGE on it alone, and says nothing', async () => {
   for (const [label, folders] of [
     ['the folder does not exist yet', { ...SHARED_OPEN, [HOME]: { id: 12, writers: [ME] } }],
     ['the folder exists and the App cannot write it', { ...SHARED_OPEN, [HOME]: { id: 12, writers: [ME] }, [OWN]: { id: 13, writers: [ME] } }],
@@ -117,7 +117,7 @@ test('no App service principal or no forwarded sign-in shares nothing and falls 
   assert.equal(nobody.model.folders[OWN], undefined);
 });
 
-test('Inspire never grants on the shared folder, a typed folder, or any folder other than the person\u2019s own inspire_output (must-exclude)', async () => {
+test('go/inspire never grants on the shared folder, a typed folder, or any folder other than the person\u2019s own inspire_output (must-exclude)', async () => {
   const folders = { ...SHARED_OPEN, '/Shared/team': { id: 20, writers: [ME] }, [HOME]: { id: 12, writers: [ME] }, [`${HOME}/other`]: { id: 21, writers: [ME] } };
   // A typed folder is the App's to write: one the App cannot write refuses the launch, and nothing is shared or granted.
   for (const [label, writes, refused] of [
@@ -168,7 +168,7 @@ test('the shared fake workspace answers directory permissions like the live work
   assert.deepEqual(model.folders[HOME].writers, [ME, APP_ID]);
   assert.equal(ask('GET', '/api/2.0/permissions/directories/12', undefined, ME)[1].access_control_list.length, 2);
   assert.equal(ask('PATCH', '/api/2.0/permissions/directories/999', acl, ME)[0], 404);
-  assert.equal(ask('PUT', '/api/2.0/permissions/directories/12', acl, ME)[0], 405, 'a PUT would replace the folder ACL, and Inspire never sends one');
+  assert.equal(ask('PUT', '/api/2.0/permissions/directories/12', acl, ME)[0], 405, 'a PUT would replace the folder ACL, and go/inspire never sends one');
 });
 
 test('loading Start only reads: the check names the own folder when the person can share it, and makes no folder, no grant and no write call (must-exclude)', async () => {
@@ -203,7 +203,7 @@ test('loading Start says the run falls back, and why, when the sign-in cannot re
   // No sign-in of the person cannot share the own folder, and that never blocks a run: the run uses the shared folder and says so.
   const none = await plan(unsigned, DEFAULTED, { preview: true }, request(ME, ''));
   assert.deepEqual([none.refused, none.folder, none.warnings], [null, '/Shared/demos', [SHARED_SENTENCE]]);
-  assert.match(none.details[0], /^Inspire did not change \/Users\/pat@example\.com\/inspire_output: no sign-in of yours reached the App$/);
+  assert.match(none.details[0], /^go\/inspire did not change \/Users\/pat@example\.com\/inspire_output: no sign-in of yours reached the App$/);
   for (const ws of [scoped, locked, unsigned]) assert.deepEqual(ws.calls.filter((c) => WRITES.has(c.method)), []);
 });
 
@@ -226,7 +226,7 @@ test('a defaulted own folder the App still cannot write, with no writable shared
     }
     const got = await plan(ws);
     assert.equal(got.refused?.status, 403, `${label}: refused before the run`);
-    assert.equal(got.refused.message, `Inspire cannot save to your own folder ${OWN}, and the App cannot write there yet, so Inspire will not start a run that saves no files there: ask an App manager to give the App CAN MANAGE on ${OWN}, then launch again.`, label);
+    assert.equal(got.refused.message, `go/inspire cannot save to your own folder ${OWN}, and the App cannot write there yet, so go/inspire will not start a run that saves no files there: ask an App manager to give the App CAN MANAGE on ${OWN}, then launch again.`, label);
     assert.deepEqual(got.generationPath, '', `${label}: no folder is handed to the run`);
     assert.deepEqual(got.warnings, [], `${label}: a refusal carries no warning that would let Launch continue`);
     assert.doesNotMatch(got.refused.message, /\/api\/|HTTP|service principal/, `${label}: the sentence holds no technical text`);
@@ -236,7 +236,7 @@ test('a defaulted own folder the App still cannot write, with no writable shared
 test('a refused own-folder grant falls back to the shared output folder the installer prepared, in one line, and logs the grant answer once', async () => {
   const folders = { ...SHARED_OPEN, '/Shared/demos': { id: 7, writers: [ME, APP_ID] }, [HOME]: { id: 12, writers: [ME] } };
   const FAKE_TOKEN = `${'dapi'}${'0'.repeat(32)}`;
-  const ws = workspace(folders, { permissionsRefused: `no CAN_MANAGE on the folder for Inspire, see token=${FAKE_TOKEN}` });
+  const ws = workspace(folders, { permissionsRefused: `no CAN_MANAGE on the folder for go/inspire, see token=${FAKE_TOKEN}` });
   const logs = [];
   const log = console.log;
   console.log = (...args) => logs.push(args.join(' '));

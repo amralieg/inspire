@@ -18,7 +18,7 @@ const monitorMount = (app) => {
   app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
   app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
   app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
-  app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'RUNNING', start_time: Date.now(), tasks: [] }));
+  app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'go/inspire Discover', life_cycle_state: 'RUNNING', start_time: Date.now(), tasks: [] }));
 };
 
 const b = (name) => ({ role: 'button', name });
@@ -47,10 +47,10 @@ const SCREENS = [
     ['F092', { role: 'textbox', name: /Business Name|Acme Corp/i }, 'main'],
     // runs#8: Recent runs and the privacy note are visible icon buttons, no longer in More.
     ['F088', { role: 'button', name: 'Recent runs' }, 'main'],
-    ['N-privacy', { role: 'button', name: 'How Inspire keeps your data private' }, 'main'],
+    ['N-privacy', { role: 'button', name: 'How go/inspire keeps your data private' }, 'main'],
   ], []],
   ['Generate data', 'generate', {}, {}, 'h1', [
-    ['F086', b(/^Generate data & run Inspire$/), 'main'],
+    ['F086', b(/^Generate data & run go\/inspire$/), 'main'],
     ['F080', b(/^Back$/), 'main'],
   ], []],
   ['Monitor', 'monitor', {}, { mount: monitorMount }, 'h1', [], [

@@ -170,7 +170,7 @@ test('the portfolio view folds the totals and one row of figures per run, adds t
   assert.deepEqual(R.portfolioView().totals.live_assets, 0, 'an empty database counts zero everywhere');
 });
 
-test('GET /api/inspire/portfolio answers from three aggregate reads however many runs there are, and rejects a bad Inspire database', async () => {
+test('GET /api/inspire/portfolio answers from three aggregate reads however many runs there are, and rejects a bad go/inspire database', async () => {
   const runs = Array.from({ length: 40 }, (_, i) => ({ sid: String(500 + i), is_total: '0', use_cases: '3', domains: '1', subdomains: '1', best_of_best: '1' }));
   const { app, sqlCalls } = makeApp({
     portfolioRuns: [{ runs: '40', businesses: '9' }],
@@ -193,7 +193,7 @@ test('GET /api/inspire/portfolio answers from three aggregate reads however many
     for (const bad of ['', 'main', 'a.b.c']) {
       const refused = await get(srv.url, `/api/inspire/portfolio?inspire_database=${encodeURIComponent(bad)}&warehouse_id=wh1`);
       assert.equal(refused.status, 400, bad);
-      assert.equal(refused.data.error, 'Pick catalog.schema for the Inspire database, for example main.inspire, in Settings.');
+      assert.equal(refused.data.error, 'Pick catalog.schema for the go/inspire database, for example main.inspire, in Settings.');
     }
     assert.equal((await get(srv.url, '/api/inspire/portfolio?inspire_database=main.inspire')).status, 400, 'a warehouse is required');
     assert.equal(sqlCalls.length, 4, 'a refused request reads nothing');

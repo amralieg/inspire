@@ -46,9 +46,9 @@ test('no signed-in person means no grant call and a plain note (must-exclude)', 
 test('a refused or failed grant never throws and says why in one sentence', async () => {
   const refused = recorder(() => [403, { error_code: 'PERMISSION_DENIED', message: 'not allowed to change permissions' }]);
   const out = await grantJobViewer(refused.fetcher, 'h', 't', '7', PERSON);
-  assert.deepEqual(out, { granted: false, note: `Inspire could not let ${PERSON} view job 7 in Databricks: not allowed to change permissions` });
+  assert.deepEqual(out, { granted: false, note: `go/inspire could not let ${PERSON} view job 7 in Databricks: not allowed to change permissions` });
   const broken = await grantJobViewer(async () => { throw new Error('socket hang up'); }, 'h', 't', '7', PERSON);
-  assert.equal(broken.note, `Inspire could not let ${PERSON} view job 7 in Databricks: socket hang up`);
+  assert.equal(broken.note, `go/inspire could not let ${PERSON} view job 7 in Databricks: socket hang up`);
 });
 
 const acl = (entries) => [200, { object_id: '/jobs/7', access_control_list: entries }];
@@ -153,7 +153,7 @@ test('a refused grant still starts the run and tells the caller why', async () =
   assert.equal(run.status, 200, JSON.stringify(run.body));
   assert.equal(run.body.run_id, '99');
   assert.equal(run.body.viewer_granted, false);
-  assert.equal(run.body.viewer_note, `Inspire could not let ${PERSON} view job 1111111111111111 in Databricks: no CAN_MANAGE on job`);
+  assert.equal(run.body.viewer_note, `go/inspire could not let ${PERSON} view job 1111111111111111 in Databricks: no CAN_MANAGE on job`);
   assert.equal(run.run.viewer_note, run.body.viewer_note, 'the Monitor read of the run carries the same note, so the refusal is never silent');
 });
 

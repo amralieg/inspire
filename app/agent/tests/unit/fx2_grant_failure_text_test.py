@@ -44,6 +44,6 @@ def test_a_blocked_app_lists_its_grants_in_the_builds_permission_required_entrie
 def test_a_service_principal_id_in_a_short_reason_is_dropped_not_turned_into_an_id(agent_ns):
     reason = agent_ns["implement_short_reason"](
         f"the App's service principal {APP_ID} could not be given read and report access to main.s.reports, "
-        "so Inspire did not deploy the App, because people could not report issues")
+        "so go/inspire did not deploy the App, because people could not report issues")
     assert "an id" not in reason
     assert reason.startswith("the App's service principal could not be given read and report access")

@@ -90,7 +90,7 @@ export function quadrant(ucs, b, o) {
     s += line(x + (left ? -r : r) * 0.7, y - r * 0.7, x + dx, y - 12, o.ink, 1);
     s += circle(x + dx, y - 12, 9, o.ink); s += t(x + dx, y - 8, label, { size: 12, weight: 700, fill: o.bg, bg: o.ink, anchor: 'middle', font: o.font, ctx: 'quad num' });
   });
-  s += t(b.x + b.w - pad.r, b.y + b.h + 12, o.xLabel || 'Inspire score', { size: 12, fill: o.muted, bg: o.bg, anchor: 'end', font: o.font, ctx: 'axis' });
+  s += t(b.x + b.w - pad.r, b.y + b.h + 12, o.xLabel || 'go/inspire score', { size: 12, fill: o.muted, bg: o.bg, anchor: 'end', font: o.font, ctx: 'axis' });
   return s;
 }
 

@@ -94,7 +94,7 @@ def test_the_prompt_points_at_the_section_instead_of_restating_the_rules(agent_n
     template = agent_ns["PROMPT_TEMPLATES"]["USE_CASE_GENIE_CODE_INSTRUCTION_GEN_PROMPT"]
     pointer = agent_ns["GENIE_STOP_RULE_POINTER"]
     assert pointer == "STOP RULE: see Acceptance and Stop Rule."
-    assert f"Inspire appends both rules verbatim: never restate them; where a section asks for them, write `{pointer}`." in template
+    assert f"go/inspire appends both rules verbatim: never restate them; where a section asks for them, write `{pointer}`." in template
     assert "STOP RULE in one sentence" not in template and "Then the STOP RULE." in template and "End with the STOP RULE." in template
     assert "the acceptance rule in plain words" not in template, "the instruction never rewords the acceptance rule"
     assert "the accepted method beat the baseline" not in template, "a baseline comparison is a criterion only where the rule names it"
@@ -112,7 +112,7 @@ def test_the_failed_n01_u01_instruction_is_caught_sentence_by_sentence(agent_ns)
                             "registers no model, and writes the baseline's rows, each with the tier its value_at_stake gives.")
     assert conflicts[2].startswith('"Acceptance rule, exactly as given: ') and "precision not below baseline.\" makes precision" in conflicts[2]
     assert conflicts[3].startswith('"Accepted method beat the baseline') and "report them in the summary instead" in conflicts[3]
-    assert all("STOP RULE:" not in c for c in conflicts), "Inspire replaces the drafted STOP RULE lines, so they are never repaired"
+    assert all("STOP RULE:" not in c for c in conflicts), "go/inspire replaces the drafted STOP RULE lines, so they are never repaired"
     assert inst._genie_contract_conflicts(inst._genie_with_platform_rules(N01_U01, spec), spec) == conflicts
 
 
@@ -212,8 +212,8 @@ def test_a_draft_against_the_rule_is_read_back_and_repaired_without_cache(agent_
     assert [c["step"] for c in agent.calls] == ["Genie_Instruction_N01-U01", "Genie_Instruction_N01-U01_repair"]
     assert [c["skip_cache"] for c in agent.calls] == [False, True]
     feedback = agent.calls[1]["vars"]["directly_involved_schema"]
-    assert ("words acceptance, a stop or Inspire's AI steps differently from Inspire's Acceptance and Stop Rule and Platform Rules, "
-            "which Inspire appends word for word") in feedback
+    assert ("words acceptance, a stop or go/inspire's AI steps differently from go/inspire's Acceptance and Stop Rule and Platform Rules, "
+            "which go/inspire appends word for word") in feedback
     assert "precision must not fall below the baseline's.\" makes precision and a comparison with the baseline part of acceptance" in feedback
     assert "<<<PREVIOUS DRAFT\n" + CONFLICTING.strip() + "\nPREVIOUS DRAFT>>>" in feedback
     assert uc["genie_instruction_status"] == "success" and uc["genie_contract_conflicts"] == []
@@ -229,7 +229,7 @@ def test_a_draft_that_keeps_contradicting_the_rule_is_emitted_with_inspires_sect
     assert uc["genie_instruction_status"] == "validation_errors" and len(uc["genie_contract_conflicts"]) == 1
     assert uc["genie_validation_errors"] == [] and TITLE in uc["genie_instruction"]
     cell = inst._genie_instruction_cell_source(uc, uc["genie_instruction"])
-    assert "Inspire's Acceptance and Stop Rule and Platform Rules below win over these sentences of the instruction: " in cell
+    assert "go/inspire's Acceptance and Stop Rule and Platform Rules below win over these sentences of the instruction: " in cell
     assert uc["genie_contract_conflicts"][0] in cell
 
 
@@ -278,8 +278,8 @@ def test_a_saved_instruction_against_the_rule_is_written_again_before_the_build(
     got = inst._implement_recover_instruction({"id": "N01-U01"}, "N01-U01", uc, warnings)
     assert got["genie_instruction"] == AGREEING and warnings == []
     assert len(calls) == 1 and calls[0][1] == "N01-U01"
-    assert calls[0][2].startswith("the saved Databricks AI instruction words acceptance, a stop or Inspire's AI steps differently from "
-                                  "Inspire's Acceptance and Stop Rule and Platform Rules in 1 sentence, so Inspire writes it again: "
+    assert calls[0][2].startswith("the saved Databricks AI instruction words acceptance, a stop or go/inspire's AI steps differently from "
+                                  "go/inspire's Acceptance and Stop Rule and Platform Rules in 1 sentence, so go/inspire writes it again: "
                                   "\"**Acceptance**: require top-k agreement")
 
 
@@ -292,8 +292,8 @@ def test_a_rewrite_that_fails_keeps_the_saved_instruction_and_warns(agent_ns):
     inst, uc, _calls = _recovering(agent_ns, CONFLICTING, error=RuntimeError("the LLM timed out"))
     warnings = []
     assert inst._implement_recover_instruction({"id": "N01-U01"}, "N01-U01", uc, warnings) is uc
-    assert warnings == ["Instruction: 1 sentence of the saved instruction words acceptance, a stop or Inspire's AI steps differently "
-                        "from Inspire's Acceptance and Stop Rule and Platform Rules, and writing it again failed (the LLM timed out); "
+    assert warnings == ["Instruction: 1 sentence of the saved instruction words acceptance, a stop or go/inspire's AI steps differently "
+                        "from go/inspire's Acceptance and Stop Rule and Platform Rules, and writing it again failed (the LLM timed out); "
                         "those sections win over it"]
 
 
@@ -301,8 +301,8 @@ def test_a_rewrite_that_still_disagrees_warns(agent_ns):
     inst, uc, _calls = _recovering(agent_ns, CONFLICTING, fresh=CONFLICTING)
     warnings = []
     inst._implement_recover_instruction({"id": "N01-U01"}, "N01-U01", uc, warnings)
-    assert warnings == ["Instruction: 1 sentence still words acceptance, a stop or Inspire's AI steps differently after 3 repair "
-                        "rounds; Inspire's Acceptance and Stop Rule and Platform Rules win over it"]
+    assert warnings == ["Instruction: 1 sentence still words acceptance, a stop or go/inspire's AI steps differently after 3 repair "
+                        "rounds; go/inspire's Acceptance and Stop Rule and Platform Rules win over it"]
 
 
 def test_the_rewrite_for_the_build_skips_the_llm_cache(agent_ns):
@@ -396,7 +396,7 @@ def test_a_genie_that_keeps_stopping_on_acceptance_ends_the_build_with_the_reaso
     assert len(runner.prompts) == 3 and outcome["status"] == "stopped" and outcome["sent_back"] is True
     message = agent_ns["implement_stop_message"](outcome, spec)
     assert message.startswith("Genie stopped the build: No approved model yet: candidate precision 0.455 was below baseline precision "
-                              "0.527. Inspire sent it back to Genie, and it still stopped: the run "
+                              "0.527. go/inspire sent it back to Genie, and it still stopped: the run "
                               'stopped with "No approved model yet", but that is not a stop for this use case')
 
 
@@ -427,7 +427,7 @@ def test_a_real_stop_goes_back_to_genie_to_repair_and_ends_the_build_when_it_kee
     outcome, _job, _f = inst._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, agent_ns["validate_implement_spec"](VALID)[0],
                                                          None, "/W/nb", ["result_table", "run_profile"], runner, True)
     assert {k: outcome[k] for k in ("status", "stop_reason", "stopped_by")} == {"status": "stopped", "stop_reason": reason, "stopped_by": "genie"}
-    assert len(runner.prompts) == 3 and f"Inspire read your last attempt's stop: {reason}" in runner.prompts[1]
+    assert len(runner.prompts) == 3 and f"go/inspire read your last attempt's stop: {reason}" in runner.prompts[1]
 
 
 DRIVER_ASK = "each driver's name and license number next to every flagged trip"
@@ -493,7 +493,7 @@ def test_a_genie_that_keeps_stopping_on_an_ask_ends_the_build_saying_it_was_sent
     outcome, _job, _f = _fill_and_preview(inst, spec, use_case, runner)
     assert len(runner.prompts) == 3 and outcome["status"] == "stopped" and outcome["sent_back"] is True
     assert agent_ns["implement_stop_message"](outcome, spec) == (
-        "Genie stopped the build: " + DRIVER_STOP.rstrip(".") + ". Inspire sent it back to Genie, and it still stopped: "
+        "Genie stopped the build: " + DRIVER_STOP.rstrip(".") + ". go/inspire sent it back to Genie, and it still stopped: "
         + agent_ns["IMPLEMENT_ASK_STOP_REPAIR"])
 
 
@@ -514,8 +514,8 @@ def test_the_notebook_asks_tell_genie_an_ask_it_cannot_do_is_never_a_stop(agent_
     spec, _use_case = _vibed(agent_ns)
     text = agent_ns["implement_choices_markdown"](spec)
     assert f'- The customer\'s asks for this notebook, word for word: """{DRIVER_ASK}"""' in text
-    assert ("Inspire's checks on the notebook still run, and an ask that cannot be done is never a reason to stop the run or write "
-            "nothing: do every other ask, keep the notebook writing its rows and leave that ask undone, and Inspire tells the user "
+    assert ("go/inspire's checks on the notebook still run, and an ask that cannot be done is never a reason to stop the run or write "
+            "nothing: do every other ask, keep the notebook writing its rows and leave that ask undone, and go/inspire tells the user "
             "which asks were not met.") in text
     assert "never a reason to stop" not in agent_ns["implement_choices_markdown"](_vibed(agent_ns, notes="")[0])
 

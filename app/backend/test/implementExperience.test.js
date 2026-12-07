@@ -19,8 +19,8 @@ test('the three experiences are accepted as the App option', () => {
 });
 
 test('an experience the App does not offer is refused, and a boolean is refused for it', () => {
-  assert.ok(errorsFor({ experience: 'chat' }).includes("the App experience 'chat' is not one Inspire offers; pick one of agentic, ui, both"));
-  assert.ok(errorsFor({ experience: true }).some((e) => e.startsWith('the App experience true is not one Inspire offers')));
+  assert.ok(errorsFor({ experience: 'chat' }).includes("the App experience 'chat' is not one go/inspire offers; pick one of agentic, ui, both"));
+  assert.ok(errorsFor({ experience: true }).some((e) => e.startsWith('the App experience true is not one go/inspire offers')));
 });
 
 test('an unknown option is still refused, and the boolean options still must be booleans', () => {

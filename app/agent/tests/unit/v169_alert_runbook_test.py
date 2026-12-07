@@ -128,7 +128,7 @@ def test_the_app_page_carries_the_runbook_guide_the_build_wrote_and_an_app_alert
     assert page["runbook"] == {"decision": "Call at-risk customers before renewal", "owner": "Retention lead",
                                "solution": "Score every account weekly", "kpi": "monthly churn rate", "dashboard": "https://h/d"}
     assert "runbook" not in agent_ns["implement_app_page"]({"title": "x", "runbook": {"decision": "made up"}}, "N01-U01", use_case), \
-        "only Inspire writes the guide, never the page Genie wrote"
+        "only go/inspire writes the guide, never the page Genie wrote"
     assert "self._implement_runbook_guide(context)," in agent_source()
     assert 'implement_alert_texts(shell_alerts, uc_id, context["use_case"], outputs' in agent_source()
 

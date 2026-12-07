@@ -90,7 +90,7 @@ def test_a_rejected_reply_is_asked_again_once_with_its_problem_and_the_rest_are_
     assert re.search(r"FROM \(SELECT \* FROM `main`\.`inspire`\.`churn_out_inspire_ai_[0-9a-f]{12}_checked` "
                      r"WHERE ai_problem_kind IS NOT NULL\) AS w", again), "only the rejected records are asked again"
     assert report["explained"] == 6 and report["without"] == 1 and report["kinds"] == {"hedged explanation": 1}
-    assert "1 flagged in ai_check, with no AI reasoning shown, after failing Inspire's checks twice (1 hedged explanation)" in printed[-2]
+    assert "1 flagged in ai_check, with no AI reasoning shown, after failing go/inspire's checks twice (1 hedged explanation)" in printed[-2]
 
 
 def test_the_work_tables_are_named_after_the_result_table_and_dropped_even_when_the_endpoint_fails(agent_ns):
@@ -107,7 +107,7 @@ def test_the_work_tables_are_named_after_the_result_table_and_dropped_even_when_
     printed = []
     assert agent_ns["inspire_ai_after_merge"](broken.spark, TABLE, "N01-U01", "r-2", _ai(agent_ns), 4000, out=printed.append) is None
     assert len(broken.drops()) == 3 and all(WORK.match(d) for d in broken.drops()), "a failed run leaves no work table behind"
-    assert any("wrote its rows, but Inspire could not explain them with databricks-fast-a" in p for p in printed)
+    assert any("wrote its rows, but go/inspire could not explain them with databricks-fast-a" in p for p in printed)
 
 
 def test_the_model_writes_only_the_reason_for_the_level_the_notebook_set(agent_ns):
@@ -169,7 +169,7 @@ def test_a_run_with_a_bad_level_or_a_flagged_row_without_facts_is_refused(agent_
     problems = agent_ns["inspire_run_problems"](dict(GOOD_PROFILE, bad_levels=2, bare_flagged=3))
     assert problems == ["2 rows have a confidence_level other than 'High', 'Medium', 'Low'; set it on every row with the "
                         "evidence rule",
-                        "3 rows are 'Act now' or 'Review' with no ai_facts, the facts Inspire explains each flagged record from; "
+                        "3 rows are 'Act now' or 'Review' with no ai_facts, the facts go/inspire explains each flagged record from; "
                         "build the facts on every row"]
     assert agent_ns["inspire_run_problems"](dict(GOOD_PROFILE, bad_levels=0, bare_flagged=0)) == []
     staged = [c for c in CORE if c[0] != "explanation"] + [("ai_facts", "string")]
@@ -252,7 +252,7 @@ def test_a_write_retries_only_a_concurrent_change_and_gives_up_after_the_retry_w
         fresh_ns["inspire_sql_retrying"](denied, "MERGE INTO t", TABLE, "saving", "the save", printed.append)
     assert len(denied.statements) == 1, "only a concurrent change is retried"
     always = FakeSpark(responder=lambda s: (_ for _ in ()).throw(RuntimeError("ConcurrentDeleteReadException")))
-    with pytest.raises(fresh_ns["InspireWriteConflict"], match="conflicted with other Inspire runs"):
+    with pytest.raises(fresh_ns["InspireWriteConflict"], match="conflicted with other go/inspire runs"):
         fresh_ns["inspire_sql_retrying"](always, "MERGE INTO t", TABLE, "saving", "the save", printed.append)
     assert len(always.statements) == attempts >= 8
 
@@ -299,7 +299,7 @@ def test_genie_writes_the_facts_and_the_level_and_never_explains_rows_itself(age
     columns = [name for name, _kind in agent_ns["INSPIRE_CORE_COLUMNS"]]
     assert "ai_facts" in columns and "confidence_level" in columns and "explanation" not in columns
     history = agent_ns["GENIE_RESULT_HISTORY_RULE"]
-    assert "hold Inspire's AI reasoning, which inspire_write_result writes" in history and "so the run's rows never set them" in history
+    assert "hold go/inspire's AI reasoning, which inspire_write_result writes" in history and "so the run's rows never set them" in history
     inst = build_inspire(agent_ns)
     spec = inst._genie_notebook_spec(make_uc())
     mandate = inst._build_code_structure_mandate(dict(spec, ai_endpoint="databricks-fast-a"))

@@ -1,6 +1,6 @@
-export const VIBE_WRITES_SOURCE = 'Inspire never changes or deletes your source data: an MVP only reads it and writes its own result table, so Inspire does not build this ask. To leave rows out, ask to filter them out of a chart or table instead';
-export const VIBE_OUTSIDE_CALL = 'Inspire MVPs run inside your Databricks workspace and never call outside websites or services, so Inspire does not build this ask. Load that data into a Unity Catalog table first, then ask for it by table name';
-export const VIBE_VAGUE = 'Say what to change, for example which chart, table, filter or page, and how it should look or behave. Inspire still sends this ask as you wrote it, and Genie may not know what to change';
+export const VIBE_WRITES_SOURCE = 'go/inspire never changes or deletes your source data: an MVP only reads it and writes its own result table, so go/inspire does not build this ask. To leave rows out, ask to filter them out of a chart or table instead';
+export const VIBE_OUTSIDE_CALL = 'go/inspire MVPs run inside your Databricks workspace and never call outside websites or services, so go/inspire does not build this ask. Load that data into a Unity Catalog table first, then ask for it by table name';
+export const VIBE_VAGUE = 'Say what to change, for example which chart, table, filter or page, and how it should look or behave. go/inspire still sends this ask as you wrote it, and Genie may not know what to change';
 
 const WRITE_VERB = String.raw`(?:delete|drop|truncate|purge|wipe|erase|overwrite|update|insert|alter)`;
 const REMOVE_VERB_WRITE = String.raw`(?:delete|drop|truncate|purge|wipe|erase|remove)`;

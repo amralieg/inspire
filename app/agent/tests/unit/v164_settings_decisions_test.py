@@ -65,7 +65,7 @@ def test_a_widget_value_change_on_a_notebook_built_with_settings_saves_it_and_st
         run()
     assert seen == {"genie": 0, "notebook": 0}
     rows = _inserts(inst)
-    assert len(rows) == 1 and "'act_now_share', 0.1, 'lee.chan@x.co', current_timestamp(), 'set in the Inspire App wizard', NULL" in rows[0]
+    assert len(rows) == 1 and "'act_now_share', 0.1, 'lee.chan@x.co', current_timestamp(), 'set in the go/inspire App wizard', NULL" in rows[0]
 
 
 @pytest.mark.parametrize("before,after,built", [
@@ -205,7 +205,7 @@ def test_the_run_refuses_share_tiers_that_do_not_follow_the_rank_rule(agent_ns):
     profile = _sqlite(agent_ns["inspire_run_profile_sql"]("c.s.stage", list(flagged[0]), dict(SHARED, passed=4)), flagged)
     assert any("only 1 row has a data_quality_flag of 'ok'" in p for p in agent_ns["inspire_run_problems"](profile, dict(SHARED, passed=4)))
     unaccepted = _sqlite(agent_ns["inspire_run_profile_sql"]("c.s.stage", list(rows[0]), dict(value, accepted=False)), rows)
-    assert "off_share_tier" not in unaccepted, "a run that missed acceptance writes every row Monitor, which Inspire checks instead"
+    assert "off_share_tier" not in unaccepted, "a run that missed acceptance writes every row Monitor, which go/inspire checks instead"
 
 
 def test_a_new_prediction_must_say_how_many_rows_pass_and_an_older_one_runs_as_before(agent_ns):
