@@ -57,6 +57,16 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     .then(() => sqlRows(req.dbHost, token, warehouseId, I.outputAccessStatement(table)))
     .catch(() => []);
 
+  // C47-CUJ-C-F03: the grant facts. The person's rows say what the person may grant (mine, can_grant); a person without a privilege on the
+  // App cannot see the App's own grants there, so the App's rows (read as the App) are added for what the App already holds. Their `mine`
+  // is the App's, never the person's, so it is cleared. Without a separate person sign-in the App's rows alone decide, as before.
+  const grantRowsOf = async (req, personToken, appTokenValue, warehouseId, table) => {
+    const own = appTokenValue ? await accessRowsOf(req, appTokenValue, warehouseId, table) : [];
+    if (!personToken || personToken === appTokenValue) return own;
+    const persons = await accessRowsOf(req, personToken, warehouseId, table);
+    return [...persons, ...own.map((r) => ({ ...r, mine: false, me: '' }))];
+  };
+
   // REQ-418: the App's service principal token, the one every read uses. The request's own App-identity token stands in when no separate one is
   // configured; a person's token never does.
   const appTokenOf = async (req) => (await appToken()) || (req && req.dbTokenKind !== P.PERSON_TOKEN ? req.dbToken || '' : '');
@@ -158,10 +168,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       return { missing: lost.filter(unlisted), policied, sample_copies: copies, app_unreadable: { tables: builtIn, app: { name: who.name, id: who.id },
         grants: [], can_grant: false, builtin: builtIn, text: I.builtInSampleMessage(builtIn) } };
     }
-    // The grant rows are read with the signed-in person's own sign-in when there is one: they say whether that person may grant (can_grant),
-    // which is the grant authority. The reads themselves stay the App's (REQ-418).
-    const grantRowsToken = P.forwardedTokenOf(req) || app;
-    const rows = await Promise.all(shareable.map((t) => accessRowsOf(req, grantRowsToken, warehouseId, t)));
+    // The grant rows: the signed-in person's (whether that person may grant, can_grant, the grant authority) plus the App's own (what it
+    // already holds, C47-CUJ-C-F03). The reads themselves stay the App's (REQ-418).
+    const rows = await Promise.all(shareable.map((t) => grantRowsOf(req, P.forwardedTokenOf(req), app, warehouseId, t)));
     // The live policy refusal is the truth for READ METADATA: it is asked for even where the grant rows say it is held.
     const offer = I.appReadGrantsOffer(shareable, shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs: I.IMPLEMENT_SOURCE_NEEDS,
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
@@ -219,7 +228,8 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const who = await appIdentity(req, await appTokenOf(req));
     const shareable = tables.filter((t) => !I.builtInSampleTable(t));
     if (!shareable.length || !who.id) return { grants: [], gaps: [] };
-    const rows = await Promise.all(shareable.map((t) => accessRowsOf(req, token, warehouseId, t)));
+    const appTok = await appTokenOf(req);
+    const rows = await Promise.all(shareable.map((t) => grantRowsOf(req, token, appTok, warehouseId, t)));
     const needs = [...I.IMPLEMENT_READ_NEEDS, ...I.IMPLEMENT_ABAC_READ_NEEDS];
     const plans = shareable.map((t, i) => I.accessPlan(t, rows[i], who.id, { needs }));
     return {
