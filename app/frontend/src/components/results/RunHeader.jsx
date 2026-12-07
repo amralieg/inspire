@@ -25,7 +25,10 @@ function Tile({ metric }) {
 const WHY_LABEL = {
   calculated: () => STATUS_LABELS.calculated,
   estimated: () => STATUS_LABELS.estimated,
-  excluded: (r) => `Not counted: ${r.n} outside ${moneyText(r.currency, VALUE_LOW)} to ${moneyText(r.currency, VALUE_HIGH)}`,
+  measured: () => 'Measured',
+  outside: (r) => `Not counted: ${r.n} outside ${moneyText(r.currency, VALUE_LOW)} to ${moneyText(r.currency, VALUE_HIGH)}`,
+  shared: (r) => `Counted once: ${r.n} shared`,
+  review: (r) => `Scaled down by the run review: ${r.n}`,
   total: () => 'Total',
 };
 
@@ -49,7 +52,7 @@ function ValueCard({ value, why, setWhy }) {
         <table data-value-by-kind="" className="mt-3 w-full border-t border-border text-sm tabular-nums">
           <thead><tr className="text-caption text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">Kind</th><th scope="col" className="text-end font-semibold">Per year</th></tr></thead>
           <tbody>
-            {whyRows(value?.totals, value?.excluded).map((r) => (
+            {whyRows(value?.totals, value?.not_counted, value?.excluded).map((r) => (
               <tr key={`${r.currency}:${r.kind}`} data-why-row={r.kind} className={`border-t border-border ${r.kind === 'total' ? 'font-bold' : ''}`}>
                 <td className="py-1">{`${WHY_LABEL[r.kind](r)} (${r.currency})`}</td>
                 <td className="text-end">{r.amount < 0 ? `-${moneyText(r.currency, -r.amount)}` : moneyText(r.currency, r.amount)}</td>

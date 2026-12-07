@@ -34,20 +34,23 @@ const count = (n) => Number(n).toLocaleString('en-US');
 
 // "$15M (Provisional estimate)": the largest amount in its own currency or unit, with how many other currencies or units follow.
 // An estimate carries three significant digits at most: $405,556 reads "$406K".
-// C47-CUJ-B-BUG-02 (D-C47-06, REQ-448, REQ-454): the run header's "Why?" rows, per currency: Reviewed + Provisional - not counted = Total.
-// totals = run.totals (what the total counts), excluded = run.excluded (provisional estimates outside the usual range, not counted). The
-// provisional row names every provisional estimate, so it is never a bare 0 while some exist; the not-counted row takes the excluded ones out.
+// C47-CUJ-B-BUG-02 (D-C47-06, REQ-448, REQ-454, REQ-480): the run header's "Why?" rows, per currency: the Reviewed, Provisional (and
+// Measured) amounts the rows show, minus what the total does not count, = Total. totals = run.totals (what the total counts);
+// notCounted = run.not_counted [{ currency, status, reason: outside|shared|review, amount, n }]; an older server sends only run.excluded
+// (outside-range provisional). A status row is never a bare 0 while its values exist: it names their sum and a row takes out the rest.
 const cents = (n) => Math.round(n * 100) / 100;
-export function whyRows(totals, excluded) {
-  const out = new Map((excluded || []).filter((e) => Number(e.amount) > 0).map((e) => [e.currency, e]));
-  const list = [...(totals || []), ...[...out.keys()].filter((c) => !(totals || []).some((t) => t.currency === c)).map((currency) => ({ currency, amount: 0, calculated: null, estimated: 0 }))];
+export const WHY_REASONS = ['outside', 'shared', 'review'];
+export function whyRows(totals, notCounted, excluded = []) {
+  const lost = Array.isArray(notCounted) ? notCounted : (excluded || []).map((e) => ({ currency: e.currency, status: 'estimated', reason: 'outside', amount: e.amount, n: e.n }));
+  const real = lost.filter((l) => Number(l.amount) > 0);
+  const list = [...(totals || []), ...[...new Set(real.map((l) => l.currency))].filter((c) => !(totals || []).some((t) => t.currency === c)).map((currency) => ({ currency, amount: 0 }))];
   return list.flatMap((t) => {
-    const x = out.get(t.currency);
-    const left = x ? Number(x.amount) : 0;
+    const mine = real.filter((l) => l.currency === t.currency);
+    const of = (key, by) => mine.filter((l) => l[key] === by).reduce((a, l) => ({ amount: a.amount + Number(l.amount), n: a.n + (Number(l.n) || 0) }), { amount: 0, n: 0 });
+    const status = (kind) => { const left = of('status', kind).amount; return (t[kind] != null || left > 0) && { kind, currency: t.currency, amount: cents((Number(t[kind]) || 0) + left) }; };
     return [
-      t.calculated != null && { kind: 'calculated', currency: t.currency, amount: Number(t.calculated) },
-      (t.estimated != null || left) && { kind: 'estimated', currency: t.currency, amount: cents((Number(t.estimated) || 0) + left) },
-      left > 0 && { kind: 'excluded', currency: t.currency, amount: -left, n: Number(x.n) || 0 },
+      status('calculated'), status('estimated'), status('measured'),
+      ...WHY_REASONS.map((reason) => { const x = of('reason', reason); return x.amount > 0 && { kind: reason, currency: t.currency, amount: -cents(x.amount), n: x.n }; }),
       t.amount != null && { kind: 'total', currency: t.currency, amount: Number(t.amount) },
     ].filter(Boolean);
   });
