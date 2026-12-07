@@ -8,7 +8,7 @@ const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve:
 const KindIcon = ({ verb }) => { const I = ICON_COMPONENTS[VERB_ICON[verb]]; return I ? <I aria-hidden="true" data-kind-icon={VERB_ICON[verb]} className="inline h-4 w-4 shrink-0 text-text-secondary" /> : null; };
 const move = { transition: 'all 300ms ease' };
 
-const RAG_WORD = { green: 'On track', amber: 'Check', red: 'Off range' }; // W65b: the colour is never the only signal
+const RAG_WORD = { green: 'On track', amber: 'Check', red: 'Off range' }; // W65b: the color is never the only signal
 const Dot = ({ rag }) => <span data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`}><span className="sr-only">{RAG_WORD[rag]}: </span></span>;
 const W = 120;
 const H = 40;

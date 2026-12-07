@@ -35,7 +35,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const colorOf = (d) => COLORS[domains.indexOf(d) % COLORS.length];
   const visible = points.filter((p) => hidden == null || p.domain === hidden);
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
-  const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain colour is never the only signal (W65)
+  const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain color is never the only signal (W65)
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (
