@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# One Inspire CI shard on Databricks serverless. Mirrors .github/workflows/ci.yml of the checked-out SHA.
+# Args: SHA SUITE SHARD SHARDS   (SUITE: python|backend|frontend|shell|installer|checks)
+set -uo pipefail
+SHA=$1; SUITE=$2; SHARD=${3:-1}; SHARDS=${4:-1}
+export TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUTF8=1 FORCE_COLOR=0 CI=1 npm_config_fund=false npm_config_audit=false
+W=$HOME/ci; mkdir -p $W; cd $W
+step(){ echo "::step $(date -u +%H:%M:%S) $*"; }
+step clone $SHA
+git init -q repo && cd repo && git remote add origin https://github.com/amralieg/inspire.git \
+ && git fetch -q --depth 1 --filter=blob:none origin $SHA && git checkout -q FETCH_HEAD || { echo "::error clone failed"; exit 90; }
+R=$PWD
+need_node(){ [[ $SUITE == python || $SUITE == installer ]] && return 1; return 0; }
+need_py(){ [[ $SUITE == shell || $SUITE == frontend ]] && return 1; return 0; }
+need_pw(){ [[ $SUITE == backend || $SUITE == frontend || $SUITE == shell ]]; }
+NODE_MAJOR=$(grep -oP 'NODE_VERSION:\s*"\K[0-9]+' .github/workflows/ci.yml); PYV=$(grep -oP 'PYTHON_VERSION:\s*"\K[0-9.]+' .github/workflows/ci.yml)
+if need_node || [[ $SUITE == checks ]]; then
+  step node $NODE_MAJOR
+  F=$(curl -fsS https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/SHASUMS256.txt | grep -oE "node-v[0-9.]+-linux-arm64.tar.xz" | head -1)
+  curl -fsSL https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/$F | tar -xJ -C $W && export PATH=$W/${F%.tar.xz}/bin:$PATH
+  node --version
+fi
+if need_py || [[ $SUITE == checks ]]; then
+  step python $PYV
+  PYDEPS=$(python3 - <<'PY'
+import re
+t=open('.github/workflows/ci.yml').read()
+m=re.search(r'PY_DEPS: >-\n((?:\s{4}.*\n)+)',t); print(' '.join(m.group(1).split()))
+PY
+)
+  uv python install -q $PYV 3.13 && uv venv -q -p $PYV $W/venv && . $W/venv/bin/activate && uv pip install -q $PYDEPS || { echo "::error python deps"; exit 91; }
+  export INSPIRE_PRE_314_PYTHON=$(uv python find 3.13)
+  python --version
+fi
+userlibs(){ # unpack missing shared libs and fonts without root
+  step userlibs
+  A=$W/apt; mkdir -p $A/lists/partial $A/cache/archives/partial $W/libs
+  O="-o Dir::State::Lists=$A/lists -o Dir::Cache=$A/cache -o Debug::NoLocking=1"
+  apt-get $O -qq update >/dev/null 2>&1
+  (cd $W/libs && apt-get $O -qq download libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 libatspi2.0-0t64 libxcomposite1 libxdamage1 libxrandr2 libxfixes3 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 libnss3 libnspr4 libdrm2 libxshmfence1 fonts-noto-core fonts-dejavu-core libharfbuzz-subset0 libpangoft2-1.0-0 2>&1 | tail -3; for f in *.deb; do dpkg-deb -x $f .; done)
+  export LD_LIBRARY_PATH=$W/libs/usr/lib/aarch64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  mkdir -p $HOME/.local/share/fonts && cp -r $W/libs/usr/share/fonts/* $HOME/.local/share/fonts/ 2>/dev/null; fc-cache -f >/dev/null 2>&1 || true
+}
+pw(){ step playwright $1; (cd $1 && npx playwright install chromium chromium-headless-shell 2>&1 | tail -2); }
+npmci(){ step npm ci $1; (cd $1 && npm ci --no-audit --no-fund --loglevel=error) || { echo "::error npm ci $1"; exit 92; }; }
+need_pw && userlibs
+rc=0
+case $SUITE in
+ python) userlibs; cd app/agent
+   mapfile -t files < <(SHARD=$((SHARD-1)) SHARDS=$SHARDS GITHUB_WORKSPACE=$R python - <<'PY'
+import json, os, statistics, sys
+seconds = json.load(open(os.path.join(os.environ["GITHUB_WORKSPACE"], ".github", "python-unit-seconds.json")))
+names = sorted(n for n in os.listdir("tests/unit") if n.endswith("_test.py"))
+default = statistics.median(seconds.values())
+bins = [[0.0, i, []] for i in range(int(os.environ["SHARDS"]))]
+for name in sorted(names, key=lambda n: (-seconds.get(n, default), n)):
+    low = min(bins, key=lambda b: (b[0], b[1])); low[0] += seconds.get(name, default); low[2].append(name)
+shard = bins[int(os.environ["SHARD"])]
+print(f"shard {os.environ['SHARD']}: {len(shard[2])} of {len(names)} files, {shard[0]:.0f} s measured", file=sys.stderr)
+print("\n".join(f"tests/unit/{n}" for n in sorted(shard[2])))
+PY
+)
+   step pytest ${#files[@]} files
+   python -m pytest -q -rfE -p no:cacheprovider --timeout=600 --durations=20 -o faulthandler_timeout=25 "${files[@]}"; rc=$? ;;
+ installer) step pytest installer; python -m pytest -q -rfE -p no:cacheprovider --timeout=900 app/installer/test; rc=$? ;;
+ backend) npmci app/backend; npmci app/frontend; pw app/frontend; cd app
+   step node test backend $SHARD/$SHARDS
+   node --test --test-reporter=spec --test-reporter-destination=stdout --test-shard=$SHARD/$SHARDS backend/test/*.test.js; rc=$? ;;
+ frontend) npmci app/backend; npmci app/frontend; pw app/frontend; cd app/frontend
+   step node test ui $SHARD/$SHARDS
+   node --test --test-reporter=spec --test-concurrency=3 --test-shard=$SHARD/$SHARDS --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'; rc=$? ;;
+ shell) cd app/agent/agent/app_shell/web; npmci .; pw .; step build; npm run -s build || exit 93
+   step node test shell $SHARD/$SHARDS
+   node --test --test-reporter=spec --test-concurrency=3 --test-shard=$SHARD/$SHARDS --test-timeout=120000 'test/*.test.mjs'; rc=$? ;;
+ checks) fail=0
+   step notebook identical+parses; (cd app/agent/tests && cmp ../agent/dbx_inspire_ai_agent.ipynb ../../dbx_inspire_ai_agent.ipynb && python - <<'PY'
+import ast
+from _nbload import AGENT_NB, code_cells
+cells = code_cells(AGENT_NB)
+for i, src in enumerate(cells): ast.parse(src, filename=f"{AGENT_NB} code cell {i}")
+print(f"{AGENT_NB}: {len(cells)} code cells parse")
+PY
+) || { echo "::fail notebook"; fail=1; }
+   step notebook size; for nb in app/agent/agent/dbx_inspire_ai_agent.ipynb app/dbx_inspire_ai_agent.ipynb; do s=$(stat -c %s $nb); echo "$nb $s"; [ $s -lt 6000000 ] || { echo "::fail size $nb"; fail=1; }; done
+   step bundle current; (cd app && node scripts/bundle-agent-notebook.mjs && git diff --exit-code --stat -- dbx_inspire_ai_agent.ipynb) || { echo "::fail bundle"; fail=1; }
+   npmci app/agent/agent/app_shell/web
+   step embed check; (cd app/agent && python agent/app_shell/embed.py check --build) || { echo "::fail embed"; fail=1; }
+   js=app/agent/agent/app_shell/web/dist/assets/app.js; s=$(stat -c %s $js); echo "$js $s"; [ $s -lt 1300000 ] || { echo "::fail app.js size"; fail=1; }
+   if [ -f "${LEAK_SCAN:-}" ]; then step leak scan; git fetch -q --filter=blob:none origin main && python "$LEAK_SCAN" "$R" origin/main || { echo "::fail leak"; fail=1; }; else echo "::warn leak scan not configured"; fi
+   rc=$fail ;;
+ *) echo "unknown suite $SUITE"; rc=94 ;;
+esac
+step done rc=$rc
+exit $rc
