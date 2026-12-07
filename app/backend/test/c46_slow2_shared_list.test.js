@@ -11,9 +11,14 @@ test('four cross-session routes fired together read the session list once', asyn
   await W.seed();
   require('../server').forgetSessionChecks();
   process.env.INSPIRE_VALUE_TOTALS_TTL_MS = '30000';
-  const before = listReads();
+  let before = listReads();
+  assert.equal((await S.request('GET', `/api/inspire/sessions?${W.DB}&all=1`, { person: W.COLLEAGUE })).status, 200);
+  const one = listReads() - before; // what one route costs on a cold list (the loader may retry with fewer columns)
+  assert.ok(one > 0, 'the list is read');
+  require('../server').forgetSessionChecks();
+  before = listReads();
   const paths = [`/api/inspire/sessions?${W.DB}&all=1`, `/api/inspire/sessions?${W.DB}&all=1`, `/api/inspire/portfolio?${W.DB}`, `/api/inspire/value/totals?${W.DB}`];
   const answers = await Promise.all(paths.map((p) => S.request('GET', p, { person: W.COLLEAGUE })));
   for (const a of answers) assert.equal(a.status, 200, a.text.slice(0, 200));
-  assert.equal(listReads() - before, 1, 'the list is read once for all four routes');
+  assert.equal(listReads() - before, one, `four routes cost what one costs (${one})`);
 });
