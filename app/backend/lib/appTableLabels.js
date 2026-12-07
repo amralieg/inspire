@@ -204,7 +204,7 @@ function labelsTableStatements(inspireDb, sessionId, rows) {
 // The launch step. deps: { listScope() -> { catalogs, schemasOf, tablesOf, userNamed }, modelNames() -> [id], callModel, run(sql, parameters), log }.
 // Only for Let go/inspire decide (the old name reads the same). Never throws and never waits past budgetMs: every failure logs one line and the launch goes on.
 async function labelBeforeLaunch(params, deps, { budgetMs = 60000, onProgress } = {}) {
-  if (canonicalTableElection((params || {})['04_table_election']) !== TABLE_ELECTION_DECIDE) return { skipped: 'election' };
+  if (!String((params || {})['04_table_election'] || '').trim() || canonicalTableElection(params['04_table_election']) !== TABLE_ELECTION_DECIDE) return { skipped: 'election' };
   const log = deps.log || (() => {});
   const startedAt = Date.now();
   let timer;
