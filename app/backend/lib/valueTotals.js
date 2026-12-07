@@ -58,11 +58,10 @@ function flagged(entry) {
 // One saved before that, or copied from another use case, shares a table-wide default: it is "not estimated" with the reason, never current.
 const NOT_ESTIMATED_REASON = 'This estimate was saved before Inspire planned each use case on its own data, so it is not counted: calculate it again.';
 const NO_DATA_REASON = 'This use case names no table Inspire can count, so it has no estimate.';
-const SAME_FIGURE_REASON = 'Another use case in this run has the identical estimate with no calculation behind it, so it is not counted: calculate it.';
 const TOO_LARGE_REASON = 'The saved amount is too large to be a yearly value of one use case, so it is not counted: calculate it again.';
 const ownPlan = (saved, id) => {
   const plan = saved.answers && saved.answers.plan;
-  return Boolean(plan && plan.basis === PLAN_BASIS && (!id || plan.use_case_id === undefined || sameUseCaseId(plan.use_case_id, id)));
+  return Boolean(plan && plan.basis === PLAN_BASIS && (!id || (plan.use_case_id !== undefined && sameUseCaseId(plan.use_case_id, id))));
 };
 
 function estimateEntry(estimate) {
@@ -217,17 +216,12 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
   // The saved rows may hold the id in the other form (old Nx-Ux / display AIx-UCx): find them under either.
   const at = (obj, id) => obj[pickStoredId(id, Object.keys(obj))];
   const savedKeys = [...saved.keys()];
-  const sameFigure = {};
   for (const id of ids) {
     useCases[id] = useCaseOf({ id, saved: saved.get(pickStoredId(id, savedKeys)) || null, estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
     const mvp = at(ledger, id);
-    const e = useCases[id];
-    if (e.status === 'estimated' && !e.check && saved.has(pickStoredId(id, savedKeys)) && e.verb !== FALLBACK_VERB) (sameFigure[`${e.currency}|${e.verb}|${e.amount}`] ||= []).push(id);
     if (mvp && mvp.measured) Object.assign(useCases[id], { mvp: true, saved: mvp.saved || [], kinds: (mvp.at_stake || []).filter((p) => p.kind !== 'money') });
     if (review && review.scales && Number.isFinite(at(review.scales, id)) && at(review.scales, id) < 1) useCases[id].scale = at(review.scales, id);
   }
-  // Two saved estimates (no calculation) with the identical amount, verb and currency are one table-wide default, not each case's own: neither counts.
-  for (const same of Object.values(sameFigure)) if (same.length > 1) for (const id of same) useCases[id] = { status: 'not_estimated', stale: true, reason: SAME_FIGURE_REASON, verb: '', amount: null, currency: '' };
   return { run: summarize(useCases, review), use_cases: useCases, review };
 }
 
