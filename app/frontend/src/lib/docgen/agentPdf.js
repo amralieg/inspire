@@ -1057,11 +1057,13 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     const pages = [];
     const imageScale = Math.max(1, Math.min(VECTOR_IMAGE_SCALE, (VECTOR_IMAGE_SCALE * 300) / svgs.length)); // c25_export: a catalog of 600 use cases is 724 pages of charts, 9.4 MiB at scale 2; past 300 pages the charts shrink
 
-    for (const svg of svgs) {
-      const page = await layout(svg);
-      page.ops = (await Promise.all(page.ops.map((op) => (op.t === 'image' ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => p.ops) : [op])))).flat(); // REQ-666: a chart is drawn as shapes and text
-      pages.push(page);
-    }
+    try {
+      for (const svg of svgs) {
+        const page = await layout(svg);
+        page.ops = (await Promise.all(page.ops.map((op) => (op.t === 'image' ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => p.ops) : [op])))).flat(); // REQ-666: a chart is drawn as shapes and text
+        pages.push(page);
+      }
+    } finally { layout.done?.(); }
     vector = (await pdfFromVectorPages(pages)).bytes;
     if (vector.length <= maxBytes) return vector;
   } else {
@@ -1069,7 +1071,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
     const links = [];
-    for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []);
+    try { for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []); } finally { layout?.done?.(); }
     raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines), links);
     if (raster.length <= maxBytes) return raster;
   }
