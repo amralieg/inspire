@@ -43,8 +43,7 @@ REQ-799 | MET | components/startWizard/CatalogGrid.jsx:93 | c38GridTryAgain.ui.t
 REQ-800 | NOT MET / NEEDS-LIVE | none (no lifecycle lane in repo) | none | install, run, uninstall-leaves-nothing, vibe needs a workspace; cannot be proved or built offline
 
 ## Counts
-MET 25 (701, 751, 752, 753, 754, 762*, 768, 769, 770, 771, 773, 774, 776, 777, 779, 780, 781, 787b, 795, 796, 797, 798, 799, plus 762 and 768 notes) ; PARTIAL/NEEDS-LIVE 2 (766, 793) ; NEEDS-LIVE 1 (755) ; NOT MET 1 (800) ; SUPERSEDED 1 (772) ; OUT 9 (702, 750, 757, 759, 760, 761, 775, 778, 794).
-(*762 MET for the code, live Match walk still owed.)
+MET 23 (701, 751, 752, 753, 754, 762, 768, 769, 770, 771, 773, 774, 776, 777, 779, 780, 781, 787b, 795, 796, 797, 798, 799); PARTIAL/NEEDS-LIVE 2 (766, 793); NEEDS-LIVE 1 (755); NOT MET 1 (800); SUPERSEDED 1 (772); OUT 9 (702, 750, 757, 759, 760, 761, 775, 778, 794). Total 37. REQ-762 is MET for code, its live Match walk is still owed.
 
 ## Built
 None. Every row that is not MET is either a process/infra row outside this repo (OUT) or needs a live workspace (NEEDS-LIVE, REQ-800). I found no code-fixable PARTIAL or NOT MET row, so I made no source change and no commit other than this audit. This is a static audit: no test was run.
