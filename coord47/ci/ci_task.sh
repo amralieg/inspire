@@ -6,6 +6,10 @@ SHA=$1; SUITE=$2; SHARD=${3:-1}; SHARDS=${4:-1}
 export PSYCOPG_IMPL=python TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUTF8=1 FORCE_COLOR=0 CI=1 npm_config_fund=false npm_config_audit=false
 W=$HOME/ci; mkdir -p $W; cd $W
 ARCH=$(uname -m); case $ARCH in aarch64) NARCH=arm64;; x86_64) NARCH=x64;; *) echo "::error arch $ARCH"; exit 95;; esac
+# serverless refuses TCP to 127.0.0.1/::1; the repo's test servers bind INSPIRE_TEST_HOST (sync Q-C22-5), so use this host's own IPv4
+if [ "${IS_SERVERLESS:-}" = TRUE ]; then export INSPIRE_TEST_HOST=$(hostname -I | tr ' ' '\n' | grep -m1 -E '^[0-9]+\.'); fi
+export NO_PROXY="${NO_PROXY:+$NO_PROXY,}${INSPIRE_TEST_HOST:-127.0.0.1},127.0.0.1,localhost"; export no_proxy="$NO_PROXY"
+echo "test host ${INSPIRE_TEST_HOST:-127.0.0.1}"
 echo "arch $ARCH nproc $(nproc) inotify_watches $(cat /proc/sys/fs/inotify/max_user_watches 2>/dev/null) inotify_instances $(cat /proc/sys/fs/inotify/max_user_instances 2>/dev/null) ulimit_n $(ulimit -n)"
 env | grep -iE '^(https?_proxy|no_proxy|all_proxy)=' | sed -E 's#(://)[^@/]*@#\1***@#' 
 step(){ echo "::step $(date -u +%H:%M:%S) $*"; }
