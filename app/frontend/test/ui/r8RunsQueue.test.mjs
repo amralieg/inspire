@@ -29,7 +29,7 @@ test('R8-Q7 Up next shows the first 3 queued runs in plan order', async () => {
   try {
     await ui.page.locator('[data-up-next-run]').first().waitFor({ timeout: 15000 });
     assert.deepEqual(await ui.page.locator('[data-up-next-run]').evaluateAll((els) => els.map((e) => e.getAttribute('data-up-next-run'))), ['a', 'b', 'c']);
-    assert.equal(await ui.page.locator('[data-next-best-run]').count(), 0);
+    assert.equal(await ui.page.locator('[data-next-best-run]').getAttribute('data-next-best-run'), 'a', 'REQ-648: the Next best run line names the first queued run');
   } finally { await ui.close(); }
 });
 
@@ -46,6 +46,7 @@ test('R8-Q8 Do not run on a queued run posts defer and the run moves to Deferred
     await panel.getByRole('button', { name: 'Do not run' }).click();
     await until(async () => state.deferred.length === 1);
     assert.deepEqual(state.deferred, ['a']);
+    await page.locator('[data-runs-tab="deferred"]').click();
     await inSection(page, 'deferred', 'a').waitFor({ timeout: 10000 });
     assert.equal(await page.locator('[data-up-next-run="a"]').count(), 0);
   } finally { await ui.close(); }
@@ -55,6 +56,7 @@ test('R8-Q9 Run on a deferred run posts start and the run returns to Queued', as
   const { state, ui } = await open([run('a', 1, 'queued'), run('z', 0, 'deferred')]);
   const { page } = ui;
   try {
+    await page.locator('[data-runs-tab="deferred"]').click();
     await page.locator('[data-run-section="deferred"] [data-run-row="z"]').click();
     const panel = page.locator('[data-run-detail="z"]');
     await panel.waitFor({ timeout: 15000 });
@@ -62,6 +64,7 @@ test('R8-Q9 Run on a deferred run posts start and the run returns to Queued', as
     await panel.getByRole('button', { name: 'Run', exact: true }).click();
     await until(async () => state.started.length === 1);
     assert.deepEqual(state.started, ['z']);
+    await page.locator('[data-runs-tab="active"]').click();
     await inSection(page, 'queued', 'z').waitFor({ timeout: 10000 });
   } finally { await ui.close(); }
 });
@@ -73,6 +76,7 @@ test('R8-Q10 the detail panel keeps one size for queued and deferred runs', asyn
   try {
     await page.locator('[data-run-row="a"]').click();
     const box1 = await page.locator('[data-run-detail="a"]').boundingBox();
+    await page.locator('[data-runs-tab="deferred"]').click();
     await page.locator('[data-run-row="z"]').click();
     const box2 = await page.locator('[data-run-detail="z"]').boundingBox();
     assert.ok(Math.abs(box1.width - box2.width) <= 1 && Math.abs(box1.height - box2.height) <= 1, JSON.stringify([box1, box2]));
