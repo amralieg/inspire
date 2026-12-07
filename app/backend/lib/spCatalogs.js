@@ -102,12 +102,12 @@ async function heldWrites(dbFetch, host, token, principal, tables, skip = () => 
       if (!skip(type, name)) securables.set(`${type}/${name}`, [type, name]);
     }
   }
-  const found = await Promise.all([...securables.values()].map(async ([type, name]) => {
+  const found = await mapLimit([...securables.values()], 8, async ([type, name]) => { // the workspace throttles effective-permissions bursts (429)
     const held = await heldOn(dbFetch, host, token, name, principal, type);
     return held ? WRITE_PRIVILEGES.filter((p) => held.has(p)).map((privilege) => ({ type, name, privilege,
       fix: privilege === 'OWNER' ? `ALTER ${type.toUpperCase()} ${quote(name)} OWNER TO <a person or group other than \`${principal}\`>`
         : `REVOKE ${privilege.replace(/_/g, ' ')} ON ${type.toUpperCase()} ${quote(name)} FROM \`${principal}\`` })) : [];
-  }));
+  });
   return found.flat();
 }
 

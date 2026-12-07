@@ -88,8 +88,8 @@ async function send(url, init, { retry = false } = {}) {
 export function makeApiFetch({ token, databricksHost, showcase = '' } = {}) {
   // raise: false for a check or probe that shows its own refusal inline, so the App-level dialog does not open over it.
   // A read is tried once more when it gets no answer; a write never is. RC3-W2b-04: { method, body } make it a write (the wizard's run check is a POST).
-  return (url, { raise = true, method, body } = {}) => trackAi(url, async () => {
-    const resp = await send(url, { method, body, headers: requestHeaders(token, databricksHost, body ? { 'Content-Type': 'application/json' } : {}, showcase) }, { retry: !method });
+  return (url, { raise = true, method, body, signal } = {}) => trackAi(url, async () => {
+    const resp = await send(url, { method, body, signal, headers: requestHeaders(token, databricksHost, body ? { 'Content-Type': 'application/json' } : {}, showcase) }, { retry: !method });
     if (!resp.ok) throw await responseError(resp, { raise });
     return resp.json();
   });
