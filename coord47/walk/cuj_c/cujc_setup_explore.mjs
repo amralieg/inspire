@@ -22,7 +22,9 @@ await r.getByRole('button', { name: /(Re)?Build MVP/ }).click(); for (let k = 0;
 }
 await settle(page, 4000);
 writeFileSync(`${out}/url.txt`, page.url());
+if (a.adv) { await page.getByText('Advanced MVP build settings').first().click(); await page.waitForTimeout(1500); }
 for (let i = 0; i < 12; i++) {
+  for (let k = 0; k < 60; k++) { const n = page.getByRole('button', { name: /^(Next|Back to summary)/ }); if (!(await n.count()) || !(await n.first().isDisabled())) break; await page.waitForTimeout(3000); }
   await dump(`step${i}`);
   const next = page.getByRole('button', { name: /^(Next|Back to summary)/ });
   if (!(await next.count()) || await next.first().isDisabled()) break;
