@@ -47,14 +47,14 @@ export function boxModel({ yearly = null, summary = null, status = '' } = {}) {
   return { state: 'none' };
 }
 
-// The amount counts up to a new figure over half a second (no motion when the person asks for less).
+// The amount counts up to a new figure over half a second (no motion when the person asks for less, and none in a hidden tab, where rAF never ticks).
 function useCountUp(target) {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
   useEffect(() => {
     if (from.current === target) return undefined;
     const start = from.current;
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.hidden);
     if (reduce) { from.current = target; setShown(target); return undefined; }
     let raf = 0;
     const t0 = performance.now();
@@ -64,7 +64,9 @@ function useCountUp(target) {
       if (k < 1) raf = requestAnimationFrame(tick); else from.current = target;
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); from.current = target; };
+    const settle = () => { if (document.hidden) { cancelAnimationFrame(raf); from.current = target; setShown(target); } };
+    document.addEventListener('visibilitychange', settle);
+    return () => { document.removeEventListener('visibilitychange', settle); cancelAnimationFrame(raf); from.current = target; };
   }, [target]);
   return shown;
 }
