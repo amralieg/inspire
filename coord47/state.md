@@ -17,3 +17,4 @@
 - 20:05Z integ30 regen ffd03fb1 pushed; full CI 769603145109007 (66 tasks). WS-FIX told new base; WS-LEDGER asked for overdue status.
 - 20:10Z Amr ran the CREATE SCHEMA grant; BUG-05 back IN PROGRESS with WS-DEPLOYWALK.
 - 20:20Z Amr full-review instruction: starting WS-PROMPTS 47.5, WS-CUJ-A/B/C 47.6-47.8 (D-C47-04, D-C47-05).
+- 20:32Z Amr answered: D-AMR-01 triage retry once, D-AMR-02 newer ask wins over decided tests, D-AMR-03 no failure-email subscriber by default, D-AMR-04 block Build on short history.
