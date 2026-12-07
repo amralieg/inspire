@@ -127,6 +127,11 @@ export function briefExecSummary(paras, words) {
       out[at] = out[at].slice(0, out[at].length - body[at].length) + cutLast(body[at]);
     }
   }
+  // T-593-D6-01: even at the floors the labels and bodies may not fit (a long notice, many tiles): whole paragraphs go, "Next step" first, then "Where to start", then "What go/inspire did" (the speaker notes keep them).
+  for (const label of [/^Next step\. /, /^Where to start\. /, /^What go\/inspire did\. /]) {
+    if (out.reduce((a, p) => a + wc(p), 0) <= words) break;
+    const at = out.findIndex((p) => label.test(p)); if (at >= 0) out.splice(at, 1);
+  }
   return out;
 }
 export function fitExecSummary(model, base, { sizes, room, measure, words }) {
