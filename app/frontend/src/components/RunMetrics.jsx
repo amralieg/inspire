@@ -47,7 +47,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
       <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
       <StatBox metric="value" label="Total value" hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
       <StatBox metric="saved" label="Discovery cost saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
-      {hours && <div className="col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={{ use_cases: uses, mvps }} /></div>}
+      {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={{ use_cases: uses, mvps }} /></div>}
     </div>
   );
 }
