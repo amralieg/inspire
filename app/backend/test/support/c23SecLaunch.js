@@ -27,6 +27,8 @@ function workspaceFor(opts, live) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];
     }
     const eff = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/effective-permissions\/(catalog|schema|table)\/(.+)$/);
+    if (eff && opts.effBurst) live.inflight -= 1; // effBurst: the call's slot is free again once it answers
+    if (eff && call.burst) return [429, { error_code: 'RESOURCE_EXHAUSTED', message: 'rate limited' }, { 'Retry-After': '1' }];
     if (eff) return [200, { privilege_assignments: [{ principal: 'sp-app-id', privileges: (eff[1] === 'schema' && decodeURIComponent(eff[2]).startsWith('main._inspire') ? ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'CREATE_TABLE'] : ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']).map((privilege) => ({ privilege })) }] }];
     const policy = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/policies\/table\/(.+)$/);
     if (policy) {
@@ -75,8 +77,15 @@ function workspaceFor(opts, live) {
 
 async function launch(opts = {}) {
   const o = { tables: ['main.s.orders'], personProbe: 'ok', headers: SIGNED_IN, scope: 'main.s.orders', ...opts };
-  const live = { personGets: [] };
-  const workspace = await fakeWorkspace(workspaceFor(o, live));
+  const live = { personGets: [], inflight: 0, peak: 0, throttled: 0 };
+  // effBurst: N, the workspace answers 429 to an effective-permissions call that starts while N others are still in flight (each takes 100 ms)
+  const delay = o.effBurst ? (call) => {
+    if (!/effective-permissions/.test(call.path)) return 0;
+    live.inflight += 1; live.peak = Math.max(live.peak, live.inflight);
+    call.burst = live.inflight > o.effBurst; if (call.burst) live.throttled += 1;
+    return 100;
+  } : null;
+  const workspace = await fakeWorkspace(workspaceFor(o, live), { delay });
   let inspire = null;
   try {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
