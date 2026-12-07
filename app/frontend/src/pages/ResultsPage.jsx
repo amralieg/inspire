@@ -2268,6 +2268,12 @@ export default function ResultsPage({
               >
                 {filteredUseCases.length > 0 ? (
                   <div className="pb-2">
+                    <label className="md:hidden flex items-center gap-2 px-2.5 py-2 text-caption text-text-secondary">{/* REQ-595a: the header row is hidden below md, so a phone sorts here */}
+                      Sort by
+                      <select value={`${colSort?.key}:${colSort?.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(':'); setColSort({ key, dir }); }} className="flex-1 min-w-0 rounded border border-border bg-bg px-2 py-1 text-text-primary">
+                        {[['value', 'Value a year'], ['score', 'Score'], ['name', 'Use case'], ['no', '#'], ['mvp', 'MVP'], ['docs', 'Docs']].flatMap(([k, l]) => [['desc', '▼'], ['asc', '▲']].map(([d, m]) => <option key={`${k}:${d}`} value={`${k}:${d}`}>{l} {m}</option>))}
+                      </select>
+                    </label>
                     <div data-use-case-head="" className={`${ROW_GRID} max-md:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
                       <div>
                         {bulkOn && (
