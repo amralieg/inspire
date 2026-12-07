@@ -125,13 +125,15 @@ export function planRuns(input) {
   const cases = userUseCases.map((u, i) => ({ ref: String(u.ref ?? `uc${i + 1}`), text: String(u.text || ''), tables: uniq(u.tables || []), domain: u.domain ? String(u.domain) : '', details: [] }));
   // REQ-766: a phrase of the typed input is a detail of the use case whose text holds it or whose tables name it; the others are listed as not used.
   const low = (v) => String(v).toLowerCase();
-  const notUsed = uniq(phrases).filter((p) => !cases.filter((u) => low(u.text).includes(low(p)) || u.tables.some((t) => low(t) === low(p))).map((u) => u.details.push(p)).length);
+  const lowed = cases.map((u) => ({ u, text: low(u.text), tables: new Set(u.tables.map(low)) })); // REQ-806: lowered once, not once per phrase (600 use cases x 600 phrases)
+  const notUsed = uniq(phrases).filter((p) => { const q = low(p); return !lowed.filter((c) => c.text.includes(q) || c.tables.has(q)).map((c) => c.u.details.push(p)).length; });
   if (runType === 'Match') {
     const placed = runs.map(() => []);
+    const core = runs.map((r) => new Set(r.coreTables));
     for (const u of cases) {
       let best = -1; let bestN = 0;
       runs.forEach((r, i) => {
-        const n = u.tables.filter((t) => r.coreTables.includes(t)).length;
+        const n = u.tables.filter((t) => core[i].has(t)).length;
         if (n > bestN) { best = i; bestN = n; }
       });
       if (best < 0 && u.domain) best = runs.findIndex((r) => r.domain.toLowerCase() === u.domain.toLowerCase());

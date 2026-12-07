@@ -26,7 +26,7 @@ function useNewDocs(sessionId, generationPath, loadArtifacts, loadFolder) {
     const detail = (event && event.detail) || {};
     if (String(detail.sessionId) !== String(sessionId)) return;
     setPaths(readNewDocs(sessionId).concat(Array.isArray(detail.paths) ? detail.paths.filter((p) => typeof p === 'string') : []));
-    if (generationPath) loadArtifacts(generationPath);
+    if (generationPath) loadArtifacts(generationPath, { shallow: true });
     const folders = new Set((Array.isArray(detail.paths) ? detail.paths : []).map(parentOf).filter((f) => f && f !== generationPath));
     folders.forEach((folder) => { if (loadFolder) loadFolder(folder); });
   }, [sessionId, generationPath, loadArtifacts, loadFolder]);

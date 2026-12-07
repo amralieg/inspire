@@ -49,7 +49,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { ROW_GRID, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { ROW_GRID, ROW_CHUNK, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { appBaseUrl } from '../lib/brand';
@@ -163,6 +163,8 @@ import RunHeader from '../components/results/RunHeader';
 import { FRAME } from '../lib/layout';
 import { anyValued } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
+
+const MAX_LIST_CALLS = 8;
 
 export default function ResultsPage({
   settings,
@@ -711,6 +713,7 @@ export default function ResultsPage({
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
   const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
   useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
+  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
@@ -1031,38 +1034,35 @@ export default function ResultsPage({
   // Load generation artifacts — tries multiple path variations
   const artifactHeaders = useCallback(() => requestHeaders(token, databricksHost, {}, showcase), [token, databricksHost, showcase]);
 
-  // Recursively scan a folder to discover all file paths (notebooks, PDFs, CSVs, etc.)
-  const deepScanFolder = useCallback(async (folderPath) => {
-    if (!folderPath) return;
+  // REQ-E2E-02: Review lists this run's folder with a bounded number of calls (breadth first, MAX_LIST_CALLS in all); deeper folders list when opened.
+  const deepScanFolder = useCallback(async (folders, budget) => {
     const headers = artifactHeaders();
     const discovered = [];
-    const scan = async (dir) => {
+    const queue = [...folders];
+    while (queue.length && budget.left > 0) {
+      const dir = queue.shift();
+      budget.left -= 1;
       try {
         const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(dir)}`, { headers });
-        if (!resp.ok) { await responseError(resp); return; }
+        if (!resp.ok) { await responseError(resp); continue; }
         const data = await resp.json();
         const files = visibleArtifactFiles(data.files);
         setArtifactTree(prev => ({ ...prev, [dir]: { files, loading: false, error: null } }));
-        for (const f of files) {
-          if (f.is_directory) {
-            await scan(f.path);
-          } else {
-            discovered.push(f.path);
-          }
-        }
+        for (const f of files) { if (f.is_directory) queue.push(f.path); else discovered.push(f.path); }
       } catch { /* silent */ }
-    };
-    await scan(folderPath);
-    // Accumulate — don't replace
+    }
     setAllNotebookFiles(prev => [...new Set([...prev, ...discovered])]);
   }, [token, artifactHeaders]);
 
-  const loadArtifacts = useCallback(async (genPath) => {
+  const loadArtifacts = useCallback(async (genPath, { shallow = false } = {}) => {
     if (!genPath) return;
     setArtifactsLoading(true);
     const headers = artifactHeaders();
+    const budget = { left: MAX_LIST_CALLS };
 
     for (const path of expandWorkspaceListCandidates(genPath)) {
+      if (budget.left <= 0) break;
+      budget.left -= 1;
       try {
         const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(path)}`, { headers });
         if (!resp.ok) await responseError(resp.clone());
@@ -1072,10 +1072,7 @@ export default function ResultsPage({
             setArtifactsRootFiles(visibleArtifactFiles(data.files));
             setArtifactsExpanded(true);
             setArtifactsLoading(false);
-            // Auto-scan ALL subfolders to discover notebook paths and previewable files
-            for (const f of data.files) {
-              if (f.is_directory) deepScanFolder(f.path);
-            }
+            if (!shallow) deepScanFolder(data.files.filter((f) => f.is_directory).map((f) => f.path), budget);
             return;
           }
         }
@@ -1238,7 +1235,7 @@ export default function ResultsPage({
     enabled: !showcase && mayEdit && Boolean(selectedSessionId) && valueTotals != null, session: selectedSession, sessionId: selectedSessionId, folder: generationPath,
     useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), businessName: runBusiness(selectedSession), summary: summaryParagraphs, foundations: foundationsList,
     rootFiles: artifactsLoading ? null : artifactsRootFiles, tree: artifactTree, post: apiPostJson, inspireDatabase: inspireDb, warehouseId,
-    onSaved: () => loadArtifacts(generationPath),
+    onSaved: () => loadArtifacts(generationPath, { shallow: true }),
   });
   // RC7W-W3-05: count, meets the bar and high priority come from the server's one figures function, the one the Start card reads.
   const figures = useValueRead(apiFetch, selectedSessionId && inspireDb && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDb, warehouseId, { session_id: String(selectedSessionId) })}` : '', implementRefresh);
@@ -1339,11 +1336,12 @@ export default function ResultsPage({
     };
   };
   // The Review rows are memoized (UseCaseRow), so each row gets handlers that stay the same between renders and call the newest ones.
+  const rowAttrsOf = (uc) => ({ 'data-use-case-no': uc.No != null ? String(uc.No) : undefined, 'data-use-case-id': trackingIdOf(uc) || undefined });
   const rowPropsOf = (uc, idx, key) => {
     const tid = trackingIdOf(uc);
     return {
       ...cardPropsFor(uc, idx),
-      rowAttrs: { 'data-use-case-no': uc.No != null ? String(uc.No) : undefined, 'data-use-case-id': tid || undefined },
+      rowAttrs: rowAttrsOf(uc),
       open: expandedUseCase === key,
       sharedCards,
       sessionId: selectedSessionId ? String(selectedSessionId) : '',
@@ -1378,6 +1376,13 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
+  // REQ-806 (W63): a run of 600 use cases mounted every full row in one 2 s task; the first ROW_CHUNK rows are full, the rest are `light` rows (title only, same title element) that become full ROW_CHUNK at a time, one task each.
+  useEffect(() => {
+    if (rowLimit >= filteredUseCases.length) return undefined;
+    const timer = setTimeout(() => setRowLimit((n) => n + ROW_CHUNK), 0);
+    return () => clearTimeout(timer);
+  }, [rowLimit, filteredUseCases.length]);
+  const fullRows = Math.max(rowLimit, readerIndex + 1);
 
   return (
     <div
@@ -2290,7 +2295,7 @@ export default function ResultsPage({
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
                     {filteredUseCases.map((uc, idx) => {
                       const key = cardKeys.get(uc);
-                      return rowElement(key, stableRowProps(uc, idx, key));
+                      return rowElement(key, idx >= fullRows ? { uc, index: idx, light: true, rowAttrs: rowAttrsOf(uc) } : stableRowProps(uc, idx, key));
                     })}
                     </div>
                   </div>
@@ -2398,7 +2403,7 @@ export default function ResultsPage({
           businessName={runBusiness(selectedSession) || results?.business_name || ""} language={docLanguageOf(selectedSession)} folder={generationPath} summary={summaryParagraphs} foundations={foundationsList}
           apiPostJson={apiPostJson} inspireDatabase={inspireDb} warehouseId={warehouseId} sessionId={selectedSessionId} levelNames={strategy.levelNames} runTotal={builtUseCases.length}
           onReadOnly={showcase ? () => refuseInDemo() : undefined}
-          onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath); refreshUsecasesForSession(selectedSessionId); }}
+          onSaved={() => { setDocsMadeIds((prev) => new Set([...prev, ...docsUcs.map(trackingIdOf)])); loadArtifacts(generationPath, { shallow: true }); refreshUsecasesForSession(selectedSessionId); }}
           onClose={() => setDocsUcs(null)} />
       )}
       {implementUc && buildQueue.total > 1 && (
