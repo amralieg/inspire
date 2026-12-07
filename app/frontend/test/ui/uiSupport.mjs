@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createLogger as createViteLogger, createServer } from 'vite';
-import { chromium } from 'playwright';
+import * as engines from 'playwright';
 import { HARNESS_USE_CASE } from './implementFixtures.js';
 import { expandBuild } from '../../../scripts/showcaseRecorder.mjs';
 import { ASSET_FILTER_STORAGE } from '../../src/lib/implementControl.js';
@@ -213,7 +213,7 @@ export const HARNESS_BUILD_KEY = buildChoiceKey({ host: 'https://workspace.examp
 
 // `build` seeds the remembered choice before the page loads: 'advanced' (default) keeps every existing test on What to deliver as it was; null seeds nothing.
 export async function openUi(open, overrides = {}, query = '', { mount, init, build = 'advanced' } = {}) {
-  if (!browser) browser = await chromium.launch();
+  if (!browser) browser = await engines[process.env.INSPIRE_UI_ENGINE || 'chromium'].launch(); // W64 (REQ-806): INSPIRE_UI_ENGINE=firefox|webkit re-runs a ui test on that engine
   // REQ-418: the Apps proxy forwards the signed-in person (x-forwarded-email); the harness forwards the same person as the overridden `me`.
   // REQ-435: the saved Value at stake answers are read from the server; a test that does not mount them gets none (its own mount wins, it runs first).
   const withAnswers = (app) => {
