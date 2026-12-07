@@ -1,0 +1,12 @@
+# C47-P0-03 python unit tests failing on base b1f0c4d0 (lane/c47_fix_p0tests)
+
+| test | class | evidence | cause |
+|---|---|---|---|
+| v130_genie_run_controls_test::test_app_builds_carry_the_launcher_tag... | CONTRADICTION (test over-renamed; app correct) | d8719c206 (REQ-628/628b) renamed the test's backend assertion to `inspireTagValue('go/inspire App')` while app/backend/lib/inspireJobParams.js:438 keeps `'Inspire App'` on purpose (kept job tag). Renaming the tag would be the regression. Test line restored to `'Inspire App'`. | test edited by the rename sweep, app untouched |
+| v162_app_blocks_test::test_the_dashboard_draws_text_and_image_blocks... | CONTRADICTION REQ-594m | 0ff7aa7d7 adds a 3-row `value_disclaimer` text under the counters when a KPI is currency (inspire_lib.py implement_dashboard_from_page); charts now start at below+5+3 (17, was 14) | newer owner ask |
+| v163_vibe_judge_test::test_the_before_save_gate_sends_a_table_filter... | CONTRADICTION REQ-628 | d8719c206: IMPLEMENT_OUTPUT_VIBES_LEAD = "go/inspire checked what you wrote..." (v161 test already updated) | prompt copy renamed |
+| v166_app_shell_boundary_test::test_every_place_agent_code_calls... | REGRESSION of the allowlist (call legitimate) | 0e23463ba (REQ-E2E-01) added implement_left_out_companions -> shell_sql.layout_contract (inspire_lib.py:29174), pure function of the page layout, no row read; listed with a review comment | allowlist not updated by that lane |
+| v211_discovery_modes_test::test_a_build_short_of_the_minimum... | CONTRADICTION REQ-628 | d8719c206: feedback now starts "go/inspire measured the data before you started" (line 346 of the same test already says go/inspire) | copy renamed |
+| v212_classified_result_key_test::test_an_auto_picked_key... | CONTRADICTION REQ-628 | d8719c206: IMPLEMENT_KEY_SWAPPED/HASHED start "go/inspire's own key" (inspire_lib.py:7794) | copy renamed |
+| v295_app_shell_build_name_error_test::test_dropping_the_quotes... | ENVIRONMENT | CI harness exports FORCE_COLOR=0 (.github/workflows/ci.yml:24, coord47/ci/ci_task.sh:6); Python 3.13 (serverless-compat child) treats any non-empty FORCE_COLOR as force-color, so the traceback in result.stderr carries ANSI codes ("\x1b[35mname 'Turn' is not defined") and the plain substring misses. Fix is in the harness (unset FORCE_COLOR or use NO_COLOR=1), not product code. Not changed. | harness env |
+| v220_genie_crash_test::test_a_relay_that_answers... | ENVIRONMENT (C47-CI-05) | owned by coordinator 47 | loopback |

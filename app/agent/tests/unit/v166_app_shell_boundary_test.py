@@ -35,6 +35,8 @@ SHELL_ENTRY_POINTS = {
     # Reviewed pure page-shape fixes from the CI guard audit.
     ("_implement_page_file", "shell_sql.drop_long_expressions"),
     ("_implement_page_file", "shell_sql.fit_text_limits"),
+    # REQ-E2E-01: the App check skips companions the run did not write; layout_contract is a pure function of the page layout, no row read.
+    ("implement_left_out_companions", "shell_sql.layout_contract"),
     ("_implement_siblings", "shell_sql.sibling_items"),
     ("implement_page_grouping", "shell_sql.page_grouping"),
     ("_implement_alert.build", "_implement_app_shell"),
