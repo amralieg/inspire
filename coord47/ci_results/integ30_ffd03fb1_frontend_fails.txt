@@ -1,0 +1,119 @@
+frontend_10of32	✖ Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Settings and Table Election, shows the notebook and warehouse without opening Advanced Settings, and never shows a notebook widget id
+frontend_10of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_10of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_13of32	✖ 1: a calculated value shows the calculated box, the amount and Edit; there is no Keep
+frontend_13of32	✖ runs#23: the progress and action columns sit at the same x in every group
+frontend_13of32	✖ runs#24 / #25 / #26: buttons run Open, Cancel, Start; Start is off with missing tables; a failed run offers Run again
+frontend_13of32	✖ 2: a calculated value shows the amount and Edit (no pencil, value#10); Edit opens the dialog with 5 measure rows, Keep checked, no editor
+frontend_14of32	✖ D37: after a 401 the Build page stops polling and shows Reload
+frontend_14of32	✖ results#3 / results#9: the count shows on the tab only, the run name once
+frontend_15of32	✖ a reload, or a deep link opened in a new tab, shows the page the address names
+frontend_15of32	✖ test/ui/relationshipsSection.ui.test.mjs
+frontend_15of32	✖ runs#32: Cancel is styled as the destructive action, not like Open
+frontend_15of32	✖ the kind filter narrows the cards to a family or a kind, its chip clears it, and Clear brings every card back
+frontend_16of32	✖ RC7W-W5-03: the Results Excel download name equals the planFiles name for the business
+frontend_16of32	✖ REQ-825: rows are green (both read), amber with Let Inspire read (App cannot), red with Request Access (person cannot)
+frontend_17of32	✖ Start card and Review give the same three figures for one run
+frontend_17of32	✖ the counter falls from N to M to K as two answers are picked, matches the logic, and Done lists exactly K rows under a banner
+frontend_17of32	✖ Esc and the X close the dialog and leave the list unchanged
+frontend_17of32	✖ the whole wizard works from the keyboard, and an option that leaves nothing is disabled
+frontend_18of32	✖ B-15: the range note says "outside" only for a value that is outside, and never prints a bare unscaled figure as the yearly one
+frontend_18of32	✖ Change run: every run row has a red value box and the all-runs number shows
+frontend_18of32	✖ a page Inside Inspire renders under its strict CSP, reads as the viewer, and no injected script or call to Inspire runs
+frontend_19of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_19of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_19of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_1of32	✖ T-606-16: runs rank by business fit and the top 2 are ticked (REQ-587 owner answer)
+frontend_1of32	✖ T-606-18: the step draws no [data-runs-footer]; footerText matches the row labels
+frontend_1of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_1of32	✖ F1: the time saved page shows the live formula line from its own inputs, with a money amount
+frontend_1of32	✖ F6: the Each-kind page for time saved shows the formula line built from its inputs
+frontend_20of32	✖ RC7W-W1b-07: Escape asks before closing a wizard with changes; staying keeps it open, leaving then reopening resumes the pick
+frontend_20of32	✖ the capability check is asked for only from What to deliver on, never while the wizard sits on step 1
+frontend_20of32	✖ AD-12: at 2560 the Start KPI tile numbers are at least 24 px
+frontend_20of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_21of32	✖ REQ-658: the Use cases tab has a Download Excel button that downloads Acme_use_cases.xlsx
+frontend_21of32	✖ REQ-594 L7: the run line says Unchecked: no business size or Scaled to 10% of revenue from the review plausibility
+frontend_21of32	✖ REQ-103: a run total in two currencies reads as ONE figure in the chosen currency, converted at the saved average when no today rate came
+frontend_22of32	✖ T-592-UI-01: a run card says "60% cached" and "$0.42 saved" under Prompt cache (must-fail on the base)
+frontend_22of32	✖ T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail on the base)
+frontend_22of32	✖ App look in Style A and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_22of32	✖ App look in Style A and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_22of32	✖ App look in Style B and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_22of32	✖ App look in Style B and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_22of32	✖ App look in Style C and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_22of32	✖ App look in Style C and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_22of32	✖ every wizard step but the App steps, Deliver with the App and where it goes included, fits a 1440x900 screen with nothing to scroll, and every step reads at 4.5:1 in light and dark
+frontend_22of32	✖ the name and the tiles stay in view while the Genie feed scrolls inside Build progress, the use case list stays in view and resizes, and its width survives a reload
+frontend_22of32	✖ W65 access grid: colour is never the only signal; each state row says its state in text
+frontend_23of32	✖ W5: a second language is translated through the App once and adds a file set per language; a failed save names its file and the reason, the rest are saved
+frontend_23of32	✖ the whole Results page, its open sidebar panels and every kind of open card read at 4.5:1 or better in light and in dark
+frontend_23of32	✖ the MVP tiles count the use cases by their MVP, a tile or the MVP filter narrows the cards, and clearing brings every card back
+frontend_23of32	✖ value tracking shows a KPI the agent did not measure as Not measured with its reason, and no baseline or change for it
+frontend_23of32	✖ 1: a calculated card shows two boxes of the same size, the score box solid red, the value box REDUCE COST / $2.39M / (calculated) / Per year / CHECKED
+frontend_23of32	✖ 5: the all-runs panel has no per-run table and shows a grand total equal to their sum, and two currencies give two totals
+frontend_23of32	✖ 6: after a PUT answers succeeds, the card amount and the run total change without a reload
+frontend_25of32	✖ in a mixed run the use cases that meet the bar come first with the chip, and the filter narrows to either side
+frontend_25of32	✖ F1: the Value filter shows Calculated, Not calculated or All, and the active chip clears it
+frontend_26of32	✖ AX-1 start wizard tree: names, labels, dialog semantics, contrast
+frontend_26of32	✖ AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+frontend_26of32	✖ AX-1 start wizard links: names, labels, dialog semantics, contrast
+frontend_26of32	✖ AX-2 start wizard links: Tab stays in the dialog and reaches every control
+frontend_26of32	✖ AX-1 start wizard filters: names, labels, dialog semantics, contrast
+frontend_26of32	✖ AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+frontend_26of32	✖ AX-1 start wizard domains: names, labels, dialog semantics, contrast
+frontend_26of32	✖ AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ T-648-02: runs are ranked by business fit (signal), best first, and the top 2 are selected by default
+frontend_27of32	✖ T-587-UI-07: reorder and toggle keep the footer counts right (REQ-587 owner answer: top 2 selected by default)
+frontend_28of32	✖ T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N shared hubs", footer counts, drag and tick work
+frontend_28of32	✖ T-593-P4-01: a 4-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+frontend_28of32	✖ T-593-P4-01: a 11-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+frontend_28of32	✖ T-593-P4-01: a 28-run plan lists runs by business fit, best first, all Runs now (REQ-648)
+frontend_29of32	✖ for a range of title lengths the pencil sits on the last line of the title
+frontend_29of32	✖ P4: the top 2 runs read Runs now by default (REQ-587 owner answer), and each is switched by its checkbox
+frontend_29of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_2of32	✖ test/ui/req608Lane3.ui.test.mjs
+frontend_30of32	✖ T-587-UI-09: Running, Queued and Deferred sections list their runs with progress and Open (must-fail on the base)
+frontend_30of32	✖ T-587-UI-09: Start on a deferred run while 2 are running shows Queued (must-fail on the base)
+frontend_30of32	✖ T-587-UI-09: failed and cancelled runs show their state; a deferred run lists its missing tables (must-fail on the base)
+frontend_30of32	✖ T-594-a-04: the dialog renders the formula bar under its title, above the steps, on every step (no page condition); REQ-773 moved it from the footer
+frontend_30of32	✖ T-594-g-03: the chart set for a risk-led use case leads with the loss curve and every number carries a RAG
+frontend_30of32	✖ the Review list sorts, searches, clears and expands the way its labels say, and never counts what it does not show (must-exclude)
+frontend_30of32	✖ on a run whose priority is a number, the inline tier pills (Invest, Plan, Explore, Investigate, REQ-814) replace the Ultra High .. Low pills, and a 6.0 is not in High Priority (must-exclude)
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_3of32	✖ R8-Q7 Up next shows the first 3 queued runs in plan order
+frontend_3of32	✖ R8-Q8 Do not run on a queued run posts defer and the run moves to Deferred
+frontend_3of32	✖ R8-Q9 Run on a deferred run posts start and the run returns to Queued
+frontend_3of32	✖ R8-Q10 the detail panel keeps one size for queued and deferred runs
+frontend_3of32	✖ value chips and the overall banner keep 4.5:1 contrast in light and dark
+frontend_4of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_4of32	✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step
+frontend_4of32	✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+frontend_5of32	✖ docs#4: the 9-step stepper wraps so every step is visible (RC11K3-K12-04), never cut off or scrolling sideways
+frontend_5of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_5of32	✖ test/ui/dataFilterSearch.ui.test.mjs
+frontend_5of32	✖ the Build page and the notebook panel show the target KPI measured: unit, baseline with its date, latest, target and direction
+frontend_5of32	✖ a baseline taken on another table than the one the KPI is measured on now is flagged on the card and on the notebook panel
+frontend_5of32	✖ test/ui/req608Lane6.ui.test.mjs
+frontend_5of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_5of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace
+frontend_6of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_6of32	✖ runs page: runs#23 #24 #25 #26 #32 one column grid, Open then Cancel then Start, Start blocked by missing tables, Run again, destructive Cancel
+frontend_6of32	✖ the run panel marks shared values, flagged values and what the total leaves out
+frontend_7of32	✖ Review: Archive moves a card from Active to Archived, the counts follow, Unarchive brings it back, and the built card shows Open MVP plus a link per built asset
+frontend_7of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_7of32	✖ Review: the six advanced filters sit behind one "More filters" button and show after one click
+frontend_7of32	✖ test/ui/req608Lane8.ui.test.mjs
+frontend_7of32	✖ Measure shows one decision per screen, Measure impact last, Following decision moves on, and a finished screen keeps its place
+frontend_8of32	✖ RC11-C-02: the reviewed share of the split is part of the total: it names the counted amount, never a raw sum above the total
+frontend_9of32	✖ T-RES-11: the run header shows each currency total, not one converted figure
+frontend_9of32	✖ Review: moved functions are one click away in More (F219, F249, F243)

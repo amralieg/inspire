@@ -1,0 +1,43 @@
+shell_10of12	✖ the page renders KPIs, four charts, the story and the decision list
+shell_10of12	✖ the dashboard tells the story of the numbers in one sentence
+shell_10of12	✖ every block renders role=img with an aria-label holding the formatted bound numbers
+shell_10of12	✖ a number that fits a browser keeps its usual shape, so only the whole numbers past 2^53 - 1 change
+shell_11of12	✖ the header carries the Databricks logo, the hub title and where the open use case sits
+shell_11of12	✖ the dashboard is read only: What to do now, a So what line and Ask Genie on every chart and table, and no decision list
+shell_12of12	✖ (h2) 131 open records load in pages of at most 100 and the wizard opens at "Item 1 of 131"
+shell_12of12	✖ every one of the 33 queue kinds opens Work from the Screen screen and Work shows the status tabs
+shell_12of12	✖ proof: Fix this on the dashboard narrows Work to the tiers it counted when the tier choices load only on search
+shell_12of12	✖ proof: What to do now counts only the records in its window, against the same window
+shell_12of12	✖ proof: the run timeline draws each run of the App on the Runs page
+shell_12of12	✖ proof: at 1280 with the record dock open, every Work tab stays on screen and none sits under the dock
+shell_12of12	✖ proof: a reason bar's Fix this sits inside its card at 1280
+shell_12of12	✖ proof: a reason bar's Fix this sits inside its card at 1440
+shell_12of12	✖ a countable quantity shows whole units, a rate or an average keeps its decimals
+shell_2of12	✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action
+shell_2of12	✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+shell_2of12	✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+shell_2of12	✖ every money amount is formatted the one way wholeMoney formats it, and sums keep every digit
+shell_3of12	✖ a drawer action shows Saving… with a spinner at once, locks the other writes and the record, says Still saving… after 10 s, and sends one write
+shell_3of12	✖ a change that rounds to 0.0% reads as unchanged in the words shell_sql holds, case for case as the dashboard counter writes it
+shell_3of12	✖ the story says unchanged for a change too small to show, up from 0 over a zero previous, and keeps a real 0.1% change
+shell_3of12	✖ a story with an earlier run keeps the comparison and marks the change by whether it is good
+shell_3of12	✖ a table shows identifiers as written and counts in full, never as 10K or 1.2K
+shell_3of12	✖ a story whose numbers did not load is not shown, and a first run says it has no earlier run to compare once
+shell_3of12	✖ the process map stars the action, expedites a case and accepts a delay only with its reason
+shell_3of12	✖ the process, map and graph modules load in their own chunks and the main bundle stays within its budget
+shell_3of12	✖ the orchestrator answers draw on the answer style's first screen at 1440x900, with no console errors
+shell_3of12	✖ the orchestrator answers draw on the answer style's first screen at 1280x800, with no console errors
+shell_5of12	✖ a compared KPI reads its change against the previous run, whatever run dates are picked
+shell_5of12	✖ a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run
+shell_5of12	✖ a KPI caption is a note under its number whether or not a change is shown, and KPIs without one show none
+shell_6of12	✖ each record formula fills in the record numbers and the assumptions as they stand now
+shell_7of12	✖ one formatter shows every amount in its unit: money only with a currency, every other unit after the number
+shell_7of12	✖ the KPI kind decides money: FTE, SKU and KWH show their unit, USD, EUR and AED stay money, and an old summary falls back to ISO codes only
+shell_7of12	✖ a use case counted in hours never shows money, and a money use case still does
+shell_7of12	✖ the page unit comes from the run summary, the things to fix and the saved tile follow it, and the runs say it too
+shell_7of12	✖ the target KPI shows its baseline, latest value and target, and says not measured with the reason when it is not
+shell_7of12	✖ Performance counts a productivity use case in hours and shows its target KPI
+shell_7of12	✖ a use case counted in FTE shows FTE on its decision list, record panel and Performance, never a currency
+shell_9of12	✖ the preview says how the value moved since the previous run, or that there is no earlier run, in the tile words
+shell_9of12	✖ a new alert picks what to watch, its segments, a number or earlier runs, a schedule and emails, checks the value now, then saves
+shell_9of12	✖ the list, its tools, the selection bar and Performance fit 1440, 1024 and 390 pixels, and every control is 40 pixels or more on a phone

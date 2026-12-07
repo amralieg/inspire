@@ -1,0 +1,60 @@
+backend_1of4	✖ the run-review reply passes bound and plausibility through, keeping limit
+backend_1of4	✖ the KPI card view reads the version’s KPI and the last run: measured, not measured, failed, not yet run, a new KPI not run yet, and a baseline on another table
+backend_1of4	✖ one formatter names what is at stake: money only when the impact is money, the KPI’s own unit otherwise, never a currency for a KPI that is not money
+backend_1of4	✖ submit writes the spec then launches an implement job
+backend_1of4	✖ REQ-529 identifiers and old job names still resolve
+backend_1of4	✖ the Run tab page turns its Alerts view on and saves through the same rules and folder as the Build page, as the person
+backend_2of4	✖ SEC-08: the session check receives the tables the page reads
+backend_2of4	✖ T-587-UI-09 d9-4: the tick covers every (inspire_database, warehouse_id) a launch recorded, not only the defaults (must-fail on the base)
+backend_2of4	✖ the page process gets only PATH, HOME, LANG, DATABRICKS_HOST and DATABRICKS_WAREHOUSE_ID, never a service principal credential
+backend_2of4	✖ the proxy forwards only the whitelisted headers, strips cookie and authorization, and marks every answer with the page policy and nosniff
+backend_2of4	✖ at most three pages run; the least recently used stops first when a fourth opens
+backend_2of4	✖ a page with no visit for 15 minutes stops, and the next visit starts it again
+backend_2of4	✖ a newly published version stops the page, copies the new folder, starts it again and drops the old copy
+backend_2of4	✖ a page that is no longer listed (uninstalled or moved to its own App) stops and its local copy is deleted
+backend_2of4	✖ go/inspire reaches a page only on the port that page said it listens on, never on a port another page holds
+backend_2of4	✖ go/inspire stopping kills every page process it started
+backend_2of4	✖ the alerts of a page are answered by go/inspire from the raw request before any body parser, never by the page process
+backend_2of4	✖ a decision on a page Inside go/inspire runs the page's own shell as a step with go/inspire's writer and the viewer's headers, never through the page process
+backend_2of4	✖ a decision step that answers with nothing go/inspire can read is a plain error, and without a decisions handler the page answers
+backend_2of4	✖ without an alerts handler the alert paths and the app info reach the page untouched
+backend_2of4	✖ every page document load reads the live record again, so an uninstalled page is refused at once with the reason
+backend_2of4	✖ a document load that cannot read the live record is refused, never served from memory
+backend_2of4	✖ the proxy passes the browser Accept-Encoding to the page for its files, but not for the app answer it rewrites (must-exclude)
+backend_2of4	✖ history of 50 runs answers in under 2 s at 200 ms per call, with the same body (c25_history)
+backend_2of4	✖ the installer, its install steps and the release script pass their Python tests
+backend_2of4	✖ the packaged App zip has no install step, no outside host and fits the workspace import limit
+backend_2of4	✖ start.sh runs the bundle with no node_modules and no internet, and every file the App reads resolves from the bundle
+backend_2of4	✖ without the agent files the App starts, says it has no agent notebook and writes none
+backend_2of4	✖ T-594-i-04: with no revenue known a use case keeps its real amount and the review says it is unchecked
+backend_2of4	✖ T-594-i-06: with revenue known the bound is tied to it and named in the reply
+backend_2of4	✖ R8-Q1 a launched run with no selected field is saved as queued
+backend_2of4	✖ R8-Q2 defer moves a queued run to deferred and advance does not start it
+backend_2of4	✖ R8-Q4 start on a deferred run puts it back in the queue
+backend_2of4	✖ R8-Q11 only one run runs at a time, and a deferred run set to Run returns to its original rank
+backend_2of4	✖ a step named the released main 4407364 way puts its stage where the agent step does, and an App it tagged is this use case’s
+backend_2of4	✖ 44 use cases at 97.1M with revenue 500M count 15M or less after the review
+backend_2of4	✖ with no model the limit still applies and the run is not AI checked
+backend_2of4	✖ the prompt names no industry and says the explicit inputs win
+backend_2of4	✖ REQ-594 L7: the saved review keeps the plausibility and the run value carries it to the panel
+backend_3of4	✖ the compact amount never prints a billion count of B: a trillion or more reads as T
+backend_3of4	✖ T-587-UI-09: a tick starts at most 1 queued run of a session, in plan order, with no browser (must-fail on the base)
+backend_3of4	✖ RC6-DIS-02: the launch of a session takes one launch time, and the other run waits its turn (must-fail on the base)
+backend_3of4	✖ T-587-UI-09: a finished run frees its slot and the next queued run starts (must-fail on the base)
+backend_3of4	✖ T-587-UI-09: a failed run and a cancelled run free their slots; a failed launch does not stall the queue (must-fail on the base)
+backend_3of4	✖ T-587-UI-09: the cap is 1 per session, not 1 overall (must-fail on the base)
+backend_3of4	✖ T-587-UI-09: Start on a deferred run with 1 running sets Queued and launches nothing; with a free slot it runs (must-fail on the base)
+backend_3of4	✖ T-587-UI-08: launch writes one row per run, the first selected running, the next queued and deferred for the rest, with the RUN PLAN line and no new widget (must-fail on the base)
+backend_3of4	✖ RC5-DIS-02: job_run_id is the job run id run-now returned
+backend_3of4	✖ the real App shell from the bundled notebook runs as a page Inside go/inspire through the proxy, with the forwarded identity, and its process ends
+backend_3of4	✖ the run count and cost hint follow the cron
+backend_3of4	✖ the KPI line matches the agent writers character for character
+backend_3of4	✖ data access, KPI source, match rate and feedback helpers
+backend_4of4	✖ C43-Q1 move later and move up swap queued runs, persist the order, and leave the running run running
+backend_4of4	✖ C43-Q2 remove from queue (defer) while a run runs keeps it running; move on a running run answers 409
+backend_4of4	✖ the KPI line, its shown baseline and the benefits that quote a stale or mismatched baseline read as the agent writes them
+backend_4of4	✖ a picker type check busy twice is listed busy with Try again, never as unusable (fail-pre: it was unusable)
+backend_4of4	✖ swap suggestions put a busy type check in neither list, and name it busy (fail-pre: it was unusable)
+backend_4of4	✖ the free table lookup answers a busy type check with a retryable 503 and the plain line, never "not usable" (fail-pre)
+backend_4of4	✖ the repo root holds only the installer, the README, the LICENSE and CLAUDE.md, with everything else in app/
+backend_4of4	✖ two reads in one request share one deadline, so the second gets only the time left
