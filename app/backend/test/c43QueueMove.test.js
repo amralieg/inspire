@@ -57,26 +57,26 @@ const orderOf = (e) => e.db.rows.filter((r) => r.status === 'queued').map((r) =>
 
 test('C43-Q1 move later and move up swap queued runs, persist the order, and leave the running run running', async () => {
   const e = engine();
-  await launch(e, [{ plan: planOf(1) }, { plan: planOf(2) }, { plan: planOf(3) }]);
-  assert.deepEqual(e.status(), { 'p-1': 'running', 'p-2': 'queued', 'p-3': 'queued' });
+  await launch(e, [{ plan: planOf(1) }, { plan: planOf(2) }, { plan: planOf(3) }, { plan: planOf(4) }]);
+  assert.deepEqual(e.status(), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'queued', 'p-4': 'queued' });
   const jobBefore = e.db.rows[0].job_run_id;
-  await e.plans.move(e.ctx({ planId: 'p-2', direction: 'later' }));
-  assert.deepEqual(orderOf(e), ['p-3', 'p-2']);
-  await e.plans.move(e.ctx({ planId: 'p-2', direction: 'up' }));
-  assert.deepEqual(orderOf(e), ['p-2', 'p-3']);
+  await e.plans.move(e.ctx({ planId: 'p-3', direction: 'later' }));
+  assert.deepEqual(orderOf(e), ['p-4', 'p-3']);
   await e.plans.move(e.ctx({ planId: 'p-3', direction: 'up' }));
-  assert.deepEqual(orderOf(e), ['p-3', 'p-2']);
+  assert.deepEqual(orderOf(e), ['p-3', 'p-4']);
+  await e.plans.move(e.ctx({ planId: 'p-4', direction: 'up' }));
+  assert.deepEqual(orderOf(e), ['p-4', 'p-3']);
   assert.equal(e.status()['p-1'], 'running', 'the running run is untouched');
   assert.equal(e.db.rows[0].job_run_id, jobBefore);
   e.finish('p-1');
   await e.plans.tick(e.ctx());
-  assert.deepEqual(e.status(), { 'p-1': 'done', 'p-2': 'queued', 'p-3': 'running' }, 'the next pick is the new first');
+  assert.deepEqual(e.status(), { 'p-1': 'done', 'p-2': 'running', 'p-3': 'queued', 'p-4': 'running' }, 'the next pick is the new first');
 });
 
 test('C43-Q2 remove from queue (defer) while a run runs keeps it running; move on a running run answers 409', async () => {
   const e = engine();
-  await launch(e, [{ plan: planOf(1) }, { plan: planOf(2) }]);
-  await e.plans.defer(e.ctx({ planId: 'p-2' }));
-  assert.deepEqual(e.status(), { 'p-1': 'running', 'p-2': 'deferred' });
+  await launch(e, [{ plan: planOf(1) }, { plan: planOf(2) }, { plan: planOf(3) }]);
+  await e.plans.defer(e.ctx({ planId: 'p-3' }));
+  assert.deepEqual(e.status(), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'deferred' });
   await assert.rejects(() => e.plans.move(e.ctx({ planId: 'p-1', direction: 'up' })), (err) => err.statusCode === 409);
 });
