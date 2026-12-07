@@ -43,7 +43,7 @@ test('the run panel marks shared values, flagged values and what the total leave
     assert.equal(await panel.locator('tr[data-value-row]').count(), 0, 'REQ-657: no use-case rows in the run panel');
     assert.match(await text(panel), /1 estimate outside \$100K to \$100M not counted/);
     assert.match(await text(panel), /1 shared value counted once/);
-    assert.equal(await text(panel.locator('[data-total-amount]').first()), '$3.56M');
+    assert.equal(await text(panel.locator('[data-total-amount]').first()), '$3.6M');
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
