@@ -61,7 +61,7 @@ const NO_DATA_REASON = 'This use case names no table go/inspire can count, so it
 const TOO_LARGE_REASON = 'The saved amount is too large to be a yearly value of one use case, so it is not counted: calculate it again.';
 const ownPlan = (saved, id) => {
   const plan = saved.answers && saved.answers.plan;
-  return Boolean(plan && plan.basis === PLAN_BASIS && (!id || plan.use_case_id === undefined || sameUseCaseId(plan.use_case_id, id)));
+  return Boolean(plan && plan.basis === PLAN_BASIS && (!id || (plan.use_case_id !== undefined && sameUseCaseId(plan.use_case_id, id))));
 };
 
 function estimateEntry(estimate) {
