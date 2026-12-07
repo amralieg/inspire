@@ -40,7 +40,7 @@ test('the run review of a reasoning model has room for its answer, so the run is
 });
 
 // REQ-594 L7: the reply carries the revenue bound and the plausibility next to the limit.
-test('the run-review reply passes bound and plausibility through, keeping limit', async () => {
+test('the run-review reply carries no bound, plausibility or limit (REQ-594m)', async () => {
   const model = ({ path: p, body }) => {
     if (!p.endsWith('/chat-new/invocations')) return undefined;
     const kind = /^You anchor/.test(String(body.messages[0].content)) ? 'anchor' : 'run';
@@ -53,9 +53,9 @@ test('the run-review reply passes bound and plausibility through, keeping limit'
     const resp = await fetch(`${srv.url}/api/inspire/value/run-review`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
       body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' }) });
     const data = await resp.json();
-    assert.equal(data.review.plausibility, 'within', JSON.stringify(data));
-    assert.deepEqual(data.review.bound, { basis: 'revenue', revenue: 200000000, amount: 20000000 });
-    assert.equal(data.review.limit, 20000000);
+    assert.equal(data.review.plausibility, undefined, JSON.stringify(data));
+    assert.equal(data.review.bound, undefined);
+    assert.equal(data.review.limit, undefined);
   } finally {
     await srv.close();
   }
