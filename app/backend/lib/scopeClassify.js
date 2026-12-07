@@ -23,6 +23,7 @@ const REQUEST_CAP_MS = 45000; // one HTTP request: the Databricks Apps proxy cut
 const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
 const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
+const MIN_BATCH = 25;
 const AT_ONCE = 4;
 const READ_AT_ONCE = 16; // catalog reads are cheap metadata queries: 200 catalogs must fit the read share, not queue behind 4 workers
 const MODEL_TOKENS = 4000;
@@ -87,7 +88,7 @@ function tableVerdict(v, big) {
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
 // REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total is fixed once the catalogs are known (reads + the catalog call), so the bar never moves its denominator.
-async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = false, budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
+async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = false, batch = BATCH, budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : REQUEST_CAP_MS;
   const over = () => deps.now() - startedAt >= budget;
@@ -200,7 +201,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   kept.forEach((cat) => cat.children.filter((s) => s.in).sort((a, b) => b.tables - a.tables).forEach((s) => {
     if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; } else live.push(...s.children);
   }));
-  const slices = Array.from({ length: Math.ceil(live.length / BATCH) }, (_, i) => live.slice(i * BATCH, (i + 1) * BATCH));
+  // a follow-up that sorted nothing (every call cut at the budget) is asked again by the client with a smaller batch: a call that fits the request ends
+  const size = Math.min(BATCH, Math.max(MIN_BATCH, Number(batch) || BATCH));
+  const slices = Array.from({ length: Math.ceil(live.length / size) }, (_, i) => live.slice(i * size, (i + 1) * size));
   await pool(slices, async (slice) => {
     const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
     const got = await ask(treePrompt(batch));
@@ -235,7 +238,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       };
       let result;
       try {
-        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, chosen: body.chosen === true, budgetMs: body.budget_ms, onProgress }));
+        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, chosen: body.chosen === true, batch: body.batch, budgetMs: body.budget_ms, onProgress }));
       } catch (err) { if (err.message !== 'budget') throw fail(502, 'The catalogs could not be read. Try again.'); result = { partial: true, partial_note: 'The catalogs are still being read.', catalogs: [...new Set([...(body.catalogs || []), ...(body.picks || []).map((p) => String(p).split('.')[0])])].map((name) => ({ level: 'catalog', name, fqn: name, in: true, reason: PENDING, pending: true, tables: 0, children: [] })), unreadable: [] }; } // the first read outran the budget: answer 2xx so the client asks again, never a 5xx
       res.json(result);
     } catch (err) {

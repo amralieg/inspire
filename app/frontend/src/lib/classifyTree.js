@@ -128,6 +128,9 @@ export function pendingTops(result) {
   return out;
 }
 
+// A follow-up that sorted nothing is asked again with half the batch (a call cut at the request budget is all wasted); null at the floor, then the rest is settled.
+export const smallerBatch = (size) => (size > 25 ? Math.max(25, Math.ceil(size / 2)) : null);
+
 export function mergeRest(result, rest) {
   const fresh = new Map();
   const index = (list) => (list || []).forEach((n) => { fresh.set(n.fqn, n); index(n.children); });
