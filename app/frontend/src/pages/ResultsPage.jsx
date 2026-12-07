@@ -1320,6 +1320,7 @@ export default function ResultsPage({
       canCalculate: Boolean(runValueUrl && tid && !showcase),
       calculating: Boolean(tid && bulkWorking.has(tid)),
       valueWhy: (tid && bulkWhy[tid]) || '',
+      valueRetry: tid && !bulkHere?.running && bulkHere?.rows.some((r) => r.id === tid && r.state === 'failed' && !r.final) ? () => startCalc([uc]) : null, // REQ-441: a failed row offers Retry
       onCalculate: () => openCalc(uc),
       onEdit: runValueUrl && tid && !showcase ? () => openCalc(uc) : undefined,
       onManual: runValueUrl && tid && !showcase ? (manual) => valuesForDialog.run(tid, tableOfUseCase(uc), { manual }) : undefined,
