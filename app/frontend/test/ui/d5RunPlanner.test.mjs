@@ -35,12 +35,12 @@ test('T-587-UI-07: hubs are context, never counted, never a subject', async () =
 });
 
 // REQ-648 supersedes T-606-16 (Domains order, top 2 ticked): Review & start lists one run per domain ranked by business fit (signal), best first, all ticked.
-test('T-648-02: runs are ranked by business fit (signal), best first, and the top 2 are selected by default', async () => {
+test('T-648-02: runs are ranked by business fit (signal), best first, and all are selected by default (REQ-830)', async () => {
   const { planRuns } = await load();
   const { runs } = planRuns(input());
   assert.deepEqual(runs.map(label), ['Orders', 'Customers/Customer Service', 'Finance', 'Inventory/Warehouse Stock/Store Stock', 'Customers/Loyalty Program/Contact Preferences', 'Facilities']);
   assert.deepEqual(runs.map((r) => r.order), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(runs.map((r) => r.selected), [true, true, false, false, false, false], 'the top 2 runs are selected by default');
+  assert.deepEqual(runs.map((r) => r.selected), [true, true, true, true, true, true], 'every run is selected by default');
   assert.equal(runs[0].signalText, 'late deliveries, returns');
 });
 
