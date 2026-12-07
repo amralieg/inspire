@@ -6,7 +6,8 @@ SHA=$1; SUITE=$2; SHARD=${3:-1}; SHARDS=${4:-1}
 export PSYCOPG_IMPL=python TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUTF8=1 FORCE_COLOR=0 CI=1 npm_config_fund=false npm_config_audit=false
 W=$HOME/ci; mkdir -p $W; cd $W
 ARCH=$(uname -m); case $ARCH in aarch64) NARCH=arm64;; x86_64) NARCH=x64;; *) echo "::error arch $ARCH"; exit 95;; esac
-echo "arch $ARCH"
+echo "arch $ARCH nproc $(nproc) inotify_watches $(cat /proc/sys/fs/inotify/max_user_watches 2>/dev/null) inotify_instances $(cat /proc/sys/fs/inotify/max_user_instances 2>/dev/null) ulimit_n $(ulimit -n)"
+env | grep -iE '^(https?_proxy|no_proxy|all_proxy)=' | sed -E 's#(://)[^@/]*@#\1***@#' 
 step(){ echo "::step $(date -u +%H:%M:%S) $*"; }
 step clone $SHA
 git init -q repo && cd repo && git remote add origin https://github.com/amralieg/inspire.git
@@ -14,10 +15,10 @@ ok=0; for i in 1 2 3 4 5; do git fetch -q --depth 1 --filter=blob:none origin $S
 [ $ok = 1 ] || { echo "::error clone failed"; exit 90; }
 R=$PWD
 need_node(){ [[ $SUITE == python || $SUITE == installer ]] && return 1; return 0; }
-need_py(){ [[ $SUITE == shell || $SUITE == frontend ]] && return 1; return 0; }
-need_pw(){ [[ $SUITE == backend || $SUITE == frontend || $SUITE == shell ]]; }
+need_py(){ [[ $SUITE == shell || $SUITE == frontend || $SUITE == uifile ]] && return 1; return 0; }
+need_pw(){ [[ $SUITE == backend || $SUITE == frontend || $SUITE == shell || $SUITE == uifile ]]; }
 NODE_MAJOR=$(grep -oP 'NODE_VERSION:\s*"\K[0-9]+' .github/workflows/ci.yml); PYV=$(grep -oP 'PYTHON_VERSION:\s*"\K[0-9.]+' .github/workflows/ci.yml)
-if need_node || [[ $SUITE == checks ]]; then
+if true; then  # every suite: python tests shell out to node, and the image node is the wrong arch on aarch64
   step node $NODE_MAJOR
   F=$(curl -fsS https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/SHASUMS256.txt | grep -oE "node-v[0-9.]+-linux-${NARCH}.tar.xz" | head -1)
   curl -fsSL https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/$F | tar -xJ -C $W && export PATH=$W/${F%.tar.xz}/bin:$PATH
@@ -31,7 +32,7 @@ t=open('.github/workflows/ci.yml').read()
 m=re.search(r'PY_DEPS: >-\n((?:\s{4}.*\n)+)',t); print(' '.join(m.group(1).split()))
 PY
 )
-  uv python install -q $PYV 3.13 && uv venv -q -p $PYV $W/venv && . $W/venv/bin/activate && uv pip install -q $PYDEPS || { echo "::error python deps"; exit 91; }
+  uv python install -q $PYV 3.13 && uv venv -q -p $PYV $W/venv && . $W/venv/bin/activate && uv pip install -q $PYDEPS jsonschema || { echo "::error python deps"; exit 91; }
   export INSPIRE_PRE_314_PYTHON=$(uv python find 3.13)
   python --version
   userlibs_needed=1
@@ -45,7 +46,7 @@ userlibs(){ # unpack missing shared libs and fonts without root
   export LD_LIBRARY_PATH=$W/libs/usr/lib/${ARCH}-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
   mkdir -p $HOME/.local/share/fonts && cp -r $W/libs/usr/share/fonts/* $HOME/.local/share/fonts/ 2>/dev/null; fc-cache -f >/dev/null 2>&1 || true
 }
-pw(){ step playwright $1; (cd $1 && npx playwright install chromium chromium-headless-shell 2>&1 | tail -2); }
+pw(){ step playwright $1; (cd $1 && npx playwright install chromium chromium-headless-shell 2>&1 | grep -vE '^\s+at ' | tail -6); }
 npmci(){ step npm ci $1; (cd $1 && npm ci --no-audit --no-fund --loglevel=error) || { echo "::error npm ci $1"; exit 92; }; }
 { need_pw || [ "${userlibs_needed:-0}" = 1 ]; } && userlibs
 rc=0
@@ -65,8 +66,8 @@ print("\n".join(f"tests/unit/{n}" for n in sorted(shard[2])))
 PY
 )
    step pytest ${#files[@]} files
-   python -m pytest -q -rfE -p no:cacheprovider --timeout=600 --durations=20 -o faulthandler_timeout=25 "${files[@]}"; rc=$? ;;
- installer) step pytest installer; python -m pytest -q -rfE -p no:cacheprovider --timeout=900 app/installer/test; rc=$? ;;
+   python -m pytest -q --color=no -rfE -p no:cacheprovider --timeout=600 --durations=20 -o faulthandler_timeout=25 "${files[@]}"; rc=$? ;;
+ installer) step pytest installer; python -m pytest -q --color=no -rfE -p no:cacheprovider --timeout=900 app/installer/test; rc=$? ;;
  backend) npmci app/backend; npmci app/frontend; pw app/frontend; cd app
    step node test backend $SHARD/$SHARDS
    node --test --test-reporter=spec --test-reporter-destination=stdout --test-shard=$SHARD/$SHARDS backend/test/*.test.js; rc=$? ;;
@@ -92,6 +93,11 @@ PY
    js=app/agent/agent/app_shell/web/dist/assets/app.js; s=$(stat -c %s $js); echo "$js $s"; [ $s -lt 1300000 ] || { echo "::fail app.js size"; fail=1; }
    if [ -f "${LEAK_SCAN:-}" ]; then step leak scan; git fetch -q --filter=blob:none origin main && python "$LEAK_SCAN" "$R" origin/main || { echo "::fail leak"; fail=1; }; else echo "::warn leak scan not configured"; fi
    rc=$fail ;;
+ uifile) npmci app/backend; npmci app/frontend; pw app/frontend; cd app/frontend
+   step loopdiag; cp "$(dirname "$0")/loopdiag.mjs" ./loopdiag.mjs 2>/dev/null && node loopdiag.mjs; cat /proc/net/if_inet6 2>/dev/null | head -3; ip addr 2>/dev/null | head -8
+   step node test ui file $SHARD
+   DEBUG=${UIDEBUG:-} node --test --test-reporter=spec --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs "test/ui/$SHARD"; rc=$?
+   ss -ltnp 2>/dev/null | head; ;;
  *) echo "unknown suite $SUITE"; rc=94 ;;
 esac
 step done rc=$rc

@@ -9,13 +9,15 @@ REPO = os.path.expanduser("~/workspace/inspire")
 SHARDS = {"python": 16, "backend": 4, "frontend": 16, "shell": 6, "installer": 1, "checks": 1}
 ap = argparse.ArgumentParser(); ap.add_argument("ref"); ap.add_argument("--only", default=""); ap.add_argument("--label", default="")
 ap.add_argument("--shards", default="", help="override e.g. frontend=24,python=20")
+ap.add_argument("--uifile", default="", help="run one frontend ui test file (diagnostic)")
 a = ap.parse_args()
 for kv in filter(None, a.shards.split(",")):
     k, v = kv.split("="); SHARDS[k] = int(v)
 sha = subprocess.check_output(["git", "-C", REPO, "rev-parse", a.ref], text=True).strip()
 here = os.path.dirname(os.path.abspath(__file__))
 files = {"ci_task.sh": os.path.join(here, "ci_task.sh"), "ci_task.py": os.path.join(here, "ci_task.py"),
-         "leak_scan.py": os.path.join(here, "..", "..", "release", "tools", "leak_scan.py")}
+         "leak_scan.py": os.path.join(here, "..", "..", "release", "tools", "leak_scan.py"),
+         "loopdiag.mjs": os.path.join(here, "loopdiag.mjs")}
 stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
 out = f"{WS}/results/{sha[:10]}_{stamp}"
 cid = f"{out}/ci"  # per-run copy: never overwrite a script a running task is reading
@@ -24,6 +26,10 @@ for f, src in files.items():
     subprocess.check_call(["databricks", "workspace", "import", f"{cid}/{f}", "--file", src, "--format", "RAW", "--overwrite", "-p", P])
 only = set(filter(None, a.only.split(",")))
 tasks = []
+if a.uifile:
+    tasks.append({"task_key": "uifile", "environment_key": "e", "timeout_seconds": 3600,
+                  "spark_python_task": {"python_file": f"{cid}/ci_task.py", "parameters": [sha, "uifile", a.uifile, "1", out, cid]}})
+    only = {"__none__"}
 for suite, n in SHARDS.items():
     if only and suite not in only: continue
     for i in range(1, n + 1):

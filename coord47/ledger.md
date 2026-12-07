@@ -35,3 +35,4 @@ Integration branch `int/rc11`. Candidate `lane/c46_integ28`. Workspace: my-uae o
 | C47-OPS-04 | Archive coordinators 43-46 and 58 old workers | - | - | DONE | c47 | - | sys_session_update archived=true |
 | C47-OPS-05 | Point swarm/COORDINATOR and W_SETUP at c47 (same-host builders, nproc-1) | scratch/c44-swarm | - | NOT STARTED | c47 | 12-07 18:30 | - |
 | D-C47-01 | Decision: main moves only after full serverless suite + walks green on my-uae (this prompt is Amr's acceptance rule); marking a release latest stays with Amr | - | - | DONE | c47 | - | prompt §0.1 vs CLAUDE.md §1 |
+| D-C47-02 | Decision: sub-sessions get their workstream header + common notes + a pointer to coord47/PROMPT.md (verbatim copy of the coordinator prompt, binding) instead of the 15k-char prompt pasted into each message, to keep coordinator context for coordination | - | - | DONE | c47 | - | coord47/ws_headers/ |

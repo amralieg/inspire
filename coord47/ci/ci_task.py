@@ -3,16 +3,18 @@ import subprocess, sys, os, time, json, pathlib
 sha, suite, shard, shards, outdir = sys.argv[1:6]
 here = sys.argv[6] if len(sys.argv) > 6 else "/Workspace/Users/amr.ali@databricks.com/inspire_ci/c47/ci"
 script = os.path.join(here, "ci_task.sh")
-name = f"{suite}_{shard}of{shards}"
+name = f"{suite}_{shard}of{shards}" if suite != "uifile" else "uifile"
 out = pathlib.Path(outdir); out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ)
 leak = os.path.join(here, "leak_scan.py")
 if os.path.exists(leak): env["LEAK_SCAN"] = leak
 t0 = time.time()
 p = subprocess.Popen(["bash", script, sha, suite, shard, shards], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+import re
+ansi = re.compile(r"\x1b\[[0-9;]*m")
 lines = []
 for line in p.stdout:
-    lines.append(line)
+    lines.append(ansi.sub("", line))
 rc = p.wait()
 log = "".join(lines)
 (out / f"{name}.log").write_text(log)
