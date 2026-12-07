@@ -538,7 +538,7 @@ def test_the_dashboard_draws_text_and_image_blocks_as_text_widgets_at_their_plac
     assert not any(URL in line for item in layout for line in item["widget"].get("multilineTextboxSpec", {}).get("lines", [])), \
         "the dashboard never names an internet image for a browser to load"
     charts = [item for item in layout if item["widget"]["name"].startswith("chart_")]
-    assert min(c["position"]["y"] for c in charts) == below + 5, "the charts move down under the image"
+    assert min(c["position"]["y"] for c in charts) == below + 5 + 3, "the charts move down under the image and the three-line value disclaimer"
     records = named["records"]
     assert (records["position"]["x"], records["position"]["width"]) == (0, 8)
     assert named["block_note"]["position"] == {"x": 8, "y": records["position"]["y"], "width": 4, "height": records["position"]["height"]}
