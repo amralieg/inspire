@@ -229,7 +229,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     app.get('/api/inspire/labels/progress', (_req, res) => res.json({ done: 0, total: 0, state: 'none' }));
     // REQ-587: the Monitor page reads the run plans of its session; a test that does not mount them gets none (its own mount wins, it runs first).
     app.get('/api/inspire/runplans', (_req, res) => res.json({ runs: [] }));
-    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
+    app.get('/api/inspire/value/answers', (_req, res, next) => (overrides.realAnswers ? next() : res.json({ answers: {} })));
     app.get('/api/inspire/value/answers/history', (_req, res) => res.json({ history: [] }));
     // The Results page asks for each run's recorded figures; a test that does not mount them gets none (its own mount wins, it runs first).
     app.get('/api/inspire/run-figures', (_req, res) => res.json({}));
@@ -333,11 +333,20 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
       .then(() => { record.firstPaintMs = Date.now() - paint; }, () => null);
     await page.goto(`${origin}/test/ui/implement.html?open=${open}${query}`);
     await firstData;
-    return { made, page, pageErrors, origin, close };
+    return { made, page, pageErrors, origin, close, id };
   } catch (e) {
     await close().catch(() => null);
     throw e;
   }
+}
+
+// REQ-806: a second browser tab (its own context, so its own storage) on the SAME fake backend as `ui`. `person` is sent as x-test-person, which a test's mount turns into the forwarded email.
+export async function openTab(ui, { person = '', query = '' } = {}) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, extraHTTPHeaders: { [UI_HEADER]: ui.id, ...(person ? { 'x-test-person': person } : {}) } });
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [HARNESS_BUILD_KEY, 'advanced']);
+  return { page, pageErrors, close: () => page.close(), goto: (open) => page.goto(`${ui.origin}/test/ui/implement.html?open=${open}${query}`) };
 }
 
 export async function openBuild(state, { init } = {}) {
