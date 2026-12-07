@@ -11,7 +11,7 @@ export default function PageHeader({ title, icon: Icon, subtitle, actions, class
           <Icon size={20} aria-hidden="true" />
         </span>
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:basis-40">
         <h1 className="text-h1 font-semibold text-text-primary">{title}</h1>
         {subtitle && <p className="text-sm text-text-secondary">{subtitle}</p>}
       </div>

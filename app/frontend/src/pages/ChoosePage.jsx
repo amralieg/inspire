@@ -623,7 +623,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       </>
                     </div>
                   </button>
-                    <div data-run-aside="" className="pointer-events-none relative z-10 shrink-0 [&_[data-saved-open]]:pointer-events-auto">
+                    <div data-run-aside="" className="pointer-events-none relative z-10 shrink-0 max-md:w-full [&_[data-saved-open]]:pointer-events-auto">
                       {portfolioKnown ? <RunBoxes status={status} score={listOverview?.avgScore ?? null} value={runValueOf(sidStr)} valueKnown={Boolean(allTotals)} uses={Number(listOverview?.total) || 0} mvps={Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0} /> : <div aria-busy="true" data-run-boxes-loading="" className="w-[42rem] shrink-0" />}
                     </div>
                   </div>

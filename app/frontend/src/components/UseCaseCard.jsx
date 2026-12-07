@@ -119,7 +119,7 @@ function UseCaseCardBody({
               onToggle();
             }
           }}
-          className="flex-1 flex items-center gap-3 px-3 py-4 text-start hover:bg-bg-subtle transition-smooth cursor-pointer"
+          className="flex-1 min-w-0 flex items-center gap-3 px-3 py-4 text-start hover:bg-bg-subtle transition-smooth cursor-pointer"
         >
           <div className="flex-1 min-w-0">
             <div data-card-head="" className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
