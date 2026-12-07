@@ -13154,7 +13154,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9c27e8abcda833faa4639359d2f91e41098704bc69f23ee3abe5fbeb63d18a48", "size": 2045076}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "9bbc690c286e66d0f14838894fbcbd1bda44c34330b78c355f56a318d93494d4", "size": 2045100}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -29167,8 +29167,15 @@ def implement_page_rules(outputs: dict, name: str, label: str, kinds=(), not_dra
             "requested": [str(r) for r in outputs.get("dashboard_filters") or []], "dashboard": bool(dashboard)}
 
 
+def implement_left_out_companions(shell_sql, page: dict, written) -> list:
+    # A layout kept with the views of unwritten companions left out (_implement_app_layout) cannot be asked to read them: the page check skips them.
+    result = page.get("result_table")
+    have = {str(t).lower() for t in written or ()}
+    return [c for c in (inspire_shell_facts.companion(result, s) for s in shell_sql.layout_contract(page)) if c.lower() not in have] if result else []
+
+
 def implement_app_check_files(files: dict, event_date: bool, kinds=(), many=(), layout: str = "", asked: bool = True,
-                              rules: dict = None) -> dict:
+                              rules: dict = None, left_out=()) -> dict:
     rules = dict(rules or implement_page_rules({}, "", "App"), kinds=list(kinds or ()))
     script = ("import json, os, sys\n"
               "here = os.path.dirname(os.path.abspath(__file__))\n"
@@ -29188,7 +29195,8 @@ def implement_app_check_files(files: dict, event_date: bool, kinds=(), many=(), 
               "fanning = shell_facts.fanning_datasets(page, many) if many and not shell_sql.shape_problems(page) else {}\n"
               "problems = shell_sql.spec_problems(page) + shell_sql.decision_problems(page) if isinstance(page, dict) else "
               "shell_sql.spec_problems(page)\n"
-              f"problems = problems or shell_sql.quality_problems(page, {bool(event_date)}, fanning)\n"
+              f"problems = problems or shell_sql.quality_problems(page, {bool(event_date)}, fanning"
+              + (f", {list(left_out)!r}" if left_out else "") + ")\n"
               + ("" if asked else "problems = problems or [shell_sql.unasked_part_problem(page, word, item) "
                                   "for _group, word, item in shell_sql.asked_section_items(page)]\n")
               + f"rules = json.loads({json.dumps(rules)!r})\n"
@@ -29570,7 +29578,8 @@ def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool
     if drivers_optional:
         implement_settle_drivers(page, shell_sql)
     many = implement_page_many_sides(result) if many is None and result else many
-    problems = (shell_sql.quality_problems(page, event_date, implement_page_fanning(page, many) if many else ())
+    left = implement_left_out_companions(shell_sql, page, implement_written_reads(allowed, result)) if written_only else []
+    problems = (shell_sql.quality_problems(page, event_date, implement_page_fanning(page, many) if many else (), *([left] if left else []))
                 + implement_driver_problems(page, shell_sql))
     problems += implement_page_fanout_problems(page, result, many, real, shell_sql.RECORDS_DATASET) if result and many else []
     texts = [str(d.get("sql") or "") for d in page["datasets"]]
@@ -70841,7 +70850,9 @@ class JobLauncher:
                                                                               many, context.get("app_layout") or "",
                                                                               bool(implement_page_asks(context["spec"]["outputs"], name)),
                                                                               implement_page_rules(context["spec"]["outputs"], name, label,
-                                                                                                   dashboard=name == "dashboard")))
+                                                                                                   dashboard=name == "dashboard"),
+                                                                              [t for t in implement_layout_tables(context["result_table"], context.get("app_layout") or "")
+                                                                               if t not in (context.get("layout_tables") or {})]))
         uc_id, key = context["uc_id"], context["key"]
         work = self._implement_work_dir(uc_id, f"{label.lower().replace(' ', '_')}_page")
         shutil.rmtree(work, ignore_errors=True)
