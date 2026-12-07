@@ -23635,11 +23635,14 @@ def _implement_read_tables(sources) -> list:
     return out
 
 
-def _implement_table_call_spots(label, node, tables) -> list:
+def _implement_table_call_spots(label, node, tables, tree) -> list:
     """spark.table(...) and spark.read.table(...): a literal name must be one of the source tables, any other argument is a name the gate cannot see."""
     arg = node.args[0]
-    if isinstance(arg, ast.BinOp) and isinstance(arg.left, ast.Name) and arg.left.id == "result_table":
-        return []  # the use case's own companion of its output table, not a source read
+    own = lambda e: isinstance(e, ast.BinOp) and isinstance(e.left, ast.Name) and e.left.id == "result_table"
+    named = [n.value for n in ast.walk(tree) if isinstance(n, ast.Assign) and isinstance(arg, ast.Name)
+             and any(isinstance(t, ast.Name) and t.id == arg.id for t in n.targets)]
+    if own(arg) or (named and all(own(v) for v in named)):
+        return []  # the use case's own companion of its output table (inline or through a variable), not a source read
     if not (isinstance(arg, ast.Constant) and isinstance(arg.value, str)):
         return [(label, node.lineno, IMPLEMENT_UNNAMED_READ)]
     name = arg.value.strip()
@@ -24013,7 +24016,7 @@ def implement_source_read_problems(cells, sources) -> list:
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 spots += [(label, node.lineno, f"names {table}") for table, pattern, _exact in tables if pattern.search(node.value)]
             elif isinstance(node, ast.Call) and _implement_called_name(node) == "table" and node.args:
-                spots += _implement_table_call_spots(label, node, tables)
+                spots += _implement_table_call_spots(label, node, tables, tree)
             elif isinstance(node, ast.Call) and _implement_called_name(node) == "sql" and node.args:
                 spots += _implement_sql_call_spots(label, node.args[0], tables, tree)
     if not spots:
