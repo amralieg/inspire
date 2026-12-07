@@ -19,8 +19,10 @@ test('the serialiser writes the label with no scope, a row filter or a Row Group
   assert.equal('use_case_label' in JSON.parse(serializeTableScopes(scopesOf(T, FILTER), [T], '')), false, 'an empty label is not sent');
 });
 
-test('the label prefills from is / is one of values and groups of picked tables, never from a range or an unpicked table', () => {
-  assert.deepEqual(filterValuesOf(scopesOf(T, FILTER, GROUP), [T]), ['Northwind', 'Costa']);
+test('the label prefills from the Row Groups of picked tables only, never from a typed row filter, a range or an unpicked table', () => {
+  assert.deepEqual(filterValuesOf(scopesOf(T, FILTER, GROUP), [T]), ['Costa']);
+  assert.deepEqual(filterValuesOf(scopesOf(T, FILTER), [T]), []);
+  assert.deepEqual(filterValuesOf(scopesOf(T, GROUP), [T]), ['Costa']);
   assert.deepEqual(filterValuesOf(scopesOf(T, RANGE), [T]), []);
   assert.deepEqual(filterValuesOf(scopesOf(OTHER, FILTER), [T]), []);
 });
