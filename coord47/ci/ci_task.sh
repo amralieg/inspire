@@ -19,7 +19,8 @@ ok=0; for i in 1 2 3 4 5; do git fetch -q --depth 1 --filter=blob:none origin $S
 [ $ok = 1 ] || { echo "::error clone failed"; exit 90; }
 R=$PWD
 need_node(){ [[ $SUITE == python || $SUITE == installer ]] && return 1; return 0; }
-need_py(){ [[ $SUITE == shell || $SUITE == frontend || $SUITE == uifile ]] && return 1; return 0; }
+[[ $SUITE == regen ]] && git fetch -q --filter=blob:none --depth 2 origin $SHA
+need_py(){ [[ $SUITE == regen ]] && return 0; [[ $SUITE == shell || $SUITE == frontend || $SUITE == uifile ]] && return 1; return 0; }
 need_pw(){ [[ $SUITE == backend || $SUITE == frontend || $SUITE == shell || $SUITE == uifile ]]; }
 NODE_MAJOR=$(grep -oP 'NODE_VERSION:\s*"\K[0-9]+' .github/workflows/ci.yml); PYV=$(grep -oP 'PYTHON_VERSION:\s*"\K[0-9.]+' .github/workflows/ci.yml)
 if true; then  # every suite: python tests shell out to node, and the image node is the wrong arch on aarch64
@@ -107,6 +108,15 @@ except Exception as e: print('[loopdiag] python loopback ERR', e)"
    step node test ui file $SHARD
    DEBUG=${UIDEBUG:-} timeout 900 node --test --test-reporter=spec --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs "test/ui/$SHARD"; rc=$?
    ss -ltnp 2>/dev/null | head; ;;
+ regen) rc=0
+   npmci app/frontend; step frontend build; (cd app/frontend && npm run -s build) || rc=1
+   npmci app/agent/agent/app_shell/web
+   step embed write; (cd app/agent && python agent/app_shell/embed.py write && python agent/app_shell/embed.py write --notebook agent/inspire_lib.py) || rc=1
+   step gen_notebooks write; (cd app/agent/agent && python gen_notebooks.py write) || rc=1
+   step bundle; (cd app && node scripts/bundle-agent-notebook.mjs) || rc=1
+   cp app/agent/agent/dbx_inspire_ai_agent.ipynb app/dbx_inspire_ai_agent.ipynb.cmp 2>/dev/null; cmp app/agent/agent/dbx_inspire_ai_agent.ipynb app/dbx_inspire_ai_agent.ipynb || echo "::warn notebook copies differ after bundle"; rm -f app/dbx_inspire_ai_agent.ipynb.cmp
+   git add -A && git -c user.name=regen -c user.email=regen@example.com diff --cached --binary --stat | tail -3
+   git diff --cached --binary | gzip -9 > "$REGEN_OUT/regen.patch.gz"; ls -l "$REGEN_OUT/regen.patch.gz"; echo "::regen files $(git diff --cached --name-only | wc -l)" ;;
  *) echo "unknown suite $SUITE"; rc=94 ;;
 esac
 step done rc=$rc

@@ -10,6 +10,7 @@ SHARDS = {"python": 16, "backend": 4, "frontend": 16, "shell": 6, "installer": 1
 ap = argparse.ArgumentParser(); ap.add_argument("ref"); ap.add_argument("--only", default=""); ap.add_argument("--label", default="")
 ap.add_argument("--shards", default="", help="override e.g. frontend=24,python=20")
 ap.add_argument("--uifile", default="", help="run one frontend ui test file (diagnostic)")
+ap.add_argument("--regen", action="store_true", help="regenerate dist/embed/notebooks/bundle; writes regen.patch.gz")
 a = ap.parse_args()
 for kv in filter(None, a.shards.split(",")):
     k, v = kv.split("="); SHARDS[k] = int(v)
@@ -26,6 +27,10 @@ for f, src in files.items():
     subprocess.check_call(["databricks", "workspace", "import", f"{cid}/{f}", "--file", src, "--format", "RAW", "--overwrite", "-p", P])
 only = set(filter(None, a.only.split(",")))
 tasks = []
+if a.regen:
+    tasks.append({"task_key": "regen", "environment_key": "e", "timeout_seconds": 3600,
+                  "spark_python_task": {"python_file": f"{cid}/ci_task.py", "parameters": [sha, "regen", "1", "1", out, cid]}})
+    only = {"__none__"}
 if a.uifile:
     tasks.append({"task_key": "uifile", "environment_key": "e", "timeout_seconds": 3600,
                   "spark_python_task": {"python_file": f"{cid}/ci_task.py", "parameters": [sha, "uifile", a.uifile, "1", out, cid]}})

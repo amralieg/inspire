@@ -8,3 +8,4 @@
 - 18:10Z WS-TRIAGE 47.1 (3518174583375252) refused by Opus 5.5 safety classifier [cyber] on first message: TRI-01/02/04 BLOCKED for Amr, session archived. WS-LEDGER 47.2 (3518174583375254) and WS-DEPLOYWALK 47.3 (3518174583375260) ACK, right model+host. Host load ~65 so their builders are held. my-uae busy with ~100 Semunity runs. Cost c47 $7.7.
 - 18:45Z P0-04 DONE: integ28 b1f0c4d0 live on inspire-rc2g-uae (WS-DEPLOYWALK, run 1012739331746600). loopdiag hung >1h, cancelled; loopdiag2 615704601920659 with timeouts.
 - 18:52Z loopback root cause: serverless refuses 127.0.0.1; runner now sets INSPIRE_TEST_HOST=eth0 IP (D-C47-03). Full CI r3 668709586434893 submitted.
+- 18:58Z integ29 = integ28 + regen (stale app_shell embed) pushed 2d5c0d63; checks run 794397023487233. WS-FIX ACK (3518174583375444). WS-DEPLOYWALK: harness smoke green 6/6, journey/E2E/scale/upgrade builders running, ETA E2E 23:00Z.

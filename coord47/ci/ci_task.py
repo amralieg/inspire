@@ -6,6 +6,7 @@ script = os.path.join(here, "ci_task.sh")
 name = f"{suite}_{shard}of{shards}" if suite != "uifile" else "uifile"
 out = pathlib.Path(outdir); out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ)
+env["REGEN_OUT"] = outdir
 leak = os.path.join(here, "leak_scan.py")
 if os.path.exists(leak): env["LEAK_SCAN"] = leak
 t0 = time.time()
