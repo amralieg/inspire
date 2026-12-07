@@ -41,19 +41,21 @@ const hero = (c) => fit(`#${c}`, [`#${C.hero_a}`, `#${mix(`#${C.hero_a}`, `#${C.
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 // T-593-D6-01: THE slide word budget. A slide holds at most LIMIT words as the walk counts them (every text shape, the slide number included).
 // within(room, items): room is LIMIT minus the words of every text shape that is fixed (numbers, titles, labels, footnotes, SLIDE_NUMBER); items are the texts that give way,
-// [{ t, cap, min = 1, drop, words }]: the droppable items leave first (the last one first, '' is returned), then the longest of the rest shortens (down to min words). words: a title, cut by whole words from the end with an ellipsis. Returns the shown texts.
+// [{ t, cap, min = 1, drop, words, entry, extra }]: the droppable items leave first (the last one first, '' is returned), then the longest of the rest shortens (down to min words),
+// then the last entry (a list row: its title, kept whole, plus extra fixed words) goes whole (null is returned, at least one stays). No text is ever cut with an ellipsis. words: a title, at most cap words.
 const LIMIT = 60; const SLIDE_NUMBER = 1;
 const within = (room, items) => {
   const caps = items.map((i) => i.cap); const gone = items.map(() => false);
-  const show = (i) => { const it = items[i]; if (gone[i]) return ''; if (it.words) { const w = String(it.t ?? '').split(/\s+/).filter(Boolean); return w.length > caps[i] ? `${w.slice(0, caps[i]).join(' ')}…` : w.join(' '); } return W_(it.t, caps[i], caps[i] < it.cap); };
-  const size = (i) => nWords(show(i));
+  const show = (i) => { const it = items[i]; if (gone[i]) return it.entry ? null : ''; if (it.words) return String(it.t ?? '').split(/\s+/).filter(Boolean).slice(0, caps[i]).join(' '); return W_(it.t, caps[i], caps[i] < it.cap); };
+  const size = (i) => (gone[i] ? 0 : nWords(show(i)) + (items[i].extra || 0));
   const used = () => items.reduce((n, _, i) => n + size(i), 0);
+  const last = (f) => items.map((_, i) => i).filter((i) => !gone[i] && f(items[i])).pop();
   while (used() > room) {
-    const last = items.map((_, i) => i).filter((i) => items[i].drop && !gone[i]).pop();
-    if (last !== undefined) { gone[last] = true; continue; }
-    let at = -1; items.forEach((it, i) => { if (!gone[i] && size(i) > (it.min ?? 1) && (at < 0 || size(i) > size(at))) at = i; });
-    if (at < 0) break;
-    caps[at] = Math.min(caps[at], size(at)) - 1;
+    const dr = last((it) => it.drop); if (dr !== undefined) { gone[dr] = true; continue; }
+    let at = -1; items.forEach((it, i) => { if (!gone[i] && !it.entry && size(i) > (it.min ?? 1) && (at < 0 || size(i) > size(at))) at = i; });
+    if (at >= 0) { caps[at] = Math.min(caps[at], size(at)) - 1; continue; }
+    const en = last((it) => it.entry); if (en === undefined || items.filter((it, i) => it.entry && !gone[i]).length < 2) break;
+    gone[en] = true;
   }
   return items.map((_, i) => show(i));
 };
@@ -315,23 +317,25 @@ function domainSlide(d, m, dom) {
   d.rect(s, 0.6, 0.4, 12.13, 1.7, C.hero_a, { radius: 0.14 });
   d.text(s, 0.85, 0.55, 1.8, 1.4, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3); const top = dom.top.slice(0, 3);
-  const fixed = nWords(number) + nWords(T('doc_top_opportunities')) + SLIDE_NUMBER + stats.reduce((n, q) => n + nWords(q[0]), 0) + top.reduce((n, q) => n + nWords(String(q.rank)) + nWords(d.ltr(q.metrics[1][2])), 0);
-  const [dname, ...rest] = within(LIMIT - fixed, [{ t: dom.name, cap: 5 }, ...stats.map((q) => ({ t: q[1], cap: 5 })), { t: dom.overview, cap: 18, drop: true }, ...top.map((q) => ({ t: q.title, cap: 6, words: true }))]);
-  const [labels, overview, titles] = [rest.slice(0, stats.length), rest[stats.length], rest.slice(stats.length + 1)];
+  const fixed = nWords(number) + nWords(T('doc_top_opportunities')) + SLIDE_NUMBER + stats.reduce((n, q) => n + nWords(q[0]), 0);
+  const [dname, ...rest] = within(LIMIT - fixed, [{ t: dom.name, cap: 5 }, ...stats.map((q) => ({ t: q[1], cap: 5 })), { t: dom.overview, cap: 18, drop: true }, ...top.map((q) => ({ t: q.title, cap: 6, words: true, entry: true, extra: nWords(String(q.rank)) + nWords(d.ltr(q.metrics[1][2])) }))]);
+  const [labels, overview, allTitles] = [rest.slice(0, stats.length), rest[stats.length], rest.slice(stats.length + 1)];
+  const kept = top.filter((_, i) => allTitles[i] !== null); const titles = allTitles.filter((t) => t !== null);
+  if (kept.length < top.length) s.addNotes(top.map((q) => q.title).join('\n')); // an opportunity the 60-word slide had no room for stays in the notes
   d.text(s, 2.7, 0.55, 4.0, 1.4, dname, { size: S.title, color: C.white, bold: true, anchor: 'middle' });
   d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], labels[i], { fill: C.page }));
   d.rect(s, 0.6, 2.3, 12.13, 1.3, C.sand, { radius: 0.14 });
   d.badge(s, 0.85, 2.3 + 0.25, 0.85, C.teal, 'gear6');
   d.text(s, 1.95, 2.35, 10.6, 1.25, overview, { size: 18, anchor: 'middle' });
   d.text(s, 0.6, 3.68, 12.13, 0.34, T('doc_top_opportunities'), { size: S.heading, color: C.ink, bold: true });
-  d.grid([0.6, 4.1, 12.13, CB - 4.1], top.length, Math.max(1, top.length), 0.2, (i, x, y, w, h) => {
+  d.grid([0.6, 4.1, 12.13, CB - 4.1], kept.length, Math.max(1, kept.length), 0.2, (i, x, y, w, h) => {
     d.rect(s, x, y, w, h, C.page, { radius: 0.14, line: [C.line, 1] });
     d.rect(s, x, y, w, 0.1, ACCENTS()[i % ACCENTS().length]);
-    const one = top.length === 1; // one opportunity: badge, title and score side by side across the width
-    d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS()[i % ACCENTS().length], String(top[i].rank));
+    const one = kept.length === 1; // one opportunity: badge, title and score side by side across the width
+    d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS()[i % ACCENTS().length], String(kept[i].rank));
     if (one) d.text(s, x + 1.4, y + 0.2, w - 4.4, h - 0.3, titles[i], { size: S.display, color: C.ink, bold: true, anchor: 'middle' });
     else d.text(s, x + 0.3, y + 1.3, w - 0.6, h - 2.2, titles[i], { size: 18, color: C.ink, bold: true });
-    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(top[i].metrics[1][2]), { size: S.display, color: C.teal, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
+    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(kept[i].metrics[1][2]), { size: S.display, color: C.teal, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
   });
 }
 
@@ -424,12 +428,13 @@ function valueSlide(d, m) {
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   const shown = v.byDomain.slice(0, 4); const best = [...v.top.slice(0, v.without.length ? 3 : 4).map((u) => [u, true]), ...v.without.slice(0, 1).map((u) => [u, false])];
   const consultant = v.consultant ? `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}` : '';
-  const fixed = nWords(T('value_title')) + tiles.reduce((n, q) => n + nWords(q[0]), 0) + nWords(VALUE_BRIEF) + SLIDE_NUMBER + shown.reduce((n, x) => n + nWords(x.text), 0) + best.reduce((n, [u, ok]) => n + nWords(u.value.text) + (ok ? nWords(String(u.rank)) : 0), 0);
-  const [l0, l1, cons, ...names] = within(LIMIT - fixed, [{ t: tiles[0][1], cap: 5 }, { t: tiles[1][1], cap: 5 }, { t: consultant, cap: 99, drop: true, words: true, min: 99 }, ...shown.map((x) => ({ t: x.name, cap: 2 })), ...best.map(([u]) => ({ t: u.title, cap: 4, words: true }))]);
-  const labels = [l0, l1];
+  const fixed = nWords(T('value_title')) + tiles.reduce((n, q) => n + nWords(q[0]), 0) + nWords(VALUE_BRIEF) + SLIDE_NUMBER + shown.reduce((n, x) => n + nWords(x.text), 0);
+  const [l0, l1, cons, ...rows] = within(LIMIT - fixed, [{ t: tiles[0][1], cap: 5 }, { t: tiles[1][1], cap: 5 }, { t: consultant, cap: 99, drop: true, words: true, min: 99 }, ...shown.map((x) => ({ t: x.name, cap: 2 })), ...best.map(([u, ok]) => ({ t: u.title, cap: 4, words: true, entry: true, extra: nWords(u.value.text) + (ok ? nWords(String(u.rank)) : 0) }))]);
+  const labels = [l0, l1]; const names = rows.slice(0, shown.length); const bnames = rows.slice(shown.length).filter((t) => t !== null);
+  const rest = rows.slice(shown.length).map((t, i) => (t === null ? best[i][0].title : null)).filter(Boolean); const bestShown = best.filter((_, i) => rows[shown.length + i] !== null);
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], labels[i], { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
   d.text(s, 0.6, CT + 1.3, 12.13, 0.3, VALUE_BRIEF, { size: 11, color: C.muted, name: 'value-brief' });
-  s.addNotes(cons || !consultant ? T('value_caveats') : `${T('value_caveats')}\n${consultant}`); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
+  s.addNotes([T('value_caveats'), ...(cons || !consultant ? [] : [consultant]), ...rest].join('\n')); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
   const y0 = CT + 1.5; const h = CB - y0 - (cons ? 0.6 : 0);
   if (cons) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, cons, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
@@ -442,11 +447,11 @@ function valueSlide(d, m) {
     d.text(s, 4.85, y, 1.45, step, dom.text, { size: 16, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
   });
   d.rect(s, 6.765, y0, 5.965, h, C.sand, { radius: 0.14 });
-  const bstep = (h - 0.7) / Math.max(1, best.length);
-  best.forEach(([u, valued], i) => {
+  const bstep = (h - 0.7) / Math.max(1, bestShown.length);
+  bestShown.forEach(([u, valued], i) => {
     const y = y0 + 0.6 + i * bstep;
     d.badge(s, 6.95, y + (bstep - 0.5) / 2, 0.5, valued ? ACCENTS()[i % ACCENTS().length] : C.grey, valued ? String(u.rank) : 'cloud');
-    d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, names[shown.length + i], { size: 14, color: C.ink, anchor: 'middle' });
+    d.text(s, 7.6, y, valued ? 3.3 : 2.5, bstep, bnames[i], { size: 14, color: C.ink, anchor: 'middle' });
     d.text(s, valued ? 10.9 : 10.1, y, valued ? 1.6 : 2.4, bstep, u.value.text, { size: valued ? 16 : 14, color: valued ? METRIC_HEX.value : C.muted, bold: valued, anchor: 'middle', align: 'end' });
   });
 }
