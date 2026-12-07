@@ -428,9 +428,9 @@ function valueSlide(d, m) {
   const [l0, l1, cons, ...names] = within(LIMIT - fixed, [{ t: tiles[0][1], cap: 5 }, { t: tiles[1][1], cap: 5 }, { t: consultant, cap: 99, drop: true, words: true, min: 99 }, ...shown.map((x) => ({ t: x.name, cap: 2 })), ...best.map(([u]) => ({ t: u.title, cap: 4, words: true }))]);
   const labels = [l0, l1];
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], labels[i], { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
-  d.text(s, 0.6, CT + 1.3, 12.13, 0.3, VALUE_BRIEF, { size: 11, color: C.muted, name: 'value-brief' });
+  d.text(s, 0.6, CT + 1.3, 12.13, 0.3, VALUE_BRIEF, { size: 12, color: C.muted, name: 'value-brief' });
   s.addNotes(cons || !consultant ? T('value_caveats') : `${T('value_caveats')}\n${consultant}`); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
-  const y0 = CT + 1.5; const h = CB - y0 - (cons ? 0.6 : 0);
+  const y0 = CT + 1.65; const h = CB - y0 - (cons ? 0.6 : 0);
   if (cons) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, cons, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });
   const peak = Math.max(1, ...shown.map((x) => x.amount)); const step = (h - 0.7) / Math.max(1, shown.length);
