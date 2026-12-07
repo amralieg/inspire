@@ -34,6 +34,25 @@ const count = (n) => Number(n).toLocaleString('en-US');
 
 // "$15M (Provisional estimate)": the largest amount in its own currency or unit, with how many other currencies or units follow.
 // An estimate carries three significant digits at most: $405,556 reads "$406K".
+// C47-CUJ-B-BUG-02 (D-C47-06, REQ-448, REQ-454): the run header's "Why?" rows, per currency: Reviewed + Provisional - not counted = Total.
+// totals = run.totals (what the total counts), excluded = run.excluded (provisional estimates outside the usual range, not counted). The
+// provisional row names every provisional estimate, so it is never a bare 0 while some exist; the not-counted row takes the excluded ones out.
+const cents = (n) => Math.round(n * 100) / 100;
+export function whyRows(totals, excluded) {
+  const out = new Map((excluded || []).filter((e) => Number(e.amount) > 0).map((e) => [e.currency, e]));
+  const list = [...(totals || []), ...[...out.keys()].filter((c) => !(totals || []).some((t) => t.currency === c)).map((currency) => ({ currency, amount: 0, calculated: null, estimated: 0 }))];
+  return list.flatMap((t) => {
+    const x = out.get(t.currency);
+    const left = x ? Number(x.amount) : 0;
+    return [
+      t.calculated != null && { kind: 'calculated', currency: t.currency, amount: Number(t.calculated) },
+      (t.estimated != null || left) && { kind: 'estimated', currency: t.currency, amount: cents((Number(t.estimated) || 0) + left) },
+      left > 0 && { kind: 'excluded', currency: t.currency, amount: -left, n: Number(x.n) || 0 },
+      t.amount != null && { kind: 'total', currency: t.currency, amount: Number(t.amount) },
+    ].filter(Boolean);
+  });
+}
+
 export const threeDigits = (n) => (Number.isFinite(n) && n !== 0 ? Number(n.toPrecision(3)) : n);
 
 export function yearlyHeadline(yearly) {
