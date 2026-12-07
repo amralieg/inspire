@@ -25,7 +25,8 @@ async function row(ctx, id, title, fn, opts = {}) {
   await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
   Object.assign(r, since(log, m));
   if (ctx.bodies.length > b0) r.badBodies = ctx.bodies.slice(b0);
-  r.url = page.url().replace(APP, '').replace(appUrl, '<mvp>');
+  r.url = page.url().replace(APP, '');
+  if (appUrl) r.url = r.url.replace(appUrl, '<mvp>');
   r.seconds = Math.round((Date.now() - t0) / 1000);
   const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
   r.rag = r.error ? 'FAIL' : dirty ? 'FAIL' : (r.rag || 'PASS');
