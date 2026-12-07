@@ -78,11 +78,12 @@ test('T-594-f-02: the projection chart draws Y1, Y2, Y3 with CAPEX and OPEX and 
   assert.match(html, /data-payback[^>]*data-rag="green"/, '8 months payback is green');
 });
 
-test('T-594-g-03: the chart set for a risk-led use case leads with the loss curve and every number carries a RAG', async () => {
+test('T-594-g-03: the chart set for a slow-ramp risk-led use case leads with the projection, then the loss curve, and every number carries a RAG (REQ-824)', async () => {
   const render = await load('./src/components/valueWizard/ValueCharts.jsx', 'ValueCharts');
   const html = render({ plan: PLAN, answers: ANSWERS, yearly: YEARLY, range: { low: 100000, high: 2000000 } });
   const kinds = [...html.matchAll(/data-chart-kind="([a-z_]+)"/g)].map((m) => m[1]);
-  assert.equal(kinds[0], 'loss_curve');
+  assert.equal(kinds[0], 'projection_bars');
+  assert.equal(kinds[1], 'loss_curve');
   assert.ok(kinds.includes('projection_bars') && kinds.includes('parts_bars'));
   assert.match(html, /data-value-total[^>]*data-rag="green"/, '1.5M inside its range is green');
   assert.match(html, /transition|animate/, 'bars and curves animate when a number moves');
