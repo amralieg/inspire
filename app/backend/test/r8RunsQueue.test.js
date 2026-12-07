@@ -55,8 +55,8 @@ const launch = (e, runs) => e.plans.launch(e.ctx({ runs }));
 
 test('R8-Q1 a launched run with no selected field is saved as queued', async () => {
   const e = engine();
-  await launch(e, [{ plan: planOf(1) }, { plan: planOf(2) }]);
-  assert.deepEqual(Object.values(e.status()).sort(), ['queued', 'running']);
+  await launch(e, [{ plan: planOf(1) }, { plan: planOf(2) }, { plan: planOf(3) }]);
+  assert.deepEqual(Object.values(e.status()).sort(), ['queued', 'running', 'running']);
   const d = engine();
   await launch(d, [{ plan: planOf(1) }, { selected: false, plan: planOf(2) }]);
   assert.deepEqual(d.status(), { 'p-1': 'running', 'p-2': 'deferred' });
@@ -65,7 +65,7 @@ test('R8-Q1 a launched run with no selected field is saved as queued', async () 
 test('R8-Q2 defer moves a queued run to deferred and advance does not start it', async () => {
   const e = engine();
   await launch(e, [1, 2, 3].map((n) => ({ selected: true, plan: planOf(n) })));
-  assert.deepEqual(e.status(), { 'p-1': 'running', 'p-2': 'queued', 'p-3': 'queued' });
+  assert.deepEqual(e.status(), { 'p-1': 'running', 'p-2': 'running', 'p-3': 'queued' });
   const got = await e.plans.defer(e.ctx({ planId: 'p-3' }));
   assert.equal(got.status, 'deferred');
   e.finish('p-1');
@@ -86,9 +86,9 @@ test('R8-Q3 defer on a running or done run answers 409', async () => {
 
 test('R8-Q4 start on a deferred run puts it back in the queue', async () => {
   const e = engine();
-  await launch(e, [1, 2].map((n) => ({ selected: true, plan: planOf(n) })));
-  await e.plans.defer(e.ctx({ planId: 'p-2' }));
-  const got = await e.plans.start(e.ctx({ planId: 'p-2' }));
+  await launch(e, [1, 2, 3].map((n) => ({ selected: true, plan: planOf(n) })));
+  await e.plans.defer(e.ctx({ planId: 'p-3' }));
+  const got = await e.plans.start(e.ctx({ planId: 'p-3' }));
   assert.ok(['queued', 'running'].includes(got.status));
 });
 
@@ -101,13 +101,13 @@ test('R8-Q5 list rows carry context_tables, subdomains and reason', async () => 
   assert.equal(r.reason, 'late payment use cases');
 });
 
-test('R8-Q11 only one run runs at a time, and a deferred run set to Run returns to its original rank', async () => {
+test('R8-Q11 only two runs run at a time, and a deferred run set to Run returns to its original rank', async () => {
   const e = engine();
-  await launch(e, [1, 2, 3].map((n) => ({ selected: true, plan: planOf(n) })));
-  assert.deepEqual(Object.values(e.status()).filter((s) => s === 'running').length, 1);
-  await e.plans.defer(e.ctx({ planId: 'p-2' }));
-  await e.plans.start(e.ctx({ planId: 'p-2' }));
+  await launch(e, [1, 2, 3, 4].map((n) => ({ selected: true, plan: planOf(n) })));
+  assert.deepEqual(Object.values(e.status()).filter((s) => s === 'running').length, 2);
+  await e.plans.defer(e.ctx({ planId: 'p-3' }));
+  await e.plans.start(e.ctx({ planId: 'p-3' }));
   e.finish('p-1');
   await e.plans.tick(e.ctx());
-  assert.deepEqual(e.status(), { 'p-1': 'done', 'p-2': 'running', 'p-3': 'queued' });
+  assert.deepEqual(e.status(), { 'p-1': 'done', 'p-2': 'running', 'p-3': 'running', 'p-4': 'queued' });
 });
