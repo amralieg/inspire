@@ -27,5 +27,5 @@ Method: each file run alone on the base (and on e98c48e0c in a second worktree),
 | req526_docDesigns :: D6 x4 designs (line 93, "does not promise") | contradiction REQ-594m (0ff7aa7d7) | designs print the brief disclaimer line, not the full text |
 | req526d_rtlCover :: D2 x8 (line 41, hash of LTR infographic and pages) | contradiction REQ-594m (0ff7aa7d7) | the page hash snapshot includes the disclaimer text; bisected: passes on 0ff7aa7d7~1, fails on 0ff7aa7d7 |
 
-Counts: contradiction 28 tests (REQ-628 x5, REQ-830 x5, REQ-594m x12, T-593-D6 x2, REQ-821/b x4, REQ-587b x1, REQ-608 x1); regression fixed 3 (4 tests: c26 (c), L6c, c44Brand; plus the overlap half of c26 (g)); open 2 (c26 (g) x2, 73 words); flaky 0.
+Counts: contradiction 30 tests (REQ-628 x6, REQ-830 x4, REQ-594m x12, T-593-D6 x2, REQ-821/b x4, REQ-587b x1, REQ-608 x1); regression fixed 3 (4 tests: c26 (c), L6c, c44Brand; plus the overlap half of c26 (g)); open 2 (c26 (g) x2, 73 words); flaky 0.
 Side note: c33PdfFit also fails 7 other tests on e98c48e0c and here (browser PDF tests, not in the new list); not touched.
