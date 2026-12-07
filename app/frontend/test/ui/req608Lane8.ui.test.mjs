@@ -126,11 +126,12 @@ test('grid proposal#2 C4 tri-state parent, proposal#21 E3+I2 short status and 24
   await page.close();
 });
 
-test('domains proposal#17 G4+A4 no no-op merge line, proposal#18 D3+E6 one row-action style and summary first', async () => {
+test('domains REQ-640 the no-op merge line is shown (was proposal#17 G4+A4: absent), proposal#18 D3+E6 one row-action style and summary first', async () => {
   const page = await open('domains', { }, );
   await page.waitForSelector('[data-domain]');
   await page.waitForFunction(() => !document.body.textContent.includes('Merging'));
-  assert.equal(await page.locator('[data-domains-dedupe]').count(), 0); // from == to: nothing shown
+  assert.equal(await page.locator('[data-domains-dedupe]').count(), 1); // REQ-640: the multi-chunk pass always shows what it found, also when nothing merged (4 into 4)
+  assert.equal((await page.locator('[data-domains-dedupe]').innerText()).trim(), '4 found, merged to 4.');
   const order = await page.evaluate(() => { const s = document.querySelector('[data-wiz-step=domains]'); return [...s.children].map((e) => e.tagName + ':' + (e.textContent || '').slice(0, 12)); });
   assert.match(order[0], /^P:\d+ domains/); // summary first
   const rowButtons = await page.locator('[data-domain] button').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
