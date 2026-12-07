@@ -78,10 +78,10 @@ PY
    node --test --test-reporter=spec --test-reporter-destination=stdout --test-shard=$SHARD/$SHARDS backend/test/*.test.js; rc=$? ;;
  frontend) npmci app/backend; npmci app/frontend; pw app/frontend; cd app/frontend
    step node test ui $SHARD/$SHARDS
-   node --test --test-reporter=spec --test-concurrency=3 --test-shard=$SHARD/$SHARDS --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'; rc=$? ;;
+   node --test --test-reporter=spec --test-concurrency=${UI_CONCURRENCY:-2} --test-shard=$SHARD/$SHARDS --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'; rc=$? ;;
  shell) cd app/agent/agent/app_shell/web; npmci .; pw .; step build; npm run -s build || exit 93
    step node test shell $SHARD/$SHARDS
-   node --test --test-reporter=spec --test-concurrency=3 --test-shard=$SHARD/$SHARDS --test-timeout=120000 'test/*.test.mjs'; rc=$? ;;
+   node --test --test-reporter=spec --test-concurrency=${UI_CONCURRENCY:-2} --test-shard=$SHARD/$SHARDS --test-timeout=120000 'test/*.test.mjs'; rc=$? ;;
  checks) fail=0
    step notebook identical+parses; (cd app/agent/tests && cmp ../agent/dbx_inspire_ai_agent.ipynb ../../dbx_inspire_ai_agent.ipynb && python - <<'PY'
 import ast

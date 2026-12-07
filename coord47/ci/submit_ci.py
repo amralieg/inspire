@@ -6,7 +6,7 @@ import json, subprocess, sys, time, argparse, os
 P = "my-uae"
 WS = "/Workspace/Users/amr.ali@databricks.com/inspire_ci/c47"
 REPO = os.path.expanduser("~/workspace/inspire")
-SHARDS = {"python": 16, "backend": 4, "frontend": 16, "shell": 6, "installer": 1, "checks": 1}
+SHARDS = {"python": 16, "backend": 4, "frontend": 32, "shell": 12, "installer": 1, "checks": 1}
 ap = argparse.ArgumentParser(); ap.add_argument("ref"); ap.add_argument("--only", default=""); ap.add_argument("--label", default="")
 ap.add_argument("--shards", default="", help="override e.g. frontend=24,python=20")
 ap.add_argument("--uifile", default="", help="run one frontend ui test file (diagnostic)")
