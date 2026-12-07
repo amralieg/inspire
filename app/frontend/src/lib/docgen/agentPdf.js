@@ -167,7 +167,7 @@ table.index td.ix-inspire_score { white-space: nowrap; font-weight: 700; color: 
 .uc .kick { color: #__C_coral__; font-weight: 700; font-size: __F_label__; letter-spacing: 1.2px; text-transform: uppercase; }
 .uc h3 { font-size: __F_heading__; margin-top: 2px; color: #__C_ink__; }
 .uc .sub { color: #__C_muted__; font-size: __F_small__; margin-top: 2px; }
-.uc .band { height: 5px; border-radius: 3px; margin: 7px 0; background: linear-gradient(__GDIR__, #__C_teal__, #__C_teal_mid__ 45%, #__C_gold__ 75%, #__C_coral__); }
+.uc .band { height: 5px; border-radius: 3px; margin: 7px 0; background: linear-gradient(__GDIR__, #__C_teal__ 0 45%, #__C_gold__ 45% 75%, #__C_coral__ 75% 100%); }
 .uc table.stats { margin-bottom: 7px; border-spacing: 5px 0; margin-left: -5px; margin-right: -5px; }
 .uc table.stats td { padding: 5px 4px; border-radius: 9px; }
 .uc table.stats .v { font-size: __F_small__; }
