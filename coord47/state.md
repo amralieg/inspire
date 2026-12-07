@@ -18,3 +18,4 @@
 - 20:10Z Amr ran the CREATE SCHEMA grant; BUG-05 back IN PROGRESS with WS-DEPLOYWALK.
 - 20:20Z Amr full-review instruction: starting WS-PROMPTS 47.5, WS-CUJ-A/B/C 47.6-47.8 (D-C47-04, D-C47-05).
 - 20:32Z Amr answered: D-AMR-01 triage retry once, D-AMR-02 newer ask wins over decided tests, D-AMR-03 no failure-email subscriber by default, D-AMR-04 block Build on short history.
+- 20:40Z WS-TRIAGE 47.9 retry ACK (3518174583375677). GitHub ci.yml disabled: CI-02 needs the scanner file from Amr. Hourly heartbeat timer armed (one-shot, re-armed each hour).
