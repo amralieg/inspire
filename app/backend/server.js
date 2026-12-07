@@ -2611,9 +2611,9 @@ async function scopeRefusal(req, { lost, notChecked }, launch) {
   return lostTablesRefusal(req, lost, {
     why: (names) => `Discover starts only while you can read ${names.join(', ')}, and you can no longer read ${names.length === 1 ? 'it' : 'them'}.`,
     message: (names, hidden, owners) => (names.length
-      ? `You cannot read ${countText(names.length + hidden)} of this scope, so the run did not start. Take them off your selection, or ask the owner of each to grant you SELECT:\n`
+      ? `You cannot read ${countText(names.length + hidden)} of this scope, so the run did not start. Request Access to each first, or choose other tables you can read:\n`
         + `${names.map((n) => `- ${n}${owners.get(n) ? ` (owner: ${owners.get(n)})` : ''}`).join('\n')}${hidden ? `\n- and ${countText(hidden)} more you cannot see` : ''}`
-      : `You cannot read ${countText(hidden)} of this scope, so the run did not start. Take the tables you cannot read off your selection, or ask whoever owns them for access.`) });
+      : `You cannot read ${countText(hidden)} of this scope, so the run did not start. Request Access to them first, or choose other tables you can read.`) });
 }
 
 async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, launch = false } = {}) {

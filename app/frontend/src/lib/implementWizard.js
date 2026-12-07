@@ -3426,6 +3426,9 @@ const APP_HEALTH_TEXT = {
   running: 'running: it answers behind workspace sign-in',
 };
 
+const APP_FAILED_RE = /CRASH|FAIL|ERROR/i;
+export const APP_FAILED_OPTIONS = 'Try again (rebuilds and redeploys the App), build it without the App from the notebook, or use Report issue to send these errors.';
+
 export function appStatusRows(appStatus, asset) {
   const rows = [];
   if (appStatus?.ok === false) rows.push(['Live status', appStatus.error]);
@@ -3436,6 +3439,7 @@ export function appStatusRows(appStatus, asset) {
     const deployment = joined(appStatus.deployment_state, appStatus.deployment_message);
     rows.push(['Last deployment', deployment ? `${deployment}${appStatus.deployed_at ? ` (${appStatus.deployed_at})` : ''}` : 'none']);
   }
+  if (appStatus?.ok && APP_FAILED_RE.test(`${appStatus.app_state} ${appStatus.deployment_state}`)) rows.push(['What you can do', APP_FAILED_OPTIONS]); // REQ-801
   if (asset?.health) rows.push(['Health check', APP_HEALTH_TEXT[asset.health] || asset.health]);
   const builtOn = appStatus?.spec_version ?? asset?.spec_version;
   if (builtOn) rows.push(['Built on', `v${builtOn}`]);
