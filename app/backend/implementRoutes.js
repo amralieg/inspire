@@ -3264,14 +3264,13 @@ function registerImplementRoutes(app, deps) {
         return { id, name: uc.use_case, kind: v.yearly.verb || '', amount: Number(v.yearly.total.amount), currency: v.yearly.total.unit || v.yearly.currency || '', business_name: uc.business_name };
       });
       const businessName = (cases.find((c) => c.business_name) || {}).business_name || '';
-      const anchor = await anchorOf(req, { id: cases[0].id, use_case: cases[0].name, business_name: businessName });
-      const review = await VR.reviewRun({ businessName, revenue: anchor ? anchor.business_revenue_estimate : 0, useCases: cases,
+      const review = await VR.reviewRun({ businessName, useCases: cases,
         ask: async (messages) => { const asked = await askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS); return asked.got ? asked.got.data : null; } });
-      const saved = { ai_checked: review.ai_checked, reason: review.reason, scales: review.scales, plausibility: review.plausibility };
+      const saved = { ai_checked: review.ai_checked, reason: review.reason, scales: review.scales };
       const { version } = await nextVersion(req, warehouseId, table, sid, VR.RUN_REVIEW_ID);
       await appendAnswers(req, warehouseId, table, { sessionId: sid, useCaseId: VR.RUN_REVIEW_ID, version, answers: { review: saved }, yearly: {}, savedBy: savedBy(req), note: 'run review' });
       onValueSaved(req, sid, q(req, 'warehouse_id'), q(req, 'inspire_database'));
-      return res.json({ review: { ...saved, counted_total: review.counted_total, limit: review.limit, bound: review.bound }, version });
+      return res.json({ review: { ...saved, counted_total: review.counted_total }, version });
     } catch (err) {
       return sendError(res, err);
     }

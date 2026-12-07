@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { moneyText } from './ValueBox';
+import ValueInfo from './ValueInfo';
 import Badge from './ui/Badge';
 import { metricStyle } from '../lib/metricStyle.js';
 import { outsideValueRange } from '../lib/valueBulk.js';
@@ -68,7 +69,7 @@ export function Bar({ parts, label }) {
 export function TotalBox({ label, totals, sub }) {
   return (
     <div data-value-total="" data-metric="value" className="flex min-w-[9rem] flex-col items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-center">
-      <span className="text-caption tracking-wide text-text-primary">{label}</span>
+      <span className="text-caption tracking-wide text-text-primary">{label}{totals.length > 0 && <ValueInfo />}</span>
       {totals.length ? totals.map((t) => <span key={t.currency} data-total-amount="" className="text-[22px] font-extrabold tabular-nums text-text-primary">{moneyText(t.currency, t.amount)}</span>)
         : <span data-total-amount="" className="text-[22px] font-extrabold text-text-tertiary">None yet</span>}
       <span className="text-caption text-text-secondary">{sub}</span>
@@ -190,8 +191,6 @@ export function RunValueKinds({ value, className = '', separate = false }) {
 
 // FX-34 (W16 D2/D3/D9): one line for the value of a run, from the run value the server computes once (valueTotals.runValueOf).
 // The Start bars, the run card and the Review header all render it, so they cannot disagree.
-// REQ-594i: why the total may differ from the sum of the use cases (the run review sets plausibility).
-const PLAUSIBILITY_NOTE = { unchecked: 'Unchecked: no business size', scaled: 'Scaled to 10% of revenue' };
 // REQ-103: several currencies read as ONE figure in the chosen currency (default: the largest), at the saved average rates (backend/lib/fxRates.js
 // uses the same file); null when a code has no saved rate, so the per-currency sum stays.
 const PER_USD = { ...AVERAGES.per_usd, ...AVERAGES.pegged.per_usd };
@@ -215,7 +214,7 @@ export function RunValueTotal({ value, neutral = false, separate = false }) { //
       {one ? moneyText(one.currency, one.amount) : totals.map((t) => moneyText(t.currency, t.amount)).join(' + ')}
       {one && <span data-run-fx="" className="ms-1 text-caption font-normal text-text-secondary">{FX_LABEL[value?.rates_source] || 'at saved average rates'}</span>}
       {value?.review && value.review.ai_checked === false && <span data-run-not-ai-checked="" className="ms-1 text-caption font-normal text-text-secondary">Not checked by AI</span>}
-      {PLAUSIBILITY_NOTE[value?.review?.plausibility] && <span data-run-plausibility={value.review.plausibility} className="ms-1 text-caption font-normal text-text-secondary">{PLAUSIBILITY_NOTE[value.review.plausibility]}</span>}
+      <ValueInfo />
     </span>
   );
 }

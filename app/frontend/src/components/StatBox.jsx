@@ -1,5 +1,6 @@
 import GlassCard from './GlassCard';
 import { metricStyle } from '../lib/metricStyle';
+import ValueInfo from './ValueInfo';
 
 // REQ-630/631: the one stat box (icon tile, uppercase label, figure, one-line context). `metric` (score | value | saved) sets its colour and icon.
 // A missing figure (null) shows a dash and the reason in `context`; the box never disappears.
@@ -15,7 +16,7 @@ export default function StatBox({ label, value, icon, context, metric, size, ren
         </div>
         <span className="min-w-0 text-caption font-semibold uppercase tracking-[0.18em] text-text-tertiary">{label}</span>
       </div>
-      <div data-stat-value="" {...figureHooks} className={`${size === 'lg' ? 'text-[28px] font-extrabold' : 'text-2xl font-bold'} tabular-nums tracking-tight ${s.fg}`}>{shown}</div>
+      <div data-stat-value="" {...figureHooks} className={`${size === 'lg' ? 'text-[28px] font-extrabold' : 'text-2xl font-bold'} tabular-nums tracking-tight ${s.fg}`}>{shown}{metric === 'value' && value !== null && value !== undefined && <ValueInfo />}</div>
       {context && <div className="mt-0.5 text-caption text-text-secondary">{context}</div>}
     </GlassCard>
   );

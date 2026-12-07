@@ -1,4 +1,6 @@
 {
   "short": "Estimated, not promised. Validate with your business value team.",
-  "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision."
+  "full": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.",
+  "overlap": "The real total is likely lower, because use case values overlap: delivering one can make another unnecessary.",
+  "realised": "Part of this value may already be realised by solutions you already run. go/inspire does not track what you have already implemented."
 }

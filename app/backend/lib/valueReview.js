@@ -8,7 +8,6 @@ const BUSINESS_SHARE = 0.01; // one use case is never worth more than 1% of what
 const AGREE = 0.01; // a reviewer amount within 1% of the plan's value is an approval of it
 const OPTION_ID = /^[a-z][a-z0-9_]{0,30}$/;
 const TREND_LIMIT = 50;
-const RUN_SHARE = 0.1; // REQ-594i: the whole run is never worth more than 10% of what the business earns in a year
 const RUN_REVIEW_ID = '__run_review__'; // the use_case_id of the run review row in the saved answers table
 
 const text = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -145,18 +144,16 @@ const agrees = (amount, current) => Number.isFinite(amount) && Number.isFinite(c
 // REQ-480: one model call reviews the whole run. Pure prompt builder, reply parser and limit; the route makes the call and saves the result.
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
-function runReviewMessages({ businessName, revenue, useCases }) {
+function runReviewMessages({ businessName, useCases }) {
   const system = [
     'You review the yearly value of every use case of one run, together, and answer with one JSON object and nothing else:',
     '{"run_total": number, "scales": {"<use case id>": number between 0 and 1}, "reason": "one plain line"}',
     'run_total is the realistic yearly value of the whole run in the run\'s currency; it must not be more than the sum of the amounts.',
     'scales gives each use case the share of its amount that is worth counting: 1 keeps it whole, 0.5 keeps half, 0 counts none of it. Use cases that overlap, share one pool of money or count the same gain twice get a scale below 1.',
-    'The total must look believable next to the size of the business. When the business\'s yearly revenue is given, one run is rarely worth more than a few percent of it.',
     'Explicit inputs from the user (amounts a person typed or measured) win over your own view: do not scale those down for plausibility alone.',
     'reason is one short plain sentence that names the main cause of any reduction.',
   ].join('\n');
   const lines = [`Business: ${text(businessName, 200) || 'not named'}`];
-  if (Number.isFinite(revenue) && revenue > 0) lines.push(`Yearly revenue of the business: ${Math.round(revenue)}`);
   for (const c of useCases) lines.push(`Use case ${c.id}: ${text(c.name, 200)} | kind: ${text(c.kind, 60)} | per year: ${Math.round(c.amount)}${c.currency ? ` ${c.currency}` : ''}`);
   return [{ role: 'system', content: system }, { role: 'user', content: lines.join('\n') }];
 }
@@ -175,13 +172,12 @@ function runReviewFrom(data) {
 }
 
 // useCases: [{id, name, kind, amount, currency}]; ask(messages) answers the model reply or null (no model, or it failed).
-// { ai_checked, reason, counted: {id: amount}, scales: {id: 0..1}, counted_total, limit }. The raw amounts are never changed.
-async function reviewRun({ businessName, revenue, useCases, ask }) {
-  const known = Number.isFinite(revenue) && revenue > 0 ? revenue : 0;
+// { ai_checked, reason, counted: {id: amount}, scales: {id: 0..1}, counted_total }. The raw amounts are never changed.
+async function reviewRun({ businessName, useCases, ask }) {
   const cases = useCases.filter((c) => Number.isFinite(Number(c.amount)) && Number(c.amount) > 0).map((c) => ({ ...c, amount: Number(c.amount) }));
   let reply = null;
   if (cases.length) {
-    try { reply = runReviewFrom(await ask(runReviewMessages({ businessName, revenue: known, useCases: cases }))); } catch { reply = null; }
+    try { reply = runReviewFrom(await ask(runReviewMessages({ businessName, useCases: cases }))); } catch { reply = null; }
   }
   const counted = {};
   for (const c of cases) counted[c.id] = c.amount * (reply && Number.isFinite(reply.scales[c.id]) ? reply.scales[c.id] : 1);
@@ -191,12 +187,9 @@ async function reviewRun({ businessName, revenue, useCases, ask }) {
     return sum > to;
   };
   if (reply && reply.total !== null) shrink(reply.total);
-  // The revenue bound, with or without a model; with no revenue known nothing is capped.
-  const bound = known ? { basis: 'revenue', revenue: known, amount: known * RUN_SHARE } : null;
-  const plausibility = !bound ? 'unchecked' : shrink(bound.amount) ? 'scaled' : 'within';
   const scales = {};
   for (const c of cases) { counted[c.id] = round2(counted[c.id]); scales[c.id] = c.amount > 0 ? Math.min(1, counted[c.id] / c.amount) : 1; }
-  return { ai_checked: Boolean(reply), reason: reply ? reply.reason : '', counted, scales, counted_total: round2(Object.values(counted).reduce((s, v) => s + v, 0)), limit: bound && bound.amount, bound, plausibility };
+  return { ai_checked: Boolean(reply), reason: reply ? reply.reason : '', counted, scales, counted_total: round2(Object.values(counted).reduce((s, v) => s + v, 0)) };
 }
 
 // The saved review of a run, from the latest answers rows (the row of RUN_REVIEW_ID), or null for a run that was never reviewed.
@@ -204,7 +197,7 @@ function savedReviewOf(answerRows, versionOf) {
   const row = (answerRows || []).find((r) => String(r.use_case_id) === RUN_REVIEW_ID);
   const got = row && versionOf(row).answers;
   const r = got && got.review;
-  return r && typeof r === 'object' && r.scales ? { ai_checked: Boolean(r.ai_checked), reason: text(r.reason, 300), scales: r.scales, plausibility: r.plausibility } : null;
+  return r && typeof r === 'object' && r.scales ? { ai_checked: Boolean(r.ai_checked), reason: text(r.reason, 300), scales: r.scales } : null;
 }
 
-module.exports = { RUN_SHARE, RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, onDriversOf, agrees, round2 };
+module.exports = { RUN_REVIEW_ID, runReviewMessages, runReviewFrom, reviewRun, savedReviewOf, REVIEW_ROUNDS, capOf, anchorMessages, anchorFrom, FACTOR_MIN, factorTopUpMessages, factorsWithTopUp, trendFrom, factorsFrom, reviewMessages, reviewFrom, onDriversOf, agrees, round2 };

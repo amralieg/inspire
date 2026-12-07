@@ -401,6 +401,7 @@ function valueSlide(d, m) {
   d.header(s, T('value_title'));
   const tiles = [[v.total.text, T('value_total'), `value-total:${v.total.amount}`], [`${v.nWith}/${m.total}`, T('value_with')]];
   d.grid([0.6, CT, 12.13, 1.3], 2, 2, 0.2, (i, x, y, w, h) => d.tile(s, x, y, w, h, tiles[i][0], W_(tiles[i][1], 5), { valueSize: 32, name: tiles[i][2], ...(i === 0 ? { color: METRIC_HEX.value } : {}) }));
+  s.addNotes(T('value_caveats')); // REQ-594m: the three disclaimers behind the headline total (the slide itself stays within its 60 words)
   const y0 = CT + 1.5; const h = CB - y0 - (v.consultant ? 0.6 : 0);
   if (v.consultant) d.text(s, 0.6, CB - 0.55, 12.13, 0.55, `${v.consultant.title}: ${v.consultant.hours} hours, ${v.consultant.text}. ${v.consultant.rate}`, { size: 12, color: METRIC_HEX.saved, anchor: 'middle' });
   d.rect(s, 0.6, y0, 5.965, h, C.page, { radius: 0.14, line: [C.line, 1] });

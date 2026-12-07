@@ -5,6 +5,9 @@ import disclaimer from '../../../backend/lib/valueDisclaimer.json' with { type: 
 // REQ-434: one text shared with the backend answers (backend/lib/valueDisclaimer.json); no copy of the words lives here.
 export const VALUE_DISCLAIMER = disclaimer.full;
 export const VALUE_DISCLAIMER_SHORT = disclaimer.short;
+// REQ-594m: the three disclaimers beside every headline value: an estimate, overlap, already realised.
+export const VALUE_DISCLAIMER_POINTS = [disclaimer.full, disclaimer.overlap, disclaimer.realised];
+export const VALUE_CAVEATS = VALUE_DISCLAIMER_POINTS.join(' '); // the same three as one paragraph, for the exports
 
 // REQ-432: the words of the value line on a use case card. The App shows English labels; every label of the line lives here, so one
 // translation hook covers them all.
