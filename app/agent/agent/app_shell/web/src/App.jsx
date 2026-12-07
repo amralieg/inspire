@@ -25,6 +25,7 @@ import { MyViewProvider, useMyView } from './MyView.jsx';
 import { windowParams } from './prefs.js';
 import { DEFAULT_VIEW, visiblePages } from './hub.js';
 import logo from './databricks-logo.png?inline';
+import { shellDirection } from './direction.js';
 import { markTourSeen, tourDue, tourKey } from './tourStart.js';
 import Onboarding from './Onboarding.jsx';
 import { helpAllowsTour, onboardDue } from './onboarding.js';
@@ -161,6 +162,8 @@ function Shell({ app, onRefreshSiblings }) {
   const toast = useToast();
 
   useFavicon();
+  const shownIn = shellDirection(pages.find((p) => p.tour)?.tour, navigator.languages || [navigator.language]);
+  useLayoutEffect(() => { document.documentElement.dir = shownIn.dir; document.documentElement.lang = shownIn.lang; }, [shownIn.dir, shownIn.lang]);
   useLayoutEffect(() => { applyTheme(palette, theme, app.style); }, [palette, app.style, theme]);
   useEffect(() => {
     const onHash = () => setLink(resolve());

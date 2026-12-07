@@ -2,6 +2,7 @@ import { DATE_FORMATS, addCounts, axisValue, dayLabel, formatValue, largestFirst
 import { TIERS } from './theme.js';
 import { CHART_WIDTH, categoryLabels } from './layout.js';
 import { KIND_CHARTS } from './kindCharts.js';
+import { mirrorOption } from './direction.js';
 
 const BAR_MAX = 36;
 const isMonthStart = (v) => /^\d{4}-\d{2}-01/.test(String(v ?? ''));
@@ -218,7 +219,11 @@ export function clickHint(chart, folded = false) {
 const LAYOUT_CHARTS = { band: bandOption, control: controlOption, tornado: tornadoOption, bridge: bridgeOption, bullet: bulletOption,
   treemap: treemapOption, radar: radarOption, sankey: sankeyOption, gantt: ganttOption, ...KIND_CHARTS };
 
-export function chartOption(given, rows, P, { reduced = false, width = CHART_WIDTH } = {}) {
+export function chartOption(given, rows, P, { dir = typeof document === 'undefined' ? 'ltr' : document.documentElement.dir, ...opts } = {}) {
+  return mirrorOption(drawOption(given, rows, P, opts), dir);
+}
+
+function drawOption(given, rows, P, { reduced = false, width = CHART_WIDTH } = {}) {
   const chart = plainChart(given);
   const y0 = chart.y[0] || {};
   const fmt = (i) => chart.y[i] || y0;

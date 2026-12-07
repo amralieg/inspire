@@ -15,7 +15,7 @@
 .ov-t:hover{color:inherit}
 .dr-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .more-m{position:relative;display:inline-block}
-.more-menu{position:absolute;z-index:30;right:0;top:calc(100% + 4px);min-width:200px;display:flex;flex-direction:column;padding:4px;background:var(--surface,#fff);border:1px solid var(--line,#d8dce3);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
+.more-menu{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 4px);min-width:200px;display:flex;flex-direction:column;padding:4px;background:var(--surface,#fff);border:1px solid var(--line,#d8dce3);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
 .more-i{text-align:start;padding:8px 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
 .more-i:hover:not(:disabled),.more-i:focus-visible{background:var(--hover,rgba(0,0,0,.06))}
 .more-i:disabled{opacity:.5;cursor:default}
