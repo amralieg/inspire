@@ -2670,7 +2670,23 @@ function scopeTextOf(scope, tables) {
   return named.length ? named.join(',') : sessionScopeText(scope);
 }
 
-async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: known, checked } = {}) {
+// A verdict that let a person in is kept SESSION_ALLOW_MS: every implement request runs this check, and each run re-read the launch record, the
+// scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
+const SESSION_ALLOW_MS = 30000;
+const sessionAllowed = new Map();
+async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
+  const person = RP.forwardedPerson(req.headers);
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${scopeTextOf(scope, opts.tables)}` : '';
+  if (key && sessionAllowed.get(key) > Date.now()) return null;
+  const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
+  if (key && !hidden && forwardedTokenOf(req)) {
+    if (sessionAllowed.size > 2000) sessionAllowed.clear();
+    sessionAllowed.set(key, Date.now() + SESSION_ALLOW_MS);
+  }
+  return hidden;
+}
+
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
