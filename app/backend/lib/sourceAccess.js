@@ -190,6 +190,10 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const tables = { ...((spec.data && spec.data.tables) || {}) };
     for (const { original, chosen } of todo) {
       const copy = I.sampleCopyTarget(resultTable, chosen);
+      const schema = I.quoteTable(copy).split('.').slice(0, 2).join('.');
+      await executeSql(req.dbHost, person, warehouseId, `CREATE SCHEMA IF NOT EXISTS ${schema}`).catch(() => {
+        throw new Error(`Inspire could not create the schema ${schema.replace(/`/g, '')} to copy ${chosen} into. Ask your data owner to let you create it, or pick another results location.`);
+      });
       await executeSql(req.dbHost, person, warehouseId, `CREATE TABLE IF NOT EXISTS ${I.quoteTable(copy)} AS SELECT * FROM ${I.quoteTable(chosen)}`);
       if (who.id) await executeSql(req.dbHost, person, warehouseId, `GRANT SELECT ON TABLE ${I.quoteTable(copy)} TO \`${who.id}\``); // PERMISSION_DIALOG: SQL run for the person, never shown
       tables[original] = copy;
