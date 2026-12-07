@@ -8,7 +8,8 @@ const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve:
 const KindIcon = ({ verb }) => { const I = ICON_COMPONENTS[VERB_ICON[verb]]; return I ? <I aria-hidden="true" data-kind-icon={VERB_ICON[verb]} className="inline h-4 w-4 shrink-0 text-text-secondary" /> : null; };
 const move = { transition: 'all 300ms ease' };
 
-const Dot = ({ rag }) => <span aria-hidden="true" data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`} />;
+const RAG_WORD = { green: 'On track', amber: 'Check', red: 'Off range' }; // W65b: the colour is never the only signal
+const Dot = ({ rag }) => <span data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`}><span className="sr-only">{RAG_WORD[rag]}: </span></span>;
 const W = 120;
 const H = 40;
 const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H - (H * y) / max}`).join(' ');
@@ -18,7 +19,7 @@ function Curve({ kind, ys, ys2, label, label2 }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-8 w-full">
       <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error-fg" style={move} data-curve={kind} />
-      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-ok-fg" style={move} aria-label={label2} />}
+      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" className="text-ok-fg" style={move} aria-label={label2} />}
     </svg>
   );
 }
@@ -40,12 +41,12 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
   const max = Math.max(...parts.map((p) => Math.abs(Number(p.amount))), 1);
   let run = 0;
   const body = {
-    loss_curve: <Curve kind="loss_curve" ys={ramp.map(() => top.amount)} ys2={ramp.map((r) => top.amount * (1 - r))} label="Loss a year without and with the use case" label2="With" />,
-    ramp_curve: <Curve kind="ramp_curve" ys={ramp.map((r) => top.amount * r)} label="Revenue by year" />,
+    loss_curve: <Curve kind="loss_curve" ys={ramp.map(() => top.amount)} ys2={ramp.map((r) => top.amount * (1 - r))} label={`Loss a year without the use case ${moneyText(currency, top.amount)}, with it ${moneyText(currency, top.amount * (1 - ramp[ramp.length - 1]))} in year 3`} label2="With" />,
+    ramp_curve: <Curve kind="ramp_curve" ys={ramp.map((r) => top.amount * r)} label={`Revenue by year, up to ${moneyText(currency, top.amount * ramp[ramp.length - 1])} in year 3`} />,
     cost_waterfall: (
       <div className="space-y-0.5">
         {parts.map((p) => { const start = run; run += Number(p.amount); return (
-          <div key={p.id} className="flex h-3 items-center rounded-sm bg-bg-subtle"><span className="block h-full bg-ok" style={{ ...move, marginInlineStart: `${(100 * start) / (total || 1)}%`, width: `${Math.max(2, (100 * Number(p.amount)) / (total || 1))}%` }} /></div>
+          <div key={p.id} role="img" aria-label={`${p.label} ${moneyText(currency, p.amount)}`} className="flex h-3 items-center rounded-sm bg-bg-subtle"><span className="block h-full bg-ok" style={{ ...move, marginInlineStart: `${(100 * start) / (total || 1)}%`, width: `${Math.max(2, (100 * Number(p.amount)) / (total || 1))}%` }} /></div>
         ); })}
       </div>
     ),

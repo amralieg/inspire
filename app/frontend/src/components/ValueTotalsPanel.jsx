@@ -12,7 +12,7 @@ import { ConsultantHours } from './ConsultantHours';
 
 // REQ-439: a total box, a calculated vs estimated bar, a second bar, and a table. Used for one run and for all runs.
 // Amounts are per currency; two currencies show two totals, never one converted number.
-const GREEN = 'color-mix(in srgb, var(--color-success) 70%, black)';
+const GREEN = 'color-mix(in srgb, var(--color-success) 60%, black)'; // white text on it needs 4.5:1
 const AMBER = 'var(--color-warning)';
 // REQ-576: the status dot sits on the neutral card, so it takes the foreground tokens (>= 3:1 on the surface in light and dark).
 const DOT_GREEN = 'var(--color-success-fg)';

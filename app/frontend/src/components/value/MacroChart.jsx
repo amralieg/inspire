@@ -19,7 +19,7 @@ export default function MacroChart({ series }) {
   const join = history.length ? [history[history.length - 1], ...forecast] : forecast;
   const unit = series?.unit ? ` in ${series.unit}` : '';
   return (
-    <svg data-macro-chart="" role="img" aria-label={`History and forecast${unit}, ${all[0].x} to ${all[all.length - 1].x}`} viewBox={`0 0 ${W} ${H}`} className="h-40 w-full">
+    <svg data-macro-chart="" role="img" aria-label={`History and forecast${unit}, ${all[0].x} to ${all[all.length - 1].x}${forecast.length ? `, forecast from ${forecast[0].x}` : ''}, ${lo}${series?.unit || ''} to ${hi}${series?.unit || ''}`} viewBox={`0 0 ${W} ${H}`} className="h-40 w-full">
       <text x={PAD} y={12} fontSize="10" fill="currentColor">{`${hi}${series?.unit || ''}`}</text>
       <text x={PAD} y={H - 6} fontSize="10" fill="currentColor">{`${lo}${series?.unit || ''}`}</text>
       {history.length > 0 && <path data-macro-history="" d={path(history, 0)} fill="none" stroke="currentColor" strokeWidth="2" />}
