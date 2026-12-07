@@ -538,10 +538,11 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                 >
                   {/* Main clickable row */}
                   <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
+                  <div className="flex w-full min-w-0 items-center gap-4 max-md:flex-wrap">
                   <button
                     type="button"
                     onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}
-                    className="flex w-full min-w-0 items-center gap-4 max-md:flex-wrap text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
+                    className="flex min-w-0 flex-1 items-center gap-4 max-md:basis-full text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
                   >
                     {/* Status indicator */}
                     <div className="flex-shrink-0 relative">
@@ -621,11 +622,11 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                           )}
                       </>
                     </div>
-
-                    <div data-run-aside="" className="shrink-0">
+                  </button>
+                    <div data-run-aside="" className="pointer-events-none relative z-10 shrink-0 [&_[data-saved-open]]:pointer-events-auto">
                       {portfolioKnown ? <RunBoxes status={status} score={listOverview?.avgScore ?? null} value={runValueOf(sidStr)} valueKnown={Boolean(allTotals)} uses={Number(listOverview?.total) || 0} mvps={Number(portfolio?.sessions?.[sidStr]?.mvps_live) || 0} /> : <div aria-busy="true" data-run-boxes-loading="" className="w-[42rem] shrink-0" />}
                     </div>
-                  </button>
+                  </div>
 
                   <RunCountChips items={counts.items} active={runFilter}
                     onToggle={(key) => setRunFilter((prev) => (prev === key ? '' : key))} />
