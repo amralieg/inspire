@@ -8,6 +8,9 @@ export function shellDirection(tour, wanted) {
 
 const swap = (b) => (b && typeof b === 'object' ? { ...b, left: b.right, right: b.left } : b);
 const mirrorPercent = (v) => (typeof v === 'string' && /^\d+(\.\d+)?%$/.test(v) ? `${100 - parseFloat(v)}%` : v);
+// A donut moves its centre; a treemap and a sankey swap their sides (the sankey puts its labels on the side the margin moved to).
+const mirrorSeries = (s) => (s.type === 'pie' && Array.isArray(s.center) ? { ...s, center: [mirrorPercent(s.center[0]), s.center[1]] }
+  : s.type === 'treemap' ? swap(s) : s.type === 'sankey' ? { ...swap(s), label: { ...s.label, position: 'left' } } : s);
 const eachAxis = (a, fn) => (Array.isArray(a) ? a.map(fn) : a ? fn(a) : a);
 
 // ECharts has no right-to-left mode: swap the sides of the legend, grid and scale, run the x axis from the right, put the y axis on the right.
@@ -18,6 +21,6 @@ export function mirrorOption(o, dir) {
   if (out.title && !Array.isArray(out.title)) out.title = { ...out.title, left: mirrorPercent(out.title.left) };
   out.xAxis = eachAxis(o.xAxis, (a) => ({ ...a, inverse: !a.inverse }));
   out.yAxis = eachAxis(o.yAxis, (a) => ({ ...a, position: a.position === 'right' ? 'left' : 'right' }));
-  if (Array.isArray(o.series)) out.series = o.series.map((s) => (s.type === 'pie' && Array.isArray(s.center) ? { ...s, center: [mirrorPercent(s.center[0]), s.center[1]] } : s));
+  if (Array.isArray(o.series)) out.series = o.series.map(mirrorSeries);
   return out;
 }
