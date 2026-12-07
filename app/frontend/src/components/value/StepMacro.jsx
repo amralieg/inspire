@@ -213,6 +213,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           ))}
         </div>
         {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
+        {source === 'marketplace' && listings.length === 0 && <p data-marketplace-none="" className="text-sm text-text-secondary">No Marketplace listing fits this value factor.</p>}
         {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
         {source !== 'marketplace' && <div className="flex gap-2">
           <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>

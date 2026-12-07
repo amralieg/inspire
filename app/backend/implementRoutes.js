@@ -2972,11 +2972,11 @@ function registerImplementRoutes(app, deps) {
       const installed = await read('/api/2.1/marketplace-consumer/installations').then((r) => (r.ok && Array.isArray(r.data.installations) ? r.data.installations : []), () => []);
       const found = new Map();
       for (const word of ML.searchWords(factor)) {
-        const got = await read(`/api/2.1/marketplace-consumer/listings?query=${encodeURIComponent(word)}&page_size=10`).catch(() => null);
+        const got = await read(`/api/2.1/marketplace-consumer/search-listings?query=${encodeURIComponent(word)}&page_size=10`).catch(() => null);
         for (const raw of got && got.ok && Array.isArray(got.data.listings) ? got.data.listings : []) found.set(raw.id, ML.listingOf(raw, installed));
       }
       const catalogs = installed.map((i) => ({ name: i.catalog_name, share: i.share_name }));
-      return res.json({ listings: ML.listingsFor(factor, [...found.values()]).slice(0, ML.MAX_LISTINGS).map((l) => ({ id: l.id, name: l.name, provider: l.provider, ...ML.accessOf(l, catalogs) })) });
+      return res.json({ listings: ML.listingsFor(factor, [...found.values()]).slice(0, ML.MAX_LISTINGS).map((l) => ({ id: l.id, name: l.name, provider: l.provider, ...ML.accessOf(l, catalogs, req.dbHost) })) });
     } catch (err) {
       return sendError(res, err);
     }

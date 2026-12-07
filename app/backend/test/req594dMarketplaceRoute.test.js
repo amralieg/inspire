@@ -6,7 +6,7 @@ const { makeApp, listen } = require('./support/implementApp');
 const LISTING = { id: 'l1', summary: { name: 'Consumer price index', provider_name: 'Open Stats', subtitle: 'inflation' }, share: 'open_stats_cpi' };
 const worldWith = (installations) => ({ workspace: ({ path }) => {
   if (path.startsWith('/api/2.1/marketplace-consumer/installations')) return [{ installations }];
-  if (path.startsWith('/api/2.1/marketplace-consumer/listings')) return [{ listings: [LISTING] }];
+  if (path.startsWith('/api/2.1/marketplace-consumer/search-listings')) return [{ listings: [LISTING] }];
   return undefined;
 } });
 async function get(state, query) {
