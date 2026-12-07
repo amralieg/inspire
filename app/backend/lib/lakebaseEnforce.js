@@ -84,7 +84,7 @@ async function oneEnforcement(name, fetchJson) {
   const unreadable = { table: name, enforced: false, masked: [], filtered: false, reason: `go/inspire could not read the table ${name}` };
   try {
     const table = await fetchJson(`/api/2.1/unity-catalog/tables/${encodeURIComponent(name)}`);
-    if (!table.ok) return unreadable;
+    if (!table.ok) return table.status === 403 ? { ...unreadable, denied: true } : unreadable; // REQ-313: a refusal is a Permission Required, not a quiet line
     const fn = table.data && table.data.row_filter && table.data.row_filter.function_name;
     let routine = null;
     if (fn) {
