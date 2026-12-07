@@ -32,6 +32,12 @@ test('the PPTX value slide carries the three disclaimers in its notes', async ()
   assert.ok(notes.some((x) => has(x)), 'one notes page holds all three');
 });
 
+test('the PPTX value slide prints the brief on the slide itself, under the headline total', async () => {
+  const zip = await JSZip.loadAsync(await buildAgentPptx(ARGS));
+  const slides = await Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => zip.file(f).async('string')));
+  assert.ok(slides.some((x) => x.replace(/<[^>]+>/g, '').includes(text.brief)));
+});
+
 test('the Excel summary prints the three disclaimers beside the total value', async () => {
   const zip = await JSZip.loadAsync(new Uint8Array(await (await buildUseCasesXlsx(UCS, {}, '')).arrayBuffer()));
   const strings = await zip.file('xl/sharedStrings.xml').async('string');

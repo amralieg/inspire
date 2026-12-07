@@ -7,8 +7,8 @@ import disclaimer from '../../../../../backend/lib/valueDisclaimer.json' with { 
 
 export { ICONS };
 
-// REQ-434: the one value disclaimer text lives in backend/lib/valueDisclaimer.json; no copy here.
-export const DISCLAIMER = disclaimer.full;
+// REQ-434, REQ-594m: the one value disclaimer text lives in backend/lib/valueDisclaimer.json; no copy here. The designs have room for three lines: the brief holds all three points.
+export const DISCLAIMER = disclaimer.brief;
 
 // REQ-526: a content block is shown unless the model lists blocks and this one is not ticked.
 export const has = (m, id) => !Array.isArray(m.blocks) || m.blocks.includes(id);

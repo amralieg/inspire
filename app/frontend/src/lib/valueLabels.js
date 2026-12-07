@@ -7,6 +7,7 @@ export const VALUE_DISCLAIMER = disclaimer.full;
 export const VALUE_DISCLAIMER_SHORT = disclaimer.short;
 // REQ-594m: the three disclaimers beside every headline value: an estimate, overlap, already realised.
 export const VALUE_DISCLAIMER_POINTS = [disclaimer.full, disclaimer.overlap, disclaimer.realised];
+export const VALUE_BRIEF = disclaimer.brief; // the same three points in one short line, where room is tight (footnotes, designs)
 export const VALUE_CAVEATS = VALUE_DISCLAIMER_POINTS.join(' '); // the same three as one paragraph, for the exports
 
 // REQ-432: the words of the value line on a use case card. The App shows English labels; every label of the line lives here, so one
