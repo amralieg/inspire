@@ -41,3 +41,4 @@ Everything this workstream creates is named with prefix `c47c_`. It uninstalls, 
 ## Status log
 - 20:00Z §1a checks: gh amralieg, push true on inspire and inspire-ops; my-uae amr.ali in admins. Box load 102, 17 GB available.
 - 20:07Z catalog: 24 CUJs, sent to coordinator 47. Builder brief coord47/walk/cuj_c/BRIEF.md.
+- 20:12Z builders 7 of 7 (Sonnet): setup (C02, C03 + own Discover c47c_run1 + 3 MVP builds -> coord47/ws/cuj_c_setup.md on state/c47-cuj-c-setup), buildpage (C01, C16, C19, C22), refusal (C04, C05), appcore (C06, C07, C23, C24), appassets (C08..C12), vibe (C13..C15, owns MVP #2), lifecycle (C17, C18, C20, C21, owns MVP #3). Each pushes state/c47-cuj-c-<topic>. Asked WS-DEPLOYWALK for its Discover/MVP ids to reuse read-only.
