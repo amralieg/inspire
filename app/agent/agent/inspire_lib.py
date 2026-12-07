@@ -5195,6 +5195,24 @@ class SparkWorkTimeout(TimeoutError):
 
 TABLE_SCOPE_OP_VALUES = {"=": 1, "!=": 1, "in": None, "not in": None, "between": 2, ">=": 1, "<=": 1, ">": 1, "<": 1, "is null": 0}
 SCOPE_BYPASSES = []
+# REQ-593d/593e: the tables the signed-in person can read (the App listed and probed them with the person's token at launch). None = no list
+# was handed over, so nothing is held back; a list keeps DeepEvidence from reading any other table's rows (metadata only).
+READABLE_TABLES = {"names": None}
+
+
+def parse_readable_tables(text):
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except ValueError as error:
+        raise ValueError(f"Readable Tables is not valid JSON: {redact_error(error, max_chars=200)}")
+    if not isinstance(parsed, list):
+        raise ValueError("Readable Tables must be a list of catalog.schema.table names")
+    return {str(name).replace("`", "").strip().lower() for name in parsed}
+
+
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
 
@@ -8254,7 +8272,8 @@ class DeepEvidence:
     def _read(self, kind, table, sql, args=None, budget="evidence", scopes=None):
         held = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if self.is_policied(t)]
         if held:
-            raise DeepEvidencePolicied(f"{held[0]} has a row filter or column mask, so Discover reads its metadata only")
+            why = "has a row filter or column mask" if held[0].replace("`", "").lower() in self.policied else "is not a table you can read"
+            raise DeepEvidencePolicied(f"{held[0]} {why}, so Discover reads its metadata only")
         assert_scoped_reads(sql, f"{kind} on {table}", scopes)
         left = self.budget_left(budget)
         if left <= 0:
@@ -8298,7 +8317,14 @@ class DeepEvidence:
         return inspire_unreadable_text(tables, self._who[0], self._who[1], reads="Discover reads source tables", per_schema=True)
 
     def is_policied(self, table_label) -> bool:
-        return str(table_label or "").replace("`", "").lower() in (getattr(self, "policied", None) or ())
+        name = str(table_label or "").replace("`", "").lower()
+        return name in (getattr(self, "policied", None) or ()) or self.is_unreadable(name)
+
+    @staticmethod
+    def is_unreadable(name) -> bool:
+        """REQ-593e: a table (or a joined label 'a + b') the person's token cannot read is never profiled by the App's principal."""
+        allowed = READABLE_TABLES["names"]
+        return allowed is not None and any(n not in allowed and not n.startswith("system.") for n in name.split(" + "))
 
     def is_metric_view(self, table_label) -> bool:
         return str(table_label or "").replace("`", "").lower() in (getattr(self, "metric_views", None) or ())
@@ -33484,6 +33510,7 @@ IMPLEMENT_REASON_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 IMPLEMENT_STATUS_CODE_RE = re.compile(r"\[[A-Z][A-Z0-9_]{5,}\]|\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b|\bGRANT\s+(?:USE|CREATE|SELECT|MODIFY|MANAGE|READ|EXECUTE|ALL)\b[^.;]*|\b[A-Z][A-Za-z]*(?:Id|Class)=\S*|\bRPC \w+")
 IMPLEMENT_STATUS_TABLE_RE = re.compile(r"`?[\w-]+`?\.`?[\w-]+`?\.`?[\w-]+`?")
+IMPLEMENT_STATUS_PAGE_RE = re.compile(r"\bpage [a-z]\w*\d\w*(?![\w-])")  # REQ-237: an App page id (n06_u01) is never person copy
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
 
 
@@ -33499,7 +33526,7 @@ def implement_status_error(message) -> str:
         return f"a table it reads is not there now, so it cannot be built; {IMPLEMENT_TRY_AGAIN}"
     if _IMPLEMENT_TABLE_DENIED_RE.search(text) and not IMPLEMENT_APP_PRIVILEGE_RE.search(text):
         return "go/inspire cannot read a table it needs; the owner must grant access, listed under Permission Required"
-    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", text)).lstrip(" :;,-")
+    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", IMPLEMENT_STATUS_PAGE_RE.sub("a page", text))).lstrip(" :;,-")
     return implement_short_reason(plain) or "no reason was given"
 
 
@@ -75731,6 +75758,11 @@ def main():
         match_phase = (dbutils.widgets.get("19_match_phase") or MATCH_PHASE_DEFAULT).strip().lower()
     except Exception:
         match_phase = MATCH_PHASE_DEFAULT
+    try:
+        readable_tables_str = dbutils.widgets.get("20_readable_tables") or ""
+    except Exception:
+        readable_tables_str = ""
+    READABLE_TABLES["names"] = parse_readable_tables(readable_tables_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)
