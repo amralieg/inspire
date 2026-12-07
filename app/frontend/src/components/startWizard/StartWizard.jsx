@@ -7,14 +7,14 @@ import ModalDialog from '../ModalDialog';
 import BusyNote, { Elapsed, ProgressBar, useServerCount } from '../BusyNote';
 import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
-import DataStep from './DataStep';
+import DataStep, { AccessNote } from './DataStep';
 import { scopeCounts } from './ScopeStep';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
-  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen,
+  COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen, leaveOut,
 } from '../../lib/startWizard';
 import { PlainMessage } from '../TechnicalDetails';
 import { plural } from '../../lib/plural';
@@ -120,7 +120,7 @@ function PathStep({ draft, setDraft }) {
 }
 
 // RC3-W2b-06: the run check the launch makes, asked before Start so a warning (for example tables the App cannot read) shows while the person can still change the data.
-function useRunCheck(apiFetch, warehouseId, launchParams, on) {
+function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
   const [lines, setLines] = useState([]);
   const [unreadable, setUnreadable] = useState([]);
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
@@ -130,7 +130,7 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on) {
     setUnreadable([]);
     if (body) apiFetch('/api/run/check', { raise: false, method: 'POST', body }).then((c) => { if (live) setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {});
     return () => { live = false; };
-  }, [apiFetch, body]);
+  }, [apiFetch, body, entry]); // REQ-AUD-04: asked again on entering each step
   return { lines, unreadable };
 }
 
@@ -282,7 +282,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
 
   const count = useTableCount(apiFetch, settings.warehouseId, draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) ? usableChosen(draft.chosen, locked) : []);
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
-  const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && step.id === 'data');
+  const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && steps.findIndex((x) => x.id === 'data') <= steps.indexOf(step) && steps.indexOf(step) >= 0, step.id); // REQ-AUD-04: from Data to Review, asked on entering each step
   const named = Boolean((draft.businessName || '').trim());
   const canNext = (() => {
     switch (step.id) {
@@ -344,6 +344,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
   const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const late = ['tree', 'links', 'filters', 'domains', 'review'].includes(step.id) ? checked.unreadable.filter((t) => !(draft.leftOut || []).includes(t)) : []; // REQ-AUD-04
   const body = (() => {
     switch (step.id) {
       case 'start': return <StartStep onNoData={onNoData} setSlot={setSlot} />;
@@ -401,6 +402,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
         header={<WizHeader titleId="start-wizard-title" title={draft.path === PATH_MATCH ? WIZ_TITLE_MATCH : WIZ_TITLE} onClose={onClose} steps={steps} index={index} heading={step.heading} stepId={step.id} />}>
         <div>
           <div className="min-w-0">
+            {step.id !== 'data' && late.length > 0 && <AccessNote tables={late} count={count} onLeave={() => setDraft(leaveOut(draft, late))} />}
             {body}
             {/* REQ-603: the Links read starts when Classify finishes, so the one Links step stays mounted (hidden) from then on. */}
             {(step.id === 'links' || (Array.isArray(draft.tables) && draft.tables.length > 1)) && (
