@@ -8272,8 +8272,7 @@ class DeepEvidence:
     def _read(self, kind, table, sql, args=None, budget="evidence", scopes=None):
         held = [t for t in (table if isinstance(table, (list, tuple)) else [table]) if self.is_policied(t)]
         if held:
-            why = "has a row filter or column mask" if held[0].replace("`", "").lower() in self.policied else "is not a table you can read"
-            raise DeepEvidencePolicied(f"{held[0]} {why}, so Discover reads its metadata only")
+            raise DeepEvidencePolicied(f"{held[0]} {'has a row filter or column mask' if held[0].replace('`', '').lower() in self.policied else 'is not a table you can read'}, so Discover reads its metadata only")
         assert_scoped_reads(sql, f"{kind} on {table}", scopes)
         left = self.budget_left(budget)
         if left <= 0:
