@@ -207,3 +207,31 @@ test('a row filter left on a table that is no longer a source is listed, and Rem
     await ui.close();
   }
 });
+
+// D-AMR-04 (C47-WALK-B1): the data spans 17 days, the use case needs 6 months of history, so Build is disabled and one sentence says why.
+test('short history disables Build with one sentence naming the history needed and the history held', async () => {
+  const ui = await openUi('wizard&discovery=Deep', { columns: COLUMNS, readinessRows: [{ row_count: '3333', history_first: '2026-05-01', history_last: '2026-05-17' }], me: ME });
+  const { page, pageErrors } = ui;
+  try {
+    await goToStep(page, 'Data');
+    await saveDraft(page);
+    await page.waitForFunction((prefix) => Object.keys(localStorage).some((k) => k.startsWith(prefix)), WIZARD_DRAFT_PREFIX);
+    await page.evaluate((prefix) => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith(prefix));
+      const draft = JSON.parse(localStorage.getItem(key));
+      draft.spec.data.column_roles = { ...draft.spec.data.column_roles, event_date: `${draft.spec.data.tables?.[Object.keys(draft.spec.data.tables || {})[0]] || 'main.s.orders'}.order_date` };
+      draft.spec.config = { ...draft.spec.config, widgets: { ...draft.spec.config?.widgets, min_periods: '6', period_grain: 'month' } };
+      localStorage.setItem(key, JSON.stringify(draft));
+    }, WIZARD_DRAFT_PREFIX);
+    await page.reload();
+    await onStep(page, 'Data');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.locator('[data-too-few-rows]').waitFor();
+    assert.equal(await page.locator('[data-too-few-rows]').innerText(), 'This use case needs 6 months of history, the data has 17 days. Build is blocked. To go on, use a source with more history.');
+    await toSummary(page);
+    assert.equal(await page.locator('[data-build-now]').isDisabled(), true, 'Build is disabled while the history is short');
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});

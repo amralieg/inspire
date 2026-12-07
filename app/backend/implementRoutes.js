@@ -1172,9 +1172,12 @@ function registerImplementRoutes(app, deps) {
         filters: req.body?.filters || [],
         window,
         periodColumn,
+        historyColumn: req.body?.history ? String(window.column || '').trim() : '',
       });
       const rows = await sqlRows(req.dbHost, appReadToken(req), warehouseId, statement);
-      res.json({ skipped: false, ...I.readinessFromRow(rows[0] || {}, statement.columns), minimum_rows: I.analysisMinimumRows(req.body?.technique), technique: String(req.body?.technique || '') });
+      const counted = I.readinessFromRow(rows[0] || {}, statement.columns);
+      const history_reason = I.historyShortfall(counted, req.body?.history);
+      res.json({ skipped: false, ...counted, ...(history_reason ? { history_reason } : {}), minimum_rows: I.analysisMinimumRows(req.body?.technique), technique: String(req.body?.technique || '') });
     } catch (err) {
       sendError(res, err);
     }
