@@ -153,9 +153,20 @@ export function mergeDomains(input, from, into) {
   const dst = input.domains.find((d) => d.name === into);
   if (!src || !dst || src === dst) return input;
   const signal = num(src.signal) + num(dst.signal);
+  // C47-CUJ-B-BUG-01: a subdomain name is two words (shared/run_plan.schema.json), a domain name one, so the merged domain never becomes
+  // a subdomain by its own name. Its subdomains move over whole; its loose tables join the target's smallest subdomain (as moveTables does).
+  const srcSubs = Array.isArray(src.subdomains) ? src.subdomains : [];
+  const loose = uniq([...(src.tables || [])].filter((t) => !srcSubs.some((s) => (s.tables || []).includes(t))));
+  const intoSubs = (subs) => {
+    const out = [...subs, ...srcSubs.filter((s) => !subs.some((d) => d.name === s.name))]
+      .map((s) => ({ ...s, tables: uniq([...(s.tables || []), ...(srcSubs.find((x) => x !== s && x.name === s.name)?.tables || [])]) }));
+    if (!loose.length) return out;
+    const home = out.reduce((a, s) => ((s.tables || []).length < (a.tables || []).length ? s : a), out[0]);
+    return out.map((s) => (s === home ? { ...s, tables: uniq([...(s.tables || []), ...loose]) } : s));
+  };
   const merged = Array.isArray(dst.subdomains) && dst.subdomains.length
-    ? { ...dst, signal, subdomains: [...dst.subdomains, { name: src.name, tables: src.tables || (src.subdomains || []).flatMap((s) => s.tables), signal: num(src.signal), signalText: src.signalText || '' }] }
-    : { ...dst, signal, tables: uniq([...(dst.tables || []), ...(src.tables || (src.subdomains || []).flatMap((s) => s.tables))]) };
+    ? { ...dst, signal, subdomains: intoSubs(dst.subdomains) }
+    : { ...dst, signal, tables: uniq([...(dst.tables || []), ...(src.tables || srcSubs.flatMap((s) => s.tables))]) };
   return { ...input, domains: input.domains.filter((d) => d !== src).map((d) => (d === dst ? merged : d)) };
 }
 
