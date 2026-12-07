@@ -33456,6 +33456,7 @@ IMPLEMENT_REASON_ID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 IMPLEMENT_STATUS_CODE_RE = re.compile(r"\[[A-Z][A-Z0-9_]{5,}\]|\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|PERMISSION_DENIED|INSUFFICIENT_PERMISSIONS)\b|\bGRANT\s+(?:USE|CREATE|SELECT|MODIFY|MANAGE|READ|EXECUTE|ALL)\b[^.;]*|\b[A-Z][A-Za-z]*(?:Id|Class)=\S*|\bRPC \w+")
 IMPLEMENT_STATUS_TABLE_RE = re.compile(r"`?[\w-]+`?\.`?[\w-]+`?\.`?[\w-]+`?")
+IMPLEMENT_STATUS_PAGE_RE = re.compile(r"\bpage [a-z]\w*\d\w*(?![\w-])")  # REQ-237: an App page id (n06_u01) is never person copy
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
 
 
@@ -33471,7 +33472,7 @@ def implement_status_error(message) -> str:
         return f"a table it reads is not there now, so it cannot be built; {IMPLEMENT_TRY_AGAIN}"
     if _IMPLEMENT_TABLE_DENIED_RE.search(text) and not IMPLEMENT_APP_PRIVILEGE_RE.search(text):
         return "Inspire cannot read a table it needs; the owner must grant access, listed under Permission Required"
-    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", text)).lstrip(" :;,-")
+    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", IMPLEMENT_STATUS_PAGE_RE.sub("a page", text))).lstrip(" :;,-")
     return implement_short_reason(plain) or "no reason was given"
 
 
