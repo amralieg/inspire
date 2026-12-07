@@ -4,7 +4,7 @@
 // reads "N in, M out, K changed by you" and the exclusions go to draft.tree (G2 plan shape). Logic: lib/classifyTree.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DATA_CHOOSE } from '../../lib/startWizard';
-import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, stopPending, totalsLine } from '../../lib/classifyTree';
+import { classifyReady, evaluateTree, exportExclusions, mergeRest, pendingTops, setNode, smallerBatch, stopPending, totalsLine } from '../../lib/classifyTree';
 import { postOf } from '../../lib/matchClient';
 import BusyNote, { useServerCount } from '../BusyNote';
 import { newSessionId } from '../../lib/runState';
@@ -59,12 +59,13 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
         stop.current = { stopped: false, cur };
         const t0 = Date.now();
         const first = pendingTops(cur).length;
+        let batch = 300;
         try {
           while (!cancelled && !stop.current.stopped) {
             const rest = pendingTops(cur);
             if (!rest.length) break;
             setResting(rest.length);
-            const more = await postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id: newSessionId(), ...(scope.length ? { catalogs: scope } : {}), picks: rest, ...(picks ? { chosen: true } : {}) });
+            const more = await postOf(settings)('/api/inspire/scope/classify', { warehouse_id: warehouseId, progress_id: newSessionId(), ...(scope.length ? { catalogs: scope } : {}), picks: rest, ...(batch < 300 ? { batch } : {}), ...(picks ? { chosen: true } : {}) });
             if (stop.current.stopped) break;
             const next = mergeRest(cur, more);
             const same = pendingTops(next).join('\n') === rest.join('\n');
@@ -74,6 +75,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
             cur = next;
             stop.current.cur = next;
             if (!cancelled) setAnswer(next);
+            if (same && smallerBatch(batch)) { batch = smallerBatch(batch); continue; } // nothing finished inside the request: ask again with smaller calls
             if (same) { setAnswer(stopPending(next, !!picks)); break; } // a call that sorted nothing: settle the rest, never a partial answer with no Stop
           }
         } catch (err) { /* the part already classified stays; the rest stays kept and labelled */ }

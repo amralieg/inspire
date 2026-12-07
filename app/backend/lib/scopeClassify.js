@@ -23,9 +23,25 @@ const REQUEST_CAP_MS = 45000; // one HTTP request: the Databricks Apps proxy cut
 const READ_SHARE = 0.4; // the information_schema reads may use this share of the budget; the model calls keep the rest
 const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
+const MIN_BATCH = 25;
 const AT_ONCE = 4;
 const READ_AT_ONCE = 16; // catalog reads are cheap metadata queries: 200 catalogs must fit the read share, not queue behind 4 workers
 const MODEL_TOKENS = 4000;
+// REQ-803: one classify session re-asks (follow-ups) many times; each used to re-read the whole catalog's information_schema (~15 s at 5,000 tables).
+// A read cache keyed by person + warehouse + sql, short TTL, never shared across people; a failed read is not kept.
+const READ_TTL_MS = 5 * 60 * 1000;
+function makeReadCache(ttlMs = READ_TTL_MS, now = Date.now) {
+  const kept = new Map();
+  return (scope, sql, run) => {
+    const key = `${scope}\u0000${sql}`;
+    const hit = kept.get(key);
+    if (hit && now() - hit.at < ttlMs) return hit.promise;
+    const promise = Promise.resolve().then(run);
+    kept.set(key, { at: now(), promise });
+    promise.catch(() => { if (kept.get(key) && kept.get(key).promise === promise) kept.delete(key); });
+    return promise;
+  };
+}
 const bt = (name) => `\`${String(name).replace(/`/g, '``')}\``;
 const text = (v) => String(v == null ? '' : v).trim();
 const sameLine = (v) => text(v).replace(/\s+/g, ' ').slice(0, 200);
@@ -87,8 +103,9 @@ function tableVerdict(v, big) {
 
 // deps: { query(sql) -> rows[], ask(prompt) -> text (may throw), now() -> ms }.
 // REQ-602: onProgress({ done, total }) counts the catalog reads, the catalog call, the schema calls and the table batches; the total is fixed once the catalogs are known (reads + the catalog call), so the bar never moves its denominator.
-async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = false, budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
+async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = false, batch = BATCH, budgetMs = REQUEST_CAP_MS, onProgress = () => {} } = {}) {
   const startedAt = deps.now();
+  const readSql = (sql) => (deps.cached ? deps.cached(sql, () => deps.query(sql)) : deps.query(sql)); // the per-catalog reads: reused across the follow-ups of one session
   const budget = Number(budgetMs) > 0 ? Number(budgetMs) : REQUEST_CAP_MS;
   const over = () => deps.now() - startedAt >= budget;
   // a follow-up (picks) reads only the picked catalogs, so its reads may use more of the budget
@@ -139,12 +156,12 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     try {
       // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree, pending (a follow-up reads it)
       if (readOver()) throw new Error('budget');
-      for (const r of await within(deps.query(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`), left(readShare))) {
+      for (const r of await within(readSql(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`), left(readShare))) {
         const name = text(r.schema_name);
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
       if (readOver()) throw new Error('budget');
-      for (const r of await within(deps.query(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`), left(readShare))) {
+      for (const r of await within(readSql(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`), left(readShare))) {
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
@@ -200,7 +217,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   kept.forEach((cat) => cat.children.filter((s) => s.in).sort((a, b) => b.tables - a.tables).forEach((s) => {
     if (s.pending) { s.children.forEach((t) => Object.assign(t, { in: true, reason: PENDING, pending: true })); skipped.tables += s.children.length; } else live.push(...s.children);
   }));
-  const slices = Array.from({ length: Math.ceil(live.length / BATCH) }, (_, i) => live.slice(i * BATCH, (i + 1) * BATCH));
+  // a follow-up that sorted nothing (every call cut at the budget) is asked again by the client with a smaller batch: a call that fits the request ends
+  const size = Math.min(BATCH, Math.max(MIN_BATCH, Number(batch) || BATCH));
+  const slices = Array.from({ length: Math.ceil(live.length / size) }, (_, i) => live.slice(i * size, (i + 1) * size));
   await pool(slices, async (slice) => {
     const batch = slice.map((t) => ({ fqn: t.fqn, comment: t.comment, columns: [] }));
     const got = await ask(treePrompt(batch));
@@ -221,6 +240,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
 
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
 
+const READ_CACHE = makeReadCache();
 function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
   app.post('/api/inspire/scope/classify', requireToken, async (req, res) => {
     try {
@@ -233,9 +253,11 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
         if (!answer || !answer.got || answer.got.ok === false) throw new Error('the model did not answer');
         return replyContent(answer.got.data);
       };
+      const scope = `${RP.forwardedPerson(req.headers || {})}|${warehouseId}`;
+      const cached = (sql, run) => READ_CACHE(scope, sql, run);
       let result;
       try {
-        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, chosen: body.chosen === true, budgetMs: body.budget_ms, onProgress }));
+        result = await deps.labelProgress.track(body.progress_id, RP.forwardedPerson(req.headers || {}), (onProgress) => classifyScope({ query, ask, cached, now: deps.now ? () => deps.now().getTime() : Date.now }, { catalogs: body.catalogs, picks: body.picks, chosen: body.chosen === true, batch: body.batch, budgetMs: body.budget_ms, onProgress }));
       } catch (err) { if (err.message !== 'budget') throw fail(502, 'The catalogs could not be read. Try again.'); result = { partial: true, partial_note: 'The catalogs are still being read.', catalogs: [...new Set([...(body.catalogs || []), ...(body.picks || []).map((p) => String(p).split('.')[0])])].map((name) => ({ level: 'catalog', name, fqn: name, in: true, reason: PENDING, pending: true, tables: 0, children: [] })), unreadable: [] }; } // the first read outran the budget: answer 2xx so the client asks again, never a 5xx
       res.json(result);
     } catch (err) {
@@ -244,4 +266,4 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
   });
 }
 
-module.exports = { classifyScope, registerScopeClassifyRoute, UNSURE, PENDING };
+module.exports = { classifyScope, makeReadCache, registerScopeClassifyRoute, UNSURE, PENDING };
