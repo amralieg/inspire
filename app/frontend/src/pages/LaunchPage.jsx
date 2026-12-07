@@ -2172,7 +2172,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             <Chip icon={<Building2 size={14} />}>{params['00_business_name']}</Chip>
             <Chip icon={<Database size={14} />}>{params['02_inspire_database']}</Chip>
             {scope.tables.length > 0 && <Chip icon={<UcIcon kind="table" size={14} />}>{counted(scope.tables.length, 'table')}</Chip>}
-            {pickedAll.schemas.length > 0 && <Chip icon={<Layers size={14} />}>{counted(pickedAll.schemas.length, 'schema')}</Chip>}
+            {pickedAll.schemas.length > 0 && <Chip icon={<UcIcon kind="schema" size={14} />}>{counted(pickedAll.schemas.length, 'schema')}</Chip>}
             {pickedAll.catalogs.length > 0 && <Chip icon={<UcIcon kind="catalog" size={14} />}>{counted(pickedAll.catalogs.length, 'catalog')}</Chip>}
             <Chip icon={<Sliders size={14} />}>{params['05_use_cases_quality']}</Chip>
             <Chip icon={params['03_discovery_type'] === DISCOVERY_AI_ENHANCED ? <Sparkles size={14} /> : <Lock size={14} />}>
