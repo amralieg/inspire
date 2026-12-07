@@ -16,3 +16,4 @@
 - 20:00Z BUG-01 diagnosed (partial); WALK-B1 decision for Amr; INT-01 e2efix2 queued for integ31. Grant script for BUG-05 written for Amr (~/c47/scripts/grant_upg_create_schema.sh).
 - 20:05Z integ30 regen ffd03fb1 pushed; full CI 769603145109007 (66 tasks). WS-FIX told new base; WS-LEDGER asked for overdue status.
 - 20:10Z Amr ran the CREATE SCHEMA grant; BUG-05 back IN PROGRESS with WS-DEPLOYWALK.
+- 20:20Z Amr full-review instruction: starting WS-PROMPTS 47.5, WS-CUJ-A/B/C 47.6-47.8 (D-C47-04, D-C47-05).
