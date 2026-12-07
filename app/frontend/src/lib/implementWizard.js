@@ -1885,7 +1885,7 @@ export function costHint(spec, { scheduleSaid = false } = {}) {
   if (!spec.schedule?.enabled) return `${preview}; no scheduled runs until you turn the schedule on${alert}.`;
   const runs = cronRunsPerMonth(spec.schedule.cron);
   if (runs == null) return `${preview}; the schedule's run count is unknown until its cron is valid.`;
-  const count = wholeText(runs);
+  const count = runs < 1 ? String(Math.round(runs * 10) / 10) : wholeText(runs);
   const years = String(spec.schedule.cron).trim().split(/\s+/)[6];
   return `${preview}, then about ${count} full serverless runs a month${scheduleSaid ? '' : ` (${cronInWords(spec.schedule.cron, spec.schedule.timezone)})`}`
     + `${years && years !== '*' ? `, only in ${years}` : ''}${alert}.`;
