@@ -59,9 +59,10 @@ function flagged(entry) {
 const NOT_ESTIMATED_REASON = 'This estimate was saved before go/inspire planned each use case on its own data, so it is not counted: calculate it again.';
 const NO_DATA_REASON = 'This use case names no table go/inspire can count, so it has no estimate.';
 const TOO_LARGE_REASON = 'The saved amount is too large to be a yearly value of one use case, so it is not counted: calculate it again.';
-const ownPlan = (saved, id) => {
+// An id-less plan belongs to the use case whose stored row it is in, unless one same id-less plan sits in several rows (copied: `shared`).
+const ownPlan = (saved, id, shared = false) => {
   const plan = saved.answers && saved.answers.plan;
-  return Boolean(plan && plan.basis === PLAN_BASIS && (!id || (plan.use_case_id !== undefined && sameUseCaseId(plan.use_case_id, id))));
+  return Boolean(plan && plan.basis === PLAN_BASIS && (!id || (plan.use_case_id === undefined ? !shared : sameUseCaseId(plan.use_case_id, id))));
 };
 
 function estimateEntry(estimate) {
@@ -70,7 +71,7 @@ function estimateEntry(estimate) {
   return withHidden(flagged(entry), OV.estimateKeys(estimate, currency, Number(estimate.amount)));
 }
 
-function useCaseOf({ id = '', saved = null, estimate = null, measured = null, hasTable = true, table = '' } = {}) {
+function useCaseOf({ id = '', saved = null, estimate = null, measured = null, hasTable = true, table = '', sharedPlan = false } = {}) {
   const money = measuredOf(measured);
   if (money) return withHidden(flagged(money), OV.wholeKeys(table, 'measured', 'measured', money.currency, money.amount));
   const yearly = saved && saved.yearly;
@@ -82,7 +83,7 @@ function useCaseOf({ id = '', saved = null, estimate = null, measured = null, ha
     const calculated = shape2 && reviewed && Boolean(yearly.calculated ?? saved.answers.calculated);
     // FX-48b (W17 D42): an older-shape saved estimate (no shape 2, so no plan) was made for no use case's own data either: the W10 run's six
     // equal $791,561.47 cards were such rows (one typed driver set and the default 1-per-record rule over one table). Same rule as shape 2.
-    if (!calculated && !ownPlan(saved, id)) {
+    if (!calculated && !ownPlan(saved, id, sharedPlan)) {
       if (estimate && estimate.status === 'estimated' && finite(estimate.amount)) return estimateEntry(estimate);
       return { status: 'not_estimated', stale: true, reason: NOT_ESTIMATED_REASON, verb: '', amount: null, currency: '' };
     }
@@ -217,8 +218,11 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
   // The saved rows may hold the id in the other form (old Nx-Ux / display AIx-UCx): find them under either.
   const at = (obj, id) => obj[pickStoredId(id, Object.keys(obj))];
   const savedKeys = [...saved.keys()];
+  const idless = new Map();
+  for (const id of ids) { const sv = saved.get(pickStoredId(id, savedKeys)); const pl = sv && sv.answers && sv.answers.plan; if (pl && pl.use_case_id === undefined) idless.set(JSON.stringify(pl), (idless.get(JSON.stringify(pl)) || 0) + 1); }
   for (const id of ids) {
-    useCases[id] = useCaseOf({ id, saved: saved.get(pickStoredId(id, savedKeys)) || null, estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
+    const own = saved.get(pickStoredId(id, savedKeys)) || null;
+    useCases[id] = useCaseOf({ id, saved: own, sharedPlan: Boolean(own && own.answers && own.answers.plan && idless.get(JSON.stringify(own.answers.plan)) > 1), estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
     const mvp = at(ledger, id);
     if (mvp && mvp.measured) Object.assign(useCases[id], { mvp: true, saved: mvp.saved || [], kinds: (mvp.at_stake || []).filter((p) => p.kind !== 'money') });
     else if ([...IMPLEMENT_DONE_STATUSES, ...IMPLEMENT_ACTIVE_STATUSES].includes(at(builds, id))) useCases[id].mvp = true;
