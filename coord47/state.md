@@ -21,3 +21,4 @@
 - 20:40Z WS-TRIAGE 47.9 retry ACK (3518174583375677). GitHub ci.yml disabled: CI-02 needs the scanner file from Amr. Hourly heartbeat timer armed (one-shot, re-armed each hour).
 - 20:45Z WS-FIX spawned WS-FIX-B 47.4b (3518174583375714) for OPS-03, WALK-B1, REQ-101/125/166/450/640/758. CUJ A/B/C given harness pointer (state/c47-deploywalk cce18fd). WS-DEPLOYWALK 7/7 builders. 10 sessions live.
 - 20:55Z 10 sessions live, ~60 builders; c47 7/7 builders on code rows; D-C47-07 archive stays local; session 11 gated on memory >=10 GB.
+- 22:00Z ROLLOVER: coordinator 48 = 3518174583376095 ACKed (opus-5-5, same host). c47 stops starting new work; its builders b2..b5 finish in c47's process and their reports are forwarded to c48. Rescue loop alive (pid via pgrep -f rescue/checkpoint.sh).
