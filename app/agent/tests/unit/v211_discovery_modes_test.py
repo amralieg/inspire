@@ -336,7 +336,7 @@ def test_a_build_short_of_the_minimum_counts_again_and_sends_the_measured_number
     status = {}
     inst._implement_data_minimum(KEY, {}, discovered, status)
     short = discovered["_implement_measured_short"]
-    assert short["feedback"].startswith("\n\nInspire measured the data before you started: History holds too few past examples of "
+    assert short["feedback"].startswith("\n\ngo/inspire measured the data before you started: History holds too few past examples of "
                                         "the outcome (11); at least 200")
     assert "never one the measured 11 past examples of the outcome cannot meet" in short["feedback"]
     assert short["short"]["observed"] == "11" and short["repaired"]
