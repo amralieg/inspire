@@ -13128,7 +13128,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c018a5632310f91eb687fb502bc8193fff5b306c4e0ad4ffafc540663a899570", "size": 2044156}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "c3653feb20c426071f4606440d881de4afafb6954c608548642a33003a94f158", "size": 2044612}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -30259,6 +30259,19 @@ def implement_lakebase_refusal(error, builder: str = ""):
     return ImplementLakebasePermission(f"{who} has no rights on the Lakebase {kind} {name}", grant)
 
 
+def implement_lakebase_create_precheck(cur, schema: str, builder: str = ""):
+    """REQ-149: None when the App's Lakebase schema exists or the builder may create in the database; else the permission refusal (with its
+    exact GRANT) the late CREATE SCHEMA would have raised, so the build says so before it runs the sync."""
+    cur.execute("SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname = %s", (schema,))
+    if cur.fetchone() is not None:
+        return None
+    cur.execute("SELECT has_database_privilege(current_user, current_database(), 'CREATE')")
+    row = cur.fetchone()
+    if row is None or row[0]:
+        return None
+    return implement_lakebase_refusal(RuntimeError(f"permission denied for database {IMPLEMENT_LAKEBASE_DATABASE}"), builder)
+
+
 def implement_lakebase_permission_entry(error, builder: str = ""):
     """The Permission Required entry for a Lakebase permission refusal (its exact GRANT), or None when the error is not one."""
     refusal = implement_lakebase_refusal(error, builder)
@@ -36466,11 +36479,13 @@ def inspire_merge_plan_results(saved, fresh, run_seq) -> dict:
     """REQ-587 G5b: the session results after a planned run published: every entry of another run kept, the entries whose id starts
     with this run's AI number replaced by the run's own, run-level keys taken from the latest publisher."""
     prefix = inspire_run_use_case_prefix(run_seq)
+    if not any(u for d in (fresh or {}).get("domains") or [] for u in d.get("use_cases") or []):
+        prefix = None  # W60: a run that stopped before any use case replaces nothing, the earlier run's entries stay
     merged = {key: value for key, value in (saved if isinstance(saved, dict) else {}).items() if key != "domains"}
     merged.update({key: value for key, value in (fresh or {}).items() if key != "domains"})
     domains = []
     for domain in (saved.get("domains") if isinstance(saved, dict) else None) or []:
-        kept = [u for u in domain.get("use_cases") or [] if not str(u.get("No") or u.get("id") or "").startswith(prefix)]
+        kept = [u for u in domain.get("use_cases") or [] if not prefix or not str(u.get("No") or u.get("id") or "").startswith(prefix)]
         if kept:
             domains.append(dict(domain, use_cases=kept))
     for domain in (fresh or {}).get("domains") or []:
@@ -40125,6 +40140,8 @@ class DatabricksInspire:
             out["strategic_context"] = {key: value for key, value in tree.items() if key != "warnings"}
         if getattr(self, "strategy_coverage", None) is not None:
             out["strategy_coverage"] = self.strategy_coverage
+        if getattr(self, "signal_column_gaps", None):
+            out["signal_column_gaps"] = self.signal_column_gaps
         coverage_ledger = getattr(self, "coverage_ledger", None) or loaded.get("coverage_ledger")
         if isinstance(coverage_ledger, dict):
             out["coverage_ledger"] = dict(coverage_ledger, check=inspire_coverage_check(coverage_ledger))
@@ -58735,6 +58752,7 @@ Only include entries for subdomains that need renaming. Start your response with
                              if not re.search(r"(?<![a-z0-9_])" + re.escape(c.lower()) + r"(?![a-z0-9_])", text))
             if unnamed:
                 gaps[fqtn] = unnamed
+        self.signal_column_gaps = {t: list(c) for t, c in sorted(gaps.items())}  # REQ-700-c27: the results readout reads this
         if gaps:
             self.logger.info(f"[SIGNAL-COLUMN FIRED] {inspire_plural(len(gaps), 'table')} with high-signal columns that no use "
                              f"case names; one targeted retry each: "
@@ -70094,6 +70112,11 @@ class JobLauncher:
             env = self._implement_lakebase_ready(deadline)
             app_yaml = implement_app_yaml(payload["files"].get(IMPLEMENT_APP_YAML), True)
             if resync or held.get("kind") != IMPLEMENT_APP_BACKENDS[0]:
+                if plans is not None:
+                    with self._implement_lakebase_connection(env) as conn, conn.cursor() as cur:
+                        refused = implement_lakebase_create_precheck(cur, schema, self._implement_builder())
+                    if refused is not None:
+                        raise refused
                 self._implement_lakebase_masked = []
                 copies = self._implement_lakebase_views(pages, pg.ROW_COLUMN, schema, modules["shell_sql"], plans)
                 for copy in self._implement_lakebase_masked or []:
