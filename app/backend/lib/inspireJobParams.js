@@ -47,7 +47,9 @@ const INSPIRE_NOTEBOOK_WIDGET_KEYS = [
 const IMPLEMENT_RUN_ID_PARAM = 'inspire_implement_run_id';
 const IMPLEMENT_INSPIRE_CLIENT_PARAM = 'inspire_app_client_id';
 // REQ-113: '1' tells the notebook the job runs as the signed-in person, so it grants the App's principal nothing.
-const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM];
+// REQ-593d/593e: 20_readable_tables is job-only too: the launch computes it for each run, so it is no advanced widget and a forked run never copies it.
+const READABLE_TABLES_PARAM = '20_readable_tables';
+const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM, READABLE_TABLES_PARAM];
 const INSPIRE_ASSETS_PARAM = 'inspire_assets_path';
 const INSPIRE_TEST_TAG = 'dbx_inspire_ai_test';
 
@@ -181,6 +183,16 @@ function withChosenTableScope(params, dataSpec) {
   if (text) next['17_table_scope'] = text;
   else delete next['17_table_scope'];
   return next;
+}
+
+/** REQ-593d/593e: the tables the signed-in person can read (listed and probed with their token at launch), handed to the job so the App's
+ * principal profiles only those. The launch refuses a scope with an unreadable table, so this is the whole scope; the App never sets it from
+ * the client. A long list spills with the other large params (spillLargeParams). */
+function withReadableTables(params, tables) {
+  delete params[READABLE_TABLES_PARAM];
+  const names = [...new Set((tables || []).map((t) => String(t).replace(/`/g, '').trim().toLowerCase()).filter(Boolean))].sort();
+  if (names.length) params[READABLE_TABLES_PARAM] = JSON.stringify(names);
+  return params;
 }
 
 /** REQ-389: the Table Scope a wizard preview reads through. Absent or empty keeps the Discover run's scope; a scope (text or object)
@@ -656,6 +668,7 @@ module.exports = {
   validateBestOfBestCountParams,
   validateTableScopeParams,
   withChosenTableScope,
+  withReadableTables,
   previewScopesOf,
   validateRelationshipParams,
   parseMaybeJson,
