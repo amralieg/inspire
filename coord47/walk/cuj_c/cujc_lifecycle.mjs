@@ -42,16 +42,23 @@ async function toReview(ctx) {
 const dump = async (ctx, name) => writeFileSync(`${out}/${name}.txt`, await ctx.page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab], input')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${(e.getAttribute('aria-label') || e.innerText || e.value || '').trim().slice(0, 70)}`).join('\n')));
 
 async function marketplace(ctx) {
-  const { page } = ctx; let via = '';
+  const { page } = ctx; let via = ''; const mk = [];
+  page.on('response', async (r) => { if (r.url().includes('/value/marketplace')) mk.push(`${r.status()} ${(await r.text().catch(() => '')).slice(0, 600)}`); });
   await row(ctx, 'C20_01_review', 'Home > Get Started > run Review', async () => { via = await toReview(ctx); await dump(ctx, 'review_controls'); return { detail: via, rag: via.startsWith('FALLBACK') ? 'AMBER' : 'PASS' }; });
   await row(ctx, 'C20_02_dialog', 'Open Calculate value on a use case', async () => {
-    await click(page.getByRole('button', { name: /Calculate value|Edit value/ })); await visible(page.locator('#calculate-value-title, [aria-label="Steps"]'));
+    await click(page.getByRole('button', { name: /Calculate value|Edit value|^Edit$/ }));
+    const re = page.getByRole('button', { name: 'Recalculate' }); if (await re.first().isVisible().catch(() => false)) await click(re); // already-valued card: Edit opens a small box first
+    await visible(page.locator('#calculate-value-title, [aria-label="Steps"]'));
   });
   await row(ctx, 'C20_03_market', 'Reach the Market and public data step (macro page)', async () => {
-    for (let i = 0; i < 8 && !(await page.locator('[data-wizard-page^="macro:"]').first().isVisible().catch(() => false)); i++) {
-      const next = page.getByRole('button', { name: 'Next' }); if (!(await next.isEnabled().catch(() => false))) break; await click(next);
+    const macro = page.locator('[data-wizard-page^="macro:"]'); const log = [];
+    for (let i = 0; i < 14 && !(await macro.first().isVisible().catch(() => false)); i++) {
+      log.push((await page.locator('ol[aria-label="Steps"]').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160));
+      const next = page.getByRole('button', { name: 'Next' });
+      if (await next.isEnabled().catch(() => false)) await click(next); else await page.waitForTimeout(8000); // the plan is still computing
     }
-    await visible(page.locator('[data-wizard-page^="macro:"]'), 8000);
+    writeFileSync(`${out}/steps_${ctx.viewport}_${ctx.theme}.txt`, [...new Set(log)].join('\n'));
+    await visible(macro, 5000);
   });
   await row(ctx, 'C20_04_series', 'Pick a source lists Marketplace listings (REQ-594d)', async () => {
     const pick = page.locator('[data-macro-source="marketplace"], button:has-text("Marketplace")');
@@ -69,9 +76,10 @@ async function marketplace(ctx) {
     const n = await ra.count();
     // Read-only: never click Request Access (it opens a Marketplace page and marks waiting); only assert it is a link with an href.
     const href = n ? await ra.first().getAttribute('href') : null;
-    return { detail: `listings=${await li.count()} installed=${inst} request_access=${n} href=${href ? 'yes' : 'no'}`, rag: n && href ? 'PASS' : (await li.count()) ? 'AMBER' : 'AMBER' };
+    writeFileSync(`${out}/marketplace_route_${ctx.viewport}_${ctx.theme}.txt`, mk.join('\n'));
+    return { detail: `route_calls=${mk.length} first=${(mk[0] || '').slice(0, 120)} listings=${await li.count()} installed=${inst} request_access=${n} href=${href ? 'yes' : 'no'}`, rag: n && href ? 'PASS' : (await li.count()) ? 'AMBER' : 'AMBER' };
   });
-  await row(ctx, 'C20_06_cancel', 'Close the dialog without saving', async () => { await click(page.getByRole('button', { name: /^(Close|Dismiss)$/ })); });
+  await row(ctx, 'C20_06_cancel', 'Close the dialog without saving', async () => { await page.keyboard.press('Escape'); await settle(page, 1500); await page.locator('#calculate-value-title').waitFor({ state: 'hidden', timeout: 10000 }); });
 }
 
 async function openBuilt(ctx) {
