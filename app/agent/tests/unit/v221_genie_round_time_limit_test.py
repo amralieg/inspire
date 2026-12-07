@@ -82,7 +82,7 @@ def test_an_output_round_cut_off_with_work_resumes_and_gets_one_more_round(agent
     fields = inst._implement_genie_loop(LOOP_CONTEXT, runner, "Dashboard", "write it", lambda work: deployed.append(work) or {"dashboard_id": "d1"})
     assert fields == {"dashboard_id": "d1"} and len(deployed) == 1, "a cut-off round never deploys"
     assert runner.seen[1] == ["dashboard.lvdash.json"]
-    assert "Inspire checked your last attempt: your last round reached the 45-minute time limit" in runner.prompts[1]
+    assert "go/inspire checked your last attempt: your last round reached the 45-minute time limit" in runner.prompts[1]
     assert "wrote 1 file in its working folder (dashboard.lvdash.json)" in runner.prompts[1]
     assert inst.updates[:2] == [{"status_message": "Dashboard: Genie round 1 of up to 4"}, {"status_message": "Dashboard: Genie round 2 of up to 4"}]
 
