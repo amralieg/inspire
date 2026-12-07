@@ -25707,7 +25707,7 @@ def implement_asset_asks_text(asset: str, text: str, asks=None, apply: str = "",
     label = implement_asset_label(asset)
     label = label if label[:2].isupper() else label[:1].lower() + label[1:]
     return (f"The user's asks for the {label}, word for word: \"\"\"{text}\"\"\""
-            + (f"\nInspire split them into these asks{apply}:\n{implement_numbered_asks(asks).rstrip()}" if asks else "")
+            + (f"\ngo/inspire split them into these asks{apply}:\n{implement_numbered_asks(asks).rstrip()}" if asks else "")
             + (f"\nThe last run missed these asks, so follow each one closely:\n{implement_numbered_asks(again).rstrip()}"
                if again else ""))
 
