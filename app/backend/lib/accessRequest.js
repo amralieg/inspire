@@ -169,6 +169,45 @@ function requestBodyOf(pending) {
   return { requests: [...byPrincipal.values()] };
 }
 
+// REQ-408b (owner decision): when the run needs most tables of a schema, ask at the schema; otherwise keep the table level (SEC-01).
+// The one rule: more than half of the schema's tables.
+const wantsSchema = (needed, total) => total > 0 && needed * 2 > total;
+async function tablesInSchema(call, schema) {
+  const [catalog, name] = schema.split('.');
+  let total = 0;
+  let token = '';
+  for (let page = 0; page < 20; page += 1) {
+    const got = await call(`/api/2.1/unity-catalog/tables?catalog_name=${encodeURIComponent(catalog)}&schema_name=${encodeURIComponent(name)}&include_browse=true&max_results=1000${token ? `&page_token=${encodeURIComponent(token)}` : ''}`, { method: 'GET' });
+    if (!got || !got.ok || !Array.isArray(got.data?.tables)) return 0;
+    total += got.data.tables.length;
+    token = String(got.data.next_page_token || '');
+    if (!token) return total;
+  }
+  return 0;
+}
+async function widenToSchemas(call, objects) {
+  const bySchema = new Map();
+  for (const o of objects) if (o.type === 'TABLE') {
+    const schema = o.full_name.split('.').slice(0, 2).join('.');
+    bySchema.set(schema, [...(bySchema.get(schema) || []), o]);
+  }
+  const widened = new Map();
+  for (const [schema, tables] of bySchema) {
+    const needed = new Set(tables.map((t) => t.full_name.toLowerCase())).size;
+    if (needed > 1 && wantsSchema(needed, await tablesInSchema(call, schema))) widened.set(schema, ROLES.filter((r) => tables.some((t) => t.need.includes(r))));
+  }
+  const out = [];
+  const seen = new Set();
+  for (const o of objects) {
+    const schema = o.full_name.split('.').slice(0, 2).join('.');
+    if (o.type !== 'TABLE' || !widened.has(schema)) { out.push(o); continue; }
+    if (seen.has(schema)) continue;
+    seen.add(schema);
+    out.push({ type: 'SCHEMA', full_name: schema, need: widened.get(schema) });
+  }
+  return out;
+}
+
 // REQ-410 (Request access fallback): the Catalog Explorer page of each requestable securable. Databricks documents this page as the direct
 // URL an object's request is made from (docs: manage-privileges/access-requests); it has no documented deep link that opens the dialog.
 // A host that is not set gives no links, so the dialog shows only the copy text.
@@ -288,7 +327,8 @@ const readableNow = async (call, objects) => ({ results: await Promise.all(objec
 
 // One batched request for the picked objects: the person as requester and, where asked, the App through behalf_of. Answers per object per
 // principal (person before inspire); the existing RfA path does the work. Grantees are built here only: `who` and `app`.
-async function sendObjectRequest({ call, who, objects, app = '', person, host = '' }) {
+async function sendObjectRequest({ call, who, objects: picked, app = '', person, host = '' }) {
+  const objects = who ? await widenToSchemas(call, picked) : picked;
   const row = (o, role, sent, reason, destinations = [], extra = {}) => ({ type: o.type, full_name: o.full_name, for: role, sent, destinations, reason, url: explorerUrl(host, o), ...extra });
   const wanted = objects.flatMap((o) => (o.need || ['person']).map((role) => ({ o, role })));
   const summary = (rows) => {
@@ -315,7 +355,12 @@ async function sendObjectRequest({ call, who, objects, app = '', person, host = 
     if (!inPending(o, role)) return row(o, role, false, NO_APP_PRINCIPAL, [], { statements: statementsOf(o, role) });
     return posted.ok ? row(o, role, true, '', found.labels) : row(o, role, false, failureText(posted), [], { statements: statementsOf(o, role) });
   });
-  return summary(rows);
+  // A table covered by a schema request answers with that request, under the table's own name.
+  const answered = picked.flatMap((o) => (o.need || ['person']).map((role) => {
+    const base = rows.find((r) => r.for === role && ((r.type === o.type && r.full_name === o.full_name) || (r.type === 'SCHEMA' && o.type === 'TABLE' && r.full_name === o.full_name.split('.').slice(0, 2).join('.'))));
+    return { ...base, type: o.type, full_name: o.full_name };
+  }));
+  return summary(answered);
 }
 
 // The one builder service principal by application id, with the groups it belongs to.
