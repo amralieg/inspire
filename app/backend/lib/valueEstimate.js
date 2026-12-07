@@ -59,9 +59,9 @@ function useCasesSql(table, sid) {
 // The latest spec of every use case in the session, which carries its Measure rule (money) and its result table (config).
 function latestSpecsSql(table, sid) {
   const many = listed(sid);
-  return `WITH named AS (SELECT ${many ? 'CAST(session_id AS STRING) AS session_id, ' : ''}use_case_id, CAST(spec_json AS STRING) AS spec, CAST(updated_at AS STRING) AS updated_at, `
+  return `WITH named AS (SELECT ${many ? 'CAST(session_id AS STRING) AS session_id, ' : ''}use_case_id, CAST(spec_json AS STRING) AS spec, CAST(updated_at AS STRING) AS updated_at, status, `
     + `ROW_NUMBER() OVER (PARTITION BY ${many ? 'session_id, ' : ''}use_case_id ORDER BY spec_version DESC) AS latest FROM ${table} WHERE session_id ${many ? `IN (${idList(sid)})` : `= ${sid}`}) `
-    + `SELECT ${many ? 'session_id, ' : ''}use_case_id, spec, updated_at FROM named WHERE latest = 1`;
+    + `SELECT ${many ? 'session_id, ' : ''}use_case_id, spec, updated_at, status FROM named WHERE latest = 1`;
 }
 
 // The KPI baseline a use case was measured at, in its own result table's summary (written when its App measures the KPI).

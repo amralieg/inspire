@@ -3473,7 +3473,7 @@ async function totalsOfSession(req, warehouse_id, parsedDb, sid, rows = null) {
   const measured = await implementApi.measuredYearlyOf(req, warehouse_id, sid, parsedDb, { ledgerRows: read.ledgerRows, specRows: read.specRows, tableRows: read.tables, scopeTexts: read.scopeTexts, basisOf: read.basisOf, baselines: read.baselines });
   const tables = Object.fromEntries(read.tables.map((row) => [String(row.id), String(row.primary_table || '')]));
   const review = VR_REVIEW.savedReviewOf(read.answerRows, VA_ANSWERS.versionOf);
-  return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, review }), estimates: estimated, specRows: read.specRows };
+  return { ...VT.runOf({ ids: read.tables.map((row) => String(row.id)), saved, estimates, measured, noTable, tables, ledger: valueOfSession(read.ledgerRows).use_cases, builds: Object.fromEntries(read.specRows.map((r) => [String(r.use_case_id), r.status])), review }), estimates: estimated, specRows: read.specRows };
 }
 
 // FX-34 (W16 D2/D3/D9): the run value of every run the Start list shows and of all of them, computed once by valueTotals. /value/totals,

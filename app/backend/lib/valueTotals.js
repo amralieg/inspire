@@ -7,7 +7,7 @@ const OV = require('./valueOverlap');
 const { PLAN_BASIS, MAX_YEARLY_USD } = require('./valueCasePlan');
 const { sameUseCaseId, pickStoredId } = require('../../shared/useCaseId.mjs');
 const { unmergedSql } = require('./reviewFigures');
-const { describedColumnNames, isMissingColumnError } = require('./inspireImplement');
+const { describedColumnNames, isMissingColumnError, IMPLEMENT_ACTIVE_STATUSES, IMPLEMENT_DONE_STATUSES } = require('./inspireImplement');
 const { reviewCovers } = require('../../frontend/src/lib/valueWizard.js');
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -211,7 +211,8 @@ function mergeRuns(runs, useCasesByRun = null) {
 // useCases: [{id}] of the run; savedOf: Map id -> versionOf; estimates: {id: estimate}; measured: {id: measured yearly}; noTable: Set of ids
 // without a primary table.
 // ledger: {id: {at_stake, saved, measured}} (inspireValue.valueOfSession); a use case whose MVP measured carries its saved and non-money kinds.
-function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, review = null }) {
+// builds: {id: latest build status} (the implement table); a build that is built or being built is an MVP of the run even before it measured a value.
+function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, ledger = {}, builds = {}, review = null }) {
   const useCases = {};
   // The saved rows may hold the id in the other form (old Nx-Ux / display AIx-UCx): find them under either.
   const at = (obj, id) => obj[pickStoredId(id, Object.keys(obj))];
@@ -220,6 +221,7 @@ function runOf({ ids, saved, estimates, measured = {}, noTable, tables = {}, led
     useCases[id] = useCaseOf({ id, saved: saved.get(pickStoredId(id, savedKeys)) || null, estimate: at(estimates, id) || null, measured: at(measured, id) || null, hasTable: !noTable.has(id), table: at(tables, id) || '' });
     const mvp = at(ledger, id);
     if (mvp && mvp.measured) Object.assign(useCases[id], { mvp: true, saved: mvp.saved || [], kinds: (mvp.at_stake || []).filter((p) => p.kind !== 'money') });
+    else if ([...IMPLEMENT_DONE_STATUSES, ...IMPLEMENT_ACTIVE_STATUSES].includes(at(builds, id))) useCases[id].mvp = true;
     if (review && review.scales && Number.isFinite(at(review.scales, id)) && at(review.scales, id) < 1) useCases[id].scale = at(review.scales, id);
   }
   return { run: summarize(useCases, review), use_cases: useCases, review };
