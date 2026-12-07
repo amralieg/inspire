@@ -66,7 +66,7 @@ Coverage key. File names are under `app/frontend/test` (FE), `app/backend/test` 
 | Cross-site requests are refused | Origin check | BE `crossSite.test.js`, `bootGuardCsp.test.js` |
 | Hostile text in rendered documents is shown as text | Script and attribute injection in SVG pages | **NEW** FE `c806HostileDocText.test.mjs` (T-806-04) |
 | No disabled TLS, no shell strings | Source scan | **NEW** BE `c806CodeHygiene.test.js` (T-806-03) |
-| Dependencies have no known high advisories | `npm audit`, `pip-audit` | **GAP** (serverless drill; CI installs with audit off) |
+| Dependencies have no known high advisories | `npm audit`, `pip-audit` | **PARTIAL** BE `depAudit.test.js` pins the backend floors (REQ-806); audited 2026-12: root, backend and shell clean of high/critical after the bump, pip-audit clean; frontend `pptxgenjs`/`image-size` has no fix and is not reachable (browser bundle); CI installs with audit off |
 | Prompt injection from table or column text | Hostile metadata through classify and match | **GAP** (live walk) |
 | External review | Independent security pass | **GAP** (owner decision) |
 
