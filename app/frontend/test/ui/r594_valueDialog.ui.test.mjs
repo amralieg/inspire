@@ -64,8 +64,9 @@ test('T-594-a-04: the dialog renders the formula bar under its title, above the 
   assert.match(top, /<FormulaBar /, 'the below prop holds the formula');
   assert.ok(top.indexOf('<FormulaBar ') < top.indexOf('aria-label="Steps"'), 'the formula is above the steps list');
   assert.doesNotMatch(top, /page\s*[!=]==\s*'[a-z]+'\s*&&\s*<FormulaBar/, 'not limited to one page');
-  // RC6-VAL-01: while the plan is read ("Reading your data." spins) there is no plan to price, so no "0 records a year x 100% = Not set" line.
-  assert.match(top, /\bready\s*&&\s*<div[^>]*><FormulaBar/, 'no formula bar until the plan is read');
+  // REQ-782-02 (replaces RC6-VAL-01): the formula bar shows on every step, also while the plan is read, with an empty plan.
+  assert.match(top, /<div className="mt-2"><FormulaBar plan=\{plan \|\| NO_PLAN\} answers=\{answers \|\| NO_ANSWERS\}/, 'the formula bar needs no read plan');
+  assert.doesNotMatch(top, /\bready\s*&&\s*<div[^>]*><FormulaBar/, 'no ready condition on the formula bar');
   assert.doesNotMatch(dialog.slice(dialog.indexOf('footer={(')), /Formula(Bar|Footer)/, 'the footer no longer holds the formula');
 });
 
