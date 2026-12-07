@@ -2670,7 +2670,23 @@ function scopeTextOf(scope, tables) {
   return named.length ? named.join(',') : sessionScopeText(scope);
 }
 
-async function sessionHiddenFrom(req, sessionId, scope, { tables, launcher: known, checked } = {}) {
+// A verdict that let a person in is kept SESSION_ALLOW_MS: every implement request runs this check, and each run re-read the launch record, the
+// scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
+const SESSION_ALLOW_MS = 30000;
+const sessionAllowed = new Map();
+async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
+  const person = RP.forwardedPerson(req.headers);
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${scopeTextOf(scope, opts.tables)}` : '';
+  if (key && sessionAllowed.get(key) > Date.now()) return null;
+  const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
+  if (key && !hidden && forwardedTokenOf(req)) {
+    if (sessionAllowed.size > 2000) sessionAllowed.clear();
+    sessionAllowed.set(key, Date.now() + SESSION_ALLOW_MS);
+  }
+  return hidden;
+}
+
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
@@ -2772,11 +2788,30 @@ async function visibleSessionsOf(req, sessions) {
 }
 
 // SEC-02 (F4): the newest sessions (the list the Start page shows) that this person may see. Cross-session reads start from this list.
-async function visibleSessionList(req, warehouse_id, parsedDb, cap = SESSION_LIST_CAP) {
+// C46 slow2: the page load fires /sessions, /portfolio, /value/totals and /feedback together and each re-ran the session list and its checks.
+// Concurrent identical calls share one promise and the answer is kept like VALUE_TOTALS_CACHE; a failed call is dropped, never kept.
+const SHARED_LISTS = new Map();
+function sharedList(req, kind, warehouse_id, table, cap, load) {
+  const key = `${kind}|${String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase()}|${warehouse_id}|${table}|${cap}`;
+  const kept = SHARED_LISTS.get(key);
+  if (kept && Date.now() - kept.at < valueTotalsTtlMs()) return kept.promise;
+  const promise = load();
+  SHARED_LISTS.set(key, { at: Date.now(), promise });
+  promise.catch(() => SHARED_LISTS.delete(key));
+  return promise;
+}
+// The raw session rows (callers change them, so each gets copies).
+const sessionListOf = async (req, warehouse_id, table, cap, run = async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters))) => {
+  const got = await sharedList(req, 'rows', warehouse_id, table, cap, () => loadSessionList(run, table, cap));
+  return { ...got, sessions: got.sessions.map((row) => ({ ...row })) };
+};
+function visibleSessionList(req, warehouse_id, parsedDb, cap = SESSION_LIST_CAP) {
+  return sharedList(req, 'visible', warehouse_id, qualifiedInspireTable(parsedDb, '__inspire_session'), cap, () => visibleSessionListUncached(req, warehouse_id, parsedDb, cap));
+}
+async function visibleSessionListUncached(req, warehouse_id, parsedDb, cap) {
   const table = qualifiedInspireTable(parsedDb, '__inspire_session');
   try {
-    const { sessions, truncated } = await loadSessionList(
-      async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters)), table, cap);
+    const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, cap);
     return { rows: await visibleSessionsOf(req, sessions), truncated };
   } catch (err) {
     if (isMissingTableError(err)) return { rows: [], truncated: false, first_run: true };  // a fresh database has no runs yet: the normal first-run state
@@ -3913,6 +3948,7 @@ const implementApi = registerImplementRoutes(app, {
   appId: SP_CLIENT_ID,
   sessionHidden,
   visibleSessions: visibleSessionsOf,
+  sessionListOf,
   isManager,
   onValueSaved: refreshSessionValueTags,
 });
@@ -4319,11 +4355,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
     // Omit results_json — payloads can exceed SQL Statement API INLINE (~25MB) limit for LIMIT 20.
     // Full results load per session via GET /api/inspire/results.
-    const { sessions, truncated } = await loadSessionList(
-      async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters)),
-      table,
-      sessionListCap(req.query.all === '1'),
-    );
+    const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, sessionListCap(req.query.all === '1'));
     // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
@@ -4536,7 +4568,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();

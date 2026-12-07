@@ -851,7 +851,8 @@ function registerImplementRoutes(app, deps) {
       const read = (table, statementFor) => describedRows(req.dbHost, req.dbToken, warehouseId, table, statementFor);
       // SEC-02 (F4): every figure counts only the sessions the person may see. The sessions are listed first, then each statement reads
       // its table through a filter on the visible session ids, so the totals and the per-run figures leave the hidden runs out.
-      const everyRun = await R.loadSessionList((statement) => sqlRows(req.dbHost, req.dbToken, warehouseId, statement), session, R.PORTFOLIO_RUN_CAP)
+      const listOf = deps.sessionListOf || ((_req, _wh, table, cap, run) => R.loadSessionList(run, table, cap));
+      const everyRun = await listOf(req, warehouseId, session, R.PORTFOLIO_RUN_CAP, (statement) => sqlRows(req.dbHost, req.dbToken, warehouseId, statement))
         .catch((err) => { if (isMissingTableError(err)) return { sessions: [] }; throw err; });
       const seen = await visibleIds(req, everyRun.sessions.map((r) => int64Id(r.session_id)).filter(Boolean));
       const only = (table) => `(SELECT * FROM ${table} WHERE CAST(session_id AS STRING) IN (${[...seen].map((id) => `'${id}'`).join(', ') || "''"}))`;
