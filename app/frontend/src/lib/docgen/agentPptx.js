@@ -41,19 +41,19 @@ const hero = (c) => fit(`#${c}`, [`#${C.hero_a}`, `#${mix(`#${C.hero_a}`, `#${C.
 const nWords = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 // T-593-D6-01: THE slide word budget. A slide holds at most LIMIT words as the walk counts them (every text shape, the slide number included).
 // within(room, items): room is LIMIT minus the words of every text shape that is fixed (numbers, titles, labels, footnotes, SLIDE_NUMBER); items are the texts that give way,
-// [{ t, cap, min = 1, drop, words }]: the longest shortens first (down to min words), then the last droppable item goes ('' is returned). words: cut by words, not by sentence. Returns the shown texts.
+// [{ t, cap, min = 1, drop, words }]: the droppable items leave first (the last one first, '' is returned), then the longest of the rest shortens (down to min words). words: a title, cut by whole words from the end with an ellipsis. Returns the shown texts.
 const LIMIT = 60; const SLIDE_NUMBER = 1;
 const within = (room, items) => {
   const caps = items.map((i) => i.cap); const gone = items.map(() => false);
-  const show = (i) => { const it = items[i]; if (gone[i]) return ''; if (it.words) return String(it.t ?? '').split(/\s+/).filter(Boolean).slice(0, caps[i]).join(' '); return W_(it.t, caps[i], caps[i] < it.cap); };
+  const show = (i) => { const it = items[i]; if (gone[i]) return ''; if (it.words) { const w = String(it.t ?? '').split(/\s+/).filter(Boolean); return w.length > caps[i] ? `${w.slice(0, caps[i]).join(' ')}…` : w.join(' '); } return W_(it.t, caps[i], caps[i] < it.cap); };
   const size = (i) => nWords(show(i));
   const used = () => items.reduce((n, _, i) => n + size(i), 0);
   while (used() > room) {
-    let at = -1; items.forEach((it, i) => { if (!gone[i] && size(i) > (it.min ?? 1) && (at < 0 || size(i) > size(at))) at = i; });
-    if (at >= 0) { caps[at] = Math.min(caps[at], size(at)) - 1; continue; }
     const last = items.map((_, i) => i).filter((i) => items[i].drop && !gone[i]).pop();
-    if (last === undefined) break;
-    gone[last] = true;
+    if (last !== undefined) { gone[last] = true; continue; }
+    let at = -1; items.forEach((it, i) => { if (!gone[i] && size(i) > (it.min ?? 1) && (at < 0 || size(i) > size(at))) at = i; });
+    if (at < 0) break;
+    caps[at] = Math.min(caps[at], size(at)) - 1;
   }
   return items.map((_, i) => show(i));
 };
@@ -316,7 +316,7 @@ function domainSlide(d, m, dom) {
   d.text(s, 0.85, 0.55, 1.8, 1.4, number, { size: S.numeral, color: C.mint2, bold: true, anchor: 'middle' });
   const stats = dom.stats.slice(0, 3); const top = dom.top.slice(0, 3);
   const fixed = nWords(number) + nWords(T('doc_top_opportunities')) + SLIDE_NUMBER + stats.reduce((n, q) => n + nWords(q[0]), 0) + top.reduce((n, q) => n + nWords(String(q.rank)) + nWords(d.ltr(q.metrics[1][2])), 0);
-  const [dname, ...rest] = within(LIMIT - fixed, [{ t: dom.name, cap: 5 }, ...stats.map((q) => ({ t: q[1], cap: 5 })), { t: dom.overview, cap: 18, drop: true }, ...top.map((q) => ({ t: q.title, cap: 6 }))]);
+  const [dname, ...rest] = within(LIMIT - fixed, [{ t: dom.name, cap: 5 }, ...stats.map((q) => ({ t: q[1], cap: 5 })), { t: dom.overview, cap: 18, drop: true }, ...top.map((q) => ({ t: q.title, cap: 6, words: true }))]);
   const [labels, overview, titles] = [rest.slice(0, stats.length), rest[stats.length], rest.slice(stats.length + 1)];
   d.text(s, 2.7, 0.55, 4.0, 1.4, dname, { size: S.title, color: C.white, bold: true, anchor: 'middle' });
   d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], labels[i], { fill: C.page }));
