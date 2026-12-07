@@ -18,13 +18,19 @@ export function domLayout(doc = globalThis.document) {
   };
   const px = (v) => parseFloat(v) || 0;
 
-  return async function layout(svg) {
-    const frame = doc.createElement('iframe');
-    frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${PAGE_W}px;height:${PAGE_H}px;border:0`;
-    doc.body.appendChild(frame);
+  // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
+  let frame = null;
+  async function layout(svg) {
+    if (!frame || !frame.isConnected) {
+      frame = doc.createElement('iframe');
+      frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${PAGE_W}px;height:${PAGE_H}px;border:0`;
+      doc.body.appendChild(frame);
+      const d0 = frame.contentDocument;
+      d0.open(); d0.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); d0.close();
+    }
     try {
       const fd = frame.contentDocument;
-      fd.open(); fd.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); fd.close();
+      fd.body.replaceChildren();
       const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
       const src = parsed.getElementsByTagName('foreignObject')[0].firstElementChild;
       const root = fd.importNode(src, true);
@@ -148,8 +154,11 @@ export function domLayout(doc = globalThis.document) {
       // REQ-623: each link's boxes (one per line it wraps over), for the PDF's link annotations.
       const links = [...root.querySelectorAll('a[href]')].flatMap((a) => [...a.getClientRects()].map((r) => ({ ...rel(r), url: a.getAttribute('href') })));
       return { w: PAGE_W, h: PAGE_H, ops, links };
-    } finally {
-      frame.remove();
+    } catch (e) {
+      layout.done();
+      throw e;
     }
-  };
+  }
+  layout.done = () => { frame?.remove(); frame = null; };
+  return layout;
 }

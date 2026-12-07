@@ -363,10 +363,11 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
         const co = rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length; if (!best || co < best[1]) best = [rc, co, y]; }
       const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; rects.push(rc);
       return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
-    const cost = (rc) => rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length;
+    // Perf (W86): a candidate stops counting once it can no longer beat the best one (the pick is the first strictly lower cost, so the result is the same).
+    const cost = (rc, limit = Infinity) => { let n = 0; for (const o of rects) if (hit(rc, o) && (n += 2) >= limit) return n; for (const c of circ) if (near(rc, c) && (n += 1) >= limit) return n; return n; };
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
-        if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc); if (!best || co < best[1]) best = [rc, co]; }
+        if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
       const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; rects.push(rc);
       const ex = Math.min(rc[0] + LW, Math.max(rc[0], c.x)); const ey = Math.min(rc[1] + LH, Math.max(rc[1], c.y)); const dd = Math.hypot(ex - c.x, ey - c.y) || 1;
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
