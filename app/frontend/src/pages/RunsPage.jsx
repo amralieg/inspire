@@ -19,9 +19,11 @@ const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred'
 const SECTIONS = [
   { id: 'running', title: 'Running', states: ['running'] },
   { id: 'queued', title: 'Queued', states: ['queued', 'planned'] },
-  { id: 'deferred', title: 'Not running (Deferred)', states: ['deferred'] },
+  { id: 'deferred', title: 'Not running (Deferred)', states: ['deferred'], tab: 'deferred' },
   { id: 'finished', title: 'Finished', states: ['done', 'failed', 'cancelled'] },
 ];
+// REQ-648: Active holds running, queued and finished runs; Deferred holds the runs the person left unticked.
+const TABS = [{ id: 'active', label: 'Active' }, { id: 'deferred', label: 'Deferred' }];
 const STATE_TONE = { failed: 'text-error-fg', cancelled: 'text-text-secondary', done: 'text-success-fg' };
 
 function progressOf(run) {
@@ -125,6 +127,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [openId, setOpenId] = useState('');
+  const [tab, setTab] = useState('active');
   const [loaded, setLoaded] = useState(false);
   const ctx = useMemo(() => ({
     token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId,
@@ -158,6 +161,8 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const defer = act(deferRun);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
   const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
+  // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
+  const nextBest = upNext[0] || runs.filter((r) => r.status === 'deferred').sort(byOrder)[0];
   return (
     <div className={`${FRAME} space-y-4`}>
       <UiPageHeader icon={ListChecks} title="Runs" subtitle="Runs start one after another. Open any run to read it, then choose to run it or not." />
@@ -175,8 +180,19 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
                 </button>
                 : <div key={i} className="flex h-16 items-center rounded-lg border border-dashed border-border px-3 text-[12px] text-text-secondary">Nothing queued</div>))}
             </div>
+            {nextBest?.reason && (
+              <p data-next-best-run={nextBest.plan_id} className="text-[12px] text-text-secondary">
+                <b className="text-text-primary">Next best run: {nextBest.domain || nextBest.plan_id}.</b> {nextBest.reason}
+              </p>
+            )}
           </section>
-      {SECTIONS.map((section) => {
+          <div role="tablist" aria-label="Runs" className="flex gap-2 border-b border-border">
+            {TABS.map((t) => {
+              const n = runs.filter((r) => (r.status === 'deferred') === (t.id === 'deferred')).length;
+              return <button key={t.id} type="button" role="tab" data-runs-tab={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'border-b-2 border-primary text-text-primary' : 'text-text-secondary'}`}>{t.label} ({n})</button>;
+            })}
+          </div>
+      {SECTIONS.filter((section) => (section.tab || 'active') === tab).map((section) => {
         const rows = runs.filter((r) => section.states.includes(r.status));
         if (!rows.length) return null;
         return (
