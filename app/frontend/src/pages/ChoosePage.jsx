@@ -352,21 +352,6 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const chipRef = useRef(null);
   useEffect(() => { if (runFilter) chipRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [runFilter]);
 
-  if (loading) {
-    return (
-      <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
-        <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
-          <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
-          <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." />
-          <div className="skeleton w-full h-20 rounded-2xl" />
-          <div className="space-y-2">
-            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const wizard = wizardOpen && (
     <Suspense fallback={null}>
       <StartWizard settings={settings} apiFetch={apiFetch} onClose={() => setWizardOpen(false)}
@@ -374,6 +359,24 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         onLaunched={(...args) => { setWizardOpen(false); onLaunched?.(...args); }} update={update} />
     </Suspense>
   );
+
+  if (loading) {
+    return (
+      <>
+      <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
+        <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
+          <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
+          <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." actions={startButton()} />
+          <div className="skeleton w-full h-20 rounded-2xl" />
+          <div className="space-y-2">
+            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+          </div>
+        </div>
+      </div>
+      {wizard}
+      </>
+    );
+  }
 
   if (sessions.length === 0 && !error) {
     return (
