@@ -368,9 +368,6 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
   );
 }
 
-const SIGN_IN_RETRY_MS = 1000;
-const RELOAD_KEY = 'inspire.signInReload';
-
 export default function ImplementPage({ settings, sessionId, focusId = null, focusStep = null, onStepOpened = null, onFocus, onOpenRun = null, demoMvps = null, filter = null, onPickRun, onClearFilter }) {
   const { token, databricksHost, showcase = '' } = settings;
   const readOnly = Boolean(showcase);
@@ -384,24 +381,11 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       try {
         return await read(url, opts);
       } catch (e) {
-        if (e?.status !== 401 || showcase) throw e;
-        // W66 (REQ-E2E-01): a long-open page meets 401 when the proxy session or token lapsed. Ask once more (a renewed token answers);
-        // still 401: one reload per minute lets the Apps sign-in round trip restore this page (the hash keeps it), then the banner.
-        await new Promise((r) => setTimeout(r, SIGN_IN_RETRY_MS));
-        try {
-          return await read(url, opts);
-        } catch (again) {
-          if (again?.status !== 401) throw again;
-          const last = Number(globalThis.sessionStorage?.getItem(RELOAD_KEY) || 0);
-          if (Date.now() - last > 60000) {
-            globalThis.sessionStorage?.setItem(RELOAD_KEY, String(Date.now()));
-            globalThis.location.reload();
-            return new Promise(() => {});
-          }
-          state.expired = again;
+        if (e?.status === 401 && !showcase) {
+          state.expired = e;
           setGate(state);
-          throw again;
         }
+        throw e;
       }
     };
     return { apiFetch: fetchGated, signIn: state };

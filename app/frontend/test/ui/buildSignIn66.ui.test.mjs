@@ -35,3 +35,32 @@ test('W66: one 401 after several polls does not stop the Build page polling or s
     await ui.close();
   }
 });
+
+// W66: the same recovery is in the shared read path, so the Monitor poll asks again after one 401 instead of failing at once.
+test('W66: the Monitor run read is asked again after one 401, without a reload', async () => {
+  const log = { run: 0, late: 0, until: Date.now() + 700 };
+  const mount = (app) => {
+    app.get('/api/run/777', (_req, res) => {
+      log.run += 1;
+      if (Date.now() < log.until) return res.status(401).json({ error: 'Your Databricks sign-in has expired.' });
+      log.late += 1;
+      return res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'RUNNING' });
+    });
+    app.get('/api/run/777/cancel', (_req, res) => res.json({ allowed: true }));
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', completed_percent: 40, processing_status: 'running', completed_on: null } }));
+    app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
+  };
+  const ui = await openUi('monitor', {}, '', { mount });
+  const { page } = ui;
+  try {
+    await page.evaluate(() => { window.__w66 = true; });
+    await page.waitForFunction(() => true);
+    const t0 = Date.now();
+    log.until = t0 + 700;
+    while (log.late < 1 && Date.now() - t0 < 4000) await page.waitForTimeout(100);
+    assert.ok(log.late >= 1, `the 401 read was asked again and answered (reads: ${log.run}; must-fail before the fix)`);
+    assert.equal(await page.evaluate(() => window.__w66 === true), true, 'the page was not reloaded');
+  } finally {
+    await ui.close();
+  }
+});

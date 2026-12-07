@@ -57,10 +57,26 @@ export async function responseError(resp, { raise = true } = {}) {
 const networkError = (cause) => Object.assign(new Error(splitTechnical('Failed to fetch').plain, { cause }), { status: 0, network: true });
 const NETWORK_RETRY_MS = 700;
 
+// W66 (REQ-E2E-01): the one place a lapsed sign-in is met for every read (send, Monitor): ask once more after a second (a renewed token answers);
+// still 401: one reload per minute lets the Apps sign-in round trip restore the page (the hash keeps it), then the 401 reaches the caller (FX-39b banner).
+const SIGN_IN_RETRY_MS = 1000;
+const RELOAD_KEY = 'inspire.signInReload';
+export async function fetchRenewing(url, init, { read = true } = {}) {
+  let resp = await fetch(url, init);
+  if (resp.status !== 401 || !read || init?.headers?.[SHOWCASE_HEADER]) return resp;
+  await new Promise((r) => setTimeout(r, SIGN_IN_RETRY_MS));
+  resp = await fetch(url, init);
+  const last = Number(globalThis.sessionStorage?.getItem(RELOAD_KEY) || 0);
+  if (resp.status !== 401 || Date.now() - last <= 60000) return resp;
+  globalThis.sessionStorage?.setItem(RELOAD_KEY, String(Date.now()));
+  globalThis.location.reload();
+  return new Promise(() => {});
+}
+
 async function send(url, init, { retry = false } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await fetch(url, init);
+      return await fetchRenewing(url, init, { read: retry });
     } catch (e) {
       if (e?.name === 'AbortError') throw e;
       if (!retry || attempt > 0) throw networkError(e);
