@@ -2801,9 +2801,8 @@ function sharedList(req, kind, warehouse_id, table, cap, load) {
   return promise;
 }
 // The raw session rows (callers change them, so each gets copies).
-const sessionListOf = async (req, warehouse_id, table, cap) => {
-  const got = await sharedList(req, 'rows', warehouse_id, table, cap, () => loadSessionList(
-    async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters)), table, cap));
+const sessionListOf = async (req, warehouse_id, table, cap, run = async (statement) => sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, statement.sql, statement.parameters))) => {
+  const got = await sharedList(req, 'rows', warehouse_id, table, cap, () => loadSessionList(run, table, cap));
   return { ...got, sessions: got.sessions.map((row) => ({ ...row })) };
 };
 function visibleSessionList(req, warehouse_id, parsedDb, cap = SESSION_LIST_CAP) {
@@ -3949,6 +3948,7 @@ const implementApi = registerImplementRoutes(app, {
   appId: SP_CLIENT_ID,
   sessionHidden,
   visibleSessions: visibleSessionsOf,
+  sessionListOf,
   isManager,
   onValueSaved: refreshSessionValueTags,
 });
