@@ -584,6 +584,29 @@ class EntryTest(StarterCase):
         self.assertEqual(installed, {"ran": ["inspire-app.zip", "inspire-assets.tar"], "source": "online", "version": "v1.3.0", "settings": {}})
         self.assertEqual(self.ns["shown"][-1], "<p>installed</p>")
 
+    def test_req115_an_installer_installs_only_its_own_release_when_another_releases_files_are_present(self):
+        own = self.release("own")
+        other = self.release("other", version="v1.2.0", module="def run(env):\n    return {'installed': 'other release'}\n")
+        path = "/Users/someone@example.com/inspire/inspire_installer"
+        self.ns["installer_folder"] = lambda: (str(self.folder), path)
+        self.ns["dbutils"] = None
+        self.copy(other, ["manifest.json", "inspire-app.zip", "inspire-assets.tar"])
+        # GitHub answers this installer's own address with the other release's files, and the same files sit next to the installer.
+        self.ns["open_trusted"] = support.FakeGitHub(LATEST, other)
+        installed, failure = self.ns["inspire_install_main"]()
+        self.assertIsNone(installed, "no file of the other release is installed")
+        self.assertIsNotNone(failure)
+        self.assertNotIn("<p>installed</p>", self.ns["shown"])
+        # With only its own release on GitHub it installs its own files, never the other release's files left next to it.
+        self.ns["open_trusted"] = support.FakeGitHub(LATEST, own)
+        self.ns["shown"].clear()
+        installed, failure = self.ns["inspire_install_main"]()
+        self.assertIsNone(failure)
+        self.assertEqual(installed["version"], support.VERSION)
+        self.assertEqual(installed["source"], "online")
+        self.assertEqual(installed["ran"], ["inspire-app.zip", "inspire-assets.tar"])
+        self.assertEqual(pathlib.Path(self.ns["STAGE"], support.VERSION, "inspire-app.zip").read_bytes(), (own / "inspire-app.zip").read_bytes())
+
     def test_a_failing_install_step_comes_back_after_its_banner_instead_of_ending_the_cell(self):
         out = self.release()
         self.ns["open_trusted"] = support.FakeGitHub(LATEST, out)
