@@ -7,8 +7,9 @@ import { readMatch } from '../../lib/matchClient';
 import { Piece } from './MatchResultsPanel';
 
 const POLL_MS = 15000;
-const TONE = { matched: 'border-success text-success-fg', 'partly matched': 'border-warning text-warning-fg', 'not matched': 'border-db-red text-db-red-fg',
-  matching: 'border-border text-text-primary', waiting: 'border-border text-text-secondary' };
+const TONE = { matched: 'border-success text-success-fg', 'partly matched': 'border-info text-info-fg', 'not matched': 'border-db-red text-db-red-fg',
+  matching: 'border-warning text-warning-fg', waiting: 'border-warning text-warning-fg' };
+const RANK = { matched: 0, 'partly matched': 1, matching: 2, waiting: 2, 'not matched': 3 };
 const VERDICT_PROGRESS = { full: 'matched', partial: 'partly matched', none: 'not matched' };
 
 const resultOf = (row) => {
@@ -58,14 +59,18 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
   }, [sessionId, runId, inspireDatabase, warehouseId]);
 
   if (!match || match.state === 'none' || !(match.inputs || []).length) return null;
-  const inputs = [...match.inputs].sort((a, b) => a.input_no - b.input_no);
+  const foundOf = (no) => {
+    const report = (match.reports || []).find((r) => r.input_no === no);
+    return progressOf(steps, no)
+      || (report && VERDICT_PROGRESS[report.verdict] ? { status: VERDICT_PROGRESS[report.verdict], confidence: report.confidence } : null)
+      || { status: 'waiting' };
+  };
+  const ready = new Map(match.inputs.map((u) => [u.input_no, foundOf(u.input_no)]));
+  const inputs = [...match.inputs].sort((a, b) => RANK[ready.get(a.input_no).status] - RANK[ready.get(b.input_no).status] || a.input_no - b.input_no);
   return (
     <section aria-label="Use cases being matched" data-match-boxes="" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {inputs.map((u) => {
-        const report = (match.reports || []).find((r) => r.input_no === u.input_no);
-        const found = progressOf(steps, u.input_no)
-          || (report && VERDICT_PROGRESS[report.verdict] ? { status: VERDICT_PROGRESS[report.verdict], confidence: report.confidence } : null)
-          || { status: 'waiting' };
+        const found = ready.get(u.input_no);
         const showConfidence = (found.status === 'matched' || found.status === 'partly matched') && found.confidence != null;
         const pieces = (report && report.pieces) || [];
         const verdict = report && VERDICT_TEXT[report.verdict];
