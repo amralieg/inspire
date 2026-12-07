@@ -44,7 +44,7 @@ function SelectionBar({ chosen, count, checks }) {
 }
 
 // REQ-AUD-04: the run check's unreadable tables as one notice with Request access and Leave them out; the launch check stays the last guard.
-function AccessNote({ tables, count, onLeave }) {
+export function AccessNote({ tables, count, onLeave }) {
   const bad = count - tables.length;
   return (
     <div data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
