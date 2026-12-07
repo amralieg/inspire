@@ -142,7 +142,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
         throw sqlDeadlineError(result.statement_id);
       }
       pollCount++;
-      await sleep(2000);
+      await sleep(Math.min(1000, 200 * 2 ** (pollCount - 1)));
       const pollResp = await dbFetch(host, token, `/api/2.0/sql/statements/${result.statement_id}`);
       if (!pollResp.ok) throw new Error(`SQL polling failed`);
       result = await pollResp.json();
