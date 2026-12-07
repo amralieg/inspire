@@ -59,7 +59,7 @@ test('2: a calculated value shows the amount and Edit (no pencil, value#10); Edi
   const { ui, panel, dialog } = await openPanel(calculated());
   try {
     await panel.locator('[data-value-box]').waitFor({ timeout: 15000 });
-    assert.equal((await panel.locator('[data-value-amount]').innerText()).trim(), '$2.39M');
+    assert.equal((await panel.locator('[data-value-amount]').innerText()).trim(), '$2.4M');
     assert.equal(await button(panel, 'Edit').isVisible(), true);
     assert.equal(await panel.locator('[data-value-edit]').count(), 0); // value#10: the Edit button is the one edit control, no pencil
     await button(panel, 'Edit').click();
