@@ -4,6 +4,7 @@
 set -uo pipefail
 SHA=$1; SUITE=$2; SHARD=${3:-1}; SHARDS=${4:-1}
 export PSYCOPG_IMPL=python TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUTF8=1 FORCE_COLOR=0 CI=1 npm_config_fund=false npm_config_audit=false
+[ "$SUITE" = python ] && { unset FORCE_COLOR; export NO_COLOR=1; }  # Python 3.13 treats any non-empty FORCE_COLOR as force-colour (v295 ANSI traceback; WS-FIX 12-07)
 W=$HOME/ci; mkdir -p $W; cd $W
 ARCH=$(uname -m); case $ARCH in aarch64) NARCH=arm64;; x86_64) NARCH=x64;; *) echo "::error arch $ARCH"; exit 95;; esac
 # serverless refuses TCP to 127.0.0.1/::1; the repo's test servers bind INSPIRE_TEST_HOST (sync Q-C22-5), so use this host's own IPv4
