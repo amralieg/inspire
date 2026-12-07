@@ -2,7 +2,7 @@
 // and the Welcome back heading wraps to at most two lines (the old checks only watched scrollWidth, which overflow hidden hides).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser, openUi, setDark } from './uiSupport.mjs';
+import { closeBrowser, finiteAnimationsDone, openUi, setDark } from './uiSupport.mjs';
 import { REVIEW_STATE } from './reviewFixtures.js';
 import { openReview } from './req512Support.mjs';
 
@@ -52,6 +52,7 @@ for (const dark of [false, true]) {
       await list.locator('[data-use-case-row]').first().locator('[data-row-name]').click();
       const reader = page.locator('[data-review-reader]');
       await reader.getByRole('button', { name: 'Collapse use case details' }).waitFor({ timeout: 15000 });
+      await finiteAnimationsDone(page); // the reader slides in from the end edge
       assert.deepEqual(await outside(page, '[data-review-reader]'), [], 'nothing in the detail reaches past x=390');
       assert.deepEqual(ui.pageErrors, []);
     } finally { await ui.close(); }
