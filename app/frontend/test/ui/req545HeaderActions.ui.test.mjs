@@ -84,3 +84,21 @@ test('not built: Start MVP sits below the name and the meta row, and More comes 
     await ui.close();
   }
 });
+
+// REQ-752-c27 (Amr: "no value box"): the built use case header shows the score box only, never a value box.
+test('built use case header has the score box and no value box', async () => {
+  const ui = await openUi('implement', { ...STUDIO_STATE, useCase: SCORED });
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('header[data-pinned-name] [data-vibe-features]').waitFor({ timeout: 20000 });
+    const f = await page.evaluate(() => {
+      const h = document.querySelector('header[data-pinned-name]');
+      return { score: h.querySelectorAll('[data-score-box]').length, value: h.querySelectorAll('[data-value-box], [data-value-yearly]').length };
+    });
+    assert.equal(f.score, 1, 'one score box in the header');
+    assert.equal(f.value, 0, 'no value box in the header');
+  } finally {
+    await ui.close();
+  }
+});
