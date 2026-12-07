@@ -1603,7 +1603,7 @@ def public_blocks(page: dict) -> list:
     return out
 
 
-def quality_problems(page: dict, event_date: bool = False, many_datasets=()) -> list:
+def quality_problems(page: dict, event_date: bool = False, many_datasets=(), left_out=()) -> list:
     problems = filter_grain_problems(page, list_columns(page), many_datasets)
     filters = [f for f in page.get("filters") or [] if isinstance(f, dict)]
     dates = [f for f in filters if f.get("type") == "date_range"]
@@ -1631,7 +1631,7 @@ def quality_problems(page: dict, event_date: bool = False, many_datasets=()) -> 
         problems += _shape_problems(chart)
     problems += reason_axis_problems(page)
     if page_layout(page) != DEFAULT_LAYOUT:
-        return problems + contract_problems(page)
+        return problems + contract_problems(page, left_out)
     if len(driver_charts(page)) < DRIVERS_MIN:
         problems.append(f"{NO_DRIVERS}: set \"{DRIVER}\": true on at least {DRIVERS_MIN} chart that shows what "
                         "drives the result, such as the categories where the listed records concentrate, grouped by a "
@@ -2231,7 +2231,7 @@ def run_level_datasets(page: dict) -> set:
             and any(reads_table(d.get("sql"), table) for table in tables)}
 
 
-def contract_problems(page: dict) -> list:
+def contract_problems(page: dict, left_out=()) -> list:
     result, suffixes = page.get("result_table"), layout_contract(page)
     if not result or not suffixes:
         return []
@@ -2250,6 +2250,8 @@ def contract_problems(page: dict) -> list:
         else:
             read = [i.get("dataset") for i in section_items(page, section)]
         companion = shell_facts.companion(result, suffix)
+        if companion in left_out:
+            continue
         if read and not any(reads_table(sqls.get(d), companion) for d in read):
             problems.append(f"the {section} section of a {page_layout(page)} page reads {companion}, the companion table its notebook writes "
                             f"with {', '.join(suffixes[suffix])}; point its dataset at that table")
