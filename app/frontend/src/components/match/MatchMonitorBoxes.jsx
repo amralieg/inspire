@@ -58,14 +58,19 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
   }, [sessionId, runId, inspireDatabase, warehouseId]);
 
   if (!match || match.state === 'none' || !(match.inputs || []).length) return null;
-  const inputs = [...match.inputs].sort((a, b) => a.input_no - b.input_no);
+  const progressFor = (u) => {
+    const report = (match.reports || []).find((r) => r.input_no === u.input_no);
+    const found = progressOf(steps, u.input_no)
+      || (report && VERDICT_PROGRESS[report.verdict] ? { status: VERDICT_PROGRESS[report.verdict], confidence: report.confidence } : null)
+      || { status: 'waiting' };
+    return { report, found };
+  };
+  // Tiles re-sort live: matched (green), partly matched (blue), still matching or waiting (yellow), not matched (red); input order within a group.
+  const RANK = { matched: 0, 'partly matched': 1, matching: 2, waiting: 2, 'not matched': 3 };
+  const inputs = match.inputs.map((u) => ({ u, ...progressFor(u) })).sort((a, b) => RANK[a.found.status] - RANK[b.found.status] || a.u.input_no - b.u.input_no);
   return (
     <section aria-label="Use cases being matched" data-match-boxes="" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {inputs.map((u) => {
-        const report = (match.reports || []).find((r) => r.input_no === u.input_no);
-        const found = progressOf(steps, u.input_no)
-          || (report && VERDICT_PROGRESS[report.verdict] ? { status: VERDICT_PROGRESS[report.verdict], confidence: report.confidence } : null)
-          || { status: 'waiting' };
+      {inputs.map(({ u, report, found }) => {
         const showConfidence = (found.status === 'matched' || found.status === 'partly matched') && found.confidence != null;
         const pieces = (report && report.pieces) || [];
         const verdict = report && VERDICT_TEXT[report.verdict];
