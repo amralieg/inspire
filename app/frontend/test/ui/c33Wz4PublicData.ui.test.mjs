@@ -61,3 +61,9 @@ test('WZ4-G Marketplace: Request Access link for a listing not installed, a read
 test('WZ4-I the old stub text is gone from the source', () => {
   assert.doesNotMatch(readFileSync(path.join(root, 'src/components/value/StepMacro.jsx'), 'utf8'), /Not set up yet: an admin names its table/);
 });
+
+test('C47-CUJ-C-F05 Marketplace source says plainly when no listing fits, and not when one does', async () => {
+  const Pick = await load(FILE, 'MarketplacePick');
+  assert.match(Pick({ listings: [], get: () => {}, warehouseId: 'w', onPick: () => {} }), /data-marketplace-none[^>]*>No Marketplace listing fits/);
+  assert.ok(!Pick({ listings: [{ id: 'l0', state: 'request_access', url: 'https://example.com/l0' }], get: () => {}, warehouseId: 'w', onPick: () => {} }).includes('data-marketplace-none'));
+});
