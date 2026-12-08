@@ -3112,7 +3112,8 @@ class Shell:
         try:
             ws, who = self.session(headers)
             rows = self.run(ws, who, shell_sql.siblings_query(table), [], shell_sql.SIBLINGS_LIMIT, shell_sql.SIBLINGS_TTL_S, queued=True).get("rows") or []
-        except Exception:
+        except Exception as error:
+            print(f"[SIBLINGS] the other use cases could not be read live ({str(error)[:200]}), so the list from build time is shown", file=sys.stderr, flush=True)
             return fallback
         return shell_sql.sibling_items(rows, [p.get("use_case_id") for p in self.pages])
 

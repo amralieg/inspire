@@ -1,5 +1,6 @@
 """The Use cases siblings: one shared filter in shell_sql gives the deploy-time list and the runtime read, and the App falls back to the deploy list."""
 import os
+import sqlite3
 import sys
 import types
 
@@ -32,7 +33,8 @@ def test_the_siblings_are_the_other_published_apps_and_never_this_use_case():
 
 def test_the_siblings_query_reads_the_ready_apps_of_the_implement_table():
     sql = shell_sql.siblings_query("main.inspire.__inspire_implement")
-    assert "FROM `main`.`inspire`.`__inspire_implement`" in sql and "`status` = 'ready'" in sql and "`app_url` IS NOT NULL" in sql
+    # F20: it reads the siblings view (done rows only, filtered by the view), not the implement table's status column
+    assert "FROM `main`.`inspire`.`__inspire_implement`" in sql and "`app_url` IS NOT NULL" in sql and "`status`" not in sql
     with pytest.raises(ValueError):
         shell_sql.siblings_query("inspire.__inspire_implement")
 
@@ -104,3 +106,43 @@ def test_the_agent_reads_the_siblings_from_the_implement_table_through_the_table
     assert len(obj.spark.sql_text) == 1
     assert f"FROM {obj._implement_table_sql()} " in obj.spark.sql_text[0] and "__inspire_implement" in obj._implement_table_sql()
     assert "__inspire_usecases" not in obj.spark.sql_text[0]
+
+
+def test_the_view_holds_three_columns_of_every_done_status_and_nothing_else(agent_ns):
+    """C47-CUJ-C-F20 (REQ-011, REQ-065): ready_with_warnings counts as done, from the constant itself."""
+    done = agent_ns["IMPLEMENT_DONE_STATUSES"]
+    assert "ready_with_warnings" in done
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE impl (use_case_id, app_name, app_url, status, session_id)")
+    for at, status in enumerate([*done, "failed", "running"]):
+        db.execute("INSERT INTO impl VALUES (?, ?, ?, ?, 'secret')", (f"U{at}", f"app{at}", f"https://u{at}.example.com/", status))
+    db.execute("INSERT INTO impl VALUES ('Unone', 'x', NULL, 'ready', 'secret')")
+    cursor = db.execute(agent_ns["implement_siblings_select"]("impl"))
+    assert [c[0] for c in cursor.description] == ["use_case_id", "app_name", "app_url"]
+    assert sorted(r[0] for r in cursor.fetchall()) == sorted(f"U{at}" for at in range(len(done)))
+
+
+def test_the_build_creates_the_view_grants_it_to_the_app_and_bakes_it_as_the_live_source(agent_ns):
+    cls = agent_ns["DatabricksInspire"]
+    obj = cls.__new__(cls)
+    obj.inspire_database = "cat.db"
+    obj.logger = agent_ns["logging"].getLogger("siblings-test")
+    ran = []
+    obj._implement_sql_retried = lambda statement: ran.append(statement)
+    assert obj._implement_siblings_view() == ["`cat`.`db`.__inspire_implement_siblings"]
+    assert ran[0].startswith("CREATE VIEW IF NOT EXISTS `cat`.`db`.__inspire_implement_siblings AS SELECT") and "ready_with_warnings" in ran[0]
+    grants = [agent_ns["implement_grant_sql"](n, "sp") for n in agent_ns["implement_scope_grant_needs"](obj._implement_siblings_view()[0], "sp")]
+    assert any(g.startswith("GRANT SELECT ON") and "__inspire_implement_siblings" in g for g in grants)
+    assert agent_ns["implement_siblings_view"]("cat.db").endswith(".__inspire_implement_siblings")
+
+
+def test_a_sibling_built_after_the_app_shows_on_the_next_live_read_and_a_refused_read_is_logged(capsys):
+    deploy = []
+    settings = {"siblings": deploy, "siblings_table": "main.inspire.__inspire_implement_siblings"}
+    shell = _Shell(settings, rows=[])
+    assert shell_core.Shell.siblings(shell, {}) == []
+    shell.rows = [{"use_case_id": "N08-U01", "app_name": "late-desk", "app_url": "https://late.example.com/"}]
+    assert [s["use_case_id"] for s in shell_core.Shell.siblings(shell, {})] == ["N08-U01"]
+    assert shell.ttls and max(shell.ttls) == shell_sql.SIBLINGS_TTL_S <= 30
+    shell_core.Shell.siblings(_Shell(settings, fail=True), {})
+    assert "[SIBLINGS] the other use cases could not be read live (no read)" in capsys.readouterr().err
