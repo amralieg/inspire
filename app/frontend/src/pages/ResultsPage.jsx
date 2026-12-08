@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { noteRunCurrencies } from '../lib/runCurrency';
 import {
   Loader2,
   AlertCircle,
@@ -579,6 +580,7 @@ export default function ResultsPage({
       });
       const data = await apiFetch(`/api/inspire/sessions?${q}`);
       const loadedSessions = data.sessions || [];
+      noteRunCurrencies(loadedSessions);
       setSessions(loadedSessions);
       retryN.current = 0;
 

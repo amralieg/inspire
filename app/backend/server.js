@@ -1021,6 +1021,7 @@ async function recordLaunch(host, token, record) {
   try {
     if (!launchTableReady) {
       await executeSql(host, token, DEFAULT_WAREHOUSE_ID, L.launchCreateSql(table));
+      await ensureTableColumns(host, token, DEFAULT_WAREHOUSE_ID, table, [['currency', 'STRING']]); // a ledger made before the run currency was recorded
       launchTableReady = true;
     }
     const insert = L.launchInsertStatement(table, record);
@@ -1203,7 +1204,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   console.log(`✅ Run submitted: ${runId}, job_id=${job_id}, notebook: ${resolvedPath}`);
   // Every launch is recorded. With no signed-in person the launcher is recorded as unknown, which no person matches, so only App managers can stop it.
   const launch = await recordLaunchOrStop(host, token, { runId, jobId: job_id, runType: inspireRunType, inspireDatabase: launchDatabase, sessionId: launchSession,
-    openedSession, launchedBy: launchedBy || LAUNCHER_UNKNOWN, outputFolder, outputChecked }, token);
+    openedSession, launchedBy: launchedBy || LAUNCHER_UNKNOWN, outputFolder, outputChecked, currency: params.currency }, token);
   if (!launchedBy) launch.note = 'no signed-in person launched this run, so the launcher is recorded as unknown and only App managers can cancel it';
   if (launch.warning) warnings.push(launch.warning);
   return {
@@ -2716,6 +2717,18 @@ async function launchersOf(req, ids) {
   } catch { return null; }
 }
 
+// C47-CUJ-B-BUG-17: the currency each listed run was launched with, from the launch record. A run with none recorded (an older run) gets no field.
+async function attachRunCurrencies(req, inspireDatabase, sessions) {
+  const table = L.launchTableName(DEFAULT_INSPIRE_DB);
+  const statement = table && DEFAULT_WAREHOUSE_ID ? L.sessionCurrenciesStatement(table, inspireDatabase, sessions.map((s) => String(s.session_id))) : null;
+  if (!statement) return;
+  try {
+    const seen = new Map();
+    for (const r of await launchSql(resolveHost(req), statement, await policyReadToken(req))) if (r.currency && !seen.has(String(r.session_id))) seen.set(String(r.session_id), r.currency);
+    for (const s of sessions) if (seen.has(String(s.session_id))) s.run_currency = seen.get(String(s.session_id));
+  } catch { /* an unreadable record leaves the run on the reader's fallback */ }
+}
+
 async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   const person = RP.forwardedPerson(req.headers);
   if (!person) return [];
@@ -3326,6 +3339,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
     session.completed_percent = parseFloat(session.completed_percent) || 0;
 
     await overlayKilledRun(req, session);
+    await attachRunCurrencies(req, inspire_database, [session]);
     res.json({ session });
   } catch (err) {
     // Table might not exist yet — return null session
@@ -4364,6 +4378,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const [starting, listedShown] = await Promise.all([startingSessions(req, inspire_database, warehouse_id, sessions), visibleSessions(req, warehouse_id, parsed, sessions.slice())]);
     sessions.splice(0, sessions.length, ...await visibleSessions(req, warehouse_id, parsed, starting), ...listedShown);
 
+    await attachRunCurrencies(req, inspire_database, sessions);
     for (const s of sessions) {
       // Reconstruct widget_values from individual columns
       s.widget_values = {
