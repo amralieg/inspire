@@ -267,7 +267,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const isStaleSession = !sessionOnly && session?.completed_on && runPhase !== PHASE_TERMINATED;
   const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
   const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
-  // REQ-165: the count is the server's run figures, the one Review shows; the stored quality bar stands in while they load.
+  // REQ-165: the count is the server's run figures, the one Review shows; the page shows no count while they load, and the stored quality bar stands in only if they fail.
   const figures = useValueRead(apiFetch, sessionId && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '');
   const liveBar = figures && Number.isFinite(Number(figures.total)) && figures.meets != null ? { found: Number(figures.total), meets: Number(figures.meets) } : null;
   const outcome = runOutcomeOf(session?.results_json, liveBar);
@@ -511,7 +511,10 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                   {totalCount > 0 && ` ${counted(totalCount, 'step')} processed.`}
                 </p>
               )}
-              {isComplete && outcome.found > 0 && (
+              {isComplete && figures === undefined && outcome.found > 0 && (
+                <p className="text-xs mt-0.5 text-text-secondary" data-testid="monitor-bar-counts">Counting use cases...</p>
+              )}
+              {isComplete && figures !== undefined && outcome.found > 0 && (
                 <p className="text-xs mt-0.5 text-text-secondary" data-testid="monitor-bar-counts">
                   {qualityBarCountText(outcome.found, outcome.meets, outcome.mode)}
                 </p>
