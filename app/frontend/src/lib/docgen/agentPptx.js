@@ -75,7 +75,7 @@ const pick = (paras, w, h, sizes = [20, 18, 16, 14]) => sizes.find((z) => height
 class Deck {
   constructor(m) {
     this.m = m; this.T = m.T; this.rtl = m.rtl;
-    const themed = m.theme && m.theme.design !== 'original'; this.font = themed ? m.theme.fonts.body.split(',')[0].replace(/['"]/g, '').trim() : FONT; this.ink = themed || m.theme?.mode === 'dark' ? C.ink : INK; this.themed = themed;
+    const themed = m.theme && m.theme.design !== 'original'; this.font = themed ? (m.theme.fonts?.body || m.theme.font).split(',')[0].replace(/['"]/g, '').trim() : FONT; this.ink = themed || m.theme?.mode === 'dark' ? C.ink : INK; this.themed = themed;
     this.pptx = new PptxGenJS();
     this.pptx.layout = 'LAYOUT_WIDE'; this.pptx.masterSlide.background = { color: C.page }; // the master carries the ground too
     this.pptx.defineSlideMaster({ title: 'INSPIRE_DECK', background: { color: C.page },
