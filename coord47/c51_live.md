@@ -11,13 +11,14 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b1 | integ34 frontend break | - | 20:38Z | DONE 20:55Z: not code, x86_64 runner shards (23/24 red); aarch64 green |
 | b2 | runner x86_64 page-load fix or infra-x86 tagging (sonnet) | inspire-ops state/c51-runner-x86 | 20:57Z | running; /tmp/c51_b2_report.md |
 | b3 | integ35 READY list (S01, R178, B54, B51, A32b, F22, PROBE, 803) | inspire-ops state/c51-integ35 | 21:00Z | waiting on its 10 runs (/tmp/c51_b3_wait.log); resumes itself. New runs: F22 307540943618892, PROBE 1083483679801128, 803r3 1070229987441820. B51 already READY35 |
-| b4 | BUG-24 run-value cap (+prov0) | lane/c47_gaps_runtotal_i34 | 21:00Z | running |
+| b4 | BUG-24 run-value cap | lane/c47_cujb_gaps_runtotal_i34 5daffb2b2 | 21:00Z | DONE READY35: red 601523647020800 -> green 47672052659135; UI 1087029952586648 SUCCESS; prov0 DROPPED (verify B12 on next walk) |
+| b9 | integ34 backend 17 new reds -> cause picks + fix lanes | lane/c47_i35_be_* | 21:35Z | running |
 | b5 | F20 switcher siblings | siblings 95f255efe | 21:00Z | running |
 | b6 | F18/AUD-12 consultant-cost helper | lane/c47_gaps_effort_i34 | 21:00Z | running |
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
 | b8 | GAPS rebases REQ-488/768/489/G18 -> _i34 | lane/c47_*_i34 | 21:10Z | running |
 ## Queue (next builders, in order)
-1. integ34 rerun 625313594171235 (frontend/backend/shell/funit): if aarch64 shards green -> GO install integ34 (builder, DEPLOYWALK scripts install_sha.py on state/c47-deploywalk) + CUJ re-walks.
+1. integ34 install NO-GO for now (D-C51-02): backend has 17 real new reds (b9), and 6 aarch64 frontend shards also failed in rerun 625313594171235 (frontend/backend/shell/funit): if aarch64 shards green -> GO install integ34 (builder, DEPLOYWALK scripts install_sha.py on state/c47-deploywalk) + CUJ re-walks.
 2. Full queue: coord47/c51_queue.md (28 rows from the 7 drain sections). Next slots in order: install integ34 (on rerun verdict) -> CUJ re-walks A/B/C (one builder per letter, walks on serverless) -> INS-AMR-04/F21 verify live -> BUG-22/21 verify -> A26 -> WALK-B4 -> REQ-488/768/489 GAPS rebases -> PDF size -> rest.
 ## Spend
 c51 $2.5 at 20:20Z. Daily budget DEFAULT $300 (INS-AMR-12).
