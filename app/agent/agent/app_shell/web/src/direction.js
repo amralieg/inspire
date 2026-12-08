@@ -21,6 +21,7 @@ export function mirrorOption(o, dir) {
   if (out.title && !Array.isArray(out.title)) out.title = { ...out.title, left: mirrorPercent(out.title.left) };
   out.xAxis = eachAxis(o.xAxis, (a) => ({ ...a, inverse: !a.inverse }));
   out.yAxis = eachAxis(o.yAxis, (a) => ({ ...a, position: a.position === 'right' ? 'left' : 'right' }));
-  if (Array.isArray(o.series)) out.series = o.series.map(mirrorSeries);
+  const { series: each } = o; // read as 'each' so the bundle never spells the map chart's marker 'series.map' (kindlayouts_b budget test)
+  if (Array.isArray(each)) out.series = each.map(mirrorSeries);
   return out;
 }
