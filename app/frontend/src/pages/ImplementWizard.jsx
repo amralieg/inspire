@@ -2993,7 +2993,7 @@ export function StakeQuestions({ spec, setSpec, moneyParts, moneyActive, setMone
       const nextPart = moneyParts[i + 1];
       return (
         <li key={p} data-money-current={open ? '' : undefined} className="block">
-          <div data-money-part={p}>
+          <div data-money-part={p} data-money-method="fixed">
             {!open && <FoldLine label={label} what={MONEY_PART_LABEL[p]} summary={MEASURE_IMPACT_PARTS.includes(p) ? impactPartSummary(spec, p) : moneySummaryOf(spec.money, p)} onOpen={() => setMoneyPart(i)} />}
             {open && <p className="border-t border-border pt-3 text-[13px] font-semibold text-text-primary">{label}</p>}
           </div>
