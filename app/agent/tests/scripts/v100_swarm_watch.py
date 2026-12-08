@@ -3,7 +3,7 @@
 
 Reads run_logs/v100_swarm/manifest.json, polls Databricks for each run every
 POLL_SEC (default 600 = 10 min per section 9.3), appends a timestamped compact
-status line per run to /tmp/v100_swarm_state.txt, and exits 0 when all runs
+status line per run to $INSPIRE_TEST_TMP (default: system temp dir)/v100_swarm_state_<uid>.txt, and exits 0 when all runs
 are terminal + SUCCESS, or 2 if any non-SUCCESS terminal state is reached.
 
 Per section 9.3, ALSO tails each session's volume log every cycle for
@@ -16,13 +16,14 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 MANIFEST = REPO / "run_logs" / "v100_swarm" / "manifest.json"
-STATE_LOG = Path("/tmp/v100_swarm_state.txt")
+STATE_LOG = Path(os.environ.get("INSPIRE_TEST_TMP") or tempfile.gettempdir()) / f"v100_swarm_state_{os.getuid()}.txt"
 PROFILE = os.environ.get("DATABRICKS_CONFIG_PROFILE", "DEFAULT")
 POLL_SEC = int(os.environ.get("POLL_SEC", "600"))
 _INSPIRE_CATALOG = os.environ.get("INSPIRE_TEST_CATALOG", "main._inspire_v100_e2e")

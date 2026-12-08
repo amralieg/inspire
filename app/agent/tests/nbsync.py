@@ -10,6 +10,7 @@ import ast
 import json
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _nbload import strip_magic_lines  # noqa: E402
@@ -48,7 +49,7 @@ def inject(nb_path, in_path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("action", choices=["extract", "inject"])
-    ap.add_argument("--mirror", default="/tmp/ship105/cell1.py")
+    ap.add_argument("--mirror", default=os.path.join(os.environ.get("INSPIRE_TEST_TMP") or tempfile.gettempdir(), "ship105_cell1_%d.py" % os.getuid()))
     ap.add_argument("--notebook", default=AGENT_NB)
     args = ap.parse_args()
     if args.action == "extract":
