@@ -12,7 +12,7 @@ lane/c47_fix_ui510_i32	-	FIX	WAIT	ui510 rework port (valueBulk 'answered, no pla
 lane/c47_fix_funit_docs	1802d62c4	FIX	HOLD	D2 hashes recomputed: revert proof needed	no
 lane/c47_cujb_colors	1ec1a06b	CUJ-B	READY	REQ-631 fail 771388553757323 pass 589313591662626; PDF set 22/22 497736505511254	yes
 lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-cost helper for all surfaces	no
-lane/c47_cujb_curwidget	-	CUJ-B	WAIT	BUG-21 old runs fall back to launch currency	no
+lane/c47_cujb_curwidget_i33	fcf5cbb2	CUJ-B	READY	BUG-21 attachRunCurrencies falls back to Discover job launch currency (max 5 lookups x 4 s, cached, absent on error, no write-back); +38 src; fail 151464828615037 pass 420657011635984 (other reds = integ33 base); backend (base integ33)	no
 lane/c47_cujb_phonenext_i33	df37f2ac	CUJ-B	READY	BUG-20 ResultsOverview OverviewDocuments rows widened 390 px page to 750; 3 class changes net 0; fail 304538389802108 pass 164972091391575 129/129 over 23 files (base integ33); not the integ32 lane 0ddd93f8	no
 lane/c47_cujc_failemail	c13e2ad4d	CUJ-C	READY	F14 "none (no one is emailed)"; fail 590056589905894 pass 236781168468724 backend 0 new; decided-test retarget implement.ui:154 [OWNER]->[] per D-AMR-03 (quoted in commit); suites uifile implementSettings,wizardOneDecision,implement.ui + backend	no
 lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
