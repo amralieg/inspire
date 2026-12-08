@@ -34,11 +34,13 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
-echo "== 4/7 C47-CUJ-A14: granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
+echo "== 4/7 C47-CUJ-A14 (rerun when coordinator 49 says the walk is fixed): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
-  if bash "$W/coord47/scripts/cuj_a14_granted.sh"; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; fi
+  bash "$W/coord47/scripts/cuj_a14_granted.sh" 2>&1 | tee /tmp/amr_a14.log
+  # done only when the walk itself passed (the script exits 0 even when the walk fails)
+  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 49 will tell you when to run it again"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"
 fi; echo
 
