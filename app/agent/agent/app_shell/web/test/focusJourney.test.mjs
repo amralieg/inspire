@@ -102,6 +102,21 @@ test('(c) a decide choice calls the action route once with the right action and 
   await context.close();
 });
 
+// REQ-766 REQ-537: the server refuses an act without seen (the valid_from_us of the version the person saw), so every Mark done must carry one per record_key.
+test('(c2) Mark done on three items sends seen for each record_key and the queue advances item by item', async () => {
+  const { page, calls, context } = await openFocus();
+  for (let i = 0; i < 3; i++) {
+    await at(page, `Item ${i + 1} of 3`);
+    await button(page, 'Next').click();
+    await button(page, 'Next').click();
+    await button(page, 'Mark done').click();
+    await page.waitForFunction((n) => document.querySelector('[data-focus-summary]') || document.querySelector('[data-focus-count]')?.textContent.includes(`Item ${n} of 3`), i + 2);
+    assert.equal(calls.acts.length, i + 1);
+    assert.deepEqual(calls.acts[i].seen, { [THREE[i].record_key]: String(THREE[i]._inspire_version) }, `item ${i + 1} sends seen`);
+  }
+  await context.close();
+});
+
 test('(d) a 409 from the action route shows its plain message, stays on the item and does not advance', async () => {
   const { page, context } = await openFocus({ routes: { 'records/act': ({ route, json }) => { actBody(route); return json(409, { error: 'Someone else changed this record. Reload to see it.' }); } } });
   await at(page, 'Item 1 of 3');
