@@ -117,3 +117,21 @@ for (const id of ['nyctaxi', 'tpcds-retail']) {
     }
   });
 }
+
+// guard: the test above lets a demo drop My work unnoticed (`if (!recorded) continue`); nyctaxi and tpcds-retail must keep recording it
+for (const id of ['nyctaxi', 'tpcds-retail']) {
+  test(`${id}: every MVP records POST /api/my_work and My work answers 200 from the recording`, async () => {
+    const { srv, close } = await serve([ALL[id]]);
+    try {
+      assert.ok(Object.keys(ALL[id].mvps).length > 0, `${id} carries an MVP App`);
+      for (const [mvp, { api }] of Object.entries(ALL[id].mvps)) {
+        assert.ok(routesOf(api).has('POST /api/my_work'), `${id}/${mvp} records POST /api/my_work`);
+        const work = await myWork(srv.url, id, mvp);
+        assert.equal(work.status, 200, `${id}/${mvp}: ${JSON.stringify(work.data).slice(0, 120)}`);
+        assert.ok(work.data.pages, `${id}/${mvp} My work has pages`);
+      }
+    } finally {
+      await close();
+    }
+  });
+}
