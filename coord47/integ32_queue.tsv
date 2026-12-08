@@ -18,9 +18,9 @@ lane/c47_fix_result_table	873591887	FIX	WAIT	python 784550812767912	yes
 lane/c47_fix_runsqueue	b02d6467	FIX	READY	4 uifiles SUCCESS, backend no new reds	no
 lane/c47_walkb3_phone	c4f730663	FIX	READY	fail 216577702669206 pass 311992896468468 + c30MoreMenu 134073160609021	yes
 lane/c47_ops03_failemail	079ff223	FIX	READY	backend test pass; rest base reds	maybe
-lane/c47_scale_f1_i31	dc35f545	DEPLOYWALK	WAIT	backend 358698536292836	no
+lane/c47_scale_f1_i31	dc35f5452	DEPLOYWALK	READY	backend 358698536292836: 0 new vs base	no
 lane/c47_scale_f5_i31	5a21bdf4	DEPLOYWALK	WAIT	python 1070918480718253 (tmp regen branch)	yes
-lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	WAIT	backend 861066971242469	no
+lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	its own F6 test red on CI (3.8 s); builder diagnosing	no
 lane/c47_scale_f7_i31	d63892cb	DEPLOYWALK	WAIT	frontend 373612934874798	yes
 lane/c47_walk_runcheck_i31	58e786d8	DEPLOYWALK	WAIT	284761779111108	yes
 lane/c47_cujb_mergesub	937212fd	CUJ-B	WAIT	632657995622115	no
