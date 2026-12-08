@@ -231,6 +231,31 @@ def test_req258_genie_agent_title_defaults_to_the_use_case_name_not_its_id(story
     assert story._implement_app_genie(named)[0]["title"] == "Churn questions", "a saved name still wins"
 
 
+def _twin_context(pages, uc_id, subdomain):
+    return {"uc_id": uc_id, "use_case": {"Name": "Merge Duplicate Customer Records", "Subdomain": subdomain},
+            "spec": {"outputs": {"genie_space": True}}, "assets": {"genie_space": "space-1"},
+            "app_host": {"pages": pages, "owner": None}}
+
+
+def test_req258_use_cases_with_one_name_are_told_apart_by_subdomain_then_by_ordinal(story, agent_ns):
+    """REQ-258 / D-C49-03: two use cases of one App with one name read 'Name (Subdomain)' when their subdomains differ, else 'Name',
+    'Name (2)' in page id order. A raw id such as N06-U01 never shows."""
+    name = "Merge Duplicate Customer Records"
+    own = agent_ns["implement_app_page_id"]
+    page = lambda uc, sub: {"id": own(uc), "use_case_id": uc, "title": name, "subdomain": sub}
+    by_sub = [page("N06-U01", "Billing"), page("N06-U02", "Support")]
+    shown = [story._implement_app_genie(_twin_context(by_sub, uc, sub))[0]["title"] for uc, sub in (("N06-U01", "Billing"), ("N06-U02", "Support"))]
+    assert shown == [f"{name} (Billing)", f"{name} (Support)"]
+    same = [page("N06-U01", "Billing"), page("N06-U02", "Billing")]
+    shown = [story._implement_app_genie(_twin_context(same, uc, "Billing"))[0]["title"] for uc in ("N06-U01", "N06-U02")]
+    assert shown == [name, f"{name} (2)"]
+    assert not [t for t in shown if re.search(r"N\d+-U\d+", t, re.I)]
+    again = [dict(p, title=t) for p, t in zip(same, shown)]  # a rebuilt App reads its own earlier labels, and keeps them
+    assert story._implement_app_genie(_twin_context(again, "N06-U02", "Billing"))[0]["title"] == f"{name} (2)"
+    lone = [page("N06-U01", "Billing")]
+    assert story._implement_app_genie(_twin_context(lone, "N06-U01", "Billing"))[0]["title"] == name, "a unique name stays bare"
+
+
 def test_req249_python_repr_fails_and_a_plain_sentence_passes():
     """REQ-249: a Python or pandas object dump is never customer copy (must-fail); a plain sentence with a number is kept."""
     dump = "<bound method Series.prod of inspire_group 0 1\nName: 165, dtype: object>"
