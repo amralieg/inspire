@@ -15,7 +15,7 @@ lane/c47_fix_628data	4a848f92c	FIX	HOLD	review v200 re-pins + v221 exemption hun
 lane/c47_fix_shell821	a8f4e42fd	FIX	HOLD	more updates coming	no
 lane/c47_fix_backend_821	70c8681ed	FIX	WAIT	backend 857051345619069	no
 lane/c47_fix_821parity	-	FIX	WAIT	D-C49-FIX-01 building	yes
-lane/c47_cujA_nouseschema	91221d41	CUJ-A	WAIT	REQ-825 backend 149436238209474	no
+lane/c47_cujA_nouseschema	91221d41	CUJ-A	READY	REQ-825/826 backend 149436238209474: 0 fails outside base; local fail-before 2/1 pass-after 140/140	no
 lane/c47_cujA_planid	-	CUJ-A	WAIT	plan_id reuse across sessions (b11 building)	no
 lane/c47_cujA_ring	-	CUJ-A	WAIT	ScrollProgressRing phone (b12)	yes
 lane/c47_cujc_appreads	-	CUJ-C	WAIT	F13 app-reads 403 (building)	no
