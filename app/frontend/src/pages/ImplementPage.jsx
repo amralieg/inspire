@@ -2014,7 +2014,10 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
             <Button type="button" size="sm" variant="secondary" data-use-case-details="" onClick={() => setDetailsOpen(true)}>Use case details</Button>
           )}
         </div>
-        {item.uc && (valuedLine(valueTotal)
+        {/* INS-AMR-03 (D-AMR-09): after a build the card shows the built value only; a provisional, 0 or missing one reads "value not calculated yet". */}
+        {item.uc && (IMPLEMENT_DONE_STATUSES.includes(String(latest?.status || '')) && !(valuedLine(valueTotal) && valueTotal.status !== 'estimated' && Number(valueTotal.amount) > 0)
+          ? <p data-value-estimate="not-calculated-yet" className="text-xs leading-snug text-text-secondary">Value at stake: value not calculated yet</p>
+          : valuedLine(valueTotal)
           ? <RunValue row={{ id: item.id, value: valueTotal }} />
           : <ValueEstimateLine uc={item.uc} estimate={valueEstimate} onSetRule={onSetRule} />)}
         {built && progress.active && <ProgressLine chip={chip} summary={progress} typical={typicalBuildText(builds)} />}
