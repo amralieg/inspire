@@ -146,14 +146,14 @@ export function launchTableScopeText(scopes, picks = {}, label = '') {
 }
 export const launchTableScope = (scopes, picks = {}, label = '') => tableScopeObject(scopes, pickedTableNames(scopes, picks), label);
 
-// The values the label is prefilled from: the values of the "is" and "is one of" row filters (typed or picked groups) on the picked tables.
+// The values the label is prefilled from: the values of the Row Groups (picked groups) on the picked tables, never typed row filters (REQ-125).
 export function filterValuesOf(scopes, pickedTables = []) {
   const picked = new Set(pickedTables.map(scopeKeyOf));
   const values = [];
   for (const [table, entry] of Object.entries(scopes || {})) {
     if (!picked.has(scopeKeyOf(table))) continue;
     for (const row of normalizeTableScope(entry).rows) {
-      if (row.op === '=' || row.op === 'in') values.push(...row.values.filter(Boolean));
+      if (isGroupRow(row) && (row.op === '=' || row.op === 'in')) values.push(...row.values.filter(Boolean));
     }
   }
   return [...new Set(values)];
