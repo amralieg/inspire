@@ -44,3 +44,4 @@
   ETA integ32 green+deployed 12-08 21:00Z (was 20:00Z: moved by ~70 newly visible funit reds and the 13-file python gap). ETA 100% 12-09 10:00Z (was 08:00Z: same reasons, plus CUJ-C MVP journeys still waiting on Q3).
 - 12:05Z integ32 regen 7958f3bf pushed; full CI 128044934499142 (72 tasks incl funit). Not in: cujb_hebrew, gaps_results_ids (CUJ-B rebases on 7958f3bf); holds listed in integ32_queue.tsv.
 - 12:15Z integ32 7958f3bf LIVE on inspire-rc2g-uae (deployment 01f1f300bae914b7a42ad58330fb0f63, bundle_20261208_121217, index-DnHLAI9l.js; install run 223417270631551). CI 128044934499142: installer SUCCESS, checks red only on the advisory leak scan.
+- 11:50Z Amr answered Q3/Q4: D-AMR-05 MVP build walks approved, D-AMR-06 alerts may have no recipient. Idle WS sessions nudged; asks script steps 1,3,5,6,7 already done (step 4 A14 waits for the walk fix).
