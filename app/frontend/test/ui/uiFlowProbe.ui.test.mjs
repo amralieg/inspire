@@ -101,5 +101,12 @@ test('PROBE-AMR-4: footer/action rects and hiddenUnderFooter report text cut by 
 test('PROBE-AMR-4: primaries also counts an opaque dark fill that is not saturated (D3, REQ-608)', async () => {
   const b = (bg) => `<button style="height:40px;background:${bg};color:#fff;border:0">Go</button>`;
   assert.equal((await run(b('#111827') + b('#1d4ed8'))).primaries, 2);
+  // REQ-608 D3 "1 filled primary per view": a light-gray secondary fill is not a filled primary.
   assert.equal((await run(b('#f3f4f6'))).primaries, 0);
+});
+
+test('PROBE-AMR-4: wrapped also reports a short cell taller than 3.2 line heights even on 1 text line (E3, REQ-608)', async () => {
+  const r = await run(`<table><tr><td style="height:120px;padding:0">Short</td><td style="height:30px;padding:0">Fine</td></tr></table>`);
+  assert.equal(r.wrapped.length, 1, JSON.stringify(r.wrapped));
+  assert.match(r.wrapped[0], /^Short /);
 });
