@@ -94,7 +94,8 @@ test('Monitor use-case list never shows the stored count while run figures load 
     app.get('/api/inspire/session', (_req, res) => res.json({ session: {
       session_id: '42', business_name: 'Acme Retail', create_at: ago(HOUR), completed_percent: 100, completed_on: ago(20 * 60 * 1000), last_updated: ago(20 * 60 * 1000),
       processing_status: 'done', results_json: { run_status: 'success', quality_bar: { found: 1, meets: 0, mode: 'Good' } } } }));
-    app.get('/api/inspire/steps', (req, res) => res.json({ steps: [] }));
+    app.get('/api/inspire/steps', (req, res) => res.json({ steps: [{ step_id: '21', session_id: '42', stage_name: 'Use Case Generation', step_name: 'go/inspire is working on use case generation', sub_step_name: 'Completed: batch 1', status: 'ended_success', message: '', progress_increment: 0,
+      last_updated: ago(30 * 60 * 1000), result_json: { prompt_name: 'BASE_USE_CASE_GEN_PROMPT', use_cases_count: 3, use_cases: [{ id: 'N01-U01', name: 'Cut stock-outs' }, { id: 'N01-U02', name: 'Spot late suppliers' }, { id: 'N01-U03', name: 'Reprice slow sellers' }] } }] }));
     app.get('/api/inspire/run-figures', (_req, res) => setTimeout(() => res.json({ total: 21, meets: 8, below: 13, high: 3 }), 2500));
     app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS',
       start_time: Date.now() - HOUR, end_time: Date.now() - 20 * 60 * 1000, tasks: [] }));
