@@ -29,7 +29,9 @@ try:  # record the App version served (agentVersion of /api/health) next to the 
     hr = urllib.request.Request(app.rstrip("/") + "/api/health", headers={"Authorization": "Bearer " + tok})
     health = json.load(urllib.request.urlopen(hr, timeout=30))
     ver = health.get("agentVersion")
-    bundle = (health.get("frontendBuild") or {}).get("jsBundle")  # tells builds apart while agentVersion is the same (c49)
+    # frontendBuild lives on /api/defaults (server.js ~1671), not /api/health: it tells builds apart while agentVersion is the same (c49)
+    dr = urllib.request.Request(app.rstrip("/") + "/api/defaults", headers={"Authorization": "Bearer " + tok})
+    bundle = (json.load(urllib.request.urlopen(dr, timeout=30)).get("frontendBuild") or {}).get("jsBundle")
 except Exception as exc:
     ver = f"unreadable: {type(exc).__name__}"
     bundle = None
