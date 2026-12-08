@@ -109,7 +109,7 @@ try: print('[loopdiag] python loopback', urllib.request.urlopen(f'http://127.0.0
 except Exception as e: print('[loopdiag] python loopback ERR', e)"
    cp "$(dirname "$0")/loopdiag.mjs" ./loopdiag.mjs 2>/dev/null && timeout 400 node loopdiag.mjs; cat /proc/net/if_inet6 2>/dev/null | head -3; ip addr 2>/dev/null | head -8
    step node test ui file $SHARD
-   DEBUG=${UIDEBUG:-} timeout 900 node --test --test-reporter=spec --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs "test/ui/$SHARD"; rc=$?
+   DEBUG=${UIDEBUG:-} timeout 2700 node --test --test-reporter=spec --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs $(IFS=,; for f in $SHARD; do printf 'test/ui/%s ' "$f"; done); rc=$?  # c49 (from CUJ-B): --uifile takes a comma-separated list of bare file names
    ss -ltnp 2>/dev/null | head; ;;
  regen) rc=0
    npmci app/frontend; step frontend build; (cd app/frontend && npm run -s build) || rc=1

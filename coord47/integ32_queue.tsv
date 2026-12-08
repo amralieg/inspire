@@ -36,7 +36,7 @@ lane/c47_req_141	9609ea4d	PROMPTS	READY	pass 622440755261182 break 7269591699144
 lane/c47_cujc_ci05	f93e67e62	CUJ-C	READY	backend 621244835549198 (56->36 fails, 0 new)	no
 lane/c47_cujc_marketplace31	c239173c7	CUJ-C	READY	fail 757683928480842/989376866043660 pass 671177686282767/785397497838269; +uifile c33Wz4PublicData.ui.test.mjs	maybe
 lane/c47_req_120	c08ae88e	PROMPTS	READY	pass 482067473593882 break 712736300623121	no
-lane/c47_cujb_cjkpdf	7d3552b7	CUJ-B	WAIT	NOT d728aeb5 (broke every vector PDF). reruns 799448823955337 125548504769317 721590542321715; fail/pass vectorPdf 205804048040342/186320204272657	maybe
+lane/c47_cujb_cjkpdf	7d3552b7	CUJ-B	READY	cjkPdf 799448823955337, vectorPdf 125548504769317, c32PdfVector 721590542321715 (NOT d728aeb5)	maybe
 lane/c47_cujb_macroaxis	7713bc7c	CUJ-B	READY	cuj_b.md (BUG-07)	maybe
 lane/c47_cujb_undo	629e40b8	CUJ-B	READY	cuj_b.md (BUG-08)	maybe
 lane/c47_cujb_phonegen	ea36919c	CUJ-B	READY	cuj_b.md (BUG-11)	maybe
@@ -57,4 +57,5 @@ lane/c49_b2_numfmt	b151fdac	c49	READY	mvpMeasureValue fail 176960889403265 pass 
 lane/c49_b10_aud02_suggested	f2bda4e3	c49	READY	T-AUD02-01 fail 910375382567580 pass 53431314506500	maybe
 lane/c47_req_479	006b3465	PROMPTS	READY	fail 648901289829974 pass 382768991841728	no
 lane/c47_req_233	dd4ec154	PROMPTS	READY	pass 946675096121460 break 523430622870803	no
+lane/c47_cujb_curserver	eab7f3c4	CUJ-B	READY	BUG-17; after runcurrency (contains it). UI fail/pass 790883203906037/697352172818187, backend 493876450392324/905742347720473; check ledger ADD COLUMN after install	yes
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
