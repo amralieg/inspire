@@ -117,7 +117,7 @@ def test_the_view_holds_three_columns_of_every_done_status_and_nothing_else(agen
     for at, status in enumerate([*done, "failed", "running"]):
         db.execute("INSERT INTO impl VALUES (?, ?, ?, ?, 'secret')", (f"U{at}", f"app{at}", f"https://u{at}.example.com/", status))
     db.execute("INSERT INTO impl VALUES ('Unone', 'x', NULL, 'ready', 'secret')")
-    cursor = db.execute(agent_ns["implement_siblings_select"]("impl"))
+    cursor = db.execute(agent_ns["implement_siblings_select"]("impl").replace("AS STRING", "AS TEXT"))
     assert [c[0] for c in cursor.description] == ["use_case_id", "app_name", "app_url"]
     assert sorted(r[0] for r in cursor.fetchall()) == sorted(f"U{at}" for at in range(len(done)))
 
