@@ -1285,7 +1285,7 @@ export function ownSchemaPickPermission(place, ownSchema) {
 
 export function ownSchemaFallbackNote(catalog) {
   // REQ-131, REQ-137: the person's own sign-in creates the schema, so the person is the one who needs the grant: "you", never the App.
-  return `You cannot create schemas in ${catalog}, so this use case's tables go to the Inspire database schema. For a schema of its own, `
+  return `You cannot create schemas in ${catalog}, so this use case's tables go to the go/inspire database schema. For a schema of its own, `
     + `ask your data owner to give you CREATE SCHEMA on ${catalog}, then pick Its own schema again. The exact command is in Permission Required.`;
 }
 
