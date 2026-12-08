@@ -25,7 +25,9 @@ test('the Use cases tab of a 600 use case run shows the last row title within 3 
   try {
     const list = ui.page.getByRole('region', { name: 'Use case list' });
     await list.locator('[data-use-case-row]').first().waitFor({ timeout: 30000 });
+    // D-C49-04 / REQ-AUD-01: the list opens on a shortlist of 20; the 600 rows are behind "Show all 600" (the timer includes the click).
     const start = Date.now();
+    await ui.page.getByRole('button', { name: 'Show all 600' }).click();
     await list.getByText('Scale case 600', { exact: true }).first().waitFor({ state: 'attached', timeout: 30000 });
     await list.getByText('Scale case 600', { exact: true }).first().scrollIntoViewIfNeeded();
     const ms = Date.now() - start;
