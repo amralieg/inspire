@@ -156,6 +156,16 @@ test('REQ-768: with the model failing, or silent on an input, the input is marke
   }
 });
 
+test('REQ-768 REQ-770 C47-CUJ-B-GAPS-G14: a spend or revenue input with no number and no data basis is flagged not known and carries no flat 1000000', () => {
+  const spendAsk = (plan) => plan.drivers.find((d) => d.id === 'cost_cut').asks.find((a) => a.id === 'spend_per_year');
+  for (const plan of [VCP.defaultPlanOf(UC, T48), VCP.planFrom(reply('not json'), T48), VCP.planFrom(reply({ drivers: [{ id: 'cost_cut', on: true, asks: [{ id: 'spend_per_year', source: 'estimate', default: 'abc' }] }] }), T48)]) {
+    for (const a of [revenueAsk(plan), spendAsk(plan)]) {
+      assert.notEqual(a.default, 1000000);
+      assert.match(a.why, /not known: set it/);
+    }
+  }
+});
+
 // REQ-782 "Your adjustments": a percent always multiplies, an amount always adds; percents first, kind rows before total rows.
 const BOTH = (patch = {}) => { const a = clone(ANSWERS); a.drivers.productivity.on = true; return { ...a, ...patch }; };
 const row = (o) => ({ id: 'r1', name: 'Seasonality', how: 'pct', dir: 'up', value: 10, to: 'total', why: 'why', ...o });
