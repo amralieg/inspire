@@ -70,3 +70,17 @@ test('infographic: the value amount is value red in every concept and in the sto
   const fills = textFills(story); assert.ok(fills.length, 'story value drawn');
   for (const f of fills) assert.equal(f.toUpperCase(), RED, 'story value');
 });
+
+// Inspire runs in any currency: the hero is the value amount whatever symbol or ISO code the statement names it with.
+for (const stake of ['AED 2.1M a year', 'EUR 2.1M a year', '€2.1M a year', 'SAR 2.1M a year']) {
+  test(`infographic: a "${stake}" hero is value red`, () => {
+    const row = { ...ROWS[0], 'Business Value': `Exposure on exceptions confirmed. At stake: ${stake}.` };
+    let n = 0;
+    for (const scenario of SCENARIO_IDS) {
+      if (scenario === 'waterfall') continue;
+      const svg = renderInfographic(row, { scenario, orientation: 'landscape', theme: TEAL }).svg;
+      for (const m of svg.matchAll(/<text\b([^>]*)>(?:<tspan[^>]*>)?2\.1M/g)) { n++; assert.equal(((m[1].match(/fill="([^"]+)"/) || [])[1] || '').toUpperCase(), RED, `${scenario} hero`); }
+    }
+    assert.ok(n >= 2, `the amount is drawn in ${n} places`);
+  });
+}
