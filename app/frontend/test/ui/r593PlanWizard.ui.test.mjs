@@ -148,9 +148,9 @@ test('P4: every run reads Runs now by default (REQ-830), and each is switched by
     assert.equal(start.length, 6);
     assert.equal(start.filter((m) => m === 'Runs now').length, 6, 'REQ-830: every run selected by default');
     await box(3).click();
-    assert.equal((await modes())[3], 'Waits');
+    await until(async () => (await modes())[3] === 'Waits', 'unticking a run reads Waits');
     await box(3).click();
-    assert.equal((await modes())[3], 'Runs now');
+    await until(async () => (await modes())[3] === 'Runs now', 'ticking it again reads Runs now');
   } finally { await ui.close(); }
 });
 

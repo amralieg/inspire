@@ -12,8 +12,8 @@ for (let k = 0; k < 10; k += 1) links.push({ from: `c.s.d0_t${k}.id`, to: `c.s.d
 for (let i = 3; i < 25; i += 1) links.push({ from: `c.s.d${i}_t1.id`, to: 'c.s.d2_t0.id' });
 const plan = planRuns({ domains, hubs: [], links, tables: domains.flatMap((d) => d.tables) });
 
-test('C36-W1b-07: the top 2 runs are selected by default and the order is by signal, not by size', () => {
-  assert.deepEqual(plan.runs.map((r) => r.selected), plan.runs.map((_, i) => i < 2)); // REQ-587 owner answer: value order, top 2 run
+test('C36-W1b-07: every run is selected by default (REQ-830, was the top 2) and the order is by signal, not by size', () => {
+  assert.deepEqual(plan.runs.map((r) => r.selected), plan.runs.map(() => true)); // REQ-830: every run ticked (was REQ-587 owner answer: top 2 run)
   assert.ok(plan.runs[0].signal > 0);
   for (let i = 1; i < plan.runs.length; i += 1) assert.ok(plan.runs[i - 1].signal >= plan.runs[i].signal);
   assert.ok(plan.runs[0].coreTables.length < 190 || plan.runs[0].signal > plan.runs[plan.runs.length - 1].signal);
