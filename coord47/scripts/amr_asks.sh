@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# OPEN: step 4a+4 C47-CUJ-A14 (dry, then ONE access-request email), step 9 C47-UPG-04c (READ METADATA, read-only); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename
 # Every open ask for Amr from inspire coordinator 50 (was 49), in one run. Each step prints what it changes and reads it back.
 # Steps that are already done are skipped, so running it twice is safe. Questions that need words, not a grant, are printed at the end.
 # Run:  bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh

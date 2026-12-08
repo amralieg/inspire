@@ -5,7 +5,7 @@ Features = product REQ rows (WS-LEDGER working copy if pushed, else the public l
 Bugs = coordinator work rows of bug type (BUG, REDO, CI, INT, OPS) done = DONE/MERGED, plus red tests on the latest integration CI run."""
 import argparse, collections, json, os, re, subprocess, glob
 ap = argparse.ArgumentParser()
-for k in ("builders", "eta-green", "eta-full", "cost", "agents"): ap.add_argument("--" + k, default="?")
+for k in ("builders", "eta-green", "eta-full", "cost", "agents", "sessions", "nbuilders", "eta-moved"): ap.add_argument("--" + k, default="?")
 a = ap.parse_args()
 H = os.path.expanduser("~"); OPS = f"{H}/workspace/inspire-ops"; INS = f"{H}/workspace/inspire"
 sh = lambda c: subprocess.run(c, shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
@@ -27,7 +27,8 @@ fdone = states["DONE"] + states["LIVE-PASS"]
 # work ledger
 work = sh(f"git -C {OPS} show origin/state/coord47:coord47/ledger.md")
 rows = [[x.strip() for x in l.split(" | ")] for l in work.splitlines() if l.startswith("| C47-")]
-bugrows = [r for r in rows if re.match(r"\| C47-(BUG|REDO|CI|INT|OPS)", r[0])]
+bugrows = [r for r in rows if re.match(r"\| C47-(BUG|REDO|CI|INT|OPS|WALK|CUJ-[ABC]-(F\d+|BUG|A\d+))", r[0])]
+bpend = sum(r[4] in ("BUILT-NOT-MERGED",) or (r[4] == "IN PROGRESS" and r[2] not in ("-", "")) for r in bugrows)
 bdone = sum(r[4] in ("DONE", "MERGED") for r in bugrows)
 wstat = collections.Counter(r[4] for r in rows)
 blocked = [r for r in rows if r[4] == "BLOCKED"]
@@ -41,15 +42,17 @@ if full:
     tasks = st.get("tasks", [])
     c = collections.Counter((t["state"].get("result_state") or t["state"]["life_cycle_state"]) for t in tasks)
     ci = f"run {r['run_id']} on {r['sha'][:8]} ({r['label']}): " + ", ".join(f"{k} {v}" for k, v in sorted(c.items()))
-# escalations: the combined ask script (D-AMR rule 12-08: one script, one run command)
-asks = sh(f"grep -oE '^echo \"== [0-9]+/[0-9]+ [A-Z0-9-]+' {OPS}/coord47/scripts/amr_asks.sh").split()
-esc = [w for w in asks if re.match(r"C47-|C49-|REQ-", w)]
+# escalations: only OPEN asks, from the "# OPEN:" line the coordinator keeps at the top of amr_asks.sh (one script, one run command)
+op = sh(f"grep -m1 '^# OPEN:' {OPS}/coord47/scripts/amr_asks.sh").strip()[len("# OPEN:"):].strip() or "none"
+fpend = states["DEV"] + states.get("LOCAL", 0)
+# Amr's global rule (12-08 17:40Z): the heartbeat STARTS with these five lines
+print(f"1. **Features: done {fdone} / total {inscope}** (+{fpend} built, waiting to merge to main; {states['BUILDING']} building, {states['OPEN']} open)")
+print(f"2. **Bugs: done {bdone} / total {len(bugrows)}** (+{bpend} built, waiting to merge); latest integration CI {ci}")
+print(f"3. **Live agents: {a.sessions} sessions, {a.nbuilders} builders** ({a.builders})")
+print(f"4. **ETA full done: {a.eta_full}** ({a.eta_moved}); integration green + deployed {a.eta_green}")
+print(f"5. **Escalations:** " + ("none" if op == "none" else f"`! bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh` -> {op}"))
+print()
 print(f"| | Item | Status |\n|---|---|---|")
-print(f"| 🟡 | Features done / total | {fdone} / {inscope} in-scope REQ rows (source {src}); by state: " + ", ".join(f"{k} {v}" for k, v in states.most_common()) + " |")
-print(f"| 🟡 | Bugs done / total | {bdone} / {len(bugrows)} bug work rows; latest integration CI: {ci} |")
-print(f"| 🟡 | Work ledger | " + " · ".join(f"{v} {k}" for k, v in wstat.most_common()) + " |")
-print(f"| 🟢 | Agents running | {a.agents}; builders {a.builders} |")
-print(f"| 🟡 | ETA integration green + deployed | {a.eta_green} |")
-print(f"| 🟡 | ETA 100% done | {a.eta_full} |")
-print(f"| ⚪ | Cost | {a.cost} |")
-print(f"| 🔴 | Escalations waiting on Amr | " + (", ".join(esc) if esc else "none") + " (all in one run: `! bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh`) |")
+print(f"| | Features by state | " + ", ".join(f"{k} {v}" for k, v in states.most_common()) + f" (source {src}) |")
+print(f"| | Work ledger | " + " · ".join(f"{v} {k}" for k, v in wstat.most_common()) + " |")
+print(f"| | Cost | {a.cost} |")
