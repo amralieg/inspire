@@ -50,7 +50,8 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
   });
   page.on('requestfailed', (r) => {
     const u = new URL(r.url());
-    if (u.host === appHost) log.failedRequests.push(`${r.request().method()} ${u.pathname} ${r.failure()?.errorText}`);
+    // 'requestfailed' passes a Request (not a Response): r.method(), not r.request().method() (c49, from state/c47-deploywalk 051908b)
+    if (u.host === appHost) log.failedRequests.push(`${r.method()} ${u.pathname} ${r.failure()?.errorText}`);
   });
   return { context, page, log, viewport, theme };
 }
