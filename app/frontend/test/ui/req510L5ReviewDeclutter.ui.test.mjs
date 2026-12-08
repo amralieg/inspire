@@ -13,7 +13,7 @@ test.after(closeBrowser);
 const ADVANCED_FILTERS = ['Technique', 'Kind', 'Quality', 'Databricks AI instruction', 'MVP', 'Value'];
 
 async function openReview(view) {
-  const ui = await openUi('results', REVIEW_STATE, '', { skipped: true });
+  const ui = await openUi('results', REVIEW_STATE, '', { planned: true });
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   await ui.page.locator('[data-use-case-no="N01-U01"]').waitFor({ timeout: 20000 });
   if (view) await toView(ui.page, view);
@@ -21,7 +21,7 @@ async function openReview(view) {
   return ui;
 }
 
-test('Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row', async () => {
+test('Review Use cases: at most one primary, at most 30 controls above the fold outside the rows, and at most 8 inside each row', async () => {
   const ui = await openReview();
   const { page } = ui;
   try {
@@ -29,6 +29,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
     assert.ok(f.primaries.length <= 1, `at most one primary on Review (${describe(f)})`);
     // REQ-516 (Amr, 19:10Z, "Cap 24 outside rows"): each row carries up to 7 controls by design, so the cap counts the page chrome and each row on its own.
     // REQ-658/659 (Amr, 2 Dec): primary filters inline (4 pills) and See the hours add controls; cap 26 (Amr approved the test sync 3 Dec 00:3xZ); RC11K3-K11-02 (REQ-538) keeps Active, Archived and Help me choose visible: cap 29.
+    // REQ-659 (Amr, 2 Dec 20:48Z, newer than REQ-510 of 23 Nov): "in review why discovery cost is not clicable" -> the Discovery cost amount in the run header is a button (293795303, 099fda477): cap 30 (was 29, D-AMR-02).
     const inRows = await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.map((row) => row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length));
     assert.ok(inRows.length > 0, 'the rows are on screen');
     for (const n of inRows) assert.ok(n <= 8, `a row has ${n} controls > 8 (${inRows})`); // results#17: a built row shows Generate docs outside More, so one more control
@@ -36,7 +37,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
       const r = row.getBoundingClientRect();
       return r.top < window.innerHeight && r.bottom > 0 ? sum + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length : sum;
     }, 0));
-    assert.ok(outside <= 29, `Review controls above the fold outside rows ${outside} > 29 (${describe(f)})`);
+    assert.ok(outside <= 30, `Review controls above the fold outside rows ${outside} > 30 (${describe(f)})`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
