@@ -39,41 +39,53 @@ function assemble(objs) {
 // DOC-01: each page's text as an invisible layer (render mode 3) over the picture, top to bottom in reading order, so it can be selected, searched and read aloud.
 const TEXT_X = 40; const TEXT_TOP = 50; const TEXT_MAX_STEP = 14;
 const textStep = (n, hPx) => Math.max(1, Math.min(TEXT_MAX_STEP, (hPx - 2 * TEXT_TOP) / Math.max(n, 1)));
-const textLayer = (lines, hPx) => {
+// A line the standard font can't spell is written as 2-byte glyph ids of the /U font (cids maps each letter to its id; the ToUnicode map gives the letter back).
+const wide = (l) => winAnsi(l).lost > 0;
+const textLayer = (lines, hPx, cids) => {
   const step = textStep(lines.length, hPx);
-  return `BT 3 Tr /T 8 Tf\n${lines.map((l, i) => `1 0 0 1 ${TEXT_X * 0.75} ${(hPx - TEXT_TOP - i * step) * 0.75} Tm (${winAnsi(l).text}) Tj`).join('\n')}\nET`;
+  const str = (l) => (wide(l) ? `/U 8 Tf <${[...l].filter((c) => cids.has(c)).map((c) => cids.get(c).toString(16).padStart(4, '0')).join('')}>` : `/T 8 Tf (${winAnsi(l).text})`);
+  return `BT 3 Tr\n${lines.map((l, i) => `1 0 0 1 ${TEXT_X * 0.75} ${(hPx - TEXT_TOP - i * step) * 0.75} Tm ${str(l)} Tj`).join('\n')}\nET`;
 };
 
 // REQ-623: a page's link boxes (px, top-left origin) as PDF link annotations.
 const annots = (links, hPx) => (links?.length ? ` /Annots [${links.map((l) => `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${[l.x, hPx - l.y - l.h, l.x + l.w, hPx - l.y].map((v) => +(v * 0.75).toFixed(2)).join(' ')}] /A << /S /URI /URI (${winAnsi(l.url).text}) >> >>`).join(' ')}]` : '');
 
-function directPdf(images) {
+function directPdf(images, rtl = false) {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = []; // each: array of Uint8Array pieces
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
-  add('<< /Type /Catalog /Pages 2 0 R >>');
+  const cids = new Map();
+  for (const img of images) for (const l of img.lines || []) if (wide(l)) for (const c of l) if (!cids.has(c)) cids.set(c, cids.size + 1);
+  const u = 4 + 3 * images.length; // the /U font objects follow the pages: ToUnicode, CIDFont, Type0 font
+  add(`<< /Type /Catalog /Pages 2 0 R${rtl ? ' /ViewerPreferences << /Direction R2L >>' : ''} >>`);
   add(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${4 + 3 * i} 0 R`).join(' ')}] >>`);
   const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   images.forEach((img, i) => {
     const { w, h, kind } = img; const base = 4 + 3 * i;
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R >> >> /Contents ${base + 1} 0 R${annots(img.links, h)} >>`);
-    const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R${cids.size ? ` /U ${u + 2} 0 R` : ''} >> >> /Contents ${base + 1} 0 R${annots(img.links, h)} >>`);
+    const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h, cids)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const px = `<< /Type /XObject /Subtype /Image /Width ${img.px} /Height ${img.py}`;
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
   });
+  if (cids.size) {
+    const cmap = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n${[...cids].map(([c, id]) => `<${id.toString(16).padStart(4, '0')}> <${Array.from({ length: c.length }, (_, k) => c.charCodeAt(k).toString(16).padStart(4, '0')).join('')}>`).reduce((a, e, i) => `${a}${i % 100 === 0 ? `${i ? 'endbfchar\n' : ''}${Math.min(100, cids.size - i)} beginbfchar\n` : ''}${e}\n`, '')}endbfchar endcmap CMapName currentdict /CMap defineresource pop end end`;
+    add(`<< /Length ${cmap.length} >>\nstream\n${cmap}\nendstream`);
+    add('<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Helvetica /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 /FontDescriptor << /Type /FontDescriptor /FontName /Helvetica /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >> >>');
+    add(`<< /Type /Font /Subtype /Type0 /BaseFont /Helvetica /Encoding /Identity-H /DescendantFonts [${u + 1} 0 R] /ToUnicode ${u} 0 R >>`);
+  }
   return assemble(objs);
 }
 
 // scale: raster pixels per page px (the page is placed at its natural size, so a raster drawn at scale 2 prints at twice the resolution).
-export async function pdfFromImages(images, scale = 1, texts = [], links = []) {
+export async function pdfFromImages(images, scale = 1, texts = [], links = [], rtl = false) {
   const kinds = images.map((img) => {
     if (!img.dataUrl) return null;
     if (img.type === 'image/jpeg') return { jpeg: fromUrl(img.dataUrl) };
     return indexedParts(fromUrl(img.dataUrl));
   });
   if (images.length && kinds.every(Boolean)) {
-    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i], links: links[i] })));
+    return directPdf(images.map((img, i) => ({ w: img.width / scale, h: img.height / scale, px: img.width, py: img.height, kind: kinds[i], lines: texts[i], links: links[i] })), rtl);
   }
   let doc = null;
   for (const [i, img] of images.entries()) {
@@ -133,7 +145,10 @@ export async function pdfFromVectorPages(pages) {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = [];
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
-  add('<< /Type /Catalog /Pages 2 0 R >>');
+  const cids = new Map();
+  for (const img of images) for (const l of img.lines || []) if (wide(l)) for (const c of l) if (!cids.has(c)) cids.set(c, cids.size + 1);
+  const u = 4 + 3 * images.length; // the /U font objects follow the pages: ToUnicode, CIDFont, Type0 font
+  add(`<< /Type /Catalog /Pages 2 0 R${rtl ? ' /ViewerPreferences << /Direction R2L >>' : ''} >>`);
   add('');
   const fontIds = FONTS.map((fam) => fam.map((name) => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`)));
   const fontRes = fontIds.flat().map((id, i) => `/F${i} ${id} 0 R`).join(' ');
