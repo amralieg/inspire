@@ -146,6 +146,19 @@ test('more sessions than the list cap: the runs list is the cap, the total count
   assert.equal(usd(body.all.totals).amount, every);
 });
 
+// REQ-488 REQ-096 REQ-594i REQ-654 (C47-CUJ-B-GAPS-G17): a run past the runs list cap is still a card on Start (the full list), so its run value
+// comes in more_runs; the runs and more_runs of the latest run of each business add up to the all-runs total.
+test('runs past the list cap carry their run value in more_runs, and the run totals add up to the all-runs total', async () => {
+  const sessions = Array.from({ length: CAP + 3 }, (_, i) => [String(100 + i), `R${i}`, '2026-11-01', i === 1 ? 2 : 1]);
+  set({ useCases: ['A'], sessions, answersBySession: Object.fromEntries(sessions.map(([sid], i) => [sid, [saved('A', 1, (i + 1) * 1e6, { calculated: true })]])) });
+  const { body } = await get(`/api/inspire/value/totals?${QUERY}`);
+  const every = [...body.runs, ...(body.more_runs || [])];
+  assert.deepEqual(every.map((r) => r.session_id).sort(), sessions.map(([sid]) => sid).sort());
+  assert.ok(every.every((r) => usd(r.run_value.totals).amount > 0));
+  const counted = new Set(sessions.filter((s) => s[3] === 1).map((s) => s[0]));
+  assert.equal(every.filter((r) => counted.has(r.session_id)).reduce((a, r) => a + usd(r.run_value.totals).amount, 0), usd(body.all.totals).amount);
+});
+
 test('a first-run database (no session table) answers 200 with no runs and first_run, never the SQL error', async () => {
   set({ missing: true });
   const res = await fetch(`${inspire.url}/api/inspire/value/totals?${QUERY}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
