@@ -22,7 +22,7 @@ export default function ModalDialog({ titleId, title, onClose, overlayAttrs = {}
     <BodyPortal>
       <div className="fixed inset-0 z-overlay flex items-center justify-center bg-black/40 p-4" style={SCRIM_STYLE} {...overlayAttrs}>
         <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} {...dialogAttrs}
-          className={`flex max-h-[calc(100dvh-2rem)] w-full min-w-0 ${widthClass} flex-col rounded-lg border border-border bg-surface shadow-e3 outline-none dialog-enter`}>
+          className={`flex max-h-[calc(100dvh-2rem)] w-full ${widthClass} flex-col rounded-lg border border-border bg-surface shadow-e3 outline-none dialog-enter`}>
           {header || (
             <div className="flex shrink-0 items-start gap-3 border-b border-border px-5 pt-5 pb-3">
               <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold text-text-primary">{title}</h2>
