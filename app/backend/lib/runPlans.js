@@ -274,7 +274,12 @@ function createRunPlans(deps) {
     for (const run of runs) {
       const plan = run && run.plan;
       if (!plan || typeof plan !== 'object') continue;
-      if (!text(plan.session_id) || text(plan.session_id).toLowerCase() === 'pending') plan.session_id = fresh;
+      if (!text(plan.session_id) || text(plan.session_id).toLowerCase() === 'pending') {
+        // plan_id keys the row: the planner's "pending-<n>" repeats in every launch of a person, so it takes the new session id too.
+        const was = text(plan.session_id) || 'pending';
+        if (text(plan.plan_id).startsWith(`${was}-`)) plan.plan_id = `${fresh}${text(plan.plan_id).slice(was.length)}`;
+        plan.session_id = fresh;
+      }
       if (Array.isArray(plan.removed_links)) plan.removed_links = plan.removed_links.map((l) => (l && typeof l === 'object' && !l.source ? { ...l, source: 'user' } : l));
     }
     const seen = new Set();
