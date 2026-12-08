@@ -488,6 +488,8 @@ export async function walkInspireDemo(page, { settle, log = () => {}, mvps = tru
     runs = await walkReviewRuns(page, settle);
     log(`Review: opened ${runs} run cards`);
     await cards.first().waitFor({ timeout: 180000 });
+    const showAll = page.getByRole('button', { name: /^Show all \d+$/ });
+    if (await showAll.count()) { await showAll.click(); await page.getByRole('button', { name: 'Show the top 20' }).waitFor(); } // REQ-AUD-01 (D-C49-04): the list opens on a shortlist of 20
     n = await cards.count();
     let opened = 0;
     for (let i = Math.max(0, useCases[0]); i < Math.min(n, useCases[1]); i += 1) {
