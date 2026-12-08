@@ -33,7 +33,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
 
   const take = (list, from, fill = true) => { setItems(list); setSource(from); if (fill) setText(useCaseLines(list)); };
-  const edit = (value) => { setText(value); setItems(parseUseCaseText(value)); setSource('paste'); setProblem(''); };
+  const edit = (value) => { setText(value); setItems((p) => (p.length ? p : parseUseCaseText(value))); setSource('paste'); setProblem(''); };
 
   const upload = async (event) => {
     const file = event.target.files && event.target.files[0];
