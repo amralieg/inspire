@@ -692,3 +692,17 @@ def test_the_held_back_fact_is_written_once_next_to_the_latest_run_fact(agent_ns
     assert problems == [] and text.count(SHELL_SQL.HELD_MEANING) == 1 and text.endswith(fact)
     assert text.index("The latest run of") < text.index(SHELL_SQL.HELD_MEANING)
     assert not any(ch in fact for ch in "\u2013\u2014")
+
+
+def test_the_app_built_after_a_genie_publish_asks_the_published_space_and_shows_ask_genie_on(agent_ns, tmp_path):
+    from v141_app_shell_test import shell_core
+    inst, _calls, _ran = _deploy_inspire(agent_ns, tmp_path)
+    context = _output_context(agent_ns)
+    fields = inst._implement_genie_space(context, _FileRunner([{"exit": 0}], [{"genie_space.json": _definition(_rich_space())}]))
+    context["assets"]["genie_space"] = fields[agent_ns["IMPLEMENT_OUTPUT_ID_COLUMNS"]["genie_space"]]
+    genie, note = inst._implement_app_genie(context)
+    settings = agent_ns["implement_app_settings"](shell_core.SETTINGS_VERSION, "Churn desk", ["n01_u01"], genie, note, "2026-01-01T00:00:00Z",
+                                                  context["spec"]["outputs"])
+    assert settings["genie"]["space_id"] == fields["genie_space_id"] == "s9"
+    assert shell_core.genie_problems(settings, "the App's") == []
+    assert settings["genie_note"] == "", "no Ask Genie is off note"
