@@ -12,3 +12,8 @@ test('the wizard shows a saved amount exactly as the row and the drawer do', () 
   assert.equal(moneyText('USD', 103200), '$103K');
   assert.equal(totalText({ total: { unit: 'USD', amount: 103200 } }), '$103K');
 });
+
+test('the formula line can ask for the exact amount while the default stays at three digits (C47-CUJ-B-BUG-22)', () => {
+  assert.equal(moneyText('USD', 751680), '$752K');
+  assert.equal(moneyText('USD', 751680, undefined, true), '$751.7K');
+});
