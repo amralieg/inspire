@@ -27,12 +27,15 @@ def scrub(text):
 
 try:  # record the App version served (agentVersion of /api/health) next to the results; the token only goes in the header
     hr = urllib.request.Request(app.rstrip("/") + "/api/health", headers={"Authorization": "Bearer " + tok})
-    ver = json.load(urllib.request.urlopen(hr, timeout=30)).get("agentVersion")
+    health = json.load(urllib.request.urlopen(hr, timeout=30))
+    ver = health.get("agentVersion")
+    bundle = (health.get("frontendBuild") or {}).get("jsBundle")  # tells builds apart while agentVersion is the same (c49)
 except Exception as exc:
     ver = f"unreadable: {type(exc).__name__}"
+    bundle = None
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "app_version.json"), "w") as fh:
-    json.dump({"agentVersion": ver}, fh)
+    json.dump({"agentVersion": ver, "jsBundle": bundle}, fh)
 env = {**os.environ, "WALK_TOKEN": tok, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
 t0 = time.time()
 ansi = re.compile(r"\x1b\[[0-9;]*m")

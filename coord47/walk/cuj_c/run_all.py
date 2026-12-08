@@ -201,7 +201,7 @@ def main():
         rows = [r for r in (j["res"] or {}).get("rows", []) if any(r["id"].startswith(p) for p in CUJS[c][3])]
         rag = rag_of(rows) if rows else ("FAIL" if j["state"] != "SUCCESS" else "NOT-RUN")
         worst = [f"{r['id']} {r['viewport']}/{r['theme']}: {(r.get('error') or r.get('cause') or r.get('detail') or '')[:90]}" for r in rows if r.get("rag") == rag and rag != "PASS"][:3]
-        ver = ((j["ver"] or {}).get("agentVersion")) or "?"
+        ver = "%s %s" % (((j["ver"] or {}).get("agentVersion")) or "?", ((j["ver"] or {}).get("jsBundle")) or "")
         lines.append(f"| C47-CUJ-{c} | {rag} | {j['rec']['run_id']} ({j['state']}) | {j['rec']['out']} | {ver} | {len(rows)} rows; {'; '.join(worst) or 'all PASS'}; generated App status before walk: {j.get('apps', '-')} |".replace("\n", " "))
     os.makedirs(os.path.dirname(WS_MD), exist_ok=True)
     open(WS_MD, "w").write("\n".join(lines) + "\n")
