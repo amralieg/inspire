@@ -7,7 +7,10 @@ Line format read by run_all.py: `MVP-BUILT: c47c_<name> session=<id> app=<app na
 
 | # | Use case | App name | Owner (builds, may vibe/uninstall) | Readers | Build walk run | State |
 |---|---|---|---|---|---|---|
-| 1 | AI006UC002 Flag Duplicate Sales Entries | c47c-genapp-mvp1 | genapp 3155784539721531 | all (read-only reference) | - | BUILDING (requested 15:10Z) |
-| 2 | Flag Unusual Sales Transactions | c47c-vibe-mvp2 | vibe 3155784539721536 | genapp C23 (read-only) | - | BUILDING (requested 15:10Z) |
-| 3 | Coach Underperforming Franchises | c47c-buildlife-mvp3 | buildlife 3155784539721527 | none | 422997476670166 | BUILDING (submitted ~15:05Z) |
+| 1 | AI006UC002 Flag Duplicate Sales Entries | inspire-c47c-run1-commerc-b6ea | genapp 3155784539721531 | all (read-only reference) | (genapp to report) | App ACTIVE 13:27:40Z; build job not yet confirmed finished |
+| 2 | AI006UC004 Flag Unusual Sales Transactions | inspire-c47c-run1-commerc-3bad | vibe 3155784539721536 | genapp C23 (read-only) | (vibe to report) | App ACTIVE 13:27:58Z; build job not yet confirmed finished |
+| 3 | AI006UC006 Coach Underperforming Franchises | inspire-c47c-run1-commerce | buildlife 3155784539721527 | none | walk 422997476670166; build job 1026572497902825 run 734904520722218 | App ACTIVE 13:17:27Z; job RUNNING (inspire_notebook) at 13:30Z |
 
+
+App names come from the product (inspire-<business>-<domain>[-suffix]); the wizard has no App-name field, so the c47c-* names asked of the walks were not applied. Mapping by App description (databricks apps list, 13:3xZ): each MVP has its OWN App; all are created by the App SP 2b2934d4. Uninstalling one does not affect the others.
+O-02 (buildlife): the build moves the result table from the own-place schema (_inspire_c47c_run1_<uc>) to inspire_kinds_rc7._inspire.<uc>_s<session>_out; uninstall leave-nothing checks must cover both.
