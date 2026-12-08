@@ -1,0 +1,36 @@
+# integ32 queue (coordinator 49). status: READY = green evidence reported; WAIT = waiting on the named run. regen = needs integrator regen.
+lane	sha	owner	status	evidence	regen
+lane/c47_redo593d	29295492	FIX	READY	REDO-01 (c48 queue)	yes
+lane/c47_fix_prompt_calibration	42f78c9f	FIX	READY	REDO-04 (c48 queue)	yes
+lane/c47_fix_p0tests	dbd9ae96	FIX	READY	python 832262964719268	no
+lane/c47_cujA_phonesort	34693437	CUJ-A	READY	REQ-595a	maybe
+lane/c47_req_752c27	d3def55f	PROMPTS	READY	pass 620918084542437 break 12019974832276	no
+lane/c47_req_763	716bf297	PROMPTS	READY	pass 178511344676665 break 954800875602290	no
+lane/c47_req_242	f42dba04	PROMPTS	READY	pass 226228533265038 break 737814698850575	no
+lane/c47_fix_fx105	1dbc88bc3	FIX	READY	python_6of16 406408534129257	no
+lane/c47_cujA_600	5acfbc5e6	CUJ-A	READY	fail 893867680238996 pass 525391578960115; full FE 76515081738153	yes
+lane/c47_req_018	1ac1d377	PROMPTS	WAIT	990326333894575	no
+lane/c47_req_120	c08ae88e	PROMPTS	WAIT	482067473593882 / 679916823003175	no
+lane/c47_req_129	a4a9d92e	PROMPTS	WAIT	868762394038520	no
+lane/c47_req_755c27	1603648b	PROMPTS	WAIT	843567626739333	no
+lane/c47_req_765	f5983a95	PROMPTS	WAIT	123976861525103	yes
+lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
+lane/c47_fix_result_table	873591887	FIX	WAIT	python 784550812767912	yes
+lane/c47_fix_runsqueue	b02d6467	FIX	WAIT	backend 315759986004656	no
+lane/c47_walkb3_phone	386a2bd6	FIX	WAIT	pass 216577702669206	yes
+lane/c47_ops03_failemail	079ff223	FIX	WAIT	1053744392674697	maybe
+lane/c47_scale_f1_i31	dc35f545	DEPLOYWALK	WAIT	backend 358698536292836	no
+lane/c47_scale_f5_i31	5a21bdf4	DEPLOYWALK	WAIT	python 1070918480718253 (tmp regen branch)	yes
+lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	WAIT	backend 861066971242469	no
+lane/c47_scale_f7_i31	d63892cb	DEPLOYWALK	WAIT	frontend 373612934874798	yes
+lane/c47_walk_runcheck_i31	58e786d8	DEPLOYWALK	WAIT	284761779111108	yes
+lane/c47_cujb_mergesub	937212fd	CUJ-B	WAIT	632657995622115	no
+lane/c47_cujb_whytotal	20873026	CUJ-B	WAIT	632657995622115	yes
+lane/c47_cujb_runcurrency	40302a87	CUJ-B	WAIT	632657995622115	yes
+lane/c47_cujb_tierdark	366e91bd	CUJ-B	WAIT	frontend 811900114181258	yes
+lane/c47_cujb_plausible	33e271a1	CUJ-B	READY	fail/pass reported 09:15Z	maybe
+lane/c47_cujb_pptxbody	1321edc5	CUJ-B	READY	fail/pass reported 09:15Z	maybe
+lane/c47_cujb_violet	7dce56d4	CUJ-B	READY	fail/pass reported 09:15Z	yes
+lane/c47_cujc_marketplace31	-	CUJ-C	WAIT	rebase in progress	yes
+lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
+# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
