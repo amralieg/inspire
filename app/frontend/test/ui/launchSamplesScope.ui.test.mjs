@@ -22,8 +22,7 @@ const STATE = {
   },
 };
 
-const sourceLeaf = (page) => page.locator(`[data-scope-table="${SOURCE}"]`);
-const gridOf = (page) => page.locator(`[data-column-grid="${SOURCE}"]`);
+const search = (page) => page.getByRole('searchbox', { name: 'Search column names' });
 
 async function pickSampleAndOpenDataFilters(page) {
   await page.getByPlaceholder(BUSINESS).fill('Acme');
@@ -32,9 +31,11 @@ async function pickSampleAndOpenDataFilters(page) {
   await page.locator('button[title="sales_franchises"]').click();
   await idle(page);
   await page.getByRole('button', { name: /Advanced Settings/ }).click();
-  await page.getByRole('button', { name: /Data Filters \(optional\)/ }).click();
-  await sourceLeaf(page).click();
-  await gridOf(page).locator('[data-scope-column="brand_name"]').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: /Focus on part of your data/ }).click();
+  await page.getByRole('radio', { name: /Set filters by hand/ }).click();
+  await search(page).waitFor({ timeout: 15000 });
+  await search(page).fill('brand_name');
+  await page.locator('[data-column-hit="brand_name"]').first().waitFor({ timeout: 15000 });
 }
 
 test('a Data Filter and its label on a samples table reach 17_table_scope', async () => {
@@ -42,7 +43,7 @@ test('a Data Filter and its label on a samples table reach 17_table_scope', asyn
   const { page, made } = ui;
   try {
     await pickSampleAndOpenDataFilters(page);
-    await page.getByRole('button', { name: 'Add row filter on brand_name' }).click();
+    await page.locator(`[data-column-hit="brand_name"][data-scope-row="${SOURCE}"]`).getByRole('button', { name: 'Row filter on brand_name in sales_franchises' }).click();
     await page.locator('[data-scope-value="Starbucks"]').waitFor({ timeout: 15000 });
     await page.locator('[data-scope-value="Starbucks"]').click();
     await page.getByRole('button', { name: 'Add filter' }).click();
@@ -62,7 +63,8 @@ test('a Data Filter and its label on a samples table reach 17_table_scope', asyn
 
 async function launchParams(page, made) {
   await idle(page);
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('button', { name: 'Start run' }).click();
+  await page.locator('[data-launch-run-unsaved]').click();
   await until(() => made.launches.length === 1, 'the launch was sent once');
   return made.launches[0].params;
 }
