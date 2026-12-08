@@ -2936,7 +2936,7 @@ function NewPlace({ catalog, onCreate }) {
 function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outputCheck, onChange, best = null, blocks = {}, children = null }) {
   const named = { own: ownTable, inspire: inspireTable };
   return (
-    <section className="space-y-2" aria-label="Where the result table lives">
+    <section className="space-y-1.5" aria-label="Where the result table lives">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">Where should the result table live?</h3>
         <p className="text-xs text-text-tertiary">Genie writes this MVP&apos;s results to this table, and go/inspire writes nowhere else. Next checks live that you can create or write it.</p>
@@ -2958,9 +2958,12 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
         <div role="note" aria-label="Where the tables go note" data-place-note="" className="text-xs text-text-secondary"><PlainMessage text={note} /></div>
       ) : <BlockedReason block={blocks.own} id="own" />}
       {children}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
       <p className="text-xs text-text-secondary" role="group" aria-label="Result table" data-result-table={table}>
         Main table: <span className="font-mono text-[12px] text-text-primary break-all">{table || 'catalog.schema.table'}</span>
       </p>
+      <p role="note" aria-label="Moving the result table" className="text-xs text-text-secondary">{RESULT_TABLE_MOVE_NOTE}</p>
+      </div>
       {outputCheck && (
         <div className="text-xs space-y-0.5" aria-label="Result table check">
           <PlainMessage text={outputCheck.write?.detail} className={outputCheck.write?.ok ? 'text-success-fg' : 'text-error-fg'} />
@@ -2969,7 +2972,6 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
           {outputCheck.write?.ok && outputCheck.safety?.ok && <PlainMessage text={`Sharing: ${outputCheck.grant?.detail || ''}`} className="text-text-tertiary" />}
         </div>
       )}
-      <p role="note" aria-label="Moving the result table" className="text-xs text-text-secondary">{RESULT_TABLE_MOVE_NOTE}</p>
     </section>
   );
 }
