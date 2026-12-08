@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { mergeDomains, planRuns, toPlanObjects } from '../src/lib/runPlanner.js';
+import { mergeDomains, planRuns, toPlanObjects } from '../../src/lib/runPlanner.js';
 
-const schema = JSON.parse(fs.readFileSync(new URL('../../shared/run_plan.schema.json', import.meta.url), 'utf8'));
+const schema = JSON.parse(fs.readFileSync(new URL('../../../shared/run_plan.schema.json', import.meta.url), 'utf8'));
 const SUB = new RegExp(schema.properties.subdomains.items.pattern);
 const t = (n) => `c.s.t${n}`;
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => t(a + i));
