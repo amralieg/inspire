@@ -150,7 +150,7 @@ test('P4: every run reads Runs now by default (REQ-648, REQ-830; supersede the R
     await box(3).click();
     await until(async () => (await modes())[3] === 'Waits', 'unticking a run reads Waits');
     await box(3).click();
-    assert.equal((await modes())[3], 'Waits');
+    await until(async () => (await modes())[3] === 'Runs now', 'ticking it again reads Runs now');
   } finally { await ui.close(); }
 });
 
