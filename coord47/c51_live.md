@@ -11,7 +11,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b1 | integ34 frontend break | - | 20:38Z | DONE 20:55Z: not code, x86_64 runner shards (23/24 red); aarch64 green |
 | b2 | runner page-load | state/c51-runner-x86 7b302ca | 20:57Z | PARTIAL: cause = shard CONCURRENCY/contention, not arch (aarch64 shards red too when ~28 concurrent); added arch/goto_timeouts/infra flags |
 | b10 | submit_ci --max-parallel (depends_on chains) + prove integ34 frontend | state/c51-runner-x86 | 21:40Z | running |
-| b3 | integ35 READY list (S01, R178, B54, B51, A32b, F22, PROBE, 803) | inspire-ops state/c51-integ35 | 21:00Z | waiting on its 10 runs (/tmp/c51_b3_wait.log); resumes itself. New runs: F22 307540943618892, PROBE 1083483679801128, 803r3 1070229987441820. B51 already READY35 |
+| b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
 | b4 | BUG-24 run-value cap | lane/c47_cujb_gaps_runtotal_i34 5daffb2b2 | 21:00Z | DONE READY35: red 601523647020800 -> green 47672052659135; UI 1087029952586648 SUCCESS; prov0 DROPPED (verify B12 on next walk) |
 | b9 | integ34 backend 17 new reds -> cause picks + fix lanes | lane/c47_i35_be_* | 21:35Z | running |
 | b5 | F20 switcher siblings | siblings 95f255efe | 21:00Z | running |
