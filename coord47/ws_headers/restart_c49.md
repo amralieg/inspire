@@ -1,0 +1,13 @@
+RESTART NOTES FROM COORDINATOR 49 (2026-12-08; these override the older notes where they differ)
+
+Amr, 2026-12-08 ~08:15Z, verbatim: "resume all work on full sessions, parallise as much as you can, start subsessions or use builders on here, I ant things to move forward". Earlier: "you are now on arclets, I want you to recover all the work form previous agents, find all the branches that has work, and continue all the reamining work".
+
+1. Coordinator. Report to **inspire coordinator 49, session 3155784539721188** (sys_session_message), not 47 or 48. Wherever the older notes say "coordinator 47", read "coordinator 49".
+2. Base. New lanes start from **lane/c47_integ31 = 10c97ed1** (integ30 + 30 lane commits), not integ28 or integ30. Full CI of integ31 is rerunning as serverless run 339516331302656 (the 23:30Z run died in the old host's outage: treat it as not run). Coordinator 49 will send you its failure list.
+3. Continue, don't restart. The previous session for your workstream was archived during an outage on the old host (it ran out of memory). Before any new work, read your own results branch on inspire-ops (`state/c47-<ws>`) and every builder sub-branch of it (`state/c47-<ws>-*`), plus the `lane/c47_*` branches you own and `rescue/c47/*` snapshots of your worktrees (fold a snapshot that is newer than its lane into the lane). Rows already DONE stay done. Pick up from the last recorded state. Anything the old session did but never pushed is lost: rebuild it.
+4. Host. You run on Arclet `amr-arclets` (8 cores, 61 GB), shared with the other Inspire workstream sessions. Worktrees and clones under ~ are **not kept** if the Arclet stops or restarts: commit and push at least every 30 minutes, and push every lane as soon as it has a commit. Use worktrees under `~/c49/<ws>/` (not ~/c47).
+5. Git. In every clone and worktree you create, run `git config gc.auto 0` and `git config maintenance.auto false`. Never run `git gc` or `git repack`. Auto-gc repacks of the shared clone killed the old host.
+6. Heavy work. Run suites, walks and builds only on Databricks serverless on my-uae (coord47/ci/submit_ci.py on state/coord47). Locally: syntax checks and at most 3 targeted test files. If MemAvailable drops below 8 GB, start no new builders; tell coordinator 49.
+7. Builders. 7 at once (Agent tool, model sonnet, one lane each). Keep the slots full while rows remain.
+8. Egress is firewalled. npm/pip go through the internal proxies (go/registry-access). If a hostname is blocked, report it to coordinator 49. Never work around it.
+9. Asks for Amr become runnable scripts. Write them to inspire-ops `coord47/scripts/` on your results branch and tell coordinator 49. Never route around a classifier denial.
