@@ -15,6 +15,9 @@ const probe = (el) => {
 
 const GENERATED = '/Workspace/Users/me@example.com/inspire_out';
 const SESSIONS = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, generation_path: GENERATED, output_language: 'English' } : s));
+// Real use case names are long: the wizard header lists them on one line (a nowrap, truncated span), which must not widen the dialog.
+const LONG = (name) => `${name}: catch repeat card charges and flag franchise sales drift across every region`;
+const RESULTS = { ...REVIEW_RESULTS, domains: REVIEW_RESULTS.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => ({ ...u, Name: LONG(u.Name) })) })) };
 const file = (name, size = 138000) => ({ name, path: `${GENERATED}/${name}`, is_directory: false, file_size: size, modified_at: Date.parse('2026-03-04T10:00:00Z') });
 
 test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents and Style and color pages', async () => {
@@ -24,7 +27,7 @@ test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.get('/api/workspace/list', (_req, res) => res.json({ files }));
   };
-  const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount });
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: RESULTS }, '', { mount });
   const { page } = ui;
   try {
     await page.setViewportSize({ width: 390, height: 844 });
