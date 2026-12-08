@@ -19,7 +19,7 @@ lane/c47_cujA_nouseschema	91221d41	CUJ-A	READY	REQ-825/826 backend 1494362382094
 lane/c47_cujA_planid	-	CUJ-A	WAIT	plan_id reuse across sessions (b11 building)	no
 lane/c47_cujA_ring	-	CUJ-A	WAIT	ScrollProgressRing phone (b12)	yes
 lane/c47_cujc_appreads	-	CUJ-C	WAIT	F13 app-reads 403 (building)	no
-lane/c47_req_aud01c	-	PROMPTS	WAIT	option 3 building	yes
+lane/c47_req_aud01c	ed3b903f	PROMPTS	READY	Monitor test pass 929982107527740 break 384085917445688; docs warn fail 799139173417876 pass 957825604220762; L6c lint red = integ32 base?	yes
 lane/c49_upg02	1cb82b38a	DEPLOYWALK	READY	C49-UPG-02 fail 404 case pass 14/14; backend 242244837322262 0 outside base; D-C49-06 (no installer grant)	no
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red on CI	no
 lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
