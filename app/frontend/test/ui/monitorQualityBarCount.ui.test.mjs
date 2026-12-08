@@ -31,6 +31,36 @@ test('Monitor shows the run figures count that Review shows, not the stale store
   }
 });
 
+// REQ-165 (b21): until run-figures answers, the bar line shows no count; it never shows the stored 1/0 the API contradicts.
+test('Monitor never shows the stored quality bar count while run figures are loading', async () => {
+  const mount = (app) => {
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: {
+      session_id: '42', business_name: 'Acme Retail', create_at: ago(HOUR), completed_percent: 100, completed_on: ago(20 * 60 * 1000), last_updated: ago(20 * 60 * 1000),
+      processing_status: 'done', results_json: { run_status: 'success', quality_bar: { found: 1, meets: 0, mode: 'Good' } } } }));
+    app.get('/api/inspire/steps', (req, res) => res.json({ steps: [] }));
+    app.get('/api/inspire/run-figures', (_req, res) => setTimeout(() => res.json({ total: 21, meets: 8, below: 13, high: 3 }), 2500));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS',
+      start_time: Date.now() - HOUR, end_time: Date.now() - 20 * 60 * 1000, tasks: [] }));
+  };
+  const ui = await openUi('monitor', {}, '', { mount });
+  try {
+    await ui.page.evaluate(() => {
+      window.__barTexts = [];
+      const read = () => { const t = document.querySelector('[data-testid="monitor-bar-counts"]')?.textContent.trim(); if (t && window.__barTexts[window.__barTexts.length - 1] !== t) window.__barTexts.push(t); };
+      new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true });
+      read();
+    });
+    const want = qualityBarCountText(21, 8, 'Good');
+    await ui.page.waitForFunction((w) => document.querySelector('[data-testid="monitor-bar-counts"]')?.textContent.includes(w), want, { timeout: 15000 });
+    const texts = await ui.page.evaluate(() => window.__barTexts);
+    assert.ok(texts.length >= 1);
+    assert.ok(texts.every((t) => !t.includes('0 of 1')), `stored count shown: ${JSON.stringify(texts)}`);
+    assert.equal(texts[texts.length - 1], want);
+  } finally {
+    await ui.close();
+  }
+});
+
 // REQ-165: a session without completed_on (stopped or older) reads the same run figures; with none, the stored bar stands.
 for (const [name, figs, want] of [
   ['shows the run figures count', (_req, res) => res.json({ total: 21, meets: 8, below: 13, high: 3 }), qualityBarCountText(21, 8, 'Good')],
