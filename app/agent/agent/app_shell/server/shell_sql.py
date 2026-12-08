@@ -7742,8 +7742,5 @@ def sibling_items(rows, own) -> list:
         if not other or other in mine or other in seen or not url.startswith("https://"):
             continue
         seen.add(other)
-        out.append({"use_case_id": other, "name": " ".join(str(row.get("app_name") or "").split())[:80], "url": url[:500]})
-    out = sorted(out, key=lambda item: item["use_case_id"])[:SIBLINGS_LIMIT]
-    for at, item in enumerate(out, 1):
-        item["name"] = item["name"] or f"Use case ({at})"  # D-C49-03: never show the raw use-case id
-    return out
+        out.append({"use_case_id": other, "name": " ".join(str(row.get("app_name") or other).split())[:80], "url": url[:500]})
+    return sorted(out, key=lambda item: item["use_case_id"])[:SIBLINGS_LIMIT]
