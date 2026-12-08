@@ -48,7 +48,7 @@ for (const viewport of VPS) for (const theme of THS) {
     const clipped = [...el.querySelectorAll('button,input,textarea')].filter(vis).filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; }).map((e) => (e.innerText || e.getAttribute('aria-label') || e.tagName).slice(0, 30));
     const ta = el.querySelector('[data-vibes] textarea'); const tb = ta && ta.getBoundingClientRect();
     const ps = el.querySelector('[data-picked-summary]');
-    return { labels: el.querySelectorAll('[data-wizard-header] ol li').length, loading: !!el.querySelector('[data-step-bar-loading]'), folds: el.querySelectorAll('[data-fold-open]').length,
+    return { labels: el.querySelectorAll('[data-wizard-header] ol li').length, loading: !!el.querySelector('[data-step-bar-loading]'), folds: el.querySelectorAll('button[aria-expanded="true"]').length, folded: el.querySelectorAll('[data-fold-open]').length,
       clipped, overflowX: el.scrollWidth > el.clientWidth + 1, stepText: (el.innerText.match(/Step \d+ of \d+/) || [''])[0],
       vibes: tb ? { top: Math.round(tb.top), bottom: Math.round(tb.bottom), inView: tb.top >= 0 && tb.bottom <= innerHeight } : null,
       picked: ps ? { overflowY: getComputedStyle(ps).overflowY, grows: ps.scrollHeight <= ps.clientHeight + 1 } : null,
@@ -107,7 +107,7 @@ for (const viewport of VPS) for (const theme of THS) {
       const r = page.locator('[data-use-case-row]').nth(2); const title = UC;
       const btn = page.getByRole('button', { name: `Rename ${title}` }).first();
       if (!(await btn.count())) { await r.hover(); }
-      if (!(await btn.count())) return { rag: 'WAIT-BUILD', detail: `no "Rename ${title}" button on the Review row (rename sits elsewhere or needs hover); checked cards list: ${(await page.getByRole('button', { name: /^Rename /i }).count())} Rename buttons` };
+      if (!(await btn.count())) return { rag: 'WAIT-BUILD', detail: `no Rename button anywhere on the Review list (${(await page.getByRole('button', { name: /^Rename /i }).count())} found): UseCaseRow only renders it when ResultsPage.jsx:1315 passes onRename (canManage && inspireDb && warehouseId && selectedSessionId); the rename fix (select all, no joined names) could not be exercised` };
       await btn.click(); const f = page.getByRole('textbox', { name: `Use case name for ${title}` }); await f.waitFor({ timeout: 8000 });
       const sel = await f.evaluate((e) => [e.selectionStart, e.selectionEnd, e.value.length]); await page.keyboard.press('Escape'); await settle(page, 600);
       const ok = sel[0] === 0 && sel[1] === sel[2];
@@ -124,7 +124,7 @@ for (const viewport of VPS) for (const theme of THS) {
       await page.getByRole('button', { name: new RegExp(BUILT) }).first().click(); await settle(page, 2500);
       const g = await page.evaluate(() => {
         const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > 200) || document.querySelector('main h2');
-        const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button')].filter((b) => /Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + 140 : 999));
+        const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button')].filter((b) => /Open App|Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + 140 : 999));
         const rs = bs.map((b) => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim().slice(0, 30), top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; });
         return { name: nm && { left: Math.round(nm.left), bottom: Math.round(nm.bottom) }, rs };
       });
@@ -135,9 +135,9 @@ for (const viewport of VPS) for (const theme of THS) {
       return { rag: ok ? 'PASS' : 'FAIL', detail: `name=${JSON.stringify(g.name)} actions=${JSON.stringify(g.rs)} sameRow=${sameRow} leftAligned=${leftAligned}; labels read "Add or change features", "Uninstall", "Use case details" (no More)`, cause: ok ? undefined : 'header actions are not one left-aligned row under the name' };
     });
     await row('REQ-554', 'Nudge to build another: shown for a built use case, absent for an unbuilt one', async () => {
-      const onBuilt = await page.locator('[data-next-build-nudge]').count(); const bt = onBuilt ? (await page.locator('[data-next-build-nudge]').first().innerText()).slice(0, 160) : '';
+      const onBuilt = await page.locator('[data-build-another]').count(); const bt = onBuilt ? (await page.locator('[data-build-another]').first().innerText()).slice(0, 160) : '';
       await page.getByRole('button', { name: new RegExp(UC) }).first().click(); await settle(page, 2000);
-      const onUnbuilt = await page.locator('[data-next-build-nudge]').count();
+      const onUnbuilt = await page.locator('[data-build-another]').count();
       return { rag: onBuilt && !onUnbuilt ? 'PASS' : 'FAIL', detail: `nudge on built=${onBuilt} ("${bt.replace(/\n/g, ' ')}"), on unbuilt=${onUnbuilt}`, cause: onBuilt && !onUnbuilt ? undefined : 'nudge missing on a built use case or shown on an unbuilt one (note: nudge may be dismissed per run in localStorage)' };
     });
     await row('REQ-182', 'Build card/wizard carry no "currency not known" or doubled quality wording', async () => {
@@ -265,10 +265,25 @@ for (const viewport of VPS) for (const theme of THS) {
       const ok = behind && stillLast; return { rag: ok ? 'PASS' : 'FAIL', detail: `value wizard steps seen=${texts.length}; MVP wizard behind=${behind}, still on Review & build=${stillLast}; closed without saving (Accept and save never pressed)`, cause: ok ? undefined : 'MVP wizard lost its place when the value wizard opened' };
     });
     await row('REQ-141', 'Value at stake: currency list USD first, closed periods box says All closed periods', async () => {
-      const vl = S.D.valueLists || { cur: 0, win: 0 }; const vt = S.D.valueTexts || '';
-      const reached = vl.cur || vl.win || /All closed periods/.test(vt);
-      if (!reached) return { rag: 'WAIT-BUILD', detail: `the Currency / periods controls (MoneyRuleEditor, StakeQuestions) did not appear in the value wizard steps this walk can reach without saving: lists=${JSON.stringify(vl)}; the rule editor opens from the Measure rows (Target KPI Change) of a use case with a money column` };
-      return { rag: vl.cur && (/All closed periods/.test(vt) || vl.win) ? 'PASS' : 'FAIL', detail: `currency list inputs=${vl.cur}, periods list inputs=${vl.win}, text All closed periods=${/All closed periods/.test(vt)}`, cause: 'currency/periods controls not as in moneyLayout.test.mjs' };
+      const pr = dlg().locator('[data-picked-row]').filter({ hasText: /Target KPI/ }).first();
+      if (!(await pr.count())) return { rag: 'WAIT-BUILD', detail: 'no Target KPI row on the Review step to open the measure editor' };
+      await pr.getByRole('button', { name: /^Change/ }).first().click(); await settle(page, 2500);
+      const seen = []; const lists = { cur: null, win: null };
+      for (let k = 0; k < 8; k++) {
+        const g = await dlg().evaluate((e) => {
+          const c = e.querySelector('input[list="money-currency-codes"]'); const w = e.querySelector('input[list="money-window-choices"]');
+          const first = (id) => { const d = document.getElementById(id); return d ? [...d.querySelectorAll('option')].slice(0, 3).map((o) => o.value) : null; };
+          return { cur: c ? first('money-currency-codes') : null, win: w ? { ph: w.placeholder, v: w.value, first: first('money-window-choices') } : null, allClosed: /All closed periods/.test(e.innerText) };
+        }).catch(() => ({}));
+        seen.push(JSON.stringify(g)); if (g.cur) lists.cur = g.cur; if (g.win || g.allClosed) lists.win = g;
+        const nx = dlg().locator('[data-money-next]').first(); if (!(await nx.count())) break; await nx.click(); await settle(page, 800);
+      }
+      writeFileSync(`${out}/measure_${viewport}_${theme}.txt`, (await dlg().innerText()) + '\n---\n' + seen.join('\n'));
+      await page.screenshot({ path: `${out}/shots/REQ-141_measure_${viewport}_${theme}.png` }).catch(() => {});
+      const back = dlg().getByRole('button', { name: /Back to Summary/ }); if (await back.count()) { await back.first().click(); await settle(page, 1200); }
+      if (!lists.cur && !lists.win) return { rag: 'WAIT-BUILD', detail: `the Target KPI Change opens the measure editor but no Currency / closed periods control (MoneyRuleEditor) showed: ${seen.slice(0, 3).join(' ')}` };
+      const ok = lists.cur && lists.cur[0] === 'USD' && lists.win && (/All closed periods/.test(JSON.stringify(lists.win)));
+      return { rag: ok ? 'PASS' : 'FAIL', detail: `currency list starts ${JSON.stringify(lists.cur)}; periods box ${JSON.stringify(lists.win)}`, cause: ok ? undefined : 'currency list does not start with USD or the periods box does not say All closed periods' };
     });
     // ---- vibes-driven rows: the vibes box is the surface; a vibe needs a built MVP
     const vib = `vibes box present=${!!lp.vibes}; textarea hint="${(await dlg().locator('[data-vibes] textarea').first().getAttribute('placeholder').catch(() => '') || '').slice(0, 90)}"`;
