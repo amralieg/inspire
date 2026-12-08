@@ -29,6 +29,7 @@ test('REQ-806: a 600 use case Review paints its first row within 3 s, no task ru
     const paint = Date.now() - t0;
     assert.ok(paint < 3000, `the first row shows ${paint} ms after the page opened`);
     const list = ui.page.getByRole('region', { name: 'Use case list' });
+    await ui.page.getByRole('button', { name: `Show all ${N}` }).click(); // D-C49-04 REQ-AUD-01: the list opens on a shortlist of 20; the first-paint budget above is unchanged
     await list.getByText(`Scale case ${N}`, { exact: true }).first().waitFor({ state: 'attached', timeout: 30000 });
     assert.equal(await list.locator('[data-use-case-row]').count(), N, 'every row is there in the end');
     assert.ok(await longest() < LONG_TASK_MS, `a task of the Use cases tab ran ${await longest()} ms (${await ui.page.evaluate(() => window.__lt.join(","))})`);
