@@ -46,6 +46,7 @@ test('REQ-803 F6: the launch of 3 runs over a 50-table schema answers within its
     const body = { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE,
       params: { '00_business_name': 'c47 scale f6', '03_discovery_type': 'Standard Discovery', '15_operation': 'Discover Use Cases', '01_uc_metadata': TABLES.join(',') },
       runs: [0, 1, 2].map((n) => ({ selected: true, plan: planOf(n) })) };
+    await S.startServer(); // the first request loads server.js (seconds on a cold box); the budget times the launch, not that load
     const t0 = Date.now();
     const got = await S.request('POST', '/api/inspire/runplans/launch', { person: PERSON, body });
     const took = Date.now() - t0;
