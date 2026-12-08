@@ -20,7 +20,7 @@ lane/c47_cujA_planid	-	CUJ-A	WAIT	plan_id reuse across sessions (b11 building)	n
 lane/c47_cujA_ring	-	CUJ-A	WAIT	ScrollProgressRing phone (b12)	yes
 lane/c47_cujc_appreads	-	CUJ-C	WAIT	F13 app-reads 403 (building)	no
 lane/c47_req_aud01c	-	PROMPTS	WAIT	option 3 building	yes
-lane/c49_upg02	5795469	DEPLOYWALK	WAIT	rewording for the decided 'service principal' scan	no
+lane/c49_upg02	1cb82b38a	DEPLOYWALK	READY	C49-UPG-02 fail 404 case pass 14/14; backend 242244837322262 0 outside base; D-C49-06 (no installer grant)	no
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red on CI	no
 lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
