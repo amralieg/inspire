@@ -278,6 +278,7 @@ import {
   nextStepAfter,
   APP_LOOK_DEFAULT,
   APP_READ_ACTION,
+  APP_READS_CHECK,
 } from '../lib/implementWizard';
 import { raisePermissions } from '../lib/permissionBus';
 import {
@@ -2503,7 +2504,7 @@ export default function ImplementWizard({
               </p>
             )}
             {mode === 'mvp' && stepId !== 'how' && !lastStep && sourceAccessRefused && (
-              <SourceRefusal unread={appUnreadable} />
+              <SourceRefusal unread={appUnreadable} onCheck={checkAgain} />
             )}
             {mode === 'mvp' && !standard && stepIndex > 1 && !lastStep && !sourceAccessRefused && defaultsLine && (
               <p data-build-defaults="" className="text-xs text-text-secondary">{defaultsLine}</p>
@@ -2531,7 +2532,7 @@ export default function ImplementWizard({
                 {busy ? 'Starting…' : 'Generate notebook'}
               </Button>
             ) : sourceAccessRefused ? (
-              <SourceRefusal unread={appUnreadable} busy={granting} onGrant={grantAppRead} />
+              <SourceRefusal unread={appUnreadable} busy={granting} onGrant={grantAppRead} onCheck={checkAgain} />
             ) : (
               <Button
                 type="button"
@@ -3385,11 +3386,12 @@ function LayoutPreview({ layout, palette, theme }) {
 }
 
 // REQ-593 C2: the plain reason with the Request Access button for the tables the App cannot read.
-function SourceRefusal({ unread, busy, onGrant }) {
+function SourceRefusal({ unread, busy, onGrant, onCheck }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
       {onGrant && unread?.can_grant && <button type="button" disabled={busy} onClick={onGrant} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-solid disabled:opacity-70">{busy ? 'Granting with your sign-in' : APP_READ_ACTION}</button>}
+      {onCheck && <button type="button" data-source-check="" onClick={onCheck} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-db-red-fg border border-db-red/50">{APP_READS_CHECK}</button>}
       {sourceRequestObjects(unread).length > 0 && <RequestAccessBar objects={sourceRequestObjects(unread)} onSent={() => {}} />}
     </div>
   );
