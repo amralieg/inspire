@@ -4560,13 +4560,15 @@ def compare_words() -> dict:
 
 def change_text_sql(now: str, before: str) -> str:
     now, before = f"CAST(({now}) AS DOUBLE)", f"CAST(({before}) AS DOUBLE)"
-    size = f"round(abs({now} - {before}) / NULLIF(abs({before}), 0) * 100, 1)"
+    raw = f"abs({now} - {before}) / NULLIF(abs({before}), 0) * 100"
+    size = f"round({raw}, 0)"
     way = f"CASE WHEN {now} > {before} THEN {sql_text(CHANGE_MARKS['up'])} ELSE {sql_text(CHANGE_MARKS['down'])} END"
     tail = sql_text(" " + COMPARE_RUN)
     return (f"CASE WHEN {now} IS NULL OR {before} IS NULL THEN '' "
-            f"WHEN {now} = {before} OR {size} = 0 THEN {sql_text(' '.join((CHANGE_MARKS['same'], CHANGE_WORDS['same'], COMPARE_RUN)))} "
+            f"WHEN {now} = {before} OR {raw} < 1e-6 THEN {sql_text(' '.join((CHANGE_MARKS['same'], CHANGE_WORDS['same'], COMPARE_RUN)))} "
             f"WHEN {before} = 0 THEN concat({way}, ' ', {sql_text(CHANGE_WORDS['from_zero'])}, {tail}) "
-            f"ELSE concat({way}, ' ', format_string('%.1f', {size}), '%', {tail}) END")
+            f"WHEN {size} = 0 THEN concat({way}, ' <1%', {tail}) "
+            f"ELSE concat({way}, ' ', format_string('%.0f', {size}), '%', {tail}) END")
 
 
 def _measure_arguments(tokens: list, start: int, end: int) -> list:

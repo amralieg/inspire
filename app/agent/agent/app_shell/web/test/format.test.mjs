@@ -55,22 +55,22 @@ const WORDS = { same: 'unchanged', from_zero: 'from 0', none: 'No earlier run to
 const caseText = (c, kpi) => (c.way == null ? ''
   : `${kpi.marks[c.way]} ${c.way === 'same' ? WORDS.same : c.size == null ? WORDS.from_zero : `${c.size}%`} ${kpi.vs}`);
 
-test('a change that rounds to 0.0% reads as unchanged in the words shell_sql holds, case for case as the dashboard counter writes it', () => {
+test('a change that is a true zero reads as unchanged in the words shell_sql holds, case for case as the dashboard counter writes it', () => {
   assert.deepEqual(SHELL_KPI.words, WORDS);
   assert.equal(caseText({ now: 100.00000001, before: 100, way: 'same' }, SHELL_KPI), '\u25a0 unchanged vs previous run');
-  assert.ok(CASES.length >= 15 && CASES.some((c) => c.way === 'same') && CASES.some((c) => c.size === '0.1') && CASES.some((c) => c.way == null));
+  assert.ok(CASES.length >= 15 && CASES.some((c) => c.way === 'same') && CASES.some((c) => c.size === '<1') && CASES.some((c) => c.way == null));
   for (const c of CASES) assert.equal(tileText(c.now, c.before, SHELL_KPI), caseText(c, SHELL_KPI), JSON.stringify(c));
 });
 
-test('the story says unchanged for a change too small to show, up from 0 over a zero previous, and keeps a real 0.1% change', () => {
+test('the story says unchanged for a change too small to show, up from 0 over a zero previous, and reads a real 0.1% change as <1%', () => {
   const pieces = (now, before) => storyPieces('{orders:change} vs the previous run', KPIS, { orders: { now, before } });
   assert.deepEqual(pieces(100.00000001, 100), [{ text: 'unchanged', strong: true, tone: '' }, { text: ' vs the previous run' }],
     'float noise is no rise, and no change is neither good nor bad');
   assert.deepEqual(pieces(99.99999999, 100)[0], { text: 'unchanged', strong: true, tone: '' });
   assert.deepEqual(pieces(5, 0)[0], { text: 'up from 0', strong: true, tone: 'good' }, 'a zero previous is an earlier run, not none');
   assert.deepEqual(pieces(-5, 0)[0], { text: 'down from 0', strong: true, tone: 'up' });
-  assert.deepEqual(pieces(100.1, 100)[0], { text: 'up 0.1%', strong: true, tone: 'good' });
-  assert.deepEqual(pieces(99.9, 100)[0], { text: 'down 0.1%', strong: true, tone: 'up' });
+  assert.deepEqual(pieces(100.1, 100)[0], { text: 'up <1%', strong: true, tone: 'good' });
+  assert.deepEqual(pieces(99.9, 100)[0], { text: 'down <1%', strong: true, tone: 'up' });
   assert.deepEqual(pieces(48, null)[0], { text: NO_EARLIER });
 });
 

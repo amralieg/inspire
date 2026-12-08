@@ -3918,7 +3918,7 @@
     "filter_op": "<",
     "filter_type": "decimal"
    },
-   "text": "Share of web orders with negative profit (\u2193 %): baseline 2.98, all data, measured 2026-10-31"
+   "text": "Share of web orders with negative profit (\u2193 %): baseline 3, all data, measured 2026-10-31"
   },
   {
    "spec": {
@@ -4176,7 +4176,7 @@
      "measured_on": "2026-10-24"
     }
    },
-   "text": "Share of negative-profit web orders (\u2193 %): baseline 0.03, all data, measured 2026-10-24"
+   "text": "Share of negative-profit web orders (\u2193 %): baseline <1, all data, measured 2026-10-24"
   },
   {
    "spec": {
@@ -4300,7 +4300,7 @@
     "filter_op": "<",
     "filter_type": "decimal"
    },
-   "text": "Share of web orders with negative profit (\u2193 %): baseline 2.98, last 30 days to the newest data, measured 2026-10-31"
+   "text": "Share of web orders with negative profit (\u2193 %): baseline 3, last 30 days to the newest data, measured 2026-10-31"
   }
  ],
  "baseline_shown": [
