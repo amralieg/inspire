@@ -178,7 +178,7 @@ def test_kpi_text_shows_direction_unit_and_the_measured_baseline(agent_ns):
     obj = make_inspire(agent_ns)
     dated = kpi("Repeat purchase rate", baseline={"value": 23.4, "window_days": 90, "measured_on": "2026-10-21"})
     assert obj._kpi_text(dated, None, {}, "English") == \
-        "Repeat purchase rate (\u2191 %): baseline 23.40, last 90 days, measured 2026-10-21"
+        "Repeat purchase rate (\u2191 %): baseline 23, last 90 days, measured 2026-10-21"
     undated = kpi("Orders", unit="", baseline={"value": 12000, "window_days": None, "measured_on": "2026-10-21"})
     assert obj._kpi_text(undated, None, {}, "English") == "Orders (\u2191): baseline 12,000, all data, measured 2026-10-21"
     assert obj._kpi_text(kpi("Orders", direction="", unit=""), None, {}, "English") == "Orders"
@@ -302,7 +302,7 @@ def test_export_adds_level_and_value_columns_with_customer_terms(agent_ns):
     first = dict(zip(headers, rows[0]))
     assert "Measures" in headers and "KPIs" not in headers, "the customer's KPI label renames the column"
     assert "Executive Owner" in headers and "Sponsor" not in headers
-    assert first["Measures"].startswith("Repeat purchase rate (\u2191 %): baseline 23.40") and "; Basket size" in first["Measures"]
+    assert first["Measures"].startswith("Repeat purchase rate (\u2191 %): baseline 23") and "; Basket size" in first["Measures"]
     assert first["Expected Key Results"] == "Raise repeat purchase rate from 18% to 24%; Lift basket size on repeat visits"
     assert first["Financial Benefits"] == "Margin from repeat orders driven by `units_sold`"
     assert len(headers) == len(set(h.casefold() for h in headers))
@@ -417,7 +417,7 @@ def test_markdown_lists_value_facts_and_the_foundations_table(docs):
 def test_genie_objective_lists_kpis_key_results_and_the_kpi_queries(agent_ns):
     obj = make_inspire(agent_ns)
     source = obj._genie_kpi_source(value_uc())
-    assert "- **KPIs:**\n  - Repeat purchase rate (\u2191 %): baseline 23.40, last 90 days, measured 2026-10-21\n" in source
+    assert "- **KPIs:**\n  - Repeat purchase rate (\u2191 %): baseline 23, last 90 days, measured 2026-10-21\n" in source
     assert "- **Expected key results:**\n  - Raise repeat purchase rate from 18% to 24%\n" in source
     assert ("```sql\nSELECT CAST(AVG(`units_sold`) AS DOUBLE) AS v FROM `main`.`s`.`sales` "
             "WHERE `sale_date` >= LEAST(current_date(), (SELECT CAST(MAX(`sale_date`) AS DATE) FROM `main`.`s`.`sales`)) - INTERVAL 90 DAYS\n```") in source
@@ -432,7 +432,7 @@ def test_the_genie_instruction_cell_carries_the_kpis_key_results_and_queries(age
     cell = obj._genie_instruction_cell_source(value_uc(genie_instruction=instruction, genie_instruction_status="success"), instruction)
     text = ast.literal_eval(ast.parse(cell).body[0].value)
     assert text.index("## 1. Goal") < text.index("## KPIs and Key Results") < text.index("### KPI queries")
-    assert "  - Repeat purchase rate (\u2191 %): baseline 23.40, last 90 days, measured 2026-10-21\n" in text
+    assert "  - Repeat purchase rate (\u2191 %): baseline 23, last 90 days, measured 2026-10-21\n" in text
     assert "  - Raise repeat purchase rate from 18% to 24%\n" in text
     assert ("```sql\nSELECT CAST(AVG(`units_sold`) AS DOUBLE) AS v FROM `main`.`s`.`sales` "
             "WHERE `sale_date` >= LEAST(current_date(), (SELECT CAST(MAX(`sale_date`) AS DATE) FROM `main`.`s`.`sales`)) - INTERVAL 90 DAYS\n```") in text

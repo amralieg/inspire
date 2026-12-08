@@ -10,10 +10,10 @@ const load = () => import(libUrl);
 
 const AGENT_KPI_TEXT = [
   [{ name: 'Repeat purchase rate', direction: 'increase', unit: '%', baseline: { value: 23.4, window_days: 90, measured_on: '2026-10-21' } },
-    'Repeat purchase rate (↑ %): baseline 23.40, last 90 days, measured 2026-10-21'],
+    'Repeat purchase rate (↑ %): baseline 23, last 90 days, measured 2026-10-21'],
   [{ name: 'Repeat purchase rate', direction: 'increase', unit: '%',
     baseline: { value: 23.4, window_days: 90, measured_on: '2026-10-21', window_anchor: 'newest data' } },
-  'Repeat purchase rate (↑ %): baseline 23.40, last 90 days to the newest data, measured 2026-10-21'],
+  'Repeat purchase rate (↑ %): baseline 23, last 90 days to the newest data, measured 2026-10-21'],
   [{ name: 'Stockout days', direction: 'reduce stockouts', unit: 'days', baseline: { value: 1234.5, measured_on: '2026-10-21' } },
     'Stockout days (↓ days): baseline 1,234, all data, measured 2026-10-21'],
   [{ name: 'Orders', direction: '', unit: '', baseline: { value: 2500.5, window_days: 30, measured_on: '2026-10-20' } },

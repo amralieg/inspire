@@ -41973,7 +41973,8 @@ class DatabricksInspire:
 
     @staticmethod
     def _format_baseline(value: float) -> str:
-        return f"{int(round(value)):,}" if float(value).is_integer() or abs(value) >= 1000 else f"{value:,.2f}"
+        whole = int(abs(float(value)) + 0.5)
+        return f"{'-' if value < 0 else ''}{whole:,}" if whole else ("0" if not value else f"{'-' if value < 0 else ''}<1")
 
     def _kpi_withheld(self, spec: dict) -> str:
         table = str((spec or {}).get("metric_view") or (spec or {}).get("table") or "").replace("`", "").strip()

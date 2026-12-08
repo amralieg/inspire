@@ -377,7 +377,8 @@ export function kpiDirectionArrow(direction) {
 export function formatBaseline(value) {
   const v = Number(value);
   if (!Number.isFinite(v)) return '';
-  return wholeText(v);
+  const text = wholeText(v);
+  return text === '0' && v !== 0 ? `${v < 0 ? '-' : ''}<1` : text;
 }
 
 function finiteNumber(value) {
