@@ -94,7 +94,7 @@ def _deploy(ns, spark, outputs=None, answers=NEW_APP):
 
 def _without_siblings(statements):
     # F20: the siblings view the App lists its other use cases from is granted last, with its own two USE statements before its SELECT.
-    cut = next((at for at, s in enumerate(statements) if "__inspire_implement_siblings" in s), None)
+    cut = next((at for at, s in enumerate(statements) if "__inspire_implement_siblings" in s and s.startswith("GRANT")), None)
     return statements if cut is None else statements[:cut - 2] + [s for s in statements[cut:] if "__inspire_implement_siblings" not in s]
 
 
