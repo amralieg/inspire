@@ -1,0 +1,78 @@
+// PROBE-AMR-2 (D-AMR-12 Q1): the in-repo ui-flow-review probe catches what REQ-608/609/640 forbid. Per field one planted-violation page and one clean page.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { chromium } from 'playwright';
+
+const PROBE = fs.readFileSync(new URL('./support/uiFlowProbe.js', import.meta.url), 'utf8');
+let browser;
+test.after(async () => { if (browser) await browser.close(); });
+const run = async (html) => {
+  if (!browser) browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  try {
+    await page.setContent(`<!doctype html><meta charset=utf-8><body style="margin:0;font:16px/24px sans-serif;background:#fff;color:#111">${html}</body>`);
+    const out = await page.evaluate(PROBE);
+    assert.equal(typeof out, 'string', 'the probe returns a JSON string');
+    return JSON.parse(out);
+  } finally { await page.close(); }
+};
+const FIELDS = ['hiddenChoices', 'plainChoices', 'smallTargets', 'lowContrast', 'wrapped', 'duplicates'];
+const CLEAN = `<h1>Runs</h1><p>Pick a run.</p>
+  <button style="min-width:120px;height:40px;background:#1d4ed8;color:#fff;border:0" data-variant="primary">Start run</button>
+  <button style="min-width:120px;height:40px;background:#fff;color:#111;border:1px solid #888" data-variant="secondary">Cancel</button>
+  <div role="radiogroup"><label style="display:flex;height:64px"><input type=radio name=a><svg width=20 height=20></svg> Daily</label><label style="display:flex;height:64px"><input type=radio name=a><svg width=20 height=20></svg> Weekly</label></div>
+  <div style="background:#000"><span style="display:block;background:rgba(255,255,255,.1);color:#fff">White text on a translucent layer over black</span></div>
+  <div style="background:#fef3c7"><span style="display:block;background:rgba(0,0,0,.04);color:#111">Dark text on a translucent layer</span></div>`;
+const none = (r, except) => { for (const f of FIELDS) if (f !== except) assert.deepEqual(r[f], [], `${f} on a clean page`); };
+
+test('PROBE-AMR-2: a clean page reports nothing in every field', async () => {
+  const r = await run(CLEAN);
+  none(r);
+  assert.equal(r.primaries, 1, 'one filled primary');
+});
+
+test('PROBE-AMR-2: hiddenChoices reports a 2-6 option select and a menu button (B5, REQ-608)', async () => {
+  const r = await run(`<select aria-label="Cadence"><option>Daily</option><option>Weekly</option><option>Monthly</option></select>
+    <button aria-haspopup="menu" aria-label="More for run A" style="width:40px;height:40px">...</button>`);
+  assert.ok(r.hiddenChoices.some((h) => /^select\(3\): Daily \| Weekly \| Monthly/.test(h)), JSON.stringify(r.hiddenChoices));
+  assert.ok(r.hiddenChoices.includes('menu: More for run A'), JSON.stringify(r.hiddenChoices));
+});
+
+test('PROBE-AMR-2: plainChoices reports a 2-6 radio group that is not icon cards of 56 px (B5, REQ-608)', async () => {
+  const r = await run(`<div role="radiogroup"><label><input type=radio name=a> Daily</label><label><input type=radio name=a> Weekly</label></div>`);
+  assert.equal(r.plainChoices.length, 1, JSON.stringify(r.plainChoices));
+  assert.match(r.plainChoices[0], /2 options, 2 without icon, 2 under 56px tall/);
+});
+
+test('PROBE-AMR-2: smallTargets reports a hit area under 24x24 px (I2, REQ-608 acceptance)', async () => {
+  const r = await run(`<button aria-label="Close" style="width:12px;height:12px;padding:0">x</button><button style="width:24px;height:24px;padding:0">ok</button>`);
+  assert.equal(r.smallTargets.length, 1, JSON.stringify(r.smallTargets));
+  assert.match(r.smallTargets[0], /^Close 12x12$/);
+});
+
+test('PROBE-AMR-2: lowContrast reports text under 4.5:1 once translucent layers are composited (I1, REQ-608, REQ-609)', async () => {
+  const r = await run(`<p style="color:#aaa">Pale grey on white</p>
+    <div style="background:#fff"><div style="background:rgba(255,255,255,.5)"><span style="color:#bbb">Pale on translucent white</span></div></div>`);
+  assert.equal(r.lowContrast.length, 2, JSON.stringify(r.lowContrast));
+  assert.ok(r.lowContrast.every((l) => /^\d\.\d\d /.test(l)));
+});
+
+test('PROBE-AMR-2: primaries counts the visible filled primary buttons (D3, REQ-608 "1 filled primary per view")', async () => {
+  const p = (t) => `<button data-variant="primary" style="height:40px;background:#1d4ed8;color:#fff;border:0">${t}</button>`;
+  assert.equal((await run(p('Start') + p('Save'))).primaries, 2);
+  assert.equal((await run(p('Start') + `<button data-variant="primary" hidden>Hidden</button>`)).primaries, 1);
+  assert.equal((await run(`<button style="height:40px;background:#fff;color:#111;border:1px solid #888">Cancel</button>`)).primaries, 0);
+});
+
+test('PROBE-AMR-2: wrapped reports a button, tab or short cell label that wraps (E3, REQ-608)', async () => {
+  const r = await run(`<button style="width:70px;height:60px">Save all changes now</button>
+    <div role=tab style="width:70px">Overview of runs</div>`);
+  assert.equal(r.wrapped.length, 2, JSON.stringify(r.wrapped));
+  assert.deepEqual((await run(`<button style="white-space:nowrap;height:40px">Save all changes now</button>`)).wrapped, []);
+});
+
+test('PROBE-AMR-2: duplicates reports a repeated heading, description or control name (C2/C3, REQ-608, REQ-609)', async () => {
+  const r = await run(`<h2>Consultant cost</h2><h2>Consultant cost</h2><button style="height:30px;width:80px">Save</button><button style="height:30px;width:80px">Save</button>`);
+  assert.deepEqual(r.duplicates, ['2x Consultant cost', '2x Save']);
+});
