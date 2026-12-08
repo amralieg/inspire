@@ -19122,6 +19122,21 @@ IMPLEMENT_LAUNCH_TABLE = "__inspire_launch"
 
 def implement_table_ref(database) -> str:
     return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_TABLE}" if database else ""
+IMPLEMENT_SIBLINGS_VIEW = "__inspire_implement_siblings"
+
+
+def implement_siblings_view(database) -> str:
+    return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_SIBLINGS_VIEW}" if database else ""
+
+
+def implement_siblings_select(table: str) -> str:
+    # The only columns the App needs to link its siblings, of the done rows only (IMPLEMENT_DONE_STATUSES): the view of it is what
+    # the App's service principal reads, never the whole implement table.
+    done = ", ".join(f"'{status}'" for status in IMPLEMENT_DONE_STATUSES)
+    return ("SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url "
+            f"FROM {table} WHERE `status` IN ({done}) AND `app_url` IS NOT NULL")
+
+
 IMPLEMENT_STAGE = "Implement Use Cases"
 IMPLEMENT_UNINSTALLED = "uninstalled"
 IMPLEMENT_GENIE_PENDING = "pending"
@@ -70354,7 +70369,7 @@ class JobLauncher:
             return []
         shell_sql = modules["shell_sql"]
         try:
-            rows = [row.asDict() for row in self.spark.sql(f"SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url FROM {implement_table} WHERE `status` = 'ready' AND `app_url` IS NOT NULL").collect()]
+            rows = [row.asDict() for row in self.spark.sql(implement_siblings_select(implement_table)).collect()]
         except Exception as error:
             self.logger.warning(f"[SIBLINGS] the other use cases of this business could not be read: {redact_error(error)[:300]}")
             return []
@@ -70371,7 +70386,7 @@ class JobLauncher:
                                       jobs={page["id"]: context.get("job_id")}, admin=self._implement_app_admin(context),
                                       business=getattr(self, "business_name", ""), alerts={page["id"]: self._implement_alert_link(context)},
                                       review_run=implement_run_review_link(outputs.get("inspire_url"), context["key"][0]),
-                                      siblings=self._implement_siblings(context, modules), siblings_table=self._implement_table_sql(),
+                                      siblings=self._implement_siblings(context, modules), siblings_table=implement_siblings_view(getattr(self, "inspire_database", "") or ""),
                                       database=getattr(self, "inspire_database", "") or "",
                                       feedback_table=inspire_app_feedback_table(getattr(self, "inspire_database", "") or "", (outputs or {}).get("app_name") or "", context["uc_id"])
                                       if getattr(self, "inspire_database", "") else "",
@@ -71790,7 +71805,7 @@ class JobLauncher:
                         warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
                                         f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
-                denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
+                denied_scope = self._implement_app_principal_grants(client_id, list(views) + self._implement_siblings_view(), context.get("reasons_view") or "", ran)
                 if denied_scope:
                     warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: it cannot read its Data Filters view yet, so the filters show nothing until an admin runs: "
                                     + "; ".join(dict.fromkeys(denied_scope)))
@@ -71820,7 +71835,7 @@ class JobLauncher:
                                                                     IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
                     warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
-                audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "", permissions)
+                audience, problems = self._implement_app_audience_grants(app_name, list(views) + self._implement_siblings_view(), context.get("reasons_view") or "", permissions)
                 # AUTO-2: the person who started the build is granted the same read set on every object the build created.
                 builder_denied = self._implement_builder_object_grants(list(views) + [r for r in [context.get("reasons_view") or ""] if r], ran)
                 implement_list_permission(permissions, self._implement_builder(), builder_denied,
@@ -72814,6 +72829,19 @@ class JobLauncher:
         self.logger.info(f"[IMPLEMENT-RESTORE-VIEWS] {context['uc_id']}: {name} did not publish; put back {inspire_plural(len(views), 'App view')} unchanged, "
                          "and the readers of the App's views are granted again")
         return drops
+
+    def _implement_siblings_view(self) -> list:
+        # The App lists its sibling use cases from this view (done rows, three columns), granted like the App's other views.
+        # An App built before this view existed gets the grant on its next build.
+        view = implement_siblings_view(getattr(self, "inspire_database", "") or "")
+        if not view:
+            return []
+        try:
+            self._implement_sql_retried(f"CREATE VIEW IF NOT EXISTS {view} AS {implement_siblings_select(self._implement_table_sql())}")
+        except Exception as error:
+            self.logger.warning(f"[SIBLINGS] the view the App reads its other use cases from could not be created: {redact_error(error)[:300]}")
+            return []
+        return [view]
 
     def _implement_app_principal_grants(self, principal: str, views, reasons_view: str, ran: list = None) -> list:
         # One grant path for every principal that reads an App's objects: the live service principal of a service-principal

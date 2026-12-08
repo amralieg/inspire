@@ -7731,7 +7731,7 @@ SIBLINGS_TTL_S = 30  # a rebuilt sibling App shows in the Use cases list within 
 
 def siblings_query(implement_table: str) -> str:
     return ("SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, "
-            f"CAST(`app_url` AS STRING) AS app_url FROM {table_name(implement_table)} WHERE `status` = 'ready' AND `app_url` IS NOT NULL")
+            f"CAST(`app_url` AS STRING) AS app_url FROM {table_name(implement_table)} WHERE `app_url` IS NOT NULL")
 
 
 def sibling_items(rows, own) -> list:
