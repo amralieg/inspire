@@ -2,12 +2,12 @@ import { formulaOf } from '../../lib/valueFormula.js';
 import FormulaDiagram from './FormulaDiagram.jsx';
 import { moneyText, partOf } from '../../lib/valueWizard.js';
 
-// REQ-475/476: how the amount is made, as one line from the driver's own inputs. After "=" the server's amount; an error or no answer yet shows "Not set", never an old amount.
+// REQ-475/476 (full precision here, so a small input change moves the line; the amount box, row and drawer round to 3 digits, REQ-544): how the amount is made, as one line from the driver's own inputs. After "=" the server's amount; an error or no answer yet shows "Not set", never an old amount.
 export default function FormulaLine({ driver, answers, yearly, status }) {
   const part = partOf(yearly, driver.id);
   const { text, longer } = formulaOf(driver, answers.drivers[driver.id]?.inputs, part, answers.currency || yearly?.currency);
   if (!text) return null;
-  const amount = status === 'error' || !part ? 'Not set' : moneyText(yearly?.total?.unit, part.amount);
+  const amount = status === 'error' || !part ? 'Not set' : moneyText(yearly?.total?.unit, part.amount, undefined, true);
   const currency = answers.currency || yearly?.currency;
   return (
     <div className="min-w-0 space-y-1">
