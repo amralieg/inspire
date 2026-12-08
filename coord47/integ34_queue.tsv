@@ -59,4 +59,5 @@ lane/c47_i34_alltick	a9af1d4a4	FIX	READY35	c32Wiz1 c38d02RunPlan c44Top2 r593Pla
 lane/c47_i34_figsync	39a6d7dce	FIX	READY35	whole.test.mjs only; shell 503413949079041 (app-style-shots ENV reds -> appstyles_tmp)	no
 lane/c47_i34_821ui	3cb05a334	FIX	READY35	implementKpi 467253776053415 launchEssentials 376745893874698 c44A11yProbe 159947061272638	no
 lane/c47_i34_runcard	97e1605c6	FIX	READY35	c29RunCard 975315439591022 start.ui 882866295735722; overlaps fix_i32_runcard 6afca62c1 (in integ34): patch-id skip or check	no
+lane/c47_cujA_monstop	7fd0676a1	CUJ-A	READY35	L-MONSTOP stopped run hero/card data-state stopped; src +3/-3; fail 137849649677445 pass 257997913665123; neighbours SUCCESS; pick AFTER monflash (shared MonitorPage.jsx, small merge); never merge _monstop_failbefore (base integ33)	no
 # never merge: lane/c47_cujA_matchscore_tmpregen, lane/c47_fix_pdfq45, lane/c47_fix_pdfq40, lane/c47_fix_shortlist_verify, lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore
