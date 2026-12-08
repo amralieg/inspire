@@ -21,8 +21,8 @@ lane/c47_ops03_failemail	079ff223	FIX	READY	backend test pass; rest base reds	ma
 lane/c47_scale_f1_i31	dc35f5452	DEPLOYWALK	READY	backend 358698536292836: 0 new vs base	no
 lane/c47_scale_f5_i31	5a21bdf4	DEPLOYWALK	WAIT	python 1070918480718253 (tmp regen branch)	yes
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	its own F6 test red on CI (3.8 s); builder diagnosing	no
-lane/c47_scale_f7_i31	d63892cb	DEPLOYWALK	WAIT	frontend 373612934874798	yes
-lane/c47_walk_runcheck_i31	58e786d8	DEPLOYWALK	WAIT	284761779111108	yes
+lane/c47_scale_f7_i31	d63892cba	DEPLOYWALK	READY	uifile own 473996769489166 + neighbours 499329428512188 350420704484415 705389948074636	yes
+lane/c47_walk_runcheck_i31	58e786d8	DEPLOYWALK	HOLD	own UI test red per file 689235171402515 (F3 one run check); builder diagnosing	yes
 lane/c47_cujb_mergesub	937212fd	CUJ-B	WAIT	632657995622115	no
 lane/c47_cujb_whytotal	20873026	CUJ-B	WAIT	632657995622115	yes
 lane/c47_cujb_runcurrency	40302a87	CUJ-B	WAIT	632657995622115	yes
