@@ -71765,7 +71765,7 @@ class JobLauncher:
                 made = self._implement_app_feedback_inside(feedback, ran)
             warnings += made
             feedback_ok = not made
-            siblings = self._implement_siblings_view()
+            siblings, siblings_why = self._implement_siblings_view(), "The App cannot read its other use cases yet, so its Use cases list stays empty."
             if client_id and not per_user:
                 unread = self._implement_app_read_grants(tables, access, client_id, ran, context["result_table"])
                 if unread:
@@ -71813,7 +71813,7 @@ class JobLauncher:
                     implement_list_permission(permissions, client_id, denied_scope,
                                               "The App cannot read its Data Filters view yet, so the filters show nothing.")
                 implement_list_permission(permissions, client_id, self._implement_app_principal_grants(client_id, siblings, "", ran),
-                                          "The App cannot read its other use cases yet, so its Use cases list stays empty.")
+                                          siblings_why)
                 if alert_folder:
                     warnings += self._implement_app_alert_access(alert_folder, client_id)
             elif client_id:
@@ -71845,7 +71845,7 @@ class JobLauncher:
                                           "The build created these objects and cannot give you read access to them yet.")
                 for person in audience:
                     implement_list_permission(permissions, person["name"], self._implement_app_principal_grants(person["name"], siblings, "", None),
-                                              implement_audience_grant_why(person["name"]), exact=True)
+                                              siblings_why, exact=True)
                 warnings += problems
                 # Only App-owned scope views are granted to the audience. A source table the App reads directly is never granted to a
                 # person or group: that would be raw table access (the source check and the rebuild message cover it instead).
