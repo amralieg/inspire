@@ -182,4 +182,4 @@ def test_a_grant_message_whose_build_identity_has_no_name_still_names_who_needs_
         f"Genie cannot open {FOLDER}, the folder of the go/inspire App that holds every MVP: ask a workspace admin "
         "to give that identity Can manage on that folder, or run the go/inspire workspace installer again, which gives it that access, then "
         "build again"]
-    assert agent_ns["implement_builds_as"](f"  {BUILDER} ") == (f"Inspire", BUILDER)
+    assert agent_ns["implement_builds_as"](f"  {BUILDER} ") == ("go/inspire", BUILDER)

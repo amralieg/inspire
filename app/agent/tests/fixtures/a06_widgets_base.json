@@ -21,7 +21,7 @@
   "name": "02_inspire_database",
   "type": "text",
   "default": "",
-  "label": "03. Inspire Database"
+  "label": "03. go/inspire Database"
  },
  {
   "name": "03_discovery_type",
