@@ -61,14 +61,16 @@ case $SUITE in
    mapfile -t files < <(SHARD=$((SHARD-1)) SHARDS=$SHARDS GITHUB_WORKSPACE=$R python - <<'PY'
 import json, os, statistics, sys
 seconds = json.load(open(os.path.join(os.environ["GITHUB_WORKSPACE"], ".github", "python-unit-seconds.json")))
-names = sorted(n for n in os.listdir("tests/unit") if n.endswith("_test.py"))
+# C49-CI-07: collect every agent test file, not only tests/unit/*_test.py (13 files never ran: tests/test_*.py, tests/unit/test_*.py)
+names = sorted(["unit/" + n for n in os.listdir("tests/unit") if n.endswith("_test.py") or (n.startswith("test_") and n.endswith(".py"))]
+               + [n for n in os.listdir("tests") if n.startswith("test_") and n.endswith(".py")])
 default = statistics.median(seconds.values())
 bins = [[0.0, i, []] for i in range(int(os.environ["SHARDS"]))]
-for name in sorted(names, key=lambda n: (-seconds.get(n, default), n)):
-    low = min(bins, key=lambda b: (b[0], b[1])); low[0] += seconds.get(name, default); low[2].append(name)
+for name in sorted(names, key=lambda n: (-seconds.get(n.split("/")[-1], default), n)):
+    low = min(bins, key=lambda b: (b[0], b[1])); low[0] += seconds.get(name.split("/")[-1], default); low[2].append(name)
 shard = bins[int(os.environ["SHARD"])]
 print(f"shard {os.environ['SHARD']}: {len(shard[2])} of {len(names)} files, {shard[0]:.0f} s measured", file=sys.stderr)
-print("\n".join(f"tests/unit/{n}" for n in sorted(shard[2])))
+print("\n".join(f"tests/{n}" for n in sorted(shard[2])))
 PY
 )
    step pytest ${#files[@]} files
