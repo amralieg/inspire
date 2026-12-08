@@ -101,7 +101,6 @@ export function formProblem(listing, form) {
   if (!measureOf(listing, form)) return 'Pick what to watch.';
   if (String(form.threshold).trim() === '' || !Number.isFinite(Number(form.threshold))) return 'Type the number to compare with.';
   if (!operatorsOf(listing, form).includes(form.operator)) return 'Pick how to compare.';
-  if (!parseEmails(form.emails).length) return 'Add at least one email address.';
   return '';
 }
 
