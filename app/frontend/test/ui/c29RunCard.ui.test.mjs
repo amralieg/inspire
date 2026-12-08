@@ -235,7 +235,7 @@ test('GR-2 2: the overall band shows score, value, saved from all runs', async (
     const all = [...A.list, ...B.list, ...C.list];
     assert.match(await band.locator('[data-metric="score"]').innerText(), new RegExp(mean(all).toFixed(1).replace('.', '\\.')));
     assert.ok((await band.locator('[data-metric="value"]').innerText()).includes(moneyText('USD', 69e6)), 'overall value 69M');
-    const saved = consultantSaved({ use_cases: all.length, mvps: 6 }).amount;
+    const saved = consultantSaved({ use_cases: all.length, mvps: 6, docs: [A, B, C].reduce((a, r) => a + r.list.length - 1, 0) }).amount; // REQ-AUD-12: documents count (fixture docs = list.length - 1 per run)
     assert.ok((await band.locator('[data-metric="saved"]').innerText()).includes(moneyText('USD', saved)), `overall saved ${saved}`);
   } finally { await ui.close(); }
 });
