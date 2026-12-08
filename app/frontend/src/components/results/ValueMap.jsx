@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
@@ -6,8 +6,7 @@ import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../
 // No chart palette in index.css, so the domains take a fixed ordered list of semantic tokens, each at least 3:1 on the surface in both themes.
 const COLORS = ['primary', 'info-fg', 'success-fg', 'warning-fg', 'neutral', 'info'].map((t) => `var(--color-${t})`);
 const AXIS = 'var(--color-text-secondary)';
-const W = 900, H = 380, L = 84, R = 24, T = 24, B = 56, FLOOR = 24;
-const PLOT_W = W - L - R, PLOT_H = H - T - B;
+const W_MAX = 900, L = 84, R = 24, T = 24, B = 56, FLOOR = 24;
 
 const money = (amount, currency) => stakeShort(amount, { kind: 'money', unit: currency || 'USD' });
 
@@ -15,6 +14,21 @@ const money = (amount, currency) => stakeShort(amount, { kind: 'money', unit: cu
 export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValueRow }) {
   const [hidden, setHidden] = useState(null);
   const [tip, setTip] = useState(null);
+  const svgRef = useRef(null);
+  const [box, setBox] = useState(W_MAX);
+  // Narrow screens lay the chart out in real pixels (viewBox = container width) so the 12px labels stay 12px; desktop keeps the 900x380 viewBox.
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return undefined;
+    const read = () => setBox(Math.round(el.getBoundingClientRect().width) || W_MAX);
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const W = Math.min(W_MAX, Math.max(280, box)), H = box < W_MAX ? 280 : 380;
+  const PLOT_W = W - L - R, PLOT_H = H - T - B;
   const { points, domains, maxValue } = useMemo(() => {
     const names = [];
     const rows = (useCases || []).map((uc) => {
@@ -53,7 +67,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
           ))}
         </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label="go/inspire score against yearly value">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label="go/inspire score against yearly value">
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={x(7) + 8} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
@@ -76,7 +90,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
           );
         })}
         {tipP && (() => {
-          const tw = Math.min(360, 14 + label(tipP).length * 6.4);
+          const tw = Math.min(360, PLOT_W, 14 + label(tipP).length * 6.4);
           const tx = Math.min(W - R - tw, Math.max(L, x(tipP.score) - tw / 2));
           const ty = Math.max(2, y(tipP.amount) - 44);
           return (
