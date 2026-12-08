@@ -36,16 +36,21 @@ const uniq = (list, key = (x) => x) => { const seen = new Set(); return list.fil
 const fmtMoney = (v, like) => { const m = /\$?(\d[\d,]*(?:\.(\d+))?)\s?([MKB])?/.exec(like) || []; const k = { M: 1e6, K: 1e3, B: 1e9 }[m[3]] || 1; const d = (m[2] || '').length;
   return `${v < 0 ? '-' : '+'}$${(Math.abs(v) / k).toFixed(d)}${m[3] || ''}`; };
 
+// REQ-631: a money text names its currency by a symbol or by an ISO code (AED 2.1M, EUR 2.1M, $2.1M), whatever the run's currency.
+const CCY = new Set(Intl.supportedValuesOf('currency'));
+const isMoney = (t) => /[$\u20ac\u00a3\u00a5\u20b9]\s?\d/.test(t) || [...String(t).matchAll(/\b([A-Z]{3})\b/g)].some((m) => CCY.has(m[1]));
+
 // The common story every concept tells, plus the facts the concept fields are read from.
 export function baseContent(row, pick = null) {
   const s = storyOf(row && typeof row === 'object' ? row : {}); const p = pick && typeof pick === 'object' ? pick : {};
   const st = splitStake(s.stake); const facts = s.facts;
   let hero = p.hero && p.hero.value ? { value: str(p.hero.value), label: str(p.hero.label) } : null;
+  const stakeHero = !hero && st.num && /\d/.test(st.num) ? st.num : null;
   if (!hero && st.num && /\d/.test(st.num)) hero = { value: st.num, label: [st.lead, st.rest].filter(Boolean).join(' ') };
   if (!hero) { const f = facts.find((x) => x.unit === '$') || facts.find((x) => x.unit === '%') || facts[0]; if (f) hero = { value: shown(f), label: '' }; }
   // No "At stake" and no number in the statement: the business value's own money figure ("Saves $2.4M a year").
   if (!hero) { const f = factsIn(str(row && row['Business Value'])).find((x) => x.unit === '$'); if (f) hero = { value: f.raw, label: '' }; }
-  if (hero && /^[-+]?\$/.test(hero.value)) hero = { ...hero, metric: 'value' };
+  if (hero && !/[%x]$/i.test(hero.value) && isMoney(hero.value === stakeHero ? s.stake : hero.value)) hero = { ...hero, metric: 'value' };
   let steps = Array.isArray(p.steps) && p.steps.length >= 2 ? p.steps.map((t) => str(typeof t === 'object' && t ? t.title || t.label : t)).filter(Boolean) : s.steps.map((x) => x.label);
   if (steps.length < 3) steps = uniq([...steps, ...String(s.screenDetail || '').split(/,\s+|;\s+/).map((t) => cap(t.trim())).filter((t) => t.split(' ').length >= 3), s.valueWhat]).slice(0, Math.max(3, steps.length));
   // Every picture lays out three or more stages: a use case that states fewer gets the plain generic ones for the rest (never a topic claim).
