@@ -467,6 +467,15 @@ def call(s, method, path, query=None, headers=None, body=None):
     return s.handle(method, path, query or {}, headers or {}, json.dumps(body).encode() if body is not None else b"")
 
 
+def test_the_genie_off_sentence_never_shows_a_uuid_or_a_file_path_req044():
+    noisy = "Genie 01f0aa11-bb22-cc33-dd44-ee5566778899 failed in /databricks/python3/envs/py311/bin/python and C:\\envs\\py\\python.exe"
+    assert shell_core.plain_note(noisy) == "Genie failed in and"
+    assert shell_core.plain_note(None) == ""
+    settings = dict(SETTINGS, genie=None, genie_note=noisy)
+    assert shell_core.page_genie(settings, [PAGE], PAGE) == (None, "Genie failed in and")
+    assert shell_core.page_genie(settings, [PAGE], dict(PAGE, genie=None, genie_note=noisy)) == (None, "Genie failed in and")
+
+
 def test_settings_problems():
     assert shell_core.settings_problems(SETTINGS, [PAGE]) == []
     user_decisions = dict(SETTINGS, auth="user", options=dict(SETTINGS["options"], decisions=True))
