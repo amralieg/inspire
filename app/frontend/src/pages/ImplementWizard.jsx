@@ -2309,8 +2309,8 @@ export default function ImplementWizard({
                   <input dir="auto" className={inputCls} value={spec.schedule.timezone} onChange={(e) => patch('schedule.timezone', e.target.value)} />
                 </Field>
               </SettingRow>
-              <SettingRow label="Failure emails" value={(spec.schedule.failure_emails || []).join(', ') || 'the decision owner'} changeLabel="failure emails">
-                <Field label="Failure emails (comma separated; default: the decision owner)">
+              <SettingRow label="Failure emails" value={(spec.schedule.failure_emails || []).join(', ') || 'none (no one is emailed)'} changeLabel="failure emails">
+                <Field label="Failure emails (comma separated; leave empty to email no one)">
                   <ListInput className={inputCls} separator="," value={spec.schedule.failure_emails} onChange={(list) => patch('schedule.failure_emails', list)} />
                 </Field>
               </SettingRow>
