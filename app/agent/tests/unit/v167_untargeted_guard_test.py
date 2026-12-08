@@ -99,7 +99,7 @@ def _page_inspire(agent_ns, tmp_path, prior=V3, ask_text=GLOBE_ASK, splits=None,
     inst._implement_page_file = lambda context, name, work, shell_sql, event_date, fresh=False: (
         json.load(open(os.path.join(work, "page.json"), encoding="utf-8")), [])
     _judge_llm(inst, splits or {ask_text: GLOBE_SPLIT})
-    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 4), "use_case": {"No": "N02-U01"}, "guarded": list(guarded),
+    context = {"uc_id": "N02-U01", "result_table": "main.inspire.n02_u01_out", "key": (5150, "N02-U01", 4), "use_case": {"No": "N02-U01"}, "guarded": list(guarded),
                "spec": {"outputs": {"app": True, f"{PART}_vibes": ask_text}, "retry_asks": {}},
                "asset_status": {"app": {"state": "ready", "spec_version": 3, "snapshot": True},
                                 PART: {"state": "ready", "spec_version": 3, "title": "Daily Fare Revenue Cash Flow Plan"}},

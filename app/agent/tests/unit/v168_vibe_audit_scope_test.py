@@ -127,7 +127,7 @@ def test_run_4b_a_targeted_chart_turned_into_an_html_block_of_invented_bar_heigh
     inst._implement_page_file = lambda context, name, work, shell_sql, event_date, fresh=False: (
         json.load(open(os.path.join(work, "page.json"), encoding="utf-8")), [])
     _judge(inst, {U01["text"]: [GLOBE]}, [verdict])
-    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 4), "use_case": {"No": "N02-U01"},
+    context = {"uc_id": "N02-U01", "result_table": "main.inspire.n02_u01_out", "key": (5150, "N02-U01", 4), "use_case": {"No": "N02-U01"},
                "spec": {"outputs": {"app": True, f"{U01_ASSET}_vibes": U01["text"]}, "retry_asks": {}},
                "asset_status": {"app": {"state": "ready", "spec_version": 3, "snapshot": True},
                                 U01_ASSET: {"state": "ready", "spec_version": 3, "title": built["title"]}},
