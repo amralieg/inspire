@@ -539,7 +539,7 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
     if (email === null || !IMPLEMENT_EMAIL_RE.test(email)) errors.push(`failure email ${shownValue(email === null ? raw : email)} is not an email address`);
     else if (!emails.some((e) => e.toLowerCase() === email.toLowerCase())) emails.push(email);
   }
-  out.schedule = { enabled, cron, timezone: textField(schedule.timezone, 'schedule.timezone', errors) || 'UTC', failure_emails: emails };
+  out.schedule = { enabled: enabled && !!cron, cron, timezone: textField(schedule.timezone, 'schedule.timezone', errors) || 'UTC', failure_emails: emails };
   if (spec.holdout != null) out.holdout = holdoutSetting(spec.holdout, errors);
   if (spec.kpi != null) out.kpi = { target: clip(textField(objectField(spec.kpi, 'kpi', errors).target, 'kpi.target', errors), IMPLEMENT_KPI_TARGET_MAX) };
   if (spec.capacity != null) out.capacity = capacitySetting(spec.capacity, errors);
