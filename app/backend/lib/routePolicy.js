@@ -224,8 +224,9 @@ const ROUTE_POLICY = {
     // SEC-02: the estimate reads the source table the caller names, so it runs as the signed-in person; only the owner rule is added.
     identity: 'person', scopes: ['sql'] }),
   'GET /api/inspire/value/answers/history': tracked('read the saved versions of the Calculate value answers of one use case'),
-  // SEC-12: undo rewrites another version of the saved answers, so it takes the same owner-or-manager rule as the use case's other writes.
-  'POST /api/inspire/value/answers/undo': owners('go back to the previous version of the Calculate value answers of one use case', { appDatabase: true }),
+  // SEC-12: undo rewrites another version of the saved answers, so it takes the same owner-or-manager rule as the use case's other writes;
+  // C47-CUJ-B-BUG-08: like the save above, the launcher of the session owns a use case that has no build yet.
+  'POST /api/inspire/value/answers/undo': owners('go back to the previous version of the Calculate value answers of one use case', { launcherOwnsUnbuilt: true, appDatabase: true }),
   'GET /api/inspire/sessions': tracked('list sessions'),
   'GET /api/inspire/profiles': tracked('list the business profiles'),
   'GET /api/inspire/profiles/:profileId': tracked('read a business profile'),
