@@ -27,3 +27,20 @@ test('/api/defaults hands the installer catalog list to the App, and says null w
     await without.stop();
   }
 });
+
+test('/api/defaults says envSkipsSetupWizard only when the App has host, platform auth, warehouse and database, so an installer-made App never asks for a workspace connection (REQ-C47-006)', async () => {
+  const wired = { DATABRICKS_HOST: 'https://example.cloud.databricks.com', DATABRICKS_TOKEN: 'tok', INSPIRE_WAREHOUSE_ID: 'wh1', INSPIRE_DATABASE: 'main.inspire' };
+  const seen = async (env) => {
+    const app = await startInspire(env);
+    try {
+      return (await (await fetch(`${app.url}/api/defaults`)).json()).envSkipsSetupWizard;
+    } finally {
+      await app.stop();
+    }
+  };
+  assert.equal(await seen(wired), true, 'a fully wired install skips the wizard');
+  for (const drop of ['INSPIRE_WAREHOUSE_ID', 'INSPIRE_DATABASE', 'DATABRICKS_TOKEN', 'DATABRICKS_HOST']) {
+    const { [drop]: _gone, ...rest } = wired;
+    assert.equal(await seen(rest), false, `without ${drop} the App would open on the connection wizard (must-exclude)`);
+  }
+});
