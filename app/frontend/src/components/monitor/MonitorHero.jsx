@@ -4,7 +4,7 @@ import MoreMenu from '../ui/MoreMenu';
 import Button from '../ui/Button';
 
 // REQ-511 Monitor C: the hero holds the page header, the run stepper and the status card (children), the screen's one More menu, and at most one primary.
-// state is running | done | failed | offline; primary is { label, onClick, busy } or null.
+// state is running | done | failed | stopped | offline; primary is { label, onClick, busy } or null.
 export default function MonitorHero({ state, subtitle, primary, secondary = null, menuItems, jobRunUrl = '', children }) {
   return (
     <section data-monitor-hero="" data-state={state} aria-label="This run" className="mb-6">

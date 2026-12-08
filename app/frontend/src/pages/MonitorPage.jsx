@@ -431,7 +431,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   // REQ-511: the hero state, its one primary, and the More entries.
   const offline = Boolean(pollProblem?.transient);
-  const heroState = !loaded && !noRunOpen ? 'loading' : isFailed ? 'failed' : isComplete ? 'done' : offline ? 'offline' : 'running';
+  const heroState = !loaded && !noRunOpen ? 'loading' : isFailed ? 'failed' : isComplete ? 'done' : isStopped ? 'stopped' : offline ? 'offline' : 'running';
   const canRunAgain = Boolean(actRunId && onRunAgain && !showcase);
   const recheck = () => { failuresRef.current = 0; setPollProblem(null); setPolling(true); };
   let heroPrimary = null;
@@ -474,7 +474,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {!noRunOpen && <RunStepper steps={steps} ended={runEnded(runInfo) || isComplete || isFailed} failed={isFailed} />}
 
       {/* ═══ Status Card ═══ */}
-      <div data-testid="monitor-status" data-status={isWarning ? 'warning' : isCleanComplete ? 'success' : isFailed ? 'failed' : 'active'} className={`border rounded-xl p-5 mb-6 shadow-sm ${
+      <div data-testid="monitor-status" data-status={isWarning ? 'warning' : isCleanComplete ? 'success' : isFailed ? 'failed' : isStopped ? 'stopped' : 'active'} className={`border rounded-xl p-5 mb-6 shadow-sm ${
         isWarning ? 'bg-warning-bg border-warning/30' :
         isComplete ? 'bg-success-bg border-success/20' :
         isFailed ? 'bg-error-bg border-error/20' :
