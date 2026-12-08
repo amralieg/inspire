@@ -108,6 +108,19 @@ def env_504(r):
         and all("504" in c for c in r.get("consoleErrors") or [])
 
 
+def app_running(names):
+    """REQ-461: `databricks apps get <app>` must report RUNNING (app and compute status) just before a walk that opens a generated App."""
+    out = []
+    for n in names:
+        try:
+            o = db("apps", "get", n, "-o", "json")
+            st, cs = (o.get("app_status") or {}).get("state"), (o.get("compute_status") or {}).get("state")
+            out.append(f"{n}: app={st} compute={cs}" + ("" if st == "RUNNING" and cs == "ACTIVE" else " NOT-RUNNING"))
+        except Exception as exc:
+            out.append(f"{n}: unreadable ({type(exc).__name__})")
+    return "; ".join(out) or "generated App name unknown (--gen-apps): not checked"
+
+
 def rag_of(rows):
     for r in rows:
         if r.get("rag") == "FAIL" and env_504(r):
@@ -120,10 +133,13 @@ def main():
     ap.add_argument("--only", default=""); ap.add_argument("--mvp-session", default=""); ap.add_argument("--mvp", default="")
     ap.add_argument("--session", default=RO_SESSION); ap.add_argument("--name", default=RO_NAME)
     ap.add_argument("--max-parallel", type=int, default=3, help="cap of active c47c walk jobs, all WS-CUJ-C sessions together"); ap.add_argument("--stagger", type=int, default=120)
+    ap.add_argument("--gen-apps", default="", help="generated App names to check RUNNING (default: app=<name> on MVP-BUILT lines)")
+    ap.add_argument("--sql-check", action="append", default=[], help="label=SQL, passed to every script as --sql-check (hook: a script compares a browser number with the same SQL number)")
     ap.add_argument("--app", default=""); ap.add_argument("--timeout", type=int, default=5400); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     only = [c.strip().upper() for c in a.only.split(",") if c.strip()] or list(CUJS)
     names, sess = own_mvps()
+    gen = [g for g in a.gen_apps.split(",") if g] or re.findall(r"MVP-BUILT:[^\n]*?app=([\w-]+)", setup_text())
     ctx = {"S": a.session, "N": a.name, "M": a.mvp_session or (sess[0] if sess else ""), "own": [m for m in a.mvp.split("|") if m] or names}
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     jobs, plan = {}, {}  # (script, args) -> job ; cuj -> status
@@ -134,7 +150,7 @@ def main():
         why = unmet(need, ctx)
         if why:
             plan[c] = ("BLOCKED-F02", why); continue
-        argv = fill(tpl, ctx)
+        argv = fill(tpl, ctx) + [x for q in a.sql_check for x in ("--sql-check", q)]
         key = (script, tuple(argv))
         if key not in jobs:
             jobs[key] = {"script": script, "args": argv, "cujs": [], "label": f"c47c_all_{c.lower()}"}
@@ -160,6 +176,7 @@ def main():
             if time.time() - last >= a.stagger and active() < a.max_parallel:
                 break
             time.sleep(15)
+        j["apps"] = app_running(gen) if any(CUJS[c][2] != "none" for c in j["cujs"]) else "-"
         j["rec"] = submit(j["script"], j["args"], j["label"], a.app, a.timeout)
         last = time.time(); running.append(j)
         print("SUBMITTED", j["label"], j["rec"]["run_id"], flush=True)
@@ -176,6 +193,7 @@ def main():
     lines = [f"# WS-CUJ-C run_all results ({stamp})", "",
              f"Command: `python3.12 coord47/walk/cuj_c/run_all.py {' '.join(sys.argv[1:])}`; session {ctx['S']}, run name {ctx['N']}, MVP session {ctx['M'] or '-'}, own MVPs {'|'.join(ctx['own']) or '-'}.", "",
              "| CUJ | RAG | Job run | Results folder | App version | Detail |", "|---|---|---|---|---|---|"]
+    lines[2:2] = ["Hook: `--sql-check label=SQL` (repeatable) is passed to every walk script as `--sql-check`; a script can run the same SQL and compare the number shown in the browser (REQ-461). Generated-App CUJs record `databricks apps get` status just before the walk.", ""]
     for c in only:
         st, j = plan[c]
         if st != "RUN":
@@ -184,7 +202,7 @@ def main():
         rag = rag_of(rows) if rows else ("FAIL" if j["state"] != "SUCCESS" else "NOT-RUN")
         worst = [f"{r['id']} {r['viewport']}/{r['theme']}: {(r.get('error') or r.get('cause') or r.get('detail') or '')[:90]}" for r in rows if r.get("rag") == rag and rag != "PASS"][:3]
         ver = ((j["ver"] or {}).get("agentVersion")) or "?"
-        lines.append(f"| C47-CUJ-{c} | {rag} | {j['rec']['run_id']} ({j['state']}) | {j['rec']['out']} | {ver} | {len(rows)} rows; {'; '.join(worst) or 'all PASS'} |".replace("\n", " "))
+        lines.append(f"| C47-CUJ-{c} | {rag} | {j['rec']['run_id']} ({j['state']}) | {j['rec']['out']} | {ver} | {len(rows)} rows; {'; '.join(worst) or 'all PASS'}; generated App status before walk: {j.get('apps', '-')} |".replace("\n", " "))
     os.makedirs(os.path.dirname(WS_MD), exist_ok=True)
     open(WS_MD, "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))

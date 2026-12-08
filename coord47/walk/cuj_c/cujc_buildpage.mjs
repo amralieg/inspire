@@ -16,7 +16,7 @@ async function row(ctx, id, title, fn) {
   const { page, log, viewport, theme } = ctx;
   const m = mark(log); const b0 = ctx.bodies.length;
   const r = { id, title, viewport, theme };
-  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); appendFileSync(`${out}/fail_${id}_${viewport}_${theme}.txt`, (await body(page).catch(() => '')).slice(0, 4000)); }
   await settle(page, 800);
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${out}/${r.shot}`, fullPage: false }).catch((e) => { r.shotError = e.message.slice(0, 100); });
@@ -95,13 +95,14 @@ for (const viewport of vps) for (const theme of THEMES) {
     });
     await row(ctx, 'C01_buildtab', 'Build tab: every card state, spinner/value line, buttons do not overlap', async () => {
       await page.getByRole('button', { name: /^04\b/ }).click();
-      await page.getByRole('button', { name: 'Start Use Case MVP with Genie' }).first().waitFor({ timeout: 180000 });
+      await page.getByRole('button', { name: /Start Use Case MVP with Genie|Open MVP|Open App|Rebuild/ }).first().or(page.getByText(/Genie build round \d+/).first()).waitFor({ timeout: 180000 });
       await settle(page, 2000);
       const t = await body(page);
       const states = { build: /Start Use Case MVP with Genie/.test(t), rebuild: /Rebuild/i.test(t), open: /Open MVP/.test(t), building: /Building|building/.test(t), valueLine: /money rule|per year|a year|value/i.test(t) };
       const ov = await overlaps(page);
       appendFileSync(`${out}/build_${viewport}_${theme}.txt`, t.slice(0, 3000));
-      return { detail: `states=${JSON.stringify(states)}; overlaps=${JSON.stringify(ov)}`, rag: ov.length ? 'FAIL' : states.build ? 'PASS' : 'AMBER', cause: ov.length ? 'REQ-145 overlap/out of viewport' : !states.build ? 'no Build button shown' : undefined };
+      ctx.seen = { ...states, building: /Genie build round \d+|\d+\s*BUILDING/i.test(t) && !/^0\s*BUILDING/im.test(t) };
+      return { detail: `states=${JSON.stringify(ctx.seen)}; overlaps=${JSON.stringify(ov)}`, rag: ov.length ? 'FAIL' : (states.build || states.rebuild || states.open || ctx.seen.building) ? 'PASS' : 'AMBER', cause: ov.length ? 'REQ-145 overlap/out of viewport' : (states.build || states.rebuild || states.open || ctx.seen.building) ? undefined : 'no card state (Build, Rebuild, Open MVP, building) shown' };
     });
     await row(ctx, 'C01_pick', 'Build tab: pick a second use case, its card shows Build + value line, list item selected', async () => {
       const items = page.getByRole('button', { name: /meets your quality bar|below your bar/i });
@@ -110,7 +111,11 @@ for (const viewport of vps) for (const theme of THEMES) {
       const ov = await overlaps(page);
       return { detail: `cards with actions=${n}; overlaps=${JSON.stringify(ov)}`, rag: ov.length || !n ? 'FAIL' : 'PASS', cause: ov.length ? 'REQ-145 overlap' : !n ? 'no action row for selected use case' : undefined };
     });
-    await row(ctx, 'C01_built_states', 'Rebuild / Open MVP / spinner while building: needs a built MVP on this run', async () => ({ rag: 'NOT-RUN', detail: 'session has 0 MVPs (MVPS 0, BUILDING 0, READY 0); states walked on our own run after setup builds one' }));
+    await row(ctx, 'C01_built_states', 'Rebuild / Open MVP / spinner while building: needs a built MVP on this run', async () => {
+      const s = ctx.seen || {};
+      const got = ['rebuild', 'open', 'building'].filter((k) => s[k]);
+      return got.length ? { rag: 'PASS', detail: `built states on this run: ${got.join(',')} (Rebuild/Open MVP/building each only if an MVP of the session is in that state)` } : { rag: 'NOT-RUN', detail: 'session has no built or building MVP; Rebuild / Open MVP / spinner need one' };
+    });
   } catch (e) { note(`cell ${viewport}/${theme} crashed ${e.message.slice(0, 200)}`); }
   await ctx.context.close();
 }

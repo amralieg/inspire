@@ -25,7 +25,7 @@ async function row(ctx, id, title, fn) {
   const { page, log, viewport, theme } = ctx;
   const m = mark(log); const b0 = ctx.bodies.length;
   const r = { id, title, viewport, theme };
-  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); appendFileSync(`${out}/fail_${id}_${viewport}_${theme}.txt`, (await body(page).catch(() => '')).slice(0, 4000)); }
   await settle(page, 800);
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
@@ -43,7 +43,7 @@ const nextStep = async (page) => {
   const n = dlg(page).getByRole('button', { name: /^Next/ }).first();
   for (let k = 0; k < 40 && (await n.isDisabled()); k++) await page.waitForTimeout(3000);
   await n.click(); await settle(page, 2500);
-  await page.waitForTimeout(3000); await closePerm(page);
+  for (let k = 0; k < 6; k++) { await page.waitForTimeout(2000); if (await closePerm(page)) break; }
   await page.getByText(/Counting the rows/).waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
 };
 
@@ -99,23 +99,21 @@ for (const [viewport, theme] of CELLS) {
       if (!/Where does the App/.test(t)) throw new Error('Look step did not show "Where does the App ... go"');
     });
     await row(ctx, 'C02_06_build', 'Step 4 Build: summary, vibes box, Build or refusal', async () => {
-      await nextStep(page);
+      await nextStep(page); await closePerm(page);
       const t = await dlg(page).innerText(); appendFileSync(`${out}/step4_${viewport}_${theme}.txt`, t);
       blocked = /cannot read its sources yet/.test(t);
       const vibes = await dlg(page).locator('textarea').count();
-      const building = await dlg(page).getByRole('button', { name: /^(Start )?Build/ }).count();
+      const building = await dlg(page).getByRole('button', { name: /Build it Now|^Build/ }).count();
       return { detail: `vibes box=${vibes} build button=${building} refused=${blocked}`, rag: !vibes ? 'FAIL' : blocked ? 'AMBER' : 'PASS', blocked: blocked ? 'F02' : undefined, cause: !vibes ? 'vibes textarea missing' : blocked ? 'BLOCKED-F02: App cannot read sources (READ METADATA grant missing); Build correctly refused, not pressed' : undefined };
     });
     await row(ctx, 'C02_07_failure_email', 'Rule 7: Change failure emails, field CLEARED and asserted empty', async () => {
       await closePerm(page);
       await dlg(page).getByRole('button', { name: 'Change failure emails' }).click(); await settle(page, 1200);
-      const inputs = dlg(page).locator('input[type=email], input[type=text], input:not([type]), textarea').filter({ hasNot: page.locator('[type=hidden]') });
-      const fields = []; const n = await inputs.count();
-      for (let i = 0; i < n; i++) {
-        const el = inputs.nth(i); if (!(await el.isVisible())) continue;
-        const label = `${await el.getAttribute('aria-label') || ''} ${await el.getAttribute('placeholder') || ''}`;
-        if (/email|recipient|notify/i.test(label) || n === 1) { await el.fill(''); fields.push({ i, label: label.trim().slice(0, 60), value: await el.inputValue() }); }
-      }
+      const el = dlg(page).getByText(/failure emails \(comma/i).first().locator('xpath=following::*[self::input or self::textarea][1]');
+      await el.waitFor({ state: 'visible', timeout: 15000 });
+      const valueBefore = await el.inputValue();
+      await el.fill(''); await el.press('Tab'); await page.waitForTimeout(800);
+      const fields = [{ valueBefore, value: await el.inputValue() }];
       const chips = await dlg(page).getByRole('button', { name: /^Remove /i }).count();
       appendFileSync(`${out}/email_${viewport}_${theme}.txt`, `${await dlg(page).innerText()}\n${JSON.stringify(fields)}\nremove buttons=${chips}`);
       if (!fields.length) throw new Error(`no failure-email field found (dialog text saved, remove buttons=${chips})`);
