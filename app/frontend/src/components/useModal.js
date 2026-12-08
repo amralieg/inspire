@@ -38,7 +38,6 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
       const outside = !panel.current.contains(active);
       if (e.shiftKey && (active === first || outside)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && (active === last || outside)) { e.preventDefault(); first.focus(); }
-      else setTimeout(() => { if (panel.current && !panel.current.contains(document.activeElement)) (e.shiftKey ? last : first).focus(); });
     };
     window.addEventListener('keydown', onKey);
     return () => {
