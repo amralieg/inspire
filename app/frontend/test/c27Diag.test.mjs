@@ -52,7 +52,10 @@ test('DIAG: where the bytes go', async () => {
     const { pageTextLines } = await import('../src/lib/docgen/agentPdf.js');
     sizes.forEach((z, i) => console.log('DIAG page', i, z.type, z.n, 'imgs', (z.svg.match(/<image/g) || []).length, 'svgchars', z.svg.length, JSON.stringify(pageTextLines(z.svg).slice(0, 2)).slice(0, 120)));
     const lens = new Map(); sizes.forEach((z) => { for (const m of z.svg.matchAll(/<image[^>]*?href="(data:[^"]*)"/g)) lens.set(m[1].length, (lens.get(m[1].length) || 0) + 1); });
-    console.log('DIAG embedded image lens', JSON.stringify([...lens]));
+    const ps = Buffer.from(bytes).toString('latin1'); const L = [...ps.matchAll(/\/Subtype \/Image[^\n]*?\/Length (\d+) >>/g)].map((m) => +m[1]);
+    const P = [...ps.matchAll(/\/Subtype \/Image[^\n]*?\/ColorSpace \[\/Indexed \/DeviceRGB (\d+) /g)].map((m) => +m[1] + 1);
+    console.log('DIAG final sizes', JSON.stringify(L), 'sum', L.reduce((a, b) => a + b, 0));
+    console.log('DIAG palettes', JSON.stringify(P));
   } finally { await browser.close(); }
 });
 
