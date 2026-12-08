@@ -4451,6 +4451,30 @@ def test_the_preview_run_skips_the_alert_task_and_keeps_full_as_the_jobs_default
     assert (job_id, run_id) == (77, None)
 
 
+def test_INS_AMR_02_the_chosen_schedule_reaches_the_job_and_no_schedule_leaves_the_job_without_one(agent_ns):
+    """INS-AMR-02: the build wizard's schedule (daily 06:00 by default, another time, or none) is the job's schedule."""
+    inst = _inspire(agent_ns, _key_spark({"row_count": 12, "dated_rows": 12, "own_rows": 12}))
+    inst.updates = []
+    inst._implement_update = lambda key, **f: inst.updates.append(f)
+    seen = []
+
+    class Launcher(agent_ns["JobLauncher"]):
+        def launch(self, **kwargs):
+            seen.append(kwargs)
+            return {"success": True, "job_id": 77, "run_id": 5, "job_url": "u"}
+
+        def wait_for_run(self, run_id, timeout_s=0, poll_s=0, out=None):
+            return {"status": "SUCCESS", "output": "wrote 12 rows for as_of_date 2026-10-01 with run_id 0123abcd-0000"}
+
+    inst._job_launcher_cls = Launcher
+    for schedule in ({"enabled": True, "cron": "0 0 6 * * ?", "timezone": "UTC"}, {"enabled": True, "cron": "0 30 7 * * ?", "timezone": "UTC"},
+                     {"enabled": False, "cron": "0 0 6 * * ?", "timezone": "UTC"}):
+        spec = _spec(agent_ns, schedule=schedule)[0]
+        inst._implement_preview("N01-U01", (5150, "N01-U01", 1), CHURN_UC, spec,
+                                {"job_tags": {}, "job_slug": "churn", "schedule_cron": None}, "/W/nb", ["result_table", "top_k", "run_profile"])
+    assert [(k["schedule_cron"], k["timezone_id"]) for k in seen] == [("0 0 6 * * ?", "UTC"), ("0 30 7 * * ?", "UTC"), ("", "UTC")]
+
+
 def test_a_preview_that_wrote_a_date_key_instead_of_a_date_fails_with_what_to_fix(agent_ns):
     inst = _inspire(agent_ns, _key_spark({"row_count": 10000, "dated_rows": 0, "own_rows": 10000}))
     inst.updates = []
