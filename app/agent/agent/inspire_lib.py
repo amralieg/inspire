@@ -39623,6 +39623,7 @@ class DatabricksInspire:
         ("record_level", "record_level", "text"),
         ("meets_quality_bar", "meets_quality_bar", "text"),
         ("below_bar_reason", "fallback_reason", "text"),
+        ("inspire_match_score", "inspire_match_score", "text"),
     )
 
     _TRACKING_MIGRATION_COLUMNS = _TRACKING_MIGRATION_COLUMNS + tuple(
