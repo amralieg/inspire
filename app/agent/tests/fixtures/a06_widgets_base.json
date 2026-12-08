@@ -81,7 +81,7 @@
   "name": "14_session_id",
   "type": "text",
   "default": "",
-  "label": "14. Inspire Session ID"
+  "label": "14. go/inspire Session ID"
  },
  {
   "name": "13_generate_genie_code_for",
