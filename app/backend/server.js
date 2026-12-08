@@ -2361,7 +2361,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
 app.post('/api/run/check', requireToken, async (req, res) => {
   try {
     const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
-    const { reads, access, model } = await checkLaunchReads(req, params);
+    const { reads, access, model } = await checkLaunchReads(req, params, { preview: true });
     if (reads.refusal) {
       // RC7W-W1b-09: Review asks once: every table it named that the person cannot read, listable or not (the person already holds these names).
       const asked = new Set(String(params['01_uc_metadata'] || '').split(',').map((n) => n.trim().toLowerCase()));
@@ -2845,7 +2845,7 @@ async function refuseHiddenSession(req, res, sessionId) {
 // SEC-01 (W2): Inspire's principal must hold no write privilege on a source. Unity Catalog's effective permissions decide, so a grant made
 // higher up or through a group counts. Inspire's own catalog and schema are not sources and are left out.
 const WRITE_GUARD_LIMIT = 50;
-async function writeGuardRefusal(req, scope) {
+async function writeGuardRefusal(req, scope, fresh = true) {
   const token = await appOwnToken();
   const principal = SP_CLIENT_ID;
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
@@ -2858,7 +2858,7 @@ async function writeGuardRefusal(req, scope) {
     const n = name.toLowerCase();
     return Boolean(ownKey) && (type === 'catalog' ? n === own.catalog.toLowerCase() : n === ownKey || n.startsWith(`${ownKey}.`));
   };
-  const held = await heldWrites(dbFetch, req.dbHost, token, principal, tables.slice(0, WRITE_GUARD_LIMIT), skip);
+  const held = await heldWrites(dbFetch, req.dbHost, token, principal, tables.slice(0, WRITE_GUARD_LIMIT), skip, fresh);
   if (!held.length) return null;
   const lines = held.map((h) => `${h.privilege.replace(/_/g, ' ')} on ${h.type} ${h.name}: ${h.fix}`);
   return { status: 409, unreadable: [],
@@ -2885,7 +2885,7 @@ async function runCapabilities(req, params) {
   return answeredWithin(runProbe({ get: get(app), getPerson: get(person), warehouseId: DEFAULT_WAREHOUSE_ID, database: params['02_inspire_database'] }).catch(() => []), 5000, []);
 }
 
-async function checkLaunchReads(launchReq, params) {
+async function checkLaunchReads(launchReq, params, { preview = false } = {}) { // REQ-803: only the run check (preview) may use the write guard's 60 s cache; a launch reads fresh
   const person = personTokenOf(launchReq);
   if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
   // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
@@ -2902,7 +2902,7 @@ async function checkLaunchReads(launchReq, params) {
         console.warn(`launcher read check: ${err.message || err}`);
         return { ...UNCHECKED_SCOPE, message: LAUNCH_UNCHECKED_MESSAGE };
       }) : null,
-      open ? writeGuardRefusal(req, scope).catch((err) => {
+      open ? writeGuardRefusal(req, scope, !preview).catch((err) => {
         console.warn(`write guard: ${err.message || err}`);
         return null;
       }) : null,

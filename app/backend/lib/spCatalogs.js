@@ -98,10 +98,10 @@ const quote = (name) => String(name).split('.').map((p) => `\`${p.replace(/`/g, 
 const HELD_TTL_MS = 60000;
 const HELD_CACHE_MAX = 500;
 const heldCache = new Map();
-async function heldCached(dbFetch, host, token, name, principal, type) {
+async function heldCached(dbFetch, host, token, name, principal, type, fresh = false) {
   const id = `${host}|${principal}|${type}/${name}`;
   const hit = heldCache.get(id);
-  if (hit && hit.until > Date.now()) return hit.held;
+  if (!fresh && hit && hit.until > Date.now()) return hit.held;
   const held = await heldOn(dbFetch, host, token, name, principal, type);
   if (held) {
     heldCache.delete(id);
@@ -110,7 +110,7 @@ async function heldCached(dbFetch, host, token, name, principal, type) {
   }
   return held;
 }
-async function heldWrites(dbFetch, host, token, principal, tables, skip = () => false) {
+async function heldWrites(dbFetch, host, token, principal, tables, skip = () => false, fresh = false) {
   const securables = new Map();
   for (const table of tables) {
     const [c, s] = String(table).replace(/`/g, '').split('.');
@@ -119,7 +119,7 @@ async function heldWrites(dbFetch, host, token, principal, tables, skip = () => 
     }
   }
   const found = await mapLimit([...securables.values()], 8, async ([type, name]) => { // the workspace throttles effective-permissions bursts (429)
-    const held = await heldCached(dbFetch, host, token, name, principal, type);
+    const held = await heldCached(dbFetch, host, token, name, principal, type, fresh);
     return held ? WRITE_PRIVILEGES.filter((p) => held.has(p)).map((privilege) => ({ type, name, privilege,
       fix: privilege === 'OWNER' ? `ALTER ${type.toUpperCase()} ${quote(name)} OWNER TO <a person or group other than \`${principal}\`>`
         : `REVOKE ${privilege.replace(/_/g, ' ')} ON ${type.toUpperCase()} ${quote(name)} FROM \`${principal}\`` })) : [];

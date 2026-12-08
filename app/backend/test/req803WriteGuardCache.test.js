@@ -53,3 +53,14 @@ test('REQ-803 R1: within 60 s the cache answers, and after 60 s a privilege gran
     assert.deepEqual(later.found.map((f) => `${f.privilege} ${f.name}`), ['MODIFY main.s'], 'read again at 61 s');
   } finally { Date.now = real; }
 });
+
+test('REQ-803 R1: a launch re-reads fresh: MODIFY granted after a cached "no writes" check refuses the launch within 60 s', async () => {
+  const held = {};
+  const w = workspace(held);
+  assert.deepEqual((await check(w, 'h-launch')).found, []);
+  held['table/main.s.t3'] = ['SELECT', 'MODIFY'];
+  assert.deepEqual((await check(w, 'h-launch')).found, [], 'the run check may still answer from the cache');
+  const launch = await heldWrites(w.dbFetch, 'h-launch', 't', 'sp-app-id', tables, () => false, true);
+  assert.deepEqual(launch.map((f) => f.fix), ['REVOKE MODIFY ON TABLE `main`.`s`.`t3` FROM `sp-app-id`']);
+  assert.equal((await check(w, 'h-launch')).found.length, 1, 'the fresh read refreshed the cache');
+});
