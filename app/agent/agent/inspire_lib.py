@@ -20809,11 +20809,11 @@ def validate_implement_spec(spec, impact=None) -> tuple:
                      "warehouse_id": _implement_text(config.get("warehouse_id"), "config.warehouse_id", errors), "profiles": profiles}
     schedule = _implement_mapping(spec.get("schedule"), "schedule", errors)
     cron = _implement_text(schedule.get("cron"), "schedule.cron", errors)
-    enabled = _implement_flag(schedule.get("enabled"), "schedule.enabled", errors)
+    enabled = _implement_flag(schedule.get("enabled"), "schedule.enabled", errors, default=True)
     cron_problem = implement_cron_problem(cron) if cron else ""
     if cron_problem:
         errors.append(f"schedule cron {_implement_shown(cron)} is not a valid Quartz cron: {cron_problem}")
-    if enabled and not cron and _implement_text_value(schedule.get("cron")) is not None:
+    if enabled and schedule.get("enabled") is not None and not cron and _implement_text_value(schedule.get("cron")) is not None:
         errors.append("an enabled schedule needs a cron expression")
     emails = []
     for raw in _implement_list(schedule.get("failure_emails"), "schedule.failure_emails", errors):
@@ -33653,7 +33653,7 @@ def implement_schedule_cron(schedule, cadence_cron) -> str:
 def implement_job_cadence(schedule: dict, current=None) -> dict:
     schedule = schedule or {}
     cron = str(schedule.get("cron") or getattr(current, "quartz_cron_expression", None) or "").strip()
-    return {"cron": cron, "timezone": str(schedule.get("timezone") or "UTC"), "enabled": bool(cron and schedule.get("enabled"))}
+    return {"cron": cron, "timezone": str(schedule.get("timezone") or "UTC"), "enabled": bool(cron and schedule.get("enabled") is not False)}
 
 
 IMPLEMENT_CRON_DAYS = {"SUN": "Sunday", "MON": "Monday", "TUE": "Tuesday", "WED": "Wednesday", "THU": "Thursday", "FRI": "Friday",
@@ -72119,8 +72119,8 @@ class JobLauncher:
             settings.email_notifications = _jobs.JobEmailNotifications(on_failure=list(schedule["failure_emails"]))
         self.w_client.jobs.update(job_id=job_id, new_settings=settings)
         self._implement_emit(uc_id, "Schedule", f"job {job_id}: {cron} ({schedule.get('timezone') or 'UTC'}), "
-                             f"{'enabled' if schedule.get('enabled') else 'paused'}", "ended_success",
-                             {"cron": cron, "enabled": bool(schedule.get("enabled"))})
+                             f"{'enabled' if schedule.get('enabled') is not False else 'paused'}", "ended_success",
+                             {"cron": cron, "enabled": schedule.get("enabled") is not False})
 
     def _implement_share(self, uc_id: str, result_table: str, spec: dict, assets: dict, job_id, asset_status: dict = None,
                          sources=(), requester=None) -> list:

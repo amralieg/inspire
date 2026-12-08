@@ -529,10 +529,10 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
 
   const schedule = objectField(spec.schedule, 'schedule', errors);
   const cron = textField(schedule.cron, 'schedule.cron', errors);
-  const enabled = flagField(schedule.enabled, 'schedule.enabled', errors);
+  const enabled = flagField(schedule.enabled, 'schedule.enabled', errors, true);
   const cronIssue = cron ? cronProblem(cron) : '';
   if (cronIssue) errors.push(`schedule cron ${shownValue(cron)} is not a valid Quartz cron: ${cronIssue}`);
-  if (enabled && !cron && textValue(schedule.cron) !== null) errors.push('an enabled schedule needs a cron expression');
+  if (enabled && schedule.enabled != null && !cron && textValue(schedule.cron) !== null) errors.push('an enabled schedule needs a cron expression');
   const emails = [];
   for (const raw of listField(schedule.failure_emails, 'schedule.failure_emails', errors)) {
     const email = textValue(raw);
