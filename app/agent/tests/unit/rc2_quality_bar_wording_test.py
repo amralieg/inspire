@@ -1,6 +1,6 @@
 """rc.2 (REQ-165): the quality-bar count reads one way in the agent's messages, the Monitor headline and the documents.
 
-The wording is "M of N use cases meet your <mode> bar", built by one helper (_quality_bar_count_text), the twin of
+The wording is "M of N use cases meet the <mode> quality bar", built by one helper (_quality_bar_count_text), the twin of
 qualityBarCountText in the go/inspire App's frontend.
 """
 import re
@@ -56,9 +56,9 @@ def test_monitor_headline_uses_the_count_wording(agent_ns):
 
 def test_document_notices_use_the_count_wording(agent_ns):
     english = agent_ns["TranslationService"].ENGLISH_TRANSLATIONS
-    assert english["doc_bar_partial_notice"].format(count=agent_ns["DatabricksInspire"]._quality_bar_count_text(6, 3, "High")).startswith(
+    assert english["doc_bar_partial_notice"].format(meets=3, total=6, mode="High").startswith(
         "3 of 6 use cases meet your High bar. They come first")
-    assert english["doc_fallback_notice"].format(count=agent_ns["DatabricksInspire"]._quality_bar_count_text(6, 0, "High")).startswith(
+    assert english["doc_fallback_notice"].format(total=6, mode="High").startswith(
         "0 of 6 use cases meet your High bar. Here is what we found")
 
 
@@ -73,21 +73,18 @@ def test_every_curated_language_carries_the_count_templates_with_the_english_pla
     ts = agent_ns["TranslationService"]
     languages = sorted(ts.TRANSLATION_FALLBACKS)
     assert len(languages) == 22
-    # English now reads the whole count from the helper ({count}); the curated translations keep their own count wording.
-    curated = {"doc_fallback_notice": ["{mode}", "{total}"], "doc_fallback_notice_one": ["{mode}"], "doc_bar_partial_notice": ["{meets}", "{mode}", "{total}"]}
-    assert _placeholders(ts.ENGLISH_TRANSLATIONS["doc_bar_partial_notice"]) == ["{count}"]
     for language in languages:
         table = ts.TRANSLATION_FALLBACKS[language]
         for key in COUNT_KEYS:
             assert table[key].strip(), (language, key)
-            assert _placeholders(table[key]) == curated[key], (language, key)
+            assert _placeholders(table[key]) == _placeholders(ts.ENGLISH_TRANSLATIONS[key]), (language, key)
 
 
 def test_one_use_case_reads_in_the_singular_in_english_and_every_curated_language(agent_ns):
     obj = _inspire(agent_ns)
     ts = agent_ns["TranslationService"]
     one = [_below_uc("M0", "Medium", elite_status="FALLBACK_BELOW_BAR", quality_mode="High")]
-    assert obj._quality_bar_notice(one, {}, "English").startswith("0 of 1 use case meets the")
+    assert obj._quality_bar_notice(one, {}, "English").startswith("0 of 1 use case meets your")
     for language in sorted(ts.TRANSLATION_FALLBACKS):
         notice = obj._quality_bar_notice(one, {}, language)
         prefix = ts.TRANSLATION_FALLBACKS[language]["doc_fallback_notice_one"].split("{mode}")[0]

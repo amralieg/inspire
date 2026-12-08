@@ -17621,9 +17621,9 @@ class TranslationService:
         "elite_fallback_pick": "Below the {mode} bar",
         "elite_fallback_near_miss": "Near miss, below the {mode} bar",
         "doc_fallback_pick": "Below bar",
-        "doc_fallback_notice": "{count}. Here is what we found, each marked with its reason.",
-        "doc_fallback_notice_one": "{count}. Here is what we found, each marked with its reason.",
-        "doc_bar_partial_notice": "{count}. They come first; the rest follow, each marked with its reason.",
+        "doc_fallback_notice": "0 of {total} use cases meet your {mode} bar. Here is what we found, each marked with its reason.",
+        "doc_fallback_notice_one": "0 of 1 use case meets your {mode} bar. Here is what we found, each marked with its reason.",
+        "doc_bar_partial_notice": "{meets} of {total} use cases meet your {mode} bar. They come first; the rest follow, each marked with its reason.",
         "doc_meets_bar": "Meets your quality bar",
         "elite_reason": "Reason",
         "untranslated_notice": "Shown in English (translation unavailable)",
@@ -55067,13 +55067,8 @@ Only include entries for subdomains that need renaming. Start your response with
         mode = self._doc_quality_mode(use_cases)
         mode_label = self._doc_text(t, self._DOC_MODE_KEYS.get(mode, "value_mode_good"), language) if mode else ""
         fallback_key = "doc_fallback_notice_one" if len(use_cases) == 1 else "doc_fallback_notice"
-        key = "doc_bar_partial_notice" if meets else fallback_key
-        count = self._quality_bar_count_text(len(use_cases), meets, mode or "Good")
-        # English reads the count from the one helper; a curated translation keeps its own count wording (its placeholders are {mode}, {total}, {meets}).
-        for candidate in ((t or {}).get(key), TranslationService.TRANSLATION_FALLBACKS.get(language, {}).get(key)) if language != "English" else ():
-            if isinstance(candidate, str) and candidate.strip() and {"mode", "total"} <= set(self._DOC_PLACEHOLDER.findall(candidate)):
-                return candidate.replace("{mode}", mode_label).replace("{total}", str(len(use_cases))).replace("{meets}", str(meets))
-        return self._doc_text(t, key, language, count=count)
+        return self._doc_text(t, "doc_bar_partial_notice" if meets else fallback_key, language,
+                              mode=mode_label, total=len(use_cases), meets=meets)
 
     def _doc_join(self, items, language: str) -> str:
         return self._DOC_LIST_SEPARATORS.get(language, ", ").join(str(item) for item in items if str(item or "").strip())
