@@ -340,7 +340,7 @@ test('value tracking shows a KPI the agent did not measure as Not measured with 
     assert.equal(now, 'Not measured');
     for (const cell of [baseline, change]) assert.doesNotMatch(cell, /[0-9]/, 'no baseline and no change for a KPI that was not measured');
     const kept = page.locator('[data-tracking-status="measured"]');
-    assert.deepEqual((await kept.locator('td').allTextContents()).slice(2), ['12.50', '11.25', '-1.25']);
+    assert.deepEqual((await kept.locator('td').allTextContents()).slice(2), ['13', '11', '-1']); // REQ-821: no decimals (was 12.50, 11.25, -1.25)
     assert.equal(await kept.locator('[data-tracking-note]').count(), 0);
     await panelSettled(page);
     const contrast = await lowContrast(page, ['[data-tracking-status]']);

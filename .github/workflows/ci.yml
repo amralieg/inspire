@@ -85,6 +85,34 @@ jobs:
       - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/4 --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'
         working-directory: app/frontend
 
+  frontend-unit:
+    name: frontend unit suite ${{ matrix.shard }}/6
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            app/backend/package-lock.json
+            app/frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/backend
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/frontend
+      - uses: ./.github/actions/playwright
+        with:
+          working-directory: app/frontend
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer poppler-utils  # c29PageFill2 renders Word with soffice, pdftoppm, pdftotext
+      - run: node --test --test-reporter=spec --test-concurrency=3 --test-shard=${{ matrix.shard }}/6 --test-timeout=120000 'test/*.test.mjs'
+        working-directory: app/frontend
+
   app-shell-web:
     name: app_shell web suite ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
@@ -252,7 +280,7 @@ jobs:
   gate:
     name: release gate
     if: always()
-    needs: [backend, frontend, app-shell-web, python-unit, installer, checks]
+    needs: [backend, frontend, frontend-unit, app-shell-web, python-unit, installer, checks]
     runs-on: ubuntu-latest
     steps:
       - run: |

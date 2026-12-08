@@ -25,8 +25,8 @@ export default function MacroChart({ series }) {
         {history.length > 0 && <path data-macro-history="" d={path(history, 0)} fill="none" stroke="currentColor" strokeWidth="2" />}
         {forecast.length > 0 && <path data-macro-forecast="" d={path(join, history.length ? history.length - 1 : 0)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" opacity="0.7" />}
       </svg>
-      <span data-macro-axis="hi" aria-hidden="true" className="absolute left-0 top-0 text-xs text-text-secondary">{tick(hi, series?.unit)}</span>
-      <span data-macro-axis="lo" aria-hidden="true" className="absolute bottom-0 left-0 text-xs text-text-secondary">{tick(lo, series?.unit)}</span>
+      <span data-macro-axis="hi" aria-hidden="true" className="absolute start-0 top-0 text-xs text-text-secondary">{tick(hi, series?.unit)}</span>
+      <span data-macro-axis="lo" aria-hidden="true" className="absolute bottom-0 start-0 text-xs text-text-secondary">{tick(lo, series?.unit)}</span>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { autoValueItems, runBulk, runProgress, valueWorker } from './valueBulk.js';
+import { SOURCE_GONE_NOTICE, autoValueItems, runBulk, runProgress, valueWorker } from './valueBulk.js';
 import { saveAnswers } from './calculatedValue.js';
 import { runCurrencyOf } from './runCurrency.js';
 
@@ -94,6 +94,7 @@ export function ValueRunProgress({ sessionId }) {
       <div className="min-w-0 flex-1">
         <p data-value-run-label="" role="status" className="text-caption text-text-primary">{label}</p>
         <progress aria-label="Value progress" max={total || 1} value={done} className="h-2 w-full" />
+        {run.rows.some((r) => r.gone) && <p data-value-run-notice="" role="alert" className="text-caption text-text-primary">{SOURCE_GONE_NOTICE}</p>}
       </div>
     </div>
   );

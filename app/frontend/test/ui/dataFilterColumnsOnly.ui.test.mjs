@@ -23,7 +23,7 @@ const STATE = {
   },
   readinessRows: [{ row_count: '1200' }],
 };
-const SHOTS_U7 = `${os.tmpdir()}/inspire_v15/shots/u7`;
+const SHOTS_U7 = fs.mkdtempSync(`${os.tmpdir()}/inspire-dfcolumnsonly-`); // per run: a fixed /tmp folder may belong to another user (EACCES)
 fs.mkdirSync(SHOTS_U7, { recursive: true });
 const TREE_TITLES = ['main', 's', 'orders', 'customers', 'main.s'];
 

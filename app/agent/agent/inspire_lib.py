@@ -7706,7 +7706,7 @@ def kpi_without_stale_baselines(text, specs) -> str:
         name = " ".join(str(spec.get("name") or "").split()) if isinstance(spec, dict) else ""
         if not (name and isinstance(baseline, dict) and baseline.get("measured_on")) or kpi_baseline_shown(baseline, spec) is not None:
             continue
-        note = re.compile(r"-?\d[\d,]*(?:\.\d+)?\s*\(\s*" + r"\s+".join(map(re.escape, name.split())) + r"\s*,[^()]*?\bmeasured\s+"
+        note = re.compile(r"-?<?\d[\d,]*(?:\.\d+)?\s*\(\s*" + r"\s+".join(map(re.escape, name.split())) + r"\s*,[^()]*?\bmeasured\s+"
                           + re.escape(str(baseline["measured_on"]).strip()) + r"\s*\)", re.I)
         shown = KPI_BASELINE_MISMATCH if kpi_filter_mismatch(spec) else KPI_BASELINE_PENDING
         text = note.sub(lambda _match: shown, text)
@@ -12925,6 +12925,18 @@ class InspireAssets:
         return InspireAssetError(f"The go/inspire assets file {self.root}/{file} {what}. "
                                  + INSPIRE_ASSETS_INSTALL_STEP.format(version=__AGENT_VERSION__, root=self.root))
 
+    def gone(self, file: str) -> InspireAssetError:
+        """A file the open could not find is 'missing' only when the workspace says so: a refused read of /Workspace is reported by the open as not found too."""
+        try:
+            if self.root.startswith("/Workspace/"):
+                WorkspaceClient().workspace.get_status(f"{self.root}/{file}")
+        except Exception as error:
+            if implement_is_permission_denied(error):
+                folder = os.path.dirname(os.path.dirname(self.root))
+                return InspireAssetError(f"The identity running this job cannot read {folder}, so the go/inspire assets file {self.root}/{file} "
+                                         f"cannot be read (permission denied). Give the Inspire App CAN_READ on {folder}.")
+        return self.problem(file, "is missing")
+
     def manifest(self) -> dict:
         with self._lock:
             if self._manifest is None:
@@ -12932,7 +12944,7 @@ class InspireAssets:
                     with open(f"{self.root}/{INSPIRE_ASSETS_MANIFEST}", encoding="utf-8") as handle:
                         data = json.load(handle)
                 except FileNotFoundError:
-                    raise self.problem(INSPIRE_ASSETS_MANIFEST, "is missing") from None
+                    raise self.gone(INSPIRE_ASSETS_MANIFEST) from None
                 except (OSError, ValueError) as error:
                     raise self.problem(INSPIRE_ASSETS_MANIFEST, f"cannot be read: {redact_error(error, max_chars=200)}") from None
                 if not isinstance(data, dict) or data.get("format") != INSPIRE_ASSETS_FORMAT or not isinstance(data.get("files"), list):
@@ -12971,7 +12983,7 @@ class InspireAssets:
                     if sink is not None:
                         sink.write(block)
         except FileNotFoundError:
-            raise self.problem(file, "is missing") from None
+            raise self.gone(file) from None
         except OSError as error:
             raise self.problem(file, f"cannot be read: {redact_error(error, max_chars=200)}") from None
         if size != entry.get("size") or digest.hexdigest() != entry.get("sha256"):
@@ -13154,7 +13166,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "a551032c9d54b7236617b22b2b4645a7a467b0b1ebeaad778fc9a63a3e48b56b", "size": 2046064}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "1a1dc1fa0a416164539ddcc6f923f06c51b15be866fc7874927f205631c01e98", "size": 2046776}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -20809,11 +20821,11 @@ def validate_implement_spec(spec, impact=None) -> tuple:
                      "warehouse_id": _implement_text(config.get("warehouse_id"), "config.warehouse_id", errors), "profiles": profiles}
     schedule = _implement_mapping(spec.get("schedule"), "schedule", errors)
     cron = _implement_text(schedule.get("cron"), "schedule.cron", errors)
-    enabled = _implement_flag(schedule.get("enabled"), "schedule.enabled", errors)
+    enabled = _implement_flag(schedule.get("enabled"), "schedule.enabled", errors, default=True)
     cron_problem = implement_cron_problem(cron) if cron else ""
     if cron_problem:
         errors.append(f"schedule cron {_implement_shown(cron)} is not a valid Quartz cron: {cron_problem}")
-    if enabled and not cron and _implement_text_value(schedule.get("cron")) is not None:
+    if enabled and schedule.get("enabled") is not None and not cron and _implement_text_value(schedule.get("cron")) is not None:
         errors.append("an enabled schedule needs a cron expression")
     emails = []
     for raw in _implement_list(schedule.get("failure_emails"), "schedule.failure_emails", errors):
@@ -33653,7 +33665,7 @@ def implement_schedule_cron(schedule, cadence_cron) -> str:
 def implement_job_cadence(schedule: dict, current=None) -> dict:
     schedule = schedule or {}
     cron = str(schedule.get("cron") or getattr(current, "quartz_cron_expression", None) or "").strip()
-    return {"cron": cron, "timezone": str(schedule.get("timezone") or "UTC"), "enabled": bool(cron and schedule.get("enabled"))}
+    return {"cron": cron, "timezone": str(schedule.get("timezone") or "UTC"), "enabled": bool(cron and schedule.get("enabled") is not False)}
 
 
 IMPLEMENT_CRON_DAYS = {"SUN": "Sunday", "MON": "Monday", "TUE": "Tuesday", "WED": "Wednesday", "THU": "Thursday", "FRI": "Friday",
@@ -41973,7 +41985,8 @@ class DatabricksInspire:
 
     @staticmethod
     def _format_baseline(value: float) -> str:
-        return f"{int(round(value)):,}" if float(value).is_integer() or abs(value) >= 1000 else f"{value:,.2f}"
+        whole = int(abs(float(value)) + 0.5)
+        return f"{'-' if value < 0 else ''}{whole:,}" if whole else ("0" if not value else f"{'-' if value < 0 else ''}<1")
 
     def _kpi_withheld(self, spec: dict) -> str:
         table = str((spec or {}).get("metric_view") or (spec or {}).get("table") or "").replace("`", "").strip()
@@ -65805,7 +65818,7 @@ class JobLauncher:
         candidates = implement_grouping_candidates(columns, roles, main, self._TEXT_NAME_TOKENS, time_column=time_column, text=words)
         entity = implement_peer_entity(technique, kind_id, roles.get("entity_id"))
         candidates = [c for c in candidates if not entity or str(c).lower() != entity.lower()]
-        recommended, recommended_by = [], "go/inspire"
+        recommended, recommended_by = [], "Inspire"
         deep = inspire_group_by_columns(use_case.get("suggested_group_by") or "") if inspire_grouping_applies(technique) and not one_model else []
         if not chosen and deep:
             recommended, recommended_by = deep, "deep"
@@ -72119,8 +72132,8 @@ class JobLauncher:
             settings.email_notifications = _jobs.JobEmailNotifications(on_failure=list(schedule["failure_emails"]))
         self.w_client.jobs.update(job_id=job_id, new_settings=settings)
         self._implement_emit(uc_id, "Schedule", f"job {job_id}: {cron} ({schedule.get('timezone') or 'UTC'}), "
-                             f"{'enabled' if schedule.get('enabled') else 'paused'}", "ended_success",
-                             {"cron": cron, "enabled": bool(schedule.get("enabled"))})
+                             f"{'enabled' if schedule.get('enabled') is not False else 'paused'}", "ended_success",
+                             {"cron": cron, "enabled": schedule.get("enabled") is not False})
 
     def _implement_share(self, uc_id: str, result_table: str, spec: dict, assets: dict, job_id, asset_status: dict = None,
                          sources=(), requester=None) -> list:

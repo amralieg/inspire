@@ -100,7 +100,9 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     if (!ask) return undefined;
     let live = true;
     setPlanState({ status: 'loading', plan: null, error: '' });
-    if (asked.current.key !== ask.id) asked.current = { key: ask.id, promise: apiPostJson(CASE_PLAN_ROUTE, { ...base, scope: ask.scope, currency: ask.currency }) };
+    // REQ-544/REQ-435: a calculated value reopens with the plan it was saved with (the model would write a new one and move the total); the first ask only, so a changed scope still asks.
+    const kept = ask.id === 1 && saved?.calculated && saved.plan?.drivers?.length && saved.plan.groups ? saved.plan : null;
+    if (asked.current.key !== ask.id) asked.current = { key: ask.id, promise: kept ? Promise.resolve({ plan: kept }) : apiPostJson(CASE_PLAN_ROUTE, { ...base, scope: ask.scope, currency: ask.currency }) };
     asked.current.promise
       .then((got) => {
         if (!live) return;

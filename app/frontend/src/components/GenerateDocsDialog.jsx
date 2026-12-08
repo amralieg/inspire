@@ -24,6 +24,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   const single = useCases.length === 1; // D8: opened for one use case: its documents are implied, so "Documents for" and "how many files" are skipped
   const [options, setOptions] = useState(() => defaultDocOptions(language, useCases.length));
   const [pageId, setPageId] = useState('documents');
+  const [problem, setProblem] = useState(''); // REQ-664: a problem raised here shows inside the dialog, never in a banner behind it
   const docsRun = useDocsRun();
   const set = (patch) => setOptions((o) => ({ ...o, ...patch }));
 
@@ -55,7 +56,8 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   // REQ-525: the files are made by the app-level run (lib/docsRun), so they keep going when this dialog is hidden; its panel shows the progress.
   const generate = () => {
     if (onReadOnly) { onReadOnly(); onClose(); return; }
-    docsRun.start({ plan, options, useCases, values, businessName, summary, foundations, folder, post: apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, names, pages, onSaved });
+    if (String(folder || '').includes('//')) { setProblem('The Documents folder path has an empty part (no user name after /Users/). Sign in again and retry.'); return; }
+    try { docsRun.start({ plan, options, useCases, values, businessName, summary, foundations, folder, post: apiPostJson, inspireDatabase, warehouseId, sessionId, levelNames, names, pages, onSaved }); } catch (e) { setProblem(e?.message || 'The documents could not be started.'); return; }
     onClose();
   };
   const busy = Boolean(docsRun.run?.running);
@@ -83,6 +85,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
         {pageId === 'columns' && <ColumnsPage options={options} set={set} />}
         {pageId === 'review' && <ReviewPage plan={plan} count={useCases.length} options={options} />}
       </section>
+      {problem && <p role="alert" data-docs-problem="" className="text-xs text-error-fg">{problem}</p>}
     </ModalDialog>
   );
 }

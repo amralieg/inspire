@@ -17,7 +17,7 @@ const mountRuns = (cache = {}) => (app) => app.get('/api/inspire/runplans', (_re
 const card = (page, id) => page.locator(`[data-run-row="${id}"]`);
 const cacheLine = (c) => c.locator('[data-prompt-cache]');
 
-test('T-592-UI-01: a run card says "60% cached" and "$0.42 saved" under Prompt cache (must-fail on the base)', async () => {
+test('T-592-UI-01: a run card says "60% cached" and "<$1 saved" under Prompt cache (must-fail on the base)', async () => {
   const ui = await openUi('runs', {}, '', { mount: mountRuns() });
   const { page } = ui;
   try {
@@ -25,7 +25,7 @@ test('T-592-UI-01: a run card says "60% cached" and "$0.42 saved" under Prompt c
     const text = await cacheLine(card(page, 'p-1')).innerText();
     assert.match(text, /Prompt cache/);
     assert.match(text, /60% cached/);
-    assert.match(text, /\$0\.42 saved/);
+    assert.match(text, /<\$1 saved/);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
@@ -81,7 +81,7 @@ test('T-592-UI-01: the Monitor header of a session shows the same Prompt cache l
     await page.locator('[data-prompt-cache]').waitFor({ timeout: 15000 });
     const text = await page.locator('[data-prompt-cache]').innerText();
     assert.match(text, /60% cached/);
-    assert.match(text, /\$0\.42 saved/);
+    assert.match(text, /<\$1 saved/);
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });

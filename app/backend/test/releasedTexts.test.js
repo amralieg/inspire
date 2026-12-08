@@ -51,7 +51,8 @@ test('a step named the released main 4407364 way puts its stage where the agent 
   assert.deepEqual(released, agent);
   assert.deepEqual(released.find(([id]) => id === 'Genie build'), ['Genie build', 'done']);
   for (const side of SIDES) {
-    assert.equal(TEXTS[side].app_tag, I.appOwnerTag(UC, TEXTS.session_id), side);
+    const tag = I.appOwnerTag(UC, TEXTS.session_id);
+    assert.equal(TEXTS[side].app_tag, side === 'released' ? tag.replace('go/inspire', 'Inspire') : tag, side);
     const app = I.appStatusFrom({ ok: true, status: 200, data: { name: 'churn-desk', description: `${TEXTS[side].app_tag}: Predict churn` } },
       { useCaseId: UC, sessionId: TEXTS.session_id });
     assert.equal(app.ok, true, `${side}: ${JSON.stringify(app)}`);

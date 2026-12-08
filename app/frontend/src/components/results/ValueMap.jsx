@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { displayId } from '../../../../shared/useCaseId.mjs';
+import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
 import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
 import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
 import { docValuesOf } from '../../lib/docgen/docValues';
@@ -56,6 +56,21 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const visible = points.filter((p) => hidden == null || p.domain === hidden);
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
   const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain color is never the only signal (W65)
+  // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
+  const tags = (() => {
+    const cs = visible.map((p) => ({ p, cx: x(p.score), cy: y(p.yv), r: p.feas != null ? 12 + (Math.min(10, Math.max(0, p.feas)) / 10) * 6 : 12 }));
+    const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const taken = [];
+    return cs.map((c) => {
+      const t = ucPartOf(c.p.no), w = t.length * 7.5 + 4;
+      const spots = [[c.cx - w / 2, c.cy - c.r - 16], [c.cx - w / 2, c.cy + c.r + 2], [c.cx + c.r + 2, c.cy - 8], [c.cx - c.r - 2 - w, c.cy - 8]]
+        .map((s) => [s[0], s[1], s[0] + w, s[1] + 14]);
+      const free = (b) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !taken.some((o) => hit(b, o)) && !cs.some((o) => hit(b, [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]));
+      const b = spots.find(free) || spots[0];
+      taken.push(b);
+      return { no: c.p.no, t, x: (b[0] + b[2]) / 2, y: b[3] - 2 };
+    });
+  })();
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (
@@ -105,6 +120,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
               onClick={() => go(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(p); } }} />
           );
         })}
+        {tags.map((g, i) => <text key={`${g.no}:${i}`} data-map-label={g.no} x={g.x} y={g.y} fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--color-text-primary)" pointerEvents="none">{g.t}</text>)}
         {tipP && (() => {
           const tw = Math.min(360, PLOT_W, 14 + label(tipP).length * 6.4);
           const tx = Math.min(W - R - tw, Math.max(L, x(tipP.score) - tw / 2));

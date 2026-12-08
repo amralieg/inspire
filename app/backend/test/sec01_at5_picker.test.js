@@ -83,3 +83,31 @@ test('AT5: the picker lists with the person token and probes reads with the pers
   assert.deepEqual(by(PERSON), ['both', 'browse_only', 'sp_blind'], 'AT5: each listed table is probed with the person token');
   assert.ok(by(SP_TOKEN).includes('both') && by(SP_TOKEN).includes('sp_blind'), `AT5: the SP probe runs on the tables the person can read: ${JSON.stringify(by(SP_TOKEN))}`);
 });
+
+// REQ-825: without USE SCHEMA the person's probe fails TABLE_OR_VIEW_NOT_FOUND although the listing returned the table: not readable by the person.
+const NOT_FOUND = (name) => [400, { status: { state: 'FAILED', error: { message: `[TABLE_OR_VIEW_NOT_FOUND] The table or view \`main\`.\`s\`.\`${name}\` cannot be found.` } } }];
+test('REQ-825: a listed table whose person probe is TABLE_OR_VIEW_NOT_FOUND is request "person"; the same error on the SP probe stays as today', async () => {
+  const base = workspace([]);
+  const handler = (call) => {
+    const url = new URL(`http://x${call.path}`);
+    if (url.pathname === '/api/2.1/unity-catalog/tables' && call.token === PERSON) return [200, { tables: ['no_schema', 'sp_gone'].map(ucTable) }];
+    const probe = String((call.body && call.body.statement) || '').match(/^SELECT \* FROM `main`\.`s`\.`(\w+)` LIMIT 0$/);
+    if (probe && probe[1] === 'no_schema' && call.token === PERSON) return NOT_FOUND('no_schema');
+    if (probe && probe[1] === 'sp_gone') return call.token === SP_TOKEN ? NOT_FOUND('sp_gone') : EMPTY;
+    return base(call);
+  };
+  const ws = await fakeWorkspace(handler);
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: ws.url, ...APP_ENV });
+    const data = await (await fetch(`${inspire.url}/api/tables/main/s`, { headers: signedIn })).json();
+    const gone = rowOf(data, 'no_schema');
+    assert.ok(gone, JSON.stringify(data.tables));
+    assert.equal(gone.pickable, false, 'REQ-825: a table the person cannot see is not pickable');
+    assert.equal(gone.request, 'person', 'REQ-825: the person asks for access');
+    assert.equal(rowOf(data, 'sp_gone').pickable, true, 'REQ-825: the App-side probe semantics are unchanged');
+  } finally {
+    if (inspire) await inspire.stop();
+    await ws.close();
+  }
+});

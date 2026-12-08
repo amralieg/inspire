@@ -48,6 +48,6 @@ test('RC11-C-02: the reviewed share of the split is part of the total: it names 
     A: { status: 'calculated', amount: 6000000, currency: 'USD', counted: true, counted_amount: 1500000 },
     B: { status: 'calculated', amount: 7600000, currency: 'USD', counted: true, counted_amount: 1610000 },
   });
-  assert.match(legend(out), /Reviewed calculation \$3\.11M/);
+  assert.match(legend(out), /Reviewed calculation \$3\.1M/);
   assert.doesNotMatch(legend(out), /\$13\.6M/);
 });

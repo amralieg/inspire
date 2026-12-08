@@ -42,7 +42,7 @@ def test_a_real_denial_is_still_listed(agent_ns):
     assert set(unread) == {VIEW}
     assert f"GRANT SELECT ON TABLE" in " ".join(unread[VIEW]["grants"]) and f"TO `{AMR}`" in " ".join(unread[VIEW]["grants"]), \
         "a principal that cannot read the view keeps its grant in the record"
-    assert unread[VIEW]["owner"] == "Inspire"
+    assert unread[VIEW]["owner"] == "go/inspire"
 
 
 def test_a_view_whose_privileges_cannot_be_read_lists_every_grant(agent_ns):

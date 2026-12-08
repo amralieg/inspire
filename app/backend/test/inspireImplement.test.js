@@ -1330,3 +1330,10 @@ test('each MVP job is named for its use case and version, so two MVPs never shar
   assert.equal(I.implementJobName('N01-U01', 'x'.repeat(200), 1).length, 'go/inspire - MVP - N01-U01 '.length + 80 + ' - v1'.length);
   assert.equal(I.implementJobName('', '', null), 'go/inspire - MVP - v1');
 });
+
+test('a schedule without an enabled choice is enabled; only an explicit false pauses', () => {
+  const omitted = spec({ schedule: { cron: '0 0 6 * * ?', timezone: 'UTC' } });
+  assert.deepEqual(omitted.errors, []);
+  assert.equal(omitted.spec.schedule.enabled, true);
+  assert.equal(spec({ schedule: { enabled: false, cron: '0 0 6 * * ?' } }).spec.schedule.enabled, false);
+});

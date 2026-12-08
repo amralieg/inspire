@@ -324,9 +324,9 @@ export function change(now, before) {
 }
 
 export function changeParts(d, words) {
+  if (Math.abs(d) < 1e-6) return { way: 'same', text: words.same };
   const size = Math.abs(d).toFixed(0);
-  if (Number.isFinite(d) && Number(size) === 0) return { way: 'same', text: words.same };
-  return { way: d > 0 ? 'up' : 'down', text: Number.isFinite(d) ? `${size}%` : words.from_zero };
+  return { way: d > 0 ? 'up' : 'down', text: !Number.isFinite(d) ? words.from_zero : Number(size) === 0 ? '<1%' : `${size}%` };
 }
 
 export function changeText(d, words) {

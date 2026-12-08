@@ -341,9 +341,27 @@ def test_only_the_creator_or_the_admin_changes_an_alert_and_the_built_alert_stay
     assert status == 401
 
 
+def test_an_alert_saved_with_no_recipient_emails_no_one(tmp_path):
+    # D-AMR-07 (Amr, Q4 = b): a generated-App alert may be saved with no recipient. It is in-app only: it keeps its
+    # state in the list, has no subscribers and never emails anyone (rule 7: never subscribe anyone).
+    s, ws = alerts_shell(tmp_path)
+    for emails in ([], None):
+        status, out = save(s, emails=emails)
+        assert status == 200, out
+    bodies = ws.posted()
+    assert len(bodies) == 2
+    for body in bodies:
+        assert body["evaluation"]["notification"]["subscriptions"] == []
+        assert "email" not in json.dumps(body["evaluation"]["notification"]).replace("notify_on_ok", "")
+        assert "destination_id" not in json.dumps(body)
+    assert [q for m, p, _b, q in ws.calls if p == "/api/2.0/preview/scim/v2/Users"] == [], "no recipient, nobody is looked up"
+    status, listed = call(s, "GET", "alerts", {"page": "n01_u05"}, headers=ME)
+    assert status == 200 and {a["email_count"] for a in listed["alerts"]} == {0}
+
+
 def test_alerts_go_only_to_workspace_users_and_never_to_typed_addresses_that_are_not(tmp_path):
     s, ws = alerts_shell(tmp_path)
-    for emails, needle in (([], "add at least one email address"), (["not-an-email"], "'not-an-email' is not an email address"),
+    for emails, needle in ((["not-an-email"], "'not-an-email' is not an email address"),
                            (['x"@example.com'], "is not an email address"), ([f"p{i}@example.com" for i in range(21)], "at most 20 people"),
                            (["zz@example.com"], "zz@example.com is not a user of this workspace"),
                            (["zz@example.com", "yy@example.com"], "zz@example.com, yy@example.com are not users of this workspace")):

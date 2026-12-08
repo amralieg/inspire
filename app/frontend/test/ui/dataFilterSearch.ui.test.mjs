@@ -22,7 +22,7 @@ const STATE = {
   },
   readinessRows: [{ row_count: '1200' }],
 };
-const SHOTS = `${os.tmpdir()}/inspire_v15/shots/u2`;
+const SHOTS = fs.mkdtempSync(`${os.tmpdir()}/inspire-dfsearch-`); // per run: a fixed /tmp folder may belong to another user (EACCES)
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const launchOf = async (page, made) => {

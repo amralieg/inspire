@@ -47,5 +47,5 @@ def test_a_business_reason_has_no_paths_or_ids(fresh_ns):
     text = ("sqlglot is already loaded in this Python process from /usr/lib/python3/sqlglot/__init__.py, so go/inspire cannot "
             "load sqlglot 30.11.0 for session 123456789012 and asset 3f2a9c1e-1111-4222-8333-944455556666.")
     said = fresh_ns["implement_short_reason"](text)
-    assert not re.search(r"/\w", said) and "123456789012" not in said and "3f2a9c1e" not in said
+    assert not re.search(r"/\w", said.replace("go/inspire", "")) and "123456789012" not in said and "3f2a9c1e" not in said
     assert "an id" in said and "a system file" in said

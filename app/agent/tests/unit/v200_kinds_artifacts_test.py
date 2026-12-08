@@ -17,11 +17,14 @@ KINDS = os.path.join(ROOT, "agent", "app_shell", "kinds.json")
 TEXT = ("_id", "label", "lever", "driver", "segment", "name", "tier", "reason", "from", "to", "group", "lane", "kind", "status",
         "code", "entity", "member", "action", "item", "scenario", "flag", "dimension", "source", "target", "stage", "peer", "step")
 DATES = ("period", "date", "as_of", "start", "end", "week", "ts", "time")
-# f37c9b144 (REQ-327): the dashboard date filter reads TRY_CAST(col AS DATE) where it read CAST; only that changed.
-QUEUE_DASHBOARD_SHA = "47b5fe82dd9129e4e6af96b91913fd3e64b45ffe711547aba26983c0cf3c7175"
-QUEUE_ABOUT_DASHBOARD_SHA = "8fe870daf28e2b728544d7e114d807893363275047e656a1b8cd77619bb0f8bd"
-QUEUE_ALERT_SHA = "7f733f497737e35344172189c9b9775470f27586a0cc5d97422202d2aafa3233"
-QUEUE_GENIE_SHA = "94ebab939154c7c79d5a46313fc7abef3ee44fd913a48a090047c92d79b94940"
+# f37c9b144 (REQ-327): the dashboard date filter reads TRY_CAST(col AS DATE) where it read CAST.
+# Re-pinned since (D-AMR-02, each reverts to the pin before it when its change is undone, shown locally):
+# 0ff7aa7d7 (REQ-594m) adds the value_disclaimer text widget to a dashboard with a currency KPI: QUEUE_DASHBOARD_SHA, QUEUE_ABOUT_DASHBOARD_SHA.
+# d8719c206 (REQ-628) writes go/inspire in the Genie prompt text and the alert description: QUEUE_GENIE_SHA, QUEUE_ALERT_SHA.
+QUEUE_DASHBOARD_SHA = "b89c94d5245027c0861490353e64b3a0e5f0764a31908cfcd7a3fcf4c9e9856f"
+QUEUE_ABOUT_DASHBOARD_SHA = "489544fa4126b1cd083fe9f75ffdb6bb1e9cc5eebef7df0760e7a357c6bbc3f5"
+QUEUE_ALERT_SHA = "5f7307a52e7ffb597e0363af08907f58d9d2d9eda6e0cecb2c9cec832124617f"
+QUEUE_GENIE_SHA = "f639c2672001799c81210b2b4373a27101f42047d4df4e56087503112f7bc33d"
 QUEUE_USE_CASE = {"Name": "Predict churn", "Statement": "Customers leave", "use_case_kind": "risk_propensity",
                   "Analytics Technique": "Classification"}
 LAYOUT_KINDS = sorted({(k.get("decision_layout") or k["layout"]): k["id"] for k in json.load(open(KINDS, encoding="utf-8"))["kinds"]

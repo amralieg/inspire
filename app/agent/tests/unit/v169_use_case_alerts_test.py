@@ -182,7 +182,9 @@ def test_the_caps_and_recipients_are_checked_before_anything_is_saved():
     mine = [dict(ok("save", save_args(page, name=f"Mine {i}"))["body"], id=str(i)) for i in range(10)]
     status, error = refused("save", dict(save_args(page), alerts=mine))
     assert status == 409 and "you already set up 10 alerts" in error
-    for emails, needle in (([], "add at least one email address"), (["nope"], "'nope' is not an email address"),
+    # D-AMR-07 (Amr, Q4 = b): an empty recipient list is allowed; the alert has no subscribers.
+    assert ok("save", save_args(page, emails=[]))["body"]["evaluation"]["notification"]["subscriptions"] == []
+    for emails, needle in ((["nope"], "'nope' is not an email address"),
                            ([f"p{i}@example.com" for i in range(21)], "at most 20 people")):
         status, error = refused("save", save_args(page, emails=emails))
         assert status == 400 and needle in error, (emails, error)

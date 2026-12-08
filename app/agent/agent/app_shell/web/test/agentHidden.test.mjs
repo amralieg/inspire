@@ -3,7 +3,7 @@
 // REQ-506: the side rail and the Agent page are gone for good; the same rules now read the top bar and the avatar menu, and the fallback is Work.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -85,14 +85,8 @@ for (const experience of ['agentic', 'ui']) {
 }
 
 // REQ-392 (REQ-506: the avatar menu replaces the side menu): the menu at the two desk sizes, saved for review.
-// The screenshots go to the usual folder; a runner that may not write there (serverless) saves them under its own temp folder.
-const shotsDir = () => {
-  for (const dir of ['/private/tmp/inspire_v15/shots/u11', join(tmpdir(), 'inspire_v15_shots_u11')]) {
-    try { mkdirSync(dir, { recursive: true }); return dir; } catch { /* try the next folder */ }
-  }
-  throw new Error('no folder to save the screenshots in');
-};
-const SHOTS = shotsDir();
+// The screenshots go to a per-run temp folder: a fixed /tmp folder may belong to another user (EACCES on serverless).
+const SHOTS = mkdtempSync(join(tmpdir(), 'inspire-avatar-menu-'));
 for (const experience of ['agentic', 'ui']) {
   test(`REQ-392: the avatar menu of a '${experience}' App has no Agent entry at 1440x900 and 1280x800, and the screenshots are saved`, async () => {
     const info = appInfo(options(experience));

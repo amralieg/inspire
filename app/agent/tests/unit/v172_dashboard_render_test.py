@@ -49,7 +49,7 @@ def test_one_build_serves_a_first_run_and_every_later_run_without_null(agent_ns)
     assert len(compared) == len([k for k in _runs_page(agent_ns)["kpis"] if k["compare"]]) and len(compared) < len(shown)
     assert f"{shell_sql.RECORDS_DATASET}_runs" in [d["name"] for d in doc["datasets"]]
     assert [p["name"] for p in _canvas(doc)] == ["overview", "trend", "run_health"]
-    assert (_change(1, "COUNT(*)"), _change(2, "COUNT(*)")) == ("", f"\u25b2 50.0% {shell_sql.COMPARE_RUN}"), \
+    assert (_change(1, "COUNT(*)"), _change(2, "COUNT(*)")) == ("", f"\u25b2 50% {shell_sql.COMPARE_RUN}"), \
         "the same counter is blank on a first run and shows its change once a second run writes its rows"
     assert "implement_result_runs_sql" not in agent_ns, "the build never counts runs, so nothing needs a rebuild after the second run"
     assert "result_runs" not in agent_ns["implement_dashboard_from_page"].__code__.co_varnames

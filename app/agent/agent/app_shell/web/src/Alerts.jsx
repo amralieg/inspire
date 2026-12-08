@@ -116,7 +116,7 @@ function AlertForm({ listing, meta, page, start, onDone, onCancel }) {
         </label>
         <label className="in in--wide"><span>Email addresses, separated by commas</span>
           <textarea dir="auto" value={form.emails} onChange={(e) => set({ emails: e.target.value })} rows={2} aria-label="Email addresses" />
-          <small>Only people with a user in this workspace get the email. It never lists records.</small>
+          <small>{parseEmails(form.emails).length ? 'Only people with a user in this workspace get the email. It never lists records.' : 'No email address: no one will be emailed. The alert only shows its state here.'}</small>
         </label>
         <div className="in in--wide">
           <label className="alert-opt">
