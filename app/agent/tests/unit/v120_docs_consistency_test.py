@@ -195,7 +195,7 @@ def test_a_pure_fallback_set_carries_the_below_bar_label_and_notice(docs):
         assert view["kind"] == "coverage" and view["coverage"][0] == "Below the High bar"
         assert view["coverage"][2] == "quality 'Medium' is below the High bar"
     notice = obj._quality_bar_notice([tier, tier2], {}, "English")
-    assert notice == model["executive"][0] and notice.startswith("0 of 2 use cases meet the High quality bar.")
+    assert notice == model["executive"][0] and notice.startswith("0 of 2 use cases meet your High bar.")
     _, md = markdown_catalog(docs, grouped, summary())
     assert "Below the High bar" in md
 
@@ -209,7 +209,7 @@ def test_an_ultra_high_near_miss_fallback_reads_near_miss_below_the_ultra_high_b
     assert views[0]["coverage"][0] == "Near miss, below the Ultra High bar"
     assert views[0]["coverage"][2] == "failed check: red_team"
     assert obj._quality_bar_notice([near], {}, "English") == model["executive"][0]
-    assert model["executive"][0].startswith("0 of 1 use") and "Ultra High quality bar" in model["executive"][0]
+    assert model["executive"][0].startswith("0 of 1 use") and "your Ultra High bar" in model["executive"][0]
 
 
 def test_missing_values_render_translated_not_provided_and_not_scored(docs):
