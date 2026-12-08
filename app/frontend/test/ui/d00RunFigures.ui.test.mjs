@@ -36,7 +36,7 @@ test('Start card and Review give the same three figures for one run', async () =
     assert.equal(await stat('High Priority').innerText(), '6', 'Overview high priority');
     assert.match(await page.locator('[data-testid="quality-bar-counts"]').innerText(), /^5 of 10 use cases meet/, 'Overview meets the bar');
     await toView(page, 'Use cases');
-    await page.getByRole('button', { name: /^More filters/ }).click();
+    await page.getByRole('button', { name: /^Advanced/ }).click();
     assert.deepEqual(await page.locator('select[aria-label="Quality bar"] option').allTextContents(),
       ['Quality bar: Any (10)', 'Meets the quality bar (5)', 'Below the quality bar (5)'], 'Review');
   } finally { await review.close(); }
