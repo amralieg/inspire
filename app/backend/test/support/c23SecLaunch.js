@@ -87,7 +87,7 @@ async function launch(opts = {}) {
     live.inflight += 1; live.peak = Math.max(live.peak, live.inflight);
     call.burst = live.inflight > o.effBurst; if (call.burst) live.throttled += 1;
     return 100;
-  } : null;
+  } : o.sqlMs ? (call) => (call.path === '/api/2.0/sql/statements' ? o.sqlMs : 0) : null; // sqlMs: every SQL statement takes this long
   // latency: { rest, sql }, a fixed delay in ms per REST call and per SQL statement
   if (o.latency) delay = (call) => (new URL(`http://x${call.path}`).pathname === '/api/2.0/sql/statements' ? o.latency.sql : o.latency.rest);
   const workspace = await fakeWorkspace(workspaceFor(o, live), { delay });
@@ -99,7 +99,7 @@ async function launch(opts = {}) {
       body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
     const calls = workspace.calls;
     const data = await resp.json();
-    return { sent, status: resp.status, data, text: JSON.stringify(data), calls, live,
+    return { sent, status: resp.status, ended: Date.now(), data, text: JSON.stringify(data), calls, live,
       jobs: calls.filter((c) => JOB.test(new URL(`http://x${c.path}`).pathname)) };
   } finally {
     if (inspire) await inspire.stop();
