@@ -4,6 +4,7 @@ import { chartPoints } from '../../lib/macroData.js';
 const W = 480;
 const H = 160;
 const PAD = 24;
+const tick = (v, unit) => `${Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 })}${unit || ''}`;
 
 export default function MacroChart({ series }) {
   const { history, forecast } = chartPoints(series);
@@ -19,11 +20,13 @@ export default function MacroChart({ series }) {
   const join = history.length ? [history[history.length - 1], ...forecast] : forecast;
   const unit = series?.unit ? ` in ${series.unit}` : '';
   return (
-    <svg data-macro-chart="" role="img" aria-label={`History and forecast${unit}, ${all[0].x} to ${all[all.length - 1].x}${forecast.length ? `, forecast from ${forecast[0].x}` : ''}, ${lo}${series?.unit || ''} to ${hi}${series?.unit || ''}`} viewBox={`0 0 ${W} ${H}`} className="h-40 w-full">
-      <text x={PAD} y={12} fontSize="10" fill="currentColor">{`${hi}${series?.unit || ''}`}</text>
-      <text x={PAD} y={H - 6} fontSize="10" fill="currentColor">{`${lo}${series?.unit || ''}`}</text>
-      {history.length > 0 && <path data-macro-history="" d={path(history, 0)} fill="none" stroke="currentColor" strokeWidth="2" />}
-      {forecast.length > 0 && <path data-macro-forecast="" d={path(join, history.length ? history.length - 1 : 0)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" opacity="0.7" />}
-    </svg>
+    <div className="relative">
+      <svg data-macro-chart="" role="img" aria-label={`History and forecast${unit}, ${all[0].x} to ${all[all.length - 1].x}${forecast.length ? `, forecast from ${forecast[0].x}` : ''}, ${tick(lo, series?.unit)} to ${tick(hi, series?.unit)}`} viewBox={`0 0 ${W} ${H}`} className="h-40 w-full">
+        {history.length > 0 && <path data-macro-history="" d={path(history, 0)} fill="none" stroke="currentColor" strokeWidth="2" />}
+        {forecast.length > 0 && <path data-macro-forecast="" d={path(join, history.length ? history.length - 1 : 0)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" opacity="0.7" />}
+      </svg>
+      <span data-macro-axis="hi" aria-hidden="true" className="absolute left-0 top-0 text-xs text-text-secondary">{tick(hi, series?.unit)}</span>
+      <span data-macro-axis="lo" aria-hidden="true" className="absolute bottom-0 left-0 text-xs text-text-secondary">{tick(lo, series?.unit)}</span>
+    </div>
   );
 }
