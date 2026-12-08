@@ -17,7 +17,7 @@ const run = async (html) => {
     return JSON.parse(out);
   } finally { await page.close(); }
 };
-const FIELDS = ['hiddenChoices', 'plainChoices', 'smallTargets', 'lowContrast', 'wrapped', 'duplicates'];
+const FIELDS = ['hiddenChoices', 'plainChoices', 'smallTargets', 'lowContrast', 'wrapped', 'duplicates', 'unnamed', 'longLists', 'hiddenUnderFooter'];
 const CLEAN = `<h1>Runs</h1><p>Pick a run.</p>
   <button style="min-width:120px;height:40px;background:#1d4ed8;color:#fff;border:0" data-variant="primary">Start run</button>
   <button style="min-width:120px;height:40px;background:#fff;color:#111;border:1px solid #888" data-variant="secondary">Cancel</button>
@@ -75,4 +75,31 @@ test('PROBE-AMR-2: wrapped reports a button, tab or short cell label that wraps 
 test('PROBE-AMR-2: duplicates reports a repeated heading, description or control name (C2/C3, REQ-608, REQ-609)', async () => {
   const r = await run(`<h2>Consultant cost</h2><h2>Consultant cost</h2><button style="height:30px;width:80px">Save</button><button style="height:30px;width:80px">Save</button>`);
   assert.deepEqual(r.duplicates, ['2x Consultant cost', '2x Save']);
+});
+
+// Rules the retired req608Probe.probe.js had and the first uiFlowProbe lacked (PROBE-AMR-4, one probe).
+test('PROBE-AMR-4: unnamed reports a control with no accessible name (I4, REQ-608)', async () => {
+  const r = await run(`<button style="width:30px;height:30px"></button><button aria-label="Close" style="width:30px;height:30px"></button>`);
+  assert.equal(r.unnamed.length, 1, JSON.stringify(r.unnamed));
+  assert.match(r.unnamed[0], /^<button/);
+});
+
+test('PROBE-AMR-4: longLists reports a text of 6+ comma separated items (REQ-608 Lane2)', async () => {
+  const r = await run(`<p>alpha, beta, gamma, delta, epsilon, zeta</p><p>one, two, three</p>`);
+  assert.deepEqual(r.longLists, ['6 items: alpha, beta, gamma, delta, epsilon, zeta']);
+});
+
+test('PROBE-AMR-4: footer/action rects and hiddenUnderFooter report text cut by a sticky footer (F1/F3, REQ-608)', async () => {
+  const r = await run(`<p style="position:fixed;top:620px;margin:0;height:40px">Cut by the footer</p>
+    <footer style="position:fixed;bottom:0;left:0;width:900px;height:60px"><button data-variant="primary" style="width:100px;height:40px;background:#1d4ed8;color:#fff;border:0">Next</button></footer>`);
+  assert.equal(r.footer.top, 640, JSON.stringify(r.footer));
+  assert.equal(r.action.width, 100, JSON.stringify(r.action));
+  assert.ok(r.dialog && r.dialog.width > 0);
+  assert.deepEqual(r.hiddenUnderFooter, ['Cut by the footer']);
+});
+
+test('PROBE-AMR-4: primaries also counts an opaque dark fill that is not saturated (D3, REQ-608)', async () => {
+  const b = (bg) => `<button style="height:40px;background:${bg};color:#fff;border:0">Go</button>`;
+  assert.equal((await run(b('#111827') + b('#1d4ed8'))).primaries, 2);
+  assert.equal((await run(b('#f3f4f6'))).primaries, 0);
 });
