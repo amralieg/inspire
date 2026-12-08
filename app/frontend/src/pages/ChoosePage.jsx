@@ -630,7 +630,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
 
                   <RunCountChips items={counts.items} active={runFilter}
                     onToggle={(key) => setRunFilter((prev) => (prev === key ? '' : key))} />
-                    <div className="relative z-10 ms-auto flex flex-shrink-0 items-center gap-2">
+                    <div className="relative z-10 ms-auto flex flex-shrink-0 items-center gap-2 max-md:max-w-full max-md:flex-wrap">
                       <Button variant="secondary" size="sm" aria-label={`Open run ${name}`} onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}>Open run</Button>
                       {!showcase && isCompleted && inspireDatabase && warehouseId && <RunDownloadMenu sessionId={session.session_id} session={session} settings={settings} label={`Download run ${name}`} />}
                       <div className="relative z-10">
