@@ -22,6 +22,6 @@ test('C49: reopening a calculated value uses the saved plan, not a new case plan
     assert.equal(plans.length, 0, 'no case-plan request on reopen');
     assert.match(body, /Losses avoided/);
     assert.doesNotMatch(body, /Other risk_avoided/);
-    assert.ok(body.includes(total.toLocaleString('en-US')), `Terms shows the saved total ${total}: ${body.slice(0, 400)}`);
+    assert.ok(body.includes(`$${total / 1000}K`), `Terms shows the saved total ${total}: ${body.slice(0, 400)}`);
   } finally { await ui.close(); }
 });
