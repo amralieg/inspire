@@ -578,23 +578,18 @@ test('plan lines say first when the results move to the use case\'s own table, a
   assert.equal(w.planLines({ classes: ['config'], refill: true })[0], 'Changes: config', 'no move, no line');
 });
 
-test('failure emails start as the decision owner and follow the owner until the user edits them', async () => {
+test('failure emails start empty (no subscriber) and never follow the decision owner; typed emails are kept', async () => {
   const w = await load();
   const spec = w.defaultSpecFromUseCase(UC, { warehouseId: 'wh1', inspireDatabase: 'main.inspire', owner: 'amr@example.com' });
-  assert.deepEqual(spec.schedule.failure_emails, ['amr@example.com']);
-  assert.deepEqual(served(spec).spec.schedule.failure_emails, ['amr@example.com']);
+  assert.deepEqual(spec.schedule.failure_emails, []);
+  assert.deepEqual(served(spec).spec.schedule.failure_emails, []);
   assert.deepEqual(w.defaultSpecFromUseCase(UC, {}).schedule.failure_emails, []);
   const moved = w.withDecisionOwner(spec, 'lead@example.com');
   assert.equal(moved.use_case.decision_owner, 'lead@example.com');
-  assert.deepEqual(moved.schedule.failure_emails, ['lead@example.com']);
-  assert.deepEqual(w.withDecisionOwner(moved, 'Head of Pricing').schedule.failure_emails, []);
-  assert.deepEqual(w.withDecisionOwner(w.withDecisionOwner(moved, 'Head of Pricing'), 'x@example.com').schedule.failure_emails, ['x@example.com']);
+  assert.deepEqual(moved.schedule.failure_emails, []);
   const edited = { ...moved, schedule: { ...moved.schedule, failure_emails: ['ops@example.com'] } };
   assert.deepEqual(w.withDecisionOwner(edited, 'other@example.com').schedule.failure_emails, ['ops@example.com']);
-  const cleared = { ...moved, schedule: { ...moved.schedule, failure_emails: [] } };
-  assert.deepEqual(w.withDecisionOwner(cleared, 'other@example.com').schedule.failure_emails, []);
-  assert.deepEqual(w.withDecisionOwner({ ...moved, schedule: { ...moved.schedule, failure_emails: ['LEAD@example.com'] } }, 'new@example.com')
-    .schedule.failure_emails, ['new@example.com']);
+  assert.deepEqual(served(edited).spec.schedule.failure_emails, ['ops@example.com']);
 });
 
 test('sharing starts with the decision owner and follows the owner until the user edits it', async () => {
