@@ -35,12 +35,13 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
 fi; echo
 
 echo "== 4/8 C47-CUJ-A14 (rerun only when coordinator 50 says the walk is fixed): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
-if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"; else
+if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"
+elif ! git -C ~/workspace/inspire-ops show origin/state/coord47:coord47/scripts/a14_go >/dev/null 2>&1; then echo "not yet: waiting for WS-CUJ-A to prove the walk sends (dry run). Skipped; coordinator 50 turns this on with coord47/scripts/a14_go"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
   bash "$W/coord47/scripts/cuj_a14_granted.sh" 2>&1 | tee /tmp/amr_a14.log
   # done only when the walk itself passed (the script exits 0 even when the walk fails)
-  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 49 will tell you when to run it again"; fi
+  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 50 will tell you when to run it again"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"
 fi; echo
 
