@@ -51,9 +51,9 @@ def db(*a, parse=True):
 
 
 def setup_text():
-    """cuj_c_setup.md plus cuj_c_setup31.md (local file, else the setup31 branch on origin)."""
+    """cuj_c_setup.md, cuj_c_setup31.md and the registry cuj_c_mvps.md (local files; setup31 falls back to its branch on origin)."""
     txt = ""
-    for f in (SETUP_MD, SETUP_MD.replace("setup.md", "setup31.md")):
+    for f in (SETUP_MD, SETUP_MD.replace("setup.md", "setup31.md"), SETUP_MD.replace("setup.md", "mvps.md")):  # c49: cuj_c_mvps.md is the MVP registry
         try:
             txt += open(f).read()
         except OSError:
