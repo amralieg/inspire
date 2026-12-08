@@ -22,7 +22,6 @@ export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, sh
   useEffect(() => {
     if (showcase || !calculated.loaded || !inspireDb || !warehouseId || !sessionId) return;
     if (queued.current.session !== String(sessionId)) queued.current = { session: String(sessionId), ids: new Set(), review: false };
-    if (!queued.current.review && discoverReviewDue(calculated.byId)) { queued.current.review = true; runReviewAfter({ apiPostJson, inspireDatabase: inspireDb, warehouseId, sessionId })()?.catch?.(() => {}); }
     const items = autoValueItems(useCases, calculated.byId).filter((it) => !queued.current.ids.has(it.id));
     if (!items.length) return;
     items.forEach((it) => queued.current.ids.add(it.id));
