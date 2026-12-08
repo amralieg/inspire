@@ -2783,6 +2783,26 @@ export function withFreshness(spec, id) {
   return { ...spec, schedule: { ...spec.schedule, enabled: true, cron: option.cron } };
 }
 
+// INS-AMR-02: the Build step picks the run time (HH:MM) of a daily or weekly schedule; the day part of the cron stays as it is.
+const RUN_TIME_CRON = /^0 (\d{1,2}) (\d{1,2}) /;
+export function runTimeOf(schedule) {
+  const m = RUN_TIME_CRON.exec(String(schedule?.cron || '').trim());
+  return m ? `${m[2].padStart(2, '0')}:${m[1].padStart(2, '0')}` : '';
+}
+
+export function withRunTime(spec, time) {
+  const [hour, minute] = String(time).split(':').map(Number);
+  if (!(hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59)) return spec;
+  return { ...spec, schedule: { ...spec.schedule, enabled: true, cron: String(spec.schedule.cron).trim().replace(RUN_TIME_CRON, `0 ${minute} ${hour} `) } };
+}
+
+// Daily, weekly or no schedule keeps the run time already picked.
+export function withRunSchedule(spec, id) {
+  const time = runTimeOf(spec.schedule);
+  const next = withFreshness(spec, id);
+  return time && id !== 'off' ? withRunTime(next, time) : next;
+}
+
 export const IMPLEMENT_ACTIVE_STATUSES = ['queued', 'filling', 'previewing', 'building_outputs', 'checking'];
 
 export function versionActive(latest, stalled = null) {
