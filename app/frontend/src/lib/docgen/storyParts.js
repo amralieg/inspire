@@ -117,8 +117,11 @@ export function briefExecSummary(paras, words) {
     return `${label}${(parts[0] || rest).split(/;|, | - /)[0].replace(/:$/, '')}`; // a whole first sentence keeps its full stop
   });
   // The story's first sentence is kept whole while another paragraph can still give up words (down to 4 words each, then 2, the story last, so the slide stays within the budget).
-  const keep = out.map((p) => (/^The story\. /.test(p) ? wc(p.slice(sentencesOf(p).label.length)) : 4));
-  for (const floor of [(i) => keep[i], (i) => (keep[i] === 4 ? 2 : keep[i]), () => 2]) {
+  // REQ-808/810: the opportunity keeps its words up to the money and the next step its whole first action: a slide that loses them does not tell the opportunity or say what to do.
+  const money = (p) => { const w = p.slice(sentencesOf(p).label.length).split(/\s+/); const k = w.findIndex((x) => /^[^\p{L}\s]*\d/u.test(x)); return k < 0 ? 4 : k + 1; };
+  const whole = out.map((p) => /^(The story|Next step)\. /.test(p)); const opp = out.map((p) => /^The opportunity\. /.test(p));
+  const keep = out.map((p, i) => (whole[i] ? wc(p.slice(sentencesOf(p).label.length)) : opp[i] ? Math.max(4, money(p)) : 4));
+  for (const floor of [(i) => keep[i], (i) => (whole[i] || opp[i] ? keep[i] : 2)]) {
     for (;;) {
       if (out.reduce((a, p) => a + wc(p), 0) <= words) return out;
       const body = out.map((p) => p.slice(sentencesOf(p).label.length));
@@ -128,7 +131,7 @@ export function briefExecSummary(paras, words) {
     }
   }
   // T-593-D6-01: even at the floors the labels and bodies may not fit (a long notice, many tiles): whole paragraphs go, "Next step" first, then "Where to start", then "What go/inspire did" (the speaker notes keep them).
-  for (const label of [/^Next step\. /, /^Where to start\. /, /^What go\/inspire did\. /]) {
+  for (const label of [/^What go\/inspire did\. /, /^Where to start\. /, /^Next step\. /]) {
     if (out.reduce((a, p) => a + wc(p), 0) <= words) break;
     const at = out.findIndex((p) => label.test(p)); if (at >= 0) out.splice(at, 1);
   }

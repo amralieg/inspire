@@ -1,7 +1,7 @@
 // C44 (REQ-808): the executive summary is five labelled paragraphs, answer first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execSummaryParas, EXEC_LABEL } from '../src/lib/docgen/storyParts.js';
+import { execSummaryParas, briefExecSummary, EXEC_LABEL } from '../src/lib/docgen/storyParts.js';
 
 const uc = (id, name, domain, amount, score, feasibility) => ({ id, name, domain, score, feasibility, quality: 'High', statement: `${name} is a problem. More detail.`,
   value: amount === null ? null : { amount, currency: 'USD', text: `$${amount}K` } });
@@ -66,4 +66,14 @@ test('REQ-808: buildDocModel computes the outside names from the run list', asyn
   const m = buildDocModel({ businessName: 'Acme', useCases: [{ Name: 'Alpha' }], values: {}, options: {}, summary: ['x'], runUseCases: [{ Name: 'Alpha' }, { Name: 'Beta' }] });
   assert.deepEqual(m.outside, ['Beta']);
   assert.deepEqual(buildDocModel({ businessName: 'Acme', useCases: [{ Name: 'Alpha' }], values: {}, options: {} }).outside, []);
+});
+
+test('REQ-808/810: the one-slide short form still tells the opportunity (with its money) and the next step', () => {
+  for (const words of [45, 40, 35]) {
+    const b = briefExecSummary(execSummaryParas(model), words);
+    const opp = b.find((x) => /^The opportunity\. /.test(x)); const next = b.find((x) => /^Next step\. /.test(x));
+    assert.match(opp || '', /\$[\d.,]+\w*/, `${words} words: the opportunity keeps its money`);
+    assert.match(next || '', /Start with Beta as a first version/, `${words} words: the next step names the first action`);
+    assert.match(b.find((x) => /^The story\. /.test(x)) || '', /Acme sells goods and faces rising costs\./, 'the story stays whole');
+  }
 });
