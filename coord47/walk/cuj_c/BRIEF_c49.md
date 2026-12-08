@@ -35,3 +35,6 @@ When done (or blocked), final message: `DONE|PARTIAL|BLOCKED <SHA> on state/c47-
 - Egress is firewalled; npm/pip only via internal proxies. A blocked hostname: report it, never work around it.
 - Locally: syntax checks and at most 3 targeted test files. Check `free -g` available >= 8 GB first.
 - Never subscribe anyone to anything: every job you create has `"email_notifications": {}` and no webhooks.
+- Never use `git stash` (stash, pop or apply) in any worktree or clone: the stash stack is shared across worktrees. Set work aside with a WIP commit on your own branch.
+- Git shim: on "[dbgit] Rate limit reached ... retry in Ns" wait and retry; never bypass it. Verify a push with `git fetch -q origin <br> && git rev-parse FETCH_HEAD`.
+- Frontend: prove a lane with `--uifile <bare file name>` on its own and named neighbour tests; never `--only frontend`.
