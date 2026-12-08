@@ -14,7 +14,7 @@ import { AllRunsValuePanel } from '../components/ValueTotalsPanel';
 import { OverallBand, RunBoxes, RunSort, runAmount } from '../components/RunMetrics';
 import { valueQuery } from '../lib/valueLedger';
 import ValueDisclaimer from '../components/ValueDisclaimer';
-import { anyRunValue } from '../lib/valueFooter';
+import { anyRunValue, runValueIn } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError } from '../lib/apiClient';
 import { saveBlob } from '../lib/download';
@@ -198,7 +198,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const valueReady = Boolean(inspireDatabase && warehouseId);
   // FX-34 (REQ-448, W16 D2/D3): one read, the run value of every run and of all runs; the panel, its bars and the run cards render it.
   const allTotals = useValueRead(apiFetch, valueReady ? `/api/inspire/value/totals?${valueQuery(inspireDatabase, warehouseId)}` : '');
-  const runValueOf = (sid) => (allTotals?.runs || []).find((r) => String(r.session_id) === sid)?.run_value || null;
+  const runValueOf = (sid) => runValueIn(allTotals, sid);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [deleteError, setDeleteError] = useState(null);

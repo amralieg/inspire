@@ -3604,7 +3604,8 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const valid = rows.filter((row) => !invalidSessionId(row.session_id));
   const sessions = valid.slice(0, SESSION_LIST_CAP);
   const counted = valid.filter((row) => !(row.business_rank > 1)).map((row) => String(row.session_id));
-  const sids = [...new Set([...sessions.map((row) => String(row.session_id)), ...counted])];
+  // G17: the Start list shows every run, so the runs past the cap carry their run value too (more_runs), and the run cards add up to `all`.
+  const sids = [...new Set(valid.map((row) => String(row.session_id)))];
   const read = sids.length ? await valueRowsOf(req, warehouse_id, parsedDb, sids) : null;
   // K16-01: the Table Scope of every run in one read and one basis memo, so the measured values of N runs do not send N+ statements.
   const scopeTexts = new Map();
@@ -3614,9 +3615,11 @@ async function runValuesOf(req, warehouse_id, parsedDb) {
   const answers = await Promise.all(sids.map((sid) => totalsOfSession(req, warehouse_id, parsedDb, sid, { ...splitBySession(read, sid), scopeTexts, basisOf, baselines })));
   const values = await Promise.all(answers.map((a) => withRates(VT.runValueOf(a.use_cases, a.review), a.specRows)));
   const at = (sid) => sids.indexOf(String(sid));
-  const runs = sessions.map((row) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
-    ...values[at(row.session_id)], run_value: values[at(row.session_id)] }));
-  return { runs, all: await withRates(VT.mergedRunValueOf(counted.map((sid) => answers[at(sid)].use_cases)), counted.flatMap((sid) => answers[at(sid)].specRows)), truncated, first_run,
+  const runOf = (row) => ({ session_id: String(row.session_id), name: row.business_name || '', created_at: row.create_at ?? null,
+    ...values[at(row.session_id)], run_value: values[at(row.session_id)] });
+  const runs = sessions.map(runOf);
+  const more_runs = valid.slice(SESSION_LIST_CAP).map(runOf);
+  return { runs, more_runs, all: await withRates(VT.mergedRunValueOf(counted.map((sid) => answers[at(sid)].use_cases)), counted.flatMap((sid) => answers[at(sid)].specRows)), truncated, first_run,
     byRun: Object.fromEntries(sessions.map((row) => [String(row.session_id), values[at(row.session_id)]])), answers, sids };
 }
 
@@ -3639,8 +3642,8 @@ app.get('/api/inspire/value/totals', requireToken, async (req, res) => {
         VALUE_TOTALS_CACHE.set(key, { at: Date.now(), promise });
         promise.catch(() => VALUE_TOTALS_CACHE.delete(key));
       }
-      const { runs, all, truncated, first_run } = await VALUE_TOTALS_CACHE.get(key).promise;
-      return res.json({ runs, all, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
+      const { runs, more_runs, all, truncated, first_run } = await VALUE_TOTALS_CACHE.get(key).promise;
+      return res.json({ runs, more_runs, all, truncated, first_run, cap: SESSION_LIST_CAP, disclaimer: VALUE_DISCLAIMER.full });
     }
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
     if (await refuseHiddenSession(req, res, session_id)) return;
