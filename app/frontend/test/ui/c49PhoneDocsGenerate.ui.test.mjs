@@ -13,8 +13,8 @@ const stamp = Date.parse('2026-03-04T10:00:00Z');
 const file = (name, size = 138000) => ({ name, path: `${GENERATED}/${name}`, is_directory: false, file_size: size, modified_at: stamp });
 
 test('BUG-11: at 390 px every Documents Generate button is hit at its centre and is at least 24 px tall', async () => {
-  const files = [file('Acme_Corporation_use_case_strategy_report_final.xlsx'), file('Acme_Corporation_use_case_strategy_report_final.pdf'),
-    file('Acme_Corporation_batch_report_two.pdf', 64000), file('Acme_Corporation_use_case_strategy_deck_final.pptx', 326000)];
+  const files = [file('Acme_Corporation_use_case_strategy_report_final_for_all_franchises_2026.xlsx'), file('Acme_Corporation_use_case_strategy_report_final.pdf'),
+    file('Acme_Corporation_batch_report_two.pdf', 64000), file('Acme_Corporation_use_case_strategy_deck_final_for_all_franchises_2026.pptx', 326000)];
   const mount = (app) => {
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.get('/api/workspace/list', (_req, res) => res.json({ files }));
@@ -25,6 +25,8 @@ test('BUG-11: at 390 px every Documents Generate button is hit at its centre and
     await page.setViewportSize({ width: 390, height: 800 });
     await toDocuments(page);
     await page.locator('[data-doc-file]').first().waitFor({ timeout: 20000 });
+    const slots = await page.locator('[data-overall-doc]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-overall-doc'), Math.round(el.getBoundingClientRect().right)]));
+    assert.ok(slots.every(([, right]) => right <= 390), `every overall document card stays inside the 390 px screen: ${JSON.stringify(slots)}`);
     const buttons = page.locator('[data-overall-doc] button').filter({ hasText: 'Generate' });
     const n = await buttons.count();
     assert.ok(n >= 3, `a Generate button per Excel, PDF and PowerPoint slot (${n})`);
@@ -38,6 +40,7 @@ test('BUG-11: at 390 px every Documents Generate button is hit at its centre and
       });
       assert.ok(hit.h >= 24, `Generate ${i} is ${hit.h} px tall`);
       assert.ok(hit.ok, `Generate ${i} is covered by ${hit.top}`);
+      await button.click({ trial: true, timeout: 3000 });
     }
   } finally {
     await ui.close();
