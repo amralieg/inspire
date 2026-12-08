@@ -17,8 +17,8 @@ const CLASSIFY = { partial: false, catalogs: [{ level: 'catalog', name: 'main', 
 ] }] };
 const DOMAINS = { domains: [{ name: 'Orders', tables: TABLES.slice(0, 1), subdomains: [] }, { name: 'Billing', tables: TABLES.slice(1), subdomains: [] }] };
 const LINKS = { suggestions: [{ from: 'main.sales.orders', to: 'main.sales.invoices', from_column: 'id', to_column: 'order_id', confidence: 0.9, reason: 'Same key' }] };
-const HEADING = { start: 'Your business', path: 'What would you like to do?', data: 'Data: which data should Inspire use?', tree: 'Classify: what should Inspire leave out?', links: 'Links between your tables',
-  filters: 'Filters: focus on part of your data', domains: 'Domains Inspire proposes' };
+const HEADING = { start: 'Your business', path: 'What would you like to do?', data: 'Data: which data should go/inspire use?', tree: 'Classify: what should go/inspire leave out?', links: 'Links between your tables',
+  filters: 'Filters: focus on part of your data', domains: 'Domains go/inspire proposes' };
 const mount = (app) => {
   app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 2 }, { name: 'sales', schemas: 1, tables: 5 }] }));
   app.post('/api/inspire/scope/classify', (_req, res) => res.json(CLASSIFY));

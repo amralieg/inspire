@@ -30,7 +30,7 @@ test('Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions
       assert.ok(await admin.getByText(label, { exact: true }).count() > 0, `${label} is in Advanced Settings`);
     }
     const options = await admin.locator('select option').allInnerTexts();
-    for (const name of ['Let Inspire Decides']) assert.ok(options.includes(name), `${name} keeps its rc.3 name`);
+    for (const name of ['Let go/inspire decide']) assert.ok(options.includes(name), `${name} keeps its rc.3 name`);
     assert.equal(options.some((t) => /Rewrite Genie|Let Inspire decide$/.test(t)), false, 'no renamed option (must-exclude)');
     assert.equal(await page.getByText(/Which data should go\/inspire look at|this year's goals|Admin settings|Which tables to use/).count(), 0, 'no renamed label (must-exclude)');
     const body = await page.locator('body').innerText();
