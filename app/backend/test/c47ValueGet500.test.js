@@ -1,4 +1,4 @@
-// C47-CUJ-C-F06: GET /api/inspire/value must keep the status of the failure it reports (403 access denied, 503 unreadable launch record),
+// C47-CUJ-C-F06: GET /api/inspire/value must keep the status of the failure it reports (503 for an unreadable launch record),
 // not flatten every failure into a bare 500; a run with no ledger rows yet is 200 with an empty result.
 const test = require('node:test');
 const { HOST } = require('./support/testHost');
@@ -12,8 +12,8 @@ const state = { ledger: 'empty' };
 
 function answer(sql) {
   if (/schemas_str, tables_str FROM/.test(sql)) return { columns: ['session_id', 'catalogs', 'schemas_str', 'tables_str'], rows: [['42', '', '', 'main.s.t']] };
+  if (state.ledger === 'launch' && /SELECT launched_by FROM/.test(sql)) return { failed: 'the warehouse is starting up, retry later' };
   if (sql.includes(`FROM ${LEDGER}`)) {
-    if (state.ledger === 'denied') return { failed: `[INSUFFICIENT_PERMISSIONS] User does not have SELECT on table ${LEDGER}.` };
     if (state.ledger === 'broken') return { failed: 'INTERNAL_ERROR: the warehouse hit a fault' };
     return { columns: ['part', 'use_case_id', 'kind', 'currency', 'unit', 'amount', 'measured'], rows: [] };
   }
@@ -35,7 +35,7 @@ test.before(async () => {
   });
   await new Promise((resolve) => server.listen(0, HOST, resolve));
   warehouse = server;
-  inspire = await startInspire({ DATABRICKS_HOST: `http://${HOST}:${server.address().port}`, DATABRICKS_TOKEN: 'test-token', NODE_ENV: 'test' });
+  inspire = await startInspire({ DATABRICKS_HOST: `http://${HOST}:${server.address().port}`, DATABRICKS_TOKEN: 'test-token', NODE_ENV: 'test', INSPIRE_DATABASE: 'c.s', INSPIRE_WAREHOUSE_ID: 'w1' });
 });
 test.after(async () => {
   if (inspire) await inspire.stop();
@@ -54,11 +54,11 @@ test('a run with no value rows yet answers 200 with an empty result', async () =
   assert.deepEqual(body.use_cases, {});
 });
 
-test('a permission denial reading the ledger answers 403 with its message, not a bare 500', async () => {
-  state.ledger = 'denied';
+test('an unreadable launch record answers its own 503 with its message, not a bare 500', async () => {
+  state.ledger = 'launch';
   const { status, body } = await get();
-  assert.equal(status, 403, JSON.stringify(body));
-  assert.match(body.error, /INSUFFICIENT_PERMISSIONS/);
+  assert.equal(status, 503, JSON.stringify(body));
+  assert.match(body.error, /could not read the launch record of session 42/);
 });
 
 test('a true warehouse fault stays 500 and carries its message', async () => {
