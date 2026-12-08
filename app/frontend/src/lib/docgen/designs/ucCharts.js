@@ -298,8 +298,9 @@ export function ucChartSvg(type, uc, { w = 320, h = 200, palette } = {}) {
 
 // REQ-813/815: the colour of each tier (Investigate .. Invest) and the tier of each use case of a run (null when it is not scored); the chart, the Review filter and the badge read these.
 export const tierColors = (P = UC_PALETTE) => [P.muted, P.cats[6], P.cats[5], P.hot];
+export const factsOfUseCases = (useCases, values = {}) => (useCases || []).map((u) => { const f = ucFacts({ uc: u }); const v = values[f.id]; return v && Number.isFinite(Number(v.amount)) ? ucFacts({ uc: u, value: v }) : f; });
 export function tiersOfUseCases(useCases, values = {}) {
-  const facts = (useCases || []).map((u) => { const f = ucFacts({ uc: u }); const v = values[f.id]; return v && Number.isFinite(Number(v.amount)) ? ucFacts({ uc: u, value: v }) : f; });
+  const facts = factsOfUseCases(useCases, values);
   return facts.map((f) => tierOf(f, facts));
 }
 
