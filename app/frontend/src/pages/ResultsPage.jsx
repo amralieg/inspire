@@ -1384,6 +1384,10 @@ export default function ResultsPage({
     const timer = setTimeout(() => setRowLimit((n) => n + ROW_CHUNK), 0);
     return () => clearTimeout(timer);
   }, [rowLimit, filteredUseCases.length]);
+  // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
+  const listSig = filteredUseCases.map((uc) => cardKeys.get(uc)).join('|');
+  const [seenSig, setSeenSig] = useState(listSig);
+  if (seenSig !== listSig) { setSeenSig(listSig); setRowLimit(ROW_CHUNK); }
   const fullRows = Math.max(rowLimit, readerIndex + 1);
 
   return (
