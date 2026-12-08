@@ -116,8 +116,7 @@ test('a row filter found by search counts the rows and reaches the run with ever
         columns: ['brand_name', 'location', 'total_sales', 'store_id'],
         rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }],
       },
-      use_case_label: 'Northwind',
-    }, 'the run reads every column with the row filter; the label follows the filter value (REQ-612 G9\')');
+    }, 'the run reads every column with the row filter; a typed row filter sends no label (REQ-125, D-AMR-02; old: use_case_label \'Northwind\' followed the filter value, REQ-612 G9\')');
   } finally {
     await ui.close();
   }
