@@ -112,10 +112,12 @@ test('two reads in one request share one deadline, so the second gets only the t
   const w = warehouse([...running(100), 'SUCCEEDED', ...running(1000)]);
   await assert.rejects(runWithRequestDeadline(async () => {
     await w.executeSql('h', 't', 'wh', 'SELECT 1');
-    assert.ok(w.now() >= 200000, 'the first read used most of the time');
+    // backoff polls sleep 200, 400, 800, then 1000 ms: 100 polls take 1400 + 97 * 1000 = 98400 ms
+    assert.equal(w.now(), 98400, 'the first read used almost all of the one shared deadline');
     await w.executeSql('h', 't', 'wh', 'SELECT 2');
   }, PAGE_SQL_DEADLINE_MS, w.now), (err) => err.code === 'SQL_DEADLINE');
-  assert.ok(w.now() <= PAGE_SQL_DEADLINE_MS + 2000, `the request still ends by the deadline (${w.now()} ms)`);
+  // the second read polls 200, 400, 800 (now 99800, still under 100000), then one 1000 ms poll crosses it: 100800, never 98400 + 100000
+  assert.equal(w.now(), 100800, `the second read got only the 1600 ms left, and the request ends right after the deadline (${w.now()} ms)`);
   assert.equal(w.cancels().length, 1);
 });
 
