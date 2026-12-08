@@ -24,7 +24,7 @@ const mount = (app) => {
 };
 const text = async (loc) => (await loc.innerText()).replace(/\s+/g, ' ').trim();
 
-test('the Runs page: number-only all-runs panel, a neutral value box on every run, no cost-like label, a warning icon before every disclaimer', async () => {
+test('the Runs page: number-only all-runs panel, a red value box on every run, no cost-like label, a warning icon before every disclaimer', async () => {
   const ui = await openUi('app', REVIEW_STATE, '', { mount });
   const { page } = ui;
   try {
@@ -39,7 +39,7 @@ test('the Runs page: number-only all-runs panel, a neutral value box on every ru
       const box = page.locator(`[data-run="${sid}"] [data-run-value-box]`);
       await box.waitFor({ timeout: 20000 });
       assert.ok((await text(box)).includes(want), `REQ-488: run ${sid} box shows ${want}, got "${await text(box)}"`);
-      // REQ-576 (supersedes the REQ-488 red-themed box): a neutral card with a thin border token, never a red fill or border.
+      // REQ-631 (Amr "Red (value)", supersedes the neutral card of REQ-576, D-AMR-02): the box is value-red.
       assert.ok(/border-db-red/.test(await box.getAttribute('class')), 'GR-2: value box is red (metricStyle value)');
     }
     assert.ok((await text(page.locator('[data-run="51"] [data-run-value]'))).includes('not calculated yet'), 'home#9: run 51 says not calculated yet'); // c21 ui6
