@@ -31,6 +31,7 @@ lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
 scratch/w30-drill	250418ca	TRIAGE	SUPERSEDED	by lane/c50_tri_drill on integ33	no
 lane/c47_req_aud01c	ed3b903f	PROMPTS	READY	REQ-AUD-01c opt 3; UI pass 929982107527740 break 384085917445688; funit fail 799139173417876 pass 957825604220762; suites funit + --uifile reqAud01cAutoValue.ui.test.mjs (base integ32 861b4f50a)	no
+lane/c47_cujA_req579test	f0def05d9	CUJ-A	READY	REQ-579 test only (+11 lines, base integ33); uifile c33Match3Order 722791769652080 SUCCESS; without fix 857305644345685 FAILED "REQ-579: a tile shows the verdict line"; never merge _req579test_base	no
 lane/c47_cujA_matchreport	317cb54fb	CUJ-A	DROP	fix already in integ33 via g9label d53dc840d (MatchMonitorBoxes report lookup); take its REQ-579 test only as a test-only lane if it adds coverage	no
 lane/c47_fix_shortlist_tests	44b2cd588	FIX	READY	showcaseRecorder showAllUseCases; with nestedbtn (patch-equal in integ33) showcaseBundles+showcase.ui 62/62 run 655434196272291; do not pick verify branch (base integ32)	no
 lane/c47_fix_funit_tmpname	18f49f2a3	FIX	READY	c43Infog2 EACCES fixed /tmp -> mkdtemp; 666459903458051 2/2 (base integ32)	no
