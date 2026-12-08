@@ -139,6 +139,7 @@ export const AGENT_EN = {
   "doc_shortlist_title": "Top {count} of {total} by calculated value",
   "doc_shortlist_note": "Calculated yearly value first, highest first; the rest follow by rank. The index lists all {total}.",
   "doc_not_calculated": "not yet calculated",
+  "doc_shortlist_pending": "{count} of {total} use cases not yet calculated.",
   "doc_use_case_index": "Use case index",
   "doc_use_cases": "Use cases",
   "doc_what_it_covers": "What it covers",
@@ -477,13 +478,15 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const calculated = (u) => { const v = docOf.get(u).value; return Boolean(v) && v.status === 'calculated' && v.currency === currency; };
   const shortlist = ranked.length <= TOP_LIMIT.shortlist ? [] : [...ranked.filter(calculated).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)), ...ranked.filter((u) => !calculated(u))]
     .slice(0, TOP_LIMIT.shortlist).map((u) => { const v = views.get(u); const ok = calculated(u); return { ...v, calculated: ok, title: `${v.title} \u00B7 ${ok ? v.value.text : T('doc_not_calculated')}` }; });
+  const pending = ranked.filter((u) => !calculated(u)).length; // REQ-AUD-01c: the note leads with how many have no calculated value yet
+  const shortlistNote = [pending ? T('doc_shortlist_pending', { count: pending, total: ranked.length }) : '', T('doc_shortlist_note', { total: ranked.length })].filter(Boolean).join(' ');
   const prefs = consultantPrefs();
   const saved = prefs.enabled ? consultantSaved({ use_cases: ranked.length, mvps: ranked.filter((u) => views.get(u).notebook).length, docs: 1 }, prefs.overrides) : null; // REQ-594k: the "Discovery effort saved" figure
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},
     businessName: docModel.businessName, summary: docModel.summary, outside: docModel.outside, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
-    ranked: ranked.map((u) => views.get(u)), shortlist, qualityCounts, qualityRows, unscored, executive, top,
+    ranked: ranked.map((u) => views.get(u)), shortlist, shortlistNote, qualityCounts, qualityRows, unscored, executive, top,
     headline: [[String(ranked.length), T('doc_use_cases')], [String(domains.length), T('doc_domains')],
       ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score')]],
     guideLeadKey: 'doc_guide_lead', methodSteps: ['doc_method_1', 'doc_method_2', 'doc_method_3', 'doc_method_4', 'doc_method_5'].map((k) => T(k)),

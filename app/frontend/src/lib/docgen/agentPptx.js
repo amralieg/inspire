@@ -318,7 +318,7 @@ function shortlistSlides(d, m) {
   for (let p = 0; p < m.shortlist.length; p += INDEX_ROWS) {
     const s = d.new('shortlist', title, p ? { key: p / INDEX_ROWS + 1 } : {});
     d.header(s, title);
-    d.indexTable(s, m.shortlist.slice(p, p + INDEX_ROWS), d.lead(s, T('doc_shortlist_note', { total: m.total }), true));
+    d.indexTable(s, m.shortlist.slice(p, p + INDEX_ROWS), d.lead(s, m.shortlistNote, true));
   }
 }
 
