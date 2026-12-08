@@ -59,7 +59,7 @@ test('Review: Archive moves a card from Active to Archived, the counts follow, U
     await page.setViewportSize({ width: 1280, height: 800 });
     await cards(page).first().waitFor();
     await idle(page);
-    await page.getByRole('button', { name: /^More filters/ }).click(); // c25_declutter: Active/Archived sit behind More filters
+    await page.getByRole('button', { name: /^Advanced/ }).click(); // c25_declutter: Active/Archived sit behind More filters
     const before = await shownNos(page);
     assert.ok(before.length >= 2, 'the fixture shows at least 2 use cases');
     assert.equal(await view(page, 'active').getAttribute('aria-pressed'), 'true', 'Active is the default view');

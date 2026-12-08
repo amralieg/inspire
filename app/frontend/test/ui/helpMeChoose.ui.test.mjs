@@ -48,7 +48,7 @@ async function openPage() {
   return ui;
 }
 // c25_declutter: Help me choose sits behind More filters (24-control cap).
-const unfold = async (page) => { const more = page.getByRole('button', { name: /^More filters/ }); if (await more.getAttribute('aria-expanded') !== 'true') await more.click(); };
+const unfold = async (page) => { const more = page.getByRole('button', { name: /^Advanced/ }); if (await more.getAttribute('aria-expanded') !== 'true') await more.click(); };
 const open = async (page) => { await unfold(page); await page.getByRole('button', { name: 'Help me choose' }).click(); };
 
 test('the counter falls from N to M to K as two answers are picked, matches the logic, and Done lists exactly K rows under a banner', async () => {
