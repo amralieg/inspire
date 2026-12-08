@@ -45,12 +45,12 @@ test('the label is written whenever it is not blank, with a row filter or a row 
   assert.deepEqual(JSON.parse(T.serializeTableScopes(GROUPED, [WEB], 'Northwind')), { use_case_label: 'Northwind' }, 'a table no longer picked drops its scope, and the label stays on its own'); // sync REQ-612 21db30d4f
 });
 
-test('the label prefill is the is / is one of values and groups, joined naturally, for picked tables only', async () => {
+test('the label prefill is the picked Row Groups, joined naturally, for picked tables only (a typed row filter does not, REQ-125)', async () => {
   const T = await lib('tableScope.js');
   const W = await lib('implementWizard.js');
   const labelOf = (scopes, tables) => W.groupLabelOf(T.filterValuesOf(scopes, tables));
   assert.equal(labelOf(GROUPED, [ORDERS]), 'Northwind');
-  assert.equal(labelOf(SCOPE, [ORDERS]), 'Northwind', 'a row filter alone prefills its value'); // sync REQ-612 21db30d4f
+  assert.equal(labelOf(SCOPE, [ORDERS]), '', 'a typed row filter alone does not prefill'); // D-AMR-02: REQ-125 (only row groups label) wins over REQ-612 G9' (old: 'Northwind', a row filter alone prefills its value)
   const several = {
     [ORDERS]: { columns: ['a'], rows: [{ column: 'brand_name', op: 'in', values: ['Northwind', 'Costa'], group: true }] },
     [WEB]: { columns: ['b'], rows: [{ column: 'region', op: '=', values: ['EMEA'] }, { column: 'region', op: 'in', values: ['EMEA', 'APAC'], group: true }] },
