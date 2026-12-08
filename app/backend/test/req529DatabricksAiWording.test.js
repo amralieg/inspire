@@ -51,7 +51,8 @@ test('REQ-529 no visible "Genie Code" text remains in the App source, installer,
 
 test('REQ-529 identifiers and old job names still resolve', () => {
   const j = require('../lib/genieNotebookJob');
-  assert.match(j.genieNotebookJobName('42'), /^Inspire AI - Databricks AI - 42$/);
+  // D-AMR-02 (REQ-628b): was /^Inspire AI - Databricks AI - 42$/; job names now start go/inspire, the legacy name below is unchanged.
+  assert.match(j.genieNotebookJobName('42'), /^go\/inspire - Databricks AI - 42$/);
   assert.equal(j.legacyGenieNotebookJobName('42'), 'Inspire AI - Genie Code - 42');
   const fields = fs.readFileSync(path.join(APP, 'frontend/src/lib/useCaseFields.js'), 'utf8');
   assert.match(fields, /has_genie_code/);
