@@ -1118,6 +1118,7 @@ test('every wizard step but the App steps, Deliver with the App and where it goe
     await goToStep(page, 'Results');
     await openFolded(page, 'Result table');
     await page.getByRole('region', { name: 'Where the result table lives' }).getByLabel('Table name').waitFor();
+    console.log('DBGH', JSON.stringify(await page.evaluate(() => { const b = document.querySelector('[data-wizard-body]'); const walk = (el, d) => [...el.children].map((c) => ({ t: c.tagName + (c.getAttribute('aria-label') ? '[' + c.getAttribute('aria-label') + ']' : '') + '.' + String(c.className).slice(0, 40), h: Math.round(c.getBoundingClientRect().height), k: d < 3 ? walk(c, d + 1) : undefined })); return { sh: b.scrollHeight, ch: b.clientHeight, tree: walk(b, 0) }; })));
     await fits('3-results');
     await readable('results');
     await goToStep(page, 'What to deliver');
