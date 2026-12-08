@@ -46,4 +46,6 @@ lane/c47_cujb_gaps_pptx_story	bb57a673	CUJ-B-GAPS	READY	REQ-808/810	maybe
 lane/c47_cujb_gaps_docx_story	c77d0569	CUJ-B-GAPS	READY	REQ-820	maybe
 lane/c47_cujb_gaps_results_wave	79e873f0	CUJ-B-GAPS	READY	REQ-812/813	maybe
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577 (test not seen by name)	no
+lane/c49_b7_runbox	82aec5cea	c49	READY	c43Val2RunBox 910419112354758, fx89 600980259916101, fx112 868983496706339 (D-AMR-02 REQ-631 over REQ-576)	no
+lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116 (test not seen by name; reds are base)	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
