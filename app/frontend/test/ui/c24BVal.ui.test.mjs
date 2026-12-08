@@ -48,7 +48,7 @@ test('B-04: the same first and last day reads "on 3 Jun 2024", two days read "fr
 });
 
 test('B-15: the range note says "outside" only for a value that is outside, and never prints a bare unscaled figure as the yearly one', () => {
-  assert.match(rangeNote('USD', 150.03), /\$150\.03 is outside the usual 100K-100M range/);
+  assert.match(rangeNote('USD', 150.03), /\$150 is outside the usual 100K-100M range/);
   assert.doesNotMatch(rangeNote('USD', 250000), /outside/);
   assert.match(rangeNote('USD', 250000), /Check this value/);
 });
