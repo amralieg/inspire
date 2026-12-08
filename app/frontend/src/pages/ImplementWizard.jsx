@@ -1491,7 +1491,7 @@ export default function ImplementWizard({
       <Overlay title={title} uc={uc} steps={steps} stepsReady={false} step={stepIndex} onClose={cancel}>
         <div data-wizard-load-error="" role="alert" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
           <p>The use case did not load in time. Check your connection, then try again.</p>
-          <p>Inspire keeps waiting: the wizard opens by itself if the use case arrives.</p>
+          <p>go/inspire keeps waiting: the wizard opens by itself if the use case arrives.</p>
           <button type="button" className="font-semibold underline" onClick={() => { setLoadStalled(false); setLoading(true); setLoadTry((n) => n + 1); }}>Try again</button>
         </div>
       </Overlay>
