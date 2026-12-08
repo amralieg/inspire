@@ -129,7 +129,8 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
     setLines([]);
     setUnreadable([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
-    const timer = body ? setTimeout(() => apiFetch('/api/run/check', { raise: false, method: 'POST', body, signal: ctl.signal }).then((c) => { if (live) setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); if (live) setLines([c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); }).catch(() => {}), 300) : 0;
+    const show = (c, msg) => { if (live) { setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
+    const timer = body ? setTimeout(() => apiFetch('/api/run/check', { raise: false, method: 'POST', body, signal: ctl.signal }).then((c) => show(c)).catch((e) => { if (e?.name !== 'AbortError') show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw
     return () => { live = false; clearTimeout(timer); ctl.abort(); };
   }, [apiFetch, body, entry]); // REQ-AUD-04: asked again on entering each step
   return { lines, unreadable };
