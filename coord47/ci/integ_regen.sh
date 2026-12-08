@@ -9,9 +9,9 @@ until databricks jobs get-run $rid -p $P -o json | python3 -c 'import json,sys; 
 st=$(databricks jobs get-run $rid -p $P -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["state"].get("result_state"))'); echo "regen $rid $st"; [ "$st" = SUCCESS ] || exit 1
 tmp=$(mktemp -d); databricks workspace export $out/regen.patch.gz --format AUTO -p $P --file $tmp/r.patch.gz >/dev/null; gunzip $tmp/r.patch.gz
 git checkout -q -B $BR $head
-if [ -s $tmp/r.patch ]; then git apply --index $tmp/r.patch; git -c user.name="inspire coordinator 47" -c user.email=16246309+amralieg@users.noreply.github.com commit -qm "agent: full regen for c47 $LABEL (dist, app_shell web, embed, notebooks, bundle)
+if [ -s $tmp/r.patch ]; then git apply --index $tmp/r.patch; git -c user.name="inspire coordinator 49" -c user.email=16246309+amralieg@users.noreply.github.com commit -qm "agent: full regen for c49 $LABEL (dist, app_shell web, embed, notebooks, bundle)
 
-Built on Databricks serverless (coordinator 47 runner, regen run $rid) from ${head:0:9}.
+Built on Databricks serverless (coordinator 49 runner, regen run $rid) from ${head:0:9}.
 
 Co-authored-by: Isaac <no-reply@databricks.com>"; git push -q origin $BR; fi
 new=$(git rev-parse HEAD); git ls-remote origin $BR
