@@ -17,6 +17,8 @@ test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents
   const { ui, page, row } = await openReview();
   try {
     await page.setViewportSize({ width: 390, height: 844 });
+    // The walk's phone is a mobile device (isMobile, 2x): there a wider-than-screen page widens the layout viewport, so emulate it too.
+    await (await page.context().newCDPSession(page)).send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await row('N01-U02').getByRole('checkbox').first().check();
     await row('N01-U01').getByRole('checkbox').first().check();
     await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).getByRole('button', { name: /^Generate docs for 2/ }).click();
