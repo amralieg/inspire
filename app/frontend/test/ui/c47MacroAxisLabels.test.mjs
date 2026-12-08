@@ -7,7 +7,7 @@ import { FACTOR_PLAN, SERIES, goTo507, mountReq507 } from './req507Support.mjs';
 
 test.after(closeBrowser);
 
-const RAW = { ...SERIES, unit: '%', points: SERIES.points.map((p, i) => ({ ...p, value: i === 0 ? -2.51842307487952 : i === 1 ? 8.79301544273407 : p.value })) };
+const RAW = { ...SERIES, unit: '%', points: SERIES.points.map((p, i) => ({ ...p, value: i === 0 ? -2.51842307487952 : i === 1 ? 8.79301544273407 : Math.min(p.value, 5) })) };
 
 test('C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font', async () => {
   const { ui, card, page } = await openCard(mountReq507({ plan: FACTOR_PLAN, series: RAW }));
