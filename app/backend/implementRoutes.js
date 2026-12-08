@@ -3056,7 +3056,12 @@ function registerImplementRoutes(app, deps) {
           if (outsideRange(last, range)) valueCheck = { amount: last, low: range.low, high: range.high };
         }
       }
-      if (!counted.days || !counted.groups.length) throw Object.assign(I.badRequest(`go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422), tableColumns.length ? {} : { details: { code: 'source_missing' } }); // source_missing only when the table itself is gone, not when it has no records
+      if (!counted.days || !counted.groups.length) {
+        const reason = `go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`;
+        // D-C50-09: a table that exists with no records is a known refusal answered 200 skipped (no console error); source_missing (the table is gone) stays a coded 422.
+        if (tableColumns.length) return res.json({ skipped: true, reason, code: 'no_records' });
+        throw Object.assign(I.badRequest(reason, 422), { details: { code: 'source_missing' } });
+      }
       // REQ-472 (c): the model reviews the plan's value and tunes it (up to 3 rounds); a review that could not run, or never approved, sets value_check.
       let review = null;
       if (plan.model && defaultYearlyOf({ ...plan, groups: counted.groups }) !== null) {

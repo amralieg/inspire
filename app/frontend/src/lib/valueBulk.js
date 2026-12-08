@@ -106,6 +106,7 @@ export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, session
   if (!item.table) throw Object.assign(new Error('This use case names no table to plan its value on.'), { status: 422 });
   const got = await apiPostJson(CASE_PLAN_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId),
     use_case_id: item.id, table: item.table, ...(currency ? { currency } : {}) });
+  if (got?.skipped) throw Object.assign(new Error(got.reason || 'go/inspire found no records to plan a value on.'), { status: 422 }); // D-C50-09: the server's 200 refusal reads as the 422 skipped row, no Retry
   if (!got?.plan) throw new Error('go/inspire got no plan back for this use case.');
   const plan = got.plan;
   const answers = initialAnswers(plan, currency ? { shape: 2, currency } : null); // REQ-789: the run's currency, not USD

@@ -106,6 +106,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     asked.current.promise
       .then((got) => {
         if (!live) return;
+        if (got?.skipped) throw Object.assign(new Error(got.reason || 'go/inspire found no records to plan a value on.'), { status: 422 });
         if (!got?.plan) throw new Error('go/inspire got no plan back for this use case.');
         setPlanState({ status: 'ready', plan: got.plan, error: '' });
         setAnswers((prev) => {

@@ -75,11 +75,14 @@ test('case-plan, a date column with no value (RC5-BLD-03): 200 with one assumed 
   assert.equal(got.data.plan.period_assumed, true);
 });
 
-test('case-plan, a table with no records still answers 422 (RC5-BLD-03)', async () => {
+test('case-plan, a table with no records answers 200 skipped with code no_records (D-C50-09)', async () => {
   const made = appWith({ ' AS g': { rows: [] }, 'AS records': { rows: [{ records: '0', days: null }] } }, NATIVE_DATED);
   const got = await call(made, '/api/inspire/value/case-plan', BODY);
-  assert.equal(got.status, 422, JSON.stringify(got.data));
-  assert.equal(got.data.code, undefined, 'c49 422flood: a table that exists with no records is a skipped row, never source_missing');
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.equal(got.data.skipped, true);
+  assert.equal(got.data.code, 'no_records', 'c49 422flood: a table that exists with no records is a skipped row, never source_missing');
+  assert.match(got.data.reason, /^go\/inspire found no .+ in .+ to plan a value on\.$/);
+  assert.equal(got.data.plan, undefined);
 });
 
 test('case-plan, a table that is gone answers 422 coded source_missing (c49 422flood)', async () => {
