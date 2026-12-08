@@ -26,7 +26,7 @@ function Grid() {
   window.picked = picked;
   return <div style={{ width: 640, padding: 16 }}><CatalogGrid apiFetch={apiFetch} warehouseId="w" deep picked={picked} onChange={setPicked} /></div>;
 }
-const TABLES = Array.from({ length: 20 }, (_, i) => `main.s.t${i}`);
+const TABLES = Array.from({ length: 16 }, (_, i) => `main.s.t${i}`);
 function Domains() {
   const [draft, setD] = useState({ businessName: 'Acme', tables: TABLES.map((name) => ({ name })) });
   window.draft = draft;

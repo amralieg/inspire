@@ -13,7 +13,7 @@ export default function ValueInfo({ className = '' }) {
     <span data-value-info="" className={`relative ms-1 inline-flex align-middle ${className}`} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}>
       <button type="button" aria-label="About this value" aria-describedby={id} aria-expanded={shown} onClick={(e) => { e.stopPropagation(); setPinned(!pinned); }} onFocus={() => setHot(true)}
         onBlur={() => setHot(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setPinned(false); setHot(false); } }}
-        className="inline-flex items-center rounded text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2">
+        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2">
         <Info size={14} aria-hidden="true" />
       </button>
       <span id={id} role="tooltip" hidden={!shown} data-value-info-text="" className="absolute start-0 top-full z-50 mt-1 w-72 whitespace-normal rounded-md border border-border bg-surface p-2 text-start text-caption font-normal normal-case leading-snug text-text-primary shadow-lg">
