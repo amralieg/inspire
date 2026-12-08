@@ -37,3 +37,18 @@ test('300 long table names in one prompt still get an answer that fits the model
   const { domains } = await propose(deps, { body: { business_name: 'Example Co', tables: many } });
   assert.equal(domains.flatMap((d) => d.tables).length, 600);
 });
+
+// REQ-604: an unparsable model reply is logged (first 200 chars, one line) so intermittent 502s can be diagnosed; the 502 itself is unchanged.
+test('an unparsable model reply is logged once, cut at 200 characters, and the 502 is unchanged', async () => {
+  const lines = [];
+  const orig = console.warn;
+  console.warn = (...a) => lines.push(a.join(' '));
+  const run = (content) => propose({ chatModel: async () => ({ endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content } }] } } }) }, { body: { business_name: 'Example Co', tables } });
+  try {
+    await assert.rejects(run('Sorry,\nI cannot\ndo that.'), (err) => err.status === 502 && err.message === 'The model did not return domains. Try again.');
+    await assert.rejects(run('x'.repeat(500)), (err) => err.status === 502);
+  } finally { console.warn = orig; }
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0], '[scopeDomains] unparsable model reply: Sorry, I cannot do that.');
+  assert.equal(lines[1], `[scopeDomains] unparsable model reply: ${'x'.repeat(200)}`);
+});
