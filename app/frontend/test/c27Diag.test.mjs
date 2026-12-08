@@ -42,20 +42,21 @@ const makeRasterize = (page) => async (svg, scale = 1, { type = 'image/png', qua
   return { dataUrl, width: Math.round(w * scale), height: Math.round(h * scale), type };
 };
 
-test('DIAG: where the bytes go', async () => {
+import { indexedPngSizes } from '../src/lib/docgen/pngVar.js';
+import { decodePng } from '../src/lib/docgen/pngIndexed.js';
+test('DIAG: encodings', async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage();
-    const rz = makeRasterize(page); const sizes = [];
-    const bytes = await buildAgentPdf(ARGS, async (svg, sc, o) => { const r = await rz(svg, sc, o); sizes.push({ svg, type: r.type, n: Math.round(r.dataUrl.length * 0.75) }); return r; });
-    console.log('DIAG total', bytes.length, 'calls', sizes.length);
-    const { pageTextLines } = await import('../src/lib/docgen/agentPdf.js');
-    sizes.forEach((z, i) => console.log('DIAG page', i, z.type, z.n, 'imgs', (z.svg.match(/<image/g) || []).length, 'svgchars', z.svg.length, JSON.stringify(pageTextLines(z.svg).slice(0, 2)).slice(0, 120)));
-    const lens = new Map(); sizes.forEach((z) => { for (const m of z.svg.matchAll(/<image[^>]*?href="(data:[^"]*)"/g)) lens.set(m[1].length, (lens.get(m[1].length) || 0) + 1); });
-    const ps = Buffer.from(bytes).toString('latin1'); const L = [...ps.matchAll(/\/Subtype \/Image[^\n]*?\/Length (\d+) >>/g)].map((m) => +m[1]);
-    const P = [...ps.matchAll(/\/Subtype \/Image[^\n]*?\/ColorSpace \[\/Indexed \/DeviceRGB (\d+) /g)].map((m) => +m[1] + 1);
-    console.log('DIAG final sizes', JSON.stringify(L), 'sum', L.reduce((a, b) => a + b, 0));
-    console.log('DIAG palettes', JSON.stringify(P));
+    const page = await browser.newPage(); const rz = makeRasterize(page); const tot = {};
+    const { agentPdfSvgs } = await import('../src/lib/docgen/agentPdf.js');
+    const svgs = agentPdfSvgs(ARGS);
+    for (const [n, svg] of svgs.entries()) {
+      if (n % 3) continue;
+      const png = await rz(svg, 2.1, { type: 'image/png' });
+      const r = indexedPngSizes(decodePng(Uint8Array.from(Buffer.from(png.dataUrl.split(',')[1], 'base64'))));
+      for (const k in r) tot[k] = (tot[k] || 0) + r[k];
+      console.log('DIAG pg', n, JSON.stringify(r));
+    }
+    console.log('DIAG TOTAL', JSON.stringify(tot));
   } finally { await browser.close(); }
 });
-
