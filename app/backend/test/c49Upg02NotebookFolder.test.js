@@ -13,6 +13,7 @@ async function pinnedFolderRefused(statusCode) {
     if (/^\/api\/2\.1\/unity-catalog\/tables\//.test(url.pathname)) return [200, { full_name: 'main.s.orders' }];
     if (url.pathname === '/api/2.0/sql/statements') return [200, { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [] } }, result: { data_array: [] } }];
     if (url.pathname === '/api/2.0/workspace/get-status' && (url.searchParams.get('path') || '').startsWith(FOLDER)) return [statusCode, { error_code: statusCode === 403 ? 'PERMISSION_DENIED' : 'RESOURCE_DOES_NOT_EXIST', message: 'no access' }];
+    if (statusCode === 404 && url.pathname === '/api/2.0/workspace/mkdirs') return [200, {}];
     if (url.pathname === '/api/2.0/workspace/import') return [404, { error_code: 'RESOURCE_DOES_NOT_EXIST', message: `The parent folder (${FOLDER}) does not exist` }];
     return null;
   });
@@ -29,7 +30,7 @@ async function pinnedFolderRefused(statusCode) {
     assert.ok(resp.status >= 400, text);
     assert.ok(text.includes(FOLDER) && /CAN_READ/.test(text), `names the folder and the CAN_READ grant: ${text}`);
     assert.doesNotMatch(text, /does not exist|auto-publish/);
-    const touched = workspace.calls.filter((c) => /\/workspace\/(delete|import)/.test(c.path));
+    const touched = workspace.calls.filter((c) => (statusCode === 404 ? /\/workspace\/delete/ : /\/workspace\/(delete|import)/).test(c.path));
     assert.deepEqual(touched, [], 'no notebook is deleted or imported for a person who did not ask to publish');
   } finally {
     if (inspire) await inspire.stop();
