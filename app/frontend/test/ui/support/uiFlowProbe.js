@@ -1,0 +1,84 @@
+// ui-flow-review DOM probe, in-repo (PROBE-AMR-1/2, Amr D-AMR-12 Q1). Run with page.evaluate(fs.readFileSync(<this file>, 'utf8')); returns a JSON STRING of
+// { hiddenChoices[], plainChoices[], smallTargets[], lowContrast[], primaries (number), wrapped[], duplicates[] }. Rules, each from the ledger and app/docs/testing/req608_ui_audit.md:
+//  hiddenChoices  B5, REQ-608 ("0 hiddenChoices"): a select with 2-6 options "select(n): a | b", or a menu/combobox/listbox trigger "menu: <label>" (choices that live behind a click).
+//  plainChoices   B5, REQ-608 ("0 plainChoices"): a radio/pressed group of 2-6 options whose cards lack an icon or are under 56 px tall (audit doc line 8).
+//  smallTargets   I2, REQ-608 ("0 smallTargets"): a button/link/input/select hit area under 24x24 px, "<name> WxH" (audit doc line 9; Lane8 "24 px hit height").
+//  lowContrast    I1, REQ-608 ("0 lowContrast"), REQ-609 header: visible text under 4.5:1 (3:1 large) with every translucent background layer composited over its ancestors (audit doc line 10).
+//  primaries      D3, REQ-608 ("1 filled primary per view"): count of visible filled primary buttons (data-variant=primary, else an opaque saturated fill).
+//  wrapped        E3, REQ-608 (audit doc line 14): a button/tab label on 2+ lines, or a short table cell on 3+ lines, "<text> (n lines)".
+//  duplicates     C2/C3, REQ-608 ("no repeated heading or description"), REQ-609 (Lane6 header): the same heading/paragraph/summary text or the same control name twice, "Nx <text>".
+(() => {
+  const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const root = document.querySelector('[role=dialog]') || document.body;
+  const norm = (t) => (t || '').trim().replace(/\s+/g, ' ');
+  const nameOf = (el) => norm(el.getAttribute('aria-label') || el.innerText || el.title || (el.labels && el.labels[0] && el.labels[0].innerText) || el.placeholder);
+  // Colours may be oklch/lab (Tailwind v4): paint each on a 1px canvas to read sRGB plus alpha.
+  const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  // Background under an element: walk up to the first opaque layer, then blend the translucent layers over it (white page). null = gradient/image, not measurable.
+  const under = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none') return null; const c = rgba(s.backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; }
+    return layers.reverse().reduce((out, c) => out.map((v, i) => c[i] * c[3] + v * (1 - c[3])), [255, 255, 255]);
+  };
+  const hiddenChoices = [];
+  for (const el of root.querySelectorAll('select')) { if (!vis(el)) continue; const n = el.options.length; if (n >= 2 && n <= 6) hiddenChoices.push(`select(${n}): ${[...el.options].map((o) => o.text).join(' | ').slice(0, 70)}`); }
+  for (const el of root.querySelectorAll('[role=combobox], [aria-haspopup=listbox], [aria-haspopup=menu]')) if (vis(el) && el.tagName !== 'SELECT') hiddenChoices.push(`menu: ${(el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 50)}`);
+  const opt = '[role=radio], input[type=radio], [aria-pressed]';
+  const groups = new Set();
+  for (const el of root.querySelectorAll(opt)) if (vis(el) && !el.closest('[role=tablist], nav')) groups.add(el.closest('[role=radiogroup], [role=tablist], fieldset') || el.parentElement);
+  const plainChoices = [];
+  for (const g of groups) {
+    const opts = [...g.querySelectorAll(opt)].filter(vis);
+    if (opts.length < 2 || opts.length > 6) continue;
+    const box = (o) => o.closest('label') || o;
+    const noIcon = opts.filter((o) => !box(o).querySelector('svg, img, [data-icon]')).length;
+    const small = opts.filter((o) => box(o).getBoundingClientRect().height < 56).length;
+    if (noIcon || small) plainChoices.push(`${opts.length} options, ${noIcon} without icon, ${small} under 56px tall: ${opts.map((o) => (box(o).innerText || o.getAttribute('aria-label') || '').trim().split('\n')[0]).join(' | ').slice(0, 70)}`);
+  }
+  const smallTargets = [];
+  let primaries = 0;
+  for (const el of root.querySelectorAll('button, a, input, select, [role=button], [role=checkbox]')) {
+    if (!vis(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (el.type !== 'checkbox' && el.type !== 'radio' && (r.width < 24 || r.height < 24)) smallTargets.push(`${nameOf(el).slice(0, 30) || '?'} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') {
+      const v = el.getAttribute('data-variant'); const c = rgba(getComputedStyle(el).backgroundColor);
+      if (v ? v === 'primary' : c[3] >= 0.9 && Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60) primaries++;
+    }
+  }
+  const lowContrast = [];
+  for (const el of root.querySelectorAll('p, span, label, td, th, a, button, li, h1, h2, h3, h4, summary')) {
+    if (!vis(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const s = getComputedStyle(el); const bg = under(el); const fg = rgba(s.color);
+    if (!bg || fg[3] === 0) continue;
+    const a = lum(fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]))); const b = lum(bg);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
+    if (ratio < (large ? 3 : 4.5)) lowContrast.push(`${ratio.toFixed(2)} ${norm(el.innerText).slice(0, 40)}`);
+  }
+  // Lines of an element's own text: distinct vertical positions of its text-node boxes (icons do not count).
+  const lines = (el) => {
+    const tops = [];
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width > 0) tops.push(q.top); }
+    tops.sort((x, y) => x - y);
+    return tops.length ? 1 + tops.slice(1).filter((t, i) => t - tops[i] > 8).length : 0;
+  };
+  const wrapped = [];
+  for (const el of root.querySelectorAll('button, [role=tab], [role=button], td, th, [role=cell]')) {
+    if (!vis(el)) continue;
+    const t = norm(el.innerText); const cell = /^(TD|TH)$/.test(el.tagName) || el.getAttribute('role') === 'cell';
+    const n = lines(el);
+    if (t && t.length < 80 && n >= (cell ? 3 : 2)) wrapped.push(`${t.slice(0, 50)} (${n} lines)`);
+  }
+  const seen = new Map();
+  for (const el of root.querySelectorAll('h1,h2,h3,h4,p,button,[role=button],summary')) {
+    if (!vis(el)) continue;
+    const t = el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' ? nameOf(el) : norm(el.innerText);
+    if (t.length >= 4) seen.set(t, (seen.get(t) || 0) + 1);
+  }
+  const duplicates = [...seen].filter(([, n]) => n > 1).map(([t, n]) => `${n}x ${t.slice(0, 80)}`);
+  return JSON.stringify({ hiddenChoices, plainChoices, smallTargets, lowContrast: lowContrast.slice(0, 10), primaries, wrapped, duplicates });
+})();
