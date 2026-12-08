@@ -20,7 +20,7 @@ test('an id the user acts on shows the name from its own row, or a readable labe
   assert.equal(entityName({}, 'franchise_id'), '');
 });
 
-test('a countable quantity shows whole units, a rate or an average keeps its decimals', () => {
+test('a countable quantity shows whole units, and a rate or an average reads whole too (REQ-821)', () => {
   assert.equal(isCountable('Planned bake units'), true);
   assert.equal(isCountable('P50_BAKE_UNITS'), true);
   assert.equal(isCountable('orderCount'), true);
@@ -29,14 +29,14 @@ test('a countable quantity shows whole units, a rate or an average keeps its dec
   assert.equal(isCountable('backtest_mase'), false);
   assert.equal(formatValue(112.996, wholeFormat('number', 'Planned bake units')), '113');
   assert.equal(formatValue(20.93, wholeFormat(undefined, 'P50 bake units')), '21');
-  assert.equal(formatValue(2.45, wholeFormat('number', 'Average units per order')), '2.45');
+  assert.equal(formatValue(2.45, wholeFormat('number', 'Average units per order')), '2');
   assert.equal(wholeFormat('currency', 'Units'), 'currency');
   assert.equal(cellText(20.93, { column: 'p50_bake_units', format: 'number' }), '21');
   assert.equal(cellText(50.7, { column: 'p90_hold_units', type: 'DOUBLE' }), '51');
-  assert.equal(cellText(0.38, { column: 'forecast_error', format: 'number' }), '0.38');
+  assert.equal(cellText(0.38, { column: 'forecast_error', format: 'number' }), '0');
   assert.equal(cellText(3000046, { column: 'franchise_id', type: 'BIGINT' }), '3000046');
   assert.equal(compact(112.996), '113', 'a value that rounds to a whole number shows no .00');
-  assert.equal(compact(20.5), '20.5');
+  assert.equal(compact(20.5), '21');
 });
 
 test('a KPI in the headline story shows whole units for a countable measure', () => {

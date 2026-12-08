@@ -35,7 +35,7 @@ test('the page renders KPIs, four charts, the story and the decision list', asyn
     'the App tile says what it compares with, in the words shell_sql holds for it');
   const { page, seen, context } = await open(info, onDash());
   assert.equal(await page.locator('.ph h1').innerText(), 'Price-loss decision desk');
-  assert.deepEqual(await page.locator('.kpi-v').allInnerTexts(), ['$1.23M', '4.2%', '48']);
+  assert.deepEqual(await page.locator('.kpi-v').allInnerTexts(), ['$1.2M', '4%', '48']);
   const tiles = await page.locator('.kpi').allInnerTexts();
   assert.ok(!tiles.some((t) => /vs the|before|period/.test(t)), 'only a compared KPI shows a change, and only against the previous run');
   assert.match(tiles[2], /from the latest run/, 'a compared KPI with no earlier run keeps its caption');
@@ -54,7 +54,7 @@ test('the page renders KPIs, four charts, the story and the decision list', asyn
 // PRODUCT GAP (REQ-506): Story (Kpis.jsx:121) has no caller, so the dashboard no longer draws the one-sentence story under the tiles.
 test('the dashboard tells the story of the numbers in one sentence', async () => {
   const { page, context } = await open(appInfo(), onDash());
-  assert.match(await page.locator('.story').innerText({ timeout: 5000 }), /Discounts cost \$1\.23M in the selected period; the list holds 48 items, with no earlier run to compare\./);
+  assert.match(await page.locator('.story').innerText({ timeout: 5000 }), /Discounts cost \$1\.2M in the selected period; the list holds 48 items, with no earlier run to compare\./);
   await context.close();
 });
 
