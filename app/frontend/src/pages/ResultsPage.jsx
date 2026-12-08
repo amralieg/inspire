@@ -1514,6 +1514,7 @@ export default function ResultsPage({
                   return (
                     <div
                       key={s.session_id}
+                      data-run={String(s.session_id)}
                       className={`
                         relative w-full text-start p-3.5 rounded-lg border transition-smooth flex items-center justify-between gap-3
                         ${
@@ -1525,7 +1526,7 @@ export default function ResultsPage({
                     >
                       <div className="min-w-0">
                         {/* REQ-594m: the run button holds no other control; the value line (with its info button) sits beside it, over the stretched button. */}
-                        <button type="button" data-run={String(s.session_id)} onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
+                        <button type="button" onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
                           className="block w-full text-start before:absolute before:inset-0 before:rounded-lg before:content-['']">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-text-primary">
