@@ -2696,9 +2696,8 @@ function sourcePicks(spec, involved) {
 }
 
 function uniqueTables(names) {
-  const out = [];
-  for (const name of names) if (!out.some((t) => t.toLowerCase() === name.toLowerCase())) out.push(name);
-  return out;
+  const seen = new Set(); // a Set, not a scan of the output: a 5,000-table scope took seconds of CPU here
+  return names.filter((name) => !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()));
 }
 
 // SEC-01 W8: the columns a source's row filter and column masks read, from its Unity Catalog table info.
