@@ -3485,7 +3485,7 @@ app.get('/api/inspire/value', requireToken, async (req, res) => {
     if (await refuseHiddenSession(req, res, session_id)) return;
     res.json({ ...valueOfSession(await readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), String(session_id).trim()))), disclaimer: VALUE_DISCLAIMER.full });
   } catch (err) {
-    PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
+    PM_ERROR.sendFailure(res, 500, err.message);
   }
 });
 
