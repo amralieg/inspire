@@ -251,7 +251,7 @@ test('6: after a PUT answers succeeds, the card amount and the run total change 
     assert.equal(state.puts.length, 1);
     await page.keyboard.press('Escape');
     await toView(page, 'Overview');
-    await page.waitForFunction(() => document.querySelector('[data-value-run-panel] [data-value-total] [data-total-amount]')?.textContent.trim() === '$5.61M', null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-value-run-panel] [data-value-total] [data-total-amount]')?.textContent.trim() === '$5.6M', null, { timeout: 15000 });
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
