@@ -41,7 +41,7 @@ const link = 'min-h-6 text-caption font-medium flex items-center gap-0.5 hover:u
 
 function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileInTab, downloadFile, onGenerate, pending = false }) {
   return (
-    <li data-overall-doc={format.id} className="rounded-lg border border-border bg-surface px-3 py-2">
+    <li data-overall-doc={format.id} className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2">
       <div className="flex items-center gap-2">
         <FileText size={14} className="text-text-tertiary shrink-0" aria-hidden />
         <h4 className="text-xs font-bold text-text-primary">{format.label}</h4>
