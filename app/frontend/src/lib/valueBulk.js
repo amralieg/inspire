@@ -96,6 +96,9 @@ export const RUN_REVIEW_ROUTE = '/api/inspire/value/run-review';
 export const runReviewAfter = ({ apiPostJson, inspireDatabase, warehouseId, sessionId }) => () => apiPostJson(RUN_REVIEW_ROUTE,
   { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId) });
 
+// REQ-AUD-01d: a Discover run saves rows (answers.origin 'discover') but cannot make the run review; it is due once, while such rows exist and no review row does.
+export const discoverReviewDue = (byId) => !byId?.__run_review__ && Object.values(byId || {}).some((r) => r?.answers?.origin === 'discover');
+
 // The worker for one use case: the case plan, its defaults, then the same save the wizard's Calculate makes (calculated true, FX-34 D13).
 // save(id, table, answers) is the plain save (saveAnswers), so the worker needs no mounted page.
 export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, sessionId, save, currency }) => Object.assign(async (item) => {

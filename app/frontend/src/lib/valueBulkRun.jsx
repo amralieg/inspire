@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { SOURCE_GONE_NOTICE, autoValueItems, runBulk, runProgress, valueWorker } from './valueBulk.js';
+import { SOURCE_GONE_NOTICE, autoValueItems, discoverReviewDue, runBulk, runReviewAfter, runProgress, valueWorker } from './valueBulk.js';
 import { saveAnswers } from './calculatedValue.js';
 import { runCurrencyOf } from './runCurrency.js';
 
@@ -18,10 +18,11 @@ export const runWorker = ({ apiPostJson, apiPutJson, inspireDb, warehouseId, ses
 
 export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId }) {
   const { enqueue } = useValueBulkRun();
-  const queued = useRef({ session: '', ids: new Set() });
+  const queued = useRef({ session: '', ids: new Set(), review: false });
   useEffect(() => {
     if (showcase || !calculated.loaded || !inspireDb || !warehouseId || !sessionId) return;
-    if (queued.current.session !== String(sessionId)) queued.current = { session: String(sessionId), ids: new Set() };
+    if (queued.current.session !== String(sessionId)) queued.current = { session: String(sessionId), ids: new Set(), review: false };
+    if (!queued.current.review && discoverReviewDue(calculated.byId)) { queued.current.review = true; runReviewAfter({ apiPostJson, inspireDatabase: inspireDb, warehouseId, sessionId })()?.catch?.(() => {}); }
     const items = autoValueItems(useCases, calculated.byId).filter((it) => !queued.current.ids.has(it.id));
     if (!items.length) return;
     items.forEach((it) => queued.current.ids.add(it.id));
