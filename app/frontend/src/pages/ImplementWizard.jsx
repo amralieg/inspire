@@ -2949,7 +2949,7 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
                 onChange={() => onChange(named[option.id] ? resultTableParts(named[option.id]) : { ...resultTableParts(table), schema: '' })} />
               <span data-choice-icon="" className="shrink-0 text-db-red-fg"><UcIcon kind={option.id === 'pick' ? 'table' : 'schema'} size={14} /></span>
               <span className="font-medium">{option.label}</span>
-              <Recommended best={best} id={option.id} />
+              <Recommended best={best} id={option.id} why={false} />
             </label>
           </div>
         ))}
