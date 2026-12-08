@@ -151,7 +151,7 @@ test('the wizard opens on Use case with no MVP or notebook choice, Deliver ticks
     assert.deepEqual(spec.outputs.merge, { app: '', dashboard: '', genie_space: '' });
     assert.deepEqual(spec.outputs.alert_recipients, [OWNER]);
     assert.deepEqual([spec.schedule.enabled, spec.schedule.cron], [true, '0 0 6 ? * MON']);
-    assert.deepEqual(spec.schedule.failure_emails, [OWNER]);
+    assert.deepEqual(spec.schedule.failure_emails, [], 'D-AMR-03: failure emails start empty, no one is subscribed');
     assert.deepEqual(spec.sharing.principals, [{ type: 'user', name: OWNER }]);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
