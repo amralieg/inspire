@@ -9,10 +9,10 @@ lane/c47_req_763	716bf297	PROMPTS	READY	pass 178511344676665 break 9548008756022
 lane/c47_req_242	f42dba04	PROMPTS	READY	pass 226228533265038 break 737814698850575	no
 lane/c47_fix_fx105	1dbc88bc3	FIX	READY	python_6of16 406408534129257	no
 lane/c47_cujA_600	5acfbc5e6	CUJ-A	READY	fail 893867680238996 pass 525391578960115; full FE 76515081738153	yes
-lane/c47_req_018	1ac1d377	PROMPTS	WAIT	990326333894575	no
+lane/c47_req_018	1ac1d377	PROMPTS	READY	990326333894575 (1 unrelated flaky v234 red)	no
 lane/c47_req_120	c08ae88e	PROMPTS	WAIT	482067473593882 / 679916823003175	no
-lane/c47_req_129	a4a9d92e	PROMPTS	WAIT	868762394038520	no
-lane/c47_req_755c27	1603648b	PROMPTS	WAIT	843567626739333	no
+lane/c47_req_129	a4a9d92e	PROMPTS	READY	pass 868762394038520 break 859598778709861	no
+lane/c47_req_755c27	1603648b	PROMPTS	HOLD	python test never collected (C49-CI-07); needs wide-collection run	no
 lane/c47_req_765	f5983a95	PROMPTS	WAIT	123976861525103	yes
 lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
 lane/c47_fix_result_table	873591887	FIX	WAIT	python 784550812767912	yes
@@ -33,4 +33,7 @@ lane/c47_cujb_pptxbody	1321edc5	CUJ-B	READY	fail/pass reported 09:15Z	maybe
 lane/c47_cujb_violet	7dce56d4	CUJ-B	READY	fail/pass reported 09:15Z	yes
 lane/c47_cujc_marketplace31	-	CUJ-C	WAIT	rebase in progress	yes
 lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
+lane/c47_req_218	3f55c652	PROMPTS	READY	shell 693154148151583 break 346465274376985	no
+lane/c47_req_141	9609ea4d	PROMPTS	READY	pass 622440755261182 break 726959169914454	no
+lane/c47_cujc_ci05	f93e67e62	CUJ-C	READY	backend 621244835549198 (56->36 fails, 0 new)	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
