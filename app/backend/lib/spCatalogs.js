@@ -96,7 +96,23 @@ async function schemaInspireStates(dbFetch, host, token, principal, catalog, sch
 // objects. Securables Unity Catalog will not report on are not guessed at.
 const WRITE_PRIVILEGES = ['MODIFY', 'MANAGE', 'ALL_PRIVILEGES', 'OWNER'];
 const quote = (name) => String(name).split('.').map((p) => `\`${p.replace(/`/g, '')}\``).join('.');
-async function heldWrites(dbFetch, host, token, principal, tables, skip = () => false) {
+// REQ-803 R1: the write guard's effective-permissions reads are cached 60 s per (host, principal, securable), at most 500 entries.
+const HELD_TTL_MS = 60000;
+const HELD_CACHE_MAX = 500;
+const heldCache = new Map();
+async function heldCached(dbFetch, host, token, name, principal, type, fresh = false) {
+  const id = `${host}|${principal}|${type}/${name}`;
+  const hit = heldCache.get(id);
+  if (!fresh && hit && hit.until > Date.now()) return hit.held;
+  const held = await heldOn(dbFetch, host, token, name, principal, type);
+  if (held) {
+    heldCache.delete(id);
+    heldCache.set(id, { held, until: Date.now() + HELD_TTL_MS });
+    if (heldCache.size > HELD_CACHE_MAX) heldCache.delete(heldCache.keys().next().value);
+  }
+  return held;
+}
+async function heldWrites(dbFetch, host, token, principal, tables, skip = () => false, fresh = false) {
   const securables = new Map();
   for (const table of tables) {
     const [c, s] = String(table).replace(/`/g, '').split('.');
@@ -105,7 +121,7 @@ async function heldWrites(dbFetch, host, token, principal, tables, skip = () => 
     }
   }
   const found = await mapLimit([...securables.values()], 8, async ([type, name]) => { // the workspace throttles effective-permissions bursts (429)
-    const held = await heldOn(dbFetch, host, token, name, principal, type);
+    const held = await heldCached(dbFetch, host, token, name, principal, type, fresh);
     return held ? WRITE_PRIVILEGES.filter((p) => held.has(p)).map((privilege) => ({ type, name, privilege,
       fix: privilege === 'OWNER' ? `ALTER ${type.toUpperCase()} ${quote(name)} OWNER TO <a person or group other than \`${principal}\`>`
         : `REVOKE ${privilege.replace(/_/g, ' ')} ON ${type.toUpperCase()} ${quote(name)} FROM \`${principal}\`` })) : [];
