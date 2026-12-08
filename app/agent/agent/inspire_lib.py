@@ -20944,7 +20944,7 @@ def validate_implement_spec(spec, impact=None) -> tuple:
             errors.append(f"failure email {_implement_shown(raw if email is None else email)} is not an email address")
         elif email.lower() not in [e.lower() for e in emails]:
             emails.append(email)
-    out["schedule"] = {"enabled": enabled, "cron": cron, "timezone": _implement_text(schedule.get("timezone"), "schedule.timezone", errors) or "UTC",
+    out["schedule"] = {"enabled": enabled and bool(cron), "cron": cron, "timezone": _implement_text(schedule.get("timezone"), "schedule.timezone", errors) or "UTC",
                        "failure_emails": emails}
     if spec.get("holdout") is not None:
         out["holdout"] = implement_holdout_setting(spec["holdout"], errors)
