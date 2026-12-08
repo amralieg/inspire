@@ -77,3 +77,4 @@
   4. ETA full done: 12-09 14:00Z (was 10:00Z: +2 h interruption 17:45-20:00Z, +2 h integ34 frontend break); integration green + deployed 12-09 02:00Z (was 12-08 21:00Z; integ33 stays live, integ34 install held D-C51-01)
   5. Escalations: amr_asks.sh step 4a+4 (A14 dry, then one access-request email), step 9 (UPG-04c READ METADATA); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename
   integ34 installer rerun 863256990324713 SUCCESS (19:06Z red was a runner clone error). D-C51-01: hold integ34 install until frontend clean. Box 37 GB avail, load 28. Cost c51 $2.5.
+- 20:25Z D-C51-01 race: WS-DEPLOYWALK installed integ34 eecda3bc5 on inspire-rc2g-uae at 20:13Z (run 451305895285509, deployment 01f1f343cffb1c9494b525799e12d6dd, bundle_20261208_201227) before the HOLD arrived (c51's first brief said install on installer green). Restore of integ33 023122672 running; CUJ walks between 20:13Z and the restore read against eecda3bc5.
