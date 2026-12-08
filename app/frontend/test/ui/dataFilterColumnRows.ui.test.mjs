@@ -11,7 +11,7 @@ test.after(closeBrowser);
 // REQ-385: each row is one dotted name, <..>.table.column, with the column highlighted. <..> is catalog.schema. "Collapse names" (ticked
 // by default, remembered in this browser) shows every row collapsed or expanded, and a click on <..> expands one row in place.
 const BUSINESS = 'e.g. Contoso, Acme Corp, Retail Division';
-const SHOTS = `${os.tmpdir()}/inspire_v15/shots/u8`;
+const SHOTS = fs.mkdtempSync(`${os.tmpdir()}/inspire-dfcolumnrows-`); // per run: a fixed /tmp folder may belong to another user (EACCES)
 const COL = (name, type, n) => ({ column_name: name, data_type: type, ordinal_position: n });
 const ORDERS = 'main.s.orders';
 const CUSTOMERS = 'main.s.customers';

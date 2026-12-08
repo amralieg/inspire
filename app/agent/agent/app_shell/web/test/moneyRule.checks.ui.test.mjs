@@ -1,10 +1,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { appInfo, openApp, pageData, serveDist, TABLE } from './harness.mjs';
 
-const SHOTS = '/tmp/cc_inspire/live/stake';
+const SHOTS = mkdtempSync(join(tmpdir(), 'inspire-stake-')); // per run: a fixed /tmp folder may belong to another user (EACCES)
 const DUPLICATE = '2 rows without a date and 1 row from the running month were left out; 1 date has more than one rate, and the latest loaded was used';
 let served;
 let browser;
