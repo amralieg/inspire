@@ -13166,7 +13166,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "b6673157bd2b508e91d642f2a9d54a63889d75ccc077e139b0d903165be7180f", "size": 2046852}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e835630549334e20ba2f5efca3d40adbee3636949c61cacf1eaa3114701a4221", "size": 2046896}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -19122,6 +19122,21 @@ IMPLEMENT_LAUNCH_TABLE = "__inspire_launch"
 
 def implement_table_ref(database) -> str:
     return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_TABLE}" if database else ""
+IMPLEMENT_SIBLINGS_VIEW = "__inspire_implement_siblings"
+
+
+def implement_siblings_view(database) -> str:
+    return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_SIBLINGS_VIEW}" if database else ""
+
+
+def implement_siblings_select(table: str) -> str:
+    # The only columns the App needs to link its siblings, of the done rows only (IMPLEMENT_DONE_STATUSES): the view of it is what
+    # the App's service principal reads, never the whole implement table.
+    done = ", ".join(f"'{status}'" for status in IMPLEMENT_DONE_STATUSES)
+    return ("SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url "
+            f"FROM {table} WHERE `status` IN ({done}) AND `app_url` IS NOT NULL")
+
+
 IMPLEMENT_STAGE = "Implement Use Cases"
 IMPLEMENT_UNINSTALLED = "uninstalled"
 IMPLEMENT_GENIE_PENDING = "pending"
@@ -70354,7 +70369,7 @@ class JobLauncher:
             return []
         shell_sql = modules["shell_sql"]
         try:
-            rows = [row.asDict() for row in self.spark.sql(f"SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url FROM {implement_table} WHERE `status` = 'ready' AND `app_url` IS NOT NULL").collect()]
+            rows = [row.asDict() for row in self.spark.sql(implement_siblings_select(implement_table)).collect()]
         except Exception as error:
             self.logger.warning(f"[SIBLINGS] the other use cases of this business could not be read: {redact_error(error)[:300]}")
             return []
@@ -70371,7 +70386,7 @@ class JobLauncher:
                                       jobs={page["id"]: context.get("job_id")}, admin=self._implement_app_admin(context),
                                       business=getattr(self, "business_name", ""), alerts={page["id"]: self._implement_alert_link(context)},
                                       review_run=implement_run_review_link(outputs.get("inspire_url"), context["key"][0]),
-                                      siblings=self._implement_siblings(context, modules), siblings_table=self._implement_table_sql(),
+                                      siblings=self._implement_siblings(context, modules), siblings_table=implement_siblings_view(getattr(self, "inspire_database", "") or ""),
                                       database=getattr(self, "inspire_database", "") or "",
                                       feedback_table=inspire_app_feedback_table(getattr(self, "inspire_database", "") or "", (outputs or {}).get("app_name") or "", context["uc_id"])
                                       if getattr(self, "inspire_database", "") else "",
@@ -71790,7 +71805,7 @@ class JobLauncher:
                         warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
                                         f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
-                denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
+                denied_scope = self._implement_app_principal_grants(client_id, list(views) + self._implement_siblings_view(), context.get("reasons_view") or "", ran)
                 if denied_scope:
                     warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: it cannot read its Data Filters view yet, so the filters show nothing until an admin runs: "
                                     + "; ".join(dict.fromkeys(denied_scope)))
@@ -71820,7 +71835,7 @@ class JobLauncher:
                                                                     IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
                     warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
-                audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "", permissions)
+                audience, problems = self._implement_app_audience_grants(app_name, list(views) + self._implement_siblings_view(), context.get("reasons_view") or "", permissions)
                 # AUTO-2: the person who started the build is granted the same read set on every object the build created.
                 builder_denied = self._implement_builder_object_grants(list(views) + [r for r in [context.get("reasons_view") or ""] if r], ran)
                 implement_list_permission(permissions, self._implement_builder(), builder_denied,
@@ -72814,6 +72829,19 @@ class JobLauncher:
         self.logger.info(f"[IMPLEMENT-RESTORE-VIEWS] {context['uc_id']}: {name} did not publish; put back {inspire_plural(len(views), 'App view')} unchanged, "
                          "and the readers of the App's views are granted again")
         return drops
+
+    def _implement_siblings_view(self) -> list:
+        # The App lists its sibling use cases from this view (done rows, three columns), granted like the App's other views.
+        # An App built before this view existed gets the grant on its next build.
+        view = implement_siblings_view(getattr(self, "inspire_database", "") or "")
+        if not view:
+            return []
+        try:
+            self._implement_sql_retried(f"CREATE VIEW IF NOT EXISTS {view} AS {implement_siblings_select(self._implement_table_sql())}")
+        except Exception as error:
+            self.logger.warning(f"[SIBLINGS] the view the App reads its other use cases from could not be created: {redact_error(error)[:300]}")
+            return []
+        return [view]
 
     def _implement_app_principal_grants(self, principal: str, views, reasons_view: str, ran: list = None) -> list:
         # One grant path for every principal that reads an App's objects: the live service principal of a service-principal
