@@ -62,6 +62,7 @@ const textFills = (svg) => [...svg.matchAll(/<text\b([^>]*)>(?:<tspan[^>]*>)?\$1
 test('infographic: the value amount is value red in every concept and in the story page, not the theme accent', () => {
   let n = 0;
   for (const scenario of SCENARIO_IDS) for (const orientation of ['landscape', 'portrait']) {
+    if (scenario === 'waterfall') continue; // a chart: its bars and labels take the gain, loss and total colours, not the amount's
     for (const f of textFills(renderInfographic(ROW, { scenario, orientation, theme: TEAL }).svg)) { n++; assert.equal(f.toUpperCase(), RED, `${scenario}/${orientation} hero`); }
   }
   assert.ok(n >= 4, `the amount is drawn in ${n} places`);
