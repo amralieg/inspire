@@ -24,6 +24,7 @@ test('REQ-619: clearing a search of a 600 use case run mounts at most one chunk 
     const list = ui.page.getByRole('region', { name: 'Use case list' });
     const full = () => list.locator('[data-use-case-row]', { has: ui.page.getByRole('button', { name: /Generate docs/ }) }).count();
     await list.locator('[data-use-case-row]').first().waitFor({ timeout: 30000 });
+    await ui.page.getByRole('button', { name: 'Show all 600' }).click(); // D-C49-04 REQ-AUD-01: the list opens on a shortlist of 20
     for (let i = 0; i < 300 && (await full()) < N; i += 1) await ui.page.waitForTimeout(100); // every row is full in the end
     assert.equal(await full(), N, 'every row becomes full in the end');
     const search = ui.page.getByLabel('Search use cases');
