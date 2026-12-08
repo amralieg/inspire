@@ -39,8 +39,8 @@ test('RC2-W4-09: the review line never quotes a figure other than the value show
   const line = reviewLineOf(review, total);
   assert.doesNotMatch(line, /537\.6k/);
   assert.match(line, /\$600K/);
-  assert.match(line, /\$326\.8K/);
-  assert.equal(line, 'Databricks AI reviewed $600K a year; the saved value of $326.8K has not been reviewed.');
+  assert.match(line, /\$327K/);
+  assert.equal(line, 'Databricks AI reviewed $600K a year; the saved value of $327K has not been reviewed.');
   assert.equal(reviewCovers(review, total), false);
   assert.equal(reviewCovers({ ...review, amount: 327000 }, total), true);
   assert.equal(reviewCovers({ ...review, accepted_amount: 326800 }, total), true, 'T-VAL-05-a: the saved total the save stamped');

@@ -177,7 +177,7 @@ test('(g) RC2-W4-05: the value story keeps its decimal amount ($1.2M a year), as
   assert.doesNotMatch(sl.find((s) => s.kind === 'uc_info' && s.key === 'AI01-UC01').notes, /\n2M a year/);
 });
 test('(h) RC2-W4-05: bar labels are text boxes, one line each', async () => {
-  const amount = 108933.33; // year 3 reads $326.8K, a seven-character label
+  const amount = 108933.33; // year 3 reads $327K (three digits, REQ-544 C47-CUJ-B-BUG-10)
   const Y2 = [1, 2, 3].map((k) => ({ year: k, low: amount * k, likely: amount * k, high: amount * k }));
   const b = await buildAgentPptx({ ...ARGS, values: { 'N01-U01': { ...VALUES['N01-U01'], amount, yearly: Y2 } } });
   const sl = await slidesOf(b); const zip = await JSZip.loadAsync(b);
@@ -185,7 +185,7 @@ test('(h) RC2-W4-05: bar labels are text boxes, one line each', async () => {
   const rels = await zip.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string');
   const xml = await zip.file(`ppt/charts/${/charts\/(chart\d+\.xml)/.exec(rels)[1]}`).async('string');
   const labels = sl[i - 1].names.filter((n) => n.startsWith('bar-label:'));
-  assert.deepEqual(labels.map((n) => n.slice(10)), ['$108.9K', '$217.9K', '$326.8K'], 'one label per bar, the table text');
+  assert.deepEqual(labels.map((n) => n.slice(10)), ['$109K', '$218K', '$327K'], 'one label per bar, the table text');
   assert.doesNotMatch(xml, /<c:showVal val="1"/, 'the chart itself prints no wrapping labels');
   const sx = await zip.file(`ppt/slides/slide${i}.xml`).async('string');
   for (const n of labels) { // each box is wide enough for its text at 14 pt bold: 0.14 in a character
