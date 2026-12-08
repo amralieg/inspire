@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PlainMessage } from '../TechnicalDetails';
-import { countText, likelyLineOf, moneyText, partOf, rangesAsMoney, recordsOf, totalText } from '../../lib/valueWizard.js';
+import { countText, likelyLineOf, explainerOf, moneyText, partOf, rangesAsMoney, recordsOf, totalText } from '../../lib/valueWizard.js';
 import Ask from './Ask.jsx';
 import StepQuestion from './StepQuestion.jsx';
 import FormulaLine from './FormulaLine.jsx';
@@ -77,7 +77,7 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
     <div data-wizard-page={`driver:${driver.id}`} onInput={() => setHeld((h) => h ?? liveTotal)} onPointerUpCapture={release} onKeyUpCapture={release} onBlurCapture={release} className="flex-1 space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-3 lg:space-y-0">
       {/* FX-106: the title row sits over the formula and charts, in the column beside the inputs, so the page fits the body with every input listed. */}
       <div className="lg:col-span-2">
-        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={rangesAsMoney(driver.why, answers.currency)} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
+        <StepQuestion question={`How big is ${driver.label.toLowerCase()} for one ${plan.case_noun}?`} explainer={explainerOf(driver, answers.currency)} example={`if one ${plan.case_noun} costs 40 today and this use case saves a quarter of it, enter 25%.`} />
       </div>
       <div className="flex min-w-0 items-center gap-3 lg:col-span-2">
         <span aria-hidden="true" className="text-xl">{(() => { const I = DRIVER_ICONS[driver.id]; return I && <I size={24} />; })()}</span>
