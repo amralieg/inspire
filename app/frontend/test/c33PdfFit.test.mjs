@@ -104,7 +104,7 @@ test('REQ-808: the executive summary is one page with its five labelled paragrap
   const ex = agentPdf.agentPdfPages(ARGS).filter((p) => p.kind === 'exec');
   assert.equal(ex.length, 1, `${ex.length} executive summary pages`);
   const text = agentPdf.pageTextLines(ex[0].svg).join('\n');
-  for (const heading of [/The opportunity\./, /The story\./, /What Inspire did\./, /Where to start\./, /Next step\./]) assert.match(text, heading, `executive summary has no ${heading}`);
+  for (const heading of [/The opportunity\./, /The story\./, /What go\/inspire did\.//, /Where to start\./, /Next step\./]) assert.match(text, heading, `executive summary has no ${heading}`);
   assert.ok(ex[0].used <= ex[0].room, 'the executive summary is taller than one page');
 });
 

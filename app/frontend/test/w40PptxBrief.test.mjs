@@ -13,7 +13,7 @@ const fit = (extra) => fitExecSummary(model, execSummaryParas(model), { sizes: [
 test('the short form keeps the five labels, fits the budget and names up to 3 use cases under "Where to start"', () => {
   const { paras } = fit({ words: 55 });
   assert.equal(paras.length, 5);
-  for (const l of ['The opportunity. ', 'The story. ', 'What Inspire did. ', 'Where to start. ', 'Next step. ']) assert.ok(paras.some((p) => p.startsWith(l)), l);
+  for (const l of ['The opportunity. ', 'The story. ', 'What go/inspire did. ', 'Where to start. ', 'Next step. ']) assert.ok(paras.some((p) => p.startsWith(l)), l);
   assert.ok(words(paras) <= 55, `${words(paras)} words`);
   const start = paras.find((p) => p.startsWith('Where to start. '));
   assert.ok(!/[()]|Inspire Score/.test(start), start);

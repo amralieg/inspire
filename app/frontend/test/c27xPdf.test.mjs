@@ -17,7 +17,7 @@ test('A1: REQ-808 the executive summary is one page with its five labelled parag
   assert.equal(at.length, 1, 'the summary sits on one page');
   const text = flat(execSeg(at[0].svg));
   assert.ok(/Executive Summary/i.test(text), 'the summary heading');
-  for (const h of [/The opportunity\./, /The story\./, /What Inspire did\./, /Where to start\./, /Next step\./]) assert.match(text, h, `the summary has no ${h}`);
+  for (const h of [/The opportunity\./, /The story\./, /What go\/inspire did\.//, /Where to start\./, /Next step\./]) assert.match(text, h, `the summary has no ${h}`);
   assert.ok(at[0].used <= at[0].room, 'the summary is taller than one page');
 });
 
