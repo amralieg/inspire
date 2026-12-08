@@ -294,3 +294,27 @@ test('a schema that cannot be created says why in plain words on the Results ste
     await ui.close();
   }
 });
+
+test('REQ-131 C47-CUJ-C-F10: a refused CREATE SCHEMA asks for the grant for you, the signed-in person, never the App', async () => {
+  const ui = await openUi('wizard', {
+    me: { userName: OWNER, displayName: 'Owner' }, forwardedToken: 'person-tok', dbToken: 'person-tok', catalogs: ['main'], schemas: { main: ['inspire'] },
+    statements: { 'information_schema.schema_tags': () => ({ rows: [{ kind: 'right', schema_name: '', value: 'CREATE_SCHEMA' }] }) },
+  });
+  const { page } = ui;
+  try {
+    await goToStep(page, 'Results');
+    await openFolded(page, 'Result table');
+    await openRow(page, 'result table');
+    await page.locator('[data-option="own"] [data-recommended]').waitFor();
+    await page.locator('input[name="result-place"][value="own"]').waitFor();
+    await page.route('**/api/inspire/implement/create-schema**', (route) => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'User does not have CREATE SCHEMA on Catalog main' }) }));
+    await page.getByRole('button', { name: 'Next' }).click();
+    const note = page.locator('[data-schema-job="failed"]');
+    await note.waitFor({ timeout: 20000 });
+    const text = await note.innerText();
+    assert.match(text, /give you CREATE SCHEMA on main/, 'the person is named as you');
+    assert.doesNotMatch(text, /the App,|give the App|GRANT/, 'the person is never called the App; no GRANT text in prose (must-exclude)');
+  } finally {
+    await ui.close();
+  }
+});
