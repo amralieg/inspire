@@ -1,0 +1,34 @@
+# integ34 queue (coordinator 49 -> 50), base = lane/c47_integ33 (regen of a5b766d52, see ledger C49-P0-12). Columns as integ32_queue.tsv. Build: ~/c49/integ/build_integ.sh (copy in coord47/ci/build_integ.sh).
+lane	sha	owner	status	evidence	regen
+lane/c47_cujc_appreads	856ee9a42	CUJ-C	READY	F13 extension (App-token retry); +2 commits over a521fe0f1 which is in integ33; backend 1001583311720077; uifile userAppReads 443037203419529	yes
+lane/c47_cujc_phone_header	853ab65c2	CUJ-C	READY	F17 generated App header at 390 px; shell	yes
+lane/c47_fix_i32_runcard	6afca62c1	FIX	READY	CONTRADICTIONS vs REQ-803 skeleton; fail 945109457955180/838994634079193 pass 309425372071276/421103708901576	no
+lane/c47_fix_i32tests	a85970df5	FIX	WAIT	rebase onto integ33 (conflict req529 test vs g9label)	no
+lane/c49_b6_alltick	82784f45c	FIX	WAIT	rebase as plain lane without c19Ux3Runs, d5RunPlanner	no
+lane/c49_b6_figsync	bb91ccd25	FIX	WAIT	rebase as plain lane: whole.test.mjs only	no
+lane/c47_fix_i32_821ui	6bc4f03b5	FIX	WAIT	rebase as plain lane without valueAllRunsPanel/d16CacheView/valueFormulaLine	no
+lane/c49_b6_docnames	bac2609cf	FIX	WAIT	rebase with arabicXlsx locator line	no
+lane/c47_fix_ui510_i32	-	FIX	WAIT	ui510 rework port (valueBulk 'answered, no plan' = product behaviour change: review)	yes
+lane/c47_fix_funit_docs	1802d62c4	FIX	HOLD	D2 hashes recomputed: revert proof needed	no
+lane/c47_cujb_colors	-	CUJ-B	WAIT	REQ-631 export colours	yes
+lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-cost helper for all surfaces	no
+lane/c47_cujb_curwidget	-	CUJ-B	WAIT	BUG-21 old runs fall back to launch currency	no
+lane/c47_cujb_phonenext	-	CUJ-B	WAIT	BUG-20 phone docs wizard Next covered	yes
+lane/c47_cujb_gaps_story_all5	-	CUJ-B-GAPS	WAIT	REQ-808 five paragraphs	no
+lane/c47_cujc_failemail	-	CUJ-C	WAIT	F14 summary text only (OPS-03 prefill already in integ32)	no
+lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
+lane/c47_cujc_buildnow	-	CUJ-C	WAIT	F16	no
+lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot	no
+lane/c49_s01_loader	aeba4983d	LEDGER	HOLD	ships only WITH c49_s01_snapshot (fail closed)	yes
+lane/c49_req803_r1	-	DEPLOYWALK	WAIT	write-guard cache (D-DW-02 option c)	no
+lane/c49_req803_r2	-	DEPLOYWALK	WAIT	model-access reuse, 429 busy	no
+lane/c49_req803_r3	-	DEPLOYWALK	WAIT	picked catalogs only, no 2nd App probe; acceptance req803RunCheckBurst F2	no
+lane/c49_req803_r4	-	DEPLOYWALK	WAIT	>5000 table cap message	no
+lane/c49_req803_r5	-	DEPLOYWALK	WAIT	classify safe part only (parallel calls)	no
+lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red	no
+lane/c49_healthsha	-	DEPLOYWALK	WAIT	build sha in /api/health + /api/defaults	no
+lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198 (maybe superseded by req044_genieoff, in integ33)	no
+lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
+lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
+scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
+# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore

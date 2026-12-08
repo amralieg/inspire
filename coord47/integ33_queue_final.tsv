@@ -1,0 +1,78 @@
+# integ33 queue (coordinator 49), base = lane/c47_integ32 7958f3bf. Same columns as integ32_queue.tsv. integ32's picked set is frozen in integ32_queue_final.tsv.
+lane	sha	owner	status	evidence	regen
+lane/c47_cujb_value500	0e86343c	CUJ-B	READY	F06 fail 751757308571356 pass 615377354699324	no
+lane/c47_cujb_termsamt	ea7cc5b5	CUJ-B	READY	BUG-18 D-CUJB-01 fail 296325387567327 pass 480357692667905 (107/107)	yes
+lane/c47_req178_grants	edaa6c31	LEDGER	READY	backend 845951199903613: 53 fails all in base	no
+lane/c49_b6_alltick	82784f45c	FIX	MANUAL	PICK-EXCEPT c19Ux3Runs, d5RunPlanner (runsqueue copies kept), per fix_pick_integ32.tsv 5d56e46	no
+lane/c49_b6_figsync	bb91ccd25	FIX	MANUAL	PICK-EXCEPT: only whole.test.mjs (ui821 stricter copy kept), per fix_pick_integ32.tsv	no
+lane/c49_b6_docnames	bac2609cf	FIX	READY	fx114 915087681654682	no
+lane/c47_fix_i31_g9label	d53dc840d	FIX	READY	REQ-125/612/101/166 CONTRADICTIONS + REGRESSIONS c32Stab2, Match Monitor box map, busySweep spinner; runs 222185094140899 912278366645887 788493800790896 346342905427789 665118503679742 1110545645862882 972436920985483 12521785857807	yes
+lane/c47_fix_ui821	e664976ee	FIX	READY	PICK (3 commits); FIX 12:40Z	no
+lane/c47_fix_nestedbtn	abf666289	FIX	READY	per fix_pick_integ33.tsv	maybe
+lane/c47_fix_628data	7ca7fa277	FIX	READY	v200 re-pins proven; a06 fixture label; regen verify	yes
+lane/c47_fix_shell821	1d8198f00	FIX	READY	PICK per fix_pick_integ33.tsv	no
+lane/c47_fix_backend_821	70c8681ed	FIX	READY	PICK; FIX 12:40Z	no
+lane/c47_fix_821parity	da68484b5	FIX	READY	D-C49-FIX-01; verify 535831175291890 0 outside base	yes
+lane/c47_cujA_nouseschema	91221d41	CUJ-A	READY	REQ-825/826 backend 149436238209474: 0 fails outside base; local fail-before 2/1 pass-after 140/140	no
+lane/c47_cujA_planid	2f436ab90	CUJ-A	READY	REQ-587/804/648 fail "four runs, four plan ids actual 2" pass 1/1; backend 135308325115489 0 outside base; old colliding rows stay ambiguous	no
+lane/c47_cujA_ring	a68f3d100	CUJ-A	READY	REQ-511 F12 ring hidden below md; fail 836733849736653 pass 912675951918608	yes
+lane/c47_cujc_appreads	a521fe0f1	CUJ-C	READY	F13 REQ-267/131: 403 on /permissions/apps = state unknown; fail backend 417415793475248 / UI 860209267922318, pass UI 338329195545205 / backend 840898508750356; commit 21907d481 mis-titled test: (retitle on integration)	yes
+lane/c47_req_aud01c	ed3b903f	PROMPTS	READY	Monitor test pass 929982107527740 break 384085917445688; docs warn fail 799139173417876 pass 957825604220762; L6c lint red = integ32 base?	yes
+lane/c49_upg02	1cb82b38a	DEPLOYWALK	READY	C49-UPG-02 fail 404 case pass 14/14; backend 242244837322262 0 outside base; D-C49-06 (no installer grant)	no
+lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red on CI	no
+lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
+lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
+lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
+lane/c49_b14_fx56_idlink	-	c49	DROP	FX-56 already MET by REQ-623 (xlsxDoc.js:28, gi6Brand.test.mjs); agent half obsolete since FX-116; no dead inspire_app_url param (D-C49-08)	no
+lane/c49_b15_alert_default	508fed56c	c49	READY	RC11K7-LIVE-03 omitted schedule.enabled = enabled (agent + backend); fail 978402539198140 pass 431152734905643 (tmp/c49_b15_regen); parity fixture flip of 4 invalid/omitted cases is a separate commit (D-AMR-02); base 861b4f50a	yes
+lane/c49_b16_shellids	bae4deea8	c49	READY	REQ-569 shell 130421548125519 no c32DisplayIds/responsive fails (indirect proof)	yes
+lane/c49_b17_authzprobe	86ee3a22c	c49	READY	REQ-806 authz header probe, 7/7 green on integ32 (465219990530074); no authz bug; test-only	no
+lane/c49_b18_blaunch	16e1a43f6	c49	READY	RC7-B-06 funit fail 250794177318943 pass 990216333798429; uifile req521/req522 920292215775446	yes
+scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
+lane/c47_fix_ci07	3b47e5a89	FIX	READY	ci.yml python + funit job + libreoffice/poppler step	no
+lane/c47_redo593d	292954924	FIX	DROP	hand-sync commit; aa936bdeb already in integ32	no
+lane/c47_cujb_hebrew_i32	7ac496e6	CUJ-B	READY	tierdark (2) + hebrew (4) rebased on integ32; set 909452277815019 vs same-file base 384947903953033	maybe
+lane/c47_cujb_mergesub_i32	f82e3674	CUJ-B	READY	937212fd test move + path fix (test never loaded before); pass 2/0 run 901185245458884	no
+lane/c47_cujb_gaps_results_ids_i32	ebd6a9fe	CUJ-B-GAPS	READY	UcIds 406269867944489, TierBands 183937032133910, PhoneLabels 86144309887895	maybe
+lane/c47_cujb_colors	-	CUJ-B	WAIT	REQ-631 stat tiles metric tag + Excel (building)	yes
+lane/c47_cujb_genie_blocks	ff65a5e1	CUJ-B-GAPS	READY	REQ-337 fail 309519061580114 pass 973579665395404	yes
+lane/c47_fix_i31_wizardfit	e7e01e821	FIX	READY	REGRESSION b8048446b root cause (Recommended reason as tooltip); before 1060593806779150 after 822313168769041; complements c49_b13 spacing (in integ32)	yes
+lane/c47_fix_i31_metricview	06753350a	FIX	READY	CONTRADICTION REQ-827/828 over REQ-180; test-only; pass 1035286705032741	no
+lane/c47_fix_i31_backendtests	44c490684	FIX	DROP	same assertions as g9label 6682a0eb6 (pick g9label)	no
+lane/c47_fix_scale600perf	778794f20	FIX	DROP	replaced by scale600b (already picked; scale600b adds w63)	no
+lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot (building)	no
+lane/c49_s01_loader	aeba4983d	LEDGER	HOLD	fail-closed loader; ships only WITH c49_s01_snapshot	yes
+lane/c47_fix_req166tests	2d5b88a95	FIX	DROP	superseded by g9label	no
+lane/c47_fix_req101tests	5f9859134	FIX	DROP	superseded by g9label	no
+lane/c49_upg03	8907e3cff	DEPLOYWALK	READY	C49-UPG-03 python on regen probe 745055237319969 0 outside integ32 base	yes
+lane/c47_cujA_qbar2	f89c70171	CUJ-A	READY	REQ-165 fail 1040749029482355 pass 283952665319321	yes
+lane/c47_req664_docsdialog	28868cdd	LEDGER	READY	uifile 129672431664364 backend 72707172532312	maybe
+lane/c47_req643_finddata	3c55e187	LEDGER	READY	backend 198098974437141 uifile 869614552211235 1099238172496688	no
+lane/c47_pins_wizard	feddee57	LEDGER	READY	7 uifile runs (ci_diff2)	no
+lane/c47_pins_vibe	ade7e3b8	LEDGER	READY	python 378471874084059	no
+lane/c47_pins_value	e2392e82	LEDGER	READY	backend 814848674386097 + 3 uifile	no
+lane/c47_aud02_runtime	459a58ab	LEDGER	READY	4 uifile runs; on top of c49_b10_aud02_suggested	yes
+lane/c47_pins_tour	9280447e	LEDGER	READY	test-only, own files pass	no
+lane/c47_pins_build	506b0c4c	LEDGER	READY	test-only, own files pass	no
+lane/c47_pins_appshell	b398ecdc	LEDGER	READY	test-only, own files pass	no
+lane/c47_pins_access	0e8f1d0a	LEDGER	READY	test-only, own files pass	no
+lane/c47_req044_genieoff	fb0af125	LEDGER	READY	shell 554539949480951 / 461313738623975; pageFailure:136 FLAKE	no
+lane/c47_fix_ci09_tmpdirs	1e810bb04	FIX	READY	11 tests to mkdtemp; shell 507592050081670 clears 16 base reds	no
+lane/c47_fix_funit_runs	051f3a5d2	FIX	READY	REQ-587b	no
+lane/c47_fix_funit_values	884fb253f	FIX	READY	REQ-821b	no
+lane/c47_fix_funit_docs	1802d62c4	FIX	HOLD	req526d_rtlCover D2 hashes recomputed: needs revert proof like 628data	no
+lane/c47_fix_funit_brand	a17bc1bb8	FIX	READY	REGRESSION CUJ-C-F01 Inspire keeps waiting	yes
+lane/c47_fix_funit_icon	cd6923f4e	FIX	READY	REGRESSION req508L6c NextBuildNudge size	yes
+lane/c47_alert_norecipient	1c1a3542e	CUJ-C	READY	D-AMR-07 fail 1085810211046107 pass 1017347279641342	yes
+lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	final SHA pending (all-runs band commit)	no
+lane/c47_fix_fx104	e87e63b5b	FIX	READY	after nestedbtn; REGRESSION; 1100164110689554	yes
+lane/c47_fix_scale600b	327a0ed93	FIX	READY	contains scale600perf + w63Scale600; red 766316094469390 green 996503087631019	no
+lane/c47_fix_i32tests	a85970df5	FIX	READY	after g9label; REQ-628b, D-AMR-03, W66 (review)	no
+lane/c47_fix_retrytap	8e0139abe	FIX	READY	w56Narrow REGRESSION d366d3128	yes
+lane/c47_fix_i32_bidi	6a65cfdd2	FIX	READY	reviewBidi REGRESSION 7bc94e4d4	yes
+lane/c47_fix_i32_821ui	6bc4f03b5	FIX	MANUAL	PICK-EXCEPT valueAllRunsPanel/d16CacheView/valueFormulaLine	no
+lane/c47_fix_ui510	00108f23c	FIX	HOLD	rework: raised test limits rejected	yes
+lane/c47_fix_matchbox	41ab653e6	FIX	DROP	duplicates g9label	no
+lane/c47_cujA_422flood	1238a40dd	CUJ-A	READY	fail 1021264085624734 pass 737974955421618; backend 624542326254899 0 outside integ32 base	no
+lane/c47_cujb_runlog	688487b9	CUJ-B	READY	guard test only, python 672115921681680	no
+# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red, lane/c47_cujc_appreads_failfirst
