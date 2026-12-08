@@ -8,9 +8,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 ## Builders (max 6, Sonnet)
 | slot | task | branch | started | status |
 |---|---|---|---|---|
-| b1 | integ34 frontend page-load break root cause + fix (sonnet) | lane/c47_i35_pageload | 20:38Z | running; report /tmp/c51_b1_report.md |
+| b1 | integ34 frontend break | - | 20:38Z | DONE 20:55Z: not code, x86_64 runner shards (23/24 red); aarch64 green |
+| b2 | runner x86_64 page-load fix or infra-x86 tagging (sonnet) | inspire-ops state/c51-runner-x86 | 20:57Z | running; /tmp/c51_b2_report.md |
 ## Queue (next builders, in order)
-1. (b1 running) integ34 frontend break.
+1. integ34 rerun 625313594171235 (frontend/backend/shell/funit): if aarch64 shards green -> GO install integ34 (builder, DEPLOYWALK scripts install_sha.py on state/c47-deploywalk) + CUJ re-walks.
 2. Rebuild queue from the 7 `## c51 drain` sections after the drain.
 ## Spend
 c51 $2.5 at 20:20Z. Daily budget DEFAULT $300 (INS-AMR-12).
