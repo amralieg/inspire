@@ -397,6 +397,17 @@ test('a use case dashboard leads with its area, title, AI summary, four tiles, t
   await context.close();
 });
 
+// REQ-218: the App home never shows the status "Could not fix" unless a record was set to it.
+test('a use case home with no record set to Could not fix never shows that status text', async () => {
+  const { page, seen, context } = await openApp(browser, served.base, INFO(), { width: 1440, routes: hubRoutes() });
+  await page.goto(`${served.base}#/n01_u05/dashboard`);
+  await page.waitForFunction(() => document.querySelector('.ph h1')?.textContent === 'Price-loss decision desk' && document.querySelectorAll('.kpi-v').length === 4);
+  assert.ok(!DESK.some((r) => r.status === 'Could not fix') && IMPACT.closed['Could not fix'].n === 0, 'no record is set to Could not fix');
+  assert.doesNotMatch(await page.locator('body').innerText(), /could not fix/i, 'the home names no Could not fix status');
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});
+
 const pageOrder = (page) => page.evaluate(() => {
   const main = document.querySelector('main .page');
   const box = (el) => el.getBoundingClientRect();
