@@ -51,4 +51,7 @@ lane/c47_cujA_monflash	afe2e445e	CUJ-A	READY35	REQ-165 residue Monitor "Counting
 lane/c47_i34_aud01d_fe	afbd29911	PROMPTS	READY35	REQ-AUD-01d L4 discoverReviewDue + useAutoValue fires runReviewAfter once (flag off = no change); fail 105985680692367 pass 880428669237461; neighbours green; never merge tmp/aud01d_fe_break (base integ33)	no
 lane/c47_jargon_appshell	e6b05c27	LEDGER	READY35	REQ-059 gate test only (ALREADY-MET); shell 387073192791037 (1 untouched money-rule flake)	no
 lane/c47_zerochart	230c6da9	LEDGER	READY35	REQ-192/147 pin + mutation proof; python 504890830108586	no
+lane/c47_reviewlayout	3dfc2480	LEDGER	READY35	REQ-512c/d test-only; uifile 49164939186781 SUCCESS	no
+lane/c47_matchreview	4492097d	LEDGER	WAIT35	REQ-763/766; uifile 82769532808213 + 195122416537009 SUCCESS; python+backend 441264629829747 pending	no
+lane/c47_req178_nonowner	d79a4c40	LEDGER	WAIT35	REQ-178 pin; backend 29047856813235 pending	no
 # never merge: lane/c47_cujA_matchscore_tmpregen, lane/c47_fix_pdfq45, lane/c47_fix_pdfq40, lane/c47_fix_shortlist_verify, lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore
