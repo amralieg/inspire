@@ -9,8 +9,10 @@ Line format read by run_all.py: `MVP-BUILT: c47c_<name> session=<id> app=<app na
 |---|---|---|---|---|---|---|
 | 1 | AI006UC002 Flag Duplicate Sales Entries | inspire-c47c-run1-commerc-b6ea | genapp 3155784539721531 | all (read-only reference) | (genapp to report) | App ACTIVE 13:27:40Z; build job not yet confirmed finished |
 | 2 | AI006UC004 Flag Unusual Sales Transactions | inspire-c47c-run1-commerc-3bad | vibe 3155784539721536 | genapp C23 (read-only) | walk 90105059939295 (c47c_vibe_mvp2_20261208T123821Z, old walklib) | App RUNNING https://inspire-c47c-run1-commerc-3bad-3642885996758754.14.azure.databricksapps.com; build job final state pending |
-| 3 | AI006UC006 Coach Underperforming Franchises | inspire-c47c-run1-commerce | buildlife 3155784539721527 | none | walk 422997476670166; build job 1026572497902825 run 734904520722218 | App ACTIVE 13:17:27Z; job RUNNING (inspire_notebook) at 13:30Z |
+| 3 | AI006UC006 Coach Underperforming Franchises | inspire-c47c-run1-commerce | buildlife 3155784539721527 | none | walk 422997476670166; build job 1026572497902825 run 734904520722218 | BUILT: job run TERMINATED SUCCESS; App RUNNING/ACTIVE (verified by WS-CUJ-C) https://inspire-c47c-run1-commerce-3642885996758754.14.azure.databricksapps.com |
 
 
 App names come from the product (inspire-<business>-<domain>[-suffix]); the wizard has no App-name field, so the c47c-* names asked of the walks were not applied. Mapping by App description (databricks apps list, 13:3xZ): each MVP has its OWN App; all are created by the App SP 2b2934d4. Uninstalling one does not affect the others.
 O-02 (buildlife): the build moves the result table from the own-place schema (_inspire_c47c_run1_<uc>) to inspire_kinds_rc7._inspire.<uc>_s<session>_out; uninstall leave-nothing checks must cover both.
+
+MVP-BUILT: c47c_mvp3 session=1796675406462621738 app=inspire-c47c-run1-commerce url=https://inspire-c47c-run1-commerce-3642885996758754.14.azure.databricksapps.com owner=buildlife usecase=AI006UC006 state=BUILT
