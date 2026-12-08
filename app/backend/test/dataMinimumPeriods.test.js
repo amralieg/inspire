@@ -43,3 +43,8 @@ test('a one-month source against a six-month need is blocked with one sentence n
   assert.equal(I.historyShortfall({}, { periods: 6, grain: 'month' }), '');
   assert.equal(I.historyShortfall(month, { periods: 6, grain: 'fortnight' }), '');
 });
+
+test('quarter and year needs, the grains the agent emits as period_grain, are measured too', () => {
+  assert.match(I.historyShortfall({ history_first: '2026-01-01', history_last: '2026-03-31' }, { periods: 4, grain: 'quarter' }), /needs 4 quarters of history, the data has 90 days/);
+  assert.equal(I.historyShortfall({ history_first: '2020-01-01', history_last: '2026-03-31' }, { periods: 2, grain: 'year' }), '');
+});
