@@ -13,7 +13,7 @@ test.after(closeBrowser);
 const ADVANCED_FILTERS = ['Technique', 'Kind', 'Quality', 'Databricks AI instruction', 'MVP', 'Value'];
 
 async function openReview(view) {
-  const ui = await openUi('results', REVIEW_STATE);
+  const ui = await openUi('results', REVIEW_STATE, '', { planned: true });
   await ui.page.setViewportSize({ width: 1440, height: 900 });
   await ui.page.locator('[data-use-case-no="N01-U01"]').waitFor({ timeout: 20000 });
   if (view) await toView(ui.page, view);

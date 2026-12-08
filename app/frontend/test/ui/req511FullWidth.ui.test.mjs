@@ -87,7 +87,7 @@ const PAGES = [
     return { ui, anchor: ui.page.getByRole('heading', { level: 1, name: 'Monitor' }) };
   }],
   ['Review (brief R1)', async () => {
-    const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount });
+    const ui = await openUi('results', { ...REVIEW_STATE, results: SCORED }, '', { mount, planned: true });
     return { ui, anchor: ui.page.getByRole('region', { name: 'Use case list' }) };
   }],
 ];
