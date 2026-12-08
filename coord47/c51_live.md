@@ -15,7 +15,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b14 | other GAPS lanes | - | 23:25Z | DONE: all ALREADY-IN integ34 |
 | b15 | UI510 review | - | 23:35Z | DONE -> D-C51-06 |
 | b16 | UI510 scroll | lane/c47_i35_ui510_scroll bbf16464d | 23:45Z | DONE READY36 (D-C51-07) |
-| b18 | integ34 Review reds (29 controls, row 140-192px) | lane/c47_i36_reviewrows | 00:05Z | running |
+| b18 | Review reds | - | 23:35Z | DONE: x86_64 layout difference (both integ33+34), not code |
+| b19 | runner: identical fonts/Chromium on x86_64 + aarch64 | inspire-ops state/c51-runner-fonts | 23:40Z | running |
 | b12 | D-C50-07 REQ-821 pin coordinates keep precision | lane/c47_i35_req821_coords | 22:40Z | running |
 | b10 | submit_ci --max-parallel (depends_on chains) + prove integ34 frontend | state/c51-runner-x86 | 21:40Z | running |
 | b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
@@ -26,7 +27,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b6 | F18/AUD-12 helper | lane/c47_cujb_gaps_effort_i34 4fbef68f8 | 21:00Z | DONE READY35 (D-C51-04) |
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
 | b8 | GAPS rebases REQ-488/768/489/G18 -> _i34 | lane/c47_*_i34 | 21:10Z | running |
-## integ36 queue (after integ35): lane/c47_i35_ui510_scroll bbf16464d; b18 reviewrows; b5 F20; b8 GAPS; b12 REQ-821
+## integ36 queue (after integ35): lane/c47_i35_ui510_scroll bbf16464d; b5 F20; b8 GAPS; b12 REQ-821
 ## Queue (next builders, in order)
 1. integ34 install NO-GO for now (D-C51-02): backend has 17 real new reds (b9), and 6 aarch64 frontend shards also failed in rerun 625313594171235 (frontend/backend/shell/funit): if aarch64 shards green -> GO install integ34 (builder, DEPLOYWALK scripts install_sha.py on state/c47-deploywalk) + CUJ re-walks.
 2. Full queue: coord47/c51_queue.md (28 rows from the 7 drain sections). Next slots in order: install integ34 (on rerun verdict) -> CUJ re-walks A/B/C (one builder per letter, walks on serverless) -> INS-AMR-04/F21 verify live -> BUG-22/21 verify -> A26 -> WALK-B4 -> REQ-488/768/489 GAPS rebases -> PDF size -> rest.
