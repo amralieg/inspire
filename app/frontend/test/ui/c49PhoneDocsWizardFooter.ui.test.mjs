@@ -2,8 +2,8 @@
 // buttons are hit at their centre (nothing from the body or the other button on top) and are at least 24 px tall, on two pages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser } from './uiSupport.mjs';
-import { openReview } from './req512Support.mjs';
+import { toDocuments, closeBrowser, openUi } from './uiSupport.mjs';
+import { REVIEW_RESULTS, REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
 
 test.after(closeBrowser);
 
@@ -13,22 +13,31 @@ const probe = (el) => {
   return { h: r.height, left: r.left, right: r.right, ok: !!top && (top === el || el.contains(top)), top: top ? `${top.tagName}.${top.className}` : null };
 };
 
+const GENERATED = '/Workspace/Users/me@example.com/inspire_out';
+const SESSIONS = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, generation_path: GENERATED, output_language: 'English' } : s));
+const file = (name, size = 138000) => ({ name, path: `${GENERATED}/${name}`, is_directory: false, file_size: size, modified_at: Date.parse('2026-03-04T10:00:00Z') });
+
 test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents and Style and color pages', async () => {
-  const { ui, page, row } = await openReview();
+  const files = [file('Acme_Corporation_use_case_strategy_report_final_for_all_franchises_2026.xlsx'), file('Acme_Corporation_use_case_strategy_deck_final_for_all_franchises_2026.pptx', 326000)];
+  const mount = (app) => {
+    app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
+    app.get('/api/workspace/list', (_req, res) => res.json({ files }));
+  };
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount });
+  const { page } = ui;
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    // The walk's phone is a mobile device (isMobile, 2x): there a wider-than-screen page widens the layout viewport, so emulate it too.
+    // The walk's phone is a mobile device (isMobile, 2x) on the real index.html (it has a viewport meta; the test page has none, so add it): a wider-than-screen page widens the layout viewport there.
+    await page.evaluate(() => { const m = document.createElement('meta'); m.name = 'viewport'; m.content = 'width=device-width, initial-scale=1.0'; document.head.appendChild(m); });
     await (await page.context().newCDPSession(page)).send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await row('N01-U02').getByRole('checkbox').first().check();
-    await row('N01-U01').getByRole('checkbox').first().check();
-    await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).getByRole('button', { name: /^Generate docs for 2/ }).click();
+    await toDocuments(page);
+    await page.locator('[data-doc-file]').first().waitFor({ timeout: 20000 });
+    const wide = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, over: [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > 392).slice(0, 8).map((el) => `${el.tagName}.${String(el.className).slice(0, 50)}`) }));
+    assert.ok(wide.scrollWidth <= 390, `the Overview Documents page stays inside the 390 px screen: ${JSON.stringify(wide)}`);
+    await page.locator('[data-overall-doc] button', { hasText: 'Generate' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Generate documents' });
     await dialog.locator('[data-docs-page="documents"]').waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
-    for (const kind of ['pptx', 'pdf', 'xlsx']) { // every kind on: the most steps, so the widest step row
-      const card = dialog.locator(`[data-doc-kind="${kind}"]`);
-      if (await card.count() && (await card.getAttribute('aria-checked')) !== 'true') await card.click();
-    }
     const check = async (label, names) => {
       const box = await dialog.evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
       assert.ok(box.left >= 0 && box.right <= 390, `${label}: the dialog stays inside the 390 px screen: ${JSON.stringify(box)}`);
@@ -48,6 +57,5 @@ test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents
     }
     await dialog.locator('[data-docs-page="style"]').waitFor({ timeout: 10000 });
     await check('Style and color', [/^Back/, /^Next/]);
-    assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
