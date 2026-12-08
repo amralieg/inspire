@@ -12925,6 +12925,18 @@ class InspireAssets:
         return InspireAssetError(f"The go/inspire assets file {self.root}/{file} {what}. "
                                  + INSPIRE_ASSETS_INSTALL_STEP.format(version=__AGENT_VERSION__, root=self.root))
 
+    def gone(self, file: str) -> InspireAssetError:
+        """A file the open could not find is 'missing' only when the workspace says so: a refused read of /Workspace is reported by the open as not found too."""
+        try:
+            if self.root.startswith("/Workspace/"):
+                WorkspaceClient().workspace.get_status(f"{self.root}/{file}")
+        except Exception as error:
+            if implement_is_permission_denied(error):
+                folder = os.path.dirname(os.path.dirname(self.root))
+                return InspireAssetError(f"The identity running this job cannot read {folder}, so the go/inspire assets file {self.root}/{file} "
+                                         f"cannot be read (permission denied). Give the Inspire App CAN_READ on {folder}.")
+        return self.problem(file, "is missing")
+
     def manifest(self) -> dict:
         with self._lock:
             if self._manifest is None:
@@ -12932,7 +12944,7 @@ class InspireAssets:
                     with open(f"{self.root}/{INSPIRE_ASSETS_MANIFEST}", encoding="utf-8") as handle:
                         data = json.load(handle)
                 except FileNotFoundError:
-                    raise self.problem(INSPIRE_ASSETS_MANIFEST, "is missing") from None
+                    raise self.gone(INSPIRE_ASSETS_MANIFEST) from None
                 except (OSError, ValueError) as error:
                     raise self.problem(INSPIRE_ASSETS_MANIFEST, f"cannot be read: {redact_error(error, max_chars=200)}") from None
                 if not isinstance(data, dict) or data.get("format") != INSPIRE_ASSETS_FORMAT or not isinstance(data.get("files"), list):
@@ -12971,7 +12983,7 @@ class InspireAssets:
                     if sink is not None:
                         sink.write(block)
         except FileNotFoundError:
-            raise self.problem(file, "is missing") from None
+            raise self.gone(file) from None
         except OSError as error:
             raise self.problem(file, f"cannot be read: {redact_error(error, max_chars=200)}") from None
         if size != entry.get("size") or digest.hexdigest() != entry.get("sha256"):
