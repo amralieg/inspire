@@ -2,9 +2,13 @@
 // at 1440x900 and 1280x800. The fixture is the answer-style page of appStylesRender.test.mjs (data_agent on the agent_chat example).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { DECIDE, appInfo, openApp, serveDist } from './harness.mjs';
 
+const SHOTS = mkdtempSync(join(tmpdir(), 'inspire-answers-')); // per run: a fixed /tmp folder may belong to another user (EACCES)
 let served;
 let browser;
 before(async () => { served = await serveDist(); browser = await chromium.launch(); });
@@ -27,7 +31,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
       for (const a of ANSWERS) {
         assert.match(await page.locator(`[data-stored-answer="${a.space}"]`).innerText(), new RegExp(a.answer.slice(0, 20)));
       }
-      await page.screenshot({ path: `/tmp/inspire-sl5-scratch/answers-${width}x${height}.png` });
+      await page.screenshot({ path: `${SHOTS}/answers-${width}x${height}.png` });
       assert.deepEqual(seen.errors.filter((e) => !/favicon|Failed to load resource/.test(e)), [], 'no console errors');
     } finally {
       await context.close();
