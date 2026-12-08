@@ -13265,6 +13265,34 @@
     }
    ],
    "out": "[BASELINE: not measured, because the KPI's filter does not match its name]"
+  },
+  {
+   "text": "<1 (Share of negative-profit web orders, measured 2026-10-24)",
+   "specs": [
+    {
+     "name": "Share of negative-profit web orders",
+     "direction": "decrease",
+     "unit": "%",
+     "aggregation": "COUNT",
+     "table": "main.sales.web_sales",
+     "column": null,
+     "filter_column": "ws_net_profit",
+     "filter_value": "0",
+     "computable": true,
+     "denominator": {
+      "aggregation": "COUNT",
+      "column": null,
+      "filter_column": null,
+      "filter_value": null
+     },
+     "baseline": {
+      "value": 0.0285,
+      "window_days": null,
+      "measured_on": "2026-10-24"
+     }
+    }
+   ],
+   "out": "[BASELINE: not measured, because the KPI's filter does not match its name]"
   }
  ]
 }
