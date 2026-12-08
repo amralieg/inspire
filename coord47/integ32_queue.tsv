@@ -12,16 +12,16 @@ lane/c47_req_018	1ac1d377	PROMPTS	READY	990326333894575 (1 unrelated flaky v234 
 lane/c47_req_129	a4a9d92e	PROMPTS	READY	pass 868762394038520 break 859598778709861	no
 lane/c47_req_755c27	1603648b	PROMPTS	READY	wide pass 413171988666084 break 427065807236949	no
 lane/c47_req_765	13dd7a21	PROMPTS	READY	UI pass 7978862076411 break 578285788245315; python sees it only after regen (a06 sha pins); wide run 126356023072760	yes
-lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
+lane/c47_req645_rfa	c4c958e9	LEDGER	READY	backend 1036288423156111	no
 lane/c47_fix_result_table	873591887	FIX	READY	run 786930602394011 (with regen) no new reds; also clears req478	yes
 lane/c47_fix_runsqueue	b02d6467	FIX	READY	4 uifiles SUCCESS, backend no new reds	no
 lane/c47_walkb3_phone	c4f730663	FIX	READY	fail 216577702669206 pass 311992896468468 + c30MoreMenu 134073160609021	yes
 lane/c47_ops03_failemail	079ff223	FIX	READY	backend test pass; rest base reds	maybe
 lane/c47_scale_f1_i31	dc35f5452	DEPLOYWALK	READY	backend 358698536292836: 0 new vs base	no
-lane/c47_scale_f5_i31	5a21bdf4	DEPLOYWALK	WAIT	python 1070918480718253 (tmp regen branch)	yes
+lane/c47_scale_f5_i31	5a21bdf40	DEPLOYWALK	READY	python on regen probe 1070918480718253: 0 lines outside wide base	yes
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	its own F6 test red on CI (3.8 s); builder diagnosing	no
 lane/c47_scale_f7_i31	d63892cba	DEPLOYWALK	READY	uifile own 473996769489166 + neighbours 499329428512188 350420704484415 705389948074636	yes
-lane/c47_walk_runcheck_i31	58e786d8	DEPLOYWALK	HOLD	own UI test red per file 689235171402515 (F3 one run check); builder diagnosing	yes
+lane/c47_walk_runcheck_i31	6ac456e3	DEPLOYWALK	READY	F3 harness fixed; failbefore 268599714138255; pass 835946556126307 1114388760782352 514351405856231	yes
 lane/c47_cujb_mergesub	937212fd	CUJ-B	WAIT	632657995622115	no
 lane/c47_cujb_whytotal	20873026	CUJ-B	WAIT	632657995622115	yes
 lane/c47_cujb_runcurrency	40302a87	CUJ-B	WAIT	632657995622115	yes
@@ -40,15 +40,15 @@ lane/c47_cujb_macroaxis	7713bc7c	CUJ-B	READY	cuj_b.md (BUG-07)	maybe
 lane/c47_cujb_undo	629e40b8	CUJ-B	READY	cuj_b.md (BUG-08)	maybe
 lane/c47_cujb_phonegen	ea36919c	CUJ-B	READY	cuj_b.md (BUG-11)	maybe
 lane/c47_cujb_valuemap	c78d0709	CUJ-B	READY	cuj_b.md (BUG-12)	maybe
-lane/c47_cujb_hebrew	5e337397	CUJ-B	READY	cuj_b.md (BUG-13/15; contains tierdark: merge tierdark first)	maybe
+lane/c47_cujb_hebrew	5e337397	CUJ-B	HOLD	conflicts with integ32 in valueWizard.js (dd78d7d8): CUJ-B rebases onto integ32	maybe
 lane/c47_cujb_gaps_pptx_story	bb57a673	CUJ-B-GAPS	READY	REQ-808/810	maybe
 lane/c47_cujb_gaps_docx_story	c77d0569	CUJ-B-GAPS	READY	REQ-820	maybe
-lane/c47_cujb_gaps_results_wave	79e873f0	CUJ-B-GAPS	READY	REQ-812/813	maybe
+lane/c47_cujb_gaps_results_wave	270f14dc	CUJ-B-GAPS	READY	six uifile runs SUCCESS	maybe
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577 (test not seen by name)	no
 lane/c49_b7_runbox	82aec5cea	c49	READY	c43Val2RunBox 910419112354758, fx89 600980259916101, fx112 868983496706339 (D-AMR-02 REQ-631 over REQ-576)	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116 (test not seen by name; reds are base)	no
 lane/c47_fix_sqldeadline	e0eb74d0d	FIX	READY	BUG-03 D-AMR-02; lane run 866630577720723 absent from fail lists	no
-lane/c47_walkb1_history	8a8dc1ea9	FIX	WAIT	PICK 595356a74 + 8a8dc1ea9 ONLY (5b842212b already in integ31); run 145046440727641	yes
+lane/c47_walkb1_history	8a8dc1ea9	FIX	READY	PICK 595356a74 + 8a8dc1ea9 ONLY; 145046440727641	yes
 lane/c47_req101_report	-	FIX	INFO	REQ-101 implementDiagnostics.ui 842617809420413 SUCCESS (already in integ31)	no
 lane/c47_cujb_undoui	c3f1be2c	CUJ-B	READY	BUG-16 fail 358915706794891 pass 221305593604384 (stacks on undo 629e40b8)	maybe
 lane/c49_b9_req258_dupnames	834b25051	c49	READY	fail 844239584902767 pass 116941474608745 (tmp/c49_b9_regen) D-C49-03	yes
@@ -62,13 +62,33 @@ lane/c47_cujA_600	5acfbc5e6	CUJ-A	READY	REQ-619 own 433110331018997 + neighbours
 lane/c47_cujA_domlog	9671c550f	CUJ-A	READY	REQ-604 backend clean vs base	no
 lane/c47_req_aud06	f5ec0f0c	PROMPTS	READY	pass 468368170411256 break 1058984448362879	no
 lane/c47_cujc_checkagain	c83d56935	CUJ-C	READY	F09 REQ-042 fail 283791717985967 pass 418582865704750 + 5 neighbours green	yes
-lane/c47_fix_repo_root	552a548ec	FIX	READY	repoRoot.test.js; INTEGRATOR: after all picks move any root audit/*.md into app/docs/audit/ (ops03, req125, fix_numbers add them)	no
-lane/c47_req_aud01	bf935add	PROMPTS	WAIT	UI fail 727403156502341 pass 572045852772759; uifile neighbours pending	yes
-lane/c47_req_aud01_docs	3835a5f5	PROMPTS	WAIT	runs pending (shortlist page only when >20 UCs)	no
+lane/c47_fix_repo_root	552a548ec	FIX	INTEG	done by the integrator after all picks: move root audit/*.md into app/docs/audit/ (lane conflicts with later audit files)	no
+lane/c47_req_aud01	bf935add	PROMPTS	READY	UI fail 727403156502341 pass 572045852772759; funit break 169914175278380 pass 71145689726960	yes
+lane/c47_req_aud01_docs	3835a5f5	PROMPTS	READY	funit break 400061379155699 pass 72133665534397	no
 lane/c47_fix_backend_821	70c8681ed	FIX	WAIT	backend 857051345619069	no
 lane/c47_fix_shell821	a8f4e42fd	FIX	WAIT	shell 91580508818055	no
 scratch/w30-drill	250418ca	TRIAGE	WAIT	REQ-806 drill harness, 5 new files; run python first (low priority)	no
 lane/c49_b12_sibling_names	7fd469a78	c49	READY	REQ-258 D-C49-03; v261 fail 100611304906900 pass 528821315985658 (expectation N07-U03 -> Use case (2), REQ-258 ask: no raw ids); 3 embed-drift reds clear at regen	yes
 lane/c47_cujA_matchaccept	bd7513fe0	CUJ-A	READY	REQ-764/765 A26; backend 174191467257539 only regen-check red; python pass on regen scratch 1037687339172762; overlaps req_765 (inspire_lib.py match score): pick after req_765, check conflict	yes
-lane/c47_cujA_runcheck403b	4936bf491	CUJ-A	HOLD	stacks on walk_runcheck (F3 test red on DEPLOYWALK lane too); waits for runcheck_i31	yes
+lane/c47_cujA_runcheck403b	4936bf491	CUJ-A	READY	fail 936617280783657 pass 330241055629727; after walk_runcheck_i31	yes
+lane/c47_req829_walkverdict	0dee4df6	LEDGER	READY	python 1036941316581949	no
+lane/c47_req593a_identity	ee833277	LEDGER	READY	backend 697840871675987	no
+lane/c47_req222_hermetic	5f411122	LEDGER	READY	python 457450769509363	no
+lane/c47_d180a_metricviews	74fe6194	LEDGER	READY	backend 678881509697430 + uifile 526461628471239	maybe
+lane/c47_req666_pdfvector	143a5e36	LEDGER	READY	uifile 50221565033845 54479159582917	no
+lane/c47_req553_aistatus	c02ca8b3	LEDGER	READY	uifile 77548533623267 200602978033378	maybe
+lane/c47_req546_pins	aa1abd76	LEDGER	READY	uifile 456710660237363 1050153064832427	no
+lane/c47_req178_grants	edaa6c31	LEDGER	WAIT	backend 845951199903613 (REQ-408 pins dropped)	no
+lane/c47_req_800	2a3e932c	PROMPTS	READY	python pass 378600026995397 break 678836451830702	no
+lane/c47_req_085	27b3dc1f	PROMPTS	READY	backend pass 331656503661802 break 178421531186587	no
+lane/c47_cujc_schemaask	2207f9252	CUJ-C	READY	F10 fail 83981871252477 pass 233094185565735	yes
+lane/c47_fix_ci07	bf0379d3f	FIX	READY	ci.yml python selection; 13 files green 198328351268638	no
+lane/c47_fix_moneysession	37863f77a	FIX	READY	REQ-473 break 846259820123385 pass 990207289358258	no
+lane/c47_fix_ui830	eb0eb2439	FIX	READY	FIX verified (b6 dedupe)	no
+lane/c47_fix_ui658_628	529f65af6	FIX	READY	FIX verified (b6 dedupe)	no
+lane/c47_fix_ui648tabs	f26d1a6e7	FIX	READY	FIX verified (b6 dedupe)	no
+lane/c47_fix_ui608	e4ee6dcf1	FIX	READY	FIX verified (b6 dedupe)	no
+lane/c47_fix_retrycontrast	e990f7756	FIX	READY	REGRESSION d366d3128 (replaces c49_b6_retrycontrast)	yes
+lane/c49_b13_resultstep_fit	ce8a1743e	c49	READY	implementApp.ui fail 897401058050562 pass 625496660761804 + 3 neighbours	yes
+lane/c47_cujb_gaps_results_ids	fcde0e8e	CUJ-B-GAPS	READY	contains results_wave; six uifile runs SUCCESS	maybe
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify
