@@ -19,7 +19,7 @@ export const DESIGN_STYLES = [
     primary: [{ token: 'teal', on: ['page', 'card', 'sand'] }, { token: 'tealMid', on: ['page', 'card', 'sand'] }] },
   { id: 'editorial_ink', label: 'Editorial ink', bg: 'paper', surface: 'paper', ink: 'ink', muted: 'grey', accents: ['accent', 'ink', 'grey'],
     primary: [{ token: 'accent', on: ['paper', 'quad'] }, { token: 'accentText', on: ['paper', 'quad'] }] },
-  { id: 'bold', label: 'Bold data', bg: 'canvas', surface: 'card', ink: 'ink', muted: 'muted', accents: ['#FF3621', '#2272B4', '#00A972'],
+  { id: 'bold', label: 'Bold data', bg: 'canvas', surface: 'card', ink: 'ink', muted: 'muted', accents: ['#FF3621', '#2272B4', '#00A972'], brandAccent: 'accentText',
     primary: [{ token: 'heroAccent', on: ['hero'] }, { token: 'accentText', on: ['canvas', 'card', 'quad'] }] },
   { id: 'consulting', label: 'Board pack', bg: 'page', surface: 'panel', ink: 'ink', muted: 'slate', accents: ['blue', 'navy', 'green'],
     primary: [{ token: 'blue', on: ['page', 'panel', 'pale'] }, { token: 'blueText', on: ['page', 'panel', 'pale'] }, { token: 'navy', on: ['page', 'panel'] }] },
