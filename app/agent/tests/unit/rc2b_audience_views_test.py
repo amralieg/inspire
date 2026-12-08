@@ -107,4 +107,4 @@ def test_the_owner_of_a_principal_id_is_never_named_and_inspire_passes_through(a
 
 
 def test_the_view_record_names_inspire_as_owner_because_inspire_creates_the_views(agent_ns):
-    assert agent_ns["IMPLEMENT_INSPIRE_OWNER"] == "Inspire"
+    assert agent_ns["IMPLEMENT_INSPIRE_OWNER"] == "go/inspire"

@@ -65782,7 +65782,7 @@ class JobLauncher:
         candidates = implement_grouping_candidates(columns, roles, main, self._TEXT_NAME_TOKENS, time_column=time_column, text=words)
         entity = implement_peer_entity(technique, kind_id, roles.get("entity_id"))
         candidates = [c for c in candidates if not entity or str(c).lower() != entity.lower()]
-        recommended, recommended_by = [], "go/inspire"
+        recommended, recommended_by = [], "Inspire"
         deep = inspire_group_by_columns(use_case.get("suggested_group_by") or "") if inspire_grouping_applies(technique) and not one_model else []
         if not chosen and deep:
             recommended, recommended_by = deep, "deep"

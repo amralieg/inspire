@@ -24,7 +24,7 @@ def _page():
 def test_value_basis_clean_keeps_a_valid_basis_and_computes_the_per_case_value_once():
     sql = _server()["shell_sql"]
     kept = sql.value_basis_clean(_basis())
-    assert kept["per_case"] == 1000.0 and kept["amount"] == 1000000.0 and kept["disclaimer"] == DISCLAIMER
+    assert kept["per_case"] == 1000.0 and kept["amount"] == 1000000.0 and kept["disclaimer"] == {k: DISCLAIMER[k] for k in ("short", "full")}
 
 
 @pytest.mark.parametrize("change", [
