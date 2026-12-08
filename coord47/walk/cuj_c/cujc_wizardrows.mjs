@@ -12,6 +12,7 @@ const VPS = String(a.vp || 'desktop,phone').split(','); const THS = String(a.the
 const res = results(out, { walk: 'cujc_wizardrows', session: SESSION, run: NAME, uc: UC });
 const browser = await launch();
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+const ONLY = a.only ? new Set(String(a.only).split(',')) : null; // re-walk of single rows: the Review and Build tab rows only
 const rx = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 for (const viewport of VPS) for (const theme of THS) {
@@ -28,7 +29,7 @@ for (const viewport of VPS) for (const theme of THS) {
 
   // One row = one REQ: own screenshot, own console/page errors and 4xx/5xx. fn returns { rag, detail, cause }.
   async function row(id, title, fn, { wait = false } = {}) {
-    if (done.has(id)) return null; done.add(id);
+    if (done.has(id) || (ONLY && !ONLY.has(id))) return null; done.add(id);
     const m = mark(ctx.log); const b0 = ctx.bodies.length; const r = { id, title, viewport, theme };
     try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await settle(page, 400);
@@ -105,7 +106,7 @@ for (const viewport of VPS) for (const theme of THS) {
       const sel = page.locator('select').filter({ has: page.locator('option[value="value:asc"]') }).first();
       const vals = async () => (await page.locator('[data-use-case-row]').evaluateAll((l) => l.slice(0, 10).map((e) => (e.innerText.match(/\$([\d.,]+)\s*([KM]?)/) || [])[0] || ''))).join('|');
       let before; let after; let how;
-      if (viewport === 'phone' || !(await page.getByRole('columnheader').count() + await page.locator('th').count())) {
+      if (viewport === 'phone') {
         how = 'Sort by select (phone)'; await sel.selectOption('value:desc'); await settle(page, 600); before = await vals(); await sel.selectOption('value:asc'); await settle(page, 800); after = await vals(); await sel.selectOption('value:desc');
       } else {
         how = 'VALUE A YEAR header'; const h = page.getByRole('columnheader', { name: /VALUE A YEAR/i }).or(page.locator('th,button').filter({ hasText: /^VALUE A YEAR/i })).first();
@@ -136,7 +137,7 @@ for (const viewport of VPS) for (const theme of THS) {
       await page.evaluate(() => { const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > (innerWidth < 600 ? 0 : 200)); if (h) h.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(500);
       const g = await page.evaluate(() => {
         const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > (innerWidth < 600 ? 0 : 200)) || document.querySelector('main h2');
-        const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button,a')].filter((b) => /Open App|Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + 140 : 999));
+        const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button,a')].filter((b) => /Open App|Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + (innerWidth < 600 ? 260 : 140) : 999));
         const rs = bs.map((b) => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim().slice(0, 30), top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; });
         return { name: nm && { left: Math.round(nm.left), bottom: Math.round(nm.bottom) }, rs };
       });
@@ -155,6 +156,7 @@ for (const viewport of VPS) for (const theme of THS) {
     await row('REQ-182', 'Build card/wizard carry no "currency not known" or doubled quality wording', async () => {
       const t = await body(); const bad = (t.match(/currency not known/gi) || []).length; return { rag: bad ? 'FAIL' : 'PASS', detail: `"currency not known" occurrences=${bad} on the Build tab (only the visible wording is checked; the swap/KPI rewrite is a build-time agent test)`, cause: bad ? 'REQ-116 wording still on the Build card' : undefined };
     });
+    if (ONLY) { await ctx.context.close(); continue; }
     // ---- wizard open, Standard path
     await page.getByRole('button', { name: 'Start Use Case MVP with Genie' }).first().click();
     const samples = [];
