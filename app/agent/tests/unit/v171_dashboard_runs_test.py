@@ -90,8 +90,8 @@ def _change(runs, expression):
 
 
 def test_the_counter_s_change_reads_like_the_app_tile_and_is_empty_until_a_previous_run_exists(agent_ns):
-    assert _change(2, "SUM(value)") == f"\u25b2 366.7% {shell_sql.COMPARE_RUN}", "14 against 3, as the App tile writes it"
-    assert _change(2, "0 - SUM(value)") == f"\u25bc 366.7% {shell_sql.COMPARE_RUN}"
+    assert _change(2, "SUM(value)") == f"\u25b2 367% {shell_sql.COMPARE_RUN}", "14 against 3, as the App tile writes it"
+    assert _change(2, "0 - SUM(value)") == f"\u25bc 367% {shell_sql.COMPARE_RUN}"
     unchanged = f"\u25a0 unchanged {shell_sql.COMPARE_RUN}"
     assert _change(2, "COUNT(CASE WHEN record_key = 'b' THEN 1 END)") == unchanged
     assert _change(2, "COUNT(CASE WHEN record_key = 'b' THEN 1 END) + 0.0000000001 * COUNT(*)") == unchanged, \
@@ -124,8 +124,8 @@ def test_the_counter_and_the_app_tile_write_each_shared_case_alike_and_a_change_
     assert shown == {json.dumps(c): _case_text(c) for c in cases}
     assert shown[json.dumps({"now": 100.00000001, "before": 100, "way": "same"})] == f"\u25a0 unchanged {shell_sql.COMPARE_RUN}", \
         "float noise reads as unchanged"
-    assert shown[json.dumps({"now": 100.1, "before": 100, "way": "up", "size": "0.1"})] == f"\u25b2 0.1% {shell_sql.COMPARE_RUN}", \
-        "a real 0.1% change keeps its mark and number"
+    assert shown[json.dumps({"now": 100.1, "before": 100, "way": "up", "size": "<1"})] == f"\u25b2 <1% {shell_sql.COMPARE_RUN}", \
+        "a real 0.1% change reads <1% (REQ-821b), never 0.1% or unchanged"
     assert shown[json.dumps({"now": 48, "before": None, "way": None})] == "", "a NULL previous stays empty"
     assert shown[json.dumps({"now": 5, "before": 0, "way": "up", "size": None})] == f"\u25b2 from 0 {shell_sql.COMPARE_RUN}"
     sql = shell_sql.change_text_sql("a", "b")

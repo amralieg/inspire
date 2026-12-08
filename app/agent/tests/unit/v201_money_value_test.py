@@ -177,7 +177,7 @@ def test_a_count_kpi_turns_into_money_only_through_a_measured_per_unit_money_kpi
     assert estimate["value_low"] == round(yearly * 0.03, 2) and estimate["value_high"] == round(yearly * 0.08, 2)
     assert estimate["measured_from"]["per_unit"] == {"kpi": "Average order value", "table": "c.s.orders", "column": "amount",
                                                      "value": 85.5, "measured_on": "2026-11-01"}
-    assert "order count rises 3-8%" in estimate["text"] and "each worth 85.50 AED Average order value across all data" in estimate["text"]
+    assert "order count rises 3-8%" in estimate["text"] and "each worth 86 AED Average order value across all data" in estimate["text"]
     assert "each order count is worth the measured average order value" in estimate["assumption"]
     for aggregation in ("COUNT_DISTINCT", "SUM"):
         other = estimate_of(ns, money_uc(ns, count_kpi(ns, aggregation=aggregation), per_unit_kpi(ns)))

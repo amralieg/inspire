@@ -7706,7 +7706,7 @@ def kpi_without_stale_baselines(text, specs) -> str:
         name = " ".join(str(spec.get("name") or "").split()) if isinstance(spec, dict) else ""
         if not (name and isinstance(baseline, dict) and baseline.get("measured_on")) or kpi_baseline_shown(baseline, spec) is not None:
             continue
-        note = re.compile(r"-?\d[\d,]*(?:\.\d+)?\s*\(\s*" + r"\s+".join(map(re.escape, name.split())) + r"\s*,[^()]*?\bmeasured\s+"
+        note = re.compile(r"-?<?\d[\d,]*(?:\.\d+)?\s*\(\s*" + r"\s+".join(map(re.escape, name.split())) + r"\s*,[^()]*?\bmeasured\s+"
                           + re.escape(str(baseline["measured_on"]).strip()) + r"\s*\)", re.I)
         shown = KPI_BASELINE_MISMATCH if kpi_filter_mismatch(spec) else KPI_BASELINE_PENDING
         text = note.sub(lambda _match: shown, text)
@@ -41973,7 +41973,8 @@ class DatabricksInspire:
 
     @staticmethod
     def _format_baseline(value: float) -> str:
-        return f"{int(round(value)):,}" if float(value).is_integer() or abs(value) >= 1000 else f"{value:,.2f}"
+        whole = int(abs(float(value)) + 0.5)
+        return f"{'-' if value < 0 else ''}{whole:,}" if whole else ("0" if not value else f"{'-' if value < 0 else ''}<1")
 
     def _kpi_withheld(self, spec: dict) -> str:
         table = str((spec or {}).get("metric_view") or (spec or {}).get("table") or "").replace("`", "").strip()
