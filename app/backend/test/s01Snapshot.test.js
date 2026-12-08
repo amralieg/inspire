@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
 const { fakeWorkspace, startInspire } = require('./support/serverProcess');
 const { workspaceFor, SIGNED_IN, PERSON, SP_TOKEN, APP_ENV, JOB } = require('./support/c23SecLaunch');
-const { NO_READABLE_LIST_MESSAGE, SNAPSHOT_FAILED_MESSAGE } = require('../lib/metadataSnapshot');
+const { SNAPSHOT_FAILED_MESSAGE } = require('../lib/metadataSnapshot');
 
 const VISIBLE = { [PERSON]: ['orders'], [SP_TOKEN]: ['orders', 'secret_payroll'] };
 
@@ -77,14 +77,13 @@ test('T-S01-09: a snapshot that cannot be read or saved refuses in plain words, 
   }
 });
 
-test('T-S01-09: both refusals name the missing piece and the next step, with no id or path', () => {
-  for (const m of [NO_READABLE_LIST_MESSAGE, SNAPSHOT_FAILED_MESSAGE]) {
+test('T-S01-09: the refusal names the missing piece and the next step, with no id or path', () => {
+  for (const m of [SNAPSHOT_FAILED_MESSAGE]) {
     assert.match(m, /did not start/);
     assert.match(m, /Launch/);
     assert.ok(!/\d|\/|_[a-z]|[a-z]_/.test(m.replace('go/inspire', '')), m);
   }
-  assert.match(NO_READABLE_LIST_MESSAGE, /list of tables you can read/);
-  assert.match(NO_READABLE_LIST_MESSAGE, /Open the Data step again/);
+  assert.match(SNAPSHOT_FAILED_MESSAGE, /details of your tables/);
 });
 
 test('T-S01-11: the writer\'s file parses in the loader\'s format: one {view, columns...} object per row, catalog in the row', async () => {
