@@ -12,7 +12,7 @@ lane/c47_cujA_600	5acfbc5e6	CUJ-A	READY	fail 893867680238996 pass 52539157896011
 lane/c47_req_018	1ac1d377	PROMPTS	READY	990326333894575 (1 unrelated flaky v234 red)	no
 lane/c47_req_129	a4a9d92e	PROMPTS	READY	pass 868762394038520 break 859598778709861	no
 lane/c47_req_755c27	1603648b	PROMPTS	HOLD	python test never collected (C49-CI-07); needs wide-collection run	no
-lane/c47_req_765	f5983a95	PROMPTS	WAIT	123976861525103	yes
+lane/c47_req_765	13dd7a21	PROMPTS	READY	UI pass 7978862076411 break 578285788245315; python sees it only after regen (a06 sha pins); wide run 126356023072760	yes
 lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
 lane/c47_fix_result_table	873591887	FIX	READY	run 786930602394011 (with regen) no new reds; also clears req478	yes
 lane/c47_fix_runsqueue	b02d6467	FIX	READY	4 uifiles SUCCESS, backend no new reds	no
@@ -35,7 +35,7 @@ lane/c47_req_218	3f55c652	PROMPTS	READY	shell 693154148151583 break 346465274376
 lane/c47_req_141	9609ea4d	PROMPTS	READY	pass 622440755261182 break 726959169914454	no
 lane/c47_cujc_ci05	f93e67e62	CUJ-C	READY	backend 621244835549198 (56->36 fails, 0 new)	no
 lane/c47_cujc_marketplace31	c239173c7	CUJ-C	READY	fail 757683928480842/989376866043660 pass 671177686282767/785397497838269; +uifile c33Wz4PublicData.ui.test.mjs	maybe
-lane/c47_req_120	c08ae88e	PROMPTS	HOLD	break run did not fail the test; reworking	no
+lane/c47_req_120	c08ae88e	PROMPTS	READY	pass 482067473593882 break 712736300623121	no
 lane/c47_cujb_cjkpdf	7d3552b7	CUJ-B	WAIT	NOT d728aeb5 (broke every vector PDF). reruns 799448823955337 125548504769317 721590542321715; fail/pass vectorPdf 205804048040342/186320204272657	maybe
 lane/c47_cujb_macroaxis	7713bc7c	CUJ-B	READY	cuj_b.md (BUG-07)	maybe
 lane/c47_cujb_undo	629e40b8	CUJ-B	READY	cuj_b.md (BUG-08)	maybe
@@ -55,4 +55,6 @@ lane/c47_cujb_undoui	c3f1be2c	CUJ-B	READY	BUG-16 fail 358915706794891 pass 22130
 lane/c49_b9_req258_dupnames	834b25051	c49	READY	fail 844239584902767 pass 116941474608745 (tmp/c49_b9_regen) D-C49-03	yes
 lane/c49_b2_numfmt	b151fdac	c49	READY	mvpMeasureValue fail 176960889403265 pass 39135607440134 (REQ-821b over old test, D-AMR-02)	no
 lane/c49_b10_aud02_suggested	f2bda4e3	c49	READY	T-AUD02-01 fail 910375382567580 pass 53431314506500	maybe
+lane/c47_req_479	006b3465	PROMPTS	READY	fail 648901289829974 pass 382768991841728	no
+lane/c47_req_233	dd4ec154	PROMPTS	READY	pass 946675096121460 break 523430622870803	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
