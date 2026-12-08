@@ -29,12 +29,12 @@ const CELL = {
   name: (u) => ({ value: u.name }),
   domain: (u) => ({ value: u.domain }),
   subdomain: (u) => ({ value: u.subdomain }),
-  inspire_score: (u) => { const b = bandOf(u.score); return { value: Number.isFinite(u.score) ? u.score : null, numFmt: '0.0', fill: b?.[2], font: b ? { bold: true, color: { argb: `FF${b[3]}` } } : undefined }; },
+  inspire_score: (u) => { const b = bandOf(u.score); return { value: Number.isFinite(u.score) ? u.score : null, numFmt: '0.0', fill: b?.[2], font: b ? { bold: true, color: { argb: `FF${tone('score')}` } } : undefined }; }, // REQ-631: the number is score blue; the tier shows in the fill and the Quality column
   quality: (u) => ({ value: u.quality || bandOf(u.score)?.[1] || '' }),
   priority: (u) => ({ value: Number.isFinite(u.priorityScore) ? PRIORITY_BANDS.find(([min]) => u.priorityScore >= min)[1] : '' }),
-  value: (u) => ({ value: u.value ? u.value.text : null, font: { color: { argb: `FF${tone('value')}` } } }),
+  value: (u) => ({ value: u.value ? u.value.text : null, font: VALUE_FONT() }),
   value_status: (u) => ({ value: u.value ? u.value.status : 'not calculated yet' }),
-  y1: (u) => ({ value: yearOf(u, 1) }), y2: (u) => ({ value: yearOf(u, 2) }), y3: (u) => ({ value: yearOf(u, 3) }),
+  y1: (u) => ({ value: yearOf(u, 1), font: VALUE_FONT() }), y2: (u) => ({ value: yearOf(u, 2), font: VALUE_FONT() }), y3: (u) => ({ value: yearOf(u, 3), font: VALUE_FONT() }),
   type: (u) => ({ value: u.type }), technique: (u) => ({ value: u.technique }), sponsor: (u) => ({ value: u.sponsor }), beneficiary: (u) => ({ value: u.beneficiary }),
   tables_count: (u) => ({ value: (u.tables || []).length }),
   tables: (u) => ({ value: (u.tables || []).join(', ') }),
@@ -60,6 +60,7 @@ const goalsByLevel = (uc) => {
 
 // REQ-631: the headline figures wear their colours: value red, score blue, discovery cost saved green (METRIC_HEX); header fills and the value numbers use them.
 const tone = (m) => METRIC_HEX[m].replace('#', '');
+const VALUE_FONT = () => ({ color: { argb: `FF${tone('value')}` } });
 const TONE = { inspire_score: 'score', value: 'value', y1: 'value', y2: 'value', y3: 'value' };
 const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${argb}` } });
 const base64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
@@ -98,7 +99,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
   const us = model.useCases;
-  const money = (n) => ({ value: moneyText(model.total?.currency, n) });
+  const money = (n) => ({ value: moneyText(model.total?.currency, n), font: VALUE_FONT() });
 
   // Summary: the mark, the name, the run, the totals and the top 10 by score.
   const top = [...us].filter((u) => Number.isFinite(u.score)).sort((a, b) => b.score - a.score).slice(0, 10);
@@ -113,7 +114,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   sum.getCell('B4').value = `AI use case catalog, ${new Date().toISOString().slice(0, 10)}`;
   const run = runUrl(model.appUrl, model.sessionId);
   if (run) { const c = link(run, `Open this run in ${BRAND_NAME}`); sum.getCell('B5').value = c.value; sum.getCell('B5').font = c.font; }
-  [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; });
+  [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; if (k === 'Total value') sum.getCell(`B${7 + i}`).font = VALUE_FONT(); });
   sum.mergeCells('C7:E10'); Object.assign(sum.getCell('C7'), { value: VALUE_CAVEATS, font: { italic: true, size: 9 }, alignment: { wrapText: true, vertical: 'top', horizontal: 'left' } }); // REQ-594m: the three disclaimers beside the headline total
   if (chartPng) { // REQ-809/810: the priority graph on the Summary, every circle labelled with its UC part
     const bytes = await chartPng(portfolioChartSvg('matrix', us, { w: 900, h: 400 })).catch(() => null);
@@ -143,7 +144,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const byDomain = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([d, list]) => {
     const scored = list.filter((u) => Number.isFinite(u.score));
     const best = [...scored].sort((a, b) => b.score - a.score)[0] || list[0];
-    return [{ value: d }, { value: list.length }, { value: scored.length ? scored.reduce((s, u) => s + u.score, 0) / scored.length : null, numFmt: '0.0' }, money(list.reduce((s, u) => s + (u.value?.amount || 0), 0)),
+    return [{ value: d }, { value: list.length }, { value: scored.length ? scored.reduce((s, u) => s + u.score, 0) / scored.length : null, numFmt: '0.0', font: { color: { argb: `FF${tone('score')}` } } }, money(list.reduce((s, u) => s + (u.value?.amount || 0), 0)),
       link(caseLink(model.appUrl, model.sessionId, best.id), `${best.id} ${best.name}`)];
   });
   sheet(wb, 'By domain', ['Domain', 'Use cases', 'Average score', 'Total value (USD)', 'Top use case'], byDomain, { widths: [28, 12, 14, 20, 60], headFill, rtl: !!model.rtl, tones: [null, null, 'score', 'value'] });
