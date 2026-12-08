@@ -10,6 +10,7 @@ import { useValueRead } from '../lib/useValueLedger';
 import { valueQuery } from '../lib/valueLedger';
 import { anyRunValue } from '../lib/valueFooter';
 import { RunValueLine } from '../components/ValueTotalsPanel';
+import { usePortfolio } from '../components/PortfolioCards';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
 
@@ -34,7 +35,7 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove }) {
+function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
   const state = run.status;
@@ -67,7 +68,7 @@ function RunRow({ run, value, busy, onOpen, onPick, onStart, onCancel, onDefer, 
           <span className="block h-full bg-primary-solid" style={{ width: `${pct}%` }} />
         </span>
         <span className="text-text-secondary">{total ? `${done} of ${total}` : live ? 'No progress yet' : state === 'done' ? 'Finished' : ''}</span>
-        <RunValueLine value={value} compact />
+        <RunValueLine value={value} mvpsLive={mvpsLive} compact />
       </span>
       {/* REQ-608 runs#23/#24: three fixed action slots, Open then Cancel then the one filled action on the right. */}
       <Button variant="secondary" size="sm" className="md:col-start-3 w-full" onClick={() => onOpen?.(run)}>Open</Button>
@@ -135,6 +136,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
 
   const apiFetch = useMemo(() => makeApiFetch({ token: settings?.token, databricksHost: settings?.databricksHost }), [settings?.token, settings?.databricksHost]);
   const totals = useValueRead(apiFetch, ctx.inspireDatabase && ctx.warehouseId ? `/api/inspire/value/totals?${valueQuery(ctx.inspireDatabase, ctx.warehouseId)}` : '');
+  const { portfolio } = usePortfolio(apiFetch, ctx.inspireDatabase, ctx.warehouseId); // F18: the live MVPs the Results header counts
   const valueOf = (sid) => (totals?.runs || []).find((r) => String(r.session_id) === String(sid))?.run_value || null;
   const refresh = useCallback(async () => {
     try { setRuns(await listRuns(sessionId, ctx)); setError(''); } catch (e) { setError(e?.message || 'The runs could not be read.'); }
@@ -199,7 +201,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{section.title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => setOpenId(r.plan_id)} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} />)}
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => setOpenId(r.plan_id)} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} />)}
             </ul>
           </section>
         );
