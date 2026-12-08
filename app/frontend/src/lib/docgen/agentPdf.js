@@ -769,7 +769,7 @@ function sections(m) {
   const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
   // REQ-AUD-01: past 20 use cases the first section is the value shortlist (calculated yearly value first); the index and the cards still hold every use case.
   if (m.shortlist.length) {
-    const ttl = T('doc_shortlist_title', { count: m.shortlist.length, total: m.total }); const note = T('doc_shortlist_note', { total: m.total });
+    const ttl = T('doc_shortlist_title', { count: m.shortlist.length, total: m.total }); const note = m.shortlistNote;
     flow(out, 'shortlist', { head: { html: heading('shortlist', T('doc_top_use_cases'), ttl).html + `<p class="lead">${esc(note)}</p>`, h: heading('shortlist', '', ttl).h + textH(note, F.lead, CW) + 12 },
       table: { t: indexTable(m.shortlist, m, b) }, extra: { section: 'shortlist' } });
   }
