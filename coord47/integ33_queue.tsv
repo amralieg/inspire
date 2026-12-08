@@ -36,4 +36,8 @@ lane/c47_cujb_mergesub_i32	f82e3674	CUJ-B	READY	937212fd test move + path fix (t
 lane/c47_cujb_gaps_results_ids_i32	ebd6a9fe	CUJ-B-GAPS	READY	UcIds 406269867944489, TierBands 183937032133910, PhoneLabels 86144309887895	maybe
 lane/c47_cujb_colors	-	CUJ-B	WAIT	REQ-631 stat tiles metric tag + Excel (building)	yes
 lane/c47_cujb_genie_blocks	-	CUJ-B-GAPS	WAIT	REQ-337 generated-App Genie shows raw content blocks + model signature (building)	yes
+lane/c47_fix_i31_wizardfit	e7e01e821	FIX	READY	REGRESSION b8048446b root cause (Recommended reason as tooltip); before 1060593806779150 after 822313168769041; complements c49_b13 spacing (in integ32)	yes
+lane/c47_fix_i31_metricview	06753350a	FIX	READY	CONTRADICTION REQ-827/828 over REQ-180; test-only; pass 1035286705032741	no
+lane/c47_fix_i31_backendtests	44c490684	FIX	DROP	same assertions as g9label 6682a0eb6 (pick g9label)	no
+lane/c47_fix_scale600perf	-	FIX	WAIT	c25Scale600 36.7 s alone on integ32 (budget 3 s)	yes
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red
