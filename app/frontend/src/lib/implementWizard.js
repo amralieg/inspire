@@ -1283,11 +1283,10 @@ export function ownSchemaPickPermission(place, ownSchema) {
   return place === 'own' && ownSchema?.permission?.statements?.length ? ownSchema.permission : null;
 }
 
-export function ownSchemaFallbackNote(catalog, me = '') {
-  // REQ-418 (D-SL-10B): the App creates the schema, so the App's rights are the ones that decide, and the App is the one to grant.
-  const who = String(me || '').trim() ? `the App, \`${String(me).trim()}\`` : 'the go/inspire App';
-  return `The go/inspire App cannot create schemas in ${catalog}, so this use case's tables go to the go/inspire database schema. For a schema of its own, `
-    + `ask your data owner to give ${who} CREATE SCHEMA on ${catalog}, then pick Its own schema again. The exact command is in Permission Required.`;
+export function ownSchemaFallbackNote(catalog) {
+  // REQ-131, REQ-137: the person's own sign-in creates the schema, so the person is the one who needs the grant: "you", never the App.
+  return `You cannot create schemas in ${catalog}, so this use case's tables go to the Inspire database schema. For a schema of its own, `
+    + `ask your data owner to give you CREATE SCHEMA on ${catalog}, then pick Its own schema again. The exact command is in Permission Required.`;
 }
 
 // REQ-131, REQ-260: the GRANT that lets the person create the use case schema goes to the Permission Required dialog, never into prose.

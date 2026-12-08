@@ -1088,9 +1088,9 @@ export default function ImplementWizard({
           setOwnSchema((prev) => ({ ...(prev || {}), place: 'inspire', create: false }));
           // REQ-131, REQ-260: the refused CREATE SCHEMA grant opens in Permission Required; the note names it in plain words
           raisePermissions([ownSchemaGrantPermission(own.catalog, context?.me?.username)]);
-          setPlaceNote(`${ownSchemaFallbackNote(own.catalog, context?.me?.username)} ${failureReasonOf(e)}`);
+          setPlaceNote(`${ownSchemaFallbackNote(own.catalog)} ${failureReasonOf(e)}`);
           setOutputCheck(null);
-          setSchemaJob({ state: 'failed', fellBack: true, text: `${ownSchemaFallbackNote(own.catalog, context?.me?.username)} ${failureReasonOf(e)}` });
+          setSchemaJob({ state: 'failed', fellBack: true, text: `${ownSchemaFallbackNote(own.catalog)} ${failureReasonOf(e)}` });
         });
       } else if (resultsLeaving) {
         // busy-ok: the Next button draws a spinning icon beside the checking text
