@@ -9,7 +9,7 @@
 //  longLists      REQ-608 Lane2: a leaf text with 6+ comma separated items, "n items: <text>".
 //  footer/action/dialog  F1, REQ-608: rects of the footer (<footer>, else the block of the lowest right-most button), that button, and the dialog or body.
 //  hiddenUnderFooter     F3, REQ-608: text/buttons that straddle the footer's top edge (cut by a sticky footer).
-//  wrapped        E3, REQ-608 (audit doc line 14): a button/tab label on 2+ lines, or a short table cell on 3+ lines, "<text> (n lines)".
+//  wrapped        E3, REQ-608 (audit doc line 14): a button/tab label on 2+ lines, or a short table cell on 3+ lines or taller than 3.2 line heights, "<text> (n lines)".
 //  duplicates     C2/C3, REQ-608 ("no repeated heading or description"), REQ-609 (Lane6 header): the same heading/paragraph/summary text or the same control name twice, "Nx <text>".
 (() => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -77,7 +77,8 @@
     if (!vis(el)) continue;
     const t = norm(el.innerText); const cell = /^(TD|TH)$/.test(el.tagName) || el.getAttribute('role') === 'cell';
     const n = lines(el);
-    if (t && t.length < 80 && n >= (cell ? 3 : 2)) wrapped.push(`${t.slice(0, 50)} (${n} lines)`);
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 20; const tall = cell && el.getBoundingClientRect().height > lh * 3.2;
+    if (t && t.length < 80 && (n >= (cell ? 3 : 2) || tall)) wrapped.push(`${t.slice(0, 50)} (${n} lines${tall ? `, ${Math.round(el.getBoundingClientRect().height)}px tall` : ''})`);
   }
   const seen = new Map();
   for (const el of root.querySelectorAll('h1,h2,h3,h4,p,button,[role=button],summary')) {
