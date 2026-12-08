@@ -106,7 +106,7 @@ test('PROBE-AMR-4: primaries also counts an opaque dark fill that is not saturat
 });
 
 test('PROBE-AMR-4: wrapped also reports a short cell taller than 3.2 line heights even on 1 text line (E3, REQ-608)', async () => {
-  const r = await run(`<table><tr><td style="height:120px;padding:0">Short</td><td style="height:30px;padding:0">Fine</td></tr></table>`);
+  const r = await run(`<table><tr><td style="height:120px;padding:0">Short</td></tr><tr><td style="height:30px;padding:0">Fine</td></tr></table>`);
   assert.equal(r.wrapped.length, 1, JSON.stringify(r.wrapped));
   assert.match(r.wrapped[0], /^Short /);
 });
