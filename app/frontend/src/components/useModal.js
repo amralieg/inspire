@@ -30,11 +30,15 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
         return;
       }
       if (e.key !== 'Tab' || !trap || !panel.current) return;
-      const items = [...panel.current.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length);
+      const items = [...panel.current.querySelectorAll(FOCUSABLE)];
       if (!items.length) { e.preventDefault(); panel.current.focus(); return; }
-      const at = items.indexOf(document.activeElement);
-      e.preventDefault();
-      items[(at + (e.shiftKey ? items.length - 1 : 1) + (at < 0 && e.shiftKey ? 1 : 0)) % items.length].focus();
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const outside = !panel.current.contains(active);
+      if (e.shiftKey && (active === first || outside)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (active === last || outside)) { e.preventDefault(); first.focus(); }
+      else setTimeout(() => { if (panel.current && !panel.current.contains(document.activeElement)) (e.shiftKey ? last : first).focus(); });
     };
     window.addEventListener('keydown', onKey);
     return () => {
