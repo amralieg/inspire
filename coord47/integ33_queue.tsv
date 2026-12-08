@@ -40,4 +40,6 @@ lane/c47_fix_i31_wizardfit	e7e01e821	FIX	READY	REGRESSION b8048446b root cause (
 lane/c47_fix_i31_metricview	06753350a	FIX	READY	CONTRADICTION REQ-827/828 over REQ-180; test-only; pass 1035286705032741	no
 lane/c47_fix_i31_backendtests	44c490684	FIX	DROP	same assertions as g9label 6682a0eb6 (pick g9label)	no
 lane/c47_fix_scale600perf	-	FIX	WAIT	c25Scale600 36.7 s alone on integ32 (budget 3 s)	yes
+lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot (building)	no
+lane/c49_s01_loader	-	LEDGER	WAIT	C47-S01 DataLoader fail-closed (building)	yes
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red
