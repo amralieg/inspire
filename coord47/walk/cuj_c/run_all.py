@@ -81,7 +81,17 @@ def submit(script, argv, label, app, timeout):
     return json.loads(out.split("SUBMITTED ", 1)[1].splitlines()[0])
 
 
+def env_504(r):
+    """A row whose only faults are 504s of /implement/run|check (shared X-Small warehouse queueing, ~50 s): AMBER-env, raw evidence kept."""
+    bad = r.get("badResponses") or []
+    return bool(bad) and all(re.match(r"504 \w+ /api/inspire/implement/\S*(run|check)", b) for b in bad) and not r.get("pageErrors") \
+        and all("504" in c for c in r.get("consoleErrors") or [])
+
+
 def rag_of(rows):
+    for r in rows:
+        if r.get("rag") == "FAIL" and env_504(r):
+            r["rag"] = "AMBER"; r["cause"] = "AMBER-env: 504 from shared warehouse queueing; " + str(r.get("badResponses"))
     return max((r.get("rag", "NOT-RUN") for r in rows), key=lambda x: RANK.get(x, 1), default="NOT-RUN")
 
 
@@ -89,6 +99,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default=""); ap.add_argument("--mvp-session", default=""); ap.add_argument("--mvp", default="")
     ap.add_argument("--session", default=RO_SESSION); ap.add_argument("--name", default=RO_NAME)
+    ap.add_argument("--max-parallel", type=int, default=1); ap.add_argument("--stagger", type=int, default=120)
     ap.add_argument("--app", default=""); ap.add_argument("--timeout", type=int, default=5400); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     only = [c.strip().upper() for c in a.only.split(",") if c.strip()] or list(CUJS)
@@ -105,23 +116,31 @@ def main():
         argv = fill(tpl, ctx)
         key = (script, tuple(argv))
         if key not in jobs:
-            jobs[key] = {"script": script, "args": argv, "cujs": [], "label": f"c47c_all_{c.lower()}_{stamp}"}
+            jobs[key] = {"script": script, "args": argv, "cujs": [], "label": f"c47c_all_{c.lower()}"}
         jobs[key]["cujs"].append(c); plan[c] = ("RUN", jobs[key])
     for c in only:
         print(c, plan[c][0], plan[c][1]["script"] + " " + " ".join(plan[c][1]["args"]) if plan[c][0] == "RUN" else (plan[c][1] or ""))
     if a.dry_run:
         return
+    # shared App: at most --max-parallel of our jobs at once, --stagger seconds between submits (coordinator 49 rule)
+    def poll(j):
+        r = db("jobs", "get-run", str(j["rec"]["run_id"]), "-o", "json")
+        if r["state"].get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
+            j["state"] = r["state"].get("result_state") or r["state"].get("life_cycle_state")
+        return "state" not in j
+    running, last = [], 0
     for j in jobs.values():
+        while True:
+            running = [x for x in running if poll(x)]
+            if len(running) < a.max_parallel and time.time() - last >= a.stagger:
+                break
+            time.sleep(15)
         j["rec"] = submit(j["script"], j["args"], j["label"], a.app, a.timeout)
+        last = time.time(); running.append(j)
         print("SUBMITTED", j["label"], j["rec"]["run_id"], flush=True)
-    pending = set(id(j) for j in jobs.values())
-    while pending:
+    while running:
         time.sleep(30)
-        for j in jobs.values():
-            if id(j) in pending:
-                r = db("jobs", "get-run", str(j["rec"]["run_id"]), "-o", "json")
-                if r["state"].get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
-                    j["state"] = r["state"].get("result_state") or r["state"].get("life_cycle_state"); pending.discard(id(j))
+        running = [x for x in running if poll(x)]
     for j in jobs.values():
         out = j["rec"]["out"]
         for name, key in (("results.json", "res"), ("app_version.json", "ver")):

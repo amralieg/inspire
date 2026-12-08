@@ -12,7 +12,14 @@ const browser = await launch();
 const CELLS = a.matrix === '0' ? [['desktop', 'light']] : Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t]));
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const body = (page) => page.locator('body').innerText();
-const dlg = (page) => page.getByRole('dialog').last();
+const dlg = (page) => page.getByRole('dialog').filter({ hasText: 'START USE CASE MVP' }).last();
+// The refused build opens a Permission Required modal over the wizard (F02): it is recorded, then closed so the walk can go on.
+let perms = 0;
+const closePerm = async (page) => {
+  const m = page.getByRole('dialog').filter({ hasText: 'Permission Required' }).last();
+  if (!(await m.isVisible().catch(() => false))) return false;
+  perms++; await m.getByRole('button', { name: /^Close/ }).first().click(); await page.waitForTimeout(600); return true;
+};
 
 async function row(ctx, id, title, fn) {
   const { page, log, viewport, theme } = ctx;
@@ -36,6 +43,7 @@ const nextStep = async (page) => {
   const n = dlg(page).getByRole('button', { name: /^Next/ }).first();
   for (let k = 0; k < 40 && (await n.isDisabled()); k++) await page.waitForTimeout(3000);
   await n.click(); await settle(page, 2500);
+  await page.waitForTimeout(3000); await closePerm(page);
   await page.getByText(/Counting the rows/).waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
 };
 
@@ -77,7 +85,7 @@ for (const [viewport, theme] of CELLS) {
       await settle(page, 600);
       const state = await dlg(page).locator('[data-output-card]').evaluateAll((l) => l.map((e) => `${e.dataset.outputCard}:${e.getAttribute('aria-pressed') ?? e.getAttribute('aria-checked') ?? '?'}`));
       if (!/App with Genie/.test(t)) throw new Error('App with Genie card missing');
-      return { detail: `cards after toggle ${state.join(' ')}; sourcesRefusal=${/cannot read its sources/.test(t)}` };
+      return { detail: `permission modal opened so far=${perms}; cards after toggle ${state.join(' ')}; sourcesRefusal=${/cannot read its sources/.test(t)}` };
     });
     await row(ctx, 'C02_05_look', 'Step 3 Look: where the App goes (App name, storage, access)', async () => {
       await nextStep(page);
@@ -93,6 +101,7 @@ for (const [viewport, theme] of CELLS) {
       return { detail: `vibes box=${vibes} build button=${building} refused=${blocked}`, rag: !vibes ? 'FAIL' : blocked ? 'AMBER' : 'PASS', blocked: blocked ? 'F02' : undefined, cause: !vibes ? 'vibes textarea missing' : blocked ? 'BLOCKED-F02: App cannot read sources (READ METADATA grant missing); Build correctly refused, not pressed' : undefined };
     });
     await row(ctx, 'C02_07_failure_email', 'Rule 7: Change failure emails, field CLEARED and asserted empty', async () => {
+      await closePerm(page);
       await dlg(page).getByRole('button', { name: 'Change failure emails' }).click(); await settle(page, 1200);
       const inputs = dlg(page).locator('input[type=email], input[type=text], input:not([type]), textarea').filter({ hasNot: page.locator('[type=hidden]') });
       const fields = []; const n = await inputs.count();
@@ -108,7 +117,7 @@ for (const [viewport, theme] of CELLS) {
       return { detail: `failure-email fields cleared and empty: ${JSON.stringify(fields)}` };
     });
     await row(ctx, 'C02_08_close', 'Close the wizard without building (no job, nothing created)', async () => {
-      await page.keyboard.press('Escape'); await settle(page, 800);
+      await closePerm(page); await page.keyboard.press('Escape'); await settle(page, 800);
       let left = await page.getByRole('dialog').count();
       if (left) { await page.getByRole('button', { name: /^(Close|Cancel)$/ }).first().click().catch(() => {}); await settle(page, 1000); left = await page.getByRole('dialog').count(); }
       return { detail: `dialogs left=${left}`, rag: left ? 'FAIL' : 'PASS', cause: left ? 'wizard did not close' : undefined };
