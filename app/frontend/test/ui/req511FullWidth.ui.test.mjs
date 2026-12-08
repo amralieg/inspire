@@ -106,8 +106,18 @@ for (const width of [1440, 1920]) {
           assert.ok(facts.own >= Math.min(width, 1488) - 48 - 280, `${name}: content is ${facts.own}px, needs at least ${Math.min(width, 1488) - 48 - 280}`);
         } else {
           assert.deepEqual(facts.caps, [], `${name}: no ancestor caps the width`);
-          // sync runs#12 6f58045bf: the visible Stop this run button makes the Monitor actions row 339px (+16px gap), so the heading takes the rest of the frame.
-          assert.ok(facts.own >= width - 48 - 355, `${name}: content is ${facts.own}px, needs at least ${width - 48 - 355} (viewport less px-6 and the 355px actions row)`);
+          // The heading takes the rest of its row: row width less the MEASURED actions row, the MEASURED icon tile and the two gaps (REQ-512 full width; no fixed actions-row width is assumed).
+          const rest = await anchor.first().evaluate((h1) => {
+            const header = h1.closest('[data-page-header]');
+            const hero = header.parentElement;
+            const gap = parseFloat(getComputedStyle(hero).columnGap) || 0;
+            const inner = parseFloat(getComputedStyle(header).columnGap) || 0;
+            const icon = header.querySelector('[data-page-icon]').getBoundingClientRect().width;
+            return { row: hero.getBoundingClientRect().width, actions: hero.lastElementChild.getBoundingClientRect().width, gap, inner, icon, own: h1.parentElement.getBoundingClientRect().width };
+          });
+          assert.ok(rest.row >= width - 48, `${name}: the hero row is ${rest.row}px, the frame less px-6 is ${width - 48}`);
+          const want = rest.row - rest.actions - rest.gap - rest.icon - rest.inner;
+          assert.ok(Math.abs(rest.own - want) <= 1, `${name}: heading is ${rest.own}px, row ${rest.row} less actions ${rest.actions}, icon ${rest.icon} and gaps ${rest.gap}+${rest.inner} leaves ${want}`);
         }
         assert.deepEqual(ui.pageErrors, []);
       } finally {
