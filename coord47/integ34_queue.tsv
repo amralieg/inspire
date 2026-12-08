@@ -36,7 +36,7 @@ lane/c47_cujA_matchreport	317cb54fb	CUJ-A	DROP	fix already in integ33 via g9labe
 lane/c47_fix_shortlist_tests	44b2cd588	FIX	READY	showcaseRecorder showAllUseCases; with nestedbtn (patch-equal in integ33) showcaseBundles+showcase.ui 62/62 run 655434196272291; do not pick verify branch (base integ32)	no
 lane/c47_fix_funit_tmpname	18f49f2a3	FIX	READY	c43Infog2 EACCES fixed /tmp -> mkdtemp; 666459903458051 2/2 (base integ32)	no
 lane/c47_fix_pdf_textlayer	45103f16e	FIX	READY	c25AgentPdf DOC-01 regression from 7603e3ba2 ('BT 3 Tr' split); pdfDoc.js restored, src net 0; local 9/9 (base integ32)	yes
-lane/c50_tri_drill	261e9012c	TRIAGE	WAIT	scratch/w30-drill on integ33: 5 new files (release/drill + c44_drill_test.py); python 748830833806422 pending	no
+lane/c50_tri_drill	261e9012c	TRIAGE	READY	scratch/w30-drill on integ33: 5 new files (release/drill + c44_drill_test.py); python 748830833806422 16/16 SUCCESS, 16388 passed 0 failed	no
 lane/c47_cujb_gaps_story_all5	c74067050	CUJ-B-GAPS	READY	REQ-808/810/820 one-slide exec summary keeps What go/inspire did; fail-before 40 words; c44ExecSummary+w40PptxBrief 13/0; 7 serverless SUCCESS (631766226182526 ...) (base integ32)	no
 lane/c47_cujb_docx_story	c77d0569	CUJ-B-GAPS	READY	tests only: stale "What Inspire did" label expectations	no
 lane/c47_cujb_gaps_driverwhy_i33	fd6856cd	CUJ-B-GAPS	READY	(rebased on integ33; replaces 8261efadb) c47DriverExplainer 415703719220293 5/5 + valueWizard neighbours SUCCESS; REQ-652 explainerOf fallback for empty driver.why; fail 149209563776060 pass 1102038798824672 neighbours 974955653159085	no
