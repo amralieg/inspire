@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
-import { TIERS, TIER_PW, TIER_RADII } from '../../../../shared/useCaseTier.mjs';
+import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
+import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
+import { docValuesOf } from '../../lib/docgen/docValues';
 import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
 
@@ -30,30 +32,33 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   }, []);
   const W = Math.min(W_MAX, Math.max(280, box)), H = box < W_MAX ? 280 : 380;
   const PLOT_W = W - L - R, PLOT_H = H - T - B;
-  const { points, domains, maxValue } = useMemo(() => {
+  const { points, domains, maxValue, plot } = useMemo(() => {
     const names = [];
-    const rows = (useCases || []).map((uc) => {
+    const facts = factsOfUseCases(useCases, docValuesOf({ totals: valueTotals })); // REQ-812: the same facts and axes as the tier badge and filter
+    const plot = tierPlot(facts);
+    const rows = (useCases || []).map((uc, i) => {
       const id = trackingIdOf(uc);
       const e = valueTotals?.use_cases?.[id];
       const amount = e && e.status !== 'none' && Number(e.amount) > 0 ? Number(e.amount) : null;
       const domain = uc._domain || 'Other';
       if (!names.includes(domain)) names.push(domain);
       const feas = scoreOf(uc, 'feasibility_score', 'Feasibility_Score', 'Feasibility Score');
-      return { uc, id, no: displayId(String(uc?.No ?? id ?? '')), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc) ?? 0, amount, currency: e?.currency || 'USD', feas, domain };
+      return { uc, id, no: displayId(String(uc?.No ?? id ?? '')), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc) ?? 0, amount, currency: e?.currency || 'USD', feas, domain, yv: plot.yOf(facts[i]) };
     });
-    return { points: rows, domains: names, maxValue: Math.max(0, ...rows.map((r) => r.amount || 0)) };
+    return { points: rows, domains: names, maxValue: Math.max(0, ...rows.map((r) => r.amount || 0)), plot };
   }, [useCases, valueTotals]);
 
-  const x = (s) => L + (Math.min(10, Math.max(0, s)) / 10) * PLOT_W;
+  // REQ-812: x and y use the tier plot's normalisers (0..1 over the run's scores and values), so a bubble sits in the band of its own tier.
+  const x = (s) => L + Math.min(1, Math.max(0, plot.nx(s))) * PLOT_W;
   const floorY = T + PLOT_H - 6;
-  const y = (a) => (a == null ? floorY : T + PLOT_H - FLOOR - (a / (maxValue || 1)) * (PLOT_H - FLOOR - 8));
+  const y = (a) => (a == null ? floorY : T + PLOT_H - FLOOR - Math.min(1, Math.max(0, plot.ny(a))) * (PLOT_H - FLOOR));
   const colorOf = (d) => COLORS[domains.indexOf(d) % COLORS.length];
   const visible = points.filter((p) => hidden == null || p.domain === hidden);
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
   const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain color is never the only signal (W65)
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
   const tags = (() => {
-    const cs = visible.map((p) => ({ p, cx: x(p.score), cy: y(p.amount), r: p.feas != null ? 12 + (Math.min(10, Math.max(0, p.feas)) / 10) * 6 : 12 }));
+    const cs = visible.map((p) => ({ p, cx: x(p.score), cy: y(p.yv), r: p.feas != null ? 12 + (Math.min(10, Math.max(0, p.feas)) / 10) * 6 : 12 }));
     const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     const taken = [];
     return cs.map((c) => {
@@ -108,7 +113,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
           const c = colorOf(p.domain);
           return (
             <circle key={`${p.id || p.no}:${i}`} data-map-point="" data-use-case-no={p.no} data-valued={p.amount != null ? 'true' : 'false'}
-              role="button" tabIndex={0} aria-label={label(p)} cx={x(p.score)} cy={y(p.amount)} r={r}
+              role="button" tabIndex={0} aria-label={label(p)} cx={x(p.score)} cy={y(p.yv)} r={r}
               fill={p.amount != null ? c : 'transparent'} fillOpacity={p.amount != null ? 0.75 : 0} stroke={c} strokeWidth="2"
               style={{ cursor: 'pointer' }} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               onMouseEnter={() => setTip(p.no)} onMouseLeave={() => setTip(null)} onFocus={() => setTip(p.no)} onBlur={() => setTip(null)}
@@ -119,7 +124,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         {tipP && (() => {
           const tw = Math.min(360, PLOT_W, 14 + label(tipP).length * 6.4);
           const tx = Math.min(W - R - tw, Math.max(L, x(tipP.score) - tw / 2));
-          const ty = Math.max(2, y(tipP.amount) - 44);
+          const ty = Math.max(2, y(tipP.yv) - 44);
           return (
             <g pointerEvents="none">
               <rect x={tx} y={ty} width={tw} height="26" rx="6" fill="var(--color-text-primary)" />
