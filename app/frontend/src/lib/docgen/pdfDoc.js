@@ -145,10 +145,7 @@ export async function pdfFromVectorPages(pages) {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = [];
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
-  const cids = new Map();
-  for (const img of images) for (const l of img.lines || []) if (wide(l)) for (const c of l) if (!cids.has(c)) cids.set(c, cids.size + 1);
-  const u = 4 + 3 * images.length; // the /U font objects follow the pages: ToUnicode, CIDFont, Type0 font
-  add(`<< /Type /Catalog /Pages 2 0 R${rtl ? ' /ViewerPreferences << /Direction R2L >>' : ''} >>`);
+  add('<< /Type /Catalog /Pages 2 0 R >>');
   add('');
   const fontIds = FONTS.map((fam) => fam.map((name) => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`)));
   const fontRes = fontIds.flat().map((id, i) => `/F${i} ${id} 0 R`).join(' ');
