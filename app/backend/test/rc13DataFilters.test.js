@@ -50,7 +50,7 @@ test('the label prefill is the is / is one of values and groups, joined naturall
   const W = await lib('implementWizard.js');
   const labelOf = (scopes, tables) => W.groupLabelOf(T.filterValuesOf(scopes, tables));
   assert.equal(labelOf(GROUPED, [ORDERS]), 'Northwind');
-  assert.equal(labelOf(SCOPE, [ORDERS]), 'Northwind', 'a row filter alone prefills its value'); // sync REQ-612 21db30d4f
+  assert.equal(labelOf(SCOPE, [ORDERS]), '', 'a typed row filter alone prefills nothing, only Row Groups do'); // REQ-125 (was: 'Northwind', 'a row filter alone prefills its value')
   const several = {
     [ORDERS]: { columns: ['a'], rows: [{ column: 'brand_name', op: 'in', values: ['Northwind', 'Costa'], group: true }] },
     [WEB]: { columns: ['b'], rows: [{ column: 'region', op: '=', values: ['EMEA'] }, { column: 'region', op: 'in', values: ['EMEA', 'APAC'], group: true }] },

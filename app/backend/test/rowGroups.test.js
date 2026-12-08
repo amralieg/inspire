@@ -80,7 +80,7 @@ test('the label names only the picked groups: one to three joined, more than thr
   assert.equal(W.groupLabelOf(['Tokyo Tidbits', 'Golden Gate Ginger']), 'Tokyo Tidbits and Golden Gate Ginger');
   assert.equal(W.groupLabelOf(['A', 'B', 'C']), 'A, B and C');
   assert.equal(W.groupLabelOf(['A', 'B', 'C', 'D', 'E']), 'A and B and 3 more');
-  assert.deepEqual(T.filterValuesOf(filterOnly, [TABLE]), ['Northwind'], 'an is filter feeds the label'); // sync REQ-612 21db30d4f
+  assert.deepEqual(T.filterValuesOf(filterOnly, [TABLE]), [], 'a typed is filter does not feed the label, only Row Groups do'); // REQ-125 (was: ['Northwind'], 'an is filter feeds the label')
   assert.deepEqual(T.filterValuesOf(groupsOf(['Tokyo Tidbits']), [TABLE]), ['Tokyo Tidbits']);
   assert.deepEqual(JSON.parse(T.serializeTableScopes(filterOnly, [TABLE], 'Anything')), { [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }] }, use_case_label: 'Anything' },
     'the label is written with an is filter, no group needed'); // sync REQ-612 21db30d4f
