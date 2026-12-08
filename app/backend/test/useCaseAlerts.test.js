@@ -226,7 +226,6 @@ test('each Databricks refusal gets its own plain message and nothing half saved'
     [{}, { emails: ['nobody@example.com'] }, 400, 'nobody@example.com is not a user of this workspace; alerts go only to workspace users'],
     [{}, { watch: { ...ROWS_TO_ACT, threshold: -1 } }, 400, 'Records on the list counts rows, so it is never below 0; set a threshold of 0 or more'],
     [{}, { watch: { ...ROWS_TO_ACT, threshold: 2.5 } }, 400, 'Records on the list counts rows, so set a whole number as the threshold'],
-    [{}, { emails: [] }, 400, 'add at least one email address to send the alert to'],
     [{}, { schedule: 'monthly' }, 400, 'check the alert hourly, daily or weekly'],
   ];
   assert.equal(A.ALERT_TEXT.scope, 'go/inspire saves alerts as you, and your sign-in to go/inspire does not allow Databricks SQL. '
@@ -239,6 +238,11 @@ test('each Databricks refusal gets its own plain message and nothing half saved'
       assert.deepEqual(Object.keys(ws.alerts), []);
     });
   }
+  // D-AMR-02 (D-AMR-07): old [{}, { emails: [] }, 400, 'add at least one email address to send the alert to']; an alert may be saved with no recipient (in-app only)
+  await withAlerts({}, async (base) => {
+    const out = await send(base, 'save', newAlert({ emails: [] }));
+    assert.deepEqual([out.status, out.data.error], [200, undefined]);
+  });
   await withAlerts({ history: [builtRow({ config: { warehouse_id: '' } })] }, async (base) => {
     const out = await send(base, 'save', newAlert());
     assert.deepEqual([out.status, out.data.error], [409, A.ALERT_TEXT.noWarehouse]);
