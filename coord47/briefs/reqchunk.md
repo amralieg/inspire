@@ -13,7 +13,7 @@ mkdir -p ~/c49/coord && cd ~/workspace/inspire && git fetch -q origin
 git worktree add ~/c49/coord/<id> -b lane/c49_<id>_scratch origin/lane/c47_integ31
 cd ~/c49/coord/<id> && git config gc.auto 0 && git config maintenance.auto false
 ```
-Never run git gc or repack. Never change the branch of `~/workspace/inspire` or `~/workspace/inspire-ops` themselves. These worktrees are lost if the Arclet stops, so push early and often.
+Never run git gc or repack. Never use git stash (shared across worktrees): use a WIP commit. Never change the branch of `~/workspace/inspire` or `~/workspace/inspire-ops` themselves. These worktrees are lost if the Arclet stops, so push early and often.
 
 ## Method, per row in your range whose State is not LIVE-PASS / DONE / OUT / DECIDED / MERGED
 1. Skip the row if someone already owns it. That means any of: a `lane/c47_*` or `lane/c49_*` branch named for it (`git branch -r | grep -i <req number>`), a row in coord47/ledger.md, or a row on a `state/c47-*` results branch (`git -C ~/workspace/inspire-ops grep -l REQ-nnn $(git -C ~/workspace/inspire-ops for-each-ref --format='%(refname)' refs/remotes/origin/state/)`). Record it as OWNED-ELSEWHERE <where>.
