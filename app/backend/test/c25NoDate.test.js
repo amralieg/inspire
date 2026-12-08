@@ -79,4 +79,5 @@ test('case-plan, a table with no records still answers 422 (RC5-BLD-03)', async 
   const made = appWith({ ' AS g': { rows: [] }, 'AS records': { rows: [{ records: '0', days: null }] } }, NATIVE_DATED);
   const got = await call(made, '/api/inspire/value/case-plan', BODY);
   assert.equal(got.status, 422, JSON.stringify(got.data));
+  assert.equal(got.data.code, 'source_missing', 'c49 422flood: the 422 carries a machine code the client tells apart from other 422s');
 });
