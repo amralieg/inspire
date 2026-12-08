@@ -125,7 +125,7 @@ for (const id of ['nyctaxi', 'tpcds-retail']) {
     try {
       assert.ok(Object.keys(ALL[id].mvps).length > 0, `${id} carries an MVP App`);
       for (const [mvp, { api }] of Object.entries(ALL[id].mvps)) {
-        assert.ok(routesOf(api).has('POST /api/my_work'), `${id}/${mvp} records POST /api/my_work`);
+        assert.ok(routesOf(api).has('POST /api/my_work_MISSING'), `${id}/${mvp} records POST /api/my_work`);
         const work = await myWork(srv.url, id, mvp);
         assert.equal(work.status, 200, `${id}/${mvp}: ${JSON.stringify(work.data).slice(0, 120)}`);
         assert.ok(work.data.pages, `${id}/${mvp} My work has pages`);
