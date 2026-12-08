@@ -32,3 +32,15 @@ def test_each_genie_round_logs_its_minutes_and_the_finished_round_carries_them(a
     assert len(finished) == 1
     payload = finished[0].args[4]
     assert payload["round"] == 2 and isinstance(payload["round_minutes"], float) and payload["round_minutes"] >= 0
+
+
+def test_a_genie_round_that_runs_past_its_time_bound_is_stopped_and_reported_as_timed_out(agent_ns, tmp_path):
+    """REQ-120: a round that never finishes is killed at its bound (not left to run for 110 min) and says so."""
+    from v140_implement_test import _python_popen, _runner
+
+    assert agent_ns["GENIE_CODE_TIMEOUT_S"] <= 60 * 60, "the default round bound must stay well under the 110 min build"
+    script = "import time\ntime.sleep(300)\n"
+    runner = _runner(agent_ns, tmp_path, popen=_python_popen(script), timeout_s=1)
+    result = runner.run("x", str(tmp_path / "w"))
+    assert result["timed_out"] is True and result["exit"] != 0
+    assert result["seconds"] < 30, f"the round ran {result['seconds']}s past its 1s bound"
