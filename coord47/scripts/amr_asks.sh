@@ -79,6 +79,15 @@ if databricks permissions get directories 3043451910924307 -p $P -o json | grep 
   databricks permissions get directories 3043451910924307 -p $P -o json | python3 -c 'import json,sys;[print("  ",a.get("display_name") or a.get("user_name") or a.get("group_name"),[x["permission_level"] for x in a["all_permissions"]]) for a in json.load(sys.stdin)["access_control_list"]]'
 fi; echo
 
+echo "== 9 C47-UPG-04c: READ METADATA on schema inspire_kinds_rc7.c47_walk for the scratch upgrade App inspire-c47-upg's SP f3957f98 (same grant you gave App inspire-rc2g-uae's SP in step 1; read-only; lets the upgrade test build an MVP and prove it survives the upgrade)"
+SPU=f3957f98-51ce-4613-8448-42e01ba084e6
+if databricks grants get schema inspire_kinds_rc7.c47_walk --principal $SPU -p $P -o json | grep -q READ_METADATA; then
+  echo "already granted, skipped"
+else
+  databricks grants update schema inspire_kinds_rc7.c47_walk -p $P --json "{\"changes\":[{\"principal\":\"$SPU\",\"add\":[\"READ_METADATA\"]}]}" >/dev/null && echo "granted"
+  databricks grants get schema inspire_kinds_rc7.c47_walk --principal $SPU -p $P -o json
+fi; echo
+
 mkdir -p ~/.c49 && date -u +%FT%TZ > ~/.c49/amr_asks_ran
 cat <<'EOF'
 == Done. Questions that need an answer in chat (no grant):
