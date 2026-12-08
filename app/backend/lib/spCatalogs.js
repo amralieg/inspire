@@ -94,9 +94,7 @@ async function schemaInspireStates(dbFetch, host, token, principal, catalog, sch
 // objects. Securables Unity Catalog will not report on are not guessed at.
 const WRITE_PRIVILEGES = ['MODIFY', 'MANAGE', 'ALL_PRIVILEGES', 'OWNER'];
 const quote = (name) => String(name).split('.').map((p) => `\`${p.replace(/`/g, '')}\``).join('.');
-// REQ-803 R1: effective permissions are inherited, so the catalog and the schemas are read first. A table is read only when one SQL read of the
-// picked schemas as the App (`listDirect(catalog, schemas)` -> rows { k, s, t, w }: k 's' schema owner, 'o' table owner, 'p' direct write grant) shows
-// a direct write grant or an owner other than its schema's; a table the rows do not show, or no rows at all, is read as before. 60 s cache per securable.
+// REQ-803 R1: the write guard's effective-permissions reads are cached 60 s per (host, principal, securable), at most 500 entries.
 const HELD_TTL_MS = 60000;
 const HELD_CACHE_MAX = 500;
 const heldCache = new Map();
@@ -112,30 +110,7 @@ async function heldCached(dbFetch, host, token, name, principal, type) {
   }
   return held;
 }
-async function tablesWithOwnGrant(listDirect, tables) {
-  const bySchema = new Map();
-  for (const table of tables) {
-    const [c, s] = String(table).replace(/`/g, '').split('.');
-    if (!bySchema.has(c)) bySchema.set(c, new Set());
-    bySchema.get(c).add(s);
-  }
-  const lists = await Promise.all([...bySchema].map(([c, s]) => listDirect(c, [...s]).then((r) => (Array.isArray(r) ? r.map((x) => [c, x]) : null), () => null)));
-  if (lists.some((l) => !l)) return null;
-  const low = (...p) => p.join('.').toLowerCase();
-  const schemaOwner = new Map();
-  const tableInfo = new Map();
-  for (const [c, r] of lists.flat()) {
-    if (r.k === 's') schemaOwner.set(low(c, r.s), r.w);
-    else if (r.k === 'o') tableInfo.set(low(c, r.s, r.t), { ...tableInfo.get(low(c, r.s, r.t)), owner: r.w });
-    else tableInfo.set(low(c, r.s, r.t), { ...tableInfo.get(low(c, r.s, r.t)), write: true });
-  }
-  return (name) => {
-    const info = tableInfo.get(name.toLowerCase());
-    const owner = schemaOwner.get(name.toLowerCase().split('.').slice(0, 2).join('.'));
-    return !info || info.owner === undefined || owner === undefined || Boolean(info.write) || info.owner !== owner;
-  };
-}
-async function heldWrites(dbFetch, host, token, principal, tables, skip = () => false, listDirect = null) {
+async function heldWrites(dbFetch, host, token, principal, tables, skip = () => false) {
   const securables = new Map();
   for (const table of tables) {
     const [c, s] = String(table).replace(/`/g, '').split('.');
@@ -143,18 +118,13 @@ async function heldWrites(dbFetch, host, token, principal, tables, skip = () => 
       if (!skip(type, name)) securables.set(`${type}/${name}`, [type, name]);
     }
   }
-  const check = async ([type, name]) => {
+  const found = await mapLimit([...securables.values()], 8, async ([type, name]) => { // the workspace throttles effective-permissions bursts (429)
     const held = await heldCached(dbFetch, host, token, name, principal, type);
     return held ? WRITE_PRIVILEGES.filter((p) => held.has(p)).map((privilege) => ({ type, name, privilege,
       fix: privilege === 'OWNER' ? `ALTER ${type.toUpperCase()} ${quote(name)} OWNER TO <a person or group other than \`${principal}\`>`
         : `REVOKE ${privilege.replace(/_/g, ' ')} ON ${type.toUpperCase()} ${quote(name)} FROM \`${principal}\`` })) : [];
-  };
-  const all = [...securables.values()];
-  const [upper, mine] = await Promise.all([ // the workspace throttles effective-permissions bursts (429): at most 8 in flight
-    mapLimit(all.filter(([type]) => type !== 'table'), 8, check),
-    listDirect ? tablesWithOwnGrant(listDirect, tables) : null]);
-  const lower = await mapLimit(all.filter(([type, name]) => type === 'table' && (!mine || mine(name))), 8, check);
-  return [...upper, ...lower].flat();
+  });
+  return found.flat();
 }
 
 // SEC-01 (W4): the picker's table rows. `readable(token, name)` is a LIMIT 0 read (tableProbeStatement). The person is probed on every listed

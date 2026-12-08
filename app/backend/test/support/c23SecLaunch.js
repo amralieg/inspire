@@ -29,7 +29,7 @@ function workspaceFor(opts, live) {
     const eff = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/effective-permissions\/(catalog|schema|table)\/(.+)$/);
     if (eff && opts.effBurst) live.inflight -= 1; // effBurst: the call's slot is free again once it answers
     if (eff && call.burst) return [429, { error_code: 'RESOURCE_EXHAUSTED', message: 'rate limited' }, { 'Retry-After': '1' }];
-    if (eff) return [200, { privilege_assignments: [{ principal: 'sp-app-id', privileges: (opts.tableHeld && opts.tableHeld[`${eff[1]}/${decodeURIComponent(eff[2])}`]) || (eff[1] === 'schema' && decodeURIComponent(eff[2]).startsWith('main._inspire') ? ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'CREATE_TABLE'] : ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']).map((privilege) => ({ privilege })) }] }];
+    if (eff) return [200, { privilege_assignments: [{ principal: 'sp-app-id', privileges: (eff[1] === 'schema' && decodeURIComponent(eff[2]).startsWith('main._inspire') ? ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'CREATE_TABLE'] : ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']).map((privilege) => ({ privilege })) }] }];
     const policy = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/policies\/table\/(.+)$/);
     if (policy) {
       return (opts.policied || []).includes(decodeURIComponent(policy[1])) ? [200, { policies: [{ policy_type: 'POLICY_TYPE_ROW_FILTER' }] }] : [404, {}];
@@ -55,7 +55,6 @@ function workspaceFor(opts, live) {
         if (opts.personProbe === 'denied' && hit) return DENIED(hit);
         return rows([]);
       }
-      if (opts.ownerRows && call.token === SP_TOKEN && /information_schema\.schemata/.test(sql)) return rows(opts.ownerRows); // the schema owner, table owners and direct write grants the guard reads in one statement
       if (/information_schema/.test(sql)) return rows([]);
       if (/__inspire_launch_params/.test(sql)) return rows([]); // REQ-617: a launch past the parameter budget saves its large values in one row
     }
@@ -84,7 +83,7 @@ async function launch(opts = {}) {
     if (!/effective-permissions/.test(call.path)) return 0;
     live.inflight += 1; live.peak = Math.max(live.peak, live.inflight);
     call.burst = live.inflight > o.effBurst; if (call.burst) live.throttled += 1;
-    return o.effMs || 100;
+    return 100;
   } : null;
   const workspace = await fakeWorkspace(workspaceFor(o, live), { delay });
   let inspire = null;

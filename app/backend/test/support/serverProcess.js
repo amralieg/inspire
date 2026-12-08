@@ -29,7 +29,7 @@ async function fakeWorkspace(answer, { folders = SHARED_FOLDERS, delay = null } 
     const text = await readBody(req);
     let body = text;
     try { body = text ? JSON.parse(text) : null; } catch { body = text; }
-    const call = { method: req.method, path: req.url, token: String(req.headers.authorization || '').replace(/^Bearer /, ''), body, at: Date.now() };
+    const call = { method: req.method, path: req.url, token: String(req.headers.authorization || '').replace(/^Bearer /, ''), body };
     calls.push(call);
     if (delay) await pause(delay(call));
     const url = new URL(`http://x${req.url}`);
