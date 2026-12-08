@@ -94,6 +94,27 @@ def test_two_plans_of_one_session_write_their_own_discover_logs(agent_ns):
     assert first._resolve_live_log_target()["dst_path"].endswith("/session_4242/log_plan_plan-A.log")
 
 
+def test_runs_of_one_session_each_keep_their_own_generation_log_and_folder(agent_ns):
+    # C47-CUJ-B-BUG-19: a run's generation log and output folder are named by its plan id, and Discover's clean-up of one planned run
+    # deletes only that run's folder, never a sibling plan's generation_log_plan_<id>.txt.
+    scoped = agent_ns["inspire_run_scoped_folder"]
+    deleted = []
+
+    def planned(plan_id):
+        api = FakeWorkspaceApi()
+        api.delete = lambda path, recursive=False: deleted.append(path)
+        run = make_inspire(agent_ns, inspire_database="c.s", base_output_dir=scoped("/Shared/demos/biz", {"plan_id": plan_id}),
+                           spark=DeniedVolumeSpark(), w_client=_client(api))
+        run.run_plan = {"plan_id": plan_id, "session_id": "4242"}
+        run.session_output_dir = run.base_output_dir
+        return run
+    first, second = planned("s1-customer-profiles"), planned("s1-commerce")
+    assert first._run_log_name("generation_log", "txt") == "generation_log_plan_s1-customer-profiles.txt"
+    assert second._run_log_name("generation_log", "txt") == "generation_log_plan_s1-commerce.txt"
+    first._discover_clean_output()
+    assert deleted == ["/Shared/demos/biz/plan_s1-customer-profiles"], "clean-up reached outside the run's own plan folder"
+
+
 def test_each_implement_run_writes_its_own_log_named_by_its_job_run_so_no_run_overwrites_another(agent_ns):
     import re
     operation = agent_ns["IMPLEMENT_OPERATION"]
