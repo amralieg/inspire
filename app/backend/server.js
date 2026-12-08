@@ -2043,7 +2043,9 @@ app.get('/api/tables/:catalog/:schema', requireToken, async (req, res) => {
         await executeSql(req.dbHost, tok, probeWarehouse, probe.sql, probe.parameters);
         return true;
       } catch (err) {
-        return tableAccessReason(name, err && err.message) !== 'no read access';
+        // REQ-825: a listed table that is "not found" for the person (no USE SCHEMA) is not readable by them; for the App token it keeps today's reading.
+        const reason = tableAccessReason(name, err && err.message);
+        return reason !== 'no read access' && !(reason === 'not found' && tok === personToken);
       }
     };
     if (personToken && probeWarehouse && tables.length) {
