@@ -17,11 +17,11 @@ lane/c47_cujb_phonenext	-	CUJ-B	WAIT	BUG-20 phone docs wizard Next covered	yes
 lane/c47_cujb_gaps_story_all5	-	CUJ-B-GAPS	WAIT	REQ-808 five paragraphs	no
 lane/c47_cujc_failemail	-	CUJ-C	WAIT	F14 summary text only (OPS-03 prefill already in integ32)	no
 lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
-lane/c47_cujc_buildnow	-	CUJ-C	WAIT	F16	no
+lane/c47_cujc_buildnow	adba7c2f1	CUJ-C	READY	F16 REQ-104 Build Now adopts preflight free App name; fail 209837118888688 pass 1074708341577122, 28/28 with neighbours; O-04 = Q9 (D-C50-03 provisional: new suffixed App)	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot	no
 lane/c49_s01_loader	aeba4983d	LEDGER	HOLD	ships only WITH c49_s01_snapshot (fail closed)	yes
 lane/c49_req803_r1	-	DEPLOYWALK	WAIT	write-guard cache (D-DW-02 option c)	no
-lane/c49_req803_r2	-	DEPLOYWALK	WAIT	model-access reuse, 429 busy	no
+lane/c49_req803_r2	d2132a07f	DEPLOYWALK	READY	model-access reuse, 429 busy; fail-before 15194 ms, pass 15/0; backend 666137165248075 own+modelSelfCheck+busyRetry absent from fails (base integ32)	no
 lane/c49_req803_r3	-	DEPLOYWALK	WAIT	picked catalogs only, no 2nd App probe; acceptance req803RunCheckBurst F2	no
 lane/c49_req803_r4	-	DEPLOYWALK	WAIT	>5000 table cap message	no
 lane/c49_req803_r5	-	DEPLOYWALK	WAIT	classify safe part only (parallel calls)	no
@@ -31,4 +31,6 @@ lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198 (maybe su
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
 scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
+lane/c47_req_aud01c	ed3b903f	PROMPTS	READY	REQ-AUD-01c opt 3; UI pass 929982107527740 break 384085917445688; funit fail 799139173417876 pass 957825604220762; suites funit + --uifile reqAud01cAutoValue.ui.test.mjs (base integ32 861b4f50a)	no
+lane/c47_cujA_matchreport	317cb54fb	CUJ-A	DROP	fix already in integ33 via g9label d53dc840d (MatchMonitorBoxes report lookup); take its REQ-579 test only as a test-only lane if it adds coverage	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore

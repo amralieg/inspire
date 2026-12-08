@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every open ask for Amr from inspire coordinator 49, in one run. Each step prints what it changes and reads it back.
+# Every open ask for Amr from inspire coordinator 50 (was 49), in one run. Each step prints what it changes and reads it back.
 # Steps that are already done are skipped, so running it twice is safe. Questions that need words, not a grant, are printed at the end.
 # Run:  bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh
 set -uo pipefail
@@ -80,4 +80,5 @@ cat <<'EOF'
   Q6 MVP default schedule: a built MVP job gets a daily 06:00 UTC schedule by default. Keep daily as the product default, or no schedule? (keep / none)
   Q7 Build card value: after a build the card still shows the pre-build "$90K provisional" next to the built result ($0). Replace, or keep both with an explanation? (replace / explain)
   Q8 REQ-803 speed: (a) classify under 10 s needs a faster model or lower reasoning effort: allow? (yes/no) (b) the run check could save 5-8 s on large picks if the App token may read which tables it has direct write grants on (rule RC5-597-05 forbids it today): allow? (yes/no)
+  Q9 REQ-104 (O-04): Build Now on a sibling use case: create a NEW suffixed App (what it does now, same as the wizard's standard path; coordinator 50 keeps this as the provisional default, D-C50-03) or JOIN the existing domain App (what Build custom defaults to)? (new / join)
 EOF
