@@ -42,6 +42,8 @@ test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents
     const dialog = page.getByRole('dialog', { name: 'Generate documents' });
     await dialog.locator('[data-docs-page="documents"]').waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
+    const names = await dialog.locator('span[title]').first().getAttribute('title');
+    assert.ok(names.length > 120, `the header lists long use case names (${names.length} chars: ${names.slice(0, 80)})`);
     const check = async (label, names) => {
       const box = await dialog.evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
       assert.ok(box.left >= 0 && box.right <= 390, `${label}: the dialog stays inside the 390 px screen: ${JSON.stringify(box)}`);
