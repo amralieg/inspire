@@ -10,10 +10,10 @@ function listingsFor(factor, listings) {
   return (listings || []).map((l) => ({ l, n: score(l) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.l);
 }
 
-// installed (a catalog of that share exists) or request_access with the listing page of the workspace Marketplace.
-function accessOf(listing, installedCatalogs) {
+// installed (a catalog of that share exists) or request_access with the absolute listing page of the workspace Marketplace.
+function accessOf(listing, installedCatalogs, host = '') {
   const hit = (installedCatalogs || []).find((c) => c.share && c.share === listing.share);
-  return hit ? { state: 'installed', catalog: hit.name } : { state: 'request_access', url: `/marketplace/consumer/listings/${encodeURIComponent(listing.id)}` };
+  return hit ? { state: 'installed', catalog: hit.name } : { state: 'request_access', url: `${String(host).replace(/\/+$/, '')}/marketplace/consumer/listings/${encodeURIComponent(listing.id)}` };
 }
 
 // The consumer API listing as { id, name, provider, keywords, share }.
