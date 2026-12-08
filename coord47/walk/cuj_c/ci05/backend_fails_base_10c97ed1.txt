@@ -1,0 +1,56 @@
+✖ C43-Q1 move later and move up swap queued runs, persist the order, and leave the running run running
+✖ C43-Q2 remove from queue (defer) while a run runs keeps it running; move on a running run answers 409
+✖ R8-Q1 a launched run with no selected field is saved as queued
+✖ R8-Q11 only one run runs at a time, and a deferred run set to Run returns to its original rank
+✖ R8-Q2 defer moves a queued run to deferred and advance does not start it
+✖ R8-Q4 start on a deferred run puts it back in the queue
+✖ RC5-DIS-02: job_run_id is the job run id run-now returned
+✖ RC6-DIS-02: the launch of a session takes one launch time, and the other run waits its turn (must-fail on the base)
+✖ REQ-529 identifiers and old job names still resolve
+✖ REQ-791: relationshipsAcross over 6,000 tables in 40 schemas returns in under 2 s (no all-pairs scan)
+✖ SEC-08: the session check receives the tables the page reads
+✖ T-587-UI-08: launch writes one row per run, the first selected running, the next queued and deferred for the rest, with the RUN PLAN line and no new widget (must-fail on the base)
+✖ T-587-UI-09 d9-4: the tick covers every (inspire_database, warehouse_id) a launch recorded, not only the defaults (must-fail on the base)
+✖ T-587-UI-09: Start on a deferred run with 1 running sets Queued and launches nothing; with a free slot it runs (must-fail on the base)
+✖ T-587-UI-09: a failed run and a cancelled run free their slots; a failed launch does not stall the queue (must-fail on the base)
+✖ T-587-UI-09: a finished run frees its slot and the next queued run starts (must-fail on the base)
+✖ T-587-UI-09: a tick starts at most 1 queued run of a session, in plan order, with no browser (must-fail on the base)
+✖ T-587-UI-09: the cap is 1 per session, not 1 overall (must-fail on the base)
+✖ a decision on a page Inside go/inspire runs the page's own shell as a step with go/inspire's writer and the viewer's headers, never through the page process
+✖ a decision step that answers with nothing go/inspire can read is a plain error, and without a decisions handler the page answers
+✖ a document load that cannot read the live record is refused, never served from memory
+✖ a newly published version stops the page, copies the new folder, starts it again and drops the old copy
+✖ a page that is no longer listed (uninstalled or moved to its own App) stops and its local copy is deleted
+✖ a page with no visit for 15 minutes stops, and the next visit starts it again
+✖ a picker type check busy twice is listed busy with Try again, never as unusable (fail-pre: it was unusable)
+✖ a step named the released main 4407364 way puts its stage where the agent step does, and an App it tagged is this use case’s
+✖ at most three pages run; the least recently used stops first when a fourth opens
+✖ data access, KPI source, match rate and feedback helpers
+✖ every page document load reads the live record again, so an uninstalled page is refused at once with the reason
+✖ failing tests:
+✖ go/inspire reaches a page only on the port that page said it listens on, never on a port another page holds
+✖ go/inspire stopping kills every page process it started
+✖ history of 50 runs answers in under 2 s at 200 ms per call, with the same body (c25_history)
+✖ one formatter names what is at stake: money only when the impact is money, the KPI’s own unit otherwise, never a currency for a KPI that is not money
+✖ start.sh runs the bundle with no node_modules and no internet, and every file the App reads resolves from the bundle
+✖ submit writes the spec then launches an implement job
+✖ swap suggestions put a busy type check in neither list, and name it busy (fail-pre: it was unusable)
+✖ the KPI card view reads the version’s KPI and the last run: measured, not measured, failed, not yet run, a new KPI not run yet, and a baseline on another table
+✖ the KPI line matches the agent writers character for character
+✖ the KPI line, its shown baseline and the benefits that quote a stale or mismatched baseline read as the agent writes them
+✖ the Run tab page turns its Alerts view on and saves through the same rules and folder as the Build page, as the person
+✖ the alerts of a page are answered by go/inspire from the raw request before any body parser, never by the page process
+✖ the choices change the spec, never resend it as it was, and never tell the user to contact anyone
+✖ the compact amount never prints a billion count of B: a trillion or more reads as T
+✖ the free table lookup answers a busy type check with a retryable 503 and the plain line, never "not usable" (fail-pre)
+✖ the label names only the picked groups: one to three joined, more than three as the first two and N more; an is filter names it too (REQ-612)
+✖ the label prefill is the is / is one of values and groups, joined naturally, for picked tables only
+✖ the packaged App zip has no install step, no outside host and fits the workspace import limit
+✖ the page process gets only PATH, HOME, LANG, DATABRICKS_HOST and DATABRICKS_WAREHOUSE_ID, never a service principal credential
+✖ the proxy forwards only the whitelisted headers, strips cookie and authorization, and marks every answer with the page policy and nosniff
+✖ the proxy passes the browser Accept-Encoding to the page for its files, but not for the app answer it rewrites (must-exclude)
+✖ the real App shell from the bundled notebook runs as a page Inside go/inspire through the proxy, with the forwarded identity, and its process ends
+✖ the repo root holds only the installer, the README, the LICENSE and CLAUDE.md, with everything else in app/
+✖ two reads in one request share one deadline, so the second gets only the time left
+✖ without an alerts handler the alert paths and the app info reach the page untouched
+✖ without the agent files the App starts, says it has no agent notebook and writes none

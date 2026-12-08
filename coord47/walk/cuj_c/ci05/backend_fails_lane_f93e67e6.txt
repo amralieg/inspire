@@ -1,0 +1,36 @@
+✖ C43-Q1 move later and move up swap queued runs, persist the order, and leave the running run running
+✖ C43-Q2 remove from queue (defer) while a run runs keeps it running; move on a running run answers 409
+✖ R8-Q1 a launched run with no selected field is saved as queued
+✖ R8-Q11 only one run runs at a time, and a deferred run set to Run returns to its original rank
+✖ R8-Q2 defer moves a queued run to deferred and advance does not start it
+✖ R8-Q4 start on a deferred run puts it back in the queue
+✖ RC5-DIS-02: job_run_id is the job run id run-now returned
+✖ RC6-DIS-02: the launch of a session takes one launch time, and the other run waits its turn (must-fail on the base)
+✖ REQ-529 identifiers and old job names still resolve
+✖ T-587-UI-08: launch writes one row per run, the first selected running, the next queued and deferred for the rest, with the RUN PLAN line and no new widget (must-fail on the base)
+✖ T-587-UI-09 d9-4: the tick covers every (inspire_database, warehouse_id) a launch recorded, not only the defaults (must-fail on the base)
+✖ T-587-UI-09: Start on a deferred run with 1 running sets Queued and launches nothing; with a free slot it runs (must-fail on the base)
+✖ T-587-UI-09: a failed run and a cancelled run free their slots; a failed launch does not stall the queue (must-fail on the base)
+✖ T-587-UI-09: a finished run frees its slot and the next queued run starts (must-fail on the base)
+✖ T-587-UI-09: a tick starts at most 1 queued run of a session, in plan order, with no browser (must-fail on the base)
+✖ T-587-UI-09: the cap is 1 per session, not 1 overall (must-fail on the base)
+✖ a picker type check busy twice is listed busy with Try again, never as unusable (fail-pre: it was unusable)
+✖ a step named the released main 4407364 way puts its stage where the agent step does, and an App it tagged is this use case’s
+✖ data access, KPI source, match rate and feedback helpers
+✖ failing tests:
+✖ one formatter names what is at stake: money only when the impact is money, the KPI’s own unit otherwise, never a currency for a KPI that is not money
+✖ start.sh runs the bundle with no node_modules and no internet, and every file the App reads resolves from the bundle
+✖ submit writes the spec then launches an implement job
+✖ swap suggestions put a busy type check in neither list, and name it busy (fail-pre: it was unusable)
+✖ the KPI card view reads the version’s KPI and the last run: measured, not measured, failed, not yet run, a new KPI not run yet, and a baseline on another table
+✖ the KPI line matches the agent writers character for character
+✖ the KPI line, its shown baseline and the benefits that quote a stale or mismatched baseline read as the agent writes them
+✖ the choices change the spec, never resend it as it was, and never tell the user to contact anyone
+✖ the compact amount never prints a billion count of B: a trillion or more reads as T
+✖ the free table lookup answers a busy type check with a retryable 503 and the plain line, never "not usable" (fail-pre)
+✖ the label names only the picked groups: one to three joined, more than three as the first two and N more; an is filter names it too (REQ-612)
+✖ the label prefill is the is / is one of values and groups, joined naturally, for picked tables only
+✖ the packaged App zip has no install step, no outside host and fits the workspace import limit
+✖ the repo root holds only the installer, the README, the LICENSE and CLAUDE.md, with everything else in app/
+✖ two reads in one request share one deadline, so the second gets only the time left
+✖ without the agent files the App starts, says it has no agent notebook and writes none
