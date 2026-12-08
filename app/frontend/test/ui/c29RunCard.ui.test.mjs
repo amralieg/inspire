@@ -174,9 +174,11 @@ test('RC5-G-01: the Start shell shows while the runs list is still loading', asy
   try {
     await ui.page.locator('[data-runs-loading]').waitFor({ timeout: 3000 });
     await ui.page.locator('[data-runs-loading] [role="status"]').waitFor({ timeout: 500 });
-    // c19 gui3 (618d31bee): the skeleton carries no Start button, so the loaded one is mounted once; it shows as soon as the runs load.
-    assert.equal(await ui.page.locator('[data-start-new]').count(), 0, 'no second Start button in the loading skeleton');
+    // REQ-803 (dcb06d8b5, newer than c19 gui3 618d31bee): the skeleton carries the one Start button, so it shows while loading; once the runs load there is still exactly one.
+    assert.equal(await ui.page.locator('[data-start-new]').count(), 1, 'the loading skeleton carries the one Start button');
+    await ui.page.locator('[data-runs-loading]').waitFor({ state: 'detached', timeout: 15000 });
     await ui.page.locator('[data-start-new]').first().waitFor({ timeout: 15000 });
+    assert.equal(await ui.page.locator('[data-start-new]').count(), 1, 'one Start button after the runs load');
     assert.equal(await ui.page.getByRole('heading', { name: 'Welcome back' }).count(), 1, 'the page title is there while loading');
   } finally { await ui.close(); }
 });
