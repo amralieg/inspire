@@ -53,7 +53,7 @@ function Sel({ label, value, set, options, ...attr }) {
   );
 }
 
-function MarketplacePick({ listings, get, warehouseId, onPick }) {
+export function MarketplacePick({ listings, get, warehouseId, onPick }) {
   const [catalog, setCatalog] = useState('');
   const [tables, setTables] = useState([]);
   const [table, setTable] = useState('');
@@ -75,6 +75,7 @@ function MarketplacePick({ listings, get, warehouseId, onPick }) {
   useEffect(() => { onPick(table && cols.period_column && cols.value_column ? { source: 'marketplace', table, ...cols } : null); }, [table, cols]);
   return (
     <div className="flex flex-wrap gap-2">
+      {listings.length === 0 && <p data-marketplace-none="" className="w-full text-sm text-text-secondary">No Marketplace listing fits this value factor.</p>}
       <Sel data-marketplace-share="" label="Share" value={catalog} set={setCatalog} options={installed.map((l) => l.catalog)} />
       <Sel data-marketplace-table="" label="Table" value={table} set={setTable} options={tables} />
       <Sel data-marketplace-column="period_column" label="Period column" value={cols.period_column} set={(v) => setCols({ ...cols, period_column: v })} options={columns} />
@@ -213,7 +214,6 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
           ))}
         </div>
         {listings.length > 0 && <MarketplaceListings listings={listings} onRead={readShare} waiting={waiting} setWaiting={setWaiting} />}
-        {source === 'marketplace' && listings.length === 0 && <p data-marketplace-none="" className="text-sm text-text-secondary">No Marketplace listing fits this value factor.</p>}
         {source === 'marketplace' && <MarketplacePick listings={listings} get={get} warehouseId={warehouseId} onPick={setPick} />}
         {source !== 'marketplace' && <div className="flex gap-2">
           <label className="text-sm text-text-secondary">Country <input dir="auto" type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="rounded border border-border px-2 py-1 text-sm" /></label>
