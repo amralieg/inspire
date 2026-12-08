@@ -61,10 +61,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // App cannot see the App's own grants there, so the App's rows (read as the App) are added for what the App already holds. Their `mine`
   // is the App's, never the person's, so it is cleared. Without a separate person sign-in the App's rows alone decide, as before.
   const grantRowsOf = async (req, personToken, appTokenValue, warehouseId, table) => {
-    const own = appTokenValue ? await accessRowsOf(req, appTokenValue, warehouseId, table) : [];
-    if (!personToken || personToken === appTokenValue) return own;
-    const persons = await accessRowsOf(req, personToken, warehouseId, table);
-    return [...persons, ...own.map((r) => ({ ...r, mine: false, me: '' }))];
+    const same = !personToken || personToken === appTokenValue;
+    const [own, persons] = await Promise.all([appTokenValue ? accessRowsOf(req, appTokenValue, warehouseId, table) : [], same ? [] : accessRowsOf(req, personToken, warehouseId, table)]);
+    return same ? own : [...persons, ...own.map((r) => ({ ...r, mine: false, me: '' }))];
   };
 
   // REQ-418: the App's service principal token, the one every read uses. The request's own App-identity token stands in when no separate one is
