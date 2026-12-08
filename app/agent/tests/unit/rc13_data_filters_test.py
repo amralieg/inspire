@@ -356,3 +356,37 @@ def test_the_generation_directive_asks_for_the_label_in_both_the_title_and_the_n
     labelled["DATA_FILTER_LABEL"]["text"] = "Tokyo Tidbits"
     label_line = [line for line in labelled["table_scope_directive_lines"]() if "USE CASE LABEL" in line][0]
     assert "in both its `usecase` and its `Name`" in label_line, "the App title the check reads is named, not only the Name"
+
+
+class _GenerationHarness:
+    """The agent object reduced to what the generation prompt section reads."""
+
+    def __init__(self, ns):
+        import logging
+        self.ns = ns
+        self.logger = logging.getLogger("rc13")
+        self.user_generation_instructions = ""
+        self.parsed_generation_instructions = {}
+
+    def __getattr__(self, name):
+        member = self.ns["DatabricksInspire"].__dict__.get(name)
+        if member is None or not callable(member):
+            raise AttributeError(name)
+        return member.__get__(self, _GenerationHarness)
+
+
+def test_the_generation_prompt_section_names_the_label_so_first_pass_names_carry_it(labelled):
+    labelled["INSPIRE_TABLE_SCOPES"].update(labelled["parse_table_scopes"](_text(SCOPE)))
+    labelled["DATA_FILTER_LABEL"]["text"] = "Tokyo Tidbits"
+    harness = _GenerationHarness(labelled)
+    for prompt in ("BASE_USE_CASE_GEN_PROMPT", "COMBINED_VALUE_QUALITY_SCORE_PROMPT"):
+        section = harness._get_generation_instruction_for_prompt(prompt)
+        assert 'MUST carry the label "Tokyo Tidbits" in both its `usecase` and its `Name`' in section, prompt
+    labelled["DATA_FILTER_LABEL"]["text"] = ""
+    assert "USE CASE LABEL" not in harness._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
+    # a first pass that obeyed the directive: 17 of 17 carry the label, nothing is asked again or rewritten
+    names = [f"Forecast Tokyo Tidbits demand {i}" for i in range(17)]
+    use_cases = [{"No": str(i), "Name": name, "Primary Table": ORDERS} for i, name in enumerate(names)]
+    stats = labelled["ensure_data_filter_labels"](use_cases, lambda uc: [], "Tokyo Tidbits", labelled["INSPIRE_TABLE_SCOPES"], reask=_Stub(answer=[]))
+    assert stats["affected"] == 17 and stats["carried"] == 17 and stats["reasked"] == 0 and stats["fallback"] == 0
+    assert [uc["Name"] for uc in use_cases] == names
