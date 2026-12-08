@@ -64,7 +64,7 @@ function hubTiles(page, entry, summary, fix, user, stale, onFix) {
     { id: 'save', label: pageMoneyLabel(page, fix), value: entry?.money ? moneyText(totals(fix)) : NOT_MEASURED,
       sub: entry?.money ? couldSaveText(fix) : 'This use case puts no amount at stake on its records yet', tone: entry?.money ? 'green' : '',
       formula: entry?.money ? couldSaveFormula(fix) : '', action: fixing && entry?.money ? { label: 'Fix this', run: () => onFix({ tiers: FIX_TIERS, money: true }) } : null },
-    { id: 'fixed', label: 'Fixed so far', value: entry?.tracked ? integer(done.fixed) : NOT_MEASURED,
+    { id: 'fixed', label: 'Could not fix', value: entry?.tracked ? integer(done.fixed) : NOT_MEASURED,
       sub: !entry?.tracked ? 'This use case keeps no fixes yet' : done.first_fixed ? `since ${shortDay(done.first_fixed)}` : 'Nobody marked one done yet' },
     { id: 'saved', label: `${cap(savedVerb(pageCurrency(page, summary), pageKind(page, summary)))} so far`,
       ...savedTile(entry ? [[page.id, entry]] : [], [page], { [page.id]: summary }, 'saved', null) },
