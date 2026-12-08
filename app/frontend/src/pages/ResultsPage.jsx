@@ -53,6 +53,7 @@ import Button from '../components/ui/Button';
 import UseCaseRow, { ROW_GRID, ROW_CHUNK, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
+import { consultantCounts } from '../lib/consultantSaved';
 import { appBaseUrl } from '../lib/brand';
 import { valueQuery } from '../lib/valueLedger';
 import { STATUS_LABELS } from '../lib/valueLabels';
@@ -851,7 +852,8 @@ export default function ResultsPage({
   const bulkIds = filteredUseCases.map((uc) => trackingIdOf(uc)).filter((id) => id && bulkPicked.has(id));
   const setBulkPick = (id, on) => setBulkPicked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const [docsMadeIds, setDocsMadeIds] = useState(() => new Set()); // REQ-562: use cases the wizard just saved documents for (the listing catches up after)
-  const [docsUcs, setDocsUcs] = useState(null); // the use cases the Generate docs wizard is open for (one row, or the ticked rows)
+  const [docsUcsRaw, setDocsUcs] = useState(null); // the use cases the Generate docs wizard is open for (one row, or the ticked rows)
+  const docsUcs = useMemo(() => docsUcsRaw?.map((uc) => ({ ...uc, mvp_live: mvpsLiveCount([mvpStateOf(uc)]) === 1 })) ?? null, [docsUcsRaw, implementLatestById]); // eslint-disable-line react-hooks/exhaustive-deps -- F18: the docs count the same live MVPs as Results
   // REQ-512 D1: there is no bulk build API, so "Build MVP for N" opens the MVP wizard once per use case; buildQueue says where it is.
   const [buildQueue, setBuildQueue] = useState({ left: [], total: 0 });
   const startBuildQueue = (ucs) => {
@@ -1434,7 +1436,7 @@ export default function ResultsPage({
           dateText={runDate(selectedSession) ? `${selectedSession?.completed_on ? 'Completed' : 'Started'} ${formatSessionDate(runDate(selectedSession))}` : ''}
           badge={<LatestRunBadge session={selectedSession} latest={String(selectedSessionId) === latestId} />} onChangeRun={changeRun} sessionId={selectedSessionId} session={selectedSession} settings={settings}
           stats={[['Avg go/inspire score', avgInspireScore == null ? '-' : avgInspireScore.toFixed(1), 'score'], waitingTyped ? ['Use cases', `${waitingTyped} waiting for Accept`] : ['Value calculated', `${qualityBarCounts.valued} of ${archiveCounts.active}`], ['MVPs live', runMvpsLive]]}
-          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={{ use_cases: qualityBarCounts.useCases, mvps: qualityBarCounts.mvpsLive, docs: runDocs }} />
+          value={valueTotals?.run ? (valueTotals.run_value || valueTotals.run) : null} counts={consultantCounts({ useCases: qualityBarCounts.useCases, mvpsLive: qualityBarCounts.mvpsLive, docs: runDocs })} />
       )}
       {embedded && filteredUseCases.length > 0 && (
         <div className="flex items-center gap-2 mb-4">

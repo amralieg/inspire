@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ConsultantSavedBox } from '../components/ValueTotalsPanel';
-import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
+import { consultantSaved, consultantPrefs, consultantCounts } from '../lib/consultantSaved';
+import { usePortfolio } from '../components/PortfolioCards';
 import {
   CheckCircle2,
   Clock,
@@ -362,6 +363,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const apiPostJson = useMemo(() => makeApiPostJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   const apiPutJson = useMemo(() => makeApiPutJson({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
   const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
+  const { portfolio } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
+  const savedCounts = consultantCounts({ useCases: liveUseCases.length, mvpsLive: portfolio?.sessions?.[String(session?.session_id || sessionId)]?.mvps_live, docs: liveRaw.filter((uc) => uc.docs_generated_at).length }); // F18: the same counts as Results and Start
   useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
 
   // Group steps by stage, applying filters
@@ -636,7 +639,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
             empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
-            <ConsultantSavedBox className="w-full" counts={{ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }} got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
+            <ConsultantSavedBox className="w-full" counts={savedCounts} got={consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
               <button type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"
