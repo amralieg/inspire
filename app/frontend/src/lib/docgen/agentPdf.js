@@ -1051,9 +1051,11 @@ const VECTOR_IMAGE_SCALE = 2;
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
   const m = modelOf(args);
   const svgs = pagesOf(m).map((p) => p.svg);
-  const { pdfFromImages, pdfFromVectorPages } = await import('./pdfDoc.js');
+  const { pdfFromImages, pdfFromVectorPages, winAnsi } = await import('./pdfDoc.js');
+  const lines = svgs.map(pageTextLines);
+  const drawable = !lines.some((ls) => ls.some((l) => [...l].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost)));
   let vector = null; let raster = null;
-  if (layout && !m.rtl) {
+  if (layout && !m.rtl && drawable) {
     const pages = [];
     const imageScale = Math.max(1, Math.min(VECTOR_IMAGE_SCALE, (VECTOR_IMAGE_SCALE * 300) / svgs.length)); // c25_export: a catalog of 600 use cases is 724 pages of charts, 9.4 MiB at scale 2; past 300 pages the charts shrink
 
@@ -1067,12 +1069,12 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     vector = (await pdfFromVectorPages(pages)).bytes;
     if (vector.length <= maxBytes) return vector;
   } else {
-    // REQ-666: the raster PDF is only for an RTL language or no layout (outside a browser).
+    // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
     const links = [];
     try { for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []); } finally { layout?.done?.(); }
-    raster = await pdfFromImages(images, PDF_RASTER.scale, svgs.map(pageTextLines), links);
+    raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl);
     if (raster.length <= maxBytes) return raster;
   }
   const n = (args.useCases || []).length;
