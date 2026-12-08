@@ -30,13 +30,15 @@ const settle = async (ui, want) => {
 test('D-C50-09: every table empty, the auto run logs 0 console errors, each row reads skipped with its reason and has no Retry', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, sessions, results: REVIEW_RESULTS }, '', { mount: mountWith({ skipped: true, reason: REASON, code: 'no_records' }) });
   try {
+    const bad = [];
+    ui.page.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.request().method()} ${r.url()}`); });
     await settle(ui, '[data-value-reason]');
     await new Promise((r) => setTimeout(r, 2000));
     const reasons = await ui.page.locator('[data-value-reason]').allInnerTexts();
     assert.ok(reasons.length > 0, 'at least one row shows its skipped reason');
     assert.ok(reasons.every((t) => t === REASON), JSON.stringify(reasons));
     assert.equal(await ui.page.locator('[data-value-retry]').count(), 0, 'no row offers Retry');
-    assert.deepEqual(ui.pageErrors, []);
+    assert.deepEqual(ui.pageErrors, [], `failed responses: ${bad.join(' | ')}`);
   } finally { await ui.close(); }
 });
 
