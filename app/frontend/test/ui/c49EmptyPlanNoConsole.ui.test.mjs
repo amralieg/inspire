@@ -15,6 +15,7 @@ const mountWith = (reply) => (app) => {
   app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
   app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json({ run: { totals: [], n: 0, n_calculated: 0, n_estimated: 0, n_none: 0, by_verb: [] }, use_cases: {} }));
   app.get('/api/workspace/list', (_req, res) => res.json({ files: [] }));
+  app.post('/api/inspire/docs/save', (req, res) => res.json({ path: `${req.body.folder}/${req.body.name}`, name: req.body.name, size: 1 }));
   app.post('/api/inspire/value/case-plan', (_req, res) => res.status(200).json(reply));
 };
 const settle = async (ui, want) => {
