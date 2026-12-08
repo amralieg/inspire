@@ -3,10 +3,10 @@ lane	sha	owner	status	evidence	regen
 lane/c47_cujb_value500	0e86343c	CUJ-B	READY	F06 fail 751757308571356 pass 615377354699324	no
 lane/c47_cujb_termsamt	ea7cc5b5	CUJ-B	READY	BUG-18 D-CUJB-01 fail 296325387567327 pass 480357692667905 (107/107)	yes
 lane/c47_req178_grants	edaa6c31	LEDGER	READY	backend 845951199903613: 53 fails all in base	no
-lane/c49_b6_alltick	82784f45c	FIX	READY	PICK-EXCEPT c19Ux3Runs, d5RunPlanner (runsqueue copies kept), per fix_pick_integ32.tsv 5d56e46	no
-lane/c49_b6_figsync	bb91ccd25	FIX	READY	PICK-EXCEPT: only whole.test.mjs (ui821 stricter copy kept), per fix_pick_integ32.tsv	no
+lane/c49_b6_alltick	82784f45c	FIX	MANUAL	PICK-EXCEPT c19Ux3Runs, d5RunPlanner (runsqueue copies kept), per fix_pick_integ32.tsv 5d56e46	no
+lane/c49_b6_figsync	bb91ccd25	FIX	MANUAL	PICK-EXCEPT: only whole.test.mjs (ui821 stricter copy kept), per fix_pick_integ32.tsv	no
 lane/c49_b6_docnames	bac2609cf	FIX	READY	fx114 915087681654682	no
-lane/c47_fix_i31_g9label	d53dc840d	FIX	WAIT	verifying (contains b6_labelsync)	no
+lane/c47_fix_i31_g9label	d53dc840d	FIX	READY	REQ-125/612/101/166 CONTRADICTIONS + REGRESSIONS c32Stab2, Match Monitor box map, busySweep spinner; runs 222185094140899 912278366645887 788493800790896 346342905427789 665118503679742 1110545645862882 972436920985483 12521785857807	yes
 lane/c47_fix_ui821	e664976ee	FIX	READY	PICK (3 commits); FIX 12:40Z	no
 lane/c47_fix_nestedbtn	abf666289	FIX	WAIT	fx104ChangeRunValue red	maybe
 lane/c47_fix_628data	9bbbe0dbe	FIX	WAIT	all 4 v200 re-pins proven to revert (0ff7aa7d7 REQ-594m, d8719c206 REQ-628); v221 OK; regen verify on verify/c49_628data_regen2 pending	yes
@@ -42,4 +42,6 @@ lane/c47_fix_i31_backendtests	44c490684	FIX	DROP	same assertions as g9label 6682
 lane/c47_fix_scale600perf	778794f20	FIX	READY	CONTRADICTION: AUD-01 shortlist (D-C49-04) opens on top 20; tests click Show all 600 then same 3 s budget. c25Scale600 red 292046383103204 green 843063557026497; req619FilterChunk red 758595282030421 green 1030411224500052	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot (building)	no
 lane/c49_s01_loader	-	LEDGER	WAIT	C47-S01 DataLoader fail-closed (building)	yes
+lane/c47_fix_req166tests	2d5b88a95	FIX	DROP	superseded by g9label	no
+lane/c47_fix_req101tests	5f9859134	FIX	DROP	superseded by g9label	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red, lane/c47_cujc_appreads_failfirst
