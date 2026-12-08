@@ -113,6 +113,8 @@
   .tbl th button{min-width:40px;min-height:40px}
   .row-ask,.ask-genie{position:relative}
   .row-ask::before,.ask-genie::before{content:'';position:absolute;inset-inline-end:0;top:50%;width:40px;height:40px;transform:translateY(-50%)}
+  .value-info>button{position:relative}
+  .value-info>button::before{content:'';position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%)}
   .hb{min-height:40px}
   .pick-l{display:inline-grid;place-items:center;min-width:40px;min-height:40px;margin:-8px}
   .pick-l input{width:20px;height:20px}
