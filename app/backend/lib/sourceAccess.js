@@ -263,7 +263,12 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // Who may open a user-authorization App right now, read from its sharing so a viewer shared later is included.
   async function audienceOf(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`go/inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
+    if (!resp.ok) {
+      const err = I.badRequest(`go/inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
+      // C47-CUJ-C-F13: a refusal to a person who does not manage the App is an expected state the route answers, not an error.
+      err.audienceUnknown = resp.status === 403;
+      throw err;
+    }
     return I.appAudience(parseExactJson((await resp.text()) || '{}')).map((p) => p.name);
   }
 
