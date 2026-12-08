@@ -42,11 +42,34 @@ const makeRasterize = (page) => async (svg, scale = 1, { type = 'image/png', qua
   return { dataUrl, width: Math.round(w * scale), height: Math.round(h * scale), type };
 };
 
-test('DIAG: text', async () => {
-  const { agentPdfSvgs, pageTextLines } = await import('../src/lib/docgen/agentPdf.js');
-  const svgs = agentPdfSvgs(ARGS); let L = 0; let C = 0;
-  svgs.forEach((s) => { const ls = pageTextLines(s); L += ls.length; C += ls.join('').length; });
-  console.log('DIAG text pages', svgs.length, 'lines', L, 'chars', C);
-  console.log('DIAG page9', JSON.stringify(pageTextLines(svgs[9])).slice(0, 2500));
-  console.log('DIAG page0', JSON.stringify(pageTextLines(svgs[0])).slice(0, 1200));
+import { unzlibSync, zlibSync } from 'fflate';
+import pako from 'pako';
+test('DIAG: deflate', async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage(); const rz = makeRasterize(page); const tot = {}; const ms = {};
+    const { rasterPage } = await import('../src/lib/docgen/pngIndexed.js');
+    const { agentPdfSvgs } = await import('../src/lib/docgen/agentPdf.js');
+    const svgs = agentPdfSvgs(ARGS);
+    for (const [n, svg] of svgs.entries()) {
+      if (n % 2) continue;
+      const r = await rasterPage(rz, svg, 2.1, { quality: 0.5 });
+      const b = Uint8Array.from(Buffer.from(r.dataUrl.split(',')[1], 'base64'));
+      let o = 8; const idat = [];
+      while (o < b.length) { const len = new DataView(b.buffer).getUint32(o); const ty = String.fromCharCode(...b.subarray(o + 4, o + 8)); if (ty === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len)); o += 12 + len; }
+      const raw = unzlibSync(Buffer.concat(idat));
+      const tries = {
+        base: () => zlibSync(raw, { level: 9 }),
+        f_mem12: () => zlibSync(raw, { level: 9, mem: 12 }),
+        f_mem8: () => zlibSync(raw, { level: 9, mem: 8 }),
+        p_def: () => pako.deflate(raw, { level: 9, memLevel: 9 }),
+        p_filt: () => pako.deflate(raw, { level: 9, memLevel: 9, strategy: 1 }),
+        p_rle: () => pako.deflate(raw, { level: 9, memLevel: 9, strategy: 3 }),
+        p_def8: () => pako.deflate(raw, { level: 9, memLevel: 8 }),
+      };
+      for (const k2 in tries) { const t0 = performance.now(); const z = tries[k2](); ms[k2] = (ms[k2] || 0) + performance.now() - t0; tot[k2] = (tot[k2] || 0) + z.length; }
+      tot.cur = (tot.cur || 0) + idat.reduce((a, c) => a + c.length, 0);
+    }
+    console.log('DIAG DEFLATE', JSON.stringify(tot), 'ms', JSON.stringify(Object.fromEntries(Object.entries(ms).map(([a, v]) => [a, Math.round(v)]))));
+  } finally { await browser.close(); }
 });
