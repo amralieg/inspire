@@ -41,7 +41,7 @@ def _deployed_title(agent_ns, tmp_path, use_case, genie_title=GENIE_TITLE):
     inst._implement_app_prompt = lambda context, shell_sql, example, event_date, name: "Write page.json."
     inst._implement_page_file = lambda context, name, work, shell_sql, event_date, fresh=False: (
         json.load(open(os.path.join(work, "page.json"), encoding="utf-8")), [])
-    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": use_case,
+    context = {"uc_id": "N02-U01", "result_table": "main.inspire.n02_u01_out", "key": (5150, "N02-U01", 1), "use_case": use_case,
                "spec": {"outputs": {"app": True, "app_access": "sp"}, "retry_asks": {}}, "asset_status": {}, "vibes_split": {}, "vibes_asks": {}}
     deployed = []
 
@@ -88,7 +88,7 @@ def test_the_app_settings_title_is_the_use_case_name_with_no_id_prefix(agent_ns,
     inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
     inst.business_name = ""
     inst._implement_builder = lambda: "builder@example.com"
-    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": {"No": "N02-U01", "Name": NAME}, "job_id": 77,
+    context = {"uc_id": "N02-U01", "result_table": "main.inspire.n02_u01_out", "key": (5150, "N02-U01", 1), "use_case": {"No": "N02-U01", "Name": NAME}, "job_id": 77,
                "spec": {"outputs": {"app_access": "sp"}}, "urls": {}}
     core = type("Core", (), {"SETTINGS_VERSION": 1})
     written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": NO_SIBLINGS}, {"id": "n02_u01"}, None, "off", context["spec"]["outputs"])
