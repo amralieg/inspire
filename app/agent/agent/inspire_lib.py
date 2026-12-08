@@ -19129,12 +19129,12 @@ def implement_siblings_view(database) -> str:
     return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_SIBLINGS_VIEW}" if database else ""
 
 
-def implement_siblings_select(table: str) -> str:
+def implement_siblings_select(implement_table: str) -> str:
     # The only columns the App needs to link its siblings, of the done rows only (IMPLEMENT_DONE_STATUSES): the view of it is what
     # the App's service principal reads, never the whole implement table.
     done = ", ".join(f"'{status}'" for status in IMPLEMENT_DONE_STATUSES)
     return ("SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url "
-            f"FROM {table} WHERE `status` IN ({done}) AND `app_url` IS NOT NULL")
+            f"FROM {implement_table} WHERE `status` IN ({done}) AND `app_url` IS NOT NULL")
 
 
 IMPLEMENT_STAGE = "Implement Use Cases"
@@ -72833,15 +72833,15 @@ class JobLauncher:
     def _implement_siblings_view(self) -> list:
         # The App lists its sibling use cases from this view (done rows, three columns), granted like the App's other views.
         # An App built before this view existed gets the grant on its next build.
-        view = implement_siblings_view(getattr(self, "inspire_database", "") or "")
-        if not view:
+        siblings_view = implement_siblings_view(getattr(self, "inspire_database", "") or "")
+        if not siblings_view:
             return []
         try:
-            self._implement_sql_retried(f"CREATE VIEW IF NOT EXISTS {view} AS {implement_siblings_select(self._implement_table_sql())}")
+            self._implement_sql_retried(f"CREATE VIEW IF NOT EXISTS {siblings_view} AS {implement_siblings_select(self._implement_table_sql())}")
         except Exception as error:
             self.logger.warning(f"[SIBLINGS] the view the App reads its other use cases from could not be created: {redact_error(error)[:300]}")
             return []
-        return [view]
+        return [siblings_view]
 
     def _implement_app_principal_grants(self, principal: str, views, reasons_view: str, ran: list = None) -> list:
         # One grant path for every principal that reads an App's objects: the live service principal of a service-principal
