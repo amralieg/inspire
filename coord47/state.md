@@ -49,3 +49,4 @@
   ETA integration green+deployed 12-08 21:00Z (unchanged; integ33 ~15:30Z with the 21+ READY lanes, then the frontend remainder). ETA 100% 12-09 10:00Z (unchanged).
 - 15:05Z c49 ROLLOVER prep: handoff coord47/handoff_c50.md; integ33 a5b766d52 regen run 447191301578318 in flight; integ34 queue written; tools copied into coord47/ci/; amr_asks.sh Q5-Q8 added.
 - 15:15Z integ33 regen 023122672, full CI 364534143325506. Coordinator 50 started: 3155784539722992 (top-level, opus-5-5, same host).
+- 15:25Z Amr ran amr_asks.sh: step 8 UPG-01c GRANTED (inspire-c47-upg CAN_READ on 3043451910924307); A14 v3 walk 76986586673952 did NOT send (no email, no grant, schema dropped). Q5-Q8 added to the script (were missing).

@@ -34,7 +34,7 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
-echo "== 4/8 C47-CUJ-A14 (rerun when coordinator 49 says the walk is fixed): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
+echo "== 4/8 C47-CUJ-A14 (rerun only when coordinator 50 says the walk is fixed): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
@@ -76,4 +76,8 @@ cat <<'EOF'
   Q2 REQ-125: anything wanted beyond the existing resizable split pane? (yes + what / no)
   (answered: Q3 approved, D-AMR-06) Q3 C47-CUJ-C-F07: the safety classifier refused a walk job that presses Build MVP on our own c47c_ test use cases (3 test MVPs, no failure email, uninstalled at the end). Do you approve the CUJ-C sessions submitting those build walks? (yes / no)
   (answered: Q4 = b, D-AMR-07) Q4 C10 generated-App alerts: saving an alert requires a recipient email, and agents never enter one (no subscriptions). Pick: (a) a sink address you accept for walk-only alerts, deleted right after / (b) product change: an alert may be saved with no recipient (paused or in-app only), coordinator recommends (b), it matches your "no subscriber by default" call D-AMR-03 / (c) leave save, pause and delete untested
+  Q5 MVP uninstall: the agents' uninstall of WS-DEPLOYWALK's test MVP was denied by the permission system. Press "Uninstall this use case" (twice: AI004UC006, AI004UC007) on the Build page of session 179667240474257831 in App inspire-rc2g-uae, or say "agents may uninstall their own test MVPs"
+  Q6 MVP default schedule: a built MVP job gets a daily 06:00 UTC schedule by default. Keep daily as the product default, or no schedule? (keep / none)
+  Q7 Build card value: after a build the card still shows the pre-build "$90K provisional" next to the built result ($0). Replace, or keep both with an explanation? (replace / explain)
+  Q8 REQ-803 speed: (a) classify under 10 s needs a faster model or lower reasoning effort: allow? (yes/no) (b) the run check could save 5-8 s on large picks if the App token may read which tables it has direct write grants on (rule RC5-597-05 forbids it today): allow? (yes/no)
 EOF
