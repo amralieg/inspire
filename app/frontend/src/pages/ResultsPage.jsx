@@ -115,6 +115,7 @@ import GenerateDocsPanel, { DocsRunProgress } from '../components/GenerateDocsPa
 import { useDocsRun } from '../lib/docsRun.jsx';
 import { runWorker, useAutoValue, useValueBulkRun, ValueRunProgress } from '../lib/valueBulkRun';
 import { failedReasons, isCalculated, splitByValue, valueItemOf, runProgress } from '../lib/valueBulk';
+import { valueShortlist } from '../lib/valueShortlist';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
 import { builtOnly } from '../lib/uninstallMany';
@@ -830,6 +831,16 @@ export default function ResultsPage({
     const sign = colSort.dir === 'asc' ? 1 : -1;
     const nullsLastOf = { value: valueAmountOf }[colSort.key];
     filteredUseCases = nullsLastOf ? sortedNullsLast(filteredUseCases, nullsLastOf, sign) : sortedColumn(filteredUseCases, COLUMN_COMPARE[colSort.key], colSort.dir);
+  }
+  // REQ-AUD-01: the list opens on the value shortlist (at most 20, calculated first); "Show all N" is the full list. A column sort other than value keeps its order inside the shortlist.
+  const [showAllUcs, setShowAllUcs] = useState(false);
+  const allFilteredUseCases = filteredUseCases;
+  const shortlisted = valueShortlist(filteredUseCases, calculated.byId, trackingIdOf);
+  const shortlistOn = !showAllUcs && shortlisted.shortlist.length < shortlisted.total;
+  const notCalculatedShown = shortlisted.shortlist.filter((e) => e.notYetCalculated).length;
+  if (shortlistOn) {
+    const keep = new Set(shortlisted.shortlist.map((e) => e.uc));
+    filteredUseCases = colSort?.key === 'value' && colSort.dir === 'desc' ? shortlisted.shortlist.map((e) => e.uc) : filteredUseCases.filter((uc) => keep.has(uc));
   }
   // REQ-441: pick cards and calculate their value from the defaults. Not in the demo (no ledger) and not without a database and warehouse.
   const bulkOn = !showcase && Boolean(inspireDb && warehouseId && selectedSessionId);
@@ -2099,7 +2110,7 @@ export default function ResultsPage({
                   {/* REQ-658: Download Excel lives on the Use cases tab, under More filters (24-control cap). */}
                   <button type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
-                    const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
+                    const url = URL.createObjectURL(await buildUseCasesXlsx(allFilteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
                     Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
                     URL.revokeObjectURL(url);
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
@@ -2107,7 +2118,7 @@ export default function ResultsPage({
                   </button>
                   <button type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
-                    const url = URL.createObjectURL(await buildUseCasesXlsx(filteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'csv'));
+                    const url = URL.createObjectURL(await buildUseCasesXlsx(allFilteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'csv'));
                     Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name.replace(/\.xlsx$/, '.csv') }).click();
                     URL.revokeObjectURL(url);
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
@@ -2268,6 +2279,15 @@ export default function ResultsPage({
               >
                 {filteredUseCases.length > 0 ? (
                   <div className="pb-2">
+                    {(shortlistOn || (showAllUcs && shortlisted.total > 20)) && (
+                      <div data-value-shortlist="" className="flex items-center gap-3 flex-wrap px-2.5 py-2 text-caption text-text-secondary">
+                        <span>{showAllUcs ? `All ${shortlisted.total} use cases` : `The ${filteredUseCases.length} most valuable of ${shortlisted.total} use cases${notCalculatedShown ? `; ${notCalculatedShown} not yet calculated` : ''}`}</span>
+                        {shortlistOn && notCalculatedShown > 0 && bulkOn && mayEdit && !bulkHere?.running && (
+                          <button type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="text-db-red-fg hover:underline font-medium">Calculate value</button>
+                        )}
+                        <button type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
+                      </div>
+                    )}
                     <div data-use-case-head="" className={`${ROW_GRID} max-md:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
                       <div>
                         {bulkOn && (
