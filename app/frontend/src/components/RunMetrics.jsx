@@ -4,7 +4,7 @@ import StatBox from './StatBox';
 import { ConsultantHours } from './ConsultantHours';
 import { moneyText } from './ValueBox';
 import { unifiedTotal, RunValueKinds } from './ValueTotalsPanel';
-import { consultantSaved, consultantPrefs } from '../lib/consultantSaved';
+import { consultantSaved, consultantPrefs, consultantCounts } from '../lib/consultantSaved';
 import Badge from './ui/Badge';
 import { plural } from '../lib/plural';
 import { statusLabel } from '../lib/valueLabels';
@@ -26,7 +26,8 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
   const [hours, setHours] = useState(false);
   const waiting = WAITING[status];
   const amount = waiting ? null : runAmount(value);
-  const got = consultantSaved({ use_cases: uses, mvps, docs }, consultantPrefs().overrides); // REQ-AUD-12: documents count here as on the Results header
+  const counts = consultantCounts({ useCases: uses, mvpsLive: mvps, docs });
+  const got = consultantSaved(counts, consultantPrefs().overrides); // REQ-AUD-12: documents count here as on the Results header
   const none = (why) => ({ value: null, context: why });
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const phrase = statusLabel(calculated).toLowerCase();
@@ -47,7 +48,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
       <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
       <StatBox metric="value" label="Total value" hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
       <StatBox metric="saved" label="Discovery cost saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
-      {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={{ use_cases: uses, mvps, docs }} /></div>}
+      {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={counts} /></div>}
     </div>
   );
 }
@@ -64,7 +65,7 @@ export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
   const withValue = runs.filter((r) => runAmount(r.value));
   // REQ-454: the server's all-runs total counts the latest run of each business and overlapping value once; never a client sum of every run.
   const total = runAmount(all);
-  const counts = { use_cases: uses, mvps: runs.reduce((a, r) => a + r.mvps, 0), docs: runs.reduce((a, r) => a + (r.docs || 0), 0) };
+  const counts = consultantCounts({ useCases: uses, mvpsLive: runs.reduce((a, r) => a + r.mvps, 0), docs: runs.reduce((a, r) => a + (r.docs || 0), 0) });
   const got = consultantSaved(counts, overrides);
   const across = `across ${plural(uses, 'use case')} in ${plural(runs.length, 'run')}`;
   return (

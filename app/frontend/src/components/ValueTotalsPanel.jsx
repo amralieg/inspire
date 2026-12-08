@@ -8,7 +8,7 @@ import { valueChips } from '../lib/valueLedger';
 import { plural as pluralOf } from '../lib/plural';
 import { STATUS_LABELS, statusCounts, statusLabelOf } from '../lib/valueLabels';
 import AVERAGES from '../../../backend/lib/fxAverages.json';
-import { consultantSaved, consultantPrefs, CONSULTANT_COPY } from '../lib/consultantSaved';
+import { consultantSaved, consultantPrefs, consultantCounts, CONSULTANT_COPY } from '../lib/consultantSaved';
 import { ConsultantHours } from './ConsultantHours';
 
 // REQ-439: a total box, a calculated vs estimated bar, a second bar, and a table. Used for one run and for all runs.
@@ -245,8 +245,10 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 }
 
 // REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
-export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false, plain = false }) {
+export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false, plain = false, counts: given = null }) {
   const totals = value?.totals || [];
+  // F18: the Runs row has no MVP history, so it falls back to the value's own use case and MVP build counts; a caller with the run's counts passes them.
+  const counts = given || consultantCounts({ useCases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: value?.n_mvps });
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const n = value ? statusCounts(value.n_calculated ?? 0, value.n_estimated ?? 0) : '';
   return (
@@ -273,7 +275,7 @@ export function RunValueLine({ value, label = 'Business value at stake', classNa
         <RunValueTotal value={value} />
       )}
       <RunValueKinds value={value} className="mt-1" />
-      {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : { use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }} got={consultantSaved({ use_cases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvps: value?.n_mvps }, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
+      {totals.length > 0 && <ConsultantSavedBox counts={plain ? undefined : counts} got={consultantSaved(counts, consultantPrefs().overrides)} currency={unifiedTotal(totals, value?.currency)?.currency} className="mt-1 ms-2 align-top" />}
     </div>
   );
 }

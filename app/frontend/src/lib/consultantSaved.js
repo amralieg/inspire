@@ -5,6 +5,11 @@ const KEY_ON = 'inspire_value_enabled';
 
 const n = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 
+// F18 / REQ-594k: the ONE definition of the counts every surface feeds consultantSaved (Results, Start, Monitor, Runs, docs). A use case is an active use case of the run;
+// an MVP is a use case whose latest MVP build is live (mvpsLive; never a Discovery notebook, never a build only started); a document is a use case with generated docs.
+// mvpsLive stays null while the MVP history loads, so no surface shows a low figure that later jumps.
+export const consultantCounts = ({ useCases, mvpsLive, docs }) => ({ use_cases: n(useCases), mvps: mvpsLive == null ? null : n(mvpsLive), docs: n(docs) });
+
 export function consultantSaved(counts = {}, overrides = {}) {
   const c = { ...CONSULTANT_DEFAULTS, ...overrides };
   const hours = n(counts.use_cases) * c.hours_per_use_case + n(counts.mvps) * c.hours_per_mvp + n(counts.docs) * c.hours_per_doc;
