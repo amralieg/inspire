@@ -767,6 +767,12 @@ function sections(m) {
   const short = blocksOf(fitted.paras, fitted.size);
   const pp = hasPurpose ? para(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p)), F.lead, CW, 1.6) : [];
   const ph2 = 230; const hp = heading('purpose', T('doc_purpose_kicker'), T('doc_purpose_title'));
+  // REQ-AUD-01: past 20 use cases the first section is the value shortlist (calculated yearly value first); the index and the cards still hold every use case.
+  if (m.shortlist.length) {
+    const ttl = T('doc_shortlist_title', { count: m.shortlist.length, total: m.total }); const note = T('doc_shortlist_note', { total: m.total });
+    flow(out, 'shortlist', { head: { html: heading('shortlist', T('doc_top_use_cases'), ttl).html + `<p class="lead">${esc(note)}</p>`, h: heading('shortlist', '', ttl).h + textH(note, F.lead, CW) + 12 },
+      table: { t: indexTable(m.shortlist, m, b) }, extra: { section: 'shortlist' } });
+  }
   flow(out, 'exec', { head: { html: heading('executive', T('doc_exec_kicker'), T('pdf_exec_summary')).html + stats.html, h: headH },
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
   // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
