@@ -101,4 +101,4 @@ async function launch(opts = {}) {
   }
 }
 
-module.exports = { launch, SIGNED_IN, PERSON_EMAIL };
+module.exports = { launch, workspaceFor, SIGNED_IN, PERSON_EMAIL, PERSON, SP_TOKEN, APP_ENV, JOB };

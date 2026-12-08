@@ -39,7 +39,10 @@ const {
   isInspireDefaultNotebook,
   spillLargeParams,
   withReadableTables,
+  withMetadataSnapshot,
+  withRunAgentVersion,
 } = require('./lib/inspireJobParams');
+const { NO_READABLE_LIST_MESSAGE, SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
 const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows } = require('./lib/sqlInputs');
@@ -2425,9 +2428,11 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
+    const run = parseExactJson(await response.text());
+    const again = LC.runAgainOf(run, req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
-    return launchDiscover(req, res, again);
+    // REQ-593a: the agent version recorded on the run tells the job whether it started before go/inspire read data as the person; one with none recorded passes none.
+    return launchDiscover(req, res, { ...again, runAgainVersion: String((run.tags && run.tags.inspire_version) || '') });
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     return PM_ERROR.sendFailure(res, code, err.message);
@@ -2995,8 +3000,9 @@ async function labelTablesNow(req, params, onProgress) {
   }, { onProgress });
 }
 
-async function launchDiscover(req, res, { params, notebook_path, cluster_id, profileId = '' }) {
+async function launchDiscover(req, res, { params, notebook_path, cluster_id, profileId = '', runAgainVersion = '' }) {
   try {
+    withRunAgentVersion(params, runAgainVersion);
     const refused = LC.launchParamsProblem(params) || await launchSessionProblem(req, params);
     if (refused) return res.status(403).json(RP.refusalBody(req.policyKey, 'launcher', `${refused}.`));
     const { reads, access, model } = await checkLaunchReads(req, params);
@@ -3004,7 +3010,19 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
     // REQ-593d/593e: the job (the App's principal) profiles only the tables the person's own token can read.
-    withReadableTables(params, (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables);
+    const probed = await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId);
+    withReadableTables(params, probed.tables);
+    // REQ-593a: the metadata the job loads is read here with the same person token, after the check above passed; the job never reads it as its own principal.
+    withMetadataSnapshot(params, '');
+    if (probed.entries.length) {
+      if (!params['20_readable_tables']) return PM_ERROR.sendFailure(res, 403, NO_READABLE_LIST_MESSAGE);
+      const snapshotPath = await snapshotForLaunch({ host: req.dbHost, warehouseId: (await requestedInspireDb(req)).warehouseId, personToken: personTokenOf(req), scope: params['01_uc_metadata'],
+        folder: discoverWrites(params, notebook_path || cachedNotebookPath || DEFAULT_NOTEBOOK_PATH).folders[0], session: params['14_session_id'], executeSql, dbFetch })
+        .catch((err) => { console.warn(`metadata snapshot: ${err.message || err}`); return ''; });
+      if (!snapshotPath) return PM_ERROR.sendFailure(res, 502, SNAPSHOT_FAILED_MESSAGE);
+      withMetadataSnapshot(params, snapshotPath);
+      console.log(`Reading the details of ${probed.tables.length} tables as you`);
+    }
     await labelTablesBeforeLaunch(req, params).catch((err) => console.warn(`table labels: skipped (${err && err.message})`));
     const out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
       params,
