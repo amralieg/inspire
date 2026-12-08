@@ -46,7 +46,7 @@ async function openRun(ctx, name) {
 const dlgText = (page) => page.locator('[role=dialog]').last().innerText().catch(() => '');
 // chart signature: bar widths, curve paths, total, payback: what moves when an input changes
 const sig = (page) => page.evaluate(() => ({
-  bars: [...document.querySelectorAll('[data-chart-bar] span span, [data-projection-bar]')].map((e) => e.style.width || e.style.height || e.getAttribute('data-projection-bar')).join('|'),
+  bars: [...document.querySelectorAll('[role=dialog] [data-chart-kind] span[style], [role=dialog] [data-projection-chart] span[style]')].map((e) => e.style.height || e.style.width).filter(Boolean).join('|'),
   curves: [...document.querySelectorAll('path[data-curve]')].map((e) => e.getAttribute('d')).join('|'),
   total: [...document.querySelectorAll('[data-value-total]')].map((e) => e.textContent.trim()).join('|'),
   payback: [...document.querySelectorAll('[data-payback]')].map((e) => e.textContent.trim()).join('|'),
