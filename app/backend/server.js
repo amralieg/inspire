@@ -1679,6 +1679,7 @@ app.get('/api/defaults', appRequiresToken, async (req, res) => {
       demoDataUi: getFrontendBuildInfo().hasDemoDataUi,
     },
     frontendBuild: getFrontendBuildInfo(),
+    build: BUILD_INFO,
   });
 });
 

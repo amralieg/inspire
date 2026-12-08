@@ -10,7 +10,10 @@ async function healthWith(buildInfoFile) {
   let inspire = null;
   try {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, INSPIRE_BUILD_INFO_FILE: buildInfoFile });
-    return await (await fetch(`${inspire.url}/api/health`)).json();
+    const health = await (await fetch(`${inspire.url}/api/health`)).json();
+    const defaults = await (await fetch(`${inspire.url}/api/defaults`)).json();
+    assert.deepEqual(defaults.build, health.build, '/api/defaults carries the same build stamp as /api/health');
+    return health;
   } finally {
     if (inspire) await inspire.stop();
     await workspace.close();
