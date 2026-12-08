@@ -226,7 +226,7 @@ test('each Databricks refusal gets its own plain message and nothing half saved'
     [{}, { emails: ['nobody@example.com'] }, 400, 'nobody@example.com is not a user of this workspace; alerts go only to workspace users'],
     [{}, { watch: { ...ROWS_TO_ACT, threshold: -1 } }, 400, 'Records on the list counts rows, so it is never below 0; set a threshold of 0 or more'],
     [{}, { watch: { ...ROWS_TO_ACT, threshold: 2.5 } }, 400, 'Records on the list counts rows, so set a whole number as the threshold'],
-    [{}, { emails: [] }, 400, 'add at least one email address to send the alert to'],
+    // D-AMR-07 (Amr, Q4 = b): an alert may be saved with no recipient, so { emails: [] } is no longer refused (was 400 'add at least one email address to send the alert to').
     [{}, { schedule: 'monthly' }, 400, 'check the alert hourly, daily or weekly'],
   ];
   assert.equal(A.ALERT_TEXT.scope, 'go/inspire saves alerts as you, and your sign-in to go/inspire does not allow Databricks SQL. '
