@@ -16,7 +16,7 @@ import {
   vibesProblems, VIBE_FEATURES_LABEL, CHANGE_CHOICES_LABEL, DATA_STOP_HINT, dataStopped, shownStatusMessage,
   swapParts,
   failureChoices, stoppedChoices, genieNotebookRequest, FAILURE_CHOICES_HEADING, FAILURE_ROUNDS_HEADING, TERMINAL_STOP_HINT, TERMINAL_NEEDS_CHANGE,
-  unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
+  unreliableHold, olderBuildNote, appReadsName, UNRELIABLE_REBUILD_NOTE, isAppUpdate, APP_UPDATED_TEXT, appReadsOf, appObjectsOf, appReadsChoices, appReadsText, appReadsOwners, viewerRows, tableRows, APP_READS_HEADING, APP_READS_UNKNOWN, APP_READS_CLEARED, protectionStopOf, protectionChoices, abacGrantText, grantGapPermissions, grantFailurePermissions, liveSourceNow, liveProtection, liveReads,
 } from '../lib/implementWizard';
 import { makeApiFetch, makeApiPostJson, makeApiPutJson } from '../lib/apiClient';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -1502,10 +1502,12 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
 
   const reads = readOnly ? null : liveReads(sourceNow);
   const grantedAll = !readOnly && !reads && readsResult?.version === latest?.spec_version && (readsResult?.action === 'grant' || readsResult?.action === 'check')
-    && !readsResult?.refused && !readsResult?.error;
+    && !readsResult?.refused && !readsResult?.error && readsResult?.state !== 'unknown';
   const viewerNow = viewerReads && viewerReads.version === latest?.spec_version ? viewerReads : null;
   const readsLeft = reads || (viewerNow ? { tables: viewerNow.tables, canGrant: viewerNow.tables.some((t) => t.grants?.length > 0), viewers: viewerNow.user === true } : null)
-    || (grantedAll ? { tables: [], canGrant: false } : null);
+    || (grantedAll ? { tables: [], canGrant: false } : null)
+    // C47-CUJ-C-F13: the person cannot read who may open the App, so the card says so in plain words and claims nothing.
+    || (!readOnly && readsResult?.version === latest?.spec_version && readsResult?.state === 'unknown' ? { tables: [], canGrant: false, unknown: true } : null);
   // REQ-406: a person who cannot grant the App's reads sees the inline card below; See the grant opens Permission Required with the owner's exact GRANT statements.
   const refreshSourceNow = async () => {
     const fresh = await apiFetch(`/api/inspire/implement/context?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`);
@@ -1585,12 +1587,13 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       </div>
     </section>
   );
+  const readsHeading = readsLeft?.tables.length ? APP_READS_HEADING : readsLeft?.unknown ? APP_READS_UNKNOWN : APP_READS_CLEARED;
   const readsCard = readsLeft && (
-    <section aria-label={readsLeft.tables.length ? APP_READS_HEADING : APP_READS_CLEARED} data-app-reads="" className="rounded-lg border border-warning/30 bg-warning-bg px-3.5 py-3 text-[12px] space-y-2.5">
+    <section aria-label={readsHeading} data-app-reads="" className="rounded-lg border border-warning/30 bg-warning-bg px-3.5 py-3 text-[12px] space-y-2.5">
       <div className="flex items-start gap-2.5">
         <AlertTriangle size={16} className="mt-px shrink-0 text-warning-fg" aria-hidden />
         <div className="min-w-0 space-y-1 text-warning-fg">
-          <p className="text-[13px] font-semibold">{readsLeft.tables.length ? APP_READS_HEADING : APP_READS_CLEARED}</p>
+          <p className="text-[13px] font-semibold">{readsHeading}</p>
           {readsLeft.tables.length > 0 && !readsLeft.viewers && <p>{appReadsText(readsLeft, latest?.app_name || '')}</p>}
           {readsLeft.tables.length > 0 && <p>{`Ask ${appReadsOwners(readsLeft)} to grant access. The exact commands are in Permission Required.`}</p>}
           {readsLeft.tables.length > 0 && readsLeft.viewers && (
