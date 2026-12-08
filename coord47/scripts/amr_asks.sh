@@ -73,13 +73,13 @@ fi; echo
 mkdir -p ~/.c49 && date -u +%FT%TZ > ~/.c49/amr_asks_ran
 cat <<'EOF'
 == Done. Questions that need an answer in chat (no grant):
-  Q1 REQ-608/640: where is ui-flow-review's probe.js (it was ~/.claude/skills/ui-flow-review/probe.js on your old Mac)? Paste it or name the path.
-  Q2 REQ-125: anything wanted beyond the existing resizable split pane? (yes + what / no)
+  (answered 15:40Z: default, rebuild probe in-repo, D-AMR-12) Q1 REQ-608/640: where is ui-flow-review's probe.js (it was ~/.claude/skills/ui-flow-review/probe.js on your old Mac)? Paste it or name the path.
+  (answered 15:40Z: no, D-AMR-12) Q2 REQ-125: anything wanted beyond the existing resizable split pane? (yes + what / no)
   (answered: Q3 approved, D-AMR-06) Q3 C47-CUJ-C-F07: the safety classifier refused a walk job that presses Build MVP on our own c47c_ test use cases (3 test MVPs, no failure email, uninstalled at the end). Do you approve the CUJ-C sessions submitting those build walks? (yes / no)
   (answered: Q4 = b, D-AMR-07) Q4 C10 generated-App alerts: saving an alert requires a recipient email, and agents never enter one (no subscriptions). Pick: (a) a sink address you accept for walk-only alerts, deleted right after / (b) product change: an alert may be saved with no recipient (paused or in-app only), coordinator recommends (b), it matches your "no subscriber by default" call D-AMR-03 / (c) leave save, pause and delete untested
-  Q5 MVP uninstall: the agents' uninstall of WS-DEPLOYWALK's test MVP was denied by the permission system. Press "Uninstall this use case" (twice: AI004UC006, AI004UC007) on the Build page of session 179667240474257831 in App inspire-rc2g-uae, or say "agents may uninstall their own test MVPs"
-  Q6 MVP default schedule: a built MVP job gets a daily 06:00 UTC schedule by default. Keep daily as the product default, or no schedule? (keep / none)
-  Q7 Build card value: after a build the card still shows the pre-build "$90K provisional" next to the built result ($0). Replace, or keep both with an explanation? (replace / explain)
-  Q8 REQ-803 speed: (a) classify under 10 s needs a faster model or lower reasoning effort: allow? (yes/no) (b) the run check could save 5-8 s on large picks if the App token may read which tables it has direct write grants on (rule RC5-597-05 forbids it today): allow? (yes/no)
-  Q9 REQ-104 (O-04): Build Now on a sibling use case: create a NEW suffixed App (what it does now, same as the wizard's standard path; coordinator 50 keeps this as the provisional default, D-C50-03) or JOIN the existing domain App (what Build custom defaults to)? (new / join)
+  (answered 15:40Z: agents may, D-AMR-08) Q5 MVP uninstall: the agents' uninstall of WS-DEPLOYWALK's test MVP was denied by the permission system. Press "Uninstall this use case" (twice: AI004UC006, AI004UC007) on the Build page of session 179667240474257831 in App inspire-rc2g-uae, or say "agents may uninstall their own test MVPs"
+  (answered 15:40Z: keep daily + wizard can change it, INS-AMR-02) Q6 MVP default schedule: a built MVP job gets a daily 06:00 UTC schedule by default. Keep daily as the product default, or no schedule? (keep / none)
+  (answered 15:40Z: replace, D-AMR-09) Q7 Build card value: after a build the card still shows the pre-build "$90K provisional" next to the built result ($0). Replace, or keep both with an explanation? (replace / explain)
+  (answered 15:40Z: a yes, b no, D-AMR-10) Q8 REQ-803 speed: (a) classify under 10 s needs a faster model or lower reasoning effort: allow? (yes/no) (b) the run check could save 5-8 s on large picks if the App token may read which tables it has direct write grants on (rule RC5-597-05 forbids it today): allow? (yes/no)
+  (answered 15:40Z: new, D-AMR-11) Q9 REQ-104 (O-04): Build Now on a sibling use case: create a NEW suffixed App (what it does now, same as the wizard's standard path; coordinator 50 keeps this as the provisional default, D-C50-03) or JOIN the existing domain App (what Build custom defaults to)? (new / join)
 EOF
