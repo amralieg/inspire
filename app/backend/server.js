@@ -2509,6 +2509,7 @@ const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unrea
 // App (local development, no proxy) there is no person token to probe with, so the check is skipped there only.
 const UNCHECKED_MESSAGE = 'go/inspire could not check that you can read every table of this scope, so it is not shown. Try again, or ask the person who launched it.';
 const NO_SIGN_IN_MESSAGE = 'go/inspire cannot check what you can read because your sign-in did not reach it. Sign in to the workspace and open go/inspire through its Apps URL, so it can check your read access.';
+const SCOPE_CAP_MESSAGE = `This pick holds more than ${SCOPE_PROBE_CEILING.toLocaleString('en-US')} tables, more than go/inspire can check. Pick schemas instead of the whole catalog.`;
 const LAUNCH_UNCHECKED_MESSAGE = 'go/inspire could not check that you can read every table of this scope, so the run did not start. Try again, or take some tables off your selection.';
 
 // SEC-03 (c23): the App lists a scope with its own token, so a table name from that list is shown to a person only when the person's own token can
@@ -2600,7 +2601,7 @@ async function scopeToProbe(req, scope, warehouseId) {
   if (!warehouseId) return { entries, tables: [], notChecked: true };
   try {
     const { tables, more } = await listedScope(req, entries);
-    return { entries, tables, notChecked: more }; // an empty listing is nothing to read, not a probe that failed
+    return { entries, tables, notChecked: more, more }; // an empty listing is nothing to read, not a probe that failed
   } catch {
     return { entries, tables: [], notChecked: true };
   }
@@ -2625,6 +2626,7 @@ async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, laun
   const unchecked = { ...UNCHECKED_SCOPE, message: launch ? LAUNCH_UNCHECKED_MESSAGE : UNCHECKED_MESSAGE };
   if (!person) return policyEnforced() && probe.entries.length ? { ...unchecked, message: NO_SIGN_IN_MESSAGE } : null;
   if (!probe.entries.length) return emptyScopeRefuses ? unchecked : null;
+  if (probe.more) return { ...UNCHECKED_SCOPE, message: SCOPE_CAP_MESSAGE }; // known from the listing: no probe SQL
   const probed = probe.tables.length ? await probeScopeTables(req, person, warehouseId, probe.tables) : { lost: [], notChecked: false };
   const refusal = await scopeRefusal(req, { lost: probed.lost, notChecked: probe.notChecked || probed.notChecked }, launch);
   return refusal;
@@ -2897,7 +2899,7 @@ async function checkLaunchReads(launchReq, params) {
     const scope = reads.scope || params['01_uc_metadata'];
     const open = !reads.refusal;
     // RC7W-W1a-07: these checks do not depend on each other, so they run side by side; the first refusal in the old order still wins.
-    const [lost, writes, model] = await Promise.all([
+    const side = [
       open ? launcherReadRefusal(req, scope, { launch: true }).catch((err) => {
         console.warn(`launcher read check: ${err.message || err}`);
         return { ...UNCHECKED_SCOPE, message: LAUNCH_UNCHECKED_MESSAGE };
@@ -2907,8 +2909,11 @@ async function checkLaunchReads(launchReq, params) {
         return null;
       }) : null,
       discoverModelAccess(req),
-    ]);
+    ];
     const nothing = { permissions: [], warnings: [] };
+    const capped = await side[0]; // the cap is known from the listing: answer at once, the other checks need not finish
+    if (capped && capped.message === SCOPE_CAP_MESSAGE) { side.slice(1).forEach((p) => p && p.catch(() => {})); return { reads: { ...reads, refusal: capped }, access: nothing, model: [] }; }
+    const [lost, writes, model] = await Promise.all(side);
     if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
     if (writes) return { reads: { ...reads, refusal: writes }, access: nothing, model: [] };
     const access = open ? await discoverAppAccess(req, scope) : nothing; // after the person's refusals: a refused launch makes no App read (T-593L7b-03)
