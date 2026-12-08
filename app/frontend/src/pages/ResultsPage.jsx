@@ -1529,15 +1529,10 @@ export default function ResultsPage({
                   const isDone = sessionFinished(s);
                   const figures = runFigureParts(runFiguresOf(s, portfolio));
                   return (
-                    <button
+                    <div
                       key={s.session_id}
-                      data-run={String(s.session_id)}
-                      onClick={() => {
-                        setSelectedSessionId(s.session_id);
-                        loadResults(s.session_id, s);
-                      }}
                       className={`
-                        w-full text-start p-3.5 rounded-lg border transition-smooth flex items-center justify-between gap-3
+                        relative w-full text-start p-3.5 rounded-lg border transition-smooth flex items-center justify-between gap-3
                         ${
                           selected
                             ? 'bg-db-red-50 border-db-red/20 glow-active'
@@ -1546,6 +1541,9 @@ export default function ResultsPage({
                       `}
                     >
                       <div className="min-w-0">
+                        {/* REQ-594m: the run button holds no other control; the value line (with its info button) sits beside it, over the stretched button. */}
+                        <button type="button" data-run={String(s.session_id)} onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
+                          className="block w-full text-start before:absolute before:inset-0 before:rounded-lg before:content-['']">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-text-primary">
                             {runBusiness(s) || 'Session'}
@@ -1559,7 +1557,8 @@ export default function ResultsPage({
                           </span>
                           {figures.length > 0 && <span data-run-figures="">{figures.join(' · ')}</span>}
                         </div>
-                        {allTotals && <RunValueLine value={runValueOf(s.session_id)} className="mt-2" plain />}
+                        </button>
+                        {allTotals && <div className="pointer-events-none relative z-10 [&_[data-value-info]]:pointer-events-auto"><RunValueLine value={runValueOf(s.session_id)} className="mt-2" plain /></div>}
                       </div>
                       <span
                         className={`text-caption px-2.5 py-1 rounded-full font-semibold border tabular-nums ${
@@ -1576,7 +1575,7 @@ export default function ResultsPage({
                           ? 'Complete'
                           : `${Math.round(s.completed_percent)}% · Preview`}
                       </span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
