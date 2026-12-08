@@ -1040,7 +1040,7 @@ const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text|strong)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
+export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.45 };
 // C33 (REQ-560): /api/inspire/docs/save takes at most 8 MiB (backend/lib/docFiles.js DOC_MAX_BYTES). A 200 DPI page is about 85 KB, so the PDF of
 // 20 or more use cases was refused ("The file is over 8 MB", 40 use cases of a 168 use case run).
 // D5: a PDF that would be over the cap is written as a vector PDF instead (pdfLayout.js reads each page's boxes and text lines from the browser,
