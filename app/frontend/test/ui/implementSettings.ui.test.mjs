@@ -138,7 +138,7 @@ test('every list field keeps the comma or new line a person types, and sends eac
     await toResults(page);
     await goToStep(page, 'Review & build');
     await page.getByRole('button', { name: 'Change failure emails', exact: true }).click();
-    await keeps([[page.getByLabel('Failure emails (comma separated; default: the decision owner)'), `${OWNER}, ${OPS}`]]);
+    await keeps([[page.getByLabel('Failure emails (comma separated; leave empty to email no one)'), `${OWNER}, ${OPS}`]]);
     await goToStep(page, 'What to build');
     for (const name of [/^Dashboard/, /^Alert/]) await page.getByRole('checkbox', { name }).check();
     await advanced(page).click();
@@ -154,6 +154,33 @@ test('every list field keeps the comma or new line a person types, and sends eac
     assert.deepEqual(spec.outputs.genie_questions, ['Who left?', 'Who stays?']);
     assert.deepEqual(spec.outputs.alert_recipients, [OPS, OWNER]);
     assert.deepEqual(spec.schedule.failure_emails, [OWNER, OPS]);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('failure emails start empty and the summary says no one is emailed until addresses are typed (C47-OPS-03, C47-CUJ-C-F14, D-AMR-03)', async () => {
+  const ui = await openUi('wizard', { me: { userName: OWNER, displayName: 'Owner' }, responses: NO_LAKEBASE });
+  const { page, made } = ui;
+  try {
+    await toResults(page);
+    await goToStep(page, 'Review & build');
+    const row = page.locator('[data-setting="Failure emails"]');
+    const text = async () => (await row.innerText()).replace(/\s+/g, ' ');
+    assert.match(await text(), /none \(no one is emailed\)/, 'the summary says plainly that no one is emailed');
+    assert.doesNotMatch(await text(), /decision owner/i, 'the summary never claims the decision owner is emailed');
+    await page.getByRole('button', { name: 'Change failure emails', exact: true }).click();
+    const field = page.getByLabel('Failure emails (comma separated; leave empty to email no one)');
+    assert.equal(await field.inputValue(), '', 'the failure email field starts empty');
+    await field.fill(OPS);
+    assert.match(await text(), new RegExp(OPS), 'typed addresses show in the summary');
+    assert.doesNotMatch(await text(), /no one is emailed/);
+    await field.fill('');
+    assert.match(await text(), /none \(no one is emailed\)/, 'clearing the field goes back to no one');
+    await goToStep(page, 'What to build');
+    await startWhenReady(page);
+    assert.deepEqual(submittedSpec(made).schedule.failure_emails, []);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
