@@ -24,7 +24,7 @@ lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
 lane/c49_b14_fx56_idlink	-	c49	DROP	FX-56 already MET by REQ-623 (xlsxDoc.js:28, gi6Brand.test.mjs); agent half obsolete since FX-116; no dead inspire_app_url param (D-C49-08)	no
-lane/c49_b15_alert_default	-	c49	WAIT	building	yes
+lane/c49_b15_alert_default	508fed56c	c49	READY	RC11K7-LIVE-03 omitted schedule.enabled = enabled (agent + backend); fail 978402539198140 pass 431152734905643 (tmp/c49_b15_regen); parity fixture flip of 4 invalid/omitted cases is a separate commit (D-AMR-02); base 861b4f50a	yes
 lane/c49_b16_shellids	-	c49	WAIT	building	yes
 lane/c49_b17_authzprobe	86ee3a22c	c49	READY	REQ-806 authz header probe, 7/7 green on integ32 (465219990530074); no authz bug; test-only	no
 lane/c49_b18_blaunch	16e1a43f6	c49	READY	RC7-B-06 funit fail 250794177318943 pass 990216333798429; uifile req521/req522 920292215775446	yes
