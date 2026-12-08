@@ -1588,8 +1588,6 @@ function registerImplementRoutes(app, deps) {
         tables: left.map((t) => ({ ...t, grants: t.grants })), ran, failed, refused: action === 'grant' && failed.length > 0, text: I.appReadsText(left, liveApp.name, failed),
         permissions: appReadsPermissions(left, record, principals, liveApp, wholeCatalogs) });
     } catch (err) {
-      // C47-CUJ-C-F13: who may open the App is unknown to this person (403): a plain 200 answer, never a console error; nothing is granted.
-      if (err.audienceUnknown) return res.json({ state: 'unknown', tables: [], ran: [], failed: [], text: err.message });
       sendError(res, err);
     }
   };
