@@ -46,18 +46,13 @@ test('DIAG: where the bytes go', async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    const bytes = await buildAgentPdf(ARGS, makeRasterize(page));
-    const s = Buffer.from(bytes).toString('latin1');
-    console.log('DIAG total', bytes.length);
-    const pages = (s.match(/\/Type \/Page /g) || []).length;
-    let img = 0, n = 0, cont = 0; const seen = new Map(); const rows2 = [];
-    for (const m of s.matchAll(/<< (\/Type \/XObject \/Subtype \/Image[^\n]*?)\/Length (\d+) >>\nstream\n/g)) {
-      const len = Number(m[2]); img += len; n++;
-      const w = /\/Width (\d+) \/Height (\d+)/.exec(m[1]); const k = w[0] + len; seen.set(k, (seen.get(k) || 0) + 1);
-    }
-    for (const m of s.matchAll(/<< \/Filter \/FlateDecode \/Length (\d+) >>\nstream/g)) cont += Number(m[1]);
-    console.log('DIAG pages', pages, 'image objs', n, 'image bytes', img, 'content bytes', cont);
-    [...seen].sort((a, b) => b[1] * parseInt(b[0].split(' ').pop()) - a[1] * parseInt(a[0].split(' ').pop())).slice(0, 15).forEach(([k, c]) => console.log('DIAG img', k, 'x', c));
+    const rz = makeRasterize(page); const sizes = [];
+    const bytes = await buildAgentPdf(ARGS, async (svg, sc, o) => { const r = await rz(svg, sc, o); sizes.push({ svg, type: r.type, n: Math.round(r.dataUrl.length * 0.75) }); return r; });
+    console.log('DIAG total', bytes.length, 'calls', sizes.length);
+    const { pageTextLines } = await import('../src/lib/docgen/agentPdf.js');
+    sizes.forEach((z, i) => console.log('DIAG page', i, z.type, z.n, 'imgs', (z.svg.match(/<image/g) || []).length, 'svgchars', z.svg.length, JSON.stringify(pageTextLines(z.svg).slice(0, 2)).slice(0, 120)));
+    const lens = new Map(); sizes.forEach((z) => { for (const m of z.svg.matchAll(/<image[^>]*?href="(data:[^"]*)"/g)) lens.set(m[1].length, (lens.get(m[1].length) || 0) + 1); });
+    console.log('DIAG embedded image lens', JSON.stringify([...lens]));
   } finally { await browser.close(); }
 });
 
