@@ -367,7 +367,7 @@ function resolveHost(req) {
 async function dbFetch(host, token, apiPath, options = {}) {
   if (!host) throw new Error('Databricks host not configured.');
   const url = `${host}${apiPath}`;
-  const { idempotent = false, ...init } = options;
+  const { idempotent = false, attempts, ...init } = options;
   const method = init.method || 'GET';
   const ms = answerMs();
   let resp;
@@ -379,7 +379,7 @@ async function dbFetch(host, token, apiPath, options = {}) {
         'Content-Type': 'application/json',
         ...init.headers,
       },
-    }, { ms, label: `Databricks ${method} ${apiPath.split('?')[0]}` }), { method, signal: init.signal, retryNetwork: idempotent || method === 'GET' });
+    }, { ms, label: `Databricks ${method} ${apiPath.split('?')[0]}` }), { method, signal: init.signal, retryNetwork: idempotent || method === 'GET', attempts });
   } catch (e) {
     if (e && e.timedOut) throw e;
     throw new Error(unreachableMessage(host, e, policyEnforced()));
@@ -2361,7 +2361,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
 app.post('/api/run/check', requireToken, async (req, res) => {
   try {
     const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
-    const { reads, access, model } = await checkLaunchReads(req, params);
+    const { reads, access, model } = await checkLaunchReads(req, params, true);
     if (reads.refusal) {
       // RC7W-W1b-09: Review asks once: every table it named that the person cannot read, listable or not (the person already holds these names).
       const asked = new Set(String(params['01_uc_metadata'] || '').split(',').map((n) => n.trim().toLowerCase()));
@@ -2445,21 +2445,26 @@ const MODEL_ACCESS_BLOCK = 'go/inspire cannot start a run yet: the identity the 
 // pending until the first check, and every check (startup, each launch check) replaces it.
 let modelAccessRecord = { state: 'pending' };
 
-const modelCall = (host, token) => (method, path, body) => jsonOf(dbFetch, host, token, path,
-  body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const modelCall = (host, token, attempts) => (method, path, body) => jsonOf(dbFetch, host, token, path,
+  body === undefined ? { method, attempts } : { method, attempts, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-async function checkModelAccess(host, token, principal) {
-  const { plan, why } = await modelCheck({ call: modelCall(host, token), principal });
+// REQ-803: the run check (not a launch, which re-checks) reuses a confirmed answer under this age (no serving call), and a 429 in its probe is reported at once, never waited out.
+const MODEL_RECORD_FRESH_MS = 10 * 60 * 1000;
+
+async function checkModelAccess(host, token, principal, attempts) {
+  const { plan, why } = await modelCheck({ call: modelCall(host, token, attempts), principal });
   modelAccessRecord = plan ? selfCheckRecord(plan, principal) : { state: 'unchecked', reason: `The model check could not run: ${why}` };
   return plan && plan.permission ? [plan.permission] : [];
 }
 
-async function discoverModelAccess(req) {
+async function discoverModelAccess(req, reuse = false) {
   const token = await appOwnToken();
   const principal = SP_CLIENT_ID;
   if (!token || !principal) return [];
+  const rec = modelAccessRecord;
+  if (reuse && rec.state === 'checked' && !rec.blocked && rec.callable && rec.principal === principal && Date.now() - Date.parse(rec.checkedAt) < MODEL_RECORD_FRESH_MS) return [];
   try {
-    return await checkModelAccess(req.dbHost, token, principal);
+    return await checkModelAccess(req.dbHost, token, principal, reuse ? 1 : undefined);
   } catch (err) {
     console.warn(`model access check: ${err.message || err}`);
     return [];
@@ -2885,7 +2890,7 @@ async function runCapabilities(req, params) {
   return answeredWithin(runProbe({ get: get(app), getPerson: get(person), warehouseId: DEFAULT_WAREHOUSE_ID, database: params['02_inspire_database'] }).catch(() => []), 5000, []);
 }
 
-async function checkLaunchReads(launchReq, params) {
+async function checkLaunchReads(launchReq, params, reuseModel = false) {
   const person = personTokenOf(launchReq);
   if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
   // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
@@ -2906,7 +2911,7 @@ async function checkLaunchReads(launchReq, params) {
         console.warn(`write guard: ${err.message || err}`);
         return null;
       }) : null,
-      discoverModelAccess(req),
+      discoverModelAccess(req, reuseModel),
     ]);
     const nothing = { permissions: [], warnings: [] };
     if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
