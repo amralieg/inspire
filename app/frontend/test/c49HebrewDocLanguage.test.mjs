@@ -11,8 +11,8 @@ import { ARGS } from './c27x_fixture.mjs';
 
 test('BUG-13: Hebrew is offered as a document language and its files carry the he code', () => {
   assert.ok(DOCUMENT_LANGUAGE_CHOICES.includes('Hebrew'), 'Hebrew in the wizard list');
-  const files = planFiles({ ...defaultDocOptions('English'), languages: ['English', 'Hebrew'] }, ARGS.useCases);
-  assert.ok(files.some((f) => /_he\.\w+$/.test(f.name || f.file || JSON.stringify(f))), `a Hebrew file name: ${JSON.stringify(files).slice(0, 300)}`);
+  const files = planFiles({ ...defaultDocOptions('English'), languages: ['English', 'Hebrew'], layout: 'each', kinds: ['pptx'] }, ARGS.useCases);
+  assert.ok(files.some((f) => f.language === 'Hebrew' && /_he\.pptx$/.test(f.name)), `a Hebrew file name: ${files.map((f) => f.name)}`);
 });
 
 const docx = async (language) => {
