@@ -10,7 +10,7 @@ lane/c47_req_242	f42dba04	PROMPTS	READY	pass 226228533265038 break 7378146988505
 lane/c47_fix_fx105	1dbc88bc3	FIX	READY	python_6of16 406408534129257	no
 lane/c47_req_018	1ac1d377	PROMPTS	READY	990326333894575 (1 unrelated flaky v234 red)	no
 lane/c47_req_129	a4a9d92e	PROMPTS	READY	pass 868762394038520 break 859598778709861	no
-lane/c47_req_755c27	1603648b	PROMPTS	HOLD	python test never collected (C49-CI-07); needs wide-collection run	no
+lane/c47_req_755c27	1603648b	PROMPTS	READY	wide pass 413171988666084 break 427065807236949	no
 lane/c47_req_765	13dd7a21	PROMPTS	READY	UI pass 7978862076411 break 578285788245315; python sees it only after regen (a06 sha pins); wide run 126356023072760	yes
 lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
 lane/c47_fix_result_table	873591887	FIX	READY	run 786930602394011 (with regen) no new reds; also clears req478	yes
