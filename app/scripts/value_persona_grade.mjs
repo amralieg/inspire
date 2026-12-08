@@ -31,9 +31,12 @@ export function gradeMessages(fixture) {
   return [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(fixture) }];
 }
 
-async function call(host, token, path, init) {
+// Newer chat models refuse temperature (HTTP 400), so the body carries only the messages.
+export const gradeBody = (fixture) => ({ messages: gradeMessages(fixture) });
+
+export async function call(host, token, path, init) {
   const res = await fetch(`${host}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status} ${(await res.text().catch(() => '')).split(token).join('***').slice(0, 300)}`);
   return res.json();
 }
 
@@ -43,7 +46,7 @@ async function grade(fixture, host, token) {
   const { endpoints = [] } = await call(host, token, '/api/2.0/serving-endpoints');
   const [model] = rosterOrder(endpoints);
   if (!model) throw new Error('no chat endpoint is served in this workspace');
-  const out = await call(host, token, `/serving-endpoints/${model}/invocations`, { method: 'POST', body: JSON.stringify({ messages: gradeMessages(fixture), temperature: 0 }) });
+  const out = await call(host, token, `/serving-endpoints/${model}/invocations`, { method: 'POST', body: JSON.stringify(gradeBody(fixture)) });
   const text = out.choices?.[0]?.message?.content || '';
   const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   return { model, ...verdictOf(parsed.scores), notes: parsed.notes || {} };
