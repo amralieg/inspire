@@ -1,32 +1,12 @@
-# WS-CUJ-C run_all results (baseline + integ31 re-walk, 2026-12-08)
+# WS-CUJ-C run_all results (20261208T123229Z)
 
-Command to re-walk all 24: `cd coord47/walk/cuj_c && python3.12 run_all.py --mvp-session <session with built MVPs> [--mvp 'c47c_a|c47c_b'] [--gen-apps app1,app2]` (own MVPs are also read from MVP-BUILT lines of cuj_c_setup.md / cuj_c_setup31.md). Defaults: cap 3 active c47c runs, 120 s stagger. Hook: `--sql-check label=SQL` (repeatable) is passed to every script as `--sql-check` (REQ-461); generated-App CUJs record `databricks apps get` status before the walk.
+Hook: `--sql-check label=SQL` (repeatable) is passed to every walk script as `--sql-check`; a script can run the same SQL and compare the number shown in the browser (REQ-461). Generated-App CUJs record `databricks apps get` status just before the walk.
 
-Baseline on integ28 (first walks, run 08:35Z): C01 buildtab PASS 6 cells, C19 PASS, C02 harness faults (Permission Required modal), C20 AMBER (runs 862108371143730, 615819741844031, 158095805177302). Rows below are the final integ31 walks.
+Command: `python3.12 coord47/walk/cuj_c/run_all.py --only C01,C02,C19,C20`; session 179667240474257831, run name C47 bakery walk, MVP session -, own MVPs c47c_<name>.
 
 | CUJ | RAG | Job run | Results folder | App version | Detail |
 |---|---|---|---|---|---|
-| C47-CUJ-C01 | FAIL (C01_pick 403 app-reads x4 cells; C01_buildtab/built_states NOT-RUN no MVP state) | 838139483017109 | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c01_20261208T112522Z | v1.6.2-rc.7 (served by integ31 per coordinator; label unchanged) | see walk.log/results.json |
-| C47-CUJ-C02 | PASS (48 rows, failure email cleared and empty, Build never pressed; F02 refusal gone, step 4 offers 'All Good, Build it Now') | 618530883349730 | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c02_20261208T111516Z | v1.6.2-rc.7 | see walk.log/results.json |
-| C47-CUJ-C19 | PASS (18 rows) | 838139483017109 | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c01_20261208T112522Z | v1.6.2-rc.7 | see walk.log/results.json |
-| C47-CUJ-C20 | FAIL (C20_03 desktop/light harness timeout 5 s; all other cells AMBER: no listings, F04/F05 expected) | 925178260308721 | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c20_20261208T095430Z | v1.6.2-rc.7 | see walk.log/results.json |
-| C47-CUJ-C03 | NO-SCRIPT | - | - | - | not walked |
-| C47-CUJ-C04 | NO-SCRIPT | - | - | - | not walked |
-| C47-CUJ-C05 | NO-SCRIPT | - | - | - | not walked |
-| C47-CUJ-C06 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C07 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C08 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C09 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C10 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C11 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C12 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C13 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C14 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C15 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C16 | NO-SCRIPT | - | - | - | not walked |
-| C47-CUJ-C17 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C18 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C21 | NO-SCRIPT | - | - | - | not walked |
-| C47-CUJ-C22 | NO-SCRIPT | - | - | - | not walked |
-| C47-CUJ-C23 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
-| C47-CUJ-C24 | BLOCKED-F02 (no own/any built MVP session for the CUJ; F02 itself no longer refuses on integ31) | - | - | - | not walked |
+| C47-CUJ-C01 | AMBER | 1026353880544821 (SUCCESS) | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c01_20261208T123657Z | v1.6.2-rc.7  | 30 rows; C01_buildtab desktop/light: no card state (Build, Rebuild, Open MVP, building) shown; C01_buildtab desktop/dark: no card state (Build, Rebuild, Open MVP, building) shown; C01_buildtab laptop/light: no card state (Build, Rebuild, Open MVP, building) shown; generated App status before walk: - |
+| C47-CUJ-C02 | PASS | 945712555517379 (SUCCESS) | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c02_20261208T134241Z | v1.6.2-rc.7  | 48 rows; all PASS; generated App status before walk: - |
+| C47-CUJ-C19 | PASS | 1026353880544821 (SUCCESS) | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c01_20261208T123657Z | v1.6.2-rc.7  | 18 rows; all PASS; generated App status before walk: - |
+| C47-CUJ-C20 | AMBER | 12300925739131 (SUCCESS) | /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47c_all_c20_20261208T135118Z | v1.6.2-rc.7  | 36 rows; C20_01_review desktop/light: FALLBACK hash route (no run link found from Get Started); C20_01_review desktop/dark: FALLBACK hash route (no run link found from Get Started); C20_01_review laptop/light: FALLBACK hash route (no run link found from Get Started); generated App status before walk: - |
