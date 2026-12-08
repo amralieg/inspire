@@ -74,6 +74,6 @@ cat <<'EOF'
 == Done. Questions that need an answer in chat (no grant):
   Q1 REQ-608/640: where is ui-flow-review's probe.js (it was ~/.claude/skills/ui-flow-review/probe.js on your old Mac)? Paste it or name the path.
   Q2 REQ-125: anything wanted beyond the existing resizable split pane? (yes + what / no)
-  Q3 C47-CUJ-C-F07: the safety classifier refused a walk job that presses Build MVP on our own c47c_ test use cases (3 test MVPs, no failure email, uninstalled at the end). Do you approve the CUJ-C sessions submitting those build walks? (yes / no)
-  Q4 C10 generated-App alerts: saving an alert requires a recipient email, and agents never enter one (no subscriptions). Pick: (a) a sink address you accept for walk-only alerts, deleted right after / (b) product change: an alert may be saved with no recipient (paused or in-app only), coordinator recommends (b), it matches your "no subscriber by default" call D-AMR-03 / (c) leave save, pause and delete untested
+  (answered: Q3 approved, D-AMR-06) Q3 C47-CUJ-C-F07: the safety classifier refused a walk job that presses Build MVP on our own c47c_ test use cases (3 test MVPs, no failure email, uninstalled at the end). Do you approve the CUJ-C sessions submitting those build walks? (yes / no)
+  (answered: Q4 = b, D-AMR-07) Q4 C10 generated-App alerts: saving an alert requires a recipient email, and agents never enter one (no subscriptions). Pick: (a) a sink address you accept for walk-only alerts, deleted right after / (b) product change: an alert may be saved with no recipient (paused or in-app only), coordinator recommends (b), it matches your "no subscriber by default" call D-AMR-03 / (c) leave save, pause and delete untested
 EOF
