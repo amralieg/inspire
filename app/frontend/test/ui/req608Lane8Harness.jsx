@@ -26,6 +26,7 @@ function Grid() {
   window.picked = picked;
   return <div style={{ width: 640, padding: 16 }}><CatalogGrid apiFetch={apiFetch} warehouseId="w" deep picked={picked} onChange={setPicked} /></div>;
 }
+// 16 tables: REQ-602 (52505cee7) chunkSize = min(100, max(8, ceil(n/6))) gives 2 chunks of 8, so the REQ-640 line reads "4 found, merged to 4." (20 tables would give 3 chunks / 6 domains). Reviewed by coordinator 50.
 const TABLES = Array.from({ length: 16 }, (_, i) => `main.s.t${i}`);
 function Domains() {
   const [draft, setD] = useState({ businessName: 'Acme', tables: TABLES.map((name) => ({ name })) });
