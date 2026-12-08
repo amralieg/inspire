@@ -14,7 +14,7 @@ const counts = async (step) => { const modes = await step.locator('[data-run-mod
 const DISCOVER = { path: 'discover', domains: DOMAINS, hubs: HUBS };
 
 // REQ-648 supersedes the REQ-606 finding 12 order and the top-2 preselect: runs rank by business fit (signal), best first, and all are ticked.
-test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
+test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked (REQ-830), hubs as "+ N shared hubs", footer counts, drag and tick work', async () => {
   const ui = await open(DISCOVER);
   const { page } = ui;
   try {
@@ -31,8 +31,8 @@ test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N
     assert.match(await rows.nth(2).innerText(), /3\.\s*Finance/);
     assert.match(await rows.nth(5).innerText(), /6\.\s*Facilities/, 'the weakest fit is last');
     const ticks = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('input[type="checkbox"]').checked));
-    assert.deepEqual(await ticks(), [true, true, false, false, false, false], 'REQ-587 owner answer: the top 2 runs are selected by default');
-    assert.equal(await counts(step), '2 Runs now, 4 Waits');
+    assert.deepEqual(await ticks(), [true, true, true, true, true, true], 'REQ-830: every run is ticked by default');
+    assert.equal(await counts(step), '6 Runs now, 0 Waits');
     await until(async () => (await out(page, 'Step ready')) === 'yes', 'ready with a selection');
 
     // drag run 3 (Finance) above run 1
@@ -40,8 +40,8 @@ test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked, hubs as "+ N
     await until(async () => /1\.\s*Finance/.test(await rows.nth(0).innerText()), 'Finance is run 1 after the drag');
     assert.match(await rows.nth(1).innerText(), /2\.\s*Orders/);
     await rows.nth(0).locator('input[type="checkbox"]').uncheck();
-    assert.deepEqual(await ticks(), [false, true, true, false, false, false], 'a run keeps its own tick');
-    assert.ok((await counts(step)) === '2 Runs now, 4 Waits');
+    assert.deepEqual(await ticks(), [false, true, true, true, true, true], 'a run keeps its own tick');
+    assert.ok((await counts(step)) === '5 Runs now, 1 Waits');
 
     const draft = JSON.parse(await out(page, 'Wizard draft'));
     assert.equal(draft.runPlan.runs.length, 6);
@@ -133,8 +133,8 @@ for (const n of [4, 11, 28]) {
       assert.equal(await rows.count(), n);
       const got = await rows.evaluateAll((els) => els.map((el) => ({ name: el.querySelector('b').textContent.replace(/^\d+\.\s*/, ''), mode: el.querySelector('[data-run-mode]').textContent.trim(), ticked: el.querySelector('input[type="checkbox"]').checked })));
       assert.deepEqual(got.map((r) => r.name), ranked, 'the list is ranked by business fit');
-      assert.deepEqual(got.map((r) => [r.mode, r.ticked]), got.map((_, i) => (i < 2 ? ['Runs now', true] : ['Waits', false])), 'the top 2 are ticked by default');
-      assert.equal(await counts(step), `2 Runs now, ${n - 2} Waits`);
+      assert.deepEqual(got.map((r) => [r.mode, r.ticked]), got.map(() => ['Runs now', true]), 'every run is ticked by default (REQ-830)');
+      assert.equal(await counts(step), `${n} Runs now, 0 Waits`);
     } finally { await ui.close(); }
   });
 }
