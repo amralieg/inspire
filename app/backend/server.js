@@ -3989,7 +3989,7 @@ async function wizChatModel(req, messages, maxTokens) {
   try {
     const token = (await appOwnToken()) || req.dbToken;
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, token, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const { names, listed, reason } = await appChatModels(call, {});
+    const { names, listed, reason } = await (req.wizModels ||= appChatModels(call, {}).catch((e) => { req.wizModels = null; throw e; })); // the endpoint list is read once per request
     if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
     let first = '';
     for (const name of names.slice(0, WIZ_MODEL_TRIES)) {

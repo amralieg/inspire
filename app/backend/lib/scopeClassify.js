@@ -129,7 +129,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   // The catalogs and their table counts come from the scope step's own read (system and __ catalogs are not part of the scope).
   // These two reads are bounded too: an unbounded first read outlives the proxy before the budget is even looked at.
   const first = { late: false };
-  const [countRows, listed] = await Promise.all([readCounts(deps.query, budget * readShare, first), within(deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs'), budget * readShare)]);
+  // one read of the catalogs (with their comments) serves the counts too: readCounts asks for the same list
+  const listing = deps.query('SELECT catalog_name, comment FROM system.information_schema.catalogs');
+  const [countRows, listed] = await Promise.all([readCounts((sql) => (/\.catalogs\b/.test(sql) ? listing : deps.query(sql)), budget * readShare, first), within(listing, budget * readShare)]);
   if (first.late) throw new Error('budget');
   const counted = new Map(countRows.map((c) => [c.name, c.tables]));
   const wanted = new Set((only || []).map(text).filter(Boolean));
@@ -139,6 +141,10 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   const parents = new Set(pickList.flatMap((p) => p.split('.').map((_, i, a) => a.slice(0, i).join('.')).filter(Boolean)));
   const under = (fqn) => !pickList.length || pickSet.has(fqn) || fqn.split('.').some((_, i, a) => i && i < a.length && pickSet.has(a.slice(0, i).join('.')));
   const parentOfPick = (fqn) => parents.has(fqn);
+  const only_ = (catalog, column) => { // ' AND <column> IN (...)' for the schemas the picks name under this catalog; '' unless the person chose the data (a follow-up of a whole-catalog first call shares that call's cached read), or when a pick is the whole catalog
+    const mine = pickList.map((p) => p.split('.')).filter((a) => a[0] === catalog);
+    return !chosen || !mine.length || mine.some((a) => a.length < 2) ? '' : ` AND ${column} IN (${[...new Set(mine.map((a) => a[1]))].map((n) => `'${n.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`).join(', ')})`;
+  };
   const cats = listed.map((r) => ({ name: text(r.catalog_name), comment: sameLine(r.comment) })).filter((c) => counted.has(c.name) && (!wanted.size || wanted.has(c.name)));
   const big = cats.reduce((n, c) => n + (Number(counted.get(c.name)) || 0), 0) > OVER && !chosen; // over 100 tables an unsure node is left out, unless the person chose the data (Let me choose): what they picked is never dropped
 
@@ -156,12 +162,15 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     try {
       // the budget also bounds these reads: past it, no new read starts and the catalog stays in the tree, pending (a follow-up reads it)
       if (readOver()) throw new Error('budget');
-      for (const r of await within(readSql(`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'`), left(readShare))) {
+      // the two reads are independent: start both; only the picked schemas are read when the picks name schemas or tables of this catalog (never the whole catalog)
+      const reads = [`SELECT catalog_name, schema_name, comment FROM ${bt(c.name)}.information_schema.schemata WHERE schema_name <> 'information_schema'${only_(c.name, 'schema_name')}`,
+        `SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'${only_(c.name, 'table_schema')}`].map((sql) => within(readSql(sql), left(readShare)));
+      reads[1].catch(() => {});
+      for (const r of await reads[0]) {
         const name = text(r.schema_name);
         if (under(`${c.name}.${name}`) || parentOfPick(`${c.name}.${name}`)) schemas.push({ name, comment: sameLine(r.comment) });
       }
-      if (readOver()) throw new Error('budget');
-      for (const r of await within(readSql(`SELECT table_catalog, table_schema, table_name, table_type, comment FROM ${bt(c.name)}.information_schema.tables WHERE table_schema <> 'information_schema'`), left(readShare))) {
+      for (const r of await reads[1]) {
         if (under(`${c.name}.${text(r.table_schema)}.${text(r.table_name)}`)) (tables[text(r.table_schema)] ||= []).push({ name: text(r.table_name), comment: sameLine(r.comment) });
       }
       read = true;
