@@ -15,7 +15,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b4 | BUG-24 run-value cap | lane/c47_cujb_gaps_runtotal_i34 5daffb2b2 | 21:00Z | DONE READY35: red 601523647020800 -> green 47672052659135; UI 1087029952586648 SUCCESS; prov0 DROPPED (verify B12 on next walk) |
 | b9 | integ34 backend 17 new reds -> cause picks + fix lanes | lane/c47_i35_be_* | 21:35Z | running |
 | b5 | F20 switcher siblings | siblings 95f255efe | 21:00Z | running |
-| b6 | F18/AUD-12 consultant-cost helper | lane/c47_gaps_effort_i34 | 21:00Z | running |
+| b6 | F18/AUD-12 helper | lane/c47_cujb_gaps_effort_i34 4fbef68f8 | 21:00Z | DONE READY35 (D-C51-04) |
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
 | b8 | GAPS rebases REQ-488/768/489/G18 -> _i34 | lane/c47_*_i34 | 21:10Z | running |
 ## Queue (next builders, in order)
