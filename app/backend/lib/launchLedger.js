@@ -120,6 +120,19 @@ function sessionCurrenciesStatement(table, inspireDatabase, sessionIds) {
   return st && { ...st, sql: st.sql.replace('launched_by FROM', 'currency FROM').replace(' ORDER BY opened_session DESC, launched_at', " AND currency <> '' ORDER BY opened_session DESC, launched_at") };
 }
 
+// C47-CUJ-B-BUG-21: a run launched before the ledger had a currency column: its newest Discover launch with none recorded, to read the currency off the Jobs run.
+function sessionRunsWithoutCurrencyStatement(table, inspireDatabase, sessionIds) {
+  const st = sessionLaunchersStatement(table, inspireDatabase, sessionIds);
+  return st && { ...st, sql: st.sql.replace('launched_by FROM', 'CAST(run_id AS STRING) AS run_id FROM').replace(' ORDER BY opened_session DESC, launched_at', " AND run_type = 'discovery' AND (currency IS NULL OR currency = '') ORDER BY opened_session DESC, launched_at") };
+}
+
+// The currency widget a Jobs run was launched with (its notebook task's base parameters, or the parameters it was run with).
+function runWidgetCurrency(run) {
+  const task = (run?.tasks || []).find((t) => t.notebook_task) || {};
+  const code = String({ ...(task.notebook_task?.base_parameters || {}), ...(run?.overriding_parameters?.notebook_params || {}) }.currency || '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(code) ? code : '';
+}
+
 function sessionKnownStatements(table, inspireDatabase, sessionId) {
   const sessions = quoted(inspireDatabase, '__inspire_session');
   if (!sessions || !isInt64Id(sessionId)) return null;
@@ -204,6 +217,8 @@ module.exports = {
   launchCreateSql,
   launchInsertStatement,
   sessionCurrenciesStatement,
+  sessionRunsWithoutCurrencyStatement,
+  runWidgetCurrency,
   runLauncherStatement,
   runJobStatement,
   sessionJobsStatement,
