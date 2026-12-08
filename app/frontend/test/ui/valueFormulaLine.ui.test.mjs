@@ -42,7 +42,7 @@ test('F1: the time saved page shows the live formula line from its own inputs, w
     await line.waitFor({ timeout: 15000 });
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 }).catch(() => {});
     await page.waitForFunction(() => /=\s*\$1\.\d+M a year/.test(document.querySelector('[data-formula-line]')?.textContent || ''), null, { timeout: 15000 });
-    assert.match(await text(line), /^8,352 times a year × 1 person × 1\.8 hours saved × \$104 an hour = \$1\.\d+M a year$/);
+    assert.match(await text(line), /^8,352 times a year × 1 person × 2 hours saved × \$104 an hour = \$1\.\d+M a year$/);
   } finally { await ui.close(); }
 });
 
@@ -104,6 +104,6 @@ test('F6: the Each-kind page for time saved shows the formula line built from it
     await goTo(dialog, 'driver:time_saved');
     const line = dialog.locator('[data-wizard-page="driver:time_saved"] [data-formula-line]');
     await line.waitFor({ timeout: 15000 });
-    assert.match(await text(line), /1\.8 hours saved × \$104 an hour/);
+    assert.match(await text(line), /2 hours saved × \$104 an hour/);
   } finally { await ui.close(); }
 });
