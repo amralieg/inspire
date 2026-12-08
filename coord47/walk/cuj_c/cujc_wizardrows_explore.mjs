@@ -28,12 +28,25 @@ const nextStep = async () => {
   await page.getByText(/Counting the rows/).waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
   return true;
 };
+let picked = false;
 const walk = async (path) => {
   for (let s = 0; s < 14; s++) {
+    await page.getByText(/Checking access…/).first().waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
+    await page.getByText(/Counting the rows|Checking the data/).first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
     await dump(`${path}_s${s}`);
-    const last = await dlg().getByRole('button', { name: /All Good, Build it Now/ }).count();
+    const last = (await dlg().getByRole('button', { name: /^Next/ }).count()) === 0;
     note(`${path} step ${s} last=${last}`);
-    if (last) break;
+    if (path === 'adv' && !picked && (await dlg().getByText('Create a new App', { exact: true }).count())) {
+      picked = true; await dlg().getByText('Create a new App', { exact: true }).first().click(); await settle(page, 1500); await dump(`${path}_s${s}_new`);
+    }
+    if (last) {
+      if (path === 'adv' && (await dlg().locator('[data-mvp-value]').getByRole('button', { name: 'Edit' }).count())) {
+        await dlg().locator('[data-mvp-value]').getByRole('button', { name: 'Edit' }).first().click(); await settle(page, 3000);
+        writeFileSync(`${out}/adv_edit_value.txt`, (await page.getByRole('dialog').last().innerText().catch(() => '')) + '\n---HTML\n' + (await page.getByRole('dialog').last().innerHTML().catch(() => '')).slice(0, 20000));
+        await page.screenshot({ path: `${out}/adv_edit_value.png` });
+      }
+      break;
+    }
     if (!(await nextStep())) { note(`${path} Next disabled at step ${s}`); break; }
   }
 };
@@ -58,8 +71,8 @@ try {
   await page.screenshot({ path: `${out}/run_open.png` });
   writeFileSync(`${out}/review_tab.txt`, (await page.locator('body').innerText()).slice(0, 8000));
   await page.getByRole('button', { name: /^04\b/ }).click();
-  await page.getByRole('button', { name: 'Start Use Case MVP with Genie' }).first().waitFor({ timeout: 180000 }).catch(() => {});
-  await settle(page, 2000);
+  await page.getByRole('button', { name: /Trace Revenue Swings to Drivers/ }).first().waitFor({ timeout: 180000 });
+  await page.getByRole('button', { name: /Trace Revenue Swings to Drivers/ }).first().click(); await settle(page, 2500);
   writeFileSync(`${out}/build_tab.txt`, (await page.locator('body').innerText()).slice(0, 12000));
   await page.screenshot({ path: `${out}/build_tab.png`, fullPage: true });
   const btns = await page.getByRole('button').allInnerTexts(); writeFileSync(`${out}/build_buttons.txt`, btns.join('\n'));
@@ -72,10 +85,7 @@ try {
   await dlg().getByRole('button', { name: /^Next/ }).first().waitFor({ timeout: 60000 });
   await walk('std');
   // Advanced path: step bar jump back to 1 and choose Advanced
-  await page.keyboard.press('Escape'); await settle(page, 1000);
-  await page.getByRole('button', { name: 'Start Use Case MVP with Genie' }).first().click().catch(() => {});
-  await dlg().getByRole('button', { name: /^Next/ }).first().waitFor({ timeout: 60000 });
-  await settle(page, 2000);
+  await dlg().locator('[data-step-go=how]').click(); await settle(page, 1500);
   await dlg().getByText('Advanced MVP build settings').first().click(); await settle(page, 1000);
   await walk('adv');
 } catch (e) { note(`crash ${String(e.message).split('\n')[0].slice(0, 300)}`); await page.screenshot({ path: `${out}/crash.png` }).catch(() => {}); }
