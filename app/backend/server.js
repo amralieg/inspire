@@ -800,14 +800,17 @@ async function fetchInspireSessionWidgetRow(host, token, warehouseId, catalog, s
  * Tries DIRECTORY listing and /Users/... vs /Workspace/Users/... when get-status fails on legacy paths.
  * @returns {Promise<string|null>}
  */
-async function resolveWorkspaceNotebookObjectPath(host, token, candidatePath) {
+async function resolveWorkspaceNotebookObjectPath(host, token, candidatePath, denied = null) {
   if (!candidatePath || typeof candidatePath !== 'string') return null;
   const trimmed = candidatePath.trim();
   if (!trimmed) return null;
 
   const tryPath = async (basePath) => {
     const statusResp = await dbFetch(host, token, `/api/2.0/workspace/get-status?path=${encodeURIComponent(basePath)}`);
-    if (!statusResp.ok) return null;
+    if (!statusResp.ok) {
+      if (denied && statusResp.status === 403) denied.path = basePath;
+      return null;
+    }
     let statusData;
     try {
       statusData = await statusResp.json();
@@ -1081,7 +1084,10 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
 
   if (resolvedPath) {
     try {
-      const verified = await resolveWorkspaceNotebookObjectPath(host, token, resolvedPath);
+      const denied = {};
+      const verified = await resolveWorkspaceNotebookObjectPath(host, token, resolvedPath, denied);
+      // C49-UPG-02: a folder the App cannot read is not a missing notebook; publishing into it would delete and re-import what the person never asked to publish.
+      if (!verified && denied.path) throw Object.assign(new Error(`The App cannot read ${resolvedPath.split('/').slice(0, -1).join('/')}, where its notebook is. Give the App's service principal CAN_READ on that folder (or run the installer again), then launch again.`), { statusCode: 403 });
       if (verified) {
         resolvedPath = verified;
         console.log(`📓 Resolved configured path to runnable notebook: ${resolvedPath}`);
@@ -1092,6 +1098,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
         resolvedPath = '';
       }
     } catch (e) {
+      if (e.statusCode) throw e;
       console.warn(`⚠️ Notebook path verify error: ${e.message || e}`);
       resolvedPath = '';
     }
