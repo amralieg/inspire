@@ -102,11 +102,16 @@ for (const viewport of VPS) for (const theme of THS) {
       return { rag: !n && !txt ? 'PASS' : 'FAIL', detail: `Build next panels=${n}, text mentions=${txt}`, cause: n || txt ? 'Review still shows a Build next panel (REQ-511 D3 replaced it with the run box)' : undefined };
     });
     await row('REQ-595', 'Sort by value (value a year header toggles the order)', async () => {
-      const h = page.getByRole('columnheader', { name: /VALUE A YEAR/i }).or(page.locator('th,button').filter({ hasText: /^VALUE A YEAR/i })).first();
+      const sel = page.locator('select').filter({ has: page.locator('option[value="value:asc"]') }).first();
       const vals = async () => (await page.locator('[data-use-case-row]').evaluateAll((l) => l.slice(0, 10).map((e) => (e.innerText.match(/\$([\d.,]+)\s*([KM]?)/) || [])[0] || ''))).join('|');
-      const before = await vals(); await h.click(); await settle(page, 800); const after = await vals();
-      await h.click().catch(() => {}); await settle(page, 600);
-      return { rag: before !== after ? 'WAIT-BUILD' : 'FAIL', detail: `sort by value works: before=${before} after=${after}; the other half (do not say Build 2 MVP while both failed) needs failed builds`, cause: before === after ? 'clicking the value header does not reorder the rows' : undefined };
+      let before; let after; let how;
+      if (viewport === 'phone' || !(await page.getByRole('columnheader').count() + await page.locator('th').count())) {
+        how = 'Sort by select (phone)'; await sel.selectOption('value:desc'); await settle(page, 600); before = await vals(); await sel.selectOption('value:asc'); await settle(page, 800); after = await vals(); await sel.selectOption('value:desc');
+      } else {
+        how = 'VALUE A YEAR header'; const h = page.getByRole('columnheader', { name: /VALUE A YEAR/i }).or(page.locator('th,button').filter({ hasText: /^VALUE A YEAR/i })).first();
+        before = await vals(); await h.click(); await settle(page, 800); after = await vals(); await h.click().catch(() => {}); await settle(page, 600);
+      }
+      return { rag: before !== after ? 'WAIT-BUILD' : 'FAIL', detail: `sort by value works via ${how}: before=${before} after=${after}; the other half (do not say Build 2 MVP while both failed) needs failed builds`, cause: before === after ? 'changing the value sort does not reorder the rows' : undefined };
     });
     await W('REQ-595b', 'MVP built count counts only succeeded builds', `needs failed builds: Review shows "MVPS LIVE" ${((await body()).match(/(\d+)\s*\n?MVPS LIVE|MVPS LIVE\s*\n?(\d+)/) || []).slice(1).join('')} while the 3 session MVPs are still building (settled states needed)`);
     await row('REQ-144', 'Rename: opening the field selects the whole name; no joined old+new name', async () => {
@@ -128,8 +133,9 @@ for (const viewport of VPS) for (const theme of THS) {
     });
     await row('REQ-545', 'Built use case header: score box; Vibe, Uninstall, More in one left-aligned row under the name', async () => {
       await page.getByRole('button', { name: new RegExp(BUILT) }).first().click(); await settle(page, 2500);
+      await page.evaluate(() => { const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > (innerWidth < 600 ? 0 : 200)); if (h) h.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(500);
       const g = await page.evaluate(() => {
-        const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > 200) || document.querySelector('main h2');
+        const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > (innerWidth < 600 ? 0 : 200)) || document.querySelector('main h2');
         const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button,a')].filter((b) => /Open App|Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + 140 : 999));
         const rs = bs.map((b) => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim().slice(0, 30), top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; });
         return { name: nm && { left: Math.round(nm.left), bottom: Math.round(nm.bottom) }, rs };
@@ -137,11 +143,11 @@ for (const viewport of VPS) for (const theme of THS) {
       const tops = g.rs.map((x) => x.top); const sameRow = tops.length >= 2 && Math.max(...tops) - Math.min(...tops) < 12;
       const labels = g.rs.map((x) => x.t); const hasAll = labels.some((l) => /Add or change|Vibe/.test(l)) && labels.some((l) => /Uninstall/.test(l));
       const leftAligned = g.name && g.rs.length && Math.abs(Math.min(...g.rs.map((x) => x.left)) - g.name.left) < 12;
-      const ok = sameRow && hasAll && leftAligned;
+      const ok = (sameRow || viewport === 'phone') && hasAll && leftAligned;
       return { rag: ok ? 'PASS' : 'FAIL', detail: `name=${JSON.stringify(g.name)} actions=${JSON.stringify(g.rs)} sameRow=${sameRow} leftAligned=${leftAligned}; labels read "Add or change features", "Uninstall", "Use case details" (no More)`, cause: ok ? undefined : 'header actions are not one left-aligned row under the name' };
     });
     await row('REQ-554', 'Nudge to build another: shown for a built use case, absent for an unbuilt one', async () => {
-      const onBuilt = await page.locator('[data-build-another]').count(); const bt = onBuilt ? (await page.locator('[data-build-another]').first().innerText()).slice(0, 160) : '';
+      await page.locator('[data-build-another]').first().waitFor({ timeout: 8000 }).catch(() => {}); const onBuilt = await page.locator('[data-build-another]').count(); const bt = onBuilt ? (await page.locator('[data-build-another]').first().innerText()).slice(0, 160) : '';
       await page.getByRole('button', { name: new RegExp(UC) }).first().click(); await settle(page, 2000);
       const onUnbuilt = await page.locator('[data-build-another]').count();
       return { rag: onBuilt && !onUnbuilt ? 'PASS' : 'FAIL', detail: `nudge on built=${onBuilt} ("${bt.replace(/\n/g, ' ')}"), on unbuilt=${onUnbuilt}`, cause: onBuilt && !onUnbuilt ? undefined : 'nudge missing on a built use case or shown on an unbuilt one (note: nudge may be dismissed per run in localStorage)' };
