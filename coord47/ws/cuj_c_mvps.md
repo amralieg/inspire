@@ -8,7 +8,7 @@ Line format read by run_all.py: `MVP-BUILT: c47c_<name> session=<id> app=<app na
 | # | Use case | App name | Owner (builds, may vibe/uninstall) | Readers | Build walk run | State |
 |---|---|---|---|---|---|---|
 | 1 | AI006UC002 Flag Duplicate Sales Entries | inspire-c47c-run1-commerc-b6ea | genapp 3155784539721531 | all (read-only reference) | (genapp to report) | App ACTIVE 13:27:40Z; build job not yet confirmed finished |
-| 2 | AI006UC004 Flag Unusual Sales Transactions | inspire-c47c-run1-commerc-3bad | vibe 3155784539721536 | genapp C23 (read-only) | (vibe to report) | App ACTIVE 13:27:58Z; build job not yet confirmed finished |
+| 2 | AI006UC004 Flag Unusual Sales Transactions | inspire-c47c-run1-commerc-3bad | vibe 3155784539721536 | genapp C23 (read-only) | walk 90105059939295 (c47c_vibe_mvp2_20261208T123821Z, old walklib) | App RUNNING https://inspire-c47c-run1-commerc-3bad-3642885996758754.14.azure.databricksapps.com; build job final state pending |
 | 3 | AI006UC006 Coach Underperforming Franchises | inspire-c47c-run1-commerce | buildlife 3155784539721527 | none | walk 422997476670166; build job 1026572497902825 run 734904520722218 | App ACTIVE 13:17:27Z; job RUNNING (inspire_notebook) at 13:30Z |
 
 
