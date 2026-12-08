@@ -107,7 +107,8 @@ for (const width of [1440, 1920]) {
         } else {
           assert.deepEqual(facts.caps, [], `${name}: no ancestor caps the width`);
           // sync runs#12 6f58045bf: the visible Stop this run button makes the Monitor actions row 339px (+16px gap), so the heading takes the rest of the frame.
-          assert.ok(facts.own >= width - 48 - 355, `${name}: content is ${facts.own}px, needs at least ${width - 48 - 355} (viewport less px-6 and the 355px actions row)`);
+          // C47-P0-03 (D-AMR-02, measured on the CI browser, runs 649857155675651 and 740964377745526 diag): Open Job Run 146.6 + Stop this run 119.9 + More 60.6 + 2 gaps = 343px, so 359px with the gap. OLD 355.
+          assert.ok(facts.own >= width - 48 - 359, `${name}: content is ${facts.own}px, needs at least ${width - 48 - 359} (viewport less px-6 and the 359px actions row)`);
         }
         assert.deepEqual(ui.pageErrors, []);
       } finally {
