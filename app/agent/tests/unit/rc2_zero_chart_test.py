@@ -221,3 +221,14 @@ def test_impact_with_zero_matches_fails_no_check(tmp_path):
     s = shell_core.Shell(app_dir(tmp_path, pages=[page]), env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws,
                          user_factory=lambda h, t: ws)
     assert s.check_impact(page, shell_core.Probe(ws, s.timer), "page n01_u05") == []
+
+
+def test_req192_flat_zero_charts_are_noted_not_failed_when_the_run_flagged_nothing(tmp_path):
+    # acceptance 1 and 3: the zero-state note is recorded for each flat chart and no problem is raised, so no Genie round is spent
+    page = _page([CURRENCY, TESTED])
+    ws = ShapedWorkspace(_shape(page, unfiltered_money=0.0, summary=ZERO_RUN))
+    s = shell_core.Shell(app_dir(tmp_path, pages=[page]), env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws,
+                         user_factory=lambda h, t: ws)
+    found = s.checked({})
+    notes = [t for k, t in found if k == shell_core.CHECK_NOTE and "is zero for every group" in t]
+    assert len(notes) == 3 and not [t for k, t in found if k != shell_core.CHECK_NOTE and "ranks nothing" in t], found
