@@ -333,8 +333,9 @@ def watch_plan_query(page: dict, watch: dict, names, history=None) -> dict:
 
 
 def recipient_list(raw) -> list:
-    if not isinstance(raw, list) or not raw:
-        raise HttpError(400, "add at least one email address to send the alert to")
+    raw = [] if raw is None else raw
+    if not isinstance(raw, list):
+        raise HttpError(400, "emails is a list of email addresses; leave it empty to email no one")
     if len(raw) > RECIPIENT_CAP:
         raise HttpError(400, f"an alert emails at most {RECIPIENT_CAP} people")
     typed = []
