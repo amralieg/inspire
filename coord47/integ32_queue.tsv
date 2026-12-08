@@ -69,4 +69,6 @@ lane/c47_fix_backend_821	70c8681ed	FIX	WAIT	backend 857051345619069	no
 lane/c47_fix_shell821	a8f4e42fd	FIX	WAIT	shell 91580508818055	no
 scratch/w30-drill	250418ca	TRIAGE	WAIT	REQ-806 drill harness, 5 new files; run python first (low priority)	no
 lane/c49_b12_sibling_names	7fd469a78	c49	READY	REQ-258 D-C49-03; v261 fail 100611304906900 pass 528821315985658 (expectation N07-U03 -> Use case (2), REQ-258 ask: no raw ids); 3 embed-drift reds clear at regen	yes
-# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst
+lane/c47_cujA_matchaccept	bd7513fe0	CUJ-A	READY	REQ-764/765 A26; backend 174191467257539 only regen-check red; python pass on regen scratch 1037687339172762; overlaps req_765 (inspire_lib.py match score): pick after req_765, check conflict	yes
+lane/c47_cujA_runcheck403b	4936bf491	CUJ-A	HOLD	stacks on walk_runcheck (F3 test red on DEPLOYWALK lane too); waits for runcheck_i31	yes
+# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify
