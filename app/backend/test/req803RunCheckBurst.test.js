@@ -21,5 +21,6 @@ test('REQ-803 F2: POST /api/run/check over 200 tables keeps effective-permission
     const k = `${c.token}|${c.body.statement}`; probes.set(k, (probes.get(k) || 0) + 1);
   }
   const worst = Math.max(0, ...probes.values());
+  if (worst > 1) console.log('F2DIAG', JSON.stringify([...probes].filter(([, n]) => n > 1).slice(0, 3).map(([k, n]) => [k.slice(0, 60), k.length, n])), JSON.stringify(got.calls.filter((x) => /LIMIT 0/.test((x.body || {}).statement || '')).map((x) => [String(x.token).slice(0, 8), x.body.statement.length])));
   assert.equal(worst, 1, `a table probe ran ${worst} times for one reader`);
 });
