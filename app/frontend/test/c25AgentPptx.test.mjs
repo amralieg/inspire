@@ -267,3 +267,13 @@ test('RC11K3-K12-02: the guide, glossary and value slides print their labels and
   for (const whole of ['go/inspire Score, from 0 to 10', 'Total value per year', 'A business area that groups related use cases']) assert.ok(all.includes(whole), `${whole} is whole on a slide`);
   for (const cut of ['from 0.', 'value per.', 'area that.']) assert.ok(!all.includes(cut), `no cut text "${cut}"`);
 });
+
+test('(C47-CUJ-B-BUG-05, REQ-503, REQ-570) a non-design style (Midnight, Violet, dark) with a wording guide builds a deck in the style font', async () => {
+  const { resolveTheme } = await import('../src/lib/docgen/docStyles.js');
+  for (const style of ['midnight', 'executive', 'vivid']) {
+    const theme = resolveTheme(style, 'violet', '', 'dark');
+    const b = await buildAgentPptx({ ...ARGS, theme, vibe: 'plain and short' });
+    assert.ok(b.length > 1000, `${style} deck is built`);
+    assert.match(await slideXml(b, 'cover'), new RegExp(`typeface="${theme.font.split(',')[0]}"`));
+  }
+});
