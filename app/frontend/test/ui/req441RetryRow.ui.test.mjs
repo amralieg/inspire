@@ -21,7 +21,7 @@ test('REQ-441: a row whose auto value calculation failed offers Retry: one extra
       assert.ok(r.controls <= 9, `a failed row has ${r.controls} controls > 9 (8 plus the Retry)`);
       assert.ok(r.h <= 212, `a failed row is ${r.h}px > 212`);
     }
-    assert.deepEqual(ui.pageErrors, []);
+    assert.ok(ui.pageErrors.every((e) => /status of 500/.test(e)), `only the planned 500s are logged (${ui.pageErrors})`);
   } finally {
     await ui.close();
   }
