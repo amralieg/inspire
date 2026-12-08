@@ -60,7 +60,7 @@ export default function CurrencySelect({ id, value, onChange, disabled = false, 
         onChange={(e) => { setOpen(true); setQuery(e.target.value); setActive(0); }}
         onKeyDown={onKeyDown} onBlur={close} />
       {open && (
-        <ul id={listId} ref={list} role="listbox" className="absolute start-0 z-overlay mt-1 max-h-60 min-w-full w-max overflow-auto rounded-md border border-border bg-surface py-1 text-sm font-normal text-text-primary shadow-lg">
+        <ul id={listId} ref={list} role="listbox" tabIndex={-1} className="absolute start-0 z-overlay mt-1 max-h-60 min-w-full w-max overflow-auto rounded-md border border-border bg-surface py-1 text-sm font-normal text-text-primary shadow-lg">
           {found.length === 0 && <li className="px-2 py-1 text-text-tertiary">No currency matches</li>}
           {found.map((o, i) => (
             <li key={o.code} id={`${listId}-${o.code}`} role="option" aria-selected={o.code === value} data-active={i === active || undefined}
