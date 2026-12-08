@@ -80,7 +80,7 @@ function resolveDesign(entry, paletteId, customHex, mode) {
   }
   const behind = [tokens[d.bg], tokens[d.surface]];
   const c = (k) => fit(tokens[k] || k, behind); // accents are text and marks on the plain brief pages: each reads at 4.5:1
-  const out = { ...entry, bg: tokens[d.bg], surface: tokens[d.surface], ink: tokens[d.ink], muted: tokens[d.muted], accents: d.accents.map(c),
+  const out = { ...entry, bg: tokens[d.bg], surface: tokens[d.surface], ink: tokens[d.ink], muted: tokens[d.muted], accents: d.accents.map((k, i) => c(brand && !i && d.brandAccent ? d.brandAccent : k)),
     paletteId: palette.id, mode: tokens.mode, design: d.id, tokens, fonts: design.fonts };
   return tokens.mode === 'dark' ? { ...out, headFill: out.bg } : out;
 }
