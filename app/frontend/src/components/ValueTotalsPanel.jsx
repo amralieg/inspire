@@ -26,6 +26,9 @@ const BAR_PX = 576;
 const CHAR_PX = 6.5;
 const guessHidden = (p, total) => `${p.name} ${p.text}`.length * CHAR_PX + 8 > (p.value / total) * BAR_PX;
 
+// REQ-489/REQ-165: the one name of a run's total business value, on the Results header, the Start/Runs run cards and the run value line.
+export const RUN_VALUE_LABEL = 'Business value at stake';
+
 export function Bar({ parts, label }) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   const ref = useRef(null);
@@ -245,7 +248,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 }
 
 // REQ-488, REQ-631: the run's total in the value-red box (metricStyle, a light red tint; the amount stays dark ink). The green/amber dot and word say calculated or estimated.
-export function RunValueLine({ value, label = 'Business value at stake', className = '', compact = false, plain = false }) {
+export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, plain = false }) {
   const totals = value?.totals || [];
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const n = value ? statusCounts(value.n_calculated ?? 0, value.n_estimated ?? 0) : '';
