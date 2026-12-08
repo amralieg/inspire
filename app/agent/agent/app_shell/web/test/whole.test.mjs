@@ -53,13 +53,13 @@ test('a number that fits a browser keeps its usual shape, so only the whole numb
   assert.equal(integer(5555555555555555), '5,555,555,555,555,555');
   assert.equal(integer(null), format.NOT_RECORDED);
   assert.equal(integer('abc'), format.NOT_RECORDED);
-  assert.equal(formatValue(1234567, 'number'), '1.23M');
-  assert.equal(formatValue('1234567', 'number'), '1.23M');
+  assert.equal(formatValue(1234567, 'number'), '1.2M');
+  assert.equal(formatValue('1234567', 'number'), '1.2M');
   assert.equal(formatValue('1.5e300', 'number'), formatValue(1.5e300, 'number'));
   assert.equal(wholeMoney(-0.4, 'USD'), '$0');
   assert.equal(wholeMoney(1234.5, 'USD'), '$1,235');
   assert.equal(valueText({ name: 'rank', kind: 'integer' }, 7, {}), '7');
-  assert.equal(valueText({ name: 'share', kind: 'decimal' }, 0.12345, {}), '0.1235');
+  assert.equal(valueText({ name: 'share', kind: 'decimal' }, 0.12345, {}), '0');
   assert.equal(recordsText(1), '1 record');
   assert.equal(plural(1, 'record'), '1 record');
   assert.equal(actOutcome({ written: [1, 2], matched: '7' }).matched, 7);

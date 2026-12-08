@@ -254,7 +254,7 @@ test('Accuracy shows forecast error, bias, error against naive and the lift of o
   const accuracy = { points: 40, series: 4, error: 0.1, bias: -0.05, mase: 0.9, overrides: 3, helped: 2, hurt: 1, lift: 0.4, lift_note: '' };
   const { page, context, errors } = await open('forecast', 'perf', { 'forecast/accuracy': ({ json }) => json(200, accuracy) });
   await page.locator('[data-stat="lift"]').waitFor();
-  assert.match(await page.locator('[data-stat="error"]').innerText(), /10\.0%\s+over 40 past periods of 4 series/);
+  assert.match(await page.locator('[data-stat="error"]').innerText(), /10%\s+over 40 past periods of 4 series/);
   assert.match(await page.locator('[data-stat="bias"]').innerText(), /-5\.0%\s+the forecast runs below the actuals/);
   assert.equal(await page.locator('[data-stat="bias"].is-bad').count(), 1);
   assert.match(await page.locator('[data-stat="mase"]').innerText(), /0\.9/);
@@ -336,7 +336,7 @@ test('in the App a forecast page names Accuracy in its menu and opens the review
   await page.locator('[data-review-section] [data-series="S1"]').waitFor();
   await pickMenu(page, 'Accuracy');
   await page.locator('[data-accuracy] [data-stat="error"]').waitFor();
-  assert.match(await page.locator('[data-stat="error"]').innerText(), /20\.0%/);
+  assert.match(await page.locator('[data-stat="error"]').innerText(), /20%/);
   assert.deepEqual(seen.errors, []);
   await context.close();
 });

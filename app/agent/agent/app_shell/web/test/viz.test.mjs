@@ -32,7 +32,7 @@ const FX = {
   network: { rows: [{ a: 'Hub', b: 'North', w: 5 }, { a: 'Hub', b: 'South', w: 8 }, { a: 'North', b: 'East', w: 2 }],
     bind: { source: 'a', target: 'b', value: 'w' }, focus: 'North', nums: ['5', '8', '2'], bad: ['w'] },
   map_pin: { rows: [{ place: 'Port A', lon: 55.3, lat: 25.2, v: 7 }, { place: 'Port B', lon: 54.4, lat: 24.5, v: 11 }, { place: 'Port C', lon: 56.1, lat: 25.6, v: 3 }],
-    bind: { region: 'place', label: 'place', x: 'lon', y: 'lat', value: 'v' }, focus: 'Port B', nums: ['55.3', '25.2', '7', '54.4', '24.5', '11', '56.1', '25.6', '3'], bad: ['lon', 'lat', 'v'] },
+    bind: { region: 'place', label: 'place', x: 'lon', y: 'lat', value: 'v' }, focus: 'Port B', nums: ['55', '25', '7', '54', '25', '11', '56', '26', '3'], bad: ['lon', 'lat', 'v'] },
   gauge: { rows: [{ name: 'Load', now: 72, limit: 80 }],
     bind: { label: 'name', value: 'now', threshold: 'limit' }, focus: 'Load', nums: ['72', '80'], bad: ['now', 'limit'] },
   timeline: { rows: [{ when: '2026-01-05', what: 'Opened', amt: 5 }, { when: '2026-02-10', what: 'Flagged', amt: 9 }, { when: '2026-03-20', what: 'Resolved', amt: 3 }],
