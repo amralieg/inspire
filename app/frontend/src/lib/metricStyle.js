@@ -10,10 +10,11 @@ export const SAVED_INK = '#166534';
 const METRIC_ON_DARK = { score: '#9DBBFF', value: '#FF9C8A', saved: '#86EFAC' };
 export const metricInk = (kind, bg) => bestInk(bg, kind === 'saved' ? SAVED_INK : METRIC_HEX[kind], METRIC_ON_DARK[kind]);
 
+// `!` (important): the unlayered `.glass` fill on StatBox and the card's `bg-surface` would otherwise win and hide the tint (REQ-488).
 export const METRIC_STYLE = {
-  score: { icon: Gauge, box: 'bg-info-bg border-info/30', tile: 'bg-info/15 ring-info/25', fg: 'text-info-fg' },
-  value: { icon: CircleDollarSign, box: 'bg-db-red-50 border-db-red/30', tile: 'bg-db-red/15 ring-db-red/25', fg: 'text-text-primary' },
-  saved: { icon: PiggyBank, box: 'bg-success-bg border-success/30', tile: 'bg-success/15 ring-success/25', fg: 'text-success-fg' },
+  score: { icon: Gauge, box: 'bg-info-bg! border-info/30', tile: 'bg-info/15 ring-info/25', fg: 'text-info-fg' },
+  value: { icon: CircleDollarSign, box: 'bg-db-red-50! border-db-red/30', tile: 'bg-db-red/15 ring-db-red/25', fg: 'text-text-primary' },
+  saved: { icon: PiggyBank, box: 'bg-success-bg! border-success/30', tile: 'bg-success/15 ring-success/25', fg: 'text-success-fg' },
 };
 const NEUTRAL = { box: '', tile: 'bg-db-red/10 ring-db-red/15', fg: 'text-text-primary', icon: null };
 export const metricStyle = (metric) => METRIC_STYLE[metric] || NEUTRAL;
