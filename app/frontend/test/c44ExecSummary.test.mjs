@@ -77,3 +77,16 @@ test('REQ-808/810: the one-slide short form still tells the opportunity (with it
     assert.match(b.find((x) => /^The story\. /.test(x)) || '', /Acme sells goods and faces rising costs\./, 'the story stays whole');
   }
 });
+
+test('REQ-808/810/820: the one-slide short form keeps all five labelled paragraphs within the budget (only "Where to start" may go)', () => {
+  const ucs = (n, dom) => Array.from({ length: n }, (_, i) => ({ ...uc(`W${i}`, `Use case number ${i} for the walk`, dom(i), 1000 + i * 100, 5 + (i % 4), 3), tables: [`c.s${i % 3}.t${i}`] }));
+  const long = { businessName: 'Acme', summary: ['Acme sells goods across many regions and faces rising costs, so it needs a plan that lasts for years. A second sentence follows with more words.'], useCases: ucs(10, () => 'Sales') };
+  const labels = ['The opportunity', 'The story', 'What go/inspire did', 'Where to start', 'Next step'];
+  for (const m of [model, long]) for (const words of [60, 50, 45, 40]) {
+    const b = briefExecSummary(execSummaryParas(m), words);
+    const got = b.map((x) => x.split('. ')[0]);
+    for (const l of labels.filter((x) => x !== 'Where to start')) assert.ok(got.includes(l), `${words} words: ${l} is kept (${got})`);
+    assert.ok(b.join(' ').split(/\s+/).length <= words, `${words} words: within the budget`);
+    if (got.includes('Where to start')) assert.deepEqual(got, labels);
+  }
+});
