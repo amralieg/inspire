@@ -31,6 +31,7 @@ When done (or blocked), final message: `DONE|PARTIAL|BLOCKED <SHA> on state/c47-
 - Host is Arclet amr-arclets, shared. Worktrees/clones under ~ are lost if it restarts: commit and push at least every 30 min, and push a branch as soon as it has a commit.
 - In every clone/worktree: `git config gc.auto 0` and `git config maintenance.auto false`. Never run `git gc` or `git repack`.
 - Product lanes (only when your brief says so): `git -C ~/workspace/inspire worktree add ~/c49/cuj_c/<lane> -b <lane> origin/lane/c47_integ31`, then the two git config lines. Never change the branch of ~/workspace/inspire or ~/workspace/inspire-ops.
+- CI RUNNER RULE (c50): only the runner at state/coord47 HEAD (9ae1678 or later), i.e. the shared ~/workspace/inspire-ops copy, never a private copy; compare lane vs a base built by the same runner.
 - Serverless CI: `git -C ~/workspace/inspire fetch -q origin && /usr/bin/python3.12 ~/workspace/inspire-ops/coord47/ci/submit_ci.py <pushed sha> --only <suites> --label c47c_<topic>` (or `--uifile <path>` for one frontend ui test), then `/usr/bin/python3.12 ~/workspace/inspire-ops/coord47/ci/collect_ci.py <run_id>`. Note: ~/workspace/inspire-ops is the shared checkout; read only, never switch its branch. Use python3.12 (or 3.11) for submit_walk.py too.
 - Egress is firewalled; npm/pip only via internal proxies. A blocked hostname: report it, never work around it.
 - Locally: syntax checks and at most 3 targeted test files. Check `free -g` available >= 8 GB first.
