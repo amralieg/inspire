@@ -56,3 +56,10 @@ def test_match_score_is_0_to_10(agent_ns):
     assert run(agent_ns, Model(counts=(8,), confidences=(100, 80, 0)))["inspire_match_score"] == 6
     assert run(agent_ns, Model(counts=(8,), confidences=(0,)))["inspire_match_score"] == 0
     assert run(agent_ns, Model(counts=(8,), confidences=(100,)))["inspire_match_score"] == 10
+
+
+def test_match_score_reaches_the_tracking_row_the_results_page_reads(agent_ns):
+    cls = agent_ns["DatabricksInspire"]
+    assert any(column == "inspire_match_score" for column, _key, _kind in cls._V130_TRACKING_FIELDS)
+    assert cls._v130_tracking_value({"inspire_match_score": 0}, "inspire_match_score", "text") == "0"
+    assert cls._v130_payload_fields({"inspire_match_score": 7})["inspire_match_score"] == 7
