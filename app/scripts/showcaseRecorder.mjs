@@ -470,6 +470,12 @@ export async function openShowcase(page) {
   await demo.first().click();
 }
 
+// REQ-AUD-01 (D-C49-04): the Review list opens on a shortlist of 20; the walk visits every use case, so it opens the full list first.
+async function showAllUseCases(page) {
+  const showAll = page.getByRole('button', { name: /^Show all \d+$/ });
+  if (await showAll.count()) { await showAll.click(); await page.getByRole('button', { name: 'Show the top 20' }).waitFor(); }
+}
+
 export const WALK_PARTS = ['review', 'build', 'run', 'start', 'monitor'];
 
 export async function walkInspireDemo(page, { settle, log = () => {}, mvps = true, parts = WALK_PARTS, useCases = [0, Infinity] }) {
@@ -488,8 +494,7 @@ export async function walkInspireDemo(page, { settle, log = () => {}, mvps = tru
     runs = await walkReviewRuns(page, settle);
     log(`Review: opened ${runs} run cards`);
     await cards.first().waitFor({ timeout: 180000 });
-    const showAll = page.getByRole('button', { name: /^Show all \d+$/ });
-    if (await showAll.count()) { await showAll.click(); await page.getByRole('button', { name: 'Show the top 20' }).waitFor(); } // REQ-AUD-01 (D-C49-04): the list opens on a shortlist of 20
+    await showAllUseCases(page);
     n = await cards.count();
     let opened = 0;
     for (let i = Math.max(0, useCases[0]); i < Math.min(n, useCases[1]); i += 1) {
@@ -513,6 +518,7 @@ export async function walkInspireDemo(page, { settle, log = () => {}, mvps = tru
   const build = [];
   let listed = null;
   if (doing.has('build')) {
+    await showAllUseCases(page);
     const open = list.getByRole('button', { name: 'Open MVP' });
     if (mvps ? await shown(open) : await open.count()) await open.first().click();
     else if (mvps) throw new Error('the demo session has no MVP on the Review page');
