@@ -5,14 +5,14 @@ const { fakeWorkspace, startInspire } = require('./support/serverProcess');
 
 const FOLDER = '/Users/someone@example.com/inspire-ai/inspire-ai';
 
-test('C49-UPG-02: get-status 403 on the pinned notebook names the folder and the grant, and publishes nothing', async () => {
+async function pinnedFolderRefused(statusCode) {
   const workspace = await fakeWorkspace((call) => {
     const url = new URL(`http://x${call.path}`);
     if (call.path === '/oidc/v1/token') return [200, { access_token: 'sp-token', expires_in: 3600 }];
     if (call.path.startsWith('/api/2.0/preview/scim/v2/Me')) return [200, { userName: ['pat', 'example.com'].join('@') }];
     if (/^\/api\/2\.1\/unity-catalog\/tables\//.test(url.pathname)) return [200, { full_name: 'main.s.orders' }];
     if (url.pathname === '/api/2.0/sql/statements') return [200, { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [] } }, result: { data_array: [] } }];
-    if (url.pathname === '/api/2.0/workspace/get-status' && (url.searchParams.get('path') || '').startsWith(FOLDER)) return [403, { error_code: 'PERMISSION_DENIED', message: 'no access' }];
+    if (url.pathname === '/api/2.0/workspace/get-status' && (url.searchParams.get('path') || '').startsWith(FOLDER)) return [statusCode, { error_code: statusCode === 403 ? 'PERMISSION_DENIED' : 'RESOURCE_DOES_NOT_EXIST', message: 'no access' }];
     if (url.pathname === '/api/2.0/workspace/import') return [404, { error_code: 'RESOURCE_DOES_NOT_EXIST', message: `The parent folder (${FOLDER}) does not exist` }];
     return null;
   });
@@ -35,4 +35,9 @@ test('C49-UPG-02: get-status 403 on the pinned notebook names the folder and the
     if (inspire) await inspire.stop();
     await workspace.close();
   }
-});
+}
+
+test('C49-UPG-02: get-status 403 on the pinned notebook names the folder and the grant, and publishes nothing', () => pinnedFolderRefused(403));
+
+// A 404 keeps the auto-publish fallback; when that publish fails on the parent folder the person gets the same plain answer.
+test('C49-UPG-02: get-status 404 then an import 404 on the parent names the folder and the grant', () => pinnedFolderRefused(404));

@@ -1114,8 +1114,10 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
           : `📓 Using workspace notebook: ${resolvedPath}`,
       );
     } catch (pubErr) {
-      const err = new Error(`Could not auto-publish notebook: ${pubErr.message}`);
-      err.statusCode = 400;
+      // C49-UPG-02: a refused or "missing" folder is the App's own missing access, not a missing folder.
+      const unseen = /PERMISSION_DENIED|RESOURCE_DOES_NOT_EXIST|does not exist|\b40[34]\b/.test(String(pubErr.message));
+      const err = new Error(unseen ? `The App cannot reach ${NOTEBOOK_FOLDER}. Give the App's service principal CAN_READ on that folder (or run the installer again), then launch again.` : `Could not auto-publish notebook: ${pubErr.message}`);
+      err.statusCode = unseen ? 403 : 400;
       throw err;
     }
   }
