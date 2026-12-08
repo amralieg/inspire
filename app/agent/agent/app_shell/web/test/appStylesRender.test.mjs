@@ -1,7 +1,7 @@
 // REQ-416 browser check: every App style renders its kind's style at 1440x900 and 1280x800, with no console errors. The Agent page stays off.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,8 @@ import { DECIDE, appInfo, openApp, serveDist } from './harness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP_SHELL = join(HERE, '..', '..');
-// Screenshots go to APP_STYLE_SHOTS when set (a fresh folder per run), else to the system temp folder.
-const SHOTS = process.env.APP_STYLE_SHOTS || join(tmpdir(), 'app-style-shots');
+// Screenshots go to APP_STYLE_SHOTS when set, else to a fresh folder in the system temp folder per run (a fixed folder is not writable by another user).
+const SHOTS = process.env.APP_STYLE_SHOTS || mkdtempSync(join(tmpdir(), 'app-style-shots-'));
 const REGISTRY = JSON.parse(readFileSync(join(APP_SHELL, 'kinds.json'), 'utf8'));
 const SIZES = [[1440, 900], [1280, 800]];
 // One representative kind per style. Each kind is served from the App example of its own layout.
