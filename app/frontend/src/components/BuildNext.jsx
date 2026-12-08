@@ -167,6 +167,11 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
         patch(row.id, { busy: false, refusal: pre.app_unreadable });
         return;
       }
+      const nameCheck = pre.checks?.app_name;
+      if (nameCheck?.ok === false && nameCheck.suggested && nameCheck.name === spec.outputs.app_name) {
+        spec.outputs.app_name = nameCheck.suggested;
+        delete pre.checks.app_name;
+      }
       const blocked = Object.values(pre.checks || {}).filter((check) => check?.ok === false).map((check) => check.detail).filter(Boolean);
       if (blocked.length) {
         const permissions = Object.values(pre.checks || {}).map((check) => check?.permission).filter(Boolean);
