@@ -71,7 +71,7 @@ test('the grouping profile reads only the rows inside the Launch scope of its ta
   assert.ok(scoped.every((c) => c.parameters.some((p) => p.value === 'Tokyo Tidbits')), 'every scoped statement carries the scope value');
 });
 
-test('the label names only the picked groups: one to three joined, more than three as the first two and N more; an is filter names it too (REQ-612)', async () => {
+test('the label names only the picked groups: one to three joined, more than three as the first two and N more; a typed row filter does not (REQ-125, D-AMR-02)', async () => {
   const T = await lib('tableScope.js');
   const W = await lib('implementWizard.js');
   const groupsOf = (values) => ({ [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: 'in', values, group: true }] } });
@@ -80,7 +80,7 @@ test('the label names only the picked groups: one to three joined, more than thr
   assert.equal(W.groupLabelOf(['Tokyo Tidbits', 'Golden Gate Ginger']), 'Tokyo Tidbits and Golden Gate Ginger');
   assert.equal(W.groupLabelOf(['A', 'B', 'C']), 'A, B and C');
   assert.equal(W.groupLabelOf(['A', 'B', 'C', 'D', 'E']), 'A and B and 3 more');
-  assert.deepEqual(T.filterValuesOf(filterOnly, [TABLE]), ['Northwind'], 'an is filter feeds the label'); // sync REQ-612 21db30d4f
+  assert.deepEqual(T.filterValuesOf(filterOnly, [TABLE]), [], 'a typed row filter does not feed the label, only picked Row Groups do'); // D-AMR-02: REQ-125 (only row groups label) wins over REQ-612 G9' (old: ['Northwind'], an is filter feeds the label)
   assert.deepEqual(T.filterValuesOf(groupsOf(['Tokyo Tidbits']), [TABLE]), ['Tokyo Tidbits']);
   assert.deepEqual(JSON.parse(T.serializeTableScopes(filterOnly, [TABLE], 'Anything')), { [TABLE]: { columns: ['brand_name'], rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }] }, use_case_label: 'Anything' },
     'the label is written with an is filter, no group needed'); // sync REQ-612 21db30d4f
