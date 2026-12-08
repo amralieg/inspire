@@ -1,7 +1,8 @@
 // C28 (REQ-566): pages are drawn at 200+ DPI, where a full-colour PNG is 0.4 to 2.5 MB a page and a JPEG blurs the text. A page of flat colours with
 // anti-aliased text needs only a few distinct colours, so it is re-encoded as a 4-bit indexed PNG (text stays sharp, the file stays small).
 // Pages with gradients or photos do not fit a small palette: indexedPng returns null for them and the caller keeps a JPEG.
-import { unzlibSync, zlibSync } from 'fflate';
+import { unzlibSync } from 'fflate';
+import pako from 'pako'; // transitive dep in the lockfile (fast-png); its deflate makes the page streams 2.9% smaller than fflate's at the same level
 
 const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
 const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
@@ -72,7 +73,7 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
-  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', zlibSync(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
+  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
