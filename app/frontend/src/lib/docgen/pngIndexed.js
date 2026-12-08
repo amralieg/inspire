@@ -70,19 +70,9 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   const bits = pal.length <= 16 ? 4 : 8; const row = bits === 4 ? Math.ceil(w / 2) : w;
   const raw = new Uint8Array((row + 1) * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
-  const flt = new Uint8Array(raw.length); // each row takes the PNG filter (none, Sub or Up) whose bytes sum smallest: the same pixels in a smaller deflate stream
-  for (let y = 0; y < h; y++) {
-    const o = y * (row + 1); let bs = Infinity;
-    const pred = (f, i) => (f === 1 ? (i > 1 ? raw[o + i - 1] : 0) : f === 2 && y ? raw[o - row + i - 1] : 0);
-    for (let f = 0; f < 3; f++) {
-      let s = 0; for (let i = 1; i <= row; i++) { const v = (raw[o + i] - pred(f, i)) & 255; s += v < 128 ? v : 256 - v; }
-      if (s < bs) { bs = s; flt[o] = f; }
-    }
-    for (let i = 1; i <= row; i++) flt[o + i] = (raw[o + i] - pred(flt[o], i)) & 255;
-  }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
-  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', zlibSync(flt, { level: 9 })), chunk('IEND', new Uint8Array(0))];
+  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', zlibSync(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
