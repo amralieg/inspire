@@ -22,11 +22,11 @@ export const runAmount = (value) => {
 };
 const money = (a) => (a ? moneyText(a.currency, a.amount) : null);
 
-export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
+export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 0 }) {
   const [hours, setHours] = useState(false);
   const waiting = WAITING[status];
   const amount = waiting ? null : runAmount(value);
-  const got = consultantSaved({ use_cases: uses, mvps }, consultantPrefs().overrides);
+  const got = consultantSaved({ use_cases: uses, mvps, docs }, consultantPrefs().overrides); // REQ-AUD-12: documents count here as on the Results header
   const none = (why) => ({ value: null, context: why });
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const phrase = statusLabel(calculated).toLowerCase();
@@ -47,7 +47,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps }) {
       <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
       <StatBox metric="value" label="Total value" hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
       <StatBox metric="saved" label="Discovery cost saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
-      {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={{ use_cases: uses, mvps }} /></div>}
+      {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={{ use_cases: uses, mvps, docs }} /></div>}
     </div>
   );
 }
