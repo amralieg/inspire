@@ -89,6 +89,7 @@ test('runs#32: Cancel is styled as the destructive action, not like Open', async
   const ui = await openUi('runs', {}, '', { mount: mountRuns });
   try {
     const row = ui.page.locator('[data-run-row="r-ok"]');
+    await ui.page.locator('[data-runs-tab="deferred"]').click(); // REQ-648: the deferred runs sit on their own tab
     await row.waitFor({ timeout: 15000 });
     const look = (name) => row.getByRole('button', { name, exact: true }).evaluate((b) => { const s = getComputedStyle(b); return { color: s.color, border: s.borderTopColor }; });
     const open = await look('Open');
