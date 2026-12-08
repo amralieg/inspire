@@ -15,7 +15,7 @@ const show = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(ROOT
 const base = show.inspire['GET /api/inspire/results?session_id=2001'].body.results.domains.flatMap((d) => d.use_cases);
 const CASES = [
   { language: 'Japanese', name: '顧客離反の予測', biz: '小売事業', letter: '離' },
-  { language: 'Russian', name: 'Прогноз оттока клиентов', biz: 'Розничная торговля', letter: 'п' },
+  { language: 'Russian', name: 'Прогноз оттока клиентов', biz: 'Розничная торговля', letter: 'к' },
 ];
 
 for (const c of CASES) {
