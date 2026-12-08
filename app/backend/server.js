@@ -1086,7 +1086,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
       const denied = {};
       const verified = await resolveWorkspaceNotebookObjectPath(host, token, resolvedPath, denied);
       // C49-UPG-02: a folder the App cannot read is not a missing notebook; publishing into it would delete and re-import what the person never asked to publish.
-      if (!verified && denied.path) throw Object.assign(new Error(`The App cannot read ${resolvedPath.split('/').slice(0, -1).join('/')}, where its notebook is. Give the App's service principal CAN_READ on that folder (or run the installer again), then launch again.`), { statusCode: 403 });
+      if (!verified && denied.path) throw Object.assign(new Error(`The Inspire App cannot read ${resolvedPath.split('/').slice(0, -1).join('/')}, where its notebook is. Give the Inspire App CAN_READ on that folder (or run the installer again), then launch again.`), { statusCode: 403 });
       if (verified) {
         resolvedPath = verified;
         console.log(`📓 Resolved configured path to runnable notebook: ${resolvedPath}`);
@@ -1115,7 +1115,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
     } catch (pubErr) {
       // C49-UPG-02: a refused or "missing" folder is the App's own missing access, not a missing folder.
       const unseen = /PERMISSION_DENIED|RESOURCE_DOES_NOT_EXIST|does not exist|\b40[34]\b/.test(String(pubErr.message));
-      const err = new Error(unseen ? `The App cannot reach ${NOTEBOOK_FOLDER}. Give the App's service principal CAN_READ on that folder (or run the installer again), then launch again.` : `Could not auto-publish notebook: ${pubErr.message}`);
+      const err = new Error(unseen ? `The Inspire App cannot reach ${NOTEBOOK_FOLDER}. Give the Inspire App CAN_READ on that folder (or run the installer again), then launch again.` : `Could not auto-publish notebook: ${pubErr.message}`);
       err.statusCode = unseen ? 403 : 400;
       throw err;
     }
