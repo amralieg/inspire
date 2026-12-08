@@ -26,6 +26,11 @@ const WORDS_PER_SECOND = 14;
 const AGENT_POLL_MS = 1000;
 const AGENT_GIVE_UP_MS = 300000;
 const HISTORY_SENT = 6;
+// REQ-044: the Genie-off sentence is plain words; a UUID, a file path or a traceback is dropped (the server log keeps it).
+export function plainOffNote(note) {
+  return String(note ?? '').split(/\n\s*Traceback[\s\S]*/)[0]
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
+}
 const ELEMENT_CHARS = 8000;
 
 function Pace({ since }) {
@@ -518,10 +523,12 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
   const submit = (e) => { e.preventDefault(); if (on && text.trim() && !busy) { ask(text); setText(''); } };
   const who = app.auth === 'user' ? 'with your permissions' : "with the App's permissions";
   const subject = about ? `"${about.label}"` : home ? home.title : '';
+  const offNote = plainOffNote(info.note);
+  const modeNote = plainOffNote(mode?.note);
   const status = !home ? 'Each use case has its own Genie Agent'
     : on && agent ? `Answers about ${page && page.id !== home.id ? home.title : 'this use case'} from its data ${who}${info.enabled ? `; asks the Genie Agent${info.title ? ` "${info.title}"` : ''} when it needs the data` : ''}`
-      : on ? `Answers from the Genie Agent${info.title ? ` "${info.title}"` : ''} · ${who}` : `Ask is off for this use case${info.note ? `: ${info.note}` : ''}`;
-  const notices = Boolean(buildLine) || (on && Boolean(mode?.note)) || (on && !info.enabled && Boolean(info.note));
+      : on ? `Answers from the Genie Agent${info.title ? ` "${info.title}"` : ''} · ${who}` : `Ask is off for this use case${offNote ? `: ${offNote}` : ''}`;
+  const notices = Boolean(buildLine) || (on && Boolean(modeNote)) || (on && !info.enabled && Boolean(offNote));
   return (
     <aside ref={panel} className={`genie is-open ${full ? 'genie--full' : ''}`} aria-label="Ask Genie" style={full ? undefined : { '--genie-w': `${width.shown}px` }} data-genie-full={full || undefined}>
       {!full && <Resizer width={width} />}
@@ -541,8 +548,8 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
         <div className="g-info" role="status" data-notices data-build-status={buildLine ? '' : undefined}>
           <Icon name="info" size={13} />
           {buildLine && <span>{buildLine}</span>}
-          {on && mode?.note && <span role="note" data-agent-note>{mode.note}</span>}
-          {on && !info.enabled && info.note && <span role="note" data-genie-gap>{info.note}</span>}
+          {on && modeNote && <span role="note" data-agent-note>{modeNote}</span>}
+          {on && !info.enabled && offNote && <span role="note" data-genie-gap>{offNote}</span>}
         </div>
       )}
       <div className="g-log" ref={log} role="log" aria-live="polite" aria-label="Genie conversation">
@@ -550,7 +557,7 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
         {!home && (
           <div className="g-empty g-pick">
             <GenieMark size={28} />
-            <p>{info.note}</p>
+            <p>{offNote}</p>
             {answering.length > 0 && (
               <div className="g-pick-list" aria-label="Use cases with a Genie Agent">
                 {answering.map((p) => <button key={p.id} type="button" className="sugg" onClick={() => onPick?.(p.id)}>{p.title}</button>)}
@@ -559,7 +566,7 @@ export default function GeniePanel({ app, genie, page, pages, onPick, onClose, t
           </div>
         )}
         {home && !on && mode?.mode === 'checking' && <div className="g-off"><GenieMark size={28} /><b>Checking Ask Genie</b><span>Checking whether this use case can answer.</span></div>}
-        {home && !on && mode?.mode !== 'checking' && <div className="g-off"><GenieMark size={28} /><b>Ask Genie is off</b><span>{info.note}</span></div>}
+        {home && !on && mode?.mode !== 'checking' && <div className="g-off"><GenieMark size={28} /><b>Ask Genie is off</b><span>{offNote}</span></div>}
         {on && !thread.length && (
           <div className="g-empty"><GenieMark size={28} /><p>{agent
             ? agentIntro(subject, info.enabled)
