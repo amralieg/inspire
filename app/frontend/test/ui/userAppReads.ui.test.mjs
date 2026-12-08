@@ -131,3 +131,23 @@ test('a user-authorization Build lists the viewer the scope view refuses, with i
     await ui.close();
   }
 });
+
+// C47-CUJ-C-F13 (REQ-267, REQ-131): a person who cannot read who may open the App sees that in plain words, with no console error.
+test('a person who cannot read who may open the App sees a plain unknown note and no console error', async () => {
+  const w = userWorkspace();
+  w.state.responses = { [`GET /api/2.0/permissions/apps/${APP}`]: [{ error_code: 'PERMISSION_DENIED' }, 403] };
+  const ui = await openUi('implement', w.state);
+  const { page } = ui;
+  try {
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    await expandBuild(page);
+    const card = page.getByRole('region', { name: 'The App access could not be checked' });
+    await card.waitFor({ timeout: 15000 });
+    assert.match(await card.innerText(), /could not read who may open the App churn-desk/);
+    assert.equal(await page.locator('[data-viewer-rows]').count(), 0);
+    assert.equal(await dialogOpen(page), false);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
