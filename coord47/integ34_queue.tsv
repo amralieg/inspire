@@ -10,7 +10,7 @@ lane/c47_fix_i32_821ui	6bc4f03b5	FIX	WAIT	rebase as plain lane without valueAllR
 lane/c49_b6_docnames	bac2609cf	FIX	WAIT	rebase with arabicXlsx locator line	no
 lane/c47_fix_ui510_i32	-	FIX	WAIT	ui510 rework port (valueBulk 'answered, no plan' = product behaviour change: review)	yes
 lane/c47_fix_funit_docs	1802d62c4	FIX	HOLD	D2 hashes recomputed: revert proof needed	no
-lane/c47_cujb_colors	-	CUJ-B	WAIT	REQ-631 export colours	yes
+lane/c47_cujb_colors	1ec1a06b	CUJ-B	READY	REQ-631 fail 771388553757323 pass 589313591662626; PDF set 22/22 497736505511254	yes
 lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-cost helper for all surfaces	no
 lane/c47_cujb_curwidget	-	CUJ-B	WAIT	BUG-21 old runs fall back to launch currency	no
 lane/c47_cujb_phonenext	-	CUJ-B	WAIT	BUG-20 phone docs wizard Next covered	yes
