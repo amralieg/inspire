@@ -252,11 +252,15 @@ test('runs#23: the progress and action columns sit at the same x in every group'
   const ui = await openUi('runs', {}, '', { mount: mountRuns7 });
   try {
     await row7(ui.page, 'r-run').waitFor({ timeout: 15000 });
-    const xs = await ui.page.evaluate(() => ['r-run', 'r-def', 'r-fail', 'r-done'].map((id) => {
+    const measure = (ids) => ui.page.evaluate((list) => list.map((id) => {
       const r = document.querySelector(`[data-run-row="${id}"]`);
       const left = (el) => Math.round(el.getBoundingClientRect().left);
       return { bar: left(r.querySelector('[role=progressbar]')), open: left([...r.querySelectorAll('button')].find((b) => b.textContent === 'Open')) };
-    }));
+    }), ids);
+    const active = await measure(['r-run', 'r-fail', 'r-done']);
+    await ui.page.locator('[data-runs-tab="deferred"]').click(); // REQ-648: the deferred runs sit on their own tab
+    await row7(ui.page, 'r-def').waitFor({ timeout: 15000 });
+    const xs = [active[0], ...(await measure(['r-def'])), active[1], active[2]];
     assert.equal(new Set(xs.map((x) => x.bar)).size, 1, JSON.stringify(xs));
     assert.equal(new Set(xs.map((x) => x.open)).size, 1, JSON.stringify(xs));
   } finally { await ui.close(); }
@@ -265,14 +269,16 @@ test('runs#23: the progress and action columns sit at the same x in every group'
 test('runs#24 / #25 / #26: buttons run Open, Cancel, Start; Start is off with missing tables; a failed run offers Run again', async () => {
   const ui = await openUi('runs', {}, '', { mount: mountRuns7 });
   try {
-    await row7(ui.page, 'r-def').waitFor({ timeout: 15000 });
+    await row7(ui.page, 'r-fail').waitFor({ timeout: 15000 });
     const names = (id) => row7(ui.page, id).locator('button').allInnerTexts();
+    assert.deepEqual(await names('r-fail'), ['Open', 'Run again']);
+    assert.deepEqual(await names('r-done'), ['Open']);
+    await ui.page.locator('[data-runs-tab="deferred"]').click(); // REQ-648: the deferred runs sit on their own tab
+    await row7(ui.page, 'r-def').waitFor({ timeout: 15000 });
     assert.deepEqual(await names('r-ok'), ['Open', 'Cancel', 'Start']);
     const start = row7(ui.page, 'r-def').getByRole('button', { name: 'Start' });
     assert.equal(await start.isDisabled(), true);
     assert.match(await row7(ui.page, 'r-def').innerText(), /Missing tables: main\.x\.gone/);
     assert.equal(await row7(ui.page, 'r-ok').getByRole('button', { name: 'Start' }).isDisabled(), false);
-    assert.deepEqual(await names('r-fail'), ['Open', 'Run again']);
-    assert.deepEqual(await names('r-done'), ['Open']);
   } finally { await ui.close(); }
 });

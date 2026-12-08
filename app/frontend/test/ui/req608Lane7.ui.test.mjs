@@ -105,14 +105,18 @@ test('runs page: runs#23 #24 #25 #26 #32 one column grid, Open then Cancel then 
     const { page } = ui;
     await page.locator('[data-run-row="p-1"]').waitFor({ timeout: 15000 });
     const x = (id, name) => page.locator(`[data-run-row="${id}"]`).getByRole('button', { name, exact: true }).evaluate((b) => Math.round(b.getBoundingClientRect().left));
-    const open_ = [await x('p-1', 'Open'), await x('p-4', 'Open'), await x('p-6', 'Open')];
+    const o1 = await x('p-1', 'Open'); const o6 = await x('p-6', 'Open');
+    const cancel = await x('p-1', 'Cancel'); const again = await x('p-6', 'Run again');
+    const col = (id, name) => page.locator(`[data-run-row="${id}"]`).getByRole('button', { name, exact: true }).evaluate((b) => getComputedStyle(b).color);
+    assert.notEqual(await col('p-1', 'Cancel'), await col('p-1', 'Open')); // #32
+    await page.locator('[data-runs-tab="deferred"]').click(); // REQ-648: the deferred runs sit on their own tab
+    await page.locator('[data-run-row="p-4"]').waitFor({ timeout: 15000 });
+    const open_ = [o1, await x('p-4', 'Open'), o6];
     assert.equal(new Set(open_).size, 1, `Open column ${open_}`); // #23
-    const cancel = await x('p-1', 'Cancel'); const start = await x('p-4', 'Start'); const again = await x('p-6', 'Run again');
+    const start = await x('p-4', 'Start');
     assert.ok(open_[0] < cancel && cancel < start, `${open_[0]} ${cancel} ${start}`); // #24
     assert.equal(again, start); // #23/#26 one column for the filled action
     assert.equal(await page.locator('[data-run-row="p-5"]').getByRole('button', { name: 'Start' }).isDisabled(), true); // #25
     assert.match(await page.locator('[data-run-row="p-5"] [data-run-missing]').innerText(), /Missing tables: main\.gone\.orders/);
-    const col = (id, name) => page.locator(`[data-run-row="${id}"]`).getByRole('button', { name, exact: true }).evaluate((b) => getComputedStyle(b).color);
-    assert.notEqual(await col('p-1', 'Cancel'), await col('p-1', 'Open')); // #32
   } finally { await ui.close(); }
 });
