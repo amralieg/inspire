@@ -27,7 +27,11 @@ test('every money call from the Measure step names the session the profile reads
   try {
     await goToStep(page, 'Measure');
     await page.waitForFunction(() => document.querySelector('[data-money-part]') != null, null, { timeout: 15000 });
-    await page.locator('[data-money-method="fixed"]').check({ force: true }).catch(() => {});
+    // REQ-473: the measuring method question moved to the value wizard, so the Measure step has no money-method control and no method question.
+    assert.equal(await page.locator('[data-money-method]').count(), 0, 'the Measure step has no money-method control');
+    assert.equal(await page.getByText('How does your business measure the value of each record?').count(), 0, 'the Measure step does not ask the measuring method');
+    assert.equal(await page.locator('[data-money-part="currency"]').count(), 1, 'the Measure step opens on the Currency decision');
+    assert.equal(await page.locator('[data-money-part="method"]').count(), 0, 'the Measure step has no method decision');
     await page.waitForTimeout(500);
     assert.ok(profiles.length > 0, 'the wizard read its profile with a session');
     const session = profiles[0];
