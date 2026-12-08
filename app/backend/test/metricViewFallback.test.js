@@ -23,7 +23,8 @@ const table = (columns, rows) => [200, { status: { state: 'SUCCEEDED' }, manifes
   result: { data_array: rows } }];
 const denied = (message) => [403, { error_code: 'PERMISSION_DENIED', message }];
 
-// busy: name -> how many SQL answers in a row are 503 for that name's type lookup (1: busy once; 2 or more: busy after the retry too).
+// busy: name -> how many SQL answers in a row are 503 for that name's type lookup (1: busy once; BEYOND_RETRIES: busy after every retry too: the transport asks a 503 on a read-only statement again up to BUSY_ATTEMPTS times, REQ-827, 715d0552e, newer than REQ-180; Retry-After 0 keeps the mock fast).
+const BEYOND_RETRIES = 99; // was 2: the old premise 'busy twice' is absorbed by the REQ-827 retries
 function busyNow(opts, key) {
   const limit = (opts.busy || new Map()).get(key);
   if (limit === undefined) return false;
@@ -48,7 +49,7 @@ function answer(call, opts = {}) {
   }
   if (/information_schema\.tables WHERE table_schema = '/.test(stmt)) return denied('User does not have USE CATALOG');
   if (/^SELECT table_type FROM /.test(stmt)) {
-    if (busyNow(opts, String(params.t || '').toLowerCase())) return [503, { message: 'Service Unavailable' }];
+    if (busyNow(opts, String(params.t || '').toLowerCase())) return [503, { message: 'Service Unavailable' }, { 'Retry-After': '0' }];
     const type = TYPES[String(params.t || '').toLowerCase()];
     return table(['table_type'], type ? [[type]] : []);
   }
@@ -57,7 +58,7 @@ function answer(call, opts = {}) {
   const described = /^DESCRIBE TABLE EXTENDED `([^`]+)`\.`([^`]+)`\.`([^`]+)` AS JSON$/.exec(stmt);
   if (described) {
     const name = described[3];
-    if (busyNow(opts, name)) return [503, { message: 'Service Unavailable' }];
+    if (busyNow(opts, name)) return [503, { message: 'Service Unavailable' }, { 'Retry-After': '0' }];
     if (unreadable.includes(name)) return denied(`User does not have SELECT on Table '${name}'.`);
     return done('json_metadata', [JSON.stringify({ table_name: name, type: TYPES[name] || (many ? 'MANAGED' : undefined) })]);
   }
@@ -227,7 +228,7 @@ test('a picker type check busy once is retried and the table is typed as before 
 });
 
 test('a picker type check busy twice is listed busy with Try again, never as unusable (fail-pre: it was unusable)', async () => {
-  const tables = await pickerTables({ busy: new Map([['legacy', 2]]) });
+  const tables = await pickerTables({ busy: new Map([['legacy', BEYOND_RETRIES]]) });
   const legacy = tables.find((t) => t.name === 'legacy');
   assert.ok(legacy, 'the table is still listed');
   assert.equal(legacy.type_check, 'busy');
@@ -237,7 +238,7 @@ test('a picker type check busy twice is listed busy with Try again, never as unu
 });
 
 test('swap suggestions put a busy type check in neither list, and name it busy (fail-pre: it was unusable)', async () => {
-  await withWorkspace({ busy: new Map([['mystery_table', 2]]) }, async (url) => {
+  await withWorkspace({ busy: new Map([['mystery_table', BEYOND_RETRIES]]) }, async (url) => {
     const resp = await fetch(`${url}/api/inspire/implement/swaps?table=${encodeURIComponent('main.s.sales')}&warehouse_id=wh`,
       { method: 'POST', headers: { ...signedIn, 'Content-Type': 'application/json' }, body: '{}' });
     const got = await resp.json();
@@ -249,7 +250,7 @@ test('swap suggestions put a busy type check in neither list, and name it busy (
 });
 
 test('the free table lookup answers a busy type check with a retryable 503 and the plain line, never "not usable" (fail-pre)', async () => {
-  await withWorkspace({ busy: new Map([['mystery_table', 2]]) }, async (url) => {
+  await withWorkspace({ busy: new Map([['mystery_table', BEYOND_RETRIES]]) }, async (url) => {
     const table = `${CAT}.${SCH}.mystery_table`;
     const resp = await fetch(`${url}/api/inspire/implement/table-lookup?table=${encodeURIComponent(table)}&source=main.s.sales&warehouse_id=wh`,
       { headers: signedIn });
