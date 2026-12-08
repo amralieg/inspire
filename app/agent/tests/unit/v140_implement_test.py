@@ -3444,7 +3444,7 @@ def test_an_app_may_read_the_reasons_view_only_when_it_was_created(agent_ns, sdk
         {"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://churn-desk.example/"}])
     context["reasons_view"] = REASONS_VIEW
     inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, poll_s=0)
-    granted = [s for s in _not_access_reads(inst.spark.statements) if "__inspire_value_ledger" not in s]
+    granted = [s for s in _not_access_reads(inst.spark.statements) if "__inspire_value_ledger" not in s and "__inspire_implement_siblings" not in s]
     # The reasons view gets the one needs list the scope views do (USE CATALOG, USE SCHEMA, SELECT, READ METADATA); the last is READ METADATA.
     assert GRANT_REASONS.format("sp-1") in granted
     assert granted[-1] == GRANT_REASONS.replace("GRANT SELECT", "GRANT READ METADATA").format("sp-1"), granted[-1]
