@@ -9,11 +9,11 @@ lane/c49_b6_alltick	82784f45c	FIX	READY	PICK-EXCEPT c19Ux3Runs, d5RunPlanner (ru
 lane/c49_b6_figsync	bb91ccd25	FIX	READY	PICK-EXCEPT: only whole.test.mjs (ui821 stricter copy kept), per fix_pick_integ32.tsv	no
 lane/c49_b6_docnames	bac2609cf	FIX	READY	fx114 915087681654682	no
 lane/c47_fix_i31_g9label	6682a0eb6	FIX	WAIT	verifying (contains b6_labelsync)	no
-lane/c47_fix_ui821	e664976ee	FIX	WAIT	results.ui MVP tiles red; needs retrycontrast (in integ32)	no
+lane/c47_fix_ui821	e664976ee	FIX	READY	PICK (3 commits); FIX 12:40Z	no
 lane/c47_fix_nestedbtn	abf666289	FIX	WAIT	fx104ChangeRunValue red	maybe
-lane/c47_fix_628data	4a848f92c	FIX	HOLD	review v200 re-pins + v221 exemption hunks first	yes
-lane/c47_fix_shell821	a8f4e42fd	FIX	HOLD	more updates coming	no
-lane/c47_fix_backend_821	70c8681ed	FIX	WAIT	backend 857051345619069	no
+lane/c47_fix_628data	4a848f92c	FIX	HOLD	v221 hunk OK; v200: 3 of 4 re-pins need revert proof	yes
+lane/c47_fix_shell821	5453925c8	FIX	HOLD	new commits	no
+lane/c47_fix_backend_821	70c8681ed	FIX	READY	PICK; FIX 12:40Z	no
 lane/c47_fix_821parity	-	FIX	WAIT	D-C49-FIX-01 building	yes
 lane/c47_cujA_nouseschema	91221d41	CUJ-A	READY	REQ-825/826 backend 149436238209474: 0 fails outside base; local fail-before 2/1 pass-after 140/140	no
 lane/c47_cujA_planid	-	CUJ-A	WAIT	plan_id reuse across sessions (b11 building)	no
@@ -31,4 +31,6 @@ lane/c49_b16_shellids	-	c49	WAIT	building	yes
 lane/c49_b17_authzprobe	-	c49	WAIT	building	no
 lane/c49_b18_blaunch	-	c49	WAIT	building (TRIAGE RC7-B-06)	yes
 scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
+lane/c47_fix_ci07	82e7c6c4e	FIX	WAIT	ci.yml python + CI-08 funit step	no
+lane/c47_redo593d	292954924	FIX	DROP	hand-sync commit; aa936bdeb already in integ32	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes
