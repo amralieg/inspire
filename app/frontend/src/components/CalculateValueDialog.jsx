@@ -277,6 +277,10 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const footerNote = !money || footerBusy ? '' : !ready ? 'No value yet'
     : !anyOn ? 'Tick a kind of value to calculate.' : preview.status === 'error' ? 'Could not update' : 'Up to date';
   const yearly = preview.yearly;
+  // REQ-448/544: a total outside 100K-100M is warned on the kind step and on Terms before it is saved; it never blocks.
+  const rangeWarn = yearly && outsideValueRange(yearly.total?.amount) && (
+    <p role="note" data-value-range-note="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{rangeNote(yearly.total.unit, yearly.total.amount)}</p>
+  );
   const errorBox = error && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />;
   // The macro step has its own sub-pages; a page outside them (Keep my own estimates) returns to its first.
   const onMacroPage = (p) => setMacroPage(p.startsWith('macro:') ? p : 'macro:offer');
@@ -341,6 +345,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'kinds' && <StepKinds plan={plan} answers={answers} onToggle={toggleDriver} />}
         {driver && (
           <>
+            {rangeWarn}
             <StepKind plan={plan} driver={driver} kindAt={kindAt} kindOf={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
@@ -374,9 +379,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {last && (
           <StepSave plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
             accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
-            {done && yearly && outsideValueRange(yearly.total?.amount) && (
-              <p role="note" data-value-range-note="" className="rounded-md border border-warning/40 bg-warning-bg px-3 py-1.5 text-sm text-warning-fg">{rangeNote(yearly.total.unit, yearly.total.amount)}</p>
-            )}
+            {rangeWarn}
             {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}
             {done && <ValueHistory history={history} busy={busy} onUndo={undo} />}
           </StepSave>
