@@ -254,6 +254,13 @@ def cut(value, chars: int = CELL_CHARS):
     return text if len(text) <= chars else text[:chars - 1] + "…"
 
 
+def content_text(content):
+    """A model reply's text: a plain string as is, a list of content blocks as its text blocks joined (reasoning blocks dropped)."""
+    if not isinstance(content, list):
+        return content
+    return "".join(str(b.get("text") or "") if b.get("type") == "text" else "" for b in content if isinstance(b, dict))
+
+
 def cut_lines(value, chars: int) -> str:
     text = "\n".join(" ".join(line.split()) for line in str(value or "").splitlines())
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
@@ -1626,7 +1633,7 @@ class Agent:
                 usage = answer.get("usage") or {}
                 turn.tokens += int(usage.get("total_tokens") or (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0) or 0)
                 turn.model = candidate[1]
-                return choice["message"]
+                return dict(choice["message"], content=content_text(choice["message"].get("content")))
         raise HttpError(409, NO_MODEL, code="no_model")
 
     def repair_sql(self, ws, who: str, page_id: str, error: str, sql: str, columns: dict) -> tuple:
