@@ -216,7 +216,7 @@ function createRunPlans(deps) {
   };
 
   async function mine(ctx, planId, owner) {
-    const row = (await rows(ctx)).find((r) => r.plan_id === planId);
+    const row = (await rows(ctx)).find((r) => r.plan_id === planId && (!ctx.sessionId || String(r.session_id) === ctx.sessionId));
     if (!row || lower(row.owner) !== lower(owner)) throw fail(404, 'go/inspire has no such run for you.');
     return row;
   }
@@ -275,11 +275,10 @@ function createRunPlans(deps) {
       const plan = run && run.plan;
       if (!plan || typeof plan !== 'object') continue;
       if (!text(plan.session_id) || text(plan.session_id).toLowerCase() === 'pending') {
-        // plan_id keys the row: the planner's "pending-<n>" repeats in every launch of a person, so it takes the new session id too.
-        const was = text(plan.session_id) || 'pending';
-        if (text(plan.plan_id).startsWith(`${was}-`)) plan.plan_id = `${fresh}${text(plan.plan_id).slice(was.length)}`;
         plan.session_id = fresh;
       }
+      // plan_id keys the row: the wizard's "pending-<domain>" repeats in every launch of a person, so it takes the session id, whatever session id the client sent.
+      if (text(plan.plan_id).startsWith('pending-')) plan.plan_id = `${plan.session_id}${text(plan.plan_id).slice('pending'.length)}`;
       if (Array.isArray(plan.removed_links)) plan.removed_links = plan.removed_links.map((l) => (l && typeof l === 'object' && !l.source ? { ...l, source: 'user' } : l));
     }
     const seen = new Set();
@@ -435,10 +434,10 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
       notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
   }));
-  app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
-  app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
-  app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), direction: text((req.body || {}).direction) }))));
-  app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId) }))));
+  app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
+  app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
+  app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id), direction: text((req.body || {}).direction) }))));
+  app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
   app.post('/api/inspire/runplans/tick', requireToken, handle(async (req) => { await plans.tick(await ctxOf(req)); return { ok: true }; }));
   // The timer: with no browser open the queue still moves. reqFor(owner) is a request of the App's own, carrying the owner as the launcher.
   const startTimer = (everyMs = 30000) => {
