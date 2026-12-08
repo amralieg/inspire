@@ -63,7 +63,7 @@ function Choice({ control, label, hint = '' }) {
 // The left column holds the choices; the right column holds the calculation, a worked example and the inputs for the choice.
 function Section({ left, right, className = '' }) {
   return (
-    <div className={`grid gap-4 md:grid-cols-2 ${className}`}>
+    <div className={`grid gap-4 grid-cols-1 ${className}`}>
       <div className="space-y-3" data-money-choices>{left}</div>
       <div className="space-y-2 rounded-lg border border-border bg-bg-subtle/50 p-3 text-[12px]" data-money-details>{right}</div>
     </div>
