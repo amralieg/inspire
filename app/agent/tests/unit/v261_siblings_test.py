@@ -25,7 +25,7 @@ ROWS = [
 def test_the_siblings_are_the_other_published_apps_and_never_this_use_case():
     assert shell_sql.sibling_items(ROWS, ["N04-U05"]) == [
         {"use_case_id": "N05-U02", "name": "second-desk", "url": "https://second.example.com/"},
-        {"use_case_id": "N07-U03", "name": "N07-U03", "url": "https://seventh.example.com/"},
+        {"use_case_id": "N07-U03", "name": "Use case (2)", "url": "https://seventh.example.com/"},
     ]
     assert shell_sql.sibling_items(None, ["N04-U05"]) == []
 
