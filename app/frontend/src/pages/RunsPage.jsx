@@ -148,7 +148,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const act = (call) => async (run) => {
     setBusy(run.plan_id);
     try {
-      const answer = await call(run.plan_id, ctx);
+      const answer = await call(run.plan_id, { ...ctx, sessionId: run.session_id });
       // The answer carries the new state: a Start while 2 run says Queued.
       if (answer?.status) setRuns((list) => list.map((r) => (r.plan_id === run.plan_id ? { ...r, status: answer.status } : r)));
       await refresh();
