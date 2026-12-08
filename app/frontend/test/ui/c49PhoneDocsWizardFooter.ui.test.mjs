@@ -18,10 +18,15 @@ test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents
   try {
     await page.setViewportSize({ width: 390, height: 844 });
     await row('N01-U02').getByRole('checkbox').first().check();
-    await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).getByRole('button', { name: /^Generate docs for 1/ }).click();
+    await row('N01-U01').getByRole('checkbox').first().check();
+    await page.getByRole('toolbar', { name: 'Actions for the selected use cases' }).getByRole('button', { name: /^Generate docs for 2/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Generate documents' });
     await dialog.locator('[data-docs-page="documents"]').waitFor({ timeout: 10000 });
     await page.waitForTimeout(400);
+    for (const kind of ['pptx', 'pdf', 'xlsx']) { // every kind on: the most steps, so the widest step row
+      const card = dialog.locator(`[data-doc-kind="${kind}"]`);
+      if (await card.count() && (await card.getAttribute('aria-checked')) !== 'true') await card.click();
+    }
     const check = async (label, names) => {
       const box = await dialog.evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
       assert.ok(box.left >= 0 && box.right <= 390, `${label}: the dialog stays inside the 390 px screen: ${JSON.stringify(box)}`);
