@@ -22,6 +22,7 @@ function workspaceFor(opts, live) {
   return (call) => {
     const url = new URL(`http://x${call.path}`);
     const sql = String((call.body && call.body.statement) || '');
+    if (call.path === '/api/2.0/workspace/import' && /\.inspire_snapshots\//.test(String(call.body && call.body.path))) return [200, {}]; // REQ-593a: the launch's snapshot file
     if (call.path === '/oidc/v1/token') return opts.noAppToken ? [401, { error: 'invalid_client' }] : [200, { access_token: SP_TOKEN, expires_in: 3600 }];
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/Me')) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];

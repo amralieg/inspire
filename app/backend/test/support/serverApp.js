@@ -206,6 +206,7 @@ function answerSql(body) {
     const columns = ['session_id', 'business_name', 'completed_percent', 'create_at', 'business_runs', 'business_rank'];
     return sqlResult(columns, state.sessionList.map((s) => columns.map((c) => (s[c] == null ? null : String(s[c])))));
   }
+  if (/^SELECT .+ FROM `[^`]+`\.`information_schema`\.`\w+`/.test(sql)) return sqlResult(['x'], []); // the snapshot reads (REQ-593a)
   if (/^\s*DESCRIBE TABLE\b/i.test(sql) && sql.includes('__inspire_usecases') && state.usecaseColumns) {
     return sqlResult(['col_name', 'data_type'], state.usecaseColumns.map((name) => [name, 'string']));
   }
@@ -365,7 +366,8 @@ async function stubFetch(url, opts = {}) {
   const modelText = state.modelReply && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname) ? state.modelReply(body, u.pathname.split('/')[2]) : null;
   if (modelText != null) return json({ choices: [{ message: { content: modelText } }] });
   if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) return state.modelDenied ? json({ error_code: 'PERMISSION_DENIED', message: 'the App cannot query this endpoint' }, 403) : json({ choices: [{ message: { content: 'OK' } }] });
-  if (u.pathname === '/api/2.0/workspace/import') return json({ message: 'stubbed import refused' }, 400);
+  // REQ-593a: the launch's metadata snapshot (read as the person) is saved in the run folder; the stub reads nothing and takes the file.
+  if (u.pathname === '/api/2.0/workspace/import') return /\.inspire_snapshots\//.test(String(body && body.path)) ? json({}) : json({ message: 'stubbed import refused' }, 400);
   if (u.pathname === '/api/2.0/workspace/export' && state.exportDenied) return json({ error_code: 'PERMISSION_DENIED', message: 'raw workspace detail' }, 403);
   const file = u.pathname.startsWith('/api/2.0/fs/files/') ? decodeURIComponent(u.pathname.slice('/api/2.0/fs/files'.length)) : '';
   if (file && Object.hasOwn(state.files, file)) {
