@@ -828,6 +828,8 @@ test('output access tells up front whether a new App could read the table, and s
   assert.deepEqual(I.shareWarnings(ACCESS_TABLE, LIVE_ACCESS, ['amr@x', { name: 'planners' }, '', null]),
     [I.accessGapMessage('planners', [GAP_CATALOG, GAP_SCHEMA])]);
   assert.deepEqual(I.shareWarnings(ACCESS_TABLE, LIVE_ACCESS, undefined), []);
+  // REQ-479: a recipient named twice (by name or by object, any case) is named once
+  assert.equal(I.shareWarnings(ACCESS_TABLE, LIVE_ACCESS, ['bob@x', 'bob@x', { name: 'BOB@x' }]).length, 1);
 });
 
 test('sharing a dashboard or Genie Agent warns about the warehouse only when go/inspire cannot grant CAN USE on it', () => {

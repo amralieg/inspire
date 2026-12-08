@@ -126,6 +126,19 @@ test('a build grants the builder SELECT on each use case table with the personâ€
   });
 });
 
+test('REQ-479: the person holds the grant right and the App service principal does not: Build grants with the person token, gives no permission message, and does not wait', async () => {
+  await withBuilder({ sqlDeniedFor: { tok: { 'GRANT ': 'PERMISSION_DENIED: the App service principal does not manage this table' } } }, async (url, made) => {
+    const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: BASE } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.notEqual(got.data.waiting_for_access, true);
+    assert.doesNotMatch(JSON.stringify(got.data), /PERMISSION_DENIED|Permission Required|cannot share|could not share|GRANT /);
+    assert.deepEqual(got.data.warnings || [], []);
+    const grants = made.sqlCalls.filter((c) => /^GRANT /.test(c.sql));
+    assert.ok(grants.length >= 1 && grants.every((c) => c.token === 'person-tok'), JSON.stringify(grants.map((c) => [c.sql, c.token])));
+    assert.deepEqual(made.jobs.map((j) => j.runAs), [BUILDER]);
+  });
+});
+
 test('REQ-456/458: the builder gets USE CATALOG and USE SCHEMA before SELECT on each source table, all with the personâ€™s token, and a refused USE grant does not make the build wait', async () => {
   await withBuilder({ sqlErrors: { 'GRANT USE CATALOG': 'PERMISSION_DENIED: not the catalog owner' } }, async (url, made) => {
     const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...DB, spec: BASE } });
