@@ -2,6 +2,7 @@
 import PptxGenJS from 'pptxgenjs';
 import { buildDesignDeck } from './designs/pptxDesign.js';
 import { LB, withLabels } from './docLabels.js';
+import { withDocLanguage } from '../valueWizard.js';
 import { ucParts, paginate } from './pptxParts.js';
 
 const hex = (c) => String(c).replace('#', '');
@@ -14,7 +15,7 @@ export async function buildPptx(m, theme) {
   pptx.layout = 'LAYOUT_WIDE';
   if (m.rtl) pptx.rtlMode = true;
   // REQ-526: the four chosen designs build their own native deck; every other style builds as before.
-  withLabels(m.labels, () => { if (theme.design && theme.tokens) buildDesignDeck(pptx, m, theme); else buildClassicDeck(pptx, m, theme); });
+  withDocLanguage(m.language, () => withLabels(m.labels, () => { if (theme.design && theme.tokens) buildDesignDeck(pptx, m, theme); else buildClassicDeck(pptx, m, theme); }));
   return writePptx(pptx);
 }
 

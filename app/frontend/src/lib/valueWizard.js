@@ -150,7 +150,11 @@ export const kindLabel = (d) => d.label;
 export const partOf = (yearly, id) => (yearly?.parts || []).find((p) => p.id === id) || null;
 // A document in another language writes money in that language's notation (Intl, compact), keeping the run currency.
 const localMoney = (language, unit, amount) => { const locale = LOCALES[language]; const n = threeDigits(Number(amount)); if (!locale || locale === 'en' || !/^[A-Za-z]{3}$/.test(unit || '') || Math.abs(n) < 1 || Math.abs(n) >= 1e15) return ''; try { return new Intl.NumberFormat(locale, { style: 'currency', currency: unit.toUpperCase(), notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch { return ''; } };
-export const moneyText = (unit, amount, language, exact) => (Number.isFinite(Number(amount)) ? localMoney(language, unit || DEFAULT_CURRENCY, amount) || valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: exact ? Number(amount) : threeDigits(Number(amount)) }], 1).shown[0]?.text || '' : '');
+// A document is drawn synchronously with its language in force (as withLabels does for its labels), so every money text in it reads one rule.
+let DOC_LANGUAGE = '';
+export const withDocLanguage = (language, fn) => { const prev = DOC_LANGUAGE; DOC_LANGUAGE = language || ''; try { return fn(); } finally { DOC_LANGUAGE = prev; } };
+export const docLocalMoney = (unit, amount) => localMoney(DOC_LANGUAGE, unit, amount);
+export const moneyText = (unit, amount, language = DOC_LANGUAGE, exact) => (Number.isFinite(Number(amount)) ? localMoney(language, unit || DEFAULT_CURRENCY, amount) || valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: exact ? Number(amount) : threeDigits(Number(amount)) }], 1).shown[0]?.text || '' : '');
 // C38-C02r2r1-03: the model echoes the plan range as raw digits ("100000-100000000"); a person reads it as money ("$100K to $100M").
 export const rangesAsMoney = (text, currency) => String(text ?? '').replace(/\b(\d{4,})\s*[-\u2013]\s*(\d{4,})\b/g, (_m, lo, hi) => `${moneyText(currency, lo)} to ${moneyText(currency, hi)}`);
 // C47-CUJ-B-GAPS-G13 (REQ-652): the model may leave a driver's "why" empty; the page still opens with one plain sentence built from the label and its inputs.
