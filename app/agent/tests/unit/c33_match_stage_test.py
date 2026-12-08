@@ -123,3 +123,18 @@ def test_a_planned_match_run_numbers_the_typed_cards_before_the_scorer_reads_the
     answer = [{"use_case_id": n, "quality_label": "Medium", "quality_score": 3, "priority_score": 5} for n in numbers]
     import json
     assert sorted(inst._parse_combined_score_response(json.dumps(answer), seen)) == sorted(numbers)
+
+
+def test_the_match_step_status_follows_the_scored_verdict_not_the_card(agent_ns):
+    """REQ-764: a card the Good bar kept ('matched') whose model verdict is partial must not show 'Matched' on its box."""
+    inst = _planned_inst(agent_ns)
+    inst._match_run_user_use_cases = lambda plan, columns, schema, context: [
+        {"ref": "1", "Name": "Track order amount trends", "status": agent_ns["INSPIRE_ASSIGNED"]}]
+    inst._tracking_replace_session = lambda use_cases: None
+    inst.ai_agent = object()
+    inst._match_one = lambda *a: {"verdict": "partial", "confidence": 55, "inspire_match_score": 5, "pieces": []}
+    steps = []
+    inst._emit_pipeline_status = lambda **kw: steps.append(kw) or len(steps)
+    inst._run_match_phase_one()
+    done = [s for s in steps if s["stage_name"] == agent_ns["MATCH_STAGE"] and s["sub_step_name"] == "Complete"]
+    assert [s["result_json"]["status"] for s in done] == ["partly matched"]

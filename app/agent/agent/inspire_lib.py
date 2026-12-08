@@ -63444,19 +63444,20 @@ class JobLauncher:
             cards = self._number_by_domain(self.match_run_cards)
             for card in cards:  # the Match stage steps the Monitor boxes read and the __inspire_match row match/result reads, whatever the Good bar kept
                 status = "not matched" if card.get("status") != INSPIRE_ASSIGNED else "partly matched" if card.get("selection_mark") else "matched"
-                with self._pipeline_step(MATCH_STAGE, f"Match {card.get('ref')}", f"Matching '{card.get('Name')}' to your data",
-                                         started={"input_no": card.get("ref"), "name": card.get("Name"), "status": "matching"}) as step:
-                    step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
                 report = {"input_no": card.get("ref"), "name": card.get("Name"),
                           "verdict": {"matched": "full", "partly matched": "partial"}.get(status, "none"), "confidence": 0, "inspire_match_score": 0,
                           "pieces": [], "use_case_id": card.get("No")}
-                if getattr(self, "ai_agent", None) and card.get("status") == INSPIRE_ASSIGNED:  # REQ-766: scored from the model's pieces, never 0/100
-                    try:
-                        report.update(self._match_one(card.get("ref"), card.get("Name"), card.get("usecase") or card.get("Name"), columns, ""))
-                    except SparkWorkCancelled:
-                        raise
-                    except Exception as error:
-                        report["error"] = redact_error(error, max_chars=300)
+                with self._pipeline_step(MATCH_STAGE, f"Match {card.get('ref')}", f"Matching '{card.get('Name')}' to your data",
+                                         started={"input_no": card.get("ref"), "name": card.get("Name"), "status": "matching"}) as step:
+                    if getattr(self, "ai_agent", None) and card.get("status") == INSPIRE_ASSIGNED:  # REQ-766: scored from the model's pieces, never 0/100
+                        try:
+                            report.update(self._match_one(card.get("ref"), card.get("Name"), card.get("usecase") or card.get("Name"), columns, ""))
+                            status = self._match_summary(report)["status"]  # REQ-764: the box says what the verdict says
+                        except SparkWorkCancelled:
+                            raise
+                        except Exception as error:
+                            report["error"] = redact_error(error, max_chars=300)
+                    step.finish("ended_success", f"'{card.get('Name')}': {status}", {"input_no": card.get("ref"), "name": card.get("Name"), "status": status})
                 card["inspire_match_score"] = report["inspire_match_score"]
                 self._match_write(report)
             self._tracking_replace_session(cards)  # Review and Accept read the session's use cases

@@ -137,7 +137,7 @@ function registerMatchRoutes(app, deps) {
       // REQ-585 item 3, REQ-579: the final verdict per input comes only from the latest Accept step's result_json.
       const stepRows = (await read('__inspire_step', 'step_id, session_id, last_updated, stage_name, step_name, result_json')) || [];
       const stampOf = (v) => { const t = Date.parse(str(v)); return Number.isFinite(t) ? t : 0; };
-      const acceptDocs = stepRows.filter((r) => str(r.stage_name) === 'Match Use Cases' && str(r.step_name) === 'Accept').map((r) => {
+      const acceptDocs = stepRows.filter((r) => str(r.stage_name) === 'Match Use Cases' && /(^|\s)accept$/i.test(str(r.step_name))).map((r) => {
         try { const doc = parseExactJson(r.result_json); return doc && typeof doc === 'object' && Array.isArray(doc.inputs) ? { doc, updated: stampOf(r.last_updated), at: stampOf(doc.event_at) } : null; } catch { return null; }
       }).filter(Boolean).sort((a, b) => a.updated - b.updated || a.at - b.at);
       const latestAccept = acceptDocs.length ? acceptDocs[acceptDocs.length - 1].doc : null;

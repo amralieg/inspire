@@ -87,3 +87,14 @@ test('c46 must-keep: no Accept step, an Accept step of another stage, or an unre
   assert.equal(missing.status, 200, `no step table yet is not an error: ${missing.text}`);
   assert.deepEqual(missing.data.accepted, []);
 });
+
+test('c47 REQ-765: the agent stores the step name story-worded ("go/inspire is working on accept"); accepted still reads from it (must-fail on integ31)', async () => {
+  S.reset();
+  S.state.sqlHook = hook([
+    stepRow(8, '2026-11-28T11:09:00Z', 'go/inspire is working on accept', JSON.stringify({ event_at: '2026-11-28T11:09:00Z' })),
+    stepRow(9, '2026-11-28T11:10:00Z', 'go/inspire is working on accept', acceptJson(NEW_INPUTS, '2026-11-28T11:10:00Z')),
+  ]);
+  const got = await S.request('GET', query, { person: PERSON });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.accepted.map((a) => [a.input_no, a.verdict, a.confidence]), [[1, 'partial', 61], [2, 'full', 88]]);
+});
