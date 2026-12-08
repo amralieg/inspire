@@ -30,3 +30,30 @@ test('Monitor shows the run figures count that Review shows, not the stale store
     await ui.close();
   }
 });
+
+// REQ-165: a session without completed_on (stopped or older) reads the same run figures; with none, the stored bar stands.
+for (const [name, figs, want] of [
+  ['shows the run figures count', (_req, res) => res.json({ total: 21, meets: 8, below: 13, high: 3 }), qualityBarCountText(21, 8, 'Good')],
+  ['falls back to the stored bar when run figures are missing', (_req, res) => res.status(404).json({}), qualityBarCountText(1, 0, 'Good')],
+]) {
+  test(`Monitor, session without completed_on, ${name}`, async () => {
+    const mount = (app) => {
+      app.get('/api/inspire/session', (_req, res) => res.json({ session: {
+        session_id: '42', business_name: 'Acme Retail', create_at: ago(HOUR), completed_percent: 100, last_updated: ago(20 * 60 * 1000),
+        processing_status: 'done', results_json: { run_status: 'success', quality_bar: { found: 1, meets: 0, mode: 'Good' } } } }));
+      app.get('/api/inspire/steps', (req, res) => res.json({ steps: [] }));
+      app.get('/api/inspire/run-figures', figs);
+      app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS',
+        start_time: Date.now() - HOUR, end_time: Date.now() - 20 * 60 * 1000, tasks: [] }));
+    };
+    const ui = await openUi('monitor', {}, '', { mount });
+    try {
+      const counts = ui.page.locator('[data-testid="monitor-bar-counts"]');
+      await counts.waitFor({ timeout: 15000 });
+      await ui.page.waitForFunction((w) => document.querySelector('[data-testid="monitor-bar-counts"]')?.textContent.includes(w), want, { timeout: 15000 });
+      assert.equal((await counts.innerText()).trim(), want);
+    } finally {
+      await ui.close();
+    }
+  });
+}
