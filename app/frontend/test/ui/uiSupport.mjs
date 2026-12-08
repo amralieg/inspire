@@ -212,7 +212,7 @@ export async function dumpFor(page, reason) {
 export const HARNESS_BUILD_KEY = buildChoiceKey({ host: 'https://workspace.example.com', inspireDatabase: 'main.inspire', sessionId: '42', useCaseId: caseIdOf(HARNESS_USE_CASE) });
 
 // `build` seeds the remembered choice before the page loads: 'advanced' (default) keeps every existing test on What to deliver as it was; null seeds nothing.
-export async function openUi(open, overrides = {}, query = '', { mount, init, build = 'advanced', planned = false } = {}) {
+export async function openUi(open, overrides = {}, query = '', { mount, init, build = 'advanced', planned = false, skipped = false } = {}) {
   if (!browser) browser = await engines[process.env.INSPIRE_UI_ENGINE || 'chromium'].launch(); // W64 (REQ-806): INSPIRE_UI_ENGINE=firefox|webkit re-runs a ui test on that engine
   // REQ-418: the Apps proxy forwards the signed-in person (x-forwarded-email); the harness forwards the same person as the overridden `me`.
   // REQ-435: the saved Value at stake answers are read from the server; a test that does not mount them gets none (its own mount wins, it runs first).
@@ -238,7 +238,8 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     // REQ-448: the real fallback plan has every driver off; this harness plan turns them on so the wizard tests can walk the steps.
     // REQ-594h: the auto run (no scope in its body) gets no plan here, so a card stays without a value until a test mounts its own plan; the dialog asks with a scope.
     // planned: true (a Review test whose rows must not fail): the auto run gets the plan too, as the real route's 200 always does; a 200 with no plan is a fault and keeps its Retry.
-    app.post('/api/inspire/value/case-plan', (req, res) => (req.body?.scope === undefined && !planned ? res.json({}) : res.json({ plan: { ...VCP.fallbackPlan([{ column_name: 'region', data_type: 'string' }]),
+    // skipped: true: the auto run gets the real route's 'nothing to plan' 422, so a row is skipped (no value, no Retry) as in a run whose tables hold no records.
+    app.post('/api/inspire/value/case-plan', (req, res) => (req.body?.scope === undefined && skipped ? res.status(422).json({ error: 'go/inspire found no records to plan a value on.' }) : req.body?.scope === undefined && !planned ? res.json({}) : res.json({ plan: { ...VCP.fallbackPlan([{ column_name: 'region', data_type: 'string' }]),
       drivers: VCP.fallbackPlan([{ column_name: 'region', data_type: 'string' }]).drivers.map((d) => ({ ...d, on: true })),
       table: String(req.body?.table || ''), date_column: 'created_at', days: 365,
       groups: [{ g: 'North', records_per_year: 1200, metrics: {} }, { g: 'South', records_per_year: 800, metrics: {} }] } })));

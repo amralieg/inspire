@@ -40,7 +40,7 @@ function mount(app) {
   app.get('/api/inspire/implement/usecase-assets', (_req, res) => res.json({ use_cases: { 'N01-U01': { app: true, dashboard: false, lakebase: true, genie: false } } }));
 }
 async function openReview(width = 1440, height = 900) {
-  const ui = await openUi('results', { ...REVIEW_STATE, results: edited }, '', { mount, planned: true });
+  const ui = await openUi('results', { ...REVIEW_STATE, results: edited }, '', { mount, skipped: true });
   await ui.page.setViewportSize({ width, height });
   const list = ui.page.getByRole('region', { name: 'Use case list' });
   await list.locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
