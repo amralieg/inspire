@@ -5215,8 +5215,7 @@ def parse_readable_tables(text):
 
 # REQ-593a: the metadata of the run's scope, read by the App as the signed-in person at launch (job-only param 21_metadata_snapshot: gzip JSON
 # lines, one object per information_schema view row, {"view": name, <the view's columns>}). The job reads no metadata as its own principal.
-PERSON_READS = {"snapshot": None, "legacy": False}
-PERSON_READS_FIRST_VERSION = "v1.6.3"
+PERSON_READS = {"snapshot": None}
 SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader reads
     "schemata": ("catalog_name", ["catalog_name", "schema_name"]),
     "tables": ("table_catalog", ["table_catalog", "table_schema", "table_name", "table_type", "comment", "data_source_format", "last_altered"]),
@@ -5258,19 +5257,8 @@ def parse_metadata_snapshot(path):
     return out
 
 
-def person_reads_version_before(run_version):
-    """True when the run record's agent version is older than the release that reads metadata as the person."""
-    def numbers(text):
-        return tuple(int(n) for n in re.findall(r"\d+", str(text or ""))[:3])
-    return bool(numbers(run_version)) and numbers(run_version) < numbers(PERSON_READS_FIRST_VERSION)
-
-
 def person_reads_required(logger):
-    """A new launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words.
-    A run again of a session recorded before this release keeps the old path and says so."""
-    if PERSON_READS["legacy"]:
-        logger.info("[PERSON-READS] legacy run: started before go/inspire read data as you; start a new run to read as you.")
-        return
+    """A launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words."""
     missing = [name for name, held in (("the readable-table list from your access check", READABLE_TABLES["names"] is not None),
                                        ("the details of your tables, read as you,", PERSON_READS["snapshot"] is not None)) if not held]
     if missing:
@@ -9942,7 +9930,7 @@ class DataLoader:
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
                  max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=None):
         self.spark = SparkSession.builder.getOrCreate()
-        self._snapshot = metadata_snapshot or PERSON_READS["snapshot"]  # REQ-593a: metadata read as the person; None = legacy run
+        self._snapshot = metadata_snapshot or PERSON_READS["snapshot"]  # REQ-593a: metadata read as the person; None = nothing handed over
         if self._snapshot:
             self.spark = SnapshotSpark(self.spark, self._snapshot)
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
@@ -75924,12 +75912,7 @@ def main():
         metadata_snapshot_str = dbutils.widgets.get("21_metadata_snapshot") or ""
     except Exception:
         metadata_snapshot_str = ""
-    try:
-        run_agent_version_str = dbutils.widgets.get("22_run_agent_version") or ""
-    except Exception:
-        run_agent_version_str = ""
     PERSON_READS["snapshot"] = parse_metadata_snapshot(metadata_snapshot_str)
-    PERSON_READS["legacy"] = PERSON_READS["snapshot"] is None and person_reads_version_before(run_agent_version_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)
