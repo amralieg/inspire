@@ -105,7 +105,7 @@ function OverviewDocuments({
       <h3 className="mb-2 text-caption font-bold uppercase tracking-[0.18em] text-text-secondary">Use cases with documents ({withDocs.length})</h3>
       {withDocs.length === 0 && docsPending && <p data-pending-artifact="docs" className="text-xs text-text-secondary">Documents {PENDING_TEXT}.</p>}
       {withDocs.length === 0 && !docsPending && <p className="text-xs text-text-secondary">No use case has documents yet. Tick use cases on the Use cases tab and choose Generate docs.</p>}
-      <ul className="grid gap-1">
+      <ul className="grid grid-cols-1 gap-1">
         {withDocs.map((uc, i) => {
           const id = trackingIdOf(uc);
           const made = files.filter((f) => String(f.name || '').includes(id));
