@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coordinator 47 hourly heartbeat. Counts come from git and my-uae, never memory.
+"""Coordinator 49 hourly heartbeat. Counts come from git and my-uae, never memory.
 usage: heartbeat.py --builders "LEDGER 2/7, ..." --eta-green "..." --eta-full "..." --cost "..."
 Features = product REQ rows (WS-LEDGER working copy if pushed, else the public ledger on the integration lane), in scope = not OUT/SUPERSEDED, done = DONE/LIVE-PASS.
 Bugs = coordinator work rows of bug type (BUG, REDO, CI, INT, OPS) done = DONE/MERGED, plus red tests on the latest integration CI run."""
@@ -14,7 +14,7 @@ sh(f"git -C {OPS} fetch -q origin; git -C {INS} fetch -q origin")
 src = "state/c47-ledger:coord47/ws/req_working.md"
 txt = sh(f"git -C {OPS} show origin/{src}")
 if "| REQ-" not in txt:
-    lane = "lane/c47_integ30"; src = f"inspire {lane}:app/docs/requirements/ledger.md"
+    lane = "lane/c47_integ31"; src = f"inspire {lane}:app/docs/requirements/ledger.md"
     txt = sh(f"git -C {INS} show origin/{lane}:app/docs/requirements/ledger.md")
 states = collections.Counter()
 for l in txt.splitlines():
@@ -41,10 +41,9 @@ if full:
     tasks = st.get("tasks", [])
     c = collections.Counter((t["state"].get("result_state") or t["state"]["life_cycle_state"]) for t in tasks)
     ci = f"run {r['run_id']} on {r['sha'][:8]} ({r['label']}): " + ", ".join(f"{k} {v}" for k, v in sorted(c.items()))
-# escalations
-dec = f"{H}/c47/amr_decisions.jsonl"
-answered = {json.loads(l)["id"] for l in open(dec)} if os.path.exists(dec) else set()
-esc = [x for x in ("TRI", "BUG-03", "OPS-03", "WALK-B1", "CI-02") if x not in answered]
+# escalations: the combined ask script (D-AMR rule 12-08: one script, one run command)
+asks = sh(f"grep -oE '^echo \"== [0-9]+/[0-9]+ [A-Z0-9-]+' {OPS}/coord47/scripts/amr_asks.sh").split()
+esc = [w for w in asks if re.match(r"C47-|C49-|REQ-", w)]
 print(f"| | Item | Status |\n|---|---|---|")
 print(f"| 🟡 | Features done / total | {fdone} / {inscope} in-scope REQ rows (source {src}); by state: " + ", ".join(f"{k} {v}" for k, v in states.most_common()) + " |")
 print(f"| 🟡 | Bugs done / total | {bdone} / {len(bugrows)} bug work rows; latest integration CI: {ci} |")
@@ -53,4 +52,4 @@ print(f"| 🟢 | Agents running | {a.agents}; builders {a.builders} |")
 print(f"| 🟡 | ETA integration green + deployed | {a.eta_green} |")
 print(f"| 🟡 | ETA 100% done | {a.eta_full} |")
 print(f"| ⚪ | Cost | {a.cost} |")
-print(f"| 🔴 | Escalations waiting on Amr | " + (", ".join(esc) if esc else "none") + " — answer with `! bash ~/c47/scripts/amr_decide.sh list` then `! bash ~/c47/scripts/amr_decide.sh <ID> <choice>` |")
+print(f"| 🔴 | Escalations waiting on Amr | " + (", ".join(esc) if esc else "none") + " (all in one run: `! bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh`) |")
