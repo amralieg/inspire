@@ -10,6 +10,7 @@ import { useValueRead } from '../lib/useValueLedger';
 import { valueQuery } from '../lib/valueLedger';
 import { anyRunValue } from '../lib/valueFooter';
 import { RunValueLine } from '../components/ValueTotalsPanel';
+import { usePortfolio } from '../components/PortfolioCards';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
 
@@ -135,7 +136,9 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
 
   const apiFetch = useMemo(() => makeApiFetch({ token: settings?.token, databricksHost: settings?.databricksHost }), [settings?.token, settings?.databricksHost]);
   const totals = useValueRead(apiFetch, ctx.inspireDatabase && ctx.warehouseId ? `/api/inspire/value/totals?${valueQuery(ctx.inspireDatabase, ctx.warehouseId)}` : '');
-  const valueOf = (sid) => (totals?.runs || []).find((r) => String(r.session_id) === String(sid))?.run_value || null;
+  const { portfolio } = usePortfolio(apiFetch, ctx.inspireDatabase, ctx.warehouseId);
+  // REQ-594k: the run's documents come from the portfolio, so the row's hours match the Results header and the Start box.
+  const valueOf = (sid) => { const v = (totals?.runs || []).find((r) => String(r.session_id) === String(sid))?.run_value; return v ? { ...v, n_docs: portfolio?.sessions?.[String(sid)]?.docs } : null; };
   const refresh = useCallback(async () => {
     try { setRuns(await listRuns(sessionId, ctx)); setError(''); } catch (e) { setError(e?.message || 'The runs could not be read.'); }
     setLoaded(true);
