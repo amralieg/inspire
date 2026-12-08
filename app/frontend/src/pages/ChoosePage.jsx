@@ -329,7 +329,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const finishedRuns = sessions.filter((s) => sessionStatus(s, loadedAt) === 'finished').map((s) => {
     const sid = String(s.session_id);
     const o = live[sid] ? { ...getListRowOverview(s), ...live[sid] } : getListRowOverview(s);
-    return { uses: Number(o?.total) || 0, score: o?.avgScore ?? null, mvps: Number(portfolio?.sessions?.[sid]?.mvps_live) || 0, value: runValueOf(sid) };
+    return { uses: Number(o?.total) || 0, score: o?.avgScore ?? null, mvps: Number(portfolio?.sessions?.[sid]?.mvps_live) || 0, docs: Number(o?.docs) || 0, value: runValueOf(sid) };
   });
   // REQ-575: the search reads the run name and every use case title the list carries; each hit keeps the titles it matched.
   const hits = new Map();
