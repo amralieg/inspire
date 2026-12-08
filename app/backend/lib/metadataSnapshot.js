@@ -21,8 +21,7 @@ const VIEWS = {
   column_tags: { schema: 'schema_name', table: 'table_name', cols: ['catalog_name', 'schema_name', 'table_name', 'column_name', 'tag_name', 'tag_value'] },
 };
 
-// What a person is told when the launch cannot hand the job its snapshot: the missing piece and the next step, in plain words.
-const NO_READABLE_LIST_MESSAGE = 'The list of tables you can read from your access check is missing, so the run did not start. Open the Data step again and Launch.';
+// What a person is told when the launch cannot hand the job its snapshot: the missing piece and the next step, in plain words (the job words its own missing-piece refusals).
 const SNAPSHOT_FAILED_MESSAGE = 'go/inspire could not read the details of your tables as you, so the run did not start. Check that you can still read them, then Launch again.';
 
 const quoteId = (s) => `\`${String(s).replace(/`/g, '``')}\``;
@@ -88,4 +87,4 @@ async function snapshotForLaunch({ host, warehouseId, personToken, scope, folder
   return volume || path.startsWith('/Workspace') ? path : `/Workspace${path}`;
 }
 
-module.exports = { VIEWS, NO_READABLE_LIST_MESSAGE, SNAPSHOT_FAILED_MESSAGE, buildMetadataSnapshot, snapshotForLaunch };
+module.exports = { VIEWS, SNAPSHOT_FAILED_MESSAGE, buildMetadataSnapshot, snapshotForLaunch };
