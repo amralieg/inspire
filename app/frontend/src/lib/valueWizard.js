@@ -149,7 +149,7 @@ export const driversOn = (plan, answers) => plan.drivers.filter((d) => answers.d
 export const kindLabel = (d) => d.label;
 export const partOf = (yearly, id) => (yearly?.parts || []).find((p) => p.id === id) || null;
 // A document in another language writes money in that language's notation (Intl, compact), keeping the run currency.
-const localMoney = (language, unit, amount) => { const locale = LOCALES[language]; const n = threeDigits(Number(amount)); if (!locale || locale === 'en' || !/^[A-Za-z]{3}$/.test(unit || '') || Math.abs(n) < 1 || Math.abs(n) >= 1e15) return ''; try { return new Intl.NumberFormat(locale, { style: 'currency', currency: unit.toUpperCase(), notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch { return ''; } };
+const localMoney = (language, unit, amount) => { const locale = LOCALES[language]; const n = threeDigits(Number(amount)); if (!locale || locale === 'en' || !/^[A-Za-z]{3}$/.test(unit || '') || (n !== 0 && Math.abs(n) < 1) || Math.abs(n) >= 1e15) return ''; try { return new Intl.NumberFormat(locale, { style: 'currency', currency: unit.toUpperCase(), notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch { return ''; } };
 // A document is drawn synchronously with its language in force (as withLabels does for its labels), so every money text in it reads one rule.
 let DOC_LANGUAGE = '';
 export const withDocLanguage = (language, fn) => { const prev = DOC_LANGUAGE; DOC_LANGUAGE = language || ''; try { return fn(); } finally { DOC_LANGUAGE = prev; } };
