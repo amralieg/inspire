@@ -211,7 +211,8 @@ test('similar tables come from the App\u2019s own reads (D-SL-10B): a table only
   } finally {
     await ui.close();
   }
-  ui = await openUi('wizard', appOnly);
+  // D-AMR-02 (W66 REQ-E2E-01, ed26cf4dd): a read that is still 401 after one retry reloads the page once a minute before the 401 reaches the caller; the reload sends the wizard back to its first step. A reload a second ago is recorded so the 401 reaches the Data step as before.
+  ui = await openUi('wizard', appOnly, '', { init: (page) => page.addInitScript(() => sessionStorage.setItem('inspire.signInReload', String(Date.now()))) });
   try {
     const { page } = ui;
     await goToStep(page, 'Data');
