@@ -1,6 +1,6 @@
 # integ32 queue (coordinator 49). status: READY = green evidence reported; WAIT = waiting on the named run. regen = needs integrator regen.
 lane	sha	owner	status	evidence	regen
-lane/c47_redo593d	29295492	FIX	READY	REDO-01 (c48 queue)	yes
+lane/c47_redo593d	aa936bdeb	FIX	READY	PICK aa936bdeb ONLY (rest conflicts in generated ipynb); covers v172 probe params x10	yes
 lane/c47_fix_prompt_calibration	42f78c9f	FIX	READY	REDO-04 (c48 queue)	yes
 lane/c47_fix_p0tests	dbd9ae96	FIX	READY	python 832262964719268	no
 lane/c47_cujA_phonesort	34693437	CUJ-A	READY	REQ-595a	maybe
@@ -14,7 +14,7 @@ lane/c47_req_129	a4a9d92e	PROMPTS	READY	pass 868762394038520 break 8595987787098
 lane/c47_req_755c27	1603648b	PROMPTS	HOLD	python test never collected (C49-CI-07); needs wide-collection run	no
 lane/c47_req_765	f5983a95	PROMPTS	WAIT	123976861525103	yes
 lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
-lane/c47_fix_result_table	873591887	FIX	WAIT	python 784550812767912	yes
+lane/c47_fix_result_table	873591887	FIX	READY	run 786930602394011 (with regen) no new reds; also clears req478	yes
 lane/c47_fix_runsqueue	b02d6467	FIX	READY	4 uifiles SUCCESS, backend no new reds	no
 lane/c47_walkb3_phone	c4f730663	FIX	READY	fail 216577702669206 pass 311992896468468 + c30MoreMenu 134073160609021	yes
 lane/c47_ops03_failemail	079ff223	FIX	READY	backend test pass; rest base reds	maybe
@@ -49,8 +49,10 @@ lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577 (test n
 lane/c49_b7_runbox	82aec5cea	c49	READY	c43Val2RunBox 910419112354758, fx89 600980259916101, fx112 868983496706339 (D-AMR-02 REQ-631 over REQ-576)	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116 (test not seen by name; reds are base)	no
 lane/c47_fix_sqldeadline	e0eb74d0d	FIX	READY	BUG-03 D-AMR-02; lane run 866630577720723 absent from fail lists	no
-lane/c47_walkb1_history	8a8dc1ea9	FIX	WAIT	python+backend 145046440727641 (verify/c49_walkb1_regen)	yes
+lane/c47_walkb1_history	8a8dc1ea9	FIX	WAIT	PICK 595356a74 + 8a8dc1ea9 ONLY (5b842212b already in integ31); run 145046440727641	yes
 lane/c47_req101_report	-	FIX	INFO	REQ-101 implementDiagnostics.ui 842617809420413 SUCCESS (already in integ31)	no
 lane/c47_cujb_undoui	c3f1be2c	CUJ-B	READY	BUG-16 fail 358915706794891 pass 221305593604384 (stacks on undo 629e40b8)	maybe
 lane/c49_b9_req258_dupnames	834b25051	c49	READY	fail 844239584902767 pass 116941474608745 (tmp/c49_b9_regen) D-C49-03	yes
+lane/c49_b2_numfmt	b151fdac	c49	READY	mvpMeasureValue fail 176960889403265 pass 39135607440134 (REQ-821b over old test, D-AMR-02)	no
+lane/c49_b10_aud02_suggested	f2bda4e3	c49	READY	T-AUD02-01 fail 910375382567580 pass 53431314506500	maybe
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
