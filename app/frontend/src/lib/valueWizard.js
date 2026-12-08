@@ -2,6 +2,7 @@ import { ATTRIBUTION } from './valueDrivers.js';
 import { DEFAULT_CURRENCY } from './moneyDefaults.js';
 import { valueChips } from './valueLedger.js';
 import { wholeText } from './targetKpi.js';
+import { threeDigits } from './valueLabels.js';
 import { readTuneFromData } from './tuneFromData.js';
 
 // REQ-436: state, slider ranges and request helpers of the Calculate value wizard. No value formula lives here (D1): every amount is the
@@ -147,7 +148,7 @@ export const driversOn = (plan, answers) => plan.drivers.filter((d) => answers.d
 // One label for a kind on every step (Story, Terms).
 export const kindLabel = (d) => d.label;
 export const partOf = (yearly, id) => (yearly?.parts || []).find((p) => p.id === id) || null;
-export const moneyText = (unit, amount) => (Number.isFinite(Number(amount)) ? valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: Number(amount) }], 1).shown[0]?.text || '' : '');
+export const moneyText = (unit, amount) => (Number.isFinite(Number(amount)) ? valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: threeDigits(Number(amount)) }], 1).shown[0]?.text || '' : '');
 // C38-C02r2r1-03: the model echoes the plan range as raw digits ("100000-100000000"); a person reads it as money ("$100K to $100M").
 export const rangesAsMoney = (text, currency) => String(text ?? '').replace(/\b(\d{4,})\s*[-\u2013]\s*(\d{4,})\b/g, (_m, lo, hi) => `${moneyText(currency, lo)} to ${moneyText(currency, hi)}`);
 export const totalText = (yearly) => (yearly?.total ? moneyText(yearly.total.unit, yearly.total.amount) : '');
