@@ -27,7 +27,8 @@ test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents
   const { page } = ui;
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    // The walk's phone is a mobile device (isMobile, 2x): there a wider-than-screen page widens the layout viewport, so emulate it too.
+    // The walk's phone is a mobile device (isMobile, 2x) on the real index.html (it has a viewport meta; the test page has none, so add it): a wider-than-screen page widens the layout viewport there.
+    await page.evaluate(() => { const m = document.createElement('meta'); m.name = 'viewport'; m.content = 'width=device-width, initial-scale=1.0'; document.head.appendChild(m); });
     await (await page.context().newCDPSession(page)).send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await toDocuments(page);
     await page.locator('[data-doc-file]').first().waitFor({ timeout: 20000 });
