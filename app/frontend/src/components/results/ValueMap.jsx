@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId } from '../../../../shared/useCaseId.mjs';
+import { TIERS, TIER_PW, TIER_RADII } from '../../../../shared/useCaseTier.mjs';
 import { stakeShort } from '../../lib/targetKpi';
 import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
 
@@ -68,6 +69,16 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         </div>
       </div>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', maxHeight: 520 }} role="group" aria-label="go/inspire score against yearly value">
+        {/* REQ-812/813/813a: dashed superellipse tier curves from the bottom-left corner (the shared tier shape) and the tier names down the left axis, Invest on top. */}
+        {TIER_RADII.map((r) => {
+          const base = T + PLOT_H - FLOOR; const q = [];
+          for (let i = 0; i <= 48; i += 1) { const t = (i / 48) * Math.PI / 2; q.push(`${(L + r * Math.cos(t) ** (2 / TIER_PW) * PLOT_W).toFixed(1)} ${(base - r * Math.sin(t) ** (2 / TIER_PW) * (base - T)).toFixed(1)}`); }
+          return <path key={r} data-tier-curve="" d={`M${q.join(' L')}`} fill="none" stroke="var(--color-border-strong)" strokeWidth="1.5" strokeDasharray="6 5" strokeLinecap="round" />;
+        })}
+        {[...TIERS].reverse().map((n, k) => {
+          const i = 3 - k; const lo = i ? TIER_RADII[i - 1] : 0; const hi = i < 3 ? TIER_RADII[i] : 1;
+          return <text key={n} x={L + 6} y={T + PLOT_H - FLOOR - ((lo + hi) / 2) * (PLOT_H - FLOOR) + 4} fontSize="12" fill={AXIS}>{n}</text>;
+        })}
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
         <text x={x(7) + 8} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
