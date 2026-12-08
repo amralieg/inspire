@@ -164,3 +164,16 @@ test('the run list carries the currency the run was launched with, for a startin
   S.state.sessionList.unshift({ session_id: '7008', business_name: 'Acme', completed_percent: 3, create_at: '2026-11-02T10:01:00Z', business_runs: 1, business_rank: 1 });
   assert.equal((await list('other@example.com')).find((s) => s.session_id === '7008').run_currency, 'AED');
 });
+
+// C47-CUJ-B-BUG-21 (REQ-781, REQ-790): a run launched before the ledger held a currency answers with the currency its Discover job was launched with.
+test('an older run with no ledger currency gets run_currency from its job parameters; a Jobs error leaves it absent and the list still answers', async () => {
+  const wide = (id) => ({ session_id: id, business_name: 'Old', completed_percent: 100, create_at: '2026-11-01T09:00:00Z', business_runs: 1, business_rank: 1 });
+  S.reset({ notebookPresent: true, runStates: { 801: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', tasks: [{ task_key: 't', notebook_task: { base_parameters: { currency: 'aed' } } }] } },
+    sessionList: [wide('8001')] });
+  S.state.launches.push({ run_id: '801', session_id: '8001', run_type: 'discovery', opened_session: 'true', launched_by: 'launcher@example.com', inspire_database: S.APP_DB, currency: '' });
+  assert.equal((await list('launcher@example.com')).find((s) => s.session_id === '8001').run_currency, 'AED');
+  S.reset({ notebookPresent: true, runStates: {}, sessionList: [wide('8002')] });
+  S.state.launches.push({ run_id: '802', session_id: '8002', run_type: 'discovery', opened_session: 'true', launched_by: 'launcher@example.com', inspire_database: S.APP_DB, currency: '' });
+  const rows = await list('launcher@example.com');
+  assert.deepEqual(rows.map((s) => [s.session_id, s.run_currency]), [['8002', undefined]]);
+});
