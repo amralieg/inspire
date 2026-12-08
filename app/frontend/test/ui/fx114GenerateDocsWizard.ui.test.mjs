@@ -230,7 +230,7 @@ test('W5: a second language is translated through the App once and adds a file s
     assert.equal(be.calls.translates.length, 1, 'one translate call for Arabic');
     assert.equal(be.calls.translates[0].language, 'Arabic');
     assert.ok(Object.values(be.calls.translates[0].texts).some((t) => String(t).includes('Predict churn')), 'the use case texts are sent');
-    const failed = dialog.locator('[data-doc-file="Acme_use_cases_Arabic.xlsx"]');
+    const failed = dialog.locator(`[data-doc-file="${plan.find((f) => f.kind === 'xlsx' && f.language === 'Arabic').name}"]`); // C38-C03br3-05: a file of some of the run's use cases is named _N_selected (old literal Acme_use_cases_Arabic.xlsx)
     assert.equal(await failed.getAttribute('data-doc-file-state'), 'failed');
     assert.match(await failed.innerText(), /The workspace refused the write/);
     assert.ok((await dialog.innerText()).includes(`${plan.length - 1} ${plan.length - 1 === 1 ? 'file' : 'files'} ready`));
