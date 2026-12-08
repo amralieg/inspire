@@ -63610,7 +63610,7 @@ class JobLauncher:
                 use_cases.append({
                     "No": inspire_use_case_id(self._run_seq(), len(use_cases) + 1), "Name": accepted["name"], "user_use_case_name": accepted["name"],
                     "Business Domain": "", "Subdomain": "", "Statement": description, "usecase": description,
-                    "Tables Involved": ", ".join(tables), "Primary Table": tables[0] if tables else "", "match_verdict": accepted["verdict"]})
+                    "Tables Involved": ", ".join(tables), "Primary Table": tables[0] if tables else "", "match_verdict": accepted["verdict"], "inspire_match_score": report.get("inspire_match_score")})
             self._match_accepted = len(use_cases)
             if use_cases:
                 use_cases = self._match_normal_steps(use_cases)
