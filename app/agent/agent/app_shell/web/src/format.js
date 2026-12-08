@@ -213,6 +213,13 @@ export function isKeyColumn(name, type) {
   return words.some((w) => KEY_WORDS.has(w) || KEY_ENDINGS.test(w));
 }
 
+const COORD_WORDS = new Set(['lat', 'latitude', 'lon', 'lng', 'longitude']);
+// D-C50-07: a map pin coordinate is a location, not an amount, so REQ-821 whole-number rounding never applies to it.
+export const isCoordinateColumn = (name) => {
+  const words = String(name ?? '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((w) => COORD_WORDS.has(w)) || words.join('_') === 'long';
+};
+
 const wordList = (name) => String(name ?? '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const COUNT_WORDS = new Set(['unit', 'units', 'qty', 'count', 'counts', 'orders', 'items', 'pieces', 'pcs', 'customers', 'people', 'visits', 'trips', 'calls',
   'tickets', 'cases', 'decisions', 'records', 'rows', 'shipments', 'packages', 'transactions', 'sessions', 'users', 'employees', 'patients', 'beds', 'seats',
@@ -300,6 +307,7 @@ export function cellText(v, column = {}) {
   if (v == null || v === '') return NOT_RECORDED;
   const name = column.column ?? column.name;
   if (isKeyColumn(name, column.type) && (!column.format || ['number', 'integer', 'text'].includes(column.format))) return plainText(v);
+  if (isCoordinateColumn(name) && isAmount(v) && (!column.format || ['number', 'integer', 'text'].includes(column.format))) return plainText(v);
   const whole = isCountable(name, column.label);
   if (column.format === 'number' || column.format === 'integer') return isAmount(v) ? (whole ? integer(v) : fullNumber(v)) : plainText(v);
   if (column.format) return formatValue(v, column.format, column.currency);

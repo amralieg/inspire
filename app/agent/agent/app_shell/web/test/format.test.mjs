@@ -145,6 +145,18 @@ test('a table shows identifiers as written and counts in full, never as 10K or 1
   assert.equal(format.formatValue(12000), '12K', 'the compact form stays for KPI tiles');
 });
 
+test('D-C50-07: map pin coordinates are locations, so a table keeps their precision while amounts stay whole', () => {
+  const { cellText, isCoordinateColumn } = format;
+  for (const name of ['lat', 'lon', 'lng', 'latitude', 'LONGITUDE', 'pickup_lat', 'dropoffLongitude', 'site_lng']) {
+    assert.equal(isCoordinateColumn(name), true, name);
+  }
+  for (const name of ['fare_amount', 'platform', 'relation', 'long_wait_hours', 'latency_ms']) assert.equal(isCoordinateColumn(name), false, name);
+  assert.equal(cellText(25.2048, { name: 'latitude', type: 'DOUBLE' }), '25.2048');
+  assert.equal(cellText(55.2708, { column: 'longitude', format: 'number' }), '55.2708');
+  assert.equal(cellText('-33.8688', { name: 'pickup_lat', type: 'DECIMAL(9,4)' }), '-33.8688');
+  assert.equal(cellText(1234567.891, { name: 'fare_value', type: 'DOUBLE' }), '1,234,568', 'amounts still round (REQ-821)');
+});
+
 test('neighbouring axis ticks never share a label, and a whole tick keeps no decimals', () => {
   const labels = (ticks, fmt, currency) => ticks.map((v) => format.axisValue(v, fmt, currency));
   assert.deepEqual(labels([0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000]),
