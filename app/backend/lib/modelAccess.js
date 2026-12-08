@@ -100,10 +100,20 @@ async function gatewayModels(call) {
   return { names: ranked.map((r) => r.id), refused };
 }
 
-async function appChatModels(call, spec) {
+// REQ-803 R5b: the classify step ranks the ready chat endpoints by the model each one SERVES (config.served_entities, never its name):
+// a small fast family first, in list order; every other endpoint keeps today's order. Reasoning families get reasoning_effort "low".
+const FAST_MODELS = [/haiku/i, /(^|[-_.])mini([-_.]|$)/i, /flash/i];
+const REASONING_MODELS = [/gpt-[\w.-]*astra/i, /(^|[^a-z])o\d([-_.]|$)/i, /thinking/i];
+const servedOf = (e) => ((e && e.config && e.config.served_entities) || []).map((s) => [s.entity_name, s.foundation_model && s.foundation_model.name, s.external_model && s.external_model.name].filter(Boolean).join(' ')).join(' ');
+const NO_EFFORT = new Set();
+
+async function appChatModels(call, spec, opts = {}) {
   const listed = await call('GET', '/api/2.0/serving-endpoints');
-  const endpoints = listed.ok ? chatEndpoints(spec, ((listed.data && listed.data.endpoints) || []).map((e) => ({ name: e.name, state: e.state, task: e.task }))) : [];
-  if (endpoints.length) return { names: endpoints, via: 'endpoint', listed, reason: '' };
+  const raw = listed.ok ? ((listed.data && listed.data.endpoints) || []) : [];
+  const served = Object.fromEntries(raw.filter((e) => e && e.name).map((e) => [e.name, servedOf(e)]));
+  let endpoints = chatEndpoints(spec, raw.map((e) => ({ name: e.name, state: e.state, task: e.task })));
+  if (opts.fast) endpoints = [...endpoints.filter((n) => FAST_MODELS.some((r) => r.test(served[n]))), ...endpoints.filter((n) => !FAST_MODELS.some((r) => r.test(served[n])))];
+  if (endpoints.length) return { names: endpoints, via: 'endpoint', listed, reason: '', served };
   const gateway = await gatewayModels(call);
   if (gateway.names.length) return { names: gateway.names, via: 'gateway', listed, reason: '' };
   const reason = gateway.refused ? `The AI Gateway refused the list of models. Grant EXECUTE on the system.ai model service ${SERVICE_USAGE}.` : NO_MODEL_REASON;
@@ -228,4 +238,27 @@ async function modelAccessPermission(args) {
   return (await planModelAccess(args)).permission;
 }
 
-module.exports = { modelCheck, gatewayModels, modelAccessPermission, planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, MODEL_STOP_STEPS, invokeChatModel, appChatModels, systemModelService, CANDIDATE_LIMIT, GATEWAY_CHAT };
+// One chat call to `name`; a reasoning-family model gets reasoning_effort "low" unless it refused the field before. A 400 naming the field is retried once without it.
+async function invokeWithEffort(call, name, served, body) {
+  if (!REASONING_MODELS.some((r) => r.test(served || '')) || NO_EFFORT.has(name)) return invokeChatModel(call, name, body);
+  const got = await invokeChatModel(call, name, { ...body, reasoning_effort: 'low' });
+  if (got.status !== 400 || !/reasoning_effort/.test(JSON.stringify(got.data || got.error || ''))) return got;
+  NO_EFFORT.add(name);
+  return invokeChatModel(call, name, body);
+}
+
+// The first chat model the App can call, at most `tries` tried in order. { endpoint, got } or { reason }. opts.fast: the classify ranking.
+async function chatByRank(call, messages, maxTokens, tries, opts = {}) {
+  const { names, listed, reason, served = {} } = await appChatModels(call, {}, opts);
+  if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
+  let first = '';
+  for (const name of names.slice(0, tries)) {
+    const body = { messages, max_tokens: maxTokens };
+    const tried = opts.fast ? await invokeWithEffort(call, name, served[name] || name, body) : await invokeChatModel(call, name, body);
+    if (tried.ok) return { endpoint: name, got: tried };
+    first = first || `${name} answered HTTP ${tried.status || 'error'}.`;
+  }
+  return { reason: first };
+}
+
+module.exports = { chatByRank, invokeWithEffort, FAST_MODELS, REASONING_MODELS, modelCheck, gatewayModels, modelAccessPermission, planModelAccess, selfCheckRecord, MODEL_CHECK_ROUTE, MODEL_STOP_STEPS, invokeChatModel, appChatModels, systemModelService, CANDIDATE_LIMIT, GATEWAY_CHAT };

@@ -249,7 +249,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       if (!warehouseId) throw fail(400, 'warehouse_id is required.');
       const query = async (sql) => deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId, sql));
       const ask = async (prompt) => {
-        const answer = await deps.chatModel(req, [{ role: 'user', content: prompt }], MODEL_TOKENS);
+        const answer = await deps.chatModel(req, [{ role: 'user', content: prompt }], MODEL_TOKENS, { fast: true });
         if (!answer || !answer.got || answer.got.ok === false) throw new Error('the model did not answer');
         return replyContent(answer.got.data);
       };
