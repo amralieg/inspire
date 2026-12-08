@@ -10,10 +10,10 @@ const load = () => import(libUrl);
 
 const AGENT_KPI_TEXT = [
   [{ name: 'Repeat purchase rate', direction: 'increase', unit: '%', baseline: { value: 23.4, window_days: 90, measured_on: '2026-10-21' } },
-    'Repeat purchase rate (↑ %): baseline 23.40, last 90 days, measured 2026-10-21'],
+    'Repeat purchase rate (↑ %): baseline 23, last 90 days, measured 2026-10-21'],
   [{ name: 'Repeat purchase rate', direction: 'increase', unit: '%',
     baseline: { value: 23.4, window_days: 90, measured_on: '2026-10-21', window_anchor: 'newest data' } },
-  'Repeat purchase rate (↑ %): baseline 23.40, last 90 days to the newest data, measured 2026-10-21'],
+  'Repeat purchase rate (↑ %): baseline 23, last 90 days to the newest data, measured 2026-10-21'],
   [{ name: 'Stockout days', direction: 'reduce stockouts', unit: 'days', baseline: { value: 1234.5, measured_on: '2026-10-21' } },
     'Stockout days (↓ days): baseline 1,234, all data, measured 2026-10-21'],
   [{ name: 'Orders', direction: '', unit: '', baseline: { value: 2500.5, window_days: 30, measured_on: '2026-10-20' } },
@@ -257,7 +257,7 @@ test('data access, KPI source, match rate and feedback helpers', async () => {
     lib.kpiSource({ table: 'main.s.orders', aggregation: 'SUM', column: 'amount',
       denominator: { aggregation: 'COUNT_DISTINCT', column: 'customer_id' } }),
     'sum of amount / count_distinct of customer_id, on main.s.orders');
-  assert.equal(lib.matchRateText(0.8765), '87.7%');
+  assert.equal(lib.matchRateText(0.8765), '88%');
   assert.equal(lib.matchRateText(null), '');
   assert.equal(lib.feedbackLabel('IMPLEMENTED'), 'Implemented');
   assert.equal(lib.feedbackLabel('maybe'), '');

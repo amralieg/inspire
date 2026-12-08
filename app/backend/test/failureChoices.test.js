@@ -40,17 +40,17 @@ test('the notebook choice and the wizard ask for the same notebook request', asy
 test('the choices change the spec, never resend it as it was, and never tell the user to contact anyone', async () => {
   const { failureChoices } = await lib('implementWizard.js');
   const choices = failureChoices(latest(), { technique: 'XGBoost', notebookUrl: 'https://h/#notebook/1' });
-  assert.deepEqual(choices.map((c) => c.id), ['smaller', 'technique', 'notebook', 'ask']);
-  assert.ok(choices.length >= 2 && choices.length <= 4);
+  assert.deepEqual(choices.map((c) => c.id), ['smaller', 'technique', 'notebook', 'ask', 'report']);
+  assert.ok(choices.length >= 2 && choices.length <= 5);
   const smaller = choices[0];
   assert.equal(smaller.changes.config.profiles.preview.entity_cap, 200);
   assert.match(smaller.detail, /200 entities instead of 1000/);
   assert.match(choices[1].seed.text, /simpler analytical technique than XGBoost/);
   assert.equal(choices[2].url, 'https://h/#notebook/1');
   assert.doesNotMatch(JSON.stringify(choices), /contact|ticket|support|—/i);
-  assert.deepEqual(failureChoices(latest({ config: { profiles: { preview: { entity_cap: 1 } } } })).map((c) => c.id), ['technique', 'notebook', 'ask'],
+  assert.deepEqual(failureChoices(latest({ config: { profiles: { preview: { entity_cap: 1 } } } })).map((c) => c.id), ['technique', 'notebook', 'ask', 'report'],
     'a first run of one entity cannot get smaller');
-  assert.deepEqual(failureChoices(latest({ config: {} })).map((c) => c.id), ['technique', 'notebook', 'ask']);
+  assert.deepEqual(failureChoices(latest({ config: {} })).map((c) => c.id), ['technique', 'notebook', 'ask', 'report']);
   assert.equal(failureChoices(latest(), {})[2].url, '');
   assert.equal(failureChoices(latest({ config: { profiles: { preview: { entity_cap: 7 } } } }))[0].changes.config.profiles.preview.entity_cap, 1);
 });

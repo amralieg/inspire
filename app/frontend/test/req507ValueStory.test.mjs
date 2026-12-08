@@ -34,7 +34,7 @@ test('L6: the draft is a headline and 5 labelled lines, the same every time for 
   assert.match(s.lines[1].text, /1,198,406 of 3,412,880 transactions/);
   assert.match(s.lines[1].text, /1 Oct 2025 to 30 Sep 2026/);
   assert.match(s.lines[2].text, /Losses avoided/);
-  assert.match(s.lines[3].text, /\$2\.28M/);
+  assert.match(s.lines[3].text, /\$2\.3M/); // REQ-821b compact figures (was /\$2\.28M/)
   assert.match(s.lines[3].text, /6 months/);
   assert.match(s.lines[4].text, /\$180K/);
   assert.deepEqual(VST.storyOf(INPUT), s);
@@ -89,7 +89,7 @@ test('L6: the approval holds only while the approved parameters are unchanged; a
 
 test('WZ6-A: adjustmentText shows a signed percent or a signed money amount', () => {
   assert.equal(VST.adjustmentText({ how: 'pct', dir: 'up', value: 10 }, 'USD'), '+10%');
-  assert.equal(VST.adjustmentText({ how: 'pct', dir: 'down', value: 2.5 }, 'USD'), '\u22122.5%');
+  assert.equal(VST.adjustmentText({ how: 'pct', dir: 'down', value: 2.5 }, 'USD'), '\u22123%'); // percents are whole, no decimals (was '\u22122.5%')
   assert.equal(VST.adjustmentText({ how: 'amt', dir: 'down', value: 5000 }, 'USD'), `\u2212${moneyText('USD', 5000)}`);
   assert.equal(VST.adjustmentText({ how: 'amt', dir: 'up', value: 40000 }, 'EUR'), `+${moneyText('EUR', 40000)}`);
 });
@@ -114,7 +114,7 @@ test('WZ6-C: the Change line gains one sentence naming each adjustment, its size
 });
 
 // Captured by running e4e3cfd54 before the change.
-const OLD_STORY = {"headline":"Flag risky transactions could be worth about $1.2M a year at full ramp.","lines":[{"label":"Today","text":"Flag risky transactions is not in place yet, so its value is not captured."},{"label":"Data","text":"go/inspire read 1,198,406 of 3,412,880 transactions, from 1 Oct 2025 to 30 Sep 2026."},{"label":"Change","text":"It changes Losses avoided."},{"label":"Return","text":"About $2.28M net over 3 years after cost, paying back in 6 months."},{"label":"Ask","text":"$180K to build and $60K a year to run."}],"text":"Flag risky transactions could be worth about $1.2M a year at full ramp.\nToday: Flag risky transactions is not in place yet, so its value is not captured.\nData: go/inspire read 1,198,406 of 3,412,880 transactions, from 1 Oct 2025 to 30 Sep 2026.\nChange: It changes Losses avoided.\nReturn: About $2.28M net over 3 years after cost, paying back in 6 months.\nAsk: $180K to build and $60K a year to run."};
+const OLD_STORY = {"headline":"Flag risky transactions could be worth about $1.2M a year at full ramp.","lines":[{"label":"Today","text":"Flag risky transactions is not in place yet, so its value is not captured."},{"label":"Data","text":"go/inspire read 1,198,406 of 3,412,880 transactions, from 1 Oct 2025 to 30 Sep 2026."},{"label":"Change","text":"It changes Losses avoided."},{"label":"Return","text":"About $2.3M net over 3 years after cost, paying back in 6 months."},{"label":"Ask","text":"$180K to build and $60K a year to run."}],"text":"Flag risky transactions could be worth about $1.2M a year at full ramp.\nToday: Flag risky transactions is not in place yet, so its value is not captured.\nData: go/inspire read 1,198,406 of 3,412,880 transactions, from 1 Oct 2025 to 30 Sep 2026.\nChange: It changes Losses avoided.\nReturn: About $2.3M net over 3 years after cost, paying back in 6 months.\nAsk: $180K to build and $60K a year to run."};
 const OLD_PARAMS = [{"id":"incidents_per_year","label":"Incidents a year","kind":"count","driver":"risk_avoided","source":"data","value":4000,"owner":""},{"id":"cost_per_incident","label":"Cost per incident","kind":"money","driver":"risk_avoided","source":"you","value":150,"owner":""},{"id":"reduction_pct","label":"Reduction","kind":"pct","driver":"risk_avoided","source":"ai","value":30,"owner":""},{"id":"gdp_growth","label":"Real GDP growth","kind":"pct","source":"public","value":3,"note":"IMF, NGDP_RPCH, USA","owner":""},{"id":"ramp_pct","label":"Share captured each year (%)","kind":"pct","source":"you","value":[40,80,100],"owner":""},{"id":"build_cost","label":"Build cost (one-off)","kind":"money","source":"you","value":180000,"owner":""},{"id":"run_cost_per_year","label":"Run cost per year","kind":"money","source":"you","value":60000,"owner":""}];
 
 test('WZ6-D (REQ-UPG-01): no adjustments gives exactly the story of the previous release', () => {

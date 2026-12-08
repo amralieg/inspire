@@ -5841,3 +5841,17 @@ def test_a_read_outside_inspire_read_source_left_after_the_last_round_blocks_pub
     outcome, _job, _f = other._implement_fill_and_preview("N01-U01", (5150, "N01-U01", 1), {}, spec, None, "/W/nb",
                                                           ["result_table", "run_profile"], _FakeRunner([{"exit": 0, "final": _fill()}] * 3), True)
     assert outcome["status"] == "written" and outcome["build_problems"] == ["cell 5 line 2 strips zeros"], "other leftovers stay warnings"
+
+
+def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_stub):
+    schedule = {"cron": "0 0 6 * * ?", "timezone": "UTC"}
+    out, errors = _spec(agent_ns, schedule=schedule)
+    assert not errors and out["schedule"]["enabled"] is True, "only an explicit enabled=false pauses"
+    assert agent_ns["implement_job_cadence"](schedule)["enabled"] is True
+    inst = _inspire(agent_ns, FakeSpark())
+    updates = []
+    inst.w_client = types.SimpleNamespace(jobs=types.SimpleNamespace(
+        get=lambda job_id: types.SimpleNamespace(settings=types.SimpleNamespace(schedule=None)),
+        update=lambda job_id, new_settings: updates.append(new_settings)))
+    inst._implement_schedule("N01-U01", 7, schedule)
+    assert updates[0].schedule.pause_status.value == "UNPAUSED"

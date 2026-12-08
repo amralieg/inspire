@@ -1491,7 +1491,7 @@ export default function ImplementWizard({
       <Overlay title={title} uc={uc} steps={steps} stepsReady={false} step={stepIndex} onClose={cancel}>
         <div data-wizard-load-error="" role="alert" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
           <p>The use case did not load in time. Check your connection, then try again.</p>
-          <p>Inspire keeps waiting: the wizard opens by itself if the use case arrives.</p>
+          <p>go/inspire keeps waiting: the wizard opens by itself if the use case arrives.</p>
           <button type="button" className="font-semibold underline" onClick={() => { setLoadStalled(false); setLoading(true); setLoadTry((n) => n + 1); }}>Try again</button>
         </div>
       </Overlay>
@@ -2950,7 +2950,7 @@ function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outp
                 onChange={() => onChange(named[option.id] ? resultTableParts(named[option.id]) : { ...resultTableParts(table), schema: '' })} />
               <span data-choice-icon="" className="shrink-0 text-db-red-fg"><UcIcon kind={option.id === 'pick' ? 'table' : 'schema'} size={14} /></span>
               <span className="font-medium">{option.label}</span>
-              <Recommended best={best} id={option.id} />
+              <Recommended best={best} id={option.id} why={false} />
             </label>
           </div>
         ))}
@@ -3730,7 +3730,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                   </li>
                 );
               })}
-            </ol> : <p data-step-bar-loading="" className="py-1 text-xs text-text-tertiary">Loading the steps…</p>}
+            </ol> : <p data-step-bar-loading="" className="flex items-center gap-1 py-1 text-xs text-text-tertiary"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> Loading the steps…</p>}
             {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length}</p>}
             </div>
             {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}

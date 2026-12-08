@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GROUPING_INSTRUCTION, GROUPING_PROFILE, HARNESS_USE_CASE, OWNER } from './implementFixtures.js';
@@ -9,7 +9,7 @@ import { closeBrowser, goToStep, openFolded, openUi, profileAt } from './uiSuppo
 test.after(closeBrowser);
 
 // REQ-391: a new build pre-selects Classic UI, and the Agentic choice no longer says (default).
-const SHOTS = join(tmpdir(), 'inspire_v15/shots/u11'); // writable on the serverless runner too
+const SHOTS = mkdtempSync(join(tmpdir(), 'inspire-experience-')); // per run: a fixed /tmp folder may belong to another user (EACCES)
 const ME = { me: { userName: OWNER, displayName: 'Owner' } };
 const withData = { ...ME, useCase: { ...HARNESS_USE_CASE, genie_instruction: GROUPING_INSTRUCTION } };
 const WITH_PROFILE = { init: profileAt([], GROUPING_PROFILE) };

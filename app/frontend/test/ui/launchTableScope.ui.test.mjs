@@ -116,8 +116,7 @@ test('a row filter found by search counts the rows and reaches the run with ever
         columns: ['brand_name', 'location', 'total_sales', 'store_id'],
         rows: [{ column: 'brand_name', op: '=', values: ['Northwind'] }],
       },
-      use_case_label: 'Northwind',
-    }, 'the run reads every column with the row filter; the label follows the filter value (REQ-612 G9\')');
+    }, 'the run reads every column with the row filter; a typed row filter sends no label (REQ-125, D-AMR-02; old: use_case_label \'Northwind\' followed the filter value, REQ-612 G9\')');
   } finally {
     await ui.close();
   }
@@ -167,7 +166,7 @@ test('a row filter that keeps 0 rows blocks Get Started with the reason, and rem
   }
 });
 
-test("the label is filled in from the filter values (G9'): a row filter fills it, a picked group adds no second copy", async () => {
+test("the label is filled in from the picked groups only (REQ-125, D-AMR-02; was G9' a row filter fills it): a typed row filter does not, a picked group fills it once", async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
   try {
@@ -176,9 +175,10 @@ test("the label is filled in from the filter values (G9'): a row filter fills it
     assert.equal(await text.isDisabled(), false, 'the label box is usable with no filter');
     await findColumn(page, 'brand_name');
     await addFilter(page, 'brand_name', 'Northwind');
-    await until(async () => (await text.inputValue()) === 'Northwind', 'a row filter prefills the label');
+    assert.equal(await text.inputValue(), '', 'a typed row filter does not prefill the label (old: until Northwind)');
     await loadGroups(page, 'brand_name');
     await page.locator('[data-group-value="Northwind"]').check();
+    await until(async () => (await text.inputValue()) === 'Northwind', 'a picked group prefills the label once');
     await text.fill('Northwind Cafe');
     const params = await launchOf(page, made);
     const scope = JSON.parse(params['17_table_scope']);

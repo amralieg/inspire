@@ -29,7 +29,7 @@ test('the App formatters print no decimals for money, numbers and percents', () 
   assert.equal(reviewAmount(1234.5, 'money', 'USD'), '1,235 USD');
   assert.equal(matchRateText(0.8765), '88%');
   assert.equal(formatBaseline(3.456), '3');
-  assert.match(promptCacheText({ hit_pct: 60, saved_usd: 0.42 }), /\$0 saved/);
+  assert.match(promptCacheText({ hit_pct: 60, saved_usd: 0.42 }), /<\$1 saved/); // REQ-821b: money under 1 shows as <$1 (was /\$0 saved/)
   for (const text of [stakeAmount(9.99), compactNumber(999.5), compactNumber(12.34)]) assert.match(text, NO_DECIMAL, text);
 });
 

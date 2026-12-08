@@ -10,6 +10,7 @@ import { fieldOf, trackingIdOf, inspireScoreFromUc, scoreOf, belowBarReasonOf, n
 import { v130View, strategyGoals } from '../v130UseCase.js';
 import { useCaseKindView, KIND_INFORMATIONAL_LABEL } from '../useCaseKind.js';
 import { moneyText } from '../valueWizard.js';
+import { LOCALES } from '../moneyDefaults.js';
 import { consultantSaved, consultantPrefs, consultantCounts, CONSULTANT_COPY } from '../consultantSaved.js';
 import { labelsFrom } from './docLabels.js';
 import { storyFrom } from './storyParts.js';
@@ -139,6 +140,7 @@ export const AGENT_EN = {
   "doc_shortlist_title": "Top {count} of {total} by calculated value",
   "doc_shortlist_note": "Calculated yearly value first, highest first; the rest follow by rank. The index lists all {total}.",
   "doc_not_calculated": "not yet calculated",
+  "doc_shortlist_pending": "{count} of {total} use cases not yet calculated.",
   "doc_use_case_index": "Use case index",
   "doc_use_cases": "Use cases",
   "doc_what_it_covers": "What it covers",
@@ -279,11 +281,7 @@ const SUBTITLE_MAX = 240;
 const TOP_LIMIT = { elite: 12, default: 10, value: 10, shortlist: 20 };
 export const DOC_VALUE_LEFT = ['what_you_get', 'strategy', 'kpis', 'expected_key_results'];
 export const DOC_INDEX_COLUMNS = [['rank', 'doc_rank', 0.08], ['id', null, 0.09], ['title', 'usecase', 0.41], ['domain', 'domain', 0.17], ['quality', 'quality', 0.13], ['inspire_score', 'inspire_score', 0.12]];
-export const LOCALES = {
-  English: 'en', French: 'fr', German: 'de', Spanish: 'es', Hindi: 'hi', 'Chinese (Mandarin)': 'zh', Japanese: 'ja', Arabic: 'ar', Portuguese: 'pt',
-  Russian: 'ru', Swedish: 'sv', Danish: 'da', Norwegian: 'nb', Finnish: 'fi', Italian: 'it', Polish: 'pl', Romanian: 'ro', Ukrainian: 'uk', Dutch: 'nl',
-  Korean: 'ko', Indonesian: 'id', Malay: 'ms', Tamil: 'ta', Hebrew: 'he', Persian: 'fa', Farsi: 'fa', Urdu: 'ur', Thai: 'th',
-};
+export { LOCALES };
 const LIST_SEPARATORS = { Arabic: '\u060C ', Persian: '\u060C ', Farsi: '\u060C ', Urdu: '\u060C ', Japanese: '\u3001', 'Chinese (Mandarin)': '\u3001' };
 // Languages whose script has no capitals or no display face (INSPIRE_NON_LATIN_LANGUAGES): body face for headings, no uppercase labels.
 export const NON_LATIN_LANGUAGES = ['Arabic', 'Hebrew', 'Persian', 'Farsi', 'Urdu', 'Hindi', 'Tamil', 'Thai', 'Japanese', 'Korean', 'Chinese (Mandarin)'];
@@ -322,7 +320,7 @@ const subdomainsOf = (members) => {
   return [...counts].sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
 };
 // The value of one use case as the card shows it: the yearly amount, its basis and, for an estimate, the note.
-export function valueView(v, T) {
+export function valueView(v, T, language) {
   if (!v) return { amount: null, text: T('value_none'), basis: '', note: '', story: '', factors: [], projection: [] };
   const top = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).sort((a, b) => b.share - a.share)[0];
   const basis = [T(v.status === 'calculated' ? 'value_calculated' : 'value_estimated'), display(v.verb).toLowerCase(),
@@ -330,7 +328,7 @@ export function valueView(v, T) {
   const story = v.story && v.story !== STORY_NOT_APPROVED ? v.story : '';
   // REQ-561: what the value story page holds beside the card's block: the factors with their share and formula, and the projection.
   const factors = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).map((f) => ({ name: display(f.name), share: Math.round(f.share * 100), formula: display(f.formula) }));
-  const projection = (v.yearly || []).filter((y) => y && Number.isFinite(Number(y.likely))).map((y) => ({ year: y.year, low: moneyText(v.currency, Number(y.low)), likely: moneyText(v.currency, Number(y.likely)), high: moneyText(v.currency, Number(y.high)) }));
+  const projection = (v.yearly || []).filter((y) => y && Number.isFinite(Number(y.likely))).map((y) => ({ year: y.year, low: moneyText(v.currency, Number(y.low), language), likely: moneyText(v.currency, Number(y.likely), language), high: moneyText(v.currency, Number(y.high), language) }));
   return { amount: v.amount, currency: v.currency, status: v.status, text: v.text, yearly: v.yearly || [], basis, note: v.status === 'calculated' ? '' : T('value_note_body'), story, factors, projection };
 }
 
@@ -394,7 +392,7 @@ function useCaseView(uc, d, ctx) {
   return {
     uc: { ...uc, ...(uc.No != null ? { No: displayId(uc.No) } : {}), ...(uc.id != null ? { id: displayId(uc.id) } : {}) }, id: d.id, rank: rankOf.get(uc) ?? '', title: d.name || missing, subtitle: plainCamel(subtitle), domain: domainOf(uc), subdomain: d.subdomain, kind, quality, metrics, narrative: biz(narrative), facts: biz(facts),
     valueFacts: biz(valueFacts), panelKeys: PANEL_BUSINESS.map((p) => p.key).filter((k) => [...metrics, ...narrative, ...facts, ...valueFacts].some((e) => e[0] === k)), coverage, star, meetsBar: meetsBar(uc) ? T('doc_meets_bar') : '', notebook: Boolean(String(uc.notebook_path ?? '').trim() || hasShippedGenieCode(uc)),
-    value: valueView(d.value, T),
+    value: valueView(d.value, T, language),
   };
 }
 
@@ -454,7 +452,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
     return {
       index: i + 1, name: g.name, useCases: members.map((u) => views.get(u)), overview: [T('doc_domain_fallback', { count: members.length, subdomains: listed })],
       subdomains, stats, bestScore: best(members), top: (members.filter((u) => eliteStatus(u) !== 'DOMAIN_COVERAGE_PICK').slice(0, 3).length ? members.filter((u) => eliteStatus(u) !== 'DOMAIN_COVERAGE_PICK').slice(0, 3) : members.slice(0, 1)).map((u) => views.get(u)),
-      value: { amount: value, text: moneyText(currency, value), n: members.filter((u) => docOf.get(u).value).length },
+      value: { amount: value, text: moneyText(currency, value, language), n: members.filter((u) => docOf.get(u).value).length },
     };
   });
   const meets = ranked.filter(meetsBar).length;
@@ -480,13 +478,15 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const calculated = (u) => { const v = docOf.get(u).value; return Boolean(v) && v.status === 'calculated' && v.currency === currency; };
   const shortlist = ranked.length <= TOP_LIMIT.shortlist ? [] : [...ranked.filter(calculated).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)), ...ranked.filter((u) => !calculated(u))]
     .slice(0, TOP_LIMIT.shortlist).map((u) => { const v = views.get(u); const ok = calculated(u); return { ...v, calculated: ok, title: `${v.title} \u00B7 ${ok ? v.value.text : T('doc_not_calculated')}` }; });
+  const pending = ranked.filter((u) => !calculated(u)).length; // REQ-AUD-01c: the note leads with how many have no calculated value yet
+  const shortlistNote = [pending ? T('doc_shortlist_pending', { count: pending, total: ranked.length }) : '', T('doc_shortlist_note', { total: ranked.length })].filter(Boolean).join(' ');
   const prefs = consultantPrefs();
   const saved = prefs.enabled ? consultantSaved(consultantCounts({ useCases: ranked.length, mvpsLive: mvpsLiveOf(runUseCases || list, ranked, views), docs: Math.max(1, (runUseCases || list).filter((u) => u.docs_generated_at).length) }), prefs.overrides) : null; // REQ-594k: the "Discovery effort saved" figure
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},
     businessName: docModel.businessName, summary: docModel.summary, outside: docModel.outside, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
-    ranked: ranked.map((u) => views.get(u)), shortlist, qualityCounts, qualityRows, unscored, executive, top,
+    ranked: ranked.map((u) => views.get(u)), shortlist, shortlistNote, qualityCounts, qualityRows, unscored, executive, top,
     headline: [[String(ranked.length), T('doc_use_cases')], [String(domains.length), T('doc_domains')],
       ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score')]],
     guideLeadKey: 'doc_guide_lead', methodSteps: ['doc_method_1', 'doc_method_2', 'doc_method_3', 'doc_method_4', 'doc_method_5'].map((k) => T(k)),
@@ -501,7 +501,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
       total: { amount: docModel.total.amount, currency, text: docModel.total.text }, nWith: withValue.length, nWithout: ranked.length - withValue.length,
       byDomain: domains.map((d) => ({ index: d.index, name: d.name, ...d.value })), top: valueTop,
       without: ranked.filter((u) => !docOf.get(u).value).map((u) => views.get(u)), otherCurrency,
-      consultant: saved && { ...saved, text: moneyText(saved.currency, saved.amount), title: T('value_produced'), line: T('value_produced_body', { hours: saved.hours, amount: moneyText(saved.currency, saved.amount) }), rate: CONSULTANT_COPY },
+      consultant: saved && { ...saved, text: moneyText(saved.currency, saved.amount, language), title: T('value_produced'), line: T('value_produced_body', { hours: saved.hours, amount: moneyText(saved.currency, saved.amount, language) }), rate: CONSULTANT_COPY },
     },
   };
   return model;

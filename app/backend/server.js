@@ -800,14 +800,17 @@ async function fetchInspireSessionWidgetRow(host, token, warehouseId, catalog, s
  * Tries DIRECTORY listing and /Users/... vs /Workspace/Users/... when get-status fails on legacy paths.
  * @returns {Promise<string|null>}
  */
-async function resolveWorkspaceNotebookObjectPath(host, token, candidatePath) {
+async function resolveWorkspaceNotebookObjectPath(host, token, candidatePath, denied = null) {
   if (!candidatePath || typeof candidatePath !== 'string') return null;
   const trimmed = candidatePath.trim();
   if (!trimmed) return null;
 
   const tryPath = async (basePath) => {
     const statusResp = await dbFetch(host, token, `/api/2.0/workspace/get-status?path=${encodeURIComponent(basePath)}`);
-    if (!statusResp.ok) return null;
+    if (!statusResp.ok) {
+      if (denied && statusResp.status === 403) denied.path = basePath;
+      return null;
+    }
     let statusData;
     try {
       statusData = await statusResp.json();
@@ -1081,7 +1084,10 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
 
   if (resolvedPath) {
     try {
-      const verified = await resolveWorkspaceNotebookObjectPath(host, token, resolvedPath);
+      const denied = {};
+      const verified = await resolveWorkspaceNotebookObjectPath(host, token, resolvedPath, denied);
+      // C49-UPG-02: a folder the App cannot read is not a missing notebook; publishing into it would delete and re-import what the person never asked to publish.
+      if (!verified && denied.path) throw Object.assign(new Error(`The Inspire App cannot read ${resolvedPath.split('/').slice(0, -1).join('/')}, where its notebook is. Give the Inspire App CAN_READ on that folder (or run the installer again), then launch again.`), { statusCode: 403 });
       if (verified) {
         resolvedPath = verified;
         console.log(`📓 Resolved configured path to runnable notebook: ${resolvedPath}`);
@@ -1092,6 +1098,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
         resolvedPath = '';
       }
     } catch (e) {
+      if (e.statusCode) throw e;
       console.warn(`⚠️ Notebook path verify error: ${e.message || e}`);
       resolvedPath = '';
     }
@@ -1107,8 +1114,10 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
           : `📓 Using workspace notebook: ${resolvedPath}`,
       );
     } catch (pubErr) {
-      const err = new Error(`Could not auto-publish notebook: ${pubErr.message}`);
-      err.statusCode = 400;
+      // C49-UPG-02: a refused or "missing" folder is the App's own missing access, not a missing folder.
+      const unseen = /PERMISSION_DENIED|RESOURCE_DOES_NOT_EXIST|does not exist|\b40[34]\b/.test(String(pubErr.message));
+      const err = new Error(unseen ? `The Inspire App cannot reach ${NOTEBOOK_FOLDER}. Give the Inspire App CAN_READ on that folder (or run the installer again), then launch again.` : `Could not auto-publish notebook: ${pubErr.message}`);
+      err.statusCode = unseen ? 403 : 400;
       throw err;
     }
   }
@@ -2043,7 +2052,9 @@ app.get('/api/tables/:catalog/:schema', requireToken, async (req, res) => {
         await executeSql(req.dbHost, tok, probeWarehouse, probe.sql, probe.parameters);
         return true;
       } catch (err) {
-        return tableAccessReason(name, err && err.message) !== 'no read access';
+        // REQ-825: a listed table that is "not found" for the person (no USE SCHEMA) is not readable by them; for the App token it keeps today's reading.
+        const reason = tableAccessReason(name, err && err.message);
+        return reason !== 'no read access' && !(reason === 'not found' && tok === personToken);
       }
     };
     if (personToken && probeWarehouse && tables.length) {
@@ -3499,7 +3510,7 @@ app.get('/api/inspire/value', requireToken, async (req, res) => {
     if (await refuseHiddenSession(req, res, session_id)) return;
     res.json({ ...valueOfSession(await readValueRows(req, warehouse_id, valueSessionSql(valueLedgerTable(parsedDb), String(session_id).trim()))), disclaimer: VALUE_DISCLAIMER.full });
   } catch (err) {
-    PM_ERROR.sendFailure(res, 500, err.message);
+    PM_ERROR.sendFailure(res, PM_ERROR.failureStatus(err), err.message);
   }
 });
 

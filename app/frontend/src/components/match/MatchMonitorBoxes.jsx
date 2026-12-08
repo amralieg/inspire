@@ -71,6 +71,7 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
     <section aria-label="Use cases being matched" data-match-boxes="" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {inputs.map((u) => {
         const found = ready.get(u.input_no);
+        const report = (match.reports || []).find((r) => r.input_no === u.input_no);
         const showConfidence = (found.status === 'matched' || found.status === 'partly matched') && found.confidence != null;
         const pieces = (report && report.pieces) || [];
         const verdict = report && VERDICT_TEXT[report.verdict];

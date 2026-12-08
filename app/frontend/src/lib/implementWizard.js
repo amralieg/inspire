@@ -2977,6 +2977,7 @@ export function lostTables(latest, rerunError) {
 export const APP_READS_LABEL = 'MVP built, the App needs read access';
 export const APP_READS_HEADING = 'The App cannot read part of its data';
 export const APP_READS_CLEARED = 'The App can read all its data now';
+export const APP_READS_UNKNOWN = 'The App access could not be checked';
 export const APP_READS_GRANT = 'Grant access with my permissions';
 export const APP_READS_CHECK = 'Check again';
 

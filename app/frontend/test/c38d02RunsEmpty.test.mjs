@@ -25,7 +25,7 @@ test('RC7W-W1b-12: with no runs the Runs page shows "No runs yet" and a Start Ne
   assert.match(html, /<button[^>]*>Start New Discovery<\/button>/);
 });
 
-test('the subtitle says runs start one after another (Amr: one at a time)', () => {
+test('the subtitle says up to 2 runs run at a time and the rest wait (REQ-587b; was: runs start one after another)', () => {
   const html = renderToStaticMarkup(React.createElement(mod.default, { settings: {} }));
-  assert.match(html, /Runs start one after another. Open any run to read it, then choose to run it or not./);
+  assert.match(html, /Up to 2 runs run at a time; the rest wait in order. Open any run to read it, then choose to run it or not./);
 });

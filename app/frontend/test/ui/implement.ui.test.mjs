@@ -1194,7 +1194,7 @@ test('a build that failed the same way twice lists what go/inspire tried, drops 
     assert.match(lines[1], /^Attempt 2 failed: .*go\/inspire stopped/);
     assert.equal(await banner.getByRole('button', { name: 'Try again' }).count(), 0, 'an unchanged resend would fail the same way');
     const choices = banner.locator('[data-failure-choice]');
-    assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask']);
+    assert.deepEqual(await choices.evaluateAll((els) => els.map((e) => e.dataset.failureChoice)), ['smaller', 'technique', 'notebook', 'ask', 'report']);
     assert.doesNotMatch(await banner.innerText(), /contact|ticket|support/i);
     for (const dark of [false, true]) {
       await setDark(page, dark);

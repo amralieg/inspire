@@ -285,3 +285,28 @@ def test_the_app_passes_the_installed_assets_folder_and_the_notebook_reads_it_be
 def test_the_document_libraries_and_fonts_are_no_longer_pinned_in_the_assets(agent_ns):
     pinned = set(agent_ns["INSPIRE_ASSET_WHEELS"]) | set(agent_ns["INSPIRE_ASSET_MODULES"])
     assert not pinned & {"weasyprint", "fonttools", "tinycss2", "python-pptx", "XlsxWriter", "xlsxwriter"}, sorted(pinned)
+
+
+def test_an_assets_file_the_workspace_refuses_to_read_is_a_permission_error_never_missing(fresh_ns, monkeypatch):
+    """C49-UPG-03: the open reports a refused /Workspace read as not found; the workspace's answer tells refused from really missing."""
+    class PermissionDenied(Exception):
+        pass
+
+    answers = {"refused": PermissionDenied("PERMISSION_DENIED"), "gone": Exception("RESOURCE_DOES_NOT_EXIST")}
+    root = "/Workspace/Users/someone@example.com/inspire-ai/assets/v9.9.9/abc123"
+    for case, answer in answers.items():
+        class Client:
+            class workspace:
+                @staticmethod
+                def get_status(path, answer=answer):
+                    raise answer
+        monkeypatch.setitem(fresh_ns, "WorkspaceClient", Client)
+        with pytest.raises(fresh_ns["InspireAssetError"]) as raised:
+            fresh_ns["InspireAssets"](root, local="/tmp/upg03_local", machine=MACHINE).manifest()
+        text = str(raised.value)
+        if case == "refused":
+            folder = "/Workspace/Users/someone@example.com/inspire-ai/assets"
+            assert f"The identity running this job cannot read {folder}" in text and f"CAN_READ on {folder}" in text
+            assert "missing" not in text and "service principal" not in text.lower()
+        else:
+            assert text.startswith(f"The go/inspire assets file {root}/manifest.json is missing. ")

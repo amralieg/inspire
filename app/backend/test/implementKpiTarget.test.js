@@ -239,8 +239,8 @@ test('the KPI card view reads the version\u2019s KPI and the last run: measured,
   const hours = K.impactOf({ impact_kind: 'hours', impact_unit: 'hours' });
   const measured = K.targetKpiView(record, run({}), hours);
   assert.deepEqual([measured.status, measured.baseline, measured.baselineOn, measured.latest, measured.latestOn, measured.target, measured.direction, measured.note, measured.baselineFlag],
-    ['measured', '40 hours', 'Oct 29, 2026', '46.5 hours', 'Oct 30, 2026', '60 hours', 'Increase', '', '']);
-  assert.equal(K.kpiLine(measured), 'Target KPI: Hours saved, 46.5 hours against a target of 60 hours, from a baseline of 40 hours.');
+    ['measured', '40 hours', 'Oct 29, 2026', '47 hours', 'Oct 30, 2026', '60 hours', 'Increase', '', '']);
+  assert.equal(K.kpiLine(measured), 'Target KPI: Hours saved, 47 hours against a target of 60 hours, from a baseline of 40 hours.');
   const off = K.targetKpiView(record, run({ status: 'not_measured', latest: null, reason: 'its query returned no value' }), hours);
   assert.deepEqual([off.status, off.latest, off.note, off.tone, off.baselineFlag], ['not_measured', 'Not measured', 'Not measured: its query returned no value', 'warning', '']);
   const failed = K.targetKpiView({ ...record, baseline_reason: 'its baseline was measured on a.b.c' }, run({ status: 'failed', latest: null, reason: 'its query failed: boom' }), hours);
@@ -270,14 +270,14 @@ test('one formatter names what is at stake: money only when the impact is money,
   const hours = K.impactOf({ impact_kind: 'hours', impact_unit: 'hours', currency: 'USD' });
   assert.deepEqual(hours, { kind: 'hours', unit: 'hours' }, 'a currency left on the row never reaches an hours KPI');
   const cases = [
-    [{ impact_kind: 'money', impact_unit: 'EUR' }, 'Value at stake', 'value at stake', '1,234.5 EUR'],
-    [{ impact_kind: 'money', impact_unit: '', currency: 'USD' }, 'Value at stake', 'value at stake', '1,234.5 USD'],
-    [{ currency: 'USD' }, 'Value at stake', 'value at stake', '1,234.5 USD'],
-    [{ impact_kind: 'hours', impact_unit: 'hours', currency: 'USD' }, 'Hours at stake', 'hours at stake', '1,234.5 hours'],
-    [{ impact_kind: 'count', impact_unit: 'late deliveries' }, 'Late deliveries at stake', 'late deliveries at stake', '1,234.5 late deliveries'],
-    [{ impact_kind: 'percent', impact_unit: 'points of churn rate' }, 'Points of churn rate at stake', 'points of churn rate at stake', '1,234.5 points of churn rate'],
-    [{ impact_kind: 'number', impact_unit: 'minutes' }, 'Minutes at stake', 'minutes at stake', '1,234.5 minutes'],
-    [{ impact_kind: 'count', impact_unit: '' }, 'Count at stake', 'count at stake', '1,234.5'],
+    [{ impact_kind: 'money', impact_unit: 'EUR' }, 'Value at stake', 'value at stake', '1,235 EUR'],
+    [{ impact_kind: 'money', impact_unit: '', currency: 'USD' }, 'Value at stake', 'value at stake', '1,235 USD'],
+    [{ currency: 'USD' }, 'Value at stake', 'value at stake', '1,235 USD'],
+    [{ impact_kind: 'hours', impact_unit: 'hours', currency: 'USD' }, 'Hours at stake', 'hours at stake', '1,235 hours'],
+    [{ impact_kind: 'count', impact_unit: 'late deliveries' }, 'Late deliveries at stake', 'late deliveries at stake', '1,235 late deliveries'],
+    [{ impact_kind: 'percent', impact_unit: 'points of churn rate' }, 'Points of churn rate at stake', 'points of churn rate at stake', '1,235 points of churn rate'],
+    [{ impact_kind: 'number', impact_unit: 'minutes' }, 'Minutes at stake', 'minutes at stake', '1,235 minutes'],
+    [{ impact_kind: 'count', impact_unit: '' }, 'Count at stake', 'count at stake', '1,235'],
   ];
   for (const [row, label, words, amount] of cases) {
     const impact = K.impactOf(row);

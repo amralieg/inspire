@@ -85,7 +85,7 @@ async function tipOf(page, target) {
 }
 
 test('each record formula fills in the record numbers and the assumptions as they stand now', () => {
-  assert.equal(amountText(1234.5, 'money', 'USD'), '1,234.5 USD');
+  assert.equal(amountText(1234.5, 'money', 'USD'), '1,235 USD');
   assert.equal(amountText(0.255, 'percent'), '25.5%');
   assert.equal(amountText(12, 'number'), '12');
   assert.equal(recordFormula(MODEL, { _inspire_money: 7500, _inspire_fx: '500.0' }), '500 units lost x 30 USD a unit x 50% kept = 7,500 USD');

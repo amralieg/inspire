@@ -100,7 +100,7 @@ export function defaultDocOptions(language = 'English', count = 2) {
 
 // D11: the file name part from a use case id and name: characters invalid in file names removed.
 const fileSafe = (s) => String(s ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, ' ').trim();
-const LANG_CODES = Object.fromEntries(['en', 'fr', 'de', 'es', 'hi', 'zh', 'ja', 'ar', 'pt', 'ru', 'sv', 'da', 'nb', 'fi', 'it', 'pl', 'ro', 'uk', 'nl', 'ko', 'id', 'ms', 'ta'].map((c, i) => [DOCUMENT_LANGUAGE_CHOICES[i], c]));
+const LANG_CODES = Object.fromEntries(['en', 'fr', 'de', 'es', 'hi', 'zh', 'ja', 'ar', 'pt', 'ru', 'sv', 'da', 'nb', 'fi', 'it', 'pl', 'ro', 'uk', 'nl', 'ko', 'id', 'ms', 'ta', 'he'].map((c, i) => [DOCUMENT_LANGUAGE_CHOICES[i], c]));
 const safe = (s) => String(s ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 // Infographic: one PDF per use case (C28), none for the overall run. PowerPoint and the PDF brief follow the layout. Excel: one. Repeated per language.

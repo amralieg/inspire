@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { RECOMMENDED_RUNS, foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, selectRecommended, toPlanObjects, toggleRun } from '../../lib/runPlanner';
+import { estimateRunSeconds, formatEstimate, sumSeconds } from '../../lib/runTimeEstimate';
 import BusyNote from '../BusyNote';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
@@ -67,6 +68,9 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const drop = (to) => { if (dragFrom >= 0) change(reorderRuns(state, dragFrom, to)); setDragFrom(-1); };
   const isMatch = state.runType === 'Match';
   const comments = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, t.comment || ''])), [draft?.tables]);
+  const colsOf = useMemo(() => new Map((Array.isArray(draft?.tables) ? draft.tables : []).map((t) => [t.name, Array.isArray(t.columns) ? t.columns.length : Number(t.columns) || 0])), [draft?.tables]);
+  const secsOf = (r) => estimateRunSeconds(r.coreTables.length + r.contextTables.length, [...r.coreTables, ...r.contextTables].reduce((n, t) => n + (colsOf.get(t) || 0), 0));
+  const totalSecs = sumSeconds(state.runs.slice(0, RECOMMENDED_RUNS).map(secsOf));
   const firstRun = new Map(); state.runs.forEach((r) => { if (!firstRun.has(r.domain)) firstRun.set(r.domain, r.id); });
   const offerOf = (r) => (firstRun.get(r.domain) === r.id ? state.mergeOffers.find((o) => o.domain === r.domain) : undefined);
   const rowsOf = (names) => names.map((name) => ({ name, comment: comments.get(name) || '' }));
@@ -93,7 +97,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
             <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
             <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
-              <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}{!isMatch && i < RECOMMENDED_RUNS && state.runs.length > RECOMMENDED_RUNS && <span data-run-recommended className="ms-2 rounded-full border border-border px-2 py-0.5 text-xs">Top domain: start here</span>}</p>
+              <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}{!isMatch && i < RECOMMENDED_RUNS && state.runs.length > RECOMMENDED_RUNS && <span data-run-recommended className="ms-2 rounded-full border border-border px-2 py-0.5 text-xs">Top domain: start here</span>}{formatEstimate(secsOf(r)) && <span data-run-estimate className="ms-2 text-text-secondary">{formatEstimate(secsOf(r))}</span>}</p>
               {!r.coreTables.length && <p className="text-error-fg">{unreadable.length ? 'You cannot read any table of this run, so it cannot start.' : 'This run has no tables, so it cannot start.'}</p>}
               {isMatch ? (
                 <p className="text-text-secondary">Use cases: {r.useCases[0].text}{r.useCases.length > 1 ? ` (+${r.useCases.length - 1})` : ''}</p>
@@ -133,6 +137,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           <ul className="mt-2 list-disc ps-5 text-text-secondary">{unreadable.map((t) => <li key={t}>{t}</li>)}</ul>
         </details>
       )}
+      {formatEstimate(totalSecs) && <p data-runs-total-estimate className="text-sm text-text-secondary">The first {plural(Math.min(RECOMMENDED_RUNS, state.runs.length), 'run')} take {formatEstimate(totalSecs)} in total.</p>}
       {state.leftOut?.length > 0 && (
         <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between gap-2">

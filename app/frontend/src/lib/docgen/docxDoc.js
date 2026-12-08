@@ -174,7 +174,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
       const fill = fillOf(g.domain);
       const dv = g.ucs.filter((u) => u.value);
       band(g.domain, fill, { pageBreak: true, size: 48 });
-      para(`${g.ucs.length} ${LB('use cases')}${dv.length ? `  |  ${moneyText(dv[0].value.currency, dv.reduce((a, u) => a + u.value.amount, 0))} ${LB('a year, estimated')}` : ''}`, { color: fill, bold: true, after: 200 });
+      para(`${g.ucs.length} ${LB('use cases')}${dv.length ? `  |  ${moneyText(dv[0].value.currency, dv.reduce((a, u) => a + u.value.amount, 0), m.language)} ${LB('a year, estimated')}` : ''}`, { color: fill, bold: true, after: 200 });
       g.ucs.forEach((u, k) => {
         no += 1;
         if (k > 0) body.push(paraXml('<w:r><w:br w:type="page"/></w:r>', { after: 0 }));
@@ -190,12 +190,12 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
         if (chips.length) tiles(chips, { bigSize: u.quality && chips.length > 3 ? 36 : 40, pad: 70 });
         if (u.value) {
           const runs = run(LB('{0} a year').replace('{0}', u.value.text), { bold: true, color: DARK, size: 32 }) + (u.value.verb ? run(`   ${u.value.verb}`, { color: GREY }) : '');
-          const story = has(m, 'value_story') ? valueView(u.value, T).story : '';
+          const story = has(m, 'value_story') ? valueView(u.value, T, m.language).story : '';
           body.push(paraXml(runs, { shade: K.sand, edge: K.gold, after: story ? 0 : 160, before: 60 }));
           if (story) body.push(paraXml(run(story), { shade: K.sand, edge: K.gold, after: 160 }));
         }
         if (has(m, 'value_story') && u.value) { // the PDF's value story (agentModel.valueView): basis, note, story and how the value is worked out
-          const vv = valueView(u.value, T);
+          const vv = valueView(u.value, T, m.language);
           para(T('value_story'), { style: 'Heading2' });
           const lines = [[T('value_basis'), vv.basis], [T('value_note'), vv.note]].filter(([, t]) => t).map(([k, t]) => `${k}: ${t}`);
           para([...lines, vv.factors.map((f) => `${f.name} ${f.share}%${f.formula ? `: ${f.formula}` : ''}`).join('; ')].filter(Boolean).join('  '));
@@ -215,7 +215,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
         }
         if (has(m, 'value_projection') && u.value && u.value.yearly.length) {
           para(LB('Three-year projection'), { style: 'Heading2' });
-          const mt = (v) => moneyText(u.value.currency, v);
+          const mt = (v) => moneyText(u.value.currency, v, m.language);
           table([[LB('Year {0}').replace('{0}', '').trim(), LB('Low'), LB('Likely'), LB('High')], ...u.value.yearly.map((y) => [LB('Year {0}').replace('{0}', y.year), mt(y.low), mt(y.likely), mt(y.high)])], split(4), { band: true, headFill: fill });
         }
       });

@@ -26,4 +26,5 @@ export const DOCUMENT_LANGUAGE_CHOICES = [
   'Indonesian',
   'Malay',
   'Tamil',
+  'Hebrew',
 ];

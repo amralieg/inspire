@@ -638,7 +638,7 @@ def test_a_proposed_key_result_takes_the_baseline_of_the_kpi_it_names(agent_ns):
     single = {"KPIs": [{"name": "Repeat purchase rate", "baseline": _measured(23.4)}],
               "Expected Key Results": [{"statement": "Raise it from [BASELINE] to [TARGET] within [WINDOW]", "source": "proposed"}]}
     obj._fill_baseline_placeholders(single)
-    assert single["Expected Key Results"][0]["statement"].startswith("Raise it from 23.40 (Repeat purchase rate")
+    assert single["Expected Key Results"][0]["statement"].startswith("Raise it from 23 (Repeat purchase rate")
 
 
 def test_kpi_baselines_are_measured_round_robin_and_a_capped_skip_is_logged(agent_ns):

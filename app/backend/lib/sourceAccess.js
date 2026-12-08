@@ -61,10 +61,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // App cannot see the App's own grants there, so the App's rows (read as the App) are added for what the App already holds. Their `mine`
   // is the App's, never the person's, so it is cleared. Without a separate person sign-in the App's rows alone decide, as before.
   const grantRowsOf = async (req, personToken, appTokenValue, warehouseId, table) => {
-    const own = appTokenValue ? await accessRowsOf(req, appTokenValue, warehouseId, table) : [];
-    if (!personToken || personToken === appTokenValue) return own;
-    const persons = await accessRowsOf(req, personToken, warehouseId, table);
-    return [...persons, ...own.map((r) => ({ ...r, mine: false, me: '' }))];
+    const same = !personToken || personToken === appTokenValue;
+    const [own, persons] = await Promise.all([appTokenValue ? accessRowsOf(req, appTokenValue, warehouseId, table) : [], same ? [] : accessRowsOf(req, personToken, warehouseId, table)]);
+    return same ? own : [...persons, ...own.map((r) => ({ ...r, mine: false, me: '' }))];
   };
 
   // REQ-418: the App's service principal token, the one every read uses. The request's own App-identity token stands in when no separate one is
@@ -264,7 +263,12 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // Who may open a user-authorization App right now, read from its sharing so a viewer shared later is included.
   async function audienceOf(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`go/inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
+    if (!resp.ok) {
+      const err = I.badRequest(`go/inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
+      // C47-CUJ-C-F13: a refusal to a person who does not manage the App is an expected state the route answers, not an error.
+      err.audienceUnknown = resp.status === 403;
+      throw err;
+    }
     return I.appAudience(parseExactJson((await resp.text()) || '{}')).map((p) => p.name);
   }
 

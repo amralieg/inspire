@@ -118,7 +118,8 @@ def test_export_columns_follow_the_view_order(docs):
     header = [h for h, _getter, _numeric in obj._export_columns(True)]
     model, views = expected_views(obj, docs, ultra_portfolio())
     labels_in_view = [label for _key, label, _value in views[0]["metrics"] + views[0]["narrative"] + views[0]["facts"]]
-    assert [header.index(label) for label in labels_in_view] == sorted(header.index(label) for label in labels_in_view)
+    in_header = [label.replace("go/inspire Score", "Inspire Score") for label in labels_in_view]  # the English export column keeps "Inspire Score"
+    assert [header.index(label) for label in in_header] == sorted(header.index(label) for label in in_header)
     elite = [obj._doc_text({}, key) for key, _source in docs["DatabricksInspire"]._USE_CASE_VIEW_ELITE] + ["Red-Team Note", "Coverage Pick Reason"]
     assert [header.index(label) for label in elite] == sorted(header.index(label) for label in elite)
     row = {h: getter(ultra_portfolio()["Sales"][1], 2) for h, getter, _numeric in obj._export_columns(True)}

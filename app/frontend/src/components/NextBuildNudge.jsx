@@ -16,9 +16,9 @@ export default function NextBuildNudge({ next, runKey = '', onOpen }) {
       <div className="mx-auto flex max-w-screen-xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-1.5 text-caption text-text-secondary">
         <span>{`Next best use case to build: ${next.name || next.id}`}</span>
         <button type="button" data-next-build-open={next.id} onClick={() => onOpen?.(next.id)} className="inline-flex items-center gap-1 font-semibold text-db-red-fg hover:underline glow-focus">
-          Open <ArrowRight size={12} aria-hidden />
+          Open <ArrowRight size={14} aria-hidden />
         </button>
-        <button type="button" data-next-build-dismiss="" aria-label="Dismiss" onClick={close} className="rounded p-1 text-text-tertiary hover:bg-surface glow-focus"><X size={12} aria-hidden /></button>
+        <button type="button" data-next-build-dismiss="" aria-label="Dismiss" onClick={close} className="rounded p-1 text-text-tertiary hover:bg-surface glow-focus"><X size={14} aria-hidden /></button>
       </div>
     </div>
   );
