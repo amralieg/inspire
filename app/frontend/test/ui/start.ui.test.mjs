@@ -330,6 +330,8 @@ test('Start offers three unmistakable ways in: your own data, sample data go/ins
       await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
       // REQ-577: the three start choices became one Start New Discovery button; sample tables are a wizard card, the demo a pinned row.
       await page.locator('[data-start-new]').first().waitFor({ timeout: 20000 });
+      // REQ-803: the loading skeleton carries the Start button too, so wait for the runs to load before counting rows.
+      await page.locator('[data-runs-loading]').waitFor({ state: 'detached', timeout: 20000 });
       assert.equal(await page.locator('[data-start-choice]').count(), 0, 'the three start choices are gone');
       assert.equal(await page.locator('[data-run="demo"]').count(), 1, 'the demo row is pinned');
       await page.locator('[data-start-new]').first().click();
