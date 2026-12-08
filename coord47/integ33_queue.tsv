@@ -3,8 +3,6 @@ lane	sha	owner	status	evidence	regen
 lane/c47_cujb_value500	0e86343c	CUJ-B	READY	F06 fail 751757308571356 pass 615377354699324	no
 lane/c47_cujb_termsamt	ea7cc5b5	CUJ-B	READY	BUG-18 D-CUJB-01 fail 296325387567327 pass 480357692667905 (107/107)	yes
 lane/c47_req178_grants	edaa6c31	LEDGER	READY	backend 845951199903613: 53 fails all in base	no
-lane/c47_cujb_hebrew	-	CUJ-B	WAIT	rebase onto integ32 7958f3bf	maybe
-lane/c47_cujb_gaps_results_ids	-	CUJ-B-GAPS	WAIT	rebase onto integ32 7958f3bf	maybe
 lane/c49_b6_alltick	82784f45c	FIX	READY	PICK-EXCEPT c19Ux3Runs, d5RunPlanner (runsqueue copies kept), per fix_pick_integ32.tsv 5d56e46	no
 lane/c49_b6_figsync	bb91ccd25	FIX	READY	PICK-EXCEPT: only whole.test.mjs (ui821 stricter copy kept), per fix_pick_integ32.tsv	no
 lane/c49_b6_docnames	bac2609cf	FIX	READY	fx114 915087681654682	no
@@ -33,4 +31,9 @@ lane/c49_b18_blaunch	16e1a43f6	c49	READY	RC7-B-06 funit fail 250794177318943 pas
 scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
 lane/c47_fix_ci07	82e7c6c4e	FIX	WAIT	ci.yml python + CI-08 funit step	no
 lane/c47_redo593d	292954924	FIX	DROP	hand-sync commit; aa936bdeb already in integ32	no
+lane/c47_cujb_hebrew_i32	7ac496e6	CUJ-B	READY	tierdark (2) + hebrew (4) rebased on integ32; set 909452277815019 vs same-file base 384947903953033	maybe
+lane/c47_cujb_mergesub_i32	f82e3674	CUJ-B	READY	937212fd test move + path fix (test never loaded before); pass 2/0 run 901185245458884	no
+lane/c47_cujb_gaps_results_ids_i32	ebd6a9fe	CUJ-B-GAPS	READY	UcIds 406269867944489, TierBands 183937032133910, PhoneLabels 86144309887895	maybe
+lane/c47_cujb_colors	-	CUJ-B	WAIT	REQ-631 stat tiles metric tag + Excel (building)	yes
+lane/c47_cujb_genie_blocks	-	CUJ-B-GAPS	WAIT	REQ-337 generated-App Genie shows raw content blocks + model signature (building)	yes
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red
