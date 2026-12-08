@@ -8,7 +8,7 @@ Line format read by run_all.py: `MVP-BUILT: c47c_<name> session=<id> app=<app na
 | # | Use case | App name | Owner (builds, may vibe/uninstall) | Readers | Build walk run | State |
 |---|---|---|---|---|---|---|
 | 1 | AI006UC002 Flag Duplicate Sales Entries | inspire-c47c-run1-commerc-b6ea | genapp 3155784539721531 | all (read-only reference) | walk 56802346715095 (c47c_genapp_mvp1b; first try 411289519211367 failed at step 14, script fix); build job run 614455032855875 | BUILT: job TERMINATED SUCCESS (card "Warnings, 52m 26s, 7 warnings"), App RUNNING/ACTIVE https://inspire-c47c-run1-commerc-b6ea-3642885996758754.14.azure.databricksapps.com |
-| 2 | AI006UC004 Flag Unusual Sales Transactions | inspire-c47c-run1-commerc-3bad | vibe 3155784539721536 | genapp C23 (read-only) | walk 90105059939295 (c47c_vibe_mvp2_20261208T123821Z, old walklib) | App RUNNING https://inspire-c47c-run1-commerc-3bad-3642885996758754.14.azure.databricksapps.com; build job final state pending |
+| 2 | AI006UC004 Flag Unusual Sales Transactions | inspire-c47c-run1-commerc-3bad | vibe 3155784539721536 | genapp C23 (read-only) | walk 90105059939295 (SUCCESS, 11/11 PASS, no walklib crash); build job 380712054765451 (email {}) | BUILT: card v1 "Warnings, 52m39s, 7 warnings" (data-quality note), App RUNNING https://inspire-c47c-run1-commerc-3bad-3642885996758754.14.azure.databricksapps.com |
 | 3 | AI006UC006 Coach Underperforming Franchises | inspire-c47c-run1-commerce | buildlife 3155784539721527 | none | walk 422997476670166; build job 1026572497902825 run 734904520722218 | BUILT: job run TERMINATED SUCCESS; App RUNNING/ACTIVE (verified by WS-CUJ-C) https://inspire-c47c-run1-commerce-3642885996758754.14.azure.databricksapps.com |
 
 
@@ -19,3 +19,4 @@ MVP-BUILT: c47c_mvp3 session=1796675406462621738 app=inspire-c47c-run1-commerce 
 MVP-BUILT: c47c_mvp1 session=1796675406462621738 app=inspire-c47c-run1-commerc-b6ea url=https://inspire-c47c-run1-commerc-b6ea-3642885996758754.14.azure.databricksapps.com owner=genapp usecase=AI006UC002 state=BUILT
 
 Generated data jobs (created by the App SP, daily 06:00 schedule, created UNPAUSED, paused by notify_audit --fix ~16:10Z; email_notifications {} on all): #1 383131748113092 (d5f21b83), #2 178885918265866 (b51bb290), #3 410358632329059 (f31b43bc). D-CUJC-07: a daily refresh schedule on a generated data job is product design (REQ-800), not a rule-7 defect.
+MVP-BUILT: c47c_mvp2 session=1796675406462621738 app=inspire-c47c-run1-commerc-3bad url=https://inspire-c47c-run1-commerc-3bad-3642885996758754.14.azure.databricksapps.com owner=vibe usecase=AI006UC004 state=BUILT
