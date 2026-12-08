@@ -56,7 +56,7 @@ test('1: a calculated value shows the calculated box, the amount and Edit; there
     const box = panel.locator('[data-value-box]');
     await box.waitFor({ timeout: 15000 });
     assert.equal(await box.getAttribute('data-value-box-state'), 'calculated');
-    assert.equal(await text(box.locator('[data-value-amount]')), '$2.39M');
+    assert.equal(await text(box.locator('[data-value-amount]')), '$2.4M'); // REQ-821b one decimal (old '$2.39M')
     assert.equal(await button(panel, 'Edit').isVisible(), true);
     assert.equal(await button(panel, 'Keep').count(), 0, 'Keep is gone');
     assert.equal(state.puts.length, 0, 'no PUT');

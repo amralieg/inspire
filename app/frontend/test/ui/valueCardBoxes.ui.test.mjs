@@ -95,7 +95,7 @@ test('1: a calculated card shows two boxes of the same size, the score box solid
     assert.notEqual(vgot.fg, 'rgb(255, 255, 255)', 'the amount is ink (value#9)');
     assert.match(await text(score), /INSPIRE\s*7\.4\s*score/i);
     assert.equal((await text(value.locator('[data-value-verb]'))).toUpperCase(), 'REDUCE COST');
-    assert.equal(await text(value.locator('[data-value-amount]')), '$2.39M');
+    assert.equal(await text(value.locator('[data-value-amount]')), '$2.4M'); // REQ-821b one decimal (old '$2.39M')
     assert.equal(await text(value.locator('[data-value-qualifier]')), 'Reviewed calculation');
     assert.equal(await text(value.locator('[data-value-period]')), 'Per year');
     assert.equal(await text(value.locator('[data-value-tag]')), '✓ REVIEWED');
@@ -207,7 +207,7 @@ test('5: the all-runs panel has no per-run table and shows a grand total equal t
   const one = await openRuns({ runs, all: { totals: [{ currency: 'USD', amount: 3790000, calculated: 1895000, estimated: 1895000 }], n_calculated: 3, n_estimated: 6 } });
   try {
     assert.equal(await one.panel.locator('[data-all-runs-row]').count(), 0, 'per-run totals live in the run cards, not in the panel');
-    assert.equal(await text(one.panel.locator('[data-value-total] [data-total-amount]')), '$3.79M');
+    assert.equal(await text(one.panel.locator('[data-value-total] [data-total-amount]')), '$3.8M'); // REQ-821b one decimal (old '$3.79M')
     assert.equal(await one.panel.locator('[data-value-total] [data-total-amount]').count(), 1);
     assert.deepEqual(one.ui.pageErrors, []);
   } finally { await one.ui.close(); }
@@ -235,7 +235,7 @@ test('6: after a PUT answers succeeds, the card amount and the run total change 
   try {
     const amount = card.locator('[data-value-box] [data-value-amount]');
     await amount.waitFor({ timeout: 15000 });
-    assert.equal(await text(amount), '$2.39M');
+    assert.equal(await text(amount), '$2.4M'); // REQ-821b one decimal (old '$2.39M')
     await toView(page, 'Overview');
     assert.equal(await text(page.locator('[data-value-run-panel] [data-value-total] [data-total-amount]')), '$5M');
     await toView(page, 'Use cases');

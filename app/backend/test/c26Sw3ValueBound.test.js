@@ -43,7 +43,7 @@ test('the business revenue the user gave is the bound when it is lower than the 
 });
 
 test('the compact amount never prints a billion count of B: a trillion or more reads as T', () => {
-  assert.equal(stakeShort(2.24e12, { kind: 'money', unit: 'USD' }), '$2.24T');
+  assert.equal(stakeShort(2.24e12, { kind: 'money', unit: 'USD' }), '$2.2T'); // REQ-821b one decimal (old '$2.24T')
   assert.doesNotMatch(stakeShort(2.24e21, { kind: 'money', unit: 'USD' }), /\d{6,}B/);
 });
 
