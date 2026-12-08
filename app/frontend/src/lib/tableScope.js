@@ -142,7 +142,7 @@ export function serializeTableScopes(scopes, pickedTables = [], label = '') {
 // The 17_table_scope text a launch sends. Every launch path builds it here, from the one scope state and the picks the run reads
 // (REQ-242): a scope on a table the picks read is sent, a scope on a table they do not read is not.
 export function launchTableScopeText(scopes, picks = {}, label = '') {
-  return serializeTableScopes(scopes, pickedTableNames(scopes, picks), label);
+  return serializeTableScopes(scopes, [], label);
 }
 export const launchTableScope = (scopes, picks = {}, label = '') => tableScopeObject(scopes, pickedTableNames(scopes, picks), label);
 
