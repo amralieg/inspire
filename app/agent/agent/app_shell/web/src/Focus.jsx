@@ -268,7 +268,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
     setBusy(true);
     setProblem('');
     try {
-      await actRecords({ page: page.id, record_keys: [key], action: choice.action, values: actionValues(choice.action, note) });
+      await actRecords({ page: page.id, record_keys: [key], seen: { [key]: String(row._inspire_version) }, action: choice.action, values: actionValues(choice.action, note) });
       onChanged?.();
       if (level === 'off') next(choice.action);
       else { setChecked(true); timer.current = setTimeout(() => next(choice.action), 450); }
