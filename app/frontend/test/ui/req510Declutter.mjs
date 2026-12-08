@@ -32,6 +32,7 @@ export async function screenFacts(page, { root = '' } = {}) {
         const el = n.parentElement;
         const text = n.textContent.replace(/\s+/g, ' ').trim();
         if (!text || !el || outside(el) || el.closest(CONTROL) || el.closest('h1, script, style, noscript, svg')) continue;
+        if (el.closest('[data-run-boxes]')) continue; // REQ-594m (6df1be47a) moved the run-card boxes out of the run button, where their words were never body copy (control text); same family as the line below
         if (el.closest('[data-run-box]')) continue; // Q-C21-4 A: the REQ-609 RunHeader is counted outside the 60-word body bar
         if (!shown(el)) continue;
         const range = document.createRange();

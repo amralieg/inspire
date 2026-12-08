@@ -1,5 +1,5 @@
 // REQ-516 (wireframe A7): each Review row is the compact old card. Fail-first contract:
-// (1) row height 140-192px (RC11K3-K05-02: the Edit strip made the value box 24px taller) at 1440 for a 2-line statement; (2) the score box is uncoloured, the value box is filled with the primary token with white text >= 4.5:1 in light and dark;
+// (1) row height 140-212px (RC11K3-K05-02: the Edit strip made the value box 24px taller; REQ-441, 7 Dec, D-AMR-02: a failed value calculation shows its reason and a Retry line, +20px, OLD 140-192) at 1440 for a 2-line statement; (2) the score box is uncoloured, the value box is filled with the primary token with white text >= 4.5:1 in light and dark;
 // (3) badges, chips, domain line, Build MVP and Generate docs live in the row; (4) "How we got this number" and the four build flags live in the reader, not in the row;
 // (5) no sideways scroll at 390 and 1280; (6) a long title wraps (no ellipsis) and an Arabic name is dir=auto.
 import test from 'node:test';
@@ -60,11 +60,11 @@ const paints = (loc) => loc.evaluate((e) => {
     verb: q('[data-value-verb]') ? getComputedStyle(q('[data-value-verb]')).color : null };
 });
 
-test('1: a row with a 2-line statement is 140-192px tall at 1440', async () => {
+test('1: a row with a 2-line statement is 140-212px tall at 1440', async () => {
   const { ui, row } = await openReview();
   try {
     const b = await row('N01-U03').boundingBox();
-    assert.ok(b.height >= 140 && b.height <= 192, `row height ${b.height}px in 140-192`);
+    assert.ok(b.height >= 140 && b.height <= 212, `row height ${b.height}px in 140-212`);
     const clamp = await row('N01-U03').locator('[data-row-statement]').evaluate((e) => ({ lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
     assert.equal(clamp.lines, 2, 'the statement clamps to 2 lines');
   } finally { await ui.close(); }
