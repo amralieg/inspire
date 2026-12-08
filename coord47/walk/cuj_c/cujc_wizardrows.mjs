@@ -124,7 +124,7 @@ for (const viewport of VPS) for (const theme of THS) {
       await page.getByRole('button', { name: new RegExp(BUILT) }).first().click(); await settle(page, 2500);
       const g = await page.evaluate(() => {
         const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => /Flag Duplicate Sales Entries/.test(e.innerText) && e.getBoundingClientRect().left > 200) || document.querySelector('main h2');
-        const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button')].filter((b) => /Open App|Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + 140 : 999));
+        const nm = h && h.getBoundingClientRect(); const bs = [...document.querySelectorAll('button,a')].filter((b) => /Open App|Add or change features|Vibe|Uninstall this use case|^More|Use case details/.test(b.innerText.trim()) && b.getBoundingClientRect().top > (nm ? nm.bottom - 2 : 0) && b.getBoundingClientRect().top < (nm ? nm.bottom + 140 : 999));
         const rs = bs.map((b) => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim().slice(0, 30), top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; });
         return { name: nm && { left: Math.round(nm.left), bottom: Math.round(nm.bottom) }, rs };
       });
@@ -202,8 +202,8 @@ for (const viewport of VPS) for (const theme of THS) {
       if (/What should the First run cover\?/.test(t) && !groupsTried) {
         groupsTried = true; const n0 = ctx.net.length;
         await row('REQ-314', 'Load groups (group-counts) answers, no 500', async () => {
-          const chg = dlg().getByRole('button', { name: /^Change$/ }); const nc = await chg.count(); let opened = '';
-          for (let i = 0; i < nc && !ctx.net.slice(n0).some((n) => /group-counts/.test(n.p)); i++) { await chg.nth(i).click().catch(() => {}); await settle(page, 2500); }
+          const chg = dlg().getByRole('button', { name: /^Change\b/ }); const nc = Math.min(await chg.count(), 4); let opened = '';
+          for (let i = 0; i < nc && !ctx.net.slice(n0).some((n) => /group-counts/.test(n.p)); i++) { await chg.nth(i).click().catch(() => {}); await settle(page, 2500); if (await page.getByRole('dialog').count() > 1) { await page.keyboard.press('Escape'); await settle(page, 600); } }
           const g = ctx.net.slice(n0).filter((n) => /group-counts/.test(n.p)); opened = (await page.getByRole('dialog').last().innerText().catch(() => '')).slice(0, 200).replace(/\n/g, ' ');
           if (await page.getByRole('dialog').count() > 1) { await page.keyboard.press('Escape'); await settle(page, 800); }
           if (!g.length) return { rag: 'WAIT-BUILD', detail: `no group-counts call: the Load groups dialog was not reached on this use case (${nc} Change buttons tried; last dialog: ${opened})` };
