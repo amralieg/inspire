@@ -48,7 +48,7 @@ test('T-587-UI-07: runs rank by business fit (REQ-648), all ticked (REQ-830), hu
     assert.equal(draft.runPlan.runs[0].plan.plan_version, 1);
     assert.equal(draft.runPlan.runs[0].plan.domain, 'Finance');
     assert.deepEqual(draft.runPlan.runs.map((r) => r.plan.order), [1, 2, 3, 4, 5, 6]);
-    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [false, true, true, false, false, false]);
+    assert.deepEqual(draft.runPlan.runs.map((r) => r.selected), [false, true, true, true, true, true]);
     assert.ok(!/cross/i.test(await step.innerText()), 'no cross-domain run row');
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
