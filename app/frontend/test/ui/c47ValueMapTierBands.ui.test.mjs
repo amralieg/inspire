@@ -68,6 +68,6 @@ test('C47-B14: every bubble sits inside the band of its own tier, and that tier 
     assert.deepEqual(drawn, expect, 'each bubble is in the band of its tier');
     await toView(page, 'Use cases');
     const badges = await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').evaluateAll((els) => els.map((e) => [e.textContent, e.querySelector('[data-tier-badge]')?.getAttribute('data-tier-badge')]));
-    for (const [no, tier] of Object.entries(expect)) assert.equal(badges.find(([t]) => t.includes(`${no} `) || t.includes(no))?.[1], tier, `${no} badge`);
+    FACTS.forEach((f, i) => assert.equal(badges.find(([t]) => new RegExp(`Case ${i + 1}(?!\\d)`).test(t))?.[1], tierOf(f, FACTS), `Case ${i + 1} badge`));
   } finally { await ui.close(); }
 });
