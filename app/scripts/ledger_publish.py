@@ -196,7 +196,7 @@ def walk_gate_failures(ledger_text):
     bad = []
     for line in ledger_text.splitlines():
         cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
-        if len(cells) != 8 or cells[7] != RELEASE_RC2:
+        if len(cells) not in (8, 9) or cells[7] != RELEASE_RC2:
             continue
         walk = walk_of(cells[5])
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):
@@ -289,10 +289,10 @@ def build(ledger_text, rc2, handoff):
     out.append("## Ledger\n")
     out.append("Rows from the working copy, in the order they were recorded. The second block is the coordinator's later section, "
                "which records builder and tester findings. In that block the Asked column holds the source and time that were recorded.\n")
-    header = "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check | Release |\n|---|---|---|---|---|---|---|---|"
+    header = "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check | Release | Walk |\n|---|---|---|---|---|---|---|---|---|"
     out.append(header)
     for req, c, release in rows:
-        out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} |")
+        out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} | {(walk_of(c[5]) or ('',))[0]} |")
     out.append("")
     return "\n".join(out), counts
 
@@ -302,15 +302,15 @@ def main(argv=None):
     ap.add_argument("--ledger", help="path to the coordinator's working copy of the ledger")
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
     ap.add_argument("--out", default=str(OUT))
-    ap.add_argument("--check", action="store_true", help="scan app/docs/requirements/ledger.md and the root CLAUDE.md for leaks and exit 1 on any")
+    ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     args = ap.parse_args(argv)
 
     if args.check:
         bad = []
-        for rel, p in (("app/docs/requirements/ledger.md", OUT), ("CLAUDE.md", REPO / "CLAUDE.md")):
+        for rel, p in (("app/docs/requirements/ledger.md", pathlib.Path(args.out)), ("CLAUDE.md", REPO / "CLAUDE.md")):
             for kind, value in find_leaks(p.read_text(encoding="utf-8")):
                 bad.append(f"{rel}: {kind}: {value}")
-        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(OUT.read_text(encoding="utf-8"))]
+        bad += [f"app/docs/requirements/ledger.md: {m}" for m in walk_gate_failures(pathlib.Path(args.out).read_text(encoding="utf-8"))]
         for line in bad:
             print(line)
         return 1 if bad else 0
