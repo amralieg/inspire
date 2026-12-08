@@ -14,7 +14,6 @@ lane/c47_cujb_colors	1ec1a06b	CUJ-B	READY	REQ-631 fail 771388553757323 pass 5893
 lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-cost helper for all surfaces	no
 lane/c47_cujb_curwidget	-	CUJ-B	WAIT	BUG-21 old runs fall back to launch currency	no
 lane/c47_cujb_phonenext	-	CUJ-B	WAIT	BUG-20 phone docs wizard Next covered	yes
-lane/c47_cujb_gaps_story_all5	-	CUJ-B-GAPS	WAIT	REQ-808 five paragraphs	no
 lane/c47_cujc_failemail	-	CUJ-C	WAIT	F14 summary text only (OPS-03 prefill already in integ32)	no
 lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
 lane/c47_cujc_buildnow	adba7c2f1	CUJ-C	READY	F16 REQ-104 Build Now adopts preflight free App name; fail 209837118888688 pass 1074708341577122, 28/28 with neighbours; O-04 = Q9 (D-C50-03 provisional: new suffixed App)	no
@@ -30,7 +29,15 @@ lane/c49_healthsha	-	DEPLOYWALK	WAIT	build sha in /api/health + /api/defaults	no
 lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198 (maybe superseded by req044_genieoff, in integ33)	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
-scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
+scratch/w30-drill	250418ca	TRIAGE	SUPERSEDED	by lane/c50_tri_drill on integ33	no
 lane/c47_req_aud01c	ed3b903f	PROMPTS	READY	REQ-AUD-01c opt 3; UI pass 929982107527740 break 384085917445688; funit fail 799139173417876 pass 957825604220762; suites funit + --uifile reqAud01cAutoValue.ui.test.mjs (base integ32 861b4f50a)	no
 lane/c47_cujA_matchreport	317cb54fb	CUJ-A	DROP	fix already in integ33 via g9label d53dc840d (MatchMonitorBoxes report lookup); take its REQ-579 test only as a test-only lane if it adds coverage	no
-# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore
+lane/c47_fix_shortlist_tests	44b2cd588	FIX	READY	showcaseRecorder showAllUseCases; with nestedbtn (patch-equal in integ33) showcaseBundles+showcase.ui 62/62 run 655434196272291; do not pick verify branch (base integ32)	no
+lane/c47_fix_funit_tmpname	18f49f2a3	FIX	READY	c43Infog2 EACCES fixed /tmp -> mkdtemp; 666459903458051 2/2 (base integ32)	no
+lane/c47_fix_pdf_textlayer	45103f16e	FIX	READY	c25AgentPdf DOC-01 regression from 7603e3ba2 ('BT 3 Tr' split); pdfDoc.js restored, src net 0; local 9/9 (base integ32)	yes
+lane/c50_tri_drill	261e9012c	TRIAGE	WAIT	scratch/w30-drill on integ33: 5 new files (release/drill + c44_drill_test.py); python 748830833806422 pending	no
+lane/c47_cujb_gaps_story_all5	c74067050	CUJ-B-GAPS	READY	REQ-808/810/820 one-slide exec summary keeps What go/inspire did; fail-before 40 words; c44ExecSummary+w40PptxBrief 13/0; 7 serverless SUCCESS (631766226182526 ...) (base integ32)	no
+lane/c47_cujb_docx_story	c77d0569	CUJ-B-GAPS	READY	tests only: stale "What Inspire did" label expectations	no
+lane/c47_cujb_gaps_driverwhy	8261efadb	CUJ-B-GAPS	READY	REQ-652 explainerOf fallback for empty driver.why; fail 149209563776060 pass 1102038798824672 neighbours 974955653159085	no
+lane/c49_b1b_resulttable	272c276f4	c49	DROP	test-only fixtures; v167/v168/rc2_app_title not in integ32 python fails (WS-FIX result_table fix in integ32)	no
+: lane/c47_fix_pdfq45, lane/c47_fix_pdfq40, lane/c47_fix_shortlist_verify, lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore
