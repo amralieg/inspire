@@ -31,12 +31,12 @@ export function valueFromSaved(saved) {
   };
 }
 
-function valueOf(raw) {
+function valueOf(raw, language) {
   if (!raw || !Number.isFinite(Number(raw.amount))) return null;
   const amount = Number(raw.amount);
   const currency = raw.currency || 'USD';
   return {
-    amount, currency, status: raw.status || 'estimated', verb: clean(raw.verb), story: storyText(raw.story), text: moneyText(currency, amount),
+    amount, currency, status: raw.status || 'estimated', verb: clean(raw.verb), story: storyText(raw.story), text: moneyText(currency, amount, language),
     yearly: Array.isArray(raw.yearly) ? raw.yearly : [], factors: Array.isArray(raw.factors) ? raw.factors : [],
   };
 }
@@ -57,7 +57,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
     const id = displayId(saved);
     const score = inspireScoreFromUc(uc);
     const v = v130View(uc);
-    const value = valueOf(values?.[saved] ?? values?.[id]);
+    const value = valueOf(values?.[saved] ?? values?.[id], language);
     const tables = tablesOf(uc);
     const biz = (x) => plainBusiness(dropTableSentences(clean(x), tables)); // RC3-W4b-02: every business text of every document kind
     const lines = (items) => items.map((x) => clean(x)).filter(Boolean);
@@ -85,7 +85,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
   const amount = same.reduce((sum, u) => sum + u.value.amount, 0);
   return {
     businessName: clean(businessName), language, rtl: isRtl(language), blocks: [...(opts.blocks || [])], summary: summaryOf(summary), useCases: list, outside: outsideNames(runUseCases, list),
-    total: { amount, currency, n: list.length, nWithValue: withValue.length, text: moneyText(currency, amount) },
+    total: { amount, currency, n: list.length, nWithValue: withValue.length, text: moneyText(currency, amount, language) },
   };
 }
 
