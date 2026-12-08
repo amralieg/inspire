@@ -144,8 +144,8 @@ async function savedCell(ctx) {
       writeFileSync(`${out}/results_${tag}_${ctx.viewport}_${ctx.theme}.txt`, (await page.locator('body').innerText()).slice(0, 6000));
       return { facts: f, rag: f.boxes.length ? 'PASS' : 'FAIL', cause: f.boxes.length ? undefined : 'no [data-consultant-saved] on Results Overview (ValueTotalsPanel.jsx:237 hides it when counts/amount is 0 or the Settings tick is off)' };
     });
-    await row(ctx, `K594k_monitor_${tag}`, `Monitor (step 01) of "${nm}": consultant cost saved box`, async () => {
-      await page.getByRole('button', { name: /^01\b/ }).click(); await settle(page, 5000);
+    await row(ctx, `K594k_monitor_${tag}`, `Monitor (step 02) of "${nm}": consultant cost saved box`, async () => {
+      await page.getByRole('button', { name: /^02\b/ }).click(); await settle(page, 5000);
       const f = await probe();
       writeFileSync(`${out}/monitor_${tag}_${ctx.viewport}_${ctx.theme}.txt`, (await page.locator('body').innerText()).slice(0, 6000));
       const open = page.locator('[data-consultant-open]').first();
