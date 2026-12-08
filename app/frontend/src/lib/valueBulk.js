@@ -41,6 +41,7 @@ export function runProgress(rows) {
   return { done, total: counted.length, label: `${done} of ${counted.length} calculated`, totals: Object.entries(sums).map(([unit, amount]) => ({ unit, amount, text: moneyText(unit, amount) })) };
 }
 
+export const SOURCE_GONE_NOTICE = "The tables this run read are no longer there, so go/inspire can't plan values for its use cases.";
 const messageOf = (err) => String(err?.message || err || 'The value could not be calculated.');
 
 // items: [{ id, skip? }]. Item states: waiting, working, done (yearly), failed (message), skipped (reason; also a 422 from the worker), stopped.
@@ -64,6 +65,12 @@ export function runBulk({ items, worker, concurrency = VALUE_BULK_WORKERS, onUpd
           (err) => {
             // A 422 is deterministic (the use case cannot be estimated from defaults): skipped with the server's reason, no Retry.
             // c25_nodate: any other 4xx cannot be fixed by trying again either: the row is marked final, so it has no Retry.
+            // The server says the run's source tables are gone (code source_missing): every other row would get the same answer, so the waiting rows stop and the panel shows one notice.
+            if (err?.body?.code === 'source_missing') {
+              rows[i] = { id: items[i].id, state: 'stopped', gone: true };
+              queue.splice(0).forEach((j) => { rows[j] = { id: items[j].id, state: 'stopped', gone: true }; });
+              return;
+            }
             rows[i] = err?.status === 422 ? { id: items[i].id, state: 'skipped', reason: messageOf(err) } : { id: items[i].id, state: 'failed', message: messageOf(err), ...(isDeterministicFailure(err) ? { final: true } : {}) };
           },
         ).then(() => { inFlight -= 1; publish(); pump(); });
