@@ -11,10 +11,9 @@ const DEFAULTS = { envSkipsSetupWizard: true, isDatabricksApp: true, databricksH
   inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai' };
 const mount = (app) => app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
 const SCORES = [7, 0, 10, 3, 5, 9];
-const withMatch = () => {
-  let i = 0;
-  return { ...REVIEW_RESULTS, domains: REVIEW_RESULTS.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => ({ ...u, inspire_match_score: SCORES[i++] })) })) };
-};
+const mapUcs = (fn) => { let i = 0; return { ...REVIEW_RESULTS, domains: REVIEW_RESULTS.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => fn(u, i++)) })) }; };
+const withMatch = () => mapUcs((u, i) => ({ ...u, inspire_match_score: SCORES[i] }));
+const withDiscover = () => mapUcs((u, i) => ({ ...u, inspire_score: 5 + i / 2 }));
 
 async function rows(results) {
   const ui = await openUi('results', { ...REVIEW_STATE, results }, '', { mount });
@@ -30,16 +29,18 @@ test('REQ-765: every Match result row shows Inspire Match Score 0-10 and only th
     const boxes = list.locator('[data-score-box]');
     assert.equal(await boxes.count(), SCORES.length, 'one score box per row');
     const texts = await boxes.allInnerTexts();
-    texts.forEach((t, k) => {
-      assert.match(t, /Inspire Match Score/i, `row ${k + 1} says Match Score`);
+    // The page orders rows by its own sort, so compare the shown scores as a set.
+    const shown = texts.map((t) => {
+      assert.match(t, /Inspire Match Score/i, 'row says Match Score');
       assert.match(t, /out of 10/i);
-      assert.ok(new RegExp(`\\b${SCORES[k]}\\b`).test(t.replace(/out of 10/i, '')), `row ${k + 1} shows ${SCORES[k]}`);
+      return Number(t.replace(/out of 10/i, '').match(/\b\d+\b/)[0]);
     });
+    assert.deepEqual(shown.sort((a, b) => a - b), [...SCORES].sort((a, b) => a - b));
   } finally { await ui.close(); }
 });
 
 test('REQ-765: a Discover run on the same page keeps go/inspire and shows no Match wording', async () => {
-  const { ui, list } = await rows(REVIEW_RESULTS);
+  const { ui, list } = await rows(withDiscover());
   try {
     const texts = await list.locator('[data-score-box]').allInnerTexts();
     assert.ok(texts.length > 0);
