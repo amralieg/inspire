@@ -29,8 +29,8 @@ lane/c49_b14_fx56_idlink	-	c49	DROP	FX-56 already MET by REQ-623 (xlsxDoc.js:28,
 lane/c49_b15_alert_default	-	c49	WAIT	building	yes
 lane/c49_b16_shellids	-	c49	WAIT	building	yes
 lane/c49_b17_authzprobe	-	c49	WAIT	building	no
-lane/c49_b18_blaunch	-	c49	WAIT	building (TRIAGE RC7-B-06)	yes
+lane/c49_b18_blaunch	16e1a43f6	c49	READY	RC7-B-06 funit fail 250794177318943 pass 990216333798429; uifile req521/req522 920292215775446	yes
 scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
 lane/c47_fix_ci07	82e7c6c4e	FIX	WAIT	ci.yml python + CI-08 funit step	no
 lane/c47_redo593d	292954924	FIX	DROP	hand-sync commit; aa936bdeb already in integ32	no
-# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes
+# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red
