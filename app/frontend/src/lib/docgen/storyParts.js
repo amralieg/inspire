@@ -130,8 +130,8 @@ export function briefExecSummary(paras, words) {
       out[at] = out[at].slice(0, out[at].length - body[at].length) + cutLast(body[at]);
     }
   }
-  // T-593-D6-01: even at the floors the labels and bodies may not fit (a long notice, many tiles): whole paragraphs go, "Next step" first, then "Where to start", then "What go/inspire did" (the speaker notes keep them).
-  for (const label of [/^What go\/inspire did\. /, /^Where to start\. /, /^Next step\. /]) {
+  // T-593-D6-01: even at the floors the labels and bodies may not fit (a long notice, many tiles): "Where to start" goes whole first; the work done and the next step only when even the labels and four-word floors of the rest exceed the budget (REQ-808; the speaker notes keep them).
+  for (const label of [/^Where to start\. /, /^What go\/inspire did\. /, /^Next step\. /]) {
     if (out.reduce((a, p) => a + wc(p), 0) <= words) break;
     const at = out.findIndex((p) => label.test(p)); if (at >= 0) out.splice(at, 1);
   }
