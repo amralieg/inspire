@@ -5213,6 +5213,70 @@ def parse_readable_tables(text):
     return {str(name).replace("`", "").strip().lower() for name in parsed}
 
 
+# REQ-593a: the metadata of the run's scope, read by the App as the signed-in person at launch (job-only param 21_metadata_snapshot: gzip JSON
+# lines, one object per information_schema view row, {"view": name, <the view's columns>}). The job reads no metadata as its own principal.
+PERSON_READS = {"snapshot": None, "legacy": False}
+PERSON_READS_FIRST_VERSION = "v1.6.3"
+SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader reads
+    "schemata": ("catalog_name", ["catalog_name", "schema_name"]),
+    "tables": ("table_catalog", ["table_catalog", "table_schema", "table_name", "table_type", "comment", "data_source_format", "last_altered"]),
+    "columns": ("table_catalog", ["table_catalog", "table_schema", "table_name", "column_name", "data_type", "comment", "is_nullable", "ordinal_position"]),
+    "table_constraints": ("table_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "table_catalog", "table_schema", "table_name", "constraint_type"]),
+    "key_column_usage": ("table_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "table_catalog", "table_schema", "table_name", "column_name", "ordinal_position", "position_in_unique_constraint"]),
+    "referential_constraints": ("constraint_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "unique_constraint_catalog", "unique_constraint_schema", "unique_constraint_name"]),
+    "table_tags": ("catalog_name", ["catalog_name", "schema_name", "table_name", "tag_name", "tag_value"]),
+    "column_tags": ("catalog_name", ["catalog_name", "schema_name", "table_name", "column_name", "tag_name", "tag_value"]),
+}
+SNAPSHOT_BIGINT = {"ordinal_position", "position_in_unique_constraint"}
+PERSON_READS_AGAIN = "open the Data step again and Launch"
+
+
+def parse_metadata_snapshot(path):
+    """The snapshot file as {"catalogs": {catalog: {view: {"columns": [[name, type]], "rows": [[...]]}}}}; "" = none handed over (None)."""
+    path = str(path or "").strip()
+    if not path:
+        return None
+    try:
+        with open(path, "rb") as raw:
+            gzipped = raw.read(2) == b"\x1f\x8b"
+        import gzip
+        with (gzip.open(path, "rt", encoding="utf-8") if gzipped else open(path, encoding="utf-8")) as handle:
+            objects = [json.loads(line) for line in handle if line.strip()]
+    except Exception as error:
+        raise ValueError(f"the details of your tables, read as you, could not be opened; {PERSON_READS_AGAIN}") from error
+    catalogs = {}
+    for item in objects:
+        view = str(item.get("view") or "").lower()
+        if view in SNAPSHOT_VIEWS:
+            catalogs.setdefault(str(item.get(SNAPSHOT_VIEWS[view][0]) or "").lower(), []).append((view, item))
+    out = {"version": 1, "catalogs": {}}
+    for catalog, items in catalogs.items():
+        views = out["catalogs"][catalog] = {v: {"columns": [[c, "bigint" if c in SNAPSHOT_BIGINT else "string"] for c in cols], "rows": []}
+                                            for v, (_, cols) in SNAPSHOT_VIEWS.items()}
+        for view, item in items:
+            views[view]["rows"].append([item.get(c) for c in SNAPSHOT_VIEWS[view][1]])
+    return out
+
+
+def person_reads_version_before(run_version):
+    """True when the run record's agent version is older than the release that reads metadata as the person."""
+    def numbers(text):
+        return tuple(int(n) for n in re.findall(r"\d+", str(text or ""))[:3])
+    return bool(numbers(run_version)) and numbers(run_version) < numbers(PERSON_READS_FIRST_VERSION)
+
+
+def person_reads_required(logger):
+    """A new launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words.
+    A run again of a session recorded before this release keeps the old path and says so."""
+    if PERSON_READS["legacy"]:
+        logger.info("[PERSON-READS] legacy run: started before go/inspire read data as you; start a new run to read as you.")
+        return
+    missing = [name for name, held in (("the readable-table list from your access check", READABLE_TABLES["names"] is not None),
+                                       ("the details of your tables, read as you,", PERSON_READS["snapshot"] is not None)) if not held]
+    if missing:
+        raise ValueError(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing; {PERSON_READS_AGAIN}")
+
+
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
 
@@ -7260,6 +7324,34 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
     if args:
         return _with_metadata_retries(spark_session, lambda: spark_session.sql(query, args=args).collect(), logger, context)
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
+
+
+class SnapshotSpark:
+    """REQ-593a: the run's metadata as the person read it (one snapshot). Metadata SQL is answered from the snapshot through temp views; SHOW and
+    DESCRIBE, and any view the snapshot lacks, are refused, so the job's own identity never lists a table."""
+    _VIEW = re.compile(r"(`[^`]+`|\w+)\s*\.\s*`?information_schema`?\s*\.\s*`?(\w+)`?", re.I)
+
+    def __init__(self, spark, snapshot):
+        self._spark, self._names = spark, {}
+        for index, (catalog, views) in enumerate(sorted((snapshot.get("catalogs") or {}).items())):
+            for view, body in views.items():
+                name = f"_inspire_snap_{index}_{view}"
+                ddl = ", ".join(f"`{column}` {kind}" for column, kind in body["columns"])
+                spark.createDataFrame([tuple(row) for row in body["rows"]], ddl).createOrReplaceTempView(name)
+                self._names[(catalog.lower(), view.lower())] = name
+
+    def sql(self, query, *args, **kwargs):
+        if re.match(r"\s*(SHOW|DESCRIBE|DESC)\b", query, re.I):
+            raise RuntimeError("not read: the metadata snapshot lists what this run may see")
+        def swap(match):
+            key = (match.group(1).strip("`").lower(), match.group(2).lower())
+            if key not in self._names:
+                raise RuntimeError(f"{key[0]}.information_schema.{key[1]} is not in the metadata snapshot")
+            return self._names[key]
+        return self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._spark, name)
 
 
 def profile_column_parts(profile, name_of=None):
@@ -9848,8 +9940,11 @@ class DataLoader:
     # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
-                 max_parallelism=10, schema_timeout_seconds=900):
+                 max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=None):
         self.spark = SparkSession.builder.getOrCreate()
+        self._snapshot = metadata_snapshot or PERSON_READS["snapshot"]  # REQ-593a: metadata read as the person; None = legacy run
+        if self._snapshot:
+            self.spark = SnapshotSpark(self.spark, self._snapshot)
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
@@ -10368,6 +10463,33 @@ class DataLoader:
                 self._load_tags(cat, sch, chunk)
         return loaded
 
+    def _snapshot_constraint_rows(self, cat, sch, names):
+        """The primary- and foreign-key rows the SQL path joins in information_schema, joined here from the person's snapshot."""
+        def view(name):
+            body = next((v[name] for c, v in self._snapshot["catalogs"].items() if c.lower() == cat.lower() and name in v), None) or {"columns": [], "rows": []}
+            return [types.SimpleNamespace(**dict(zip([c[0] for c in body["columns"]], row))) for row in body["rows"]]
+        cid = lambda r: (r.constraint_catalog, r.constraint_schema, r.constraint_name)
+        kcus, rcs = view("key_column_usage"), {cid(r): r for r in view("referential_constraints")}
+        tcs = [r for r in view("table_constraints") if str(r.table_schema).lower() == sch.lower() and str(r.table_name).lower() in names]
+        pk, fk = [], []
+        for tc in tcs:
+            for k in sorted((k for k in kcus if cid(k) == cid(tc)), key=lambda k: k.ordinal_position):
+                if tc.constraint_type == "PRIMARY KEY":
+                    pk.append(types.SimpleNamespace(table_catalog=tc.table_catalog, table_schema=tc.table_schema, table_name=tc.table_name,
+                                                    column_name=k.column_name, ordinal_position=k.ordinal_position))
+                elif tc.constraint_type == "FOREIGN KEY" and cid(tc) in rcs:
+                    rc = rcs[cid(tc)]
+                    position = k.position_in_unique_constraint if k.position_in_unique_constraint is not None else k.ordinal_position
+                    ref = next((r for r in kcus if (r.constraint_catalog, r.constraint_schema, r.constraint_name) == (
+                        rc.unique_constraint_catalog, rc.unique_constraint_schema, rc.unique_constraint_name) and r.ordinal_position == position), None)
+                    fk.append(types.SimpleNamespace(
+                        table_catalog=k.table_catalog, table_schema=k.table_schema, table_name=k.table_name, column_name=k.column_name,
+                        ordinal_position=k.ordinal_position, constraint_name=tc.constraint_name, ref_constraint_catalog=rc.unique_constraint_catalog,
+                        ref_constraint_schema=rc.unique_constraint_schema, ref_constraint_name=rc.unique_constraint_name, ref_position=position,
+                        referenced_table_catalog=getattr(ref, "table_catalog", None), referenced_table_schema=getattr(ref, "table_schema", None),
+                        referenced_table_name=getattr(ref, "table_name", None), referenced_column_name=getattr(ref, "column_name", None)))
+        return pk, fk
+
     def _load_constraints(self, catalog, schema, tables):
         cat = inspire_normalize_identifier(str(catalog or ""))
         sch = inspire_normalize_identifier(str(schema or ""))
@@ -10381,7 +10503,8 @@ class DataLoader:
         in_sql, params = _sql_in_list_params(names, "t")
         params["schema"] = sch.lower()
         try:
-            pk_rows = _metadata_rows(
+            pk_rows, fk_rows = self._snapshot_constraint_rows(cat, sch, names) if self._snapshot else (None, None)
+            pk_rows = pk_rows if pk_rows is not None else _metadata_rows(
                 self.spark,
                 f"SELECT tc.table_catalog AS table_catalog, tc.table_schema AS table_schema, tc.table_name AS table_name, "
                 f"kcu.column_name AS column_name, kcu.ordinal_position AS ordinal_position "
@@ -10392,9 +10515,8 @@ class DataLoader:
                 f"WHERE tc.table_schema = :schema AND tc.table_name IN ({in_sql}) AND tc.constraint_type = 'PRIMARY KEY' "
                 f"ORDER BY tc.table_name, kcu.ordinal_position",
                 args=params, logger=self.logger, context=f"primary keys {cat}.{sch}")
-            fk_rows = None
             last_error = None
-            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position"):
+            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position") if fk_rows is None else ():
                 try:
                     fk_rows = _metadata_rows(
                         self.spark,
@@ -39494,6 +39616,7 @@ class DatabricksInspire:
                     # Enable two-pass mode for intelligent batching based on table sizes
                     # Enable column sampling for tables with >250 columns
                     # Use streaming for schemas with >10K tables
+                    person_reads_required(self.logger)  # REQ-593a: no metadata or rows are read as the job's principal without the person's snapshot
                     self.data_loader = DataLoader(
                         catalogs=self.catalogs_str,
                         schemas=self.schemas_str,
@@ -75846,6 +75969,16 @@ def main():
     except Exception:
         readable_tables_str = ""
     READABLE_TABLES["names"] = parse_readable_tables(readable_tables_str)
+    try:
+        metadata_snapshot_str = dbutils.widgets.get("21_metadata_snapshot") or ""
+    except Exception:
+        metadata_snapshot_str = ""
+    try:
+        run_agent_version_str = dbutils.widgets.get("22_run_agent_version") or ""
+    except Exception:
+        run_agent_version_str = ""
+    PERSON_READS["snapshot"] = parse_metadata_snapshot(metadata_snapshot_str)
+    PERSON_READS["legacy"] = PERSON_READS["snapshot"] is None and person_reads_version_before(run_agent_version_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)
