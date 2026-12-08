@@ -22,7 +22,7 @@ const outside = (page, root) => page.evaluate(({ sel, width }) => {
   for (const el of scope.querySelectorAll('button, [role="button"], [data-stat], [data-metric], [data-run-aside], [data-run-boxes], [data-run], [data-portfolio-card]')) {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue;
-    if (r.right > width + 0.5) hits.push(`${el.tagName.toLowerCase()}[${el.getAttribute('aria-label') || el.getAttribute('data-metric') || el.getAttributeNames().filter((n) => n.startsWith('data-')).join(',')}] x=${Math.round(r.left)}..${Math.round(r.right)}`);
+    if (r.right > width + 0.5) hits.push(`${el.tagName.toLowerCase()}"${(el.innerText || '').replace(/\s+/g, ' ').slice(0, 30)}"[${el.getAttribute('aria-label') || el.getAttribute('data-metric') || el.getAttributeNames().filter((n) => n.startsWith('data-')).join(',')}] x=${Math.round(r.left)}..${Math.round(r.right)}`);
   }
   return hits;
 }, { sel: root, width: W });
