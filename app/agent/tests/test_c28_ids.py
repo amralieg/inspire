@@ -46,7 +46,7 @@ def test_natural_sort_orders_new_ids_by_number(agent_ns):
 def test_prompts_show_the_new_id_form_never_the_old_one():
     text = open(PROMPTS, encoding="utf-8").read()
     assert not OLD.search(text), OLD.findall(text)[:3]
-    assert re.search(r"AI\d+-UC\d+", text)
+    assert re.search(r"AI\d{3}UC\d{3}", text)  # REQ-811 (D-AMR-02): was AI\d+-UC\d+
 
 
 def test_the_notebook_builds_no_old_style_id(agent_ns):
