@@ -2,7 +2,6 @@
 // value is a bound parameter, never part of the SQL text.
 const { binder } = require('./sqlBinder');
 const VP = require('./valuePlausibility');
-const { shape2Yearly } = require('./valueShape2');
 
 const COLUMNS = 'session_id STRING, use_case_id STRING, version INT, answers STRING, yearly STRING, saved_at TIMESTAMP, saved_by STRING, note STRING';
 const FIELDS = 'session_id, use_case_id, version, answers, yearly, saved_at, saved_by, note';
@@ -16,16 +15,16 @@ function latestSql(table, sessionId) {
   const b = binder();
   if (Array.isArray(sessionId)) {
     const marks = sessionId.map((sid) => b.bind(sid)).join(', ');
-    return { sql: `SELECT CAST(session_id AS STRING) AS session_id, ${READ} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id, use_case_id ORDER BY version DESC, saved_at DESC) AS rn FROM ${table} WHERE session_id IN (${marks})) WHERE rn = 1`,
+    return { sql: `SELECT CAST(session_id AS STRING) AS session_id, ${READ} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id, use_case_id ORDER BY version DESC) AS rn FROM ${table} WHERE session_id IN (${marks})) WHERE rn = 1`,
       parameters: b.parameters };
   }
-  return { sql: `SELECT ${READ} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY use_case_id ORDER BY version DESC, saved_at DESC) AS rn FROM ${table} WHERE session_id = ${b.bind(sessionId)}) WHERE rn = 1`,
+  return { sql: `SELECT ${READ} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY use_case_id ORDER BY version DESC) AS rn FROM ${table} WHERE session_id = ${b.bind(sessionId)}) WHERE rn = 1`,
     parameters: b.parameters };
 }
 
 function historySql(table, sessionId, useCaseId, limit = 200) {
   const b = binder();
-  return { sql: `SELECT ${READ} FROM ${table} WHERE session_id = ${b.bind(sessionId)} AND use_case_id = ${b.bind(useCaseId)} ORDER BY version DESC, saved_at DESC LIMIT ${Number(limit)}`,
+  return { sql: `SELECT ${READ} FROM ${table} WHERE session_id = ${b.bind(sessionId)} AND use_case_id = ${b.bind(useCaseId)} ORDER BY version DESC LIMIT ${Number(limit)}`,
     parameters: b.parameters };
 }
 
@@ -54,19 +53,6 @@ const checked = (yearly) => {
   if (!yearly || typeof yearly !== 'object' || !yearly.total) return yearly;
   return { ...yearly, ...(yearly.check ? {} : { check: VP.checkOf(yearly) }), ...(VP.tooLarge(yearly) ? { too_large: true } : {}) };
 };
-// REQ-AUD-01d G3: a row the Discover job wrote (note 'discover') is priced again here by the JS engine, so any drift of the job's own maths shows the JS number;
-// the stamped review amount then no longer covers it and it reads as an estimate. A plan the engine refuses keeps the stored yearly.
-const repriced = (row, answers, yearly) => {
-  if (row.note !== 'discover' || !answers || answers.shape !== 2) return yearly;
-  try {
-    return shape2Yearly(answers.plan, answers);
-  } catch {
-    return yearly;
-  }
-};
-const versionOf = (row) => {
-  const answers = json(row.answers);
-  return { version: Number(row.version), answers, yearly: checked(repriced(row, answers, json(row.yearly))), saved_at: row.saved_at ?? null, saved_by: row.saved_by ?? '' };
-};
+const versionOf = (row) => ({ version: Number(row.version), answers: json(row.answers), yearly: checked(json(row.yearly)), saved_at: row.saved_at ?? null, saved_by: row.saved_by ?? '' });
 
 module.exports = { createSql, latestSql, historySql, latestVersionSql, insertSql, versionOf };
