@@ -1,0 +1,60 @@
+funit_4of6	✖ Word (real render): every use case page is at least 75% full
+funit_4of6	✖ Word: each use case title and Methodology is exactly one section heading
+funit_4of6	✖ the App formatters print no decimals for money, numbers and percents
+funit_4of6	✖ REQ-587: 5 runs, only the 2 highest-value are selected, the rest are unselected but listed
+funit_4of6	✖ REQ-587/805: ticking another run counts it in the selected total
+funit_4of6	✖ L6: the draft is a headline and 5 labelled lines, the same every time for the same numbers
+funit_4of6	✖ WZ6-A: adjustmentText shows a signed percent or a signed money amount
+funit_4of6	✖ WZ6-D (REQ-UPG-01): no adjustments gives exactly the story of the previous release
+funit_4of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ Word (real render): every use case page is at least 75% full
+funit_4of6	✖ Word: each use case title and Methodology is exactly one section heading
+funit_4of6	✖ the App formatters print no decimals for money, numbers and percents
+funit_4of6	✖ REQ-587: 5 runs, only the 2 highest-value are selected, the rest are unselected but listed
+funit_4of6	✖ REQ-587/805: ticking another run counts it in the selected total
+funit_4of6	✖ L6: the draft is a headline and 5 labelled lines, the same every time for the same numbers
+funit_4of6	✖ WZ6-A: adjustmentText shows a signed percent or a signed money amount
+funit_4of6	✖ WZ6-D (REQ-UPG-01): no adjustments gives exactly the story of the previous release
+funit_4of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_4of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_1of6	✖ (DOC-01) the raster PDF carries an invisible text layer: headings and body text are text, in reading order
+funit_1of6	✖ C36-W1b-07: the top 2 runs are selected by default and the order is by signal, not by size
+funit_1of6	✖ (DOC-01) the raster PDF carries an invisible text layer: headings and body text are text, in reading order
+funit_1of6	✖ C36-W1b-07: the top 2 runs are selected by default and the order is by signal, not by size
+funit_2of6	✖ the subtitle says runs start one after another (Amr: one at a time)
+funit_2of6	✖ the subtitle says runs start one after another (Amr: one at a time)
+funit_6of6	✖ RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip
+funit_6of6	✖ REQ-648: Review ticks the top 2 runs by default (REQ-587 owner answer); a small domain stays a run with its merge offer
+funit_6of6	✖ REQ-628: no bare "Inspire" in App UI strings and docgen labels
+funit_6of6	✖ D2: original light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: original dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: editorial_ink light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: editorial_ink dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: bold light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: bold dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: consulting light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: consulting dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip
+funit_6of6	✖ REQ-648: Review ticks the top 2 runs by default (REQ-587 owner answer); a small domain stays a run with its merge offer
+funit_6of6	✖ REQ-628: no bare "Inspire" in App UI strings and docgen labels
+funit_6of6	✖ D2: original light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: original dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: editorial_ink light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: editorial_ink dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: bold light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: bold dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: consulting light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_6of6	✖ D2: consulting dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_5of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit_5of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit_5of6	✖ the four parts stay inside the page and their cards; PNGs of both orientations are printed
+funit_5of6	✖ L6c: no icon-size in the shared files
+funit_5of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit_5of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit_5of6	✖ the four parts stay inside the page and their cards; PNGs of both orientations are printed
+funit_5of6	✖ L6c: no icon-size in the shared files
