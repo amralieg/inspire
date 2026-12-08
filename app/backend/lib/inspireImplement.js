@@ -3705,7 +3705,7 @@ function appAccessMessage(table, gaps) {
 function principalNames(principals) {
   return (Array.isArray(principals) ? principals : [])
     .map((p) => str(p && typeof p === 'object' ? p.name : p).trim())
-    .filter((n, i, all) => n && all.findIndex((m) => m.toLowerCase() === n.toLowerCase()) === i);
+    .filter(Boolean);
 }
 
 function shareWarnings(name, rows, principals, options = {}) {
