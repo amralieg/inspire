@@ -220,3 +220,24 @@ test('a viewer shared after the build is granted the view on Check again, and th
     assert.ok(!w.grants.some(([sql]) => /`orders`/.test(sql) && sql.includes(SHARED_LATER)), 'the later viewer gets no raw source grant');
   });
 });
+
+// C47-CUJ-C-F13 (REQ-267, REQ-131): a person who cannot read another App's permission list is an expected state, so the route answers 200
+// with an explicit unknown result in plain words; a platform failure (5xx) stays an error.
+test('a check answers 200 state unknown when the person cannot read who may open the App, and keeps a 5xx as an error', async () => {
+  for (const [upstream, status] of [[403, 200], [500, 500], [503, 500]]) {
+    const w = workspace({ people: [NEW] });
+    w.overrides.responses['GET /api/2.0/permissions/apps/riverside-assets'] = [{ error_code: 'PERMISSION_DENIED' }, upstream];
+    await withApp(w.overrides, async (url) => {
+      for (const action of ['check', 'grant']) {
+        const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action });
+        assert.equal(got.status, status, JSON.stringify(got.data));
+        assert.equal(w.grants.length, 0, 'no grant runs when the audience is unknown');
+        if (status === 200) {
+          assert.equal(got.data.state, 'unknown');
+          assert.deepEqual(got.data.tables, []);
+          assert.match(got.data.text, /could not read who may open the App riverside-assets/);
+        } else assert.match(got.data.error, /could not read who may open the App riverside-assets/);
+      }
+    });
+  }
+});
