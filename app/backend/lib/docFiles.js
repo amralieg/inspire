@@ -24,7 +24,10 @@ function normalised(p) {
   return `/${parts.join('/')}`;
 }
 
+const hasEmptySegment = (p) => String(p == null ? '' : p).includes('//');
+
 function docFileProblem({ generationPath, folder, name, bytes }) {
+  if (hasEmptySegment(generationPath) || hasEmptySegment(folder)) return problem(400, 'The folder path has an empty part, for example no user name after /Users/. Sign in again or pick the folder again.');
   const gen = normalised(generationPath);
   if (!gen || gen === '/') return problem(400, 'This run has no generation path, so there is no Documents folder to save into.');
   const dir = normalised(folder);
