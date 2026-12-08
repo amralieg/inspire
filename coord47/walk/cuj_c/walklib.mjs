@@ -39,14 +39,19 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     extraHTTPHeaders: { Authorization: `Bearer ${TOKEN}` },
   });
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
-  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [] };
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badResponseBodies: [] };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(scrub(m.text()).slice(0, 400)); });
   page.on('pageerror', (e) => log.pageErrors.push(scrub(e.message).slice(0, 400)));
   page.on('response', (r) => {
     const u = new URL(r.url());
-    if (u.host === appHost && r.status() >= 400) log.badResponses.push(`${r.status()} ${r.request().method()} ${u.pathname}`);
+    if (u.host === appHost && r.status() >= 400) {
+      log.badResponses.push(`${r.status()} ${r.request().method()} ${u.pathname}`);
+      // c49: keep the first 200 chars of each 4xx/5xx body (scrubbed) so a red row carries its reason; the slot is reserved now so marks stay ordered
+      const i = log.badResponseBodies.push(`${r.status()} ${r.request().method()} ${u.pathname}: (body pending)`) - 1;
+      r.text().then((t) => { log.badResponseBodies[i] = `${r.status()} ${r.request().method()} ${u.pathname}: ${scrub(t).slice(0, 200)}`; }).catch(() => {});
+    }
   });
   page.on('requestfailed', (r) => {
     const u = new URL(r.url());
