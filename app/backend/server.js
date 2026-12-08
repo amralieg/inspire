@@ -261,7 +261,8 @@ function getFrontendBuildInfo() {
 /** Build stamp written beside the bundle at package time (scripts/bundle-backend.mjs); a dev run has none, so every field is null. */
 const BUILD_INFO = (() => {
   try {
-    const b = JSON.parse(fs.readFileSync(process.env.INSPIRE_BUILD_INFO_FILE || path.join(BACKEND_DIR, 'build', 'build-info.json'), 'utf8'));
+    const stamp = fs.readFileSync(process.env.INSPIRE_BUILD_INFO_FILE || path.join(BACKEND_DIR, 'build', 'build-info.json'), 'utf8');
+    const b = JSON.parse(stamp);
     return { sha: b.sha || null, shortSha: b.shortSha || null, builtAt: b.builtAt || null };
   } catch { return { sha: null, shortSha: null, builtAt: null }; }
 })();
