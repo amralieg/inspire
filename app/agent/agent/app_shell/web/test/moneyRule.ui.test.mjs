@@ -1,10 +1,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { appInfo, openApp, pageData, serveDist, TABLE } from './harness.mjs';
 
-const SHOTS = '/tmp/cc_inspire/live/stake';
+const SHOTS = mkdtempSync(join(tmpdir(), 'inspire-stake-')); // per run: a fixed /tmp folder may belong to another user (EACCES)
 let served;
 let browser;
 before(async () => { served = await serveDist(); browser = await chromium.launch(); mkdirSync(SHOTS, { recursive: true }); });

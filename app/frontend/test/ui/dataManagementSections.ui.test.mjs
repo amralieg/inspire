@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { closeBrowser, idle, openUi } from './uiSupport.mjs';
 
 test.after(closeBrowser);
@@ -15,7 +17,7 @@ const STATE = {
     [ORDERS]: [{ column_name: 'order_id', data_type: 'BIGINT', ordinal_position: 1 }, { column_name: 'brand', data_type: 'STRING', ordinal_position: 2 }],
   },
 };
-const SHOTS = '/private/tmp/inspire_v15/shots/u2';
+const SHOTS = mkdtempSync(`${tmpdir()}/inspire-dmsections-`); // per run: a fixed /tmp folder may belong to another user (EACCES)
 
 test('Data Management holds Relationships then Data filter, and no Data Filters name is shown; it fits 1280x800 without sideways scroll', async () => {
   const ui = await openUi('launch', STATE);

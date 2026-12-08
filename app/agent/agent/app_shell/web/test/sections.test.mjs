@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { DECIDE, FILTERS, HISTORY, LABEL, OWN_STATUSES, PERSON, TABLE, appInfo, openApp, prefsFirst, serveDist, toastSays, tracked, until } from './harness.mjs';
@@ -595,7 +596,7 @@ test('the Work list asks the server for its due-first order, and a list the user
   await context.close();
 });
 
-const SHOTS = '/tmp/cc_inspire/live/shell/proof';
+const SHOTS = mkdtempSync(join(tmpdir(), 'inspire-shell-proof-')); // per run: a fixed /tmp folder may belong to another user (EACCES)
 const LAZY_TIERS = { ...TIER_FILTERS, columns: { list: [{ column: 'priority_tier', label: 'Priority', type: 'multi_select', options: [], searchable: true, lazy: true }] } };
 
 test('proof: Fix this on the dashboard narrows Work to the tiers it counted when the tier choices load only on search', async () => {
