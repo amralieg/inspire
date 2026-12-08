@@ -17,15 +17,15 @@ function launchTableName(appDatabase) {
 
 function launchCreateSql(table) {
   return `CREATE TABLE IF NOT EXISTS ${table} (run_id BIGINT, job_id BIGINT, run_type STRING, inspire_database STRING, `
-    + 'session_id STRING, opened_session BOOLEAN, launched_by STRING, launched_at TIMESTAMP, output_folder STRING, output_checked STRING)';
+    + 'session_id STRING, opened_session BOOLEAN, launched_by STRING, launched_at TIMESTAMP, output_folder STRING, output_checked STRING, currency STRING)';
 }
 
 const OUTPUT_CHECKS = ['passed', 'manager'];
 
-function launchInsertStatement(table, { runId, jobId, runType, inspireDatabase, sessionId, openedSession, launchedBy, outputFolder = '', outputChecked = '' }) {
+function launchInsertStatement(table, { runId, jobId, runType, inspireDatabase, sessionId, openedSession, launchedBy, outputFolder = '', outputChecked = '', currency = '' }) {
   return {
-    sql: `INSERT INTO ${table} (run_id, job_id, run_type, inspire_database, session_id, opened_session, launched_by, launched_at, output_folder, output_checked) `
-      + 'VALUES (:run_id, :job_id, :run_type, :inspire_database, :session_id, :opened_session, :launched_by, current_timestamp(), :output_folder, :output_checked)',
+    sql: `INSERT INTO ${table} (run_id, job_id, run_type, inspire_database, session_id, opened_session, launched_by, launched_at, output_folder, output_checked, currency) `
+      + 'VALUES (:run_id, :job_id, :run_type, :inspire_database, :session_id, :opened_session, :launched_by, current_timestamp(), :output_folder, :output_checked, :currency)',
     parameters: [
       { name: 'run_id', value: String(runId), type: 'BIGINT' },
       { name: 'job_id', value: String(jobId), type: 'BIGINT' },
@@ -36,6 +36,7 @@ function launchInsertStatement(table, { runId, jobId, runType, inspireDatabase, 
       { name: 'launched_by', value: String(launchedBy || '').trim().toLowerCase(), type: 'STRING' },
       { name: 'output_folder', value: String(outputFolder || ''), type: 'STRING' },
       { name: 'output_checked', value: outputFolder && OUTPUT_CHECKS.includes(outputChecked) ? outputChecked : '', type: 'STRING' },
+      { name: 'currency', value: String(currency || '').trim().toUpperCase(), type: 'STRING' },
     ],
   };
 }
@@ -111,6 +112,12 @@ function sessionLaunchersStatement(table, inspireDatabase, sessionIds) {
       + 'ORDER BY opened_session DESC, launched_at',
     parameters: [{ name: 'inspire_database', value: String(inspireDatabase).trim().toLowerCase(), type: 'STRING' }, ...ids.map((id, i) => ({ name: `s${i}`, value: String(id), type: 'STRING' }))],
   };
+}
+
+// C47-CUJ-B-BUG-17: the run currency picked on Start step 1 travels with the launch, so every reader of the run gets it from the server.
+function sessionCurrenciesStatement(table, inspireDatabase, sessionIds) {
+  const st = sessionLaunchersStatement(table, inspireDatabase, sessionIds);
+  return st && { ...st, sql: st.sql.replace('launched_by FROM', 'currency FROM').replace(' ORDER BY opened_session DESC, launched_at', " AND currency <> '' ORDER BY opened_session DESC, launched_at") };
 }
 
 function sessionKnownStatements(table, inspireDatabase, sessionId) {
@@ -196,6 +203,7 @@ module.exports = {
   launchTableName,
   launchCreateSql,
   launchInsertStatement,
+  sessionCurrenciesStatement,
   runLauncherStatement,
   runJobStatement,
   sessionJobsStatement,
