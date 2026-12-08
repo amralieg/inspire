@@ -1,4 +1,4 @@
-# WS-CUJ-C results (49.5 since 2026-12-08 08:20Z, coordinator 49 3155784539721188; was 47.8 session 3518174583375631)
+# WS-CUJ-C results (49.5 since 2026-12-08 08:20Z, coordinator 50 3155784539722992 since 15:05Z, before that coordinator 49 3155784539721188; was 47.8 session 3518174583375631)
 
 Base since the restart: lane/c47_integ31 10c97ed1 (App still serves integ28 b1f0c4d0 until WS-DEPLOYWALK installs integ31).
 
@@ -128,3 +128,4 @@ Everything this workstream creates is named with prefix `c47c_`. It uninstalls, 
 - 18:40Z appreads extension DONE 856ee9a42 (F13 now covers own MVP Apps built by the App SP). Re-walk C01_pick and C16_01/02 after integ33 install.
 - 18:55Z c49: integ33 = lane/c47_integ33 a5b766d52 (regen + CI) carries appreads a521fe0f1, alert_norecipient, checkagain, schemaask, marketplace; F13 extension (09b26959c + 856ee9a42) and phone_header 853ab65c2 for integ34. F18 -> CUJ-B gaps_effort. O-03 -> Amr. failemail narrowed to F14 text.
 - 19:05Z F16 DONE adba7c2f1 (buildlife), for integ34. buildlife C17/C18 script ready (cujc_buildlife_uninstall.mjs + leave_nothing.py): REQ-802 bulk bar is on the Review page (ResultsPage.jsx:2250, ValueBulkBar.jsx); the single-uninstall confirm needs the use case id typed (ImplementControlTower.jsx:28-61). genapp C23 (run 944675516108700) RED: switcher on #1 disabled though #2/#3 are built (diagnosing); its 2 app-reads 403s = F13.
+- 19:15Z COORDINATOR 50 (3155784539722992, created by c49) replaces c49. MVP #4 BUILT (job run 609284039887403 SUCCESS). FREEZE for integ33 install (lane/c47_integ33 023122672, ~15:17Z DEPLOYWALK clock), relayed to buildlife, genapp, vibe, wizardrows; 2 walks running (genapp_assets1, wizardrows_phone2). Owner row from c50: Build-page app-reads 403 (DEPLOYWALK, integ32) = F13: integ33 has a521fe0f1 (verified, 3 patch-equal commits) -> 200 unknown, no 403; integ34 with 856ee9a42 runs the real check (inspire-c47-bakery-commerce is created by the App SP 2b2934d4, so the App-token retry reads it). Walk cap counts walk jobs only (vibe was counting CI runs).
