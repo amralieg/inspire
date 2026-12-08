@@ -8,8 +8,9 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 ## Builders (max 6, Sonnet)
 | slot | task | branch | started | status |
 |---|---|---|---|---|
+| b1 | integ34 frontend page-load break root cause + fix (sonnet) | lane/c47_i35_pageload | 20:38Z | running; report /tmp/c51_b1_report.md |
 ## Queue (next builders, in order)
-1. integ34 frontend break root cause + fix (bisect integ34_queue.tsv picks touching page-wide code; proof --uifile c23_perm_dialog, c29RunCard2, buildNeverBlocked) -> integ35.
+1. (b1 running) integ34 frontend break.
 2. Rebuild queue from the 7 `## c51 drain` sections after the drain.
 ## Spend
 c51 $2.5 at 20:20Z. Daily budget DEFAULT $300 (INS-AMR-12).
