@@ -11,7 +11,7 @@ SOURCES = {"tag": TAG, "app_sha": SHA, "agent_sha": SHA, "version": "9.9.9"}
 
 # The text of a real final release's notes (the v1.6.0 notes), the shape the validator must accept.
 V160_NOTES = '''
-# Inspire v1.6.0
+# go/inspire v1.6.0
 
 This release puts a business value on every use case: a step-by-step Calculate value wizard, value boxes on cards, runs and the Review header, and an estimated-value disclaimer wherever a value shows. go/inspire's App identity now holds every permission it needs up front, so a Build no longer stops on read access, and model calls go through the Unity AI Gateway.
 
