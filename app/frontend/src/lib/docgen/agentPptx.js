@@ -11,6 +11,7 @@ import { portfolioChartSvg } from './designs/ucCharts.js';
 import { fit } from './docStyles.js';
 import { buildAgentModel, mix, agentOutline, DOC_COLORS as C, withDocTheme, DOC_INDEX_COLUMNS, DOC_QUALITY_ORDER, DOC_VALUE_LEFT, qualityColor } from './agentModel.js';
 import { METRIC_HEX } from '../metricStyle.js';
+import { withDocLanguage } from '../valueWizard.js';
 import { VALUE_BRIEF } from '../valueLabels.js';
 
 const W = 13.333;
@@ -578,7 +579,7 @@ function infographicSlide(d, m) {
 
 // _build_presentation_deck: the slide order of the agent deck, plus the value slide after the domains.
 
-export const buildAgentDeck = (m) => withDocTheme(m.theme, () => buildDeck(m));
+export const buildAgentDeck = (m) => withDocTheme(m.theme, () => withDocLanguage(m.language, () => buildDeck(m)));
 function buildDeck(m) {
   const d = new Deck(m);
   const chosen = new Set(m.top.map((v) => v.uc));

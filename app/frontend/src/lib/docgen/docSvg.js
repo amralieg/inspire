@@ -1,5 +1,5 @@
 // FX-113 (REQ-503): the SVG infographic and brief pages. Every text is XML-escaped; every content block is wrapped in <g data-block="id">.
-import { moneyText } from '../valueWizard.js';
+import { moneyText, withDocLanguage } from '../valueWizard.js';
 import { designOf, toDesignModel } from './designs/model.js';
 import { scoreInfographic, posterInfographic } from './designs/scoreInfographic.js';
 import { resetLog, rtlSvg, SPILL, wrap as designWrap, T, rect, svgDoc } from './designs/core.js';
@@ -164,10 +164,10 @@ const designRtl = (m, svg) => (m.rtl ? rtlSvg(svg) : svg);
 // REQ-561: with the agent card views the infographic grows a tile per use case that carries every business section of the side panel.
 // C26: infographicPagesSvg cuts it into pages of at most three A4 pages (every tile kept); infographicSvg is the same as one tall svg.
 const panelPalette = (theme) => (theme.design ? paletteOf(theme.design, theme.tokens) : { page: theme.bg, card: theme.surface, ink: theme.ink, body: theme.ink, muted: theme.muted, accent: theme.accents[0], cats: theme.accents });
-export const infographicSvg = (m, theme, views = null) => withLabels(m.labels, () => {
+export const infographicSvg = (m, theme, views = null) => withDocLanguage(m.language, () => withLabels(m.labels, () => {
   const svg = infographicSvgOf(m, theme, views);
   return views ? withPanelTiles(svg, views, panelPalette(theme), { rtl: m.rtl }) : svg.replace(/<!--cut:\d+-->/g, '');
-});
+}));
 export const infographicPagesSvg = (m, theme, views = null) => splitInfographic(infographicSvg(m, theme, views));
 function infographicSvgOf(m, theme, views = null) {
   const d = designed(m, theme, { empty: true });
@@ -213,7 +213,7 @@ function summaryPages(d, theme) {
   return out;
 }
 
-export const briefPagesSvg = (m, theme) => withLabels(m.labels, () => briefPagesSvgOf(m, theme));
+export const briefPagesSvg = (m, theme) => withDocLanguage(m.language, () => withLabels(m.labels, () => briefPagesSvgOf(m, theme)));
 function briefPagesSvgOf(m, theme) {
   const d = designed(m, theme);
   if (d) {

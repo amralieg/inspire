@@ -2,7 +2,7 @@
 // A .docx is a zip of a few XML parts; JSZip (already installed under pptxgenjs, now a direct dependency) writes the zip, so there is no
 // separate Word library. Text runs through the same labels as the other documents, so a second language prints translated.
 import JSZip from 'jszip';
-import { moneyText } from '../valueWizard.js';
+import { moneyText, withDocLanguage } from '../valueWizard.js';
 import { XML_ILLEGAL_RE } from './docText.js';
 import { LB, withLabels } from './docLabels.js';
 import { VALUE_BRIEF } from '../valueLabels.js';
@@ -129,7 +129,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
   const fillOf = (d) => DOMAIN_FILLS[Math.max(0, groups.findIndex((g) => g.domain === d)) % DOMAIN_FILLS.length];
   const top = m.useCases.map((u) => u.score).filter((s) => Number.isFinite(s));
 
-  withLabels(m.labels, () => {
+  withDocLanguage(m.language, () => withLabels(m.labels, () => {
     // Cover: a full-width dark block with the title, the business name and the date, then three colour tiles.
     const dateText = new Date().toLocaleDateString(LOCALES[m.language] && LOCALES[m.language] !== 'en' ? LOCALES[m.language] : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     body.push(`<w:tbl>${tblPr()}<w:tblGrid><w:gridCol w:w="${W}"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="6600" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${W}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${DARK}"/><w:vAlign w:val="center"/></w:tcPr>`
@@ -226,7 +226,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
     ['doc_method_2', 'doc_method_3', 'doc_method_5'].forEach((k, i) => body.push(paraXml(run(`${i + 1}  `, { bold: true, color: K.coral, size: 28 }) + run(LB(AGENT_EN[k])), { shade: i % 2 ? 'FFFFFF' : K.ice, edge: K.teal_mid, after: 80 })));
     para(LB('Estimates are AI-generated from your data and strategy. Treat them as a starting point.'), { color: GREY, before: 240 });
     if (has(m, 'disclaimer')) para(LB(AGENT_EN.doc_disclaimer_ai), { color: GREY, size: 22 });
-  });
+  }));
 
   const zip = new JSZip();
   zip.file('[Content_Types].xml', CONTENT_TYPES);

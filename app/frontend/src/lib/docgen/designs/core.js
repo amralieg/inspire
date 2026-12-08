@@ -3,6 +3,7 @@
 import { ICONS } from './icons.js';
 import { LB } from '../docLabels.js';
 import { compactNumber, underOne } from '../../targetKpi.js';
+import { docLocalMoney } from '../../valueWizard.js';
 import disclaimer from '../../../../../backend/lib/valueDisclaimer.json' with { type: 'json' };
 
 export { ICONS };
@@ -27,7 +28,7 @@ export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '
 
 // ---------- money, same rule as the App (targetKpi.stakeShort) ----------
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ' };
-export const money = (n, cur = 'USD') => underOne(n, cur) || `${SYMBOLS[cur] || ''}${compactNumber(n)}`;
+export const money = (n, cur = 'USD') => docLocalMoney(cur, n) || underOne(n, cur) || `${SYMBOLS[cur] || ''}${compactNumber(n)}`;
 export const moneyYear = (n, cur) => `${money(n, cur)} a year`;
 
 // ---------- colour + contrast ----------

@@ -119,10 +119,11 @@ export async function infographicPdf(m, theme, agent, rasterize, drawn = null) {
 // `used` counts the concepts the batch has drawn: with AI choose, a concept already drawn gives way to the least used one (ties keep the pick's order),
 // so six use cases of one kind do not all get the same picture. `value` ({ amount, currency }) is the use case's value, drawn as the hero figure.
 export async function drawInfographic(useCase, { options = {}, theme = null, post = null, where = {}, used = {}, value = null, labels = null, story = null, link = null } = {}) {
+  const language = (options.languages && options.languages[0]) || options.language || 'English';
   const forced = SCENARIO_IDS.includes(options.infographicStyle) ? options.infographicStyle : '';
   const orientation = options.orientation || 'landscape';
   // The use case story page is the default; a concept the user chose in the dialog still wins.
-  if (story && !forced) return infographicFor(useCase, { orientation, scenario: 'story', value, theme: theme || resolveTheme(options.style, options.palette, options.customColor, options.theme), ...story });
+  if (story && !forced) return infographicFor(useCase, { orientation, scenario: 'story', value, language, theme: theme || resolveTheme(options.style, options.palette, options.customColor, options.theme), ...story });
   let { pick } = await pickInfographic(useCase, { post, vibe: String(options.vibe ?? '').trim(), scenario: forced, orientation, where });
   if (!forced) {
     const order = [pick.scenario, fallbackPick(useCase).scenario, 'isometric', 'beforeafter', ...SCENARIO_IDS];
@@ -130,9 +131,9 @@ export async function drawInfographic(useCase, { options = {}, theme = null, pos
     if (next !== pick.scenario) pick = { scenario: next };
     used[next] = (used[next] || 0) + 1;
   }
-  const hero = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount) : '';
+  const hero = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount, language) : '';
   if (hero) pick = { ...pick, hero: { value: hero, label: pick.hero?.label || 'a year' } };
-  return infographicFor(useCase, { orientation, scenario: pick.scenario, content: pick, theme: theme || resolveTheme(options.style, options.palette, options.customColor, options.theme), logo: options.logo || '', labels, ...link });
+  return infographicFor(useCase, { orientation, scenario: pick.scenario, content: pick, theme: theme || resolveTheme(options.style, options.palette, options.customColor, options.theme), logo: options.logo || '', labels, language, ...link });
 }
 
 async function makeFile(file, m, theme, options, agent, net = {}) {

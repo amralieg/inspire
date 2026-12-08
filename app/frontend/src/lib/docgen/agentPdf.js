@@ -9,6 +9,7 @@ import {
 import { chartTypesFor, ucChartSvg, portfolioChartSvg } from './designs/ucCharts.js';
 import { execSummaryParas, EXEC_LABEL, purposeParas, storyPick, fitExecSummary, execShown } from './storyParts.js';
 import { withLabels } from './docLabels.js';
+import { withDocLanguage } from '../valueWizard.js';
 import { rasterPage } from './pngIndexed.js';
 import { svgToOps } from './svgOps.js';
 import { BRAND_NAME, NOVA_SVG, runUrl, useCaseUrl as caseUrl } from '../brand.js';
@@ -994,7 +995,7 @@ export function agentPdfPages(args) {
 }
 export function pagesOf(m) {
   // C28: the document's labels are in force while its pages are drawn, so the chart texts speak its language.
-  return withDocTheme(m.theme, () => withLabels(m.docLabels, () => pagesIn(m)));
+  return withDocTheme(m.theme, () => withDocLanguage(m.language, () => withLabels(m.docLabels, () => pagesIn(m))));
 }
 function pagesIn(m) {
   // RC5-DOC-04: a text or table page that is short shares its page with the next one when both fit; a section's first page is the page it now starts on.

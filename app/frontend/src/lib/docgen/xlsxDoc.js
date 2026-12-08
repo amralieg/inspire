@@ -21,7 +21,7 @@ const quote = (v) => String(v).replace(/"/g, '""');
 const link = (url, label) => (url ? { value: { formula: `HYPERLINK("${quote(url)}","${quote(label)}")`, result: String(label) }, font: LINK } : { value: String(label) });
 const lines = (items) => (items || []).join('\n');
 // RC11K3-K12-01: a money cell is the shared value text (moneyText), never a raw number that Excel shows as 1.3E+21.
-const yearOf = (u, n) => { const y = (u.value?.yearly || []).find((x) => Number(x.year) === n); return y && Number.isFinite(Number(y.likely)) ? moneyText(u.value.currency, Number(y.likely)) : null; };
+const yearOf = (u, n, m) => { const y = (u.value?.yearly || []).find((x) => Number(x.year) === n); return y && Number.isFinite(Number(y.likely)) ? moneyText(u.value.currency, Number(y.likely), m?.language) : null; };
 
 // Each column: the cell for one use case, { value, font?, numFmt?, fill? }; `m` is the model (the App address and run), the link cells need it.
 const CELL = {
@@ -34,7 +34,7 @@ const CELL = {
   priority: (u) => ({ value: Number.isFinite(u.priorityScore) ? PRIORITY_BANDS.find(([min]) => u.priorityScore >= min)[1] : '' }),
   value: (u) => ({ value: u.value ? u.value.text : null, font: { color: { argb: `FF${tone('value')}` } } }),
   value_status: (u) => ({ value: u.value ? u.value.status : 'not calculated yet' }),
-  y1: (u) => ({ value: yearOf(u, 1) }), y2: (u) => ({ value: yearOf(u, 2) }), y3: (u) => ({ value: yearOf(u, 3) }),
+  y1: (u, m) => ({ value: yearOf(u, 1, m) }), y2: (u, m) => ({ value: yearOf(u, 2, m) }), y3: (u, m) => ({ value: yearOf(u, 3, m) }),
   type: (u) => ({ value: u.type }), technique: (u) => ({ value: u.technique }), sponsor: (u) => ({ value: u.sponsor }), beneficiary: (u) => ({ value: u.beneficiary }),
   tables_count: (u) => ({ value: (u.tables || []).length }),
   tables: (u) => ({ value: (u.tables || []).join(', ') }),
@@ -98,7 +98,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   const { default: ExcelJS } = await import('exceljs'); // lazy: the main bundle does not carry the writer
   const wb = new ExcelJS.Workbook();
   const us = model.useCases;
-  const money = (n) => ({ value: moneyText(model.total?.currency, n) });
+  const money = (n) => ({ value: moneyText(model.total?.currency, n, model.language) });
 
   // Summary: the mark, the name, the run, the totals and the top 10 by score.
   const top = [...us].filter((u) => Number.isFinite(u.score)).sort((a, b) => b.score - a.score).slice(0, 10);
