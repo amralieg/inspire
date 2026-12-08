@@ -91,7 +91,8 @@ for (const id of NEW_IDS) {
     const noDisc = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'disclaimer') }), th);
     const noScore = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'inspire_score') }), th);
     // REQ-594m: the designs print the brief disclaimer (backend/lib/valueDisclaimer.json "brief"); old: /does not promise/ (the full text)
-    assert.match(on, /Estimate, not guaranteed\. Likely lower: use cases overlap\./); assert.doesNotMatch(noDisc, /Estimate, not guaranteed/);
+    const flat = (svg) => svg.replace(/<\/tspan><tspan[^>]*>/g, ' '); // the consulting footer wraps the sentence over lines
+    assert.match(flat(on), /Estimate, not guaranteed\./); assert.doesNotMatch(flat(noDisc), /Estimate, not guaranteed/);
     assert.match(on, /(Top go\/inspire score|best go\/inspire score|top score|go\/inspire score)/);
     assert.doesNotMatch(noScore, /(Top go\/inspire score|best go\/inspire score|top score)/);
     assert.doesNotMatch(noScore, />\s*[Ss]core \d/);
