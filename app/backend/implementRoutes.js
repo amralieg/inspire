@@ -2993,7 +2993,8 @@ function registerImplementRoutes(app, deps) {
       if (!table) throw I.badRequest('Name the use case table to plan the value on.');
       const scopes = await launchScopesOf(req, warehouseId, req.body?.table_scope);
       await refuseMetricView(req, warehouseId, table);
-      const columns = GP.scopedColumns(await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table))), scopes, table);
+      const tableColumns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
+      const columns = GP.scopedColumns(tableColumns, scopes, table);
       const dateColumn = VY.dateColumnOf(columns);
       // RC7-B-03: no date column is no dead end: the period the person gave (period_days) or one assumed year scales the counts, and the plan says which.
       let period = dateColumn ? null : VY.periodOf(req.body?.period_days);
@@ -3053,7 +3054,7 @@ function registerImplementRoutes(app, deps) {
           if (outsideRange(last, range)) valueCheck = { amount: last, low: range.low, high: range.high };
         }
       }
-      if (!counted.days || !counted.groups.length) throw Object.assign(I.badRequest(`go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422), { details: { code: 'source_missing' } });
+      if (!counted.days || !counted.groups.length) throw Object.assign(I.badRequest(`go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422), tableColumns.length ? {} : { details: { code: 'source_missing' } }); // source_missing only when the table itself is gone, not when it has no records
       // REQ-472 (c): the model reviews the plan's value and tunes it (up to 3 rounds); a review that could not run, or never approved, sets value_check.
       let review = null;
       if (plan.model && defaultYearlyOf({ ...plan, groups: counted.groups }) !== null) {
