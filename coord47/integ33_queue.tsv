@@ -1,0 +1,34 @@
+# integ33 queue (coordinator 49), base = lane/c47_integ32 7958f3bf. Same columns as integ32_queue.tsv. integ32's picked set is frozen in integ32_queue_final.tsv.
+lane	sha	owner	status	evidence	regen
+lane/c47_cujb_value500	0e86343c	CUJ-B	READY	F06 fail 751757308571356 pass 615377354699324	no
+lane/c47_cujb_termsamt	ea7cc5b5	CUJ-B	READY	BUG-18 D-CUJB-01 fail 296325387567327 pass 480357692667905 (107/107)	yes
+lane/c47_req178_grants	edaa6c31	LEDGER	READY	backend 845951199903613: 53 fails all in base	no
+lane/c47_cujb_hebrew	-	CUJ-B	WAIT	rebase onto integ32 7958f3bf	maybe
+lane/c47_cujb_gaps_results_ids	-	CUJ-B-GAPS	WAIT	rebase onto integ32 7958f3bf	maybe
+lane/c49_b6_alltick	82784f45c	FIX	READY	PICK-EXCEPT c19Ux3Runs, d5RunPlanner (runsqueue copies kept), per fix_pick_integ32.tsv 5d56e46	no
+lane/c49_b6_figsync	bb91ccd25	FIX	READY	PICK-EXCEPT: only whole.test.mjs (ui821 stricter copy kept), per fix_pick_integ32.tsv	no
+lane/c49_b6_docnames	bac2609cf	FIX	READY	fx114 915087681654682	no
+lane/c47_fix_i31_g9label	6682a0eb6	FIX	WAIT	verifying (contains b6_labelsync)	no
+lane/c47_fix_ui821	e664976ee	FIX	WAIT	results.ui MVP tiles red; needs retrycontrast (in integ32)	no
+lane/c47_fix_nestedbtn	abf666289	FIX	WAIT	fx104ChangeRunValue red	maybe
+lane/c47_fix_628data	4a848f92c	FIX	HOLD	review v200 re-pins + v221 exemption hunks first	yes
+lane/c47_fix_shell821	a8f4e42fd	FIX	HOLD	more updates coming	no
+lane/c47_fix_backend_821	70c8681ed	FIX	WAIT	backend 857051345619069	no
+lane/c47_fix_821parity	-	FIX	WAIT	D-C49-FIX-01 building	yes
+lane/c47_cujA_nouseschema	91221d41	CUJ-A	WAIT	REQ-825 backend 149436238209474	no
+lane/c47_cujA_planid	-	CUJ-A	WAIT	plan_id reuse across sessions (b11 building)	no
+lane/c47_cujA_ring	-	CUJ-A	WAIT	ScrollProgressRing phone (b12)	yes
+lane/c47_cujc_appreads	-	CUJ-C	WAIT	F13 app-reads 403 (building)	no
+lane/c47_req_aud01c	-	PROMPTS	WAIT	option 3 building	yes
+lane/c49_upg02	5795469	DEPLOYWALK	WAIT	rewording for the decided 'service principal' scan	no
+lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red on CI	no
+lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198	no
+lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
+lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
+lane/c49_b14_fx56_idlink	-	c49	WAIT	building	yes
+lane/c49_b15_alert_default	-	c49	WAIT	building	yes
+lane/c49_b16_shellids	-	c49	WAIT	building	yes
+lane/c49_b17_authzprobe	-	c49	WAIT	building	no
+lane/c49_b18_blaunch	-	c49	WAIT	building (TRIAGE RC7-B-06)	yes
+scratch/w30-drill	250418ca	TRIAGE	WAIT	python first (low)	no
+# never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes
