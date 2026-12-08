@@ -636,7 +636,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
       {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
+          <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete && figures !== undefined ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
             empty={isFailed ? 'No use cases were written before the run failed.' : finished ? 'No use cases were written.' : <BusyNote inline text={isPending && sessionOnly ? 'No step yet.' : isPending ? 'Waiting for the run to start.' : 'Waiting for the first step.'} />} />
           <aside className="min-w-0 space-y-4">
             <ConsultantSavedBox className="w-full" counts={{ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }} got={consultantSaved({ use_cases: liveUseCases.length, mvps: liveUseCases.filter((u) => u.mvp).length }, consultantPrefs().overrides)} />
