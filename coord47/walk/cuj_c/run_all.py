@@ -1,0 +1,149 @@
+#!/usr/bin/env python3.12
+"""Walk all 24 WS-CUJ-C CUJs (C01..C24): one serverless job per runnable script, in parallel; write coord47/ws/cuj_c_runall.md.
+
+usage: run_all.py [--only C01,C04] [--mvp-session SID] [--mvp NAME|NAME2] [--session SID] [--name RUN] [--dry-run] [--timeout S] [--app URL]
+needs: none = no MVP; mvp = any built MVP (--mvp-session); own_mvp = a c47c_ MVP we built (--mvp or MVP-BUILT: lines of cuj_c_setup.md);
+two_mvps = two own MVPs. An unmet need prints BLOCKED-F02 (Build refused by the missing READ METADATA grant, so no MVP exists).
+A CUJ with no walk script prints NO-SCRIPT. CUJs sharing one script+args run in one job (label c47c_all_<first cuj>_<stamp>).
+"""
+import argparse, json, os, re, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WS_MD = os.path.join(HERE, "..", "..", "ws", "cuj_c_runall.md")
+SETUP_MD = os.path.join(HERE, "..", "..", "ws", "cuj_c_setup.md")
+WALKS = "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks"
+P = "my-uae"
+RO_SESSION = "179667240474257831"  # WS-DEPLOYWALK, read only
+RO_NAME = "C47 bakery walk"
+# cuj -> (script, args template, needs, row id prefixes owned by the CUJ). {S} session, {N} run name, {M} mvp session, {U} own MVP names (a|b), {U1} first own MVP, {A} generated App url
+CUJS = {
+    "C01": ("cujc_buildpage.mjs", ["--session", "{S}", "--name", "{N}"], "none", ["C01_"]),
+    "C02": ("cujc_wizard.mjs", ["--session", "{S}", "--name", "{N}"], "none", ["C02_"]),
+    "C03": (None, [], "mvp", []),
+    "C04": (None, [], "none", []),  # only explore scripts exist (cujc_refusal_explore*.mjs, no rows)
+    "C05": (None, [], "mvp", []),
+    "C06": ("cujc_appcore.mjs", ["--cuj", "c06", "--session", "{M}", "--matrix", "1"], "mvp", ["C06_"]),
+    "C07": ("cujc_appcore.mjs", ["--cuj", "c07", "--session", "{M}", "--matrix", "1"], "mvp", ["C07_"]),
+    "C08": ("cujc_appassets.mjs", ["--cuj", "c08", "--session", "{M}", "--matrix", "1"], "mvp", ["C08"]),
+    "C09": ("cujc_appassets.mjs", ["--cuj", "c09", "--session", "{M}", "--matrix", "1"], "mvp", ["C09"]),
+    "C10": ("cujc_appassets.mjs", ["--cuj", "c10", "--session", "{M}", "--matrix", "1", "--write", "1", "--usecase", "{U1}"], "own_mvp", ["C10"]),
+    "C11": ("cujc_appassets.mjs", ["--cuj", "c11", "--session", "{M}", "--matrix", "1"], "mvp", ["C11"]),
+    "C12": ("cujc_appassets.mjs", ["--cuj", "c12", "--session", "{M}", "--matrix", "1"], "mvp", ["C12"]),
+    "C13": ("cujc_vibe.mjs", ["--phase", "vibe", "--mvp", "{U1}", "--ask", "c47c add a column", "--previous", "keep"], "own_mvp", ["V"]),
+    "C14": ("cujc_vibe.mjs", ["--phase", "rollback", "--mvp", "{U1}", "--to", "1"], "own_mvp", ["R"]),
+    "C15": ("cujc_vibe.mjs", ["--phase", "check", "--mvp", "{U1}"], "own_mvp", ["K"]),
+    "C16": (None, [], "own_mvp", []),
+    "C17": ("cujc_lifecycle.mjs", ["--phase", "uninstall", "--session", "{S}", "--uc", "{U1}"], "own_mvp", ["C17"]),
+    "C18": ("cujc_lifecycle.mjs", ["--phase", "bulk", "--session", "{S}", "--ucs", "{U}"], "two_mvps", ["C18"]),
+    "C19": ("cujc_buildpage.mjs", ["--session", "{S}", "--name", "{N}"], "none", ["C19_"]),
+    "C20": ("cujc_lifecycle.mjs", ["--phase", "marketplace", "--session", "{S}"], "none", ["C20"]),
+    "C21": (None, [], "own_mvp", []),
+    "C22": (None, [], "mvp", []),
+    "C23": ("cujc_appcore.mjs", ["--cuj", "c23", "--session", "{M}", "--matrix", "1"], "two_mvps", ["C23_"]),
+    "C24": ("cujc_appcore.mjs", ["--cuj", "c24", "--session", "{M}", "--matrix", "1"], "mvp", ["C24_"]),
+}
+RANK = {"FAIL": 3, "AMBER": 2, "NOT-RUN": 1, "PASS": 0}
+
+
+def db(*a, parse=True):
+    o = subprocess.check_output(["databricks", *a, "-p", P], text=True)
+    return json.loads(o) if parse and o.strip() else o
+
+
+def own_mvps():
+    """Own built MVP names: lines 'MVP-BUILT: <name>' of cuj_c_setup.md (none until a Build is accepted)."""
+    try:
+        return [m.strip() for m in re.findall(r"MVP-BUILT:\s*(c47c_[^|\n]+)", open(SETUP_MD).read())]
+    except OSError:
+        return []
+
+
+def unmet(need, ctx):
+    if need == "mvp" and not ctx["M"]:
+        return "no MVP session (--mvp-session)"
+    if need == "own_mvp" and not ctx["own"]:
+        return "no own c47c_ MVP (cuj_c_setup.md has no MVP-BUILT line; --mvp)"
+    if need == "two_mvps" and len(ctx["own"]) < 2:
+        return "fewer than two own c47c_ MVPs"
+    return None
+
+
+def fill(tpl, ctx):
+    sub = {"{S}": ctx["S"], "{N}": ctx["N"], "{M}": ctx["M"] or "", "{U}": "|".join(ctx["own"]), "{U1}": (ctx["own"] or [""])[0]}
+    return [sub.get(t, t) for t in tpl]
+
+
+def submit(script, argv, label, app, timeout):
+    cmd = [sys.executable, os.path.join(HERE, "submit_walk.py"), script, "--label", label, "--no-wait", "--timeout", str(timeout)]
+    if app:
+        cmd += ["--app", app]
+    out = subprocess.check_output(cmd + ["--", *argv], text=True, cwd=HERE)
+    return json.loads(out.split("SUBMITTED ", 1)[1].splitlines()[0])
+
+
+def rag_of(rows):
+    return max((r.get("rag", "NOT-RUN") for r in rows), key=lambda x: RANK.get(x, 1), default="NOT-RUN")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default=""); ap.add_argument("--mvp-session", default=""); ap.add_argument("--mvp", default="")
+    ap.add_argument("--session", default=RO_SESSION); ap.add_argument("--name", default=RO_NAME)
+    ap.add_argument("--app", default=""); ap.add_argument("--timeout", type=int, default=5400); ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    only = [c.strip().upper() for c in a.only.split(",") if c.strip()] or list(CUJS)
+    ctx = {"S": a.session, "N": a.name, "M": a.mvp_session, "own": [m for m in a.mvp.split("|") if m] or own_mvps()}
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    jobs, plan = {}, {}  # (script, args) -> job ; cuj -> status
+    for c in only:
+        script, tpl, need, pre = CUJS[c]
+        if script is None:
+            plan[c] = ("NO-SCRIPT", None); continue
+        why = unmet(need, ctx)
+        if why:
+            plan[c] = ("BLOCKED-F02", why); continue
+        argv = fill(tpl, ctx)
+        key = (script, tuple(argv))
+        if key not in jobs:
+            jobs[key] = {"script": script, "args": argv, "cujs": [], "label": f"c47c_all_{c.lower()}_{stamp}"}
+        jobs[key]["cujs"].append(c); plan[c] = ("RUN", jobs[key])
+    for c in only:
+        print(c, plan[c][0], plan[c][1]["script"] + " " + " ".join(plan[c][1]["args"]) if plan[c][0] == "RUN" else (plan[c][1] or ""))
+    if a.dry_run:
+        return
+    for j in jobs.values():
+        j["rec"] = submit(j["script"], j["args"], j["label"], a.app, a.timeout)
+        print("SUBMITTED", j["label"], j["rec"]["run_id"], flush=True)
+    pending = set(id(j) for j in jobs.values())
+    while pending:
+        time.sleep(30)
+        for j in jobs.values():
+            if id(j) in pending:
+                r = db("jobs", "get-run", str(j["rec"]["run_id"]), "-o", "json")
+                if r["state"].get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
+                    j["state"] = r["state"].get("result_state") or r["state"].get("life_cycle_state"); pending.discard(id(j))
+    for j in jobs.values():
+        out = j["rec"]["out"]
+        for name, key in (("results.json", "res"), ("app_version.json", "ver")):
+            try:
+                j[key] = json.loads(db("workspace", "export", f"{out}/{name}", "--format", "AUTO", parse=False))
+            except Exception:
+                j[key] = None
+    lines = [f"# WS-CUJ-C run_all results ({stamp})", "",
+             f"Command: `python3.12 coord47/walk/cuj_c/run_all.py {' '.join(sys.argv[1:])}`; session {ctx['S']}, run name {ctx['N']}, MVP session {ctx['M'] or '-'}, own MVPs {'|'.join(ctx['own']) or '-'}.", "",
+             "| CUJ | RAG | Job run | Results folder | App version | Detail |", "|---|---|---|---|---|---|"]
+    for c in only:
+        st, j = plan[c]
+        if st != "RUN":
+            lines.append(f"| C47-CUJ-{c} | {st} | - | - | - | {j or 'no row-structured walk script yet'} |"); continue
+        rows = [r for r in (j["res"] or {}).get("rows", []) if any(r["id"].startswith(p) for p in CUJS[c][3])]
+        rag = rag_of(rows) if rows else ("FAIL" if j["state"] != "SUCCESS" else "NOT-RUN")
+        worst = [f"{r['id']} {r['viewport']}/{r['theme']}: {(r.get('error') or r.get('cause') or r.get('detail') or '')[:90]}" for r in rows if r.get("rag") == rag and rag != "PASS"][:3]
+        ver = ((j["ver"] or {}).get("agentVersion")) or "?"
+        lines.append(f"| C47-CUJ-{c} | {rag} | {j['rec']['run_id']} ({j['state']}) | {j['rec']['out']} | {ver} | {len(rows)} rows; {'; '.join(worst) or 'all PASS'} |".replace("\n", " "))
+    os.makedirs(os.path.dirname(WS_MD), exist_ok=True)
+    open(WS_MD, "w").write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+main()
