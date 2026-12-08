@@ -21,7 +21,7 @@ async function openReview(view) {
   return ui;
 }
 
-test('Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 9 inside each row', async () => {
+test('Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row', async () => {
   const ui = await openReview();
   const { page } = ui;
   try {
@@ -31,7 +31,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
     // REQ-658/659 (Amr, 2 Dec): primary filters inline (4 pills) and See the hours add controls; cap 26 (Amr approved the test sync 3 Dec 00:3xZ); RC11K3-K11-02 (REQ-538) keeps Active, Archived and Help me choose visible: cap 29.
     const inRows = await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.map((row) => row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length));
     assert.ok(inRows.length > 0, 'the rows are on screen');
-    for (const n of inRows) assert.ok(n <= 9, `a row has ${n} controls > 9 (${inRows})`); // results#17: a built row shows Generate docs outside More, so one more control; REQ-441 (7 Dec, newer than the cap of 8): a row whose value calculation failed offers Retry, so one more (OLD: n <= 8)
+    for (const n of inRows) assert.ok(n <= 8, `a row has ${n} controls > 8 (${inRows})`); // results#17: a built row shows Generate docs outside More, so one more control
     const outside = f.controls.length - await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.reduce((sum, row) => {
       const r = row.getBoundingClientRect();
       return r.top < window.innerHeight && r.bottom > 0 ? sum + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length : sum;

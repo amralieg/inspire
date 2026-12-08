@@ -1022,6 +1022,15 @@ export default function ResultsPage({
     }));
   };
 
+  // REQ-441 / REQ-516: failed value rows grow (reason, Retry) after the open row was scrolled to; once the auto run ends, bring the open row back into view.
+  const bulkRunning = Boolean(bulkHere?.running);
+  useEffect(() => {
+    if (bulkRunning) return;
+    const row = document.querySelector('[data-use-case-row][data-open]');
+    const r = row?.getBoundingClientRect();
+    if (r && (r.top < 0 || r.bottom > window.innerHeight)) row.scrollIntoView({ block: 'nearest' });
+  }, [bulkRunning]);
+
   useEffect(() => {
     const want = pendingUseCase.current;
     if (!want || !results || loading) return;
