@@ -26,6 +26,8 @@ function workspaceFor(opts, live) {
     if (url.pathname.startsWith('/api/2.0/preview/scim/v2/Me')) {
       return [200, call.token === SP_TOKEN ? { userName: 'sp-app-id', applicationId: 'sp-app-id', displayName: 'inspire-app' } : { userName: PERSON_EMAIL }];
     }
+    if (opts.latency && url.pathname === '/api/2.1/unity-catalog/catalogs') return [200, { catalogs: [...new Set(names.map((n) => n.split('.')[0]))].map((name) => ({ name })) }];
+    if (opts.latency && url.pathname.startsWith('/api/2.0/permissions/apps/')) return [200, { access_control_list: [{ user_name: 'owner@example.com', all_permissions: [{ permission_level: 'CAN_MANAGE' }] }] }];
     const eff = url.pathname.match(/^\/api\/2\.1\/unity-catalog\/effective-permissions\/(catalog|schema|table)\/(.+)$/);
     if (eff && opts.effBurst) live.inflight -= 1; // effBurst: the call's slot is free again once it answers
     if (eff && call.burst) return [429, { error_code: 'RESOURCE_EXHAUSTED', message: 'rate limited' }, { 'Retry-After': '1' }];
@@ -79,21 +81,24 @@ async function launch(opts = {}) {
   const o = { tables: ['main.s.orders'], personProbe: 'ok', headers: SIGNED_IN, scope: 'main.s.orders', ...opts };
   const live = { personGets: [], inflight: 0, peak: 0, throttled: 0 };
   // effBurst: N, the workspace answers 429 to an effective-permissions call that starts while N others are still in flight (each takes 100 ms)
-  const delay = o.effBurst ? (call) => {
+  let delay = o.effBurst ? (call) => {
     if (!/effective-permissions/.test(call.path)) return 0;
     live.inflight += 1; live.peak = Math.max(live.peak, live.inflight);
     call.burst = live.inflight > o.effBurst; if (call.burst) live.throttled += 1;
     return 100;
   } : null;
+  // latency: { rest, sql }, a fixed delay in ms per REST call and per SQL statement
+  if (o.latency) delay = (call) => (new URL(`http://x${call.path}`).pathname === '/api/2.0/sql/statements' ? o.latency.sql : o.latency.rest);
   const workspace = await fakeWorkspace(workspaceFor(o, live), { delay });
   let inspire = null;
   try {
-    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
+    inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, ...(o.latency ? { DATABRICKS_APP_NAME: 'inspire' } : {}) });
+    const sent = Date.now();
     const resp = await fetch(`${inspire.url}${o.route || '/api/run'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
       body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
     const calls = workspace.calls;
     const data = await resp.json();
-    return { status: resp.status, data, text: JSON.stringify(data), calls, live,
+    return { sent, status: resp.status, data, text: JSON.stringify(data), calls, live,
       jobs: calls.filter((c) => JOB.test(new URL(`http://x${c.path}`).pathname)) };
   } finally {
     if (inspire) await inspire.stop();

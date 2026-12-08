@@ -171,6 +171,8 @@ const whyOf = (err) => String((err && err.message) || err);
 
 async function schemaPlan(dbFetch, host, token, catalog, schema, listed) {
   const name = `${catalog}.${schema}`;
+  const readableRead = readableListing(listed, dbFetch, host, token, catalog, schema); // REQ-803 R3: asked together with the browse listing, read after it
+  readableRead.catch(() => {});
   let run;
   try {
     run = whole(await listTables(dbFetch, host, token, catalog, schema, { browse: true }), name, 'tables');
@@ -179,7 +181,7 @@ async function schemaPlan(dbFetch, host, token, catalog, schema, listed) {
   }
   let readable = [];
   try {
-    readable = whole(await readableListing(listed, dbFetch, host, token, catalog, schema), name, 'tables');
+    readable = whole(await readableRead, name, 'tables');
   } catch (err) {
     if (!unseen(err)) return unsure(name, whyOf(err));
   }

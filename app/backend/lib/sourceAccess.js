@@ -36,6 +36,14 @@ async function inPool(items, size, fn) {
   return out;
 }
 
+// REQ-803 R3: the tables one reader's probe read in full during this request, so the launch check does not probe them again.
+function provenReadable(req, token, warehouseId) {
+  const all = req.provenReads || (req.provenReads = new Map());
+  const key = `${token}|${warehouseId}`;
+  if (!all.has(key)) all.set(key, new Set());
+  return all.get(key);
+}
+
 function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken = async () => '', logger = console }) {
   const sqlRows = async (host, token, warehouseId, statement) =>
     sqlResultToObjects(await executeSql(host, token, warehouseId, statement.sql, statement.parameters));
@@ -71,7 +79,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   const appTokenOf = async (req) => (await appToken()) || (req && req.dbTokenKind !== P.PERSON_TOKEN ? req.dbToken || '' : '');
 
   const probeOne = (req, reader, warehouseId, table) => sqlRows(req.dbHost, reader, warehouseId, I.tableProbeStatement(table))
-    .then(() => null)
+    .then(() => { provenReadable(req, reader, warehouseId).add(table); return null; })
     .catch((err) => {
       const reason = I.tableAccessReason(table, err && err.message);
       return reason ? { table, reason, error: String(err.message || '').slice(0, 300) } : null;
@@ -83,7 +91,10 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const done = await inPool(chunks, 4, async (chunk) => {
       if (chunk.length > POLICY_PARALLEL) {
         const sql = chunk.map((t) => `(SELECT 1 FROM ${I.quoteTable(t)} LIMIT 0)`).join(' UNION ALL ');
-        if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) return chunk.map(() => null);
+        if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) {
+          chunk.forEach((t) => provenReadable(req, reader, warehouseId).add(t));
+          return chunk.map(() => null);
+        }
       }
       return inPool(chunk, POLICY_PARALLEL, (t) => probeOne(req, reader, warehouseId, t));
     });
@@ -341,4 +352,4 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   return { accessRowsOf, appIdentity, appReads, appTokenOf, copySamples, grantSourceAccess, policiedOf, runPersonGrants, sourceAccess };
 }
 
-module.exports = { createSourceAccess };
+module.exports = { createSourceAccess, provenReadable };
