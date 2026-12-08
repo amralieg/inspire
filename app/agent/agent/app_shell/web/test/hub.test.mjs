@@ -140,7 +140,7 @@ test('the header carries the Databricks logo, the hub title and where the open u
   const logo = await page.evaluate(() => document.querySelector('link[rel="icon"]').href);
   assert.match(logo, /^data:image\/png;base64,/);
   assert.equal(await page.evaluate(() => document.querySelector('link[rel="icon"]').href), logo);
-  assert.equal(await page.evaluate(() => document.title), 'Price-loss decision desk · Contoso Retail - Databricks Inspire Use Cases Hub');
+  assert.equal(await page.evaluate(() => document.title), 'Price-loss decision desk · Contoso Retail - Databricks go/inspire Use Cases Hub');
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
