@@ -13,7 +13,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b11 | PDF size | lane/c47_i35_pdfsize f19c6a057 | 22:40Z | DONE READY35 (3.93 MB, margin 1.7%) |
 | b13 | UNREAD-5 rc7 | - | 23:15Z | DONE: all SUPERSEDED (D-C51-05) |
 | b14 | other GAPS lanes | - | 23:25Z | DONE: all ALREADY-IN integ34 |
-| b15 | UI510 review summary + FIX leftovers | lane/c47_fix_ui510 | 23:35Z | running |
+| b15 | UI510 review | - | 23:35Z | DONE -> D-C51-06 |
+| b16 | UI510 scroll-back only, fail-first | lane/c47_i35_ui510_scroll | 23:45Z | running |
 | b12 | D-C50-07 REQ-821 pin coordinates keep precision | lane/c47_i35_req821_coords | 22:40Z | running |
 | b10 | submit_ci --max-parallel (depends_on chains) + prove integ34 frontend | state/c51-runner-x86 | 21:40Z | running |
 | b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
