@@ -29,6 +29,7 @@ test('every App read of agent JSON keeps a 19-digit session id byte for byte', (
 
 const ALLOWED = [
   ['server.js', 'JSON.parse(errText)', 'the jobs API error text'],
+  ['server.js', 'JSON.parse(stamp)', 'the build stamp written at package time (sha and times, no ids)'],
   ['server.js', 'JSON.parse(content)', 'the cells of the agent notebook the App ships, code text only'],
   ['implementRoutes.js', 'JSON.parse(raw)', 'the principals the person sends'],
   ['implementRoutes.js', 'JSON.parse(text)', 'Databricks REST answers'],
