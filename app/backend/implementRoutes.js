@@ -3055,7 +3055,7 @@ function registerImplementRoutes(app, deps) {
           if (outsideRange(last, range)) valueCheck = { amount: last, low: range.low, high: range.high };
         }
       }
-      if (!counted.days || !counted.groups.length) throw I.badRequest(`go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422);
+      if (!counted.days || !counted.groups.length) throw Object.assign(I.badRequest(`go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`, 422), { details: { code: 'source_missing' } });
       // REQ-472 (c): the model reviews the plan's value and tunes it (up to 3 rounds); a review that could not run, or never approved, sets value_check.
       let review = null;
       if (plan.model && defaultYearlyOf({ ...plan, groups: counted.groups }) !== null) {
