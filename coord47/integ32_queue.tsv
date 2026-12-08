@@ -15,9 +15,9 @@ lane/c47_req_755c27	1603648b	PROMPTS	HOLD	python test never collected (C49-CI-07
 lane/c47_req_765	f5983a95	PROMPTS	WAIT	123976861525103	yes
 lane/c47_req645_rfa	c4c958e9	LEDGER	WAIT	backend 1036288423156111	no
 lane/c47_fix_result_table	873591887	FIX	WAIT	python 784550812767912	yes
-lane/c47_fix_runsqueue	b02d6467	FIX	WAIT	backend 315759986004656	no
-lane/c47_walkb3_phone	386a2bd6	FIX	WAIT	pass 216577702669206	yes
-lane/c47_ops03_failemail	079ff223	FIX	WAIT	1053744392674697	maybe
+lane/c47_fix_runsqueue	b02d6467	FIX	READY	4 uifiles SUCCESS, backend no new reds	no
+lane/c47_walkb3_phone	c4f730663	FIX	READY	fail 216577702669206 pass 311992896468468 + c30MoreMenu 134073160609021	yes
+lane/c47_ops03_failemail	079ff223	FIX	READY	backend test pass; rest base reds	maybe
 lane/c47_scale_f1_i31	dc35f545	DEPLOYWALK	WAIT	backend 358698536292836	no
 lane/c47_scale_f5_i31	5a21bdf4	DEPLOYWALK	WAIT	python 1070918480718253 (tmp regen branch)	yes
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	WAIT	backend 861066971242469	no
@@ -48,4 +48,7 @@ lane/c47_cujb_gaps_results_wave	79e873f0	CUJ-B-GAPS	READY	REQ-812/813	maybe
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577 (test not seen by name)	no
 lane/c49_b7_runbox	82aec5cea	c49	READY	c43Val2RunBox 910419112354758, fx89 600980259916101, fx112 868983496706339 (D-AMR-02 REQ-631 over REQ-576)	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116 (test not seen by name; reds are base)	no
+lane/c47_fix_sqldeadline	e0eb74d0d	FIX	READY	BUG-03 D-AMR-02; lane run 866630577720723 absent from fail lists	no
+lane/c47_walkb1_history	8a8dc1ea9	FIX	WAIT	python+backend 145046440727641 (verify/c49_walkb1_regen)	yes
+lane/c47_req101_report	-	FIX	INFO	REQ-101 implementDiagnostics.ui 842617809420413 SUCCESS (already in integ31)	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
