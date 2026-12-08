@@ -22,8 +22,9 @@ test('a launch row stores the run, the session it opened and the person, lowerca
   assert.deepEqual(params(st), {
     run_id: ['501', 'BIGINT'], job_id: ['5', 'BIGINT'], run_type: ['discovery', 'STRING'], inspire_database: ['main.inspire', 'STRING'],
     session_id: ['5001', 'STRING'], opened_session: ['true', 'BOOLEAN'], launched_by: ['person@example.com', 'STRING'],
-    output_folder: ['', 'STRING'], output_checked: ['', 'STRING'],
+    output_folder: ['', 'STRING'], output_checked: ['', 'STRING'], currency: ['', 'STRING'],
   });
+  assert.equal(params(L.launchInsertStatement(TABLE, { runId: 1, jobId: 1, currency: ' eur ' })).currency[0], 'EUR', 'the run currency is stored trimmed and upper case (REQ-781)');
   for (const checked of ['passed', 'manager']) {
     const row = params(L.launchInsertStatement(TABLE, { runId: 1, jobId: 1, outputFolder: '/Users/a/out', outputChecked: checked }));
     assert.deepEqual([row.output_folder[0], row.output_checked[0]], ['/Users/a/out', checked]);
