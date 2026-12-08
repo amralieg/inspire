@@ -30917,6 +30917,24 @@ def implement_use_case_title(use_case) -> str:
     return " ".join(str(inspire_uc_display_name(use_case or {}) or "").split())[:80]
 
 
+# REQ-258 / D-C49-03: use cases of one App that share a name are told apart by their subdomain when it differs, else by a plain ordinal
+# in page id order (the first keeps the bare name), never by a use case id.
+def implement_distinct_title(use_case, uc_id: str, pages) -> str:
+    name, pages = implement_use_case_title(use_case), [p for p in pages or () if isinstance(p, dict)]
+    sub = " ".join(str((use_case or {}).get("Subdomain") or "").split())
+    own = next((str(p["id"]) for p in pages if str(p.get("use_case_id")) == str(uc_id) and p.get("id")), implement_app_page_id(uc_id))
+    twins = [(str(p.get("id")), " ".join(str(p.get("subdomain") or "").split())) for p in pages if str(p.get("id")) != own and
+             re.sub(r"\s+\((\d+|" + re.escape(" ".join(str(p.get("subdomain") or "").split())) + r")\)$", "", " ".join(str(p.get("title") or "").split())).casefold()
+             == name.casefold()]
+    if not twins:
+        return name
+    members = sorted(twins + [(own, sub)])
+    if all(s for _, s in members) and len({s.casefold() for _, s in members}) == len(members):
+        return f"{name} ({sub})"[:80]
+    place = [i for i, (ident, _) in enumerate(members) if ident == own][0]
+    return name if not place else f"{name} ({place + 1})"[:80]
+
+
 def implement_app_source(files: dict, settings_file: str, pages_dir: str, settings: dict, pages) -> dict:
     out = dict(files)
     out[settings_file] = json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
@@ -69422,7 +69440,7 @@ class JobLauncher:
         if not space_id and context.get("hold_mode") and "genie_space" in (context.get("candidates") or {}):
             space_id = IMPLEMENT_GENIE_PENDING
         if outputs.get("genie_space") and space_id:
-            title = outputs.get("genie_space_name") or (context['use_case'].get('Name') or '')  # REQ-258: the App shows this name, never the use case id
+            title = outputs.get("genie_space_name") or implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages"))  # REQ-258: the App shows this name, never the use case id
             return {"space_id": space_id, "title": " ".join(str(title).split())[:80]}, ""
         reason = implement_short_reason(status.get("message") or status.get("error") or "it was not built")
         return None, f"The Genie Agent is not ready: {reason}"
@@ -70328,7 +70346,7 @@ class JobLauncher:
         return shell_sql.sibling_items(rows, [context["uc_id"]])
 
     def _implement_app_settings(self, context: dict, modules: dict, page: dict, genie, note: str, outputs: dict) -> dict:
-        title = implement_use_case_title(context["use_case"])
+        title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages"))
         scope_sources = implement_app_scope_sources(self._genie_involved_tables(context["use_case"]), self._implement_scope_columns,
                                                     getattr(self, "logger", None))
         value_basis = self._implement_value_basis(context)
@@ -70844,7 +70862,7 @@ class JobLauncher:
                 page = implement_put_back_checked(page, merged, shell_sql, event_date, label,
                                                   (context.get("untargeted_prior") or {}).pop(name, None))
                 context["page_spec_vibes"] = vibes
-                title = implement_use_case_title(context.get("use_case")) if name == "app" else ""
+                title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages")) if name == "app" else ""
                 page = dict(page, title=title) if title else page
                 return kept(work, page, not_done)
 
