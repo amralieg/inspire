@@ -11,7 +11,7 @@ test('REQ-658: the Use cases tab has a Download Excel button that downloads Acme
   const { ui, page } = await openReview();
   try {
     await toView(page, 'Use cases');
-    await page.getByRole('button', { name: /^More filters/ }).click();
+    await page.getByRole('button', { name: /^Advanced/ }).click();
     const button = page.getByRole('button', { name: /^Download Excel/ });
     assert.equal(await button.count(), 1, 'one Download Excel button on the Use cases tab');
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), button.click()]);

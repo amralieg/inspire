@@ -62,7 +62,7 @@ const SCREENS = [
     ['F220', { role: 'button', name: 'Use case', exact: true }, 'main'], // REQ-658: the Sort tiles are gone; the column headers sort
     ['F200', b(/^Active/), 'main'], // RC11K3-K11-02 (REQ-538): Active/Archived stay in the visible toolbar again (they were behind More filters in c25_declutter)
   ], [
-    ['F219', { role: 'combobox', name: 'Value' }, { disclose: /^More filters/ }],
+    ['F219', { role: 'combobox', name: 'Value' }, { disclose: /^Advanced/ }],
     ['F249', { role: 'button', name: /^Rename / }, 'main'],
     ['F243', { role: 'button', name: 'Move this row to Archived' }, 'main'],
   ]],

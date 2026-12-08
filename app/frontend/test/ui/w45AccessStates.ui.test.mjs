@@ -18,8 +18,8 @@ test('REQ-825: rows are green (both read), amber with Let Inspire read (App cann
     await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
     const state = (n) => step.locator(`tr[data-grid-row="${n}"]`).getAttribute('data-grid-state');
     assert.deepEqual([await state('both'), await state('appless'), await state('locked')], ['ok', 'app', 'person']);
-    await step.locator('tr[data-grid-row="appless"]').getByText('Inspire cannot read this yet').waitFor();
-    await step.locator('tr[data-grid-row="appless"]').getByRole('button', { name: 'Let Inspire read' }).waitFor();
+    await step.locator('tr[data-grid-row="appless"]').getByText('go/inspire cannot read this yet').waitFor();
+    await step.locator('tr[data-grid-row="appless"]').getByRole('button', { name: 'Let go/inspire read' }).waitFor();
     await step.locator('tr[data-grid-row="locked"]').getByRole('button', { name: 'Request Access' }).waitFor();
   } finally { await ui.close(); }
 });

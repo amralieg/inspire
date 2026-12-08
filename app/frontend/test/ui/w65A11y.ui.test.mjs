@@ -34,10 +34,10 @@ test('W65 access grid: colour is never the only signal; each state row says its 
   try {
     const text = async (n) => (await step.locator(`tr[data-grid-row="${n}"]`).innerText()).replace(/\s+/g, ' ');
     assert.match(await text('alpha'), /Accessible/);
-    assert.match(await text('appcat'), /Inspire cannot read this yet/);
+    assert.match(await text('appcat'), /go\/inspire cannot read this yet/);
     assert.match(await text('locked'), /No access/);
-    const names = await step.getByRole('button', { name: /Let Inspire read|Request Access/ }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-    assert.deepEqual(names, ['Let Inspire read', 'Request Access']);
+    const names = await step.getByRole('button', { name: /Let go\/inspire read|Request Access/ }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+    assert.deepEqual(names, ['Let go/inspire read', 'Request Access']);
   } finally { await ui.close(); }
 });
 
