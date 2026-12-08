@@ -2,7 +2,7 @@
 
 An 8-lane audit of every Inspire page and wizard against the ui-flow-review rules (150 findings: 45 red, 104 amber). Each lane owns a disjoint set of files; tests are `app/frontend/test/ui/req608Lane<N>.ui.test.mjs` (lanes 1, 3, 6, 8 and S1..S7 are older) with one assertion per finding id.
 
-## Acceptance rules (helper: `app/frontend/test/ui/support/req608Probe.mjs`)
+## Acceptance rules (helper: `app/frontend/test/ui/support/uiFlowProbe.js`)
 
 A screen passes when the probe reports:
 - B5: no `select`, menu or combobox holding 2-6 options; radio/pressed groups of 2-6 options are cards with an icon and at least 56 px tall.

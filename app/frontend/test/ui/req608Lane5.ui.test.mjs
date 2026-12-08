@@ -1,11 +1,11 @@
 // REQ-608 lane 5: Build page header, Generate docs pages, Start review step, measure settings, App sample. One assertion per finding id (the TO state).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { viteOptions, VITE_CACHE_DIR, TEST_HOST, freePort, openUi, closeBrowser } from './uiSupport.mjs';
 import { STUDIO_STATE } from './implementFixtures.js';
-import { probe, contrast } from './support/req608Probe.mjs';
 
 let browser; let server;
 test.after(async () => { await closeBrowser(); if (browser) await browser.close(); if (server) await server.close(); });
@@ -49,7 +49,7 @@ test('value#3 Keep and Edit are two icon cards, value#6 neither is a filled prim
   assert.ok(await cards.evaluateAll((l) => l.every((b) => b.querySelector('svg') && b.getBoundingClientRect().height >= 56)));
   assert.equal(await page.locator('button').evaluateAll((l) => l.filter((b) => b.className.includes('bg-primary-solid') || getComputedStyle(b).backgroundImage.includes('gradient')).length), 0);
   const p = await probe(page);
-  assert.deepEqual(p.hiddenChoices, []); assert.deepEqual(p.plainChoices, []); assert.deepEqual(await contrast(page), []);
+  assert.deepEqual(p.hiddenChoices, []); assert.deepEqual(p.plainChoices, []); assert.deepEqual(p.lowContrast, []);
   await page.close();
 });
 
