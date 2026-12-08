@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { autoValueItems, runBulk, runProgress, valueWorker } from './valueBulk.js';
 import { saveAnswers } from './calculatedValue.js';
+import { runCurrencyOf } from './runCurrency.js';
 
 // REQ-443: the bulk value run lives here, above the pages, so it survives leaving Results. One run at a time:
 // { sessionId, items, rows, running, gots } where gots is { <use case id>: the save's reply } for each row that is done.
@@ -12,7 +13,7 @@ export const useValueBulkRun = () => useContext(Ctx) || { run: null, start: () =
 // The worker of a run: the plan, the defaults, then the save (a new version, never a delete: backend PUT /api/inspire/value/answers appends via nextVersion + appendAnswers).
 export const runWorker = ({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId }) => {
   const where = { inspireDatabase: inspireDb, warehouseId, sessionId };
-  return valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers) });
+  return valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers), currency: runCurrencyOf(sessionId) }); // REQ-789
 };
 
 export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId }) {
