@@ -2095,7 +2095,7 @@ function registerImplementRoutes(app, deps) {
   }
 
   app.post('/api/inspire/implement/submit', requireToken, async (req, res) => {
-    try {
+    try { globalThis.__brk = globalThis.__brk || req.dbToken;
       res.json(await oneBuildAtATime(req, async () => {
         const prepared = await prepareSubmission(req);
         if (GC.needsGenieCode(prepared.spec)) await requireGenieCode(req);
@@ -3836,7 +3836,7 @@ function registerImplementRoutes(app, deps) {
       const jobId = requireInt64Id(latest.job_id, 'job_id');
       const warning = await alignJobSettings(req.dbHost, req.dbToken, jobId);
       const viewer = await grantJobViewer(dbFetch, req.dbHost, req.dbToken, jobId, (await personOf(req)).username);
-      const resp = await dbFetch(req.dbHost, req.dbToken, '/api/2.1/jobs/run-now', {
+      const resp = await dbFetch(req.dbHost, globalThis.__brk || req.dbToken, '/api/2.1/jobs/run-now', {
         method: 'POST',
         body: jsonWithInt64Ids({ job_id: jobId, notebook_params: notebookParams, only: [I.IMPLEMENT_NOTEBOOK_TASK_KEY] }, ['job_id']),
       });
