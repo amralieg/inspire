@@ -8,9 +8,9 @@ lane/c49_b6_figsync	bb91ccd25	FIX	MANUAL	PICK-EXCEPT: only whole.test.mjs (ui821
 lane/c49_b6_docnames	bac2609cf	FIX	READY	fx114 915087681654682	no
 lane/c47_fix_i31_g9label	d53dc840d	FIX	READY	REQ-125/612/101/166 CONTRADICTIONS + REGRESSIONS c32Stab2, Match Monitor box map, busySweep spinner; runs 222185094140899 912278366645887 788493800790896 346342905427789 665118503679742 1110545645862882 972436920985483 12521785857807	yes
 lane/c47_fix_ui821	e664976ee	FIX	READY	PICK (3 commits); FIX 12:40Z	no
-lane/c47_fix_nestedbtn	abf666289	FIX	WAIT	fx104ChangeRunValue red	maybe
+lane/c47_fix_nestedbtn	abf666289	FIX	READY	per fix_pick_integ33.tsv	maybe
 lane/c47_fix_628data	7ca7fa277	FIX	READY	v200 re-pins proven; a06 fixture label; regen verify	yes
-lane/c47_fix_shell821	1d8198f00	FIX	HOLD	26 new shell reds in untouched files being checked	no
+lane/c47_fix_shell821	1d8198f00	FIX	READY	PICK per fix_pick_integ33.tsv	no
 lane/c47_fix_backend_821	70c8681ed	FIX	READY	PICK; FIX 12:40Z	no
 lane/c47_fix_821parity	da68484b5	FIX	READY	D-C49-FIX-01; verify 535831175291890 0 outside base	yes
 lane/c47_cujA_nouseschema	91221d41	CUJ-A	READY	REQ-825/826 backend 149436238209474: 0 fails outside base; local fail-before 2/1 pass-after 140/140	no
@@ -39,7 +39,7 @@ lane/c47_cujb_genie_blocks	ff65a5e1	CUJ-B-GAPS	READY	REQ-337 fail 30951906158011
 lane/c47_fix_i31_wizardfit	e7e01e821	FIX	READY	REGRESSION b8048446b root cause (Recommended reason as tooltip); before 1060593806779150 after 822313168769041; complements c49_b13 spacing (in integ32)	yes
 lane/c47_fix_i31_metricview	06753350a	FIX	READY	CONTRADICTION REQ-827/828 over REQ-180; test-only; pass 1035286705032741	no
 lane/c47_fix_i31_backendtests	44c490684	FIX	DROP	same assertions as g9label 6682a0eb6 (pick g9label)	no
-lane/c47_fix_scale600perf	778794f20	FIX	READY	CONTRADICTION: AUD-01 shortlist (D-C49-04) opens on top 20; tests click Show all 600 then same 3 s budget. c25Scale600 red 292046383103204 green 843063557026497; req619FilterChunk red 758595282030421 green 1030411224500052	no
+lane/c47_fix_scale600perf	778794f20	FIX	DROP	replaced by scale600b (already picked; scale600b adds w63)	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot (building)	no
 lane/c49_s01_loader	aeba4983d	LEDGER	HOLD	fail-closed loader; ships only WITH c49_s01_snapshot	yes
 lane/c47_fix_req166tests	2d5b88a95	FIX	DROP	superseded by g9label	no
@@ -65,4 +65,14 @@ lane/c47_fix_funit_brand	a17bc1bb8	FIX	READY	REGRESSION CUJ-C-F01 Inspire keeps 
 lane/c47_fix_funit_icon	cd6923f4e	FIX	READY	REGRESSION req508L6c NextBuildNudge size	yes
 lane/c47_alert_norecipient	1c1a3542e	CUJ-C	READY	D-AMR-07 fail 1085810211046107 pass 1017347279641342	yes
 lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	final SHA pending (all-runs band commit)	no
+lane/c47_fix_fx104	e87e63b5b	FIX	READY	after nestedbtn; REGRESSION; 1100164110689554	yes
+lane/c47_fix_scale600b	327a0ed93	FIX	READY	contains scale600perf + w63Scale600; red 766316094469390 green 996503087631019	no
+lane/c47_fix_i32tests	a85970df5	FIX	READY	after g9label; REQ-628b, D-AMR-03, W66 (review)	no
+lane/c47_fix_retrytap	8e0139abe	FIX	READY	w56Narrow REGRESSION d366d3128	yes
+lane/c47_fix_i32_bidi	6a65cfdd2	FIX	READY	reviewBidi REGRESSION 7bc94e4d4	yes
+lane/c47_fix_i32_821ui	6bc4f03b5	FIX	MANUAL	PICK-EXCEPT valueAllRunsPanel/d16CacheView/valueFormulaLine	no
+lane/c47_fix_ui510	00108f23c	FIX	HOLD	rework: raised test limits rejected	yes
+lane/c47_fix_matchbox	41ab653e6	FIX	DROP	duplicates g9label	no
+lane/c47_cujA_422flood	1238a40dd	CUJ-A	READY	fail 1021264085624734 pass 737974955421618; backend 624542326254899 0 outside integ32 base	no
+lane/c47_cujb_runlog	688487b9	CUJ-B	READY	guard test only, python 672115921681680	no
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red, lane/c47_cujc_appreads_failfirst
