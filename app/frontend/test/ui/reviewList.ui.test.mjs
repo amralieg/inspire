@@ -60,7 +60,7 @@ test('the Review list sorts, searches, clears and expands the way its labels say
     assert.deepEqual(await shownNames(page), ['Middle stock'], 'search finds the domain shown on the card');
     await search.fill('');
 
-    await page.getByRole('button', { name: /^More filters/ }).click(); // c25_declutter: Favorites sits behind More filters
+    await page.getByRole('button', { name: /^Advanced/ }).click(); // c25_declutter: Favorites sits behind More filters
     await page.getByRole('button', { name: 'Show favorites only' }).click();
     await list(page).getByText('No use cases match your filters').waitFor();
     await page.getByRole('button', { name: 'Clear all filters' }).click();
@@ -188,7 +188,7 @@ test('on a run whose priority is a number, the inline tier pills (Invest, Plan, 
     await idle(page);
     const oldPill = (name) => page.getByRole('button', { name: new RegExp(`^${name}\\s*\\d+$`) });
     // REQ-658, REQ-814: the tier pills are a primary filter shown inline without More filters; they replace Ultra High .. Low.
-    assert.equal(await page.getByRole('button', { name: /^More filters/ }).getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.getByRole('button', { name: /^Advanced/ }).getAttribute('aria-expanded'), 'false');
     assert.deepEqual(await page.locator('[data-tier-filter]').evaluateAll((els) => els.map((el) => el.getAttribute('data-tier-filter'))), ['Invest', 'Plan', 'Explore', 'Investigate'], 'REQ-814: the four tier pills show inline, with More filters closed');
     for (const q of ['U-High', 'V-High', 'High', 'Medium', 'Low']) assert.equal(await oldPill(q).count(), 0, `REQ-814: no ${q} pill`);
     await toView(page, 'Overview');

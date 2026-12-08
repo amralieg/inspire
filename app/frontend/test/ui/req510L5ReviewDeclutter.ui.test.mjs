@@ -43,13 +43,13 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
   }
 });
 
-test('Review: the six advanced filters sit behind one "More filters" button and show after one click', async () => {
+test('Review: the six advanced filters sit behind one "Advanced" button and show after one click', async () => {
   const ui = await openReview();
   const { page } = ui;
   try {
     for (const name of ADVANCED_FILTERS) assert.equal(await shownOutsideMenus(page.getByRole('combobox', { name, exact: true })), 0, `filter ${name} is folded away`);
-    const more = page.getByRole('button', { name: /^More filters/ });
-    assert.equal(await more.count(), 1, 'one "More filters" button');
+    const more = page.getByRole('button', { name: /^Advanced/ });
+    assert.equal(await more.count(), 1, 'one "Advanced" button');
     assert.equal(await more.getAttribute('aria-expanded'), 'false');
     await more.click();
     for (const name of ADVANCED_FILTERS) assert.equal(await shownOutsideMenus(page.getByRole('combobox', { name, exact: true })), 1, `filter ${name} shows after one click`);

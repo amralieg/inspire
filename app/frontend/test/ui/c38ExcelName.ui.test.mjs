@@ -17,7 +17,7 @@ test('RC7W-W5-03: the Results Excel download name equals the planFiles name for 
   await page.getByRole('region', { name: 'Use case list' }).locator('[data-use-case-row]').first().waitFor({ timeout: 15000 });
   try {
     await toView(page, 'Use cases');
-    await page.getByRole('button', { name: /^More filters/ }).click();
+    await page.getByRole('button', { name: /^Advanced/ }).click();
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /^Download Excel/ }).click()]);
     assert.equal(download.suggestedFilename(), expected);
     const [csv] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /^Download CSV/ }).click()]);
