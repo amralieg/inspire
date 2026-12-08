@@ -19,10 +19,10 @@ lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
 lane/c47_cujc_buildnow	adba7c2f1	CUJ-C	READY	F16 REQ-104 Build Now adopts preflight free App name; fail 209837118888688 pass 1074708341577122, 28/28 with neighbours; O-04 = Q9 (D-C50-03 provisional: new suffixed App)	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot	no
 lane/c49_s01_loader	aeba4983d	LEDGER	HOLD	ships only WITH c49_s01_snapshot (fail closed)	yes
-lane/c49_req803_r1	-	DEPLOYWALK	WAIT	write-guard cache (D-DW-02 option c)	no
+lane/c49_req803_r1	652450ce	DEPLOYWALK	WAIT	NOT READY: launch reads write guard fresh (in progress); out of integ34 unless confirmed	no
 lane/c49_req803_r2	d2132a07f	DEPLOYWALK	READY	model-access reuse, 429 busy; fail-before 15194 ms, pass 15/0; backend 666137165248075 own+modelSelfCheck+busyRetry absent from fails (base integ32)	no
 lane/c49_req803_r3	fd3538307	DEPLOYWALK	READY	stage A/B/D: picked-catalog eff perms in parallel, memo ACL, reuse App probe; fail "2 App probe statements" pass 1; backend 809570479452927 own + req803RunCheckBurst F2 absent from fails => WALK-B4 F2 DONE on integ34. MERGE ORDER r2, r3, r4, r1 (all touch server.js/spCatalogs.js run-check path) (base integ32)	no
-lane/c49_req803_r4	-	DEPLOYWALK	WAIT	>5000 table cap message	no
+lane/c49_req803_r4	89098675	DEPLOYWALK	WAIT	NOT READY: decided cut-list test new red in 158467828840349 (early cap refusal also catches cut list); builder separating cases; integ35 if not green in time	no
 lane/c49_req803_r5	-	DEPLOYWALK	WAIT	classify safe part only (parallel calls)	no
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red	no
 lane/c49_healthsha	-	DEPLOYWALK	WAIT	build sha in /api/health + /api/defaults	no
