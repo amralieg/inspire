@@ -19,6 +19,7 @@ test('C47-CUJ-A06: the Start wizard makes the page behind it inert, traps Tab, a
     const wizard = page.locator('[data-start-wizard]');
     await wizard.waitFor({ timeout: 15000 });
     const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[data-start-wizard]')));
+    console.log('DUMP', JSON.stringify(await page.evaluate(() => [...document.querySelector('[data-start-wizard]').querySelectorAll('button,input,a,[tabindex]')].map((e) => `${e.tagName}#${e.getAttribute('tabindex')}#${e.disabled}#${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 14)}`))));
     for (let i = 0; i < 80; i += 1) {
       await page.keyboard.press('Tab');
       assert.equal(await inside(), true, `Tab ${i + 1} keeps focus inside the wizard: ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 160))}`);
