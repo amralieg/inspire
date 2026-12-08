@@ -23,7 +23,7 @@ lane/c49_req803_r1	2de8b1a86	DEPLOYWALK	WAIT35	write-guard 60 s cache, preview o
 lane/c49_req803_r2	d2132a07f	DEPLOYWALK	READY	model-access reuse, 429 busy; fail-before 15194 ms, pass 15/0; backend 666137165248075 own+modelSelfCheck+busyRetry absent from fails (base integ32)	no
 lane/c49_req803_r3	fd3538307	DEPLOYWALK	READY	stage A/B/D: picked-catalog eff perms in parallel, memo ACL, reuse App probe; fail "2 App probe statements" pass 1; backend 809570479452927 own + req803RunCheckBurst F2 absent from fails => WALK-B4 F2 DONE on integ34. MERGE ORDER r2, r3, r4, r1 (all touch server.js/spCatalogs.js run-check path) (base integ32)	no
 lane/c49_req803_r4	89098675	DEPLOYWALK	WAIT	NOT READY: decided cut-list test new red in 158467828840349 (early cap refusal also catches cut list); builder separating cases; integ35 if not green in time	no
-lane/c49_req803_r5	be39b5280	DEPLOYWALK	WAIT35	classify safe part: parallel info_schema, endpoint list once, dup catalogs read removed, picked-schema filter; 5/5 + w92/d2 25 pass; CI 281065058149923 pending (base integ32)	no
+lane/c49_req803_r5	be39b5280	DEPLOYWALK	READY35	classify safe part: parallel info_schema, endpoint list once, dup catalogs read removed, picked-schema filter; 5/5 + w92/d2 25 pass; CI 281065058149923 0 new, own + 5 decided classify tests absent (base integ32)	no
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red	no
 lane/c49_health_sha	284dae3c5	DEPLOYWALK	READY35	build-info.json sha/shortSha/builtAt on /api/health + /api/defaults; +14 src; healthBuild 2/2 fail-before 0; backend+installer 811027695780487 0 new; live proof after install (base integ32)	no
 lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198 (maybe superseded by req044_genieoff, in integ33)	no
