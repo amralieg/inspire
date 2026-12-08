@@ -51,6 +51,16 @@ test('T-587-UI-09: startRun and cancelRun POST the plan id to their routes (must
   assert.equal(calls[0].body.plan_id, 'p-3');
 });
 
+test('REQ-648: start, defer, cancel and move send the run\'s session id when the page knows it', async () => {
+  const { startRun, deferRun, cancelRun, moveRun } = await load();
+  const ctx = { ...CTX, sessionId: '1779' };
+  for (const call of [() => startRun('p-3', ctx), () => deferRun('p-3', ctx), () => cancelRun('p-3', ctx), () => moveRun('p-3', 'up', ctx)]) {
+    const calls = mockFetch({ plan_id: 'p-3', status: 'queued' });
+    await call();
+    assert.equal(calls[0].body.session_id, '1779');
+  }
+});
+
 test('T-587-UI-09: launchPlan POSTs the runs with the launch params to /launch (must-fail on the base)', async () => {
   const { launchPlan } = await load();
   const calls = mockFetch({ runs: [] });
