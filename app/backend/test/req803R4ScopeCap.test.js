@@ -13,5 +13,5 @@ test('REQ-803 R4: POST /api/run/check on 5,001 tables runs no probe SQL, names t
   assert.match(got.data.message || got.text, /more than 5,000 tables/, got.text);
   const listed = got.calls.find((c) => path(c) === '/api/2.1/unity-catalog/tables').at; // the cap is known once the listing is asked for
   assert.ok(got.ended - listed < 1000, `${got.ended - listed} ms after the listing began`);
-  assert.match(got.data.message || got.text, /Pick schemas/, got.text);
+  assert.match(got.data.message || got.text, /pick schemas instead of the whole catalog/, got.text);
 });
