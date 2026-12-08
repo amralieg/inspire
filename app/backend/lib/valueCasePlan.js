@@ -20,10 +20,12 @@ const NUMERIC = /^(tinyint|smallint|int|integer|bigint|long|float|double|decimal
 const VERBS = { time_saved: 'REDUCE COST', productivity: 'REDUCE COST', cost_cut: 'REDUCE COST', revenue_uplift: 'GROW REVENUE', risk_avoided: 'AVOID RISK', brand_perception: 'GROW REVENUE', external_factor: 'GROW REVENUE' };
 const DEFAULTS = {
   events_per_year: 1000, people: 1, hours_saved: 1, cost_per_hour: 50, headcount: 10, cost_per_person_year: 60000, gain_pct: 10,
-  base_revenue_per_year: 1000000, uplift_pct: 5, spend_per_year: 1000000, cut_pct: 10, incidents_per_year: 100, cost_per_incident: 1000, reduction_pct: 30,
+  base_revenue_per_year: 0, uplift_pct: 5, spend_per_year: 0, cut_pct: 10, incidents_per_year: 100, cost_per_incident: 1000, reduction_pct: 30,
   customers_reached: 10000, value_per_customer: 200, retention_uplift_pct: 2, months_active: 6,
 };
 const ASSUMED = 'assumed: please confirm'; // the text of an input the model did not price from the data
+const NO_BASIS = ['base_revenue_per_year', 'spend_per_year']; // REQ-768 REQ-770: no data and no basis means no number: 0 and a plain "not known", never a flat placeholder
+const assumedWhy = (id) => (NO_BASIS.includes(id) ? `not known: set it, ${ASSUMED}` : ASSUMED);
 const DATA_BY_DEFAULT = ['incidents_per_year', 'events_per_year'];
 const MAX_YEARLY_USD = VP.MAX_YEARLY_USD; // REQ-654: the most one use case can be worth in a year; no business case is larger
 const DISCLAIMER = 'These figures are estimates built from the records go/inspire counted and the numbers you confirm; they are not a forecast.';
@@ -37,7 +39,7 @@ function askOf(def, input, source) {
   const base = { id: input.id, label: input.label, kind: input.kind, help: input.help };
   if (source) return { ...base, ...source };
   if (DATA_BY_DEFAULT.includes(input.id)) return { ...base, source: 'data', metric: 'records' };
-  return { ...base, source: 'estimate', default: DEFAULTS[input.id], why: ASSUMED, assumed: true };
+  return { ...base, source: 'estimate', default: DEFAULTS[input.id], why: assumedWhy(input.id), assumed: true };
 }
 
 // REQ-654: a data ask must fit its input. A record count feeds a count; a yearly sum feeds a yearly total (`..._per_year`); an average feeds a per-unit input.
@@ -73,7 +75,7 @@ function defaultPlanOf(uc, columns, groupBy = '') {
   const said = useCaseText(uc);
   const on = (KIND_WORDS.find(([, re]) => re.test(said)) || KIND_WORDS[0])[0];
   const plan = shell(columns || [], groupBy);
-  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => (a.source === 'data' ? { ...a, default: DEFAULTS[a.id] } : { ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: ASSUMED, assumed: true })) })); // a record count stays the data's: the amount follows the use case's records
+  plan.drivers = plan.drivers.map((d) => ({ ...d, on: d.id === on, asks: d.asks.map((a) => (a.source === 'data' ? { ...a, default: DEFAULTS[a.id] } : { ...a, source: 'estimate', metric: undefined, default: DEFAULTS[a.id], why: assumedWhy(a.id), assumed: true })) })); // a record count stays the data's: the amount follows the use case's records
   return { ...plan, model: null, basis: 'defaults' };
 }
 
@@ -149,7 +151,7 @@ function planFrom(data, columns, groupBy = '') {
       if (!input || asked.has(input.id) || (a.kind !== undefined && a.kind !== input.kind)) continue;
       if (a.source === 'data' && metricIds.has(String(a.metric)) && fits(input, String(a.metric), plan.metrics)) asked.set(input.id, askOf(def, input, { source: 'data', metric: String(a.metric) }));
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
-        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) || ASSUMED, ...(text(a.why, 160) ? {} : { assumed: true }) }));
+        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) || assumedWhy(input.id), ...(text(a.why, 160) ? {} : { assumed: true }) }));
       }
     }
     return { id: def.id, label: text(d.label, 200) || def.label, verb: VERBS[def.id], on: d.on === true, why: text(d.why, 200),
