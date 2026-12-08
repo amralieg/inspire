@@ -64,6 +64,19 @@ for (const [label, run, title] of [
   });
 }
 
+test('a run the user stopped marks the hero data-state and the card data-status stopped, never running or active', async () => {
+  const backend = runBackend({ run: { life_cycle_state: 'TERMINATED', result_state: 'CANCELED', state_message: 'Run cancelled.', start_time: Date.now() - HOUR, end_time: Date.now() - 40 * MINUTE, tasks: [] } });
+  const ui = await openUi('monitor', {}, '', { mount: backend.mount });
+  try {
+    await card(ui.page).getByText('Stopped', { exact: true }).waitFor({ timeout: 15000 });
+    assert.equal(await ui.page.locator('[data-monitor-hero]').first().getAttribute('data-state'), 'stopped');
+    assert.equal(await card(ui.page).getAttribute('data-status'), 'stopped');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
 test('a run whose job finished but whose session failed reads Failed on the status card, never Finished', async () => {
   const backend = runBackend({ run: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', start_time: Date.now() - HOUR, end_time: Date.now() - 40 * MINUTE, tasks: [] },
     session: { completed_on: ago(40 * MINUTE), completed_percent: 100, processing_status: 'failed' } });
