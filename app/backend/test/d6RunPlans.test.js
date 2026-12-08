@@ -231,13 +231,14 @@ test('T-587-UI-08: launch writes one row per run, the first selected running, th
 
   const jobs = Object.values(S.state.runJobs).map((j) => j.tasks.find((t) => t.notebook_task).notebook_task.base_parameters);
   assert.equal(jobs.length, 2, 'two runs run at a time');
-  const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('../lib/inspireJobParams');
+  const { INSPIRE_NOTEBOOK_WIDGET_KEYS, INSPIRE_JOB_ONLY_PARAM_KEYS } = require('../lib/inspireJobParams');
+  const KNOWN_KEYS = [...INSPIRE_NOTEBOOK_WIDGET_KEYS, ...INSPIRE_JOB_ONLY_PARAM_KEYS];
   for (const params of jobs) {
     assert.equal(params['14_session_id'], SESSION);
     const lines = String(params['08_generation_instructions']).split('\n').filter((l) => l.startsWith('- RUN PLAN: '));
     assert.equal(lines.length, 1, 'exactly one RUN PLAN line');
     assert.match(String(params['08_generation_instructions']), /Keep it short/, 'the person\'s own instructions stay');
-    assert.ok(Object.keys(params).every((k) => INSPIRE_NOTEBOOK_WIDGET_KEYS.includes(k)), `no new widget: ${Object.keys(params).filter((k) => !INSPIRE_NOTEBOOK_WIDGET_KEYS.includes(k))}`);
+    assert.ok(Object.keys(params).every((k) => KNOWN_KEYS.includes(k)), `no new widget: ${Object.keys(params).filter((k) => !KNOWN_KEYS.includes(k))}`);
     assert.ok(!JSON.stringify(params).includes('core_tables'), 'the plan is never sent inline');
     assert.ok(db.rows.some((r) => r.plan_id === lines[0].replace('- RUN PLAN: ', '')), 'the line names a stored plan');
   }
