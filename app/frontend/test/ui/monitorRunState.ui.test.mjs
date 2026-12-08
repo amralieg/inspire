@@ -69,7 +69,7 @@ test('a run the user stopped marks the hero data-state and the card data-status 
   const ui = await openUi('monitor', {}, '', { mount: backend.mount });
   try {
     await card(ui.page).getByText('Stopped', { exact: true }).waitFor({ timeout: 15000 });
-    assert.equal(await ui.page.locator('[data-monitor-hero]').first().getAttribute('data-state'), 'stopped');
+    await ui.page.locator('[data-monitor-hero][data-state="stopped"]').waitFor({ timeout: 15000 });
     assert.equal(await card(ui.page).getAttribute('data-status'), 'stopped');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
