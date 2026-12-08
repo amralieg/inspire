@@ -35478,7 +35478,7 @@ class GenieCodeRunner:
 
         def _expire():
             expired.append(True)
-            self._kill_group(proc)
+            pass
 
         def _reap():
             proc.wait()
