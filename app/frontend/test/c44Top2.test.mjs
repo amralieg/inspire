@@ -6,10 +6,10 @@ import { runOutcomeOf } from '../src/lib/runOutcome.js';
 
 const mk = (n) => planRuns({ domains: Array.from({ length: n }, (_, i) => ({ name: `D${i}`, tables: [`c.s.t${i}a`, `c.s.t${i}b`], signal: 10 - i })), hubs: [] });
 
-test('REQ-587: 5 runs, only the 2 highest-value are selected, the rest are unselected but listed', () => {
+test('REQ-830 (supersedes REQ-587 top 2): 5 runs, every run is selected by default and listed in value order', () => {
   const { runs } = mk(5);
   assert.equal(runs.length, 5);
-  assert.deepEqual(runs.map((r) => r.selected), [true, true, false, false, false]);
+  assert.deepEqual(runs.map((r) => r.selected), [true, true, true, true, true]);
   assert.deepEqual(runs.map((r) => r.domain), ['D0', 'D1', 'D2', 'D3', 'D4']);
 });
 
@@ -18,10 +18,10 @@ test('REQ-587: 2 or fewer runs are all selected', () => {
   assert.ok(mk(1).runs.every((r) => r.selected));
 });
 
-test('REQ-587/805: ticking another run counts it in the selected total', () => {
+test('REQ-587/805/830: unticking a run takes it out of the selected total', () => {
   const state = toggleRun(mk(5), 'd3');
-  assert.equal(state.runs.filter((r) => r.selected).length, 3);
-  assert.equal(footerText(state, 'Discover'), '3 Runs now, 2 Waits');
+  assert.equal(state.runs.filter((r) => r.selected).length, 4);
+  assert.equal(footerText(state, 'Discover'), '4 Runs now, 1 Waits');
 });
 
 test("a 'cancelled' run failure is titled Run cancelled, not Run failed", () => {
