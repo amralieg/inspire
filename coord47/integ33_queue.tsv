@@ -39,7 +39,7 @@ lane/c47_cujb_genie_blocks	-	CUJ-B-GAPS	WAIT	REQ-337 generated-App Genie shows r
 lane/c47_fix_i31_wizardfit	e7e01e821	FIX	READY	REGRESSION b8048446b root cause (Recommended reason as tooltip); before 1060593806779150 after 822313168769041; complements c49_b13 spacing (in integ32)	yes
 lane/c47_fix_i31_metricview	06753350a	FIX	READY	CONTRADICTION REQ-827/828 over REQ-180; test-only; pass 1035286705032741	no
 lane/c47_fix_i31_backendtests	44c490684	FIX	DROP	same assertions as g9label 6682a0eb6 (pick g9label)	no
-lane/c47_fix_scale600perf	-	FIX	WAIT	c25Scale600 36.7 s alone on integ32 (budget 3 s)	yes
+lane/c47_fix_scale600perf	778794f20	FIX	READY	CONTRADICTION: AUD-01 shortlist (D-C49-04) opens on top 20; tests click Show all 600 then same 3 s budget. c25Scale600 red 292046383103204 green 843063557026497; req619FilterChunk red 758595282030421 green 1030411224500052	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot (building)	no
 lane/c49_s01_loader	-	LEDGER	WAIT	C47-S01 DataLoader fail-closed (building)	yes
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*, lane/c49_b12_failfirst, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore, ui830 eb0eb2439, b6_advancedtests, b6_retrycontrast, b6_labelsync (inside g9label), req125_panes, lane/c49_b18_blaunch_red
