@@ -1,10 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const I = require('../lib/inspireImplement');
-const { coarseGrants } = require('../lib/grantScope');
 
-// REQ-178 / REQ-408: pure grant-SQL builders, no server. The audience gets App views only; a grant needs an owner-level holder;
-// read grants on every table of a schema collapse to the schema.
+// REQ-178: pure grant-SQL builders, no server. The audience gets App views only; a grant needs an owner-level holder.
+// REQ-408 schema coarsening is not pinned: REQ-518 (SEC-01 W3) keeps read grants table-level and grantScope.coarseGrants is unused (C49-DEAD-01).
 const VIEW = 'main.s.orders_scope';
 const RAW = 'main.s.orders_raw';
 const WHO = 'viewer@x';
@@ -32,17 +31,4 @@ test('REQ-178: only an owner or MANAGE holder can grant; a plain reader cannot',
 test('REQ-178: a non-owner settings change is refused with 403 before any side effect', () => {
   const refusal = I.implementSettingsOwnerRefusal({ spec_version: 3 }, 'stranger@x');
   assert.equal(refusal && refusal.status, 403);
-});
-
-test('REQ-408: SELECT on ten tables of one schema asks as one SELECT on the schema', () => {
-  const stmts = Array.from({ length: 10 }, (_, i) => `GRANT SELECT ON TABLE \`c\`.\`s\`.\`t${i}\` TO \`${WHO}\``);
-  const out = coarseGrants(stmts);
-  assert.equal(out.filter((s) => /SELECT ON/.test(s)).length, 1);
-  assert.ok(out.some((s) => s.startsWith('GRANT SELECT ON SCHEMA `c`.`s`')));
-  assert.ok(!out.some((s) => /ON TABLE/.test(s)));
-});
-
-test('REQ-408 / REQ-232: MODIFY on the settings table is never coarsened to the schema', () => {
-  const stmt = 'GRANT MODIFY ON TABLE `c`.`s`.`out_assumptions` TO `app-sp`';
-  assert.deepEqual(coarseGrants([stmt]), [stmt]);
 });
