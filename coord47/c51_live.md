@@ -18,7 +18,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b18 | Review reds | - | 23:35Z | DONE: x86_64 layout difference (both integ33+34), not code |
 | b19 | runner: identical fonts/Chromium on x86_64 + aarch64 | inspire-ops state/c51-runner-fonts | 23:40Z | running |
 | b12 | D-C50-07 REQ-821 pin coordinates keep precision | lane/c47_i35_req821_coords | 22:40Z | running |
-| b10 | submit_ci --max-parallel (depends_on chains) + prove integ34 frontend | state/c51-runner-x86 | 21:40Z | running |
+| b10 | --max-parallel | state/c51-runner-x86 0b916e287 | 21:40Z | DONE PARTIAL: cap does not cure x86 slowness (run 776162152784773); 14 real reds list ci_results/b10_cap10_*_real_reds.txt |
 | b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
 | b4 | BUG-24 run-value cap | lane/c47_cujb_gaps_runtotal_i34 5daffb2b2 | 21:00Z | DONE READY35: red 601523647020800 -> green 47672052659135; UI 1087029952586648 SUCCESS; prov0 DROPPED (verify B12 on next walk) |
 | b9 | integ34 backend reds | 6 lanes lane/c47_i35_be_* | 21:35Z | DONE: combined backend 4/4 green 155477298619500 |
