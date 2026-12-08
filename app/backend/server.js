@@ -258,6 +258,14 @@ function getFrontendBuildInfo() {
   };
 }
 
+/** Build stamp written beside the bundle at package time (scripts/bundle-backend.mjs); a dev run has none, so every field is null. */
+const BUILD_INFO = (() => {
+  try {
+    const b = JSON.parse(fs.readFileSync(process.env.INSPIRE_BUILD_INFO_FILE || path.join(BACKEND_DIR, 'build', 'build-info.json'), 'utf8'));
+    return { sha: b.sha || null, shortSha: b.shortSha || null, builtAt: b.builtAt || null };
+  } catch { return { sha: null, shortSha: null, builtAt: null }; }
+})();
+
 // OpenAPI / API Docs
 const openapiSpec = yaml.load(fs.readFileSync(path.join(BACKEND_DIR, 'openapi.yaml'), 'utf8'));
 const apiDocsHtml = fs.readFileSync(path.join(BACKEND_DIR, 'api-docs.html'), 'utf8');
@@ -1559,6 +1567,7 @@ app.get('/api/health', async (req, res) => {
   res.json({
     status: 'ok',
     agentVersion: inspireReleaseLabel(),
+    build: BUILD_INFO,
     host: host ? host.replace(/https?:\/\//, '').split('.')[0] + '...' : 'not configured',
     hostFull: host || 'NOT SET',
     hostConfigured: !!host,
