@@ -2308,14 +2308,14 @@ export default function ImplementWizard({
             <section className="space-y-2" aria-label="Build schedule">
               <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-text-tertiary">Schedule</h4>
               <Field label="Run schedule">
-                <select className={inputCls} value={freshness} onChange={(e) => setSpec((prev) => withRunSchedule(prev, e.target.value))}>
+                <select aria-label="Run schedule" className={inputCls} value={freshness} onChange={(e) => setSpec((prev) => withRunSchedule(prev, e.target.value))}>
                   {FRESHNESS_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.id === 'off' ? 'No schedule' : o.label}</option>)}
                   {freshness === 'custom' && <option value="custom" disabled>Custom</option>}
                 </select>
               </Field>
               {runTimeOf(spec.schedule) && spec.schedule.enabled && freshness !== 'custom' && (
                 <Field label={`Run time (${spec.schedule.timezone || 'UTC'})`}>
-                  <input type="time" className={inputCls} value={runTimeOf(spec.schedule)} onChange={(e) => e.target.value && setSpec((prev) => withRunTime(prev, e.target.value))} />
+                  <input type="time" aria-label={`Run time (${spec.schedule.timezone || 'UTC'})`} className={inputCls} value={runTimeOf(spec.schedule)} onChange={(e) => e.target.value && setSpec((prev) => withRunTime(prev, e.target.value))} />
                 </Field>
               )}
               <p className="text-xs text-text-tertiary">{spec.schedule.enabled ? `Runs ${cronInWords(spec.schedule.cron, spec.schedule.timezone)}` : 'The job has no schedule: it runs only when someone starts it.'}</p>
