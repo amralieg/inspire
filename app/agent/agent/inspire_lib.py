@@ -8094,24 +8094,24 @@ class InspireScanDeltaBackend:
         return json.loads(rows[0][0]) if rows else None
 
     def cache_put(self, session_id, fqn, fingerprint, payload):
-        self.spark.sql(f"MERGE INTO {self.cache_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(fqn)} AS table_fqn, "
+        inspire_retry_write_conflicts(lambda: self.spark.sql(f"MERGE INTO {self.cache_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(fqn)} AS table_fqn, "
                        f"{self._lit(fingerprint)} AS fingerprint, {self._lit(json.dumps(payload, default=str))} AS payload) s "
                        f"ON t.session_id = s.session_id AND t.table_fqn = s.table_fqn AND t.fingerprint = s.fingerprint "
                        f"WHEN MATCHED THEN UPDATE SET t.payload = s.payload, t.updated_at = current_timestamp() "
                        f"WHEN NOT MATCHED THEN INSERT (session_id, table_fqn, fingerprint, payload, updated_at) "
-                       f"VALUES (s.session_id, s.table_fqn, s.fingerprint, s.payload, current_timestamp())")
+                       f"VALUES (s.session_id, s.table_fqn, s.fingerprint, s.payload, current_timestamp())"), "scan cache write")
 
     def cache_tables(self, session_id):
         rows = self.spark.sql(f"SELECT table_fqn, payload FROM {self.cache_fqn} WHERE session_id = {int(session_id)} AND NOT table_fqn LIKE '\\\\_\\\\_%'").collect()
         return {r[0]: json.loads(r[1]) for r in rows}
 
     def _merge_ledger(self, session_id, key, row):
-        self.spark.sql(f"MERGE INTO {self.ledger_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(key)} AS row_key, "
+        inspire_retry_write_conflicts(lambda: self.spark.sql(f"MERGE INTO {self.ledger_fqn} t USING (SELECT {int(session_id)} AS session_id, {self._lit(key)} AS row_key, "
                        f"{self._lit(row['fingerprint'])} AS fingerprint, {self._lit(row['run_id'])} AS run_id, {self._lit(row['card_id'])} AS card_id, "
                        f"{self._lit(row.get('domain', ''))} AS domain, {self._lit(json.dumps(row.get('tables', [])))} AS tables, "
                        f"{self._lit(row.get('merged_into') or '')} AS merged_into) s ON t.session_id = s.session_id AND t.row_key = s.row_key "
                        f"WHEN NOT MATCHED THEN INSERT (session_id, row_key, fingerprint, run_id, card_id, domain, tables, merged_into, updated_at) "
-                       f"VALUES (s.session_id, s.row_key, s.fingerprint, s.run_id, s.card_id, s.domain, s.tables, s.merged_into, current_timestamp())")
+                       f"VALUES (s.session_id, s.row_key, s.fingerprint, s.run_id, s.card_id, s.domain, s.tables, s.merged_into, current_timestamp())"), "candidate ledger write")
 
     def ledger_claim(self, session_id, row):
         self._merge_ledger(session_id, row["fingerprint"], dict(row, merged_into=None))
