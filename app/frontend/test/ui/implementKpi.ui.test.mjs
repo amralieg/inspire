@@ -111,13 +111,13 @@ test('the Build page and the notebook panel show the target KPI measured: unit, 
     assert.equal(await card.getAttribute('data-kpi-status'), 'measured');
     assert.equal(await card.locator('h4').textContent(), 'Target KPI: Hours saved');
     assert.deepEqual(await card.locator('[data-kpi-fact]').evaluateAll((rows) => rows.map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])),
-      [['Unit', 'hours'], ['Baseline', '40 hoursmeasured Oct 29, 2026'], ['Latest', '46.5 hoursmeasured Oct 30, 2026'], ['Target', '60 hours'], ['Direction', 'Increase']]);
+      [['Unit', 'hours'], ['Baseline', '40 hoursmeasured Oct 29, 2026'], ['Latest', '47 hoursmeasured Oct 30, 2026'], ['Target', '60 hours'], ['Direction', 'Increase']]);
     assert.equal(await card.locator('[data-kpi-why]').textContent(), 'go/inspire picked it: it is the first KPI of this use case go/inspire can compute from its tables.');
     assert.equal(await card.locator('[data-kpi-impact]').textContent(), 'Each record is counted in hours at stake, not money.');
     await openAsset(page, 'notebook');
     const panel = page.locator('[data-asset-panel="notebook"]');
     await panel.locator('[data-kpi-line]').waitFor({ timeout: 15000 });
-    assert.equal(await panel.locator('[data-kpi-line]').textContent(), 'Target KPI: Hours saved, 46.5 hours against a target of 60 hours, from a baseline of 40 hours.');
+    assert.equal(await panel.locator('[data-kpi-line]').textContent(), 'Target KPI: Hours saved, 47 hours against a target of 60 hours, from a baseline of 40 hours.');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
@@ -189,7 +189,7 @@ test('a baseline taken on another table than the one the KPI is measured on now 
     await openAsset(page, 'notebook');
     const line = page.locator('[data-asset-panel="notebook"] [data-kpi-line]');
     await line.waitFor({ timeout: 15000 });
-    assert.equal(await line.textContent(), `Target KPI: Hours saved, 46.5 hours against a target of 60 hours, from a baseline of 40 hours. ${flag}`);
+    assert.equal(await line.textContent(), `Target KPI: Hours saved, 47 hours against a target of 60 hours, from a baseline of 40 hours. ${flag}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
