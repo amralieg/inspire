@@ -121,7 +121,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
       </button>
     );
     // RC5-VAL-01: a row whose value was not measured says why, in the words the run recorded for it. The wrapper is always there so the button is not remounted when the reason arrives.
-    return <div className="flex flex-col items-center gap-1">{button}{reason && <p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p>}{reason && onRetry && <button type="button" data-value-retry="" onClick={(e) => { e.stopPropagation(); onRetry(); }} onKeyDown={stop} className="text-caption font-semibold text-primary underline">Retry</button>}</div>;
+    return <div className="flex flex-col items-center gap-1">{button}{reason && <p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p>}{reason && onRetry && <button type="button" data-value-retry="" onClick={(e) => { e.stopPropagation(); onRetry(); }} onKeyDown={stop} className="text-caption font-semibold text-db-red-fg underline">Retry</button>}</div>;
   }
   // REQ-631: the value box is red like the Runs page (metricStyle value); the status pill keeps its own light fill.
   const fill = metricStyle('value').box;
