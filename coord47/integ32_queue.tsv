@@ -36,7 +36,7 @@ lane/c47_req_141	9609ea4d	PROMPTS	READY	pass 622440755261182 break 7269591699144
 lane/c47_cujc_ci05	f93e67e62	CUJ-C	READY	backend 621244835549198 (56->36 fails, 0 new)	no
 lane/c47_cujc_marketplace31	c239173c7	CUJ-C	READY	fail 757683928480842/989376866043660 pass 671177686282767/785397497838269; +uifile c33Wz4PublicData.ui.test.mjs	maybe
 lane/c47_req_120	c08ae88e	PROMPTS	HOLD	break run did not fail the test; reworking	no
-lane/c47_cujb_cjkpdf	d728aeb5	CUJ-B	READY	fail 874991202985478 pass 589525800935788 (BUG-14)	maybe
+lane/c47_cujb_cjkpdf	7d3552b7	CUJ-B	WAIT	NOT d728aeb5 (broke every vector PDF). reruns 799448823955337 125548504769317 721590542321715; fail/pass vectorPdf 205804048040342/186320204272657	maybe
 lane/c47_cujb_macroaxis	7713bc7c	CUJ-B	READY	cuj_b.md (BUG-07)	maybe
 lane/c47_cujb_undo	629e40b8	CUJ-B	READY	cuj_b.md (BUG-08)	maybe
 lane/c47_cujb_phonegen	ea36919c	CUJ-B	READY	cuj_b.md (BUG-11)	maybe
@@ -51,4 +51,6 @@ lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116 (test not seen by na
 lane/c47_fix_sqldeadline	e0eb74d0d	FIX	READY	BUG-03 D-AMR-02; lane run 866630577720723 absent from fail lists	no
 lane/c47_walkb1_history	8a8dc1ea9	FIX	WAIT	python+backend 145046440727641 (verify/c49_walkb1_regen)	yes
 lane/c47_req101_report	-	FIX	INFO	REQ-101 implementDiagnostics.ui 842617809420413 SUCCESS (already in integ31)	no
+lane/c47_cujb_undoui	c3f1be2c	CUJ-B	READY	BUG-16 fail 358915706794891 pass 221305593604384 (stacks on undo 629e40b8)	maybe
+lane/c49_b9_req258_dupnames	834b25051	c49	READY	fail 844239584902767 pass 116941474608745 (tmp/c49_b9_regen) D-C49-03	yes
 # never merge: lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, tmp/*, verify/*
