@@ -1055,7 +1055,10 @@ def _checked(ns, tmp_path, app_yaml, build_env=ENV):
     return problems, seen
 
 
-def test_the_lakebase_check_refuses_an_app_whose_app_yaml_does_not_give_it_its_endpoint(agent_ns, tmp_path):
+def test_the_lakebase_check_refuses_an_app_whose_app_yaml_does_not_give_it_its_endpoint(agent_ns, tmp_path, monkeypatch):
+    import socket
+    monkeypatch.setattr(socket.socket, "connect", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network connect attempted")))
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: (_ for _ in ()).throw(AssertionError("DNS lookup attempted")))
     shell_yaml = _app_shell(agent_ns, tmp_path)[0]["files"]["app.yaml"]
     wider = dict(ENV, LAKEBASE_ENDPOINT=LAKEBASE_ENDPOINT, EXTRA="build-only")
     problems, seen = _checked(agent_ns, tmp_path, shell_yaml, wider)
