@@ -1367,7 +1367,7 @@ export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessi
       enabled: true,
       cron: FRESHNESS_OPTIONS.find((o) => o.id === FRESH_DEFAULT).cron,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-      failure_emails: ownerEmails(decisionOwner),
+      failure_emails: [],
     },
     outputs: {
       dashboard: false,
@@ -1915,12 +1915,10 @@ function sameEmails(list, emails) {
 export function withDecisionOwner(spec, owner) {
   const before = ownerEmails(spec.use_case.decision_owner);
   const principals = spec.sharing?.principals || [];
-  const emailsUntouched = sameEmails(spec.schedule.failure_emails || [], before);
   const sharingUntouched = principals.every((p) => p.type === 'user') && sameEmails(principals.map((p) => p.name), before);
   return {
     ...spec,
     use_case: { ...spec.use_case, decision_owner: owner },
-    schedule: emailsUntouched ? { ...spec.schedule, failure_emails: ownerEmails(owner) } : spec.schedule,
     sharing: sharingUntouched ? { ...spec.sharing, principals: ownerPrincipals(owner) } : spec.sharing,
   };
 }

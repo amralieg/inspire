@@ -2022,6 +2022,16 @@ def test_schedule_sets_failure_emails_and_pause_state(agent_ns, sdk_stub):
     assert updates[1].schedule.pause_status.value == "PAUSED" and updates[1].email_notifications is None
 
 
+def test_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
+    inst = _inspire(agent_ns, FakeSpark())
+    updates = []
+    inst.w_client = types.SimpleNamespace(jobs=types.SimpleNamespace(
+        get=lambda job_id: types.SimpleNamespace(settings=types.SimpleNamespace(schedule=None)),
+        update=lambda job_id, new_settings: updates.append(new_settings)))
+    inst._implement_schedule("N01-U01", 7, {"enabled": True, "cron": "0 0 6 ? * MON", "timezone": "UTC"})
+    assert updates[0].email_notifications is None
+
+
 def test_the_implement_table_columns_match_the_contract_the_app_shares(agent_ns):
     contract = json.load(open(FIXTURE))
     assert [list(c) for c in agent_ns["IMPLEMENT_COLUMNS"]] == contract["columns"]
