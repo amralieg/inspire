@@ -95,6 +95,7 @@ for (const viewport of vps) for (const theme of THEMES) {
     });
     await row(ctx, 'C01_buildtab', 'Build tab: every card state, spinner/value line, buttons do not overlap', async () => {
       await page.getByRole('button', { name: /^04\b/ }).click();
+      await page.getByText(/Loading the build/).first().waitFor({ state: 'detached', timeout: 180000 });
       await page.getByRole('button', { name: /Start Use Case MVP with Genie|Open MVP|Open App|Rebuild/ }).first().or(page.getByText(/Genie build round \d+/).first()).waitFor({ timeout: 180000 });
       await settle(page, 2000);
       const t = await body(page);
