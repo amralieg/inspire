@@ -752,7 +752,7 @@ function sections(m) {
   // (English; another language keeps the translated session summary). A bar notice stays first.
   const notices = m.executive.slice(0, Math.max(0, m.executive.length - (m.summary?.length || 2)));
   const shown = execShown(m, notices.length); // C28: a non-English summary is the translated story paragraphs, else the translated session summary
-  const stats = statsTable(m.headline.map((h, i) => (i === 3 ? [...h, 'score'] : h)), b, 'big');
+  const stats = statsTable(m.headline, b, 'big');
   const pw = Math.floor((CW - 14) / 2);
   // c19 REQ-564: the summary is a few lines and the purpose section follows on the same page.
   // REQ-667: four headed parts: the situation (the summary), the top opportunities with their value, the first moves, the risks (counts the run already has).
@@ -851,21 +851,21 @@ function sections(m) {
 const igClip = (t, n = 130) => { const x = String(t ?? '').split(/(?<=[.!?\u061F\u3002])\s/)[0].trim(); return clipText(x, n); };
 const igField = (u, k, n) => igClip(u?.narrative?.find((e) => e[0] === k)?.[2], n);
 const igIco = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24">${icon(name, 0, 0, 24, `#${DOC_COLORS.teal.toLowerCase()}`)}</svg>`;
-const igTile = (b, name, v, l) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v">${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
+const igTile = (b, name, v, l, mt) => `<div class="igtile">${name ? igIco(name) : ''}<div><div class="v"${mt ? ` style="color:${METRIC_HEX[mt]}"` : ''}>${b.html(v)}</div>${l ? `<div class="l">${esc(l)}</div>` : ''}</div></div>`;
 const igBox = (b, T, k, name, text, gfx, attr = `data-ig="${k}"`) => `<div class="igbox" ${attr}><div class="ighd">${igIco(name)}<h3>${esc(T(`info_${k}`))}</h3></div>${text ? `<p${b.dir(text)}>${b.text(text)}</p>` : ''}${gfx ? `<div class="iggfx">${gfx}</div>` : ''}</div>`;
 function infographicPage(m, b) {
   const T = m.T; const top = m.top || [];
-  const field = igField; const tile = (name, v, l) => igTile(b, name, v, l);
-  const bars = (rows) => { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, t]) => `<div class="igbarrow"><span class="nm"${b.dir(n)}>${b.text(n)}</span><span class="igbar"><i style="width:${Math.max(4, (100 * v) / mx).toFixed(1)}%"></i></span><span>${b.html(t)}</span></div>`).join(''); };
+  const field = igField; const tile = (name, v, l, mt) => igTile(b, name, v, l, mt);
+  const bars = (rows, mt) => { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([n, v, t]) => `<div class="igbarrow"><span class="nm"${b.dir(n)}>${b.text(n)}</span><span class="igbar"><i style="width:${Math.max(4, (100 * v) / mx).toFixed(1)}%${mt ? `;background:${METRIC_HEX[mt]}` : ''}"></i></span><span>${b.html(t)}</span></div>`).join(''); };
   const box = (k, name, text, gfx) => `${igBox(b, T, k, name, text, gfx)}<!--/ig-->`;
   const why = igClip(purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0], 170);
   const steps = top.slice(0, 3).map((u, i) => [u.title, field(u, 'business_value', 78) || field(u, 'solution', 78)]).filter((s) => s[1]);
   const vd = m.value.byDomain.filter((d) => d.amount > 0).sort((a, c) => c.amount - a.amount).slice(0, 4);
   const hasValue = m.value.total.amount > 0;
-  const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1])}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
+  const body = box('why', 'compass', why, `<div class="igtiles">${tile('gauge', m.headline[3][0], m.headline[3][1], 'score')}</div>${bars(m.qualityRows.slice(0, 4).map(([, n, l]) => [l, n, String(n)]))}`)
     + box('what', 'target', field(top[0], 'solution'), `<div class="igtiles">${tile('layers', m.headline[0][0], m.headline[0][1])}${tile('compass', m.headline[1][0], m.headline[1][1])}</div>${bars(m.domains.slice(0, 4).map((d) => [d.name, d.useCases.length, String(d.useCases.length)]))}`)
     + box('benefit', 'badge-check', '', `<div class="igtiles">${tile('trending-up', m.headline[2][0], m.headline[2][1])}</div><div class="igflow">${steps.map(([, t], i) => `<div class="igstep"><b>${i + 1}</b><span${b.dir(t)}>${b.text(t)}</span></div>`).join('')}</div>`)
-    + box('value', 'dollar-sign', T('info_value_n', { with: m.value.nWith, total: m.total }), `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'))}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]))}`);
+    + box('value', 'dollar-sign', T('info_value_n', { with: m.value.nWith, total: m.total }), `<div class="igtiles">${tile('wallet', hasValue ? m.value.total.text : T('info_not_calc'), T('value_total'), hasValue ? 'value' : '')}</div>${bars(vd.map((d) => [d.name, d.amount, d.text]), 'value')}`);
   const hd = heading('value', T('info_title'), `${T('info_why')} \u00B7 ${T('info_what')} \u00B7 ${T('info_benefit')} \u00B7 ${T('info_value')}`);
   return { kind: 'infographic', section: '', room: ROOM, used: ROOM, parts: [`${hd.html}<div class="ig" style="height:${Math.floor(ROOM - hd.h - 8)}px">${body}</div>`] };
 }
@@ -907,7 +907,7 @@ function openerPage(d, m, b) {
   const brows = vrows.length ? vrows : srows; const btitle = vrows.length ? T('value_per_domain') : T('doc_best_score');
   const vmax = Math.max(1, ...brows.map((r) => r.amount));
   const vblock = brows.length ? `<div class="dvs"><h4>${esc(btitle)}</h4>${brows.map((r) => `<div class="dvr${r.index === d.index ? ' me' : ''}"><span class="nm">${b.html(r.name)}</span>`
-    + `<span class="tr"><i style="width:${Math.max(3, (100 * r.amount) / vmax).toFixed(1)}%"></i></span><span class="am">${b.html(r.text)}</span></div>`).join('')}</div>` : '';
+    + `<span class="tr"><i style="width:${Math.max(3, (100 * r.amount) / vmax).toFixed(1)}%;background:${METRIC_HEX[vrows.length ? 'value' : 'score']}"></i></span><span class="am">${b.html(r.text)}</span></div>`).join('')}</div>` : '';
   const vblockH = brows.length ? 14 + 14 + F.heading * 1.16 + 8 + brows.length * 26 + 8 : 0;
   const overW = CW * 0.55 - 14;
   const bandH = 72 + 40 + F.numeral * 0.92 + F.label * 1.5 + 8 + textH(d.name, F.display, CW - 120, 1.16, { bold: true }) + (subtitle ? 8 + textH(subtitle, F.body, CW - 60) : 0) + 28;
@@ -941,7 +941,7 @@ function valuePages(out, m, b) {
   const head = { html: `<div class="valpage" data-total-amount="${v.total.amount}" data-currency="${esc(v.total.currency)}"></div>${heading('value', T('value_kicker'), T('value_title')).html}<p class="lead">${esc(lead)}</p><div class="vnote disc">${esc(T('value_caveats'))}</div>${stats.html}`,
     h: heading('value', '', T('value_title')).h + textH(lead, F.lead, CW) + 8 + textH(T('value_caveats'), F.small, CW) + 12 + stats.h };
   const maxAmount = Math.max(1, ...v.byDomain.map((d) => d.amount));
-  const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%"></div></div></td><td class="n">${b.html(d.amount ? d.text : '-')}</td></tr>`).join('');
+  const bars = v.byDomain.map((d) => `<tr data-domain-amount="${d.amount}"><td class="nm">${b.html(d.name)}</td><td><div class="track"><div class="fill" style="width:${Math.max(d.amount ? 4 : 0, (100 * d.amount) / maxAmount).toFixed(1)}%;background:${METRIC_HEX.value}"></div></div></td><td class="n">${b.html(d.amount ? d.text : '-')}</td></tr>`).join('');
   const barsH = v.byDomain.reduce((a, d) => a + 7 + textH(d.name, F.small, CW * 0.34), 0);
   const blocks = [card(`<h4>${esc(T('value_per_domain'))}</h4><table class="bars vbars">${bars}</table>`, F.heading * 1.16 + 6 + barsH + 13, 'gap')];
   const cols = [['rank', T('doc_rank'), 0.07], ['id', 'ID', 0.155], ['title', T('usecase'), 0.315], ['domain', T('domain'), 0.16], ['amount', T('value_year'), 0.14], ['status', T('value_status'), 0.16]];

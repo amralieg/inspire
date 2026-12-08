@@ -4,6 +4,7 @@ import { textBlock, label, esc, FONT, measure, slot } from './text.js';
 import { icon } from './icons.js';
 import { team } from './scenes.js';
 import { BRAND_NAME } from '../../../brand.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 export const LAND = { w: 1240, h: 800 };
 export const PORT = { w: 1240, h: 1680 };
@@ -23,6 +24,8 @@ export function titleBlock(s, x, y, w, o = {}) {
 export function hero(x, y, text, size, paint = 'url(#gHot)', anchor = 'start') {
   return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="800" fill="${paint}" text-anchor="${anchor}" letter-spacing="-2">${esc(text)}</text>`;
 }
+// REQ-631: a hero that is the value amount wears value red; any other number keeps the gradient.
+export const heroPaint = (h) => (h && h.metric ? METRIC_HEX[h.metric] : 'url(#gHot)');
 export const heroWidth = (text, size) => (measure(text, size, 800) - String(text).length * 2) * 0.88;
 
 // Split a stake like "$2.4M a year" into the number and the rest.

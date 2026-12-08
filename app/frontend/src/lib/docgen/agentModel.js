@@ -444,7 +444,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
     const elite = members.filter((u) => eliteStatus(u) === 'ELITE').length;
     const coverage = members.filter((u) => eliteStatus(u) === 'DOMAIN_COVERAGE_PICK').length;
     const highOrBetter = members.filter((u) => HIGH_TIERS.includes(views.get(u).quality)).length;
-    const stats = [[String(members.length), T('doc_use_cases')], [scoreText(best(members), 10, T), T('doc_best_score')],
+    const stats = [[String(members.length), T('doc_use_cases')], [scoreText(best(members), 10, T), T('doc_best_score'), 'score'],
       ultra || elite ? [String(elite), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')]];
     if (coverage) stats.push([String(coverage), T('doc_coverage_picks')]);
     const value = members.reduce((s, u) => s + amountOf(u), 0);
@@ -485,7 +485,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
     businessName: docModel.businessName, summary: docModel.summary, outside: docModel.outside, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
     ranked: ranked.map((u) => views.get(u)), shortlist, qualityCounts, qualityRows, unscored, executive, top,
     headline: [[String(ranked.length), T('doc_use_cases')], [String(domains.length), T('doc_domains')],
-      ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score')]],
+      ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score'), 'score']],
     guideLeadKey: 'doc_guide_lead', methodSteps: ['doc_method_1', 'doc_method_2', 'doc_method_3', 'doc_method_4', 'doc_method_5'].map((k) => T(k)),
     glossary: [['domain', 'doc_gl_domain'], ['subdomain', 'doc_gl_subdomain'], ['analytics_technique', 'doc_gl_technique'], ['inspire_score', 'doc_gl_inspire'], ['quality', 'doc_gl_quality'],
       ['doc_elite_score', 'doc_gl_elite'], ['doc_coverage_title', 'doc_gl_coverage'], ['doc_notebook_term', 'doc_gl_notebook']].map(([a, b]) => [a === 'subdomain' ? 'Subdomain' : T(a), T(b)]),
