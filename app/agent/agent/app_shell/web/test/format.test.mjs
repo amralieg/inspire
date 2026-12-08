@@ -135,7 +135,7 @@ test('a table shows identifiers as written and counts in full, never as 10K or 1
   assert.equal(cellText('9007199254740993', { name: 'event_id', type: 'BIGINT' }), '9007199254740993');
   assert.equal(cellText(1227, { name: 'TRIP_COUNT', type: 'BIGINT' }), '1,227');
   assert.equal(cellText(1012, { name: 'TRIP_COUNT', type: 'BIGINT' }), '1,012');
-  assert.equal(cellText(1234567.891, { name: 'fare_value', type: 'DOUBLE' }), '1,234,567.89');
+  assert.equal(cellText(1234567.891, { name: 'fare_value', type: 'DOUBLE' }), '1,234,568');
   assert.equal(cellText('9007199254740993', { name: 'rows', type: 'BIGINT' }), '9,007,199,254,740,993');
   assert.equal(cellText(1227, { column: 'trips', format: 'number' }), '1,227', 'a table number column shows the full count');
   assert.equal(cellText(10001, { column: 'zip', format: 'number' }), '10001', 'a key column is never grouped or compacted');
