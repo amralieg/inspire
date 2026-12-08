@@ -61,6 +61,7 @@ test('history of 50 runs answers in under 2 s at 200 ms per call, with the same 
   assert.equal(slow.fetches.filter((f) => f.path.startsWith('/api/2.1/jobs/runs/get')).length, N, 'every run is still read');
   const stopReads = slow.sqlCalls.filter((c) => String(c.sql).includes('__inspire_control_log'));
   assert.ok(stopReads.length <= 1, `the stop records are read once for the session, got ${stopReads.length} statements`);
+  console.log('DBGH elapsed', slow.elapsed, 'fetches', slow.fetches.length, JSON.stringify(slow.fetches.filter((f) => !f.path.startsWith('/api/2.1/jobs/runs/get')).map((f) => f.path.slice(0, 60))), 'sql', slow.sqlCalls.length, JSON.stringify(slow.sqlCalls.map((c) => String(c.sql).slice(0, 70))));
   assert.ok(slow.elapsed < BOUND_MS, `history of ${N} runs took ${slow.elapsed} ms, bound ${BOUND_MS} ms`);
 });
 
