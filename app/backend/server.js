@@ -40,7 +40,6 @@ const {
   spillLargeParams,
   withReadableTables,
   withMetadataSnapshot,
-  withRunAgentVersion,
 } = require('./lib/inspireJobParams');
 const { SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
@@ -2428,11 +2427,9 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
   try {
     const response = await dbFetch(req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${req.params.runId}`);
     if (!response.ok) return await refuseRunAgain(req, res, response);
-    const run = parseExactJson(await response.text());
-    const again = LC.runAgainOf(run, req.params.runId, sessionId);
+    const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
-    // REQ-593a: the agent version recorded on the run tells the job whether it started before go/inspire read data as the person; one with none recorded passes none.
-    return launchDiscover(req, res, { ...again, runAgainVersion: String((run.tags && run.tags.inspire_version) || '') });
+    return launchDiscover(req, res, again);
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     return PM_ERROR.sendFailure(res, code, err.message);
@@ -3000,9 +2997,8 @@ async function labelTablesNow(req, params, onProgress) {
   }, { onProgress });
 }
 
-async function launchDiscover(req, res, { params, notebook_path, cluster_id, profileId = '', runAgainVersion = '' }) {
+async function launchDiscover(req, res, { params, notebook_path, cluster_id, profileId = '' }) {
   try {
-    withRunAgentVersion(params, runAgainVersion);
     const refused = LC.launchParamsProblem(params) || await launchSessionProblem(req, params);
     if (refused) return res.status(403).json(RP.refusalBody(req.policyKey, 'launcher', `${refused}.`));
     const { reads, access, model } = await checkLaunchReads(req, params);
