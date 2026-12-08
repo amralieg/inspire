@@ -5,7 +5,7 @@
 set -uo pipefail
 Q=$1; BASE=$2; WT=$3; BR=$4
 GEN='^(app/frontend/dist/|app/agent/agent/app_shell/app_shell\.b64$|app/agent/agent/[^/]*\.ipynb$|app/[^/]*\.ipynb$|app/inspire_lib\.py$|app/agent/agent/app_shell/web/dist/)'
-G="git -C $WT -c user.name=inspire\ coordinator\ 49 -c user.email=16246309+amralieg@users.noreply.github.com"
+G="git -C $WT -c user.name=inspire\ coordinator\ 50 -c user.email=16246309+amralieg@users.noreply.github.com"
 [ -d $WT ] || ACK_ARCLET_WORKTREE_DATA_LOSS=1 git -C ~/workspace/inspire worktree add -q -B $BR $WT $BASE; git -C $WT config gc.auto 0 && git -C $WT config maintenance.auto false
 : > $WT/../picked.txt; : > $WT/../skipped.txt
 grep -P '\tREADY\t' $Q | while IFS=$'\t' read -r lane sha owner status ev regen; do
