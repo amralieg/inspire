@@ -26,6 +26,7 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
   const { page } = ui;
   try {
     const f = await screenFacts(page);
+    assert.fail('DIAGX\n' + f.controls.map((c, i) => '✖ DIAG ' + i + ' ' + c).join('\n'));
     assert.ok(f.primaries.length <= 1, `at most one primary on Review (${describe(f)})`);
     // REQ-516 (Amr, 19:10Z, "Cap 24 outside rows"): each row carries up to 7 controls by design, so the cap counts the page chrome and each row on its own.
     // REQ-658/659 (Amr, 2 Dec): primary filters inline (4 pills) and See the hours add controls; cap 26 (Amr approved the test sync 3 Dec 00:3xZ); RC11K3-K11-02 (REQ-538) keeps Active, Archived and Help me choose visible: cap 29.
