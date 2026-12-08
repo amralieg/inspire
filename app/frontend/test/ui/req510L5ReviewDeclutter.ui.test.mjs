@@ -26,7 +26,9 @@ test('Review Use cases: at most one primary, at most 29 controls above the fold 
   const { page } = ui;
   try {
     const f = await screenFacts(page);
-    assert.fail('DIAGX\n' + f.controls.map((c, i) => '✖ DIAG ' + i + ' ' + c).join('\n'));
+    const nonRow = await page.evaluate(() => [...document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], [role="menuitem"], summary')].filter((el) => !el.closest('[data-use-case-row], header, [data-harness-header], [data-showcase-bar], [role="menu"], [role="dialog"]') && el.checkVisibility() && el.getBoundingClientRect().top < innerHeight && el.getBoundingClientRect().bottom > 0).map((el) => (el.getAttribute('aria-label') || el.innerText || el.tagName).replace(/\s+/g, ' ').slice(0, 50)));
+    const rr = await page.locator('[data-use-case-row]').evaluateAll((rows) => rows.map((row) => { const r = row.getBoundingClientRect(); return Math.round(r.top) + '/' + Math.round(r.bottom) + ':' + row.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]').length; }));
+    assert.fail('DIAGX\n' + ['✖ DIAG rows ' + rr.join(' '), '✖ DIAG nonrow ' + nonRow.length, ...nonRow.map((c, i) => '✖ DIAG n' + i + ' ' + c)].join('\n'));
     assert.ok(f.primaries.length <= 1, `at most one primary on Review (${describe(f)})`);
     // REQ-516 (Amr, 19:10Z, "Cap 24 outside rows"): each row carries up to 7 controls by design, so the cap counts the page chrome and each row on its own.
     // REQ-658/659 (Amr, 2 Dec): primary filters inline (4 pills) and See the hours add controls; cap 26 (Amr approved the test sync 3 Dec 00:3xZ); RC11K3-K11-02 (REQ-538) keeps Active, Archived and Help me choose visible: cap 29.
