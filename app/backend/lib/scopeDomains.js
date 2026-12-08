@@ -44,6 +44,7 @@ async function askJson(deps, req, msgs, maxTokens, key, what) {
   const end = body.lastIndexOf('}');
   let got = null;
   if (start >= 0 && end > start) { try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; } }
+  if (!got || !Array.isArray(got[key])) console.warn(`[scopeDomains] unparsable model reply: ${body.replace(/\s+/g, ' ').slice(0, 200)}`);
   if (!got || !Array.isArray(got[key])) throw failure(502, `The model did not return ${what}. Try again.`);
   return got;
 }
