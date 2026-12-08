@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'fs';
+import { execFileSync } from 'child_process';
 import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
@@ -44,6 +45,9 @@ const result = await esbuild.build({
   metafile: true,
   logLevel: 'warning',
 });
+let sha = null;
+try { sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { /* no git: leave unstamped */ }
+fs.writeFileSync(path.join(path.dirname(BUNDLE_FILE), 'build-info.json'), JSON.stringify({ sha, shortSha: sha && sha.slice(0, 7), builtAt: new Date().toISOString() }));
 const dirs = [...new Set(Object.keys(result.metafile.inputs).map((file) => (PACKAGE_DIR.exec(file) || [])[1]).filter(Boolean))].sort();
 const notices = dirs.map(packageNotice);
 fs.writeFileSync(NOTICES_FILE, `${notices.map((n) => `${n.name} ${n.version} (${n.license})\n\n${n.text}\n`).join('\n\n')}`, 'utf8');
