@@ -91,7 +91,7 @@ const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/in
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
-const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels } = require('./lib/modelAccess');
+const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
@@ -4085,19 +4085,12 @@ async function wizLaunchRun(req, body = {}) {
 // chatModel: the first chat model the App can call, at most WIZ_MODEL_TRIES tried in order. { endpoint, got } or { reason }.
 // The same loop as askChatModel in implementRoutes.js (owned by the agent lane, so it is not shared from there).
 const WIZ_MODEL_TRIES = 3;
-async function wizChatModel(req, messages, maxTokens) {
+async function wizChatModel(req, messages, maxTokens, opts) {
   try {
     const token = (await appOwnToken()) || req.dbToken;
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, token, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const { names, listed, reason } = await (req.wizModels ||= appChatModels(call, {}).catch((e) => { req.wizModels = null; throw e; })); // the endpoint list is read once per request
-    if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
-    let first = '';
-    for (const name of names.slice(0, WIZ_MODEL_TRIES)) {
-      const tried = await invokeChatModel(call, name, { messages, max_tokens: maxTokens });
-      if (tried.ok) return { endpoint: name, got: tried };
-      first = first || `${name} answered HTTP ${tried.status || 'error'}.`;
-    }
-    return { reason: first };
+    const key = opts && opts.fast ? 'wizModelsFast' : 'wizModels'; // the endpoint list is read once per request
+    return await chatByRank(call, messages, maxTokens, WIZ_MODEL_TRIES, { ...opts, list: await (req[key] ||= appChatModels(call, {}, opts).catch((e) => { req[key] = null; throw e; })) });
   } catch (err) {
     return { reason: 'The model could not be reached.' };
   }
