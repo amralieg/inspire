@@ -76,14 +76,15 @@ test("G9' its own Advanced row, closed, summary Off; usable with Use all rows an
   } finally { await ui.close(); }
 });
 
-test("G9' a filter brand is X prefills X (manual or automatic filter alike); the person can change it", async () => {
+test("G9' a typed row filter does not prefill the label (REQ-125 via D-AMR-02: only Row Groups do); the person types one", async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
   try {
     await pickOrders(page);
     await addFilter(page, '=', 'Northwind');
     await openRow(page);
-    await until(async () => (await labelBox(page).inputValue()) === 'Northwind', 'the filter value prefills the label');
+    assert.equal(await labelBox(page).inputValue(), '', 'a typed row filter does not prefill the label (old: prefilled Northwind)');
+    await labelBox(page).fill('Northwind');
     const params = await launchOf(page, made);
     const sent = JSON.parse(params['17_table_scope']);
     assert.equal(sent.use_case_label, 'Northwind');
@@ -104,14 +105,14 @@ test("G9' a range filter leaves the label empty and nothing is sent", async () =
   } finally { await ui.close(); }
 });
 
-test("G9' clearing the label sends none, even with a filter that would prefill it", async () => {
+test("G9' clearing the label sends none, even with a row filter", async () => {
   const ui = await openUi('launch', STATE);
   const { page, made } = ui;
   try {
     await pickOrders(page);
     await addFilter(page, '=', 'Northwind');
     await openRow(page);
-    await until(async () => (await labelBox(page).inputValue()) === 'Northwind', 'prefilled');
+    await labelBox(page).fill('Northwind'); // REQ-125 via D-AMR-02: a typed row filter no longer prefills it (old: until prefilled)
     await labelBox(page).fill('');
     assert.match(await page.getByRole('button', { name: ROW }).innerText(), /Off/);
     const params = await launchOf(page, made);
