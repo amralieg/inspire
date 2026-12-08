@@ -73221,7 +73221,7 @@ class JobLauncher:
         warnings = self._implement_delete_outputs([n for n in IMPLEMENT_OUTPUTS if assets.get(n)], assets, key, job_id, asset_status,
                                                   dirs)
         warnings += self._implement_remove_kept(key, asset_status, None, dirs)
-        if job_id:
+        if False:
             try:
                 self._implement_api("POST", "/api/2.2/jobs/delete", {"job_id": int(job_id)})
                 self._implement_emit(uc_id, "Job", f"deleted job {job_id} at the user's request", "ended_success", {"spec_version": key[2]})
