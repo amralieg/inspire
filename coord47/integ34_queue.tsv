@@ -25,7 +25,7 @@ lane/c49_req803_r3	fd3538307	DEPLOYWALK	READY	stage A/B/D: picked-catalog eff pe
 lane/c49_req803_r4	89098675	DEPLOYWALK	WAIT	NOT READY: decided cut-list test new red in 158467828840349 (early cap refusal also catches cut list); builder separating cases; integ35 if not green in time	no
 lane/c49_req803_r5	-	DEPLOYWALK	WAIT	classify safe part only (parallel calls)	no
 lane/c47_scale_f6_i31	06ac2586	DEPLOYWALK	HOLD	own F6 test red	no
-lane/c49_healthsha	-	DEPLOYWALK	WAIT	build sha in /api/health + /api/defaults	no
+lane/c49_health_sha	284dae3c5	DEPLOYWALK	READY35	build-info.json sha/shortSha/builtAt on /api/health + /api/defaults; +14 src; healthBuild 2/2 fail-before 0; backend+installer 811027695780487 0 new; live proof after install (base integ32)	no
 lane/c49_b1a_req044_plainnote	11d6a816	c49	WAIT	python 436890041275198 (maybe superseded by req044_genieoff, in integ33)	no
 lane/c49_b7_aud10	5bd798b03	c49	WAIT	python 206016166935116	no
 lane/c49_b8_installerdefaults	3b292a7ee	c49	WAIT	backend 173989933705577	no
