@@ -81,11 +81,17 @@ for (const [viewport, theme] of CELLS) {
     await row(ctx, 'C02_04_what', 'Step 2 What to deliver: App always, Dashboard and Alert cards toggle', async () => {
       await nextStep(page);
       const t = await dlg(page).innerText(); appendFileSync(`${out}/step2_${viewport}_${theme}.txt`, t);
+      const st = () => dlg(page).locator('[data-output-card]').evaluateAll((l) => l.map((e) => `${e.dataset.outputCard}:${e.getAttribute('aria-pressed') ?? e.getAttribute('aria-checked') ?? '?'}`));
+      const before = (await st()).join(' ');
       for (const k of ['dashboard', 'alert']) await dlg(page).locator(`[data-output-card=${k}]`).click();
       await settle(page, 600);
-      const state = await dlg(page).locator('[data-output-card]').evaluateAll((l) => l.map((e) => `${e.dataset.outputCard}:${e.getAttribute('aria-pressed') ?? e.getAttribute('aria-checked') ?? '?'}`));
+      const state = await st(); const t2 = await dlg(page).innerText();
+      const listErr = /could not list the Dashboards/.test(t2);
+      appendFileSync(`${out}/step2_on_${viewport}_${theme}.txt`, t2);
+      for (const k of ['alert', 'dashboard']) await dlg(page).locator(`[data-output-card=${k}]`).click(); // back to the starting choice: an Alert without an email keeps Next disabled
+      await settle(page, 600);
       if (!/App with Genie/.test(t)) throw new Error('App with Genie card missing');
-      return { detail: `permission modal opened so far=${perms}; cards after toggle ${state.join(' ')}; sourcesRefusal=${/cannot read its sources/.test(t)}` };
+      return { detail: `permission modal opened so far=${perms}; cards before ${before}, toggled ${state.join(' ')}; sourcesRefusal=${/cannot read its sources/.test(t)}; dashboardListError=${listErr}`, rag: listErr ? 'AMBER' : 'PASS', cause: listErr ? 'Dashboard card shows "could not list the Dashboards it built: Databricks had a problem on its side" (see step2_on txt, network in row)' : undefined };
     });
     await row(ctx, 'C02_05_look', 'Step 3 Look: where the App goes (App name, storage, access)', async () => {
       await nextStep(page);

@@ -50,19 +50,39 @@ def db(*a, parse=True):
     return json.loads(o) if parse and o.strip() else o
 
 
+def setup_text():
+    """cuj_c_setup.md plus cuj_c_setup31.md (local file, else the setup31 branch on origin)."""
+    txt = ""
+    for f in (SETUP_MD, SETUP_MD.replace("setup.md", "setup31.md")):
+        try:
+            txt += open(f).read()
+        except OSError:
+            if f.endswith("setup31.md"):
+                try:
+                    txt += subprocess.check_output(["git", "-C", HERE, "show", "origin/state/c47-cuj-c-setup31:coord47/ws/cuj_c_setup31.md"], text=True, stderr=subprocess.DEVNULL)
+                except Exception:
+                    pass
+    return txt
+
+
 def own_mvps():
-    """Own built MVP names: lines 'MVP-BUILT: <name>' of cuj_c_setup.md (none until a Build is accepted)."""
-    try:
-        return [m.strip() for m in re.findall(r"MVP-BUILT:\s*(c47c_[^|\n]+)", open(SETUP_MD).read())]
-    except OSError:
-        return []
+    """Own built MVPs from lines 'MVP-BUILT: c47c_<name> ... session=<id>' of the setup files: (names, sessions)."""
+    names, sess = [], []
+    for ln in setup_text().splitlines():
+        m = re.search(r"MVP-BUILT:\s*(c47c_[^|\n]*?)\s*(?:\||$|session)", ln)
+        if m:
+            names.append(m.group(1).strip())
+            sm = re.search(r"session[ =:]+(\d{12,})", ln)
+            if sm and sm.group(1) not in sess:
+                sess.append(sm.group(1))
+    return names, sess
 
 
 def unmet(need, ctx):
     if need == "mvp" and not ctx["M"]:
         return "no MVP session (--mvp-session)"
     if need == "own_mvp" and not ctx["own"]:
-        return "no own c47c_ MVP (cuj_c_setup.md has no MVP-BUILT line; --mvp)"
+        return "no own c47c_ MVP (setup files have no MVP-BUILT line; --mvp)"
     if need == "two_mvps" and len(ctx["own"]) < 2:
         return "fewer than two own c47c_ MVPs"
     return None
@@ -99,11 +119,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default=""); ap.add_argument("--mvp-session", default=""); ap.add_argument("--mvp", default="")
     ap.add_argument("--session", default=RO_SESSION); ap.add_argument("--name", default=RO_NAME)
-    ap.add_argument("--max-parallel", type=int, default=1); ap.add_argument("--stagger", type=int, default=120)
+    ap.add_argument("--max-parallel", type=int, default=3, help="cap of active c47c walk jobs, all WS-CUJ-C sessions together"); ap.add_argument("--stagger", type=int, default=120)
     ap.add_argument("--app", default=""); ap.add_argument("--timeout", type=int, default=5400); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     only = [c.strip().upper() for c in a.only.split(",") if c.strip()] or list(CUJS)
-    ctx = {"S": a.session, "N": a.name, "M": a.mvp_session, "own": [m for m in a.mvp.split("|") if m] or own_mvps()}
+    names, sess = own_mvps()
+    ctx = {"S": a.session, "N": a.name, "M": a.mvp_session or (sess[0] if sess else ""), "own": [m for m in a.mvp.split("|") if m] or names}
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     jobs, plan = {}, {}  # (script, args) -> job ; cuj -> status
     for c in only:
@@ -122,17 +143,21 @@ def main():
         print(c, plan[c][0], plan[c][1]["script"] + " " + " ".join(plan[c][1]["args"]) if plan[c][0] == "RUN" else (plan[c][1] or ""))
     if a.dry_run:
         return
-    # shared App: at most --max-parallel of our jobs at once, --stagger seconds between submits (coordinator 49 rule)
+    # shared App: fewer than --max-parallel active c47c jobs overall, --stagger seconds between our submits (coordinator 49 rule)
     def poll(j):
         r = db("jobs", "get-run", str(j["rec"]["run_id"]), "-o", "json")
         if r["state"].get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
             j["state"] = r["state"].get("result_state") or r["state"].get("life_cycle_state")
         return "state" not in j
+    def active():  # every active run of any WS-CUJ-C session (run names carry the c47c_ label)
+        o = db("jobs", "list-runs", "--active-only", "-o", "json")
+        runs = o.get("runs", []) if isinstance(o, dict) else o
+        return sum(1 for r in runs if "c47c" in (r.get("run_name") or ""))
     running, last = [], 0
     for j in jobs.values():
         while True:
             running = [x for x in running if poll(x)]
-            if len(running) < a.max_parallel and time.time() - last >= a.stagger:
+            if time.time() - last >= a.stagger and active() < a.max_parallel:
                 break
             time.sleep(15)
         j["rec"] = submit(j["script"], j["args"], j["label"], a.app, a.timeout)
