@@ -69,7 +69,7 @@ test('implement#10 G4: the data-check status sits in the footer row, not absolut
   } finally { await ui.close(); }
 });
 
-test('implement#12 A6: the loading dialog shows the same steps and the same height as the loaded wizard', async () => {
+test('implement#12 A6 (REQ-166): the loading dialog shows the "Loading the steps…" line, never a step count it then changes, at the same height as the loaded wizard', async () => {
   let release;
   const held = new Promise((done) => { release = done; });
   const ui = await openUi('wizard', ME, '', {
@@ -78,17 +78,17 @@ test('implement#12 A6: the loading dialog shows the same steps and the same heig
   const { page } = ui;
   try {
     const dialog = page.locator('[role="dialog"]');
-    await page.locator('[data-wizard-header] ol li').first().waitFor({ timeout: 15000 });
+    const loadingLine = page.locator('[data-step-bar-loading]');
+    await loadingLine.waitFor({ timeout: 15000 });
     const labels = () => page.locator('[data-wizard-header] ol li').allTextContents();
     const height = async () => (await dialog.boundingBox()).height;
-    const loadingLabels = await labels();
+    assert.equal((await loadingLine.innerText()).trim(), 'Loading the steps…', 'REQ-166: the step bar shows the loading line, not step labels');
+    assert.equal((await labels()).length, 0, 'REQ-166: no step labels while the steps load');
     const loadingHeight = await height();
     release();
     await page.getByText('Loading the use case').waitFor({ state: 'detached', timeout: 15000 });
     await page.locator('[data-step-bar-loading]').waitFor({ state: 'detached', timeout: 15000 });
-    // Data groups is the one conditional step: only the table read can drop it (RC6-BLD-01), so it is not compared.
-    const plain = (all) => all.map((l) => l.replace(/^\d+\. /, '')).filter((l) => l !== 'Data groups');
-    assert.deepEqual(plain(loadingLabels), plain(await labels()), 'the loading stepper lists the steps the loaded wizard lists');
+    assert.ok((await labels()).length >= 1, 'the loaded wizard lists its steps');
     assert.ok(Math.abs(loadingHeight - (await height())) <= 2, `loading height ${loadingHeight} vs loaded ${await height()}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally { release(); await ui.close(); }
