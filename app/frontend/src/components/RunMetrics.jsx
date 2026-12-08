@@ -64,7 +64,7 @@ export function OverallBand({ runs, valueKnown, all, hideValue = false }) {
   const withValue = runs.filter((r) => runAmount(r.value));
   // REQ-454: the server's all-runs total counts the latest run of each business and overlapping value once; never a client sum of every run.
   const total = runAmount(all);
-  const counts = { use_cases: uses, mvps: runs.reduce((a, r) => a + r.mvps, 0) };
+  const counts = { use_cases: uses, mvps: runs.reduce((a, r) => a + r.mvps, 0), docs: runs.reduce((a, r) => a + (r.docs || 0), 0) };
   const got = consultantSaved(counts, overrides);
   const across = `across ${plural(uses, 'use case')} in ${plural(runs.length, 'run')}`;
   return (
