@@ -166,6 +166,10 @@ function answerSql(body) {
     const who = state.launchers[paramOf(body, 'run_id')];
     return sqlResult(['launched_by'], who ? [[who]] : []);
   }
+  if (/^\s*SELECT CAST\(session_id AS STRING\) AS session_id, currency FROM\b/.test(sql) && sql.includes('__inspire_launch')) {
+    const ids = (body.parameters || []).filter((p) => /^s\d+$/.test(p.name)).map((p) => p.value);
+    return sqlResult(['session_id', 'currency'], state.launches.filter((l) => ids.includes(l.session_id) && l.currency).map((l) => [l.session_id, l.currency]));
+  }
   if (/^\s*SELECT\b/i.test(sql) && sql.includes('__inspire_launch') && sql.includes('session_id IN (:s0')) {
     const ids = (body.parameters || []).filter((p) => /^s\d+$/.test(p.name)).map((p) => p.value);
     return sqlResult(['session_id', 'launched_by'], ids.filter((id) => state.sessionLaunchers[id]).map((id) => [id, state.sessionLaunchers[id]]));

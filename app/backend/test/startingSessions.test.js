@@ -151,3 +151,16 @@ test('C38-C08r1-01: a session whose plans all ended is finalized at 100%, also w
   assert.match(final().statement, /completed_percent = 100/);
   assert.match(final().statement, /COALESCE\(completed_percent, 0\) < 100/, 'a row already done at 50% is finalized too');
 });
+
+// C47-CUJ-B-BUG-17 (REQ-781, REQ-789): the currency the launch sent is a property of the run, read from the server by every reader.
+test('the run list carries the currency the run was launched with, for a starting run and for a run that wrote its row; an older run has none', async () => {
+  S.reset({ notebookPresent: true, runStates: { 708: 'RUNNING' }, sessionList: [{ session_id: '6001', business_name: 'Beta', completed_percent: 100, create_at: '2026-11-01T09:00:00Z', business_runs: 1, business_rank: 1 }] });
+  S.state.nextRunId = 708;
+  const body = runParams('7008');
+  body.params.currency = 'aed';
+  assert.equal((await S.request('POST', '/api/run', { person: 'launcher@example.com', body })).status, 200);
+  assert.equal(S.state.launches[0].currency, 'AED');
+  assert.deepEqual((await list('other@example.com')).map((s) => [s.session_id, s.run_currency]), [['7008', 'AED'], ['6001', undefined]]);
+  S.state.sessionList.unshift({ session_id: '7008', business_name: 'Acme', completed_percent: 3, create_at: '2026-11-02T10:01:00Z', business_runs: 1, business_rank: 1 });
+  assert.equal((await list('other@example.com')).find((s) => s.session_id === '7008').run_currency, 'AED');
+});

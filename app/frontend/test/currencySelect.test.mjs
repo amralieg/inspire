@@ -15,7 +15,7 @@ await build({
     contents: [
       "export { MONEY_CURRENCY_CHOICES } from './src/lib/moneyDefaults.js';",
       "export { searchCurrencies, labelOf } from './src/components/CurrencySelect.jsx';",
-      "export { runCurrencyOf, rememberRunCurrency } from './src/lib/runCurrency.js';",
+      "export { runCurrencyOf, rememberRunCurrency, noteRunCurrencies } from './src/lib/runCurrency.js';",
       "export { CURRENCY_CODES } from '../agent/agent/app_shell/web/src/moneyRule.js';",
     ].join('\n'),
     resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx',
@@ -78,5 +78,20 @@ test('C36-6: runCurrencyOf prefers the run currency, then the saved value curren
     assert.equal(lib.runCurrencyOf('7', { currency: 'EUR' }), 'AED');
     assert.equal(lib.runCurrencyOf('8', { currency: 'EUR' }), 'EUR');
     assert.equal(lib.runCurrencyOf('8', {}), 'USD');
+  } finally { delete globalThis.window; }
+});
+
+// C47-CUJ-B-BUG-17 (REQ-781, REQ-789): a fresh browser (empty localStorage) shows the currency the server recorded for the run.
+test('C47-CUJ-B-BUG-17: runCurrencyOf takes the currency the server lists for the run over storage and the saved value', () => {
+  const mem = new Map();
+  globalThis.window = { localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) } };
+  try {
+    lib.noteRunCurrencies([{ session_id: 91, run_currency: 'AED' }, { session_id: 92 }]);
+    assert.equal(lib.runCurrencyOf('91', { currency: 'USD' }), 'AED', 'empty storage, USD saved value: the run is AED');
+    assert.equal(lib.runCurrencyOf('92', { currency: 'EUR' }), 'EUR', 'an older run with no server value keeps the fallback');
+    mem.set('inspire_run_currency:93', 'SAR');
+    assert.equal(lib.runCurrencyOf('93', null), 'SAR', 'storage still gives the first paint');
+    lib.noteRunCurrencies([{ session_id: '93', run_currency: 'AED' }]);
+    assert.equal(lib.runCurrencyOf('93', null), 'AED', 'the server value wins once the list arrives');
   } finally { delete globalThis.window; }
 });
