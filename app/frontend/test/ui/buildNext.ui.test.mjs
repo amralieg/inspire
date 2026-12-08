@@ -286,6 +286,23 @@ test('Build Now names the sibling App with the business prefix the wizard uses',
   }
 });
 
+test('Build Now renames the sibling App to the free name preflight suggests, and refuses only when none is free (C47-CUJ-C-F16 REQ-104)', async () => {
+  const taken = { ok: false, detail: APP_NAME_TAKEN, name: 'inspire-acme-customer', suggested: 'inspire-acme-customer-2' };
+  const log = newLog();
+  const ui = await openUi('app', STATE, '', { mount: (app) => mountBuilds(app, log, { preflight: { checks: { app_name: taken } } }) });
+  const { page } = ui;
+  try {
+    await go(page, '#/build/42/N01-U01');
+    await page.locator('[data-build-next-step]').waitFor({ timeout: 20000 });
+    await closeDrawer(page);
+    await buildNowOf(page, 'N01-U02').click();
+    await until(() => log.submits.length === 1, 'one build submitted under the free name');
+    assert.equal(log.submits[0].spec.outputs.app_name, 'inspire-acme-customer-2');
+  } finally {
+    await ui.close();
+  }
+});
+
 test('Build Now carries the App money rule when the sibling has every column it names, and never carries the KPI target', async () => {
   const log = newLog();
   log.columns['main.s.orders'] = ['order_id', 'order_status'];
