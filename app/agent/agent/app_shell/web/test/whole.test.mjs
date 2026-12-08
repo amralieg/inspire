@@ -59,7 +59,7 @@ test('a number that fits a browser keeps its usual shape, so only the whole numb
   assert.equal(wholeMoney(-0.4, 'USD'), '$0');
   assert.equal(wholeMoney(1234.5, 'USD'), '$1,235');
   assert.equal(valueText({ name: 'rank', kind: 'integer' }, 7, {}), '7');
-  assert.equal(valueText({ name: 'share', kind: 'decimal' }, 0.12345, {}), '0');
+  assert.equal(valueText({ name: 'share', kind: 'decimal' }, 0.12345, {}), '<1');
   assert.equal(recordsText(1), '1 record');
   assert.equal(plural(1, 'record'), '1 record');
   assert.equal(actOutcome({ written: [1, 2], matched: '7' }).matched, 7);

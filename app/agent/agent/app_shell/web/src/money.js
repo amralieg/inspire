@@ -1,13 +1,12 @@
-import { underOne, addCounts, countOf, grouped, isAmount, isMoney, kindOf, largestFirst, numberOf, plainUnit, stakeWords, unitOf, wholeMoney } from './format.js';
+import { underOne, addCounts, countOf, isAmount, isMoney, kindOf, largestFirst, numberOf, plainUnit, stakeWords, unitOf, wholeMoney, wholeText } from './format.js';
 
-const TRIM = { maximumFractionDigits: 0 };
 const SHOWN = 4;
 
 export function amountText(value, kind, currency) {
   if (!isAmount(value)) return '';
-  if (kind === 'percent') return `${(numberOf(value) * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}%`;
+  if (kind === 'percent') return `${wholeText(numberOf(value) * 100)}%`;
   if (kind === 'money' && underOne(numberOf(value), plainUnit(currency))) return underOne(numberOf(value), plainUnit(currency));
-  const text = grouped(countOf(value), TRIM);
+  const text = wholeText(countOf(value));
   return kind === 'money' && plainUnit(currency) ? `${text} ${plainUnit(currency)}` : text;
 }
 

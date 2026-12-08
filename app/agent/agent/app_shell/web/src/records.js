@@ -1,4 +1,4 @@
-import { addedParts, asDate, cap, countOf, dayLabel, entityName, formatValue, grouped, integer, isAmount, isCurrency, plainText, plainWords, savedVerb, savedWords, shownUnit, wholeMoney } from './format.js';
+import { addedParts, asDate, cap, countOf, dayLabel, entityName, formatValue, grouped, integer, isAmount, isCurrency, plainText, plainWords, savedVerb, savedWords, shownUnit, wholeMoney, wholeText } from './format.js';
 
 const LONG_TEXT = /(action|note|comment|description|reason|summary|detail|explanation|why)/i;
 const NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
@@ -566,7 +566,7 @@ export function valueText(field, value, meta, unit = '', kind = '') {
     case 'date': return dayLabel(value);
     case 'timestamp': return whenText(value);
     case 'integer': return grouped(value);
-    case 'decimal': return grouped(value, { maximumFractionDigits: 0 });
+    case 'decimal': return wholeText(value);
     default: return plainText(value);
   }
 }

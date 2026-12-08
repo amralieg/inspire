@@ -30,7 +30,7 @@ const HOURS_RUN = { currency: '', unit: 'hours', impact_kind: 'hours', impact_un
 
 test('one formatter shows every amount in its unit: money only with a currency, every other unit after the number', () => {
   assert.equal(wholeMoney(1234.5, 'hours'), '1,235 hours');
-  assert.equal(wholeMoney(0.4, 'points of churn rate'), '0 points of churn rate');
+  assert.equal(wholeMoney(0.4, 'points of churn rate'), '<1 points of churn rate');
   assert.equal(wholeMoney(1234.5, 'USD'), '$1,235', 'money stays as it was');
   assert.equal(wholeMoney(1234.5, ''), '1,235');
   assert.equal(money(12000, 'hours', 0), '12K hours');

@@ -33,7 +33,7 @@ test('a countable quantity shows whole units, and a rate or an average reads who
   assert.equal(wholeFormat('currency', 'Units'), 'currency');
   assert.equal(cellText(20.93, { column: 'p50_bake_units', format: 'number' }), '21');
   assert.equal(cellText(50.7, { column: 'p90_hold_units', type: 'DOUBLE' }), '51');
-  assert.equal(cellText(0.38, { column: 'forecast_error', format: 'number' }), '0');
+  assert.equal(cellText(0.38, { column: 'forecast_error', format: 'number' }), '<1');
   assert.equal(cellText(3000046, { column: 'franchise_id', type: 'BIGINT' }), '3000046');
   assert.equal(compact(112.996), '113', 'a value that rounds to a whole number shows no .00');
   assert.equal(compact(20.5), '21');

@@ -13,6 +13,10 @@ export function grouped(n, options) {
   return big == null ? Number(n).toLocaleString('en-US', options) : big.toLocaleString('en-US');
 }
 
+// REQ-821b / D-C47-06: a non-zero value that rounds to 0 reads "<1" ("-<1"), never "0".
+export const underHalf = (n) => (Number(n) !== 0 && Math.abs(Number(n)) < 0.5 ? `${Number(n) < 0 ? '-' : ''}<1` : '');
+export const wholeText = (n) => underHalf(n) || grouped(n, { maximumFractionDigits: 0 });
+
 const NUMBER_TEXT = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 const SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -73,7 +77,7 @@ export function compact(n, digits) {
   if (a >= 1e9) return sign + (a / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
   if (a >= 1e6) return sign + (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
   if (a >= 1e3) return sign + (a / 1e3).toFixed(digits ?? 1).replace(/\.0$/, '') + 'K';
-  return sign + (digits === undefined ? String(Math.round(a)) : a % 1 ? a.toFixed(2).replace(/\.?0+$/, '') : String(a));
+  return (digits === undefined && underHalf(v)) || sign + (digits === undefined ? String(Math.round(a)) : a % 1 ? a.toFixed(2).replace(/\.?0+$/, '') : String(a));
 }
 
 const SYMBOLS = { USD: '$', EUR: '€', GBP: '£', AED: 'AED ', SAR: 'SAR ', JPY: '¥', INR: '₹' };
@@ -101,7 +105,7 @@ export const unitOf = (x) => plainUnit(x?.unit ?? x?.currency ?? '');
 export const kindOf = (x) => String(x?.impact_kind ?? '');
 export const isMoney = (unit, kind) => (kind ? kind === 'money' : !String(unit || '').trim() || isCurrency(unit));
 export const shownUnit = (unit, named, kind) => (isMoney(unit, kind) ? named || unit || '' : unit);
-const counted = (v, unit) => [grouped(v, { maximumFractionDigits: 0 }), plainUnit(unit)].filter(Boolean).join(' ');
+const counted = (v, unit) => [wholeText(v), plainUnit(unit)].filter(Boolean).join(' ');
 
 export const stakeNoun = (unit, kind) => {
   const label = String(unit || '').trim().replace(/\s+/g, ' ');
@@ -151,7 +155,7 @@ const roundAway = (n) => Math.sign(n) * Math.round(Math.abs(n));
 
 export function integer(n) {
   if (n == null || !Number.isFinite(Number(n))) return NOT_RECORDED;
-  return bigWhole(n) == null ? (roundAway(Number(n)) || 0).toLocaleString('en-US') : grouped(n);
+  return bigWhole(n) == null ? underHalf(n) || (roundAway(Number(n)) || 0).toLocaleString('en-US') : grouped(n);
 }
 
 export const percent = (n, digits = 0) => (n == null || !Number.isFinite(Number(n)) ? NOT_RECORDED : `${Number(n).toFixed(digits)}%`);
@@ -293,7 +297,7 @@ export function fullNumber(v) {
   if (bigWhole(v) != null) return integer(v);
   const n = Number(v);
   if (!Number.isFinite(n)) return plainText(v);
-  return Number.isInteger(n) ? integer(n) : grouped(n, { maximumFractionDigits: 0 });
+  return Number.isInteger(n) ? integer(n) : wholeText(n);
 }
 
 export function cellText(v, column = {}) {
