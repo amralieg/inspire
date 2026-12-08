@@ -44,7 +44,7 @@ const wide = (l) => winAnsi(l).lost > 0;
 const textLayer = (lines, hPx, cids) => {
   const step = textStep(lines.length, hPx);
   const str = (l) => (wide(l) ? `/U 8 Tf <${[...l].filter((c) => cids.has(c)).map((c) => cids.get(c).toString(16).padStart(4, '0')).join('')}>` : `/T 8 Tf (${winAnsi(l).text})`);
-  return `BT 3 Tr\n${lines.map((l, i) => `1 0 0 1 ${TEXT_X * 0.75} ${(hPx - TEXT_TOP - i * step) * 0.75} Tm ${str(l)} Tj`).join('\n')}\nET`;
+  return `BT 3 Tr ${lines.map((l, i) => `1 0 0 1 ${TEXT_X * 0.75} ${(hPx - TEXT_TOP - i * step) * 0.75} Tm ${str(l)} Tj`).join('\n')}\nET`;
 };
 
 // REQ-623: a page's link boxes (px, top-left origin) as PDF link annotations.
