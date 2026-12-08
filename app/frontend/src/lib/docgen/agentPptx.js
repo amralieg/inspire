@@ -311,6 +311,17 @@ function topIndex(d, m, deckCount) {
   d.indexTable(s, m.ranked.slice(0, INDEX_ROWS), d.lead(s, note, true));
 }
 
+// REQ-AUD-01: past 20 use cases the deck's first section is the value shortlist (the index slides still list every use case).
+function shortlistSlides(d, m) {
+  if (!m.shortlist.length) return;
+  const T = m.T; const title = T('doc_shortlist_title', { count: m.shortlist.length, total: m.total });
+  for (let p = 0; p < m.shortlist.length; p += INDEX_ROWS) {
+    const s = d.new('shortlist', title, p ? { key: p / INDEX_ROWS + 1 } : {});
+    d.header(s, title);
+    d.indexTable(s, m.shortlist.slice(p, p + INDEX_ROWS), d.lead(s, T('doc_shortlist_note', { total: m.total }), true));
+  }
+}
+
 function domainSlide(d, m, dom) {
   const T = m.T;
   const number = String(dom.index).padStart(2, '0');
@@ -574,7 +585,7 @@ function buildDeck(m) {
   const inDeck = (v) => m.total <= DECK_ALL || chosen.has(v.uc) || String(v.uc?.elite_status ?? '').toUpperCase() === 'DOMAIN_COVERAGE_PICK'
     || String(v.uc?.best_of_best ?? '').trim().toUpperCase() === 'Y';
   const deckCount = m.ranked.filter(inDeck).length;
-  cover(d, m); contents(d, m); summary(d, m); purpose(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
+  cover(d, m); contents(d, m); shortlistSlides(d, m); summary(d, m); purpose(d, m); guide(d, m); portfolio(d, m); topIndex(d, m, deckCount);
   for (const dom of m.domains) {
     domainSlide(d, m, dom);
     for (const v of dom.useCases.filter(inDeck)) {

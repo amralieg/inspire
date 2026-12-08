@@ -136,6 +136,9 @@ export const AGENT_EN = {
   "doc_this_catalog": "This catalog",
   "doc_top_opportunities": "Top opportunities",
   "doc_top_use_cases": "Top use cases",
+  "doc_shortlist_title": "Top {count} of {total} by calculated value",
+  "doc_shortlist_note": "Calculated yearly value first, highest first; the rest follow by rank. The index lists all {total}.",
+  "doc_not_calculated": "not yet calculated",
   "doc_use_case_index": "Use case index",
   "doc_use_cases": "Use cases",
   "doc_what_it_covers": "What it covers",
@@ -273,7 +276,7 @@ export const qualityColor = (label) => DOC_COLORS[QUALITY_COLORS[label || ''] ||
 const HIGH_TIERS = ['Ultra High', 'Very High', 'High'];
 const MODE_KEYS = { Good: 'value_mode_good', High: 'value_mode_high', 'Ultra High': 'value_mode_ultra_high' };
 const SUBTITLE_MAX = 240;
-const TOP_LIMIT = { elite: 12, default: 10, value: 10 };
+const TOP_LIMIT = { elite: 12, default: 10, value: 10, shortlist: 20 };
 export const DOC_VALUE_LEFT = ['what_you_get', 'strategy', 'kpis', 'expected_key_results'];
 export const DOC_INDEX_COLUMNS = [['rank', 'doc_rank', 0.08], ['id', null, 0.09], ['title', 'usecase', 0.41], ['domain', 'domain', 0.17], ['quality', 'quality', 0.13], ['inspire_score', 'inspire_score', 0.12]];
 export const LOCALES = {
@@ -470,13 +473,17 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
   const withValue = ranked.filter((u) => docOf.get(u).value);
   const otherCurrency = withValue.filter((u) => docOf.get(u).value.currency !== currency).map((u) => trackingIdOf(u));
   const valueTop = [...withValue].filter((u) => docOf.get(u).value.currency === currency).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)).slice(0, TOP_LIMIT.value).map((u) => views.get(u));
+  // REQ-AUD-01: past 20 use cases the docs lead with a value shortlist: calculated yearly value first (highest first), then the best ranked rest, marked not yet calculated.
+  const calculated = (u) => { const v = docOf.get(u).value; return Boolean(v) && v.status === 'calculated' && v.currency === currency; };
+  const shortlist = ranked.length <= TOP_LIMIT.shortlist ? [] : [...ranked.filter(calculated).sort((a, b) => amountOf(b) - amountOf(a) || compareFinalRank(a, b)), ...ranked.filter((u) => !calculated(u))]
+    .slice(0, TOP_LIMIT.shortlist).map((u) => { const v = views.get(u); const ok = calculated(u); return { ...v, calculated: ok, title: `${v.title} \u00B7 ${ok ? v.value.text : T('doc_not_calculated')}` }; });
   const prefs = consultantPrefs();
   const saved = prefs.enabled ? consultantSaved({ use_cases: ranked.length, mvps: ranked.filter((u) => views.get(u).notebook).length, docs: 1 }, prefs.overrides) : null; // REQ-594k: the "Discovery effort saved" figure
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},
     businessName: docModel.businessName, summary: docModel.summary, outside: docModel.outside, date: day, mode, ultra, modeLabel, total: ranked.length, domains, groupLabelKey,
-    ranked: ranked.map((u) => views.get(u)), qualityCounts, qualityRows, unscored, executive, top,
+    ranked: ranked.map((u) => views.get(u)), shortlist, qualityCounts, qualityRows, unscored, executive, top,
     headline: [[String(ranked.length), T('doc_use_cases')], [String(domains.length), T('doc_domains')],
       ultra ? [String(elite.length), T('doc_elite_use_cases')] : [String(highOrBetter), T('doc_high_or_better')], [scoreText(bestScore, 10, T), T('doc_best_score')]],
     guideLeadKey: 'doc_guide_lead', methodSteps: ['doc_method_1', 'doc_method_2', 'doc_method_3', 'doc_method_4', 'doc_method_5'].map((k) => T(k)),
@@ -502,6 +509,7 @@ export function agentOutline(m) {
   const T = m.T;
   const count = `${m.total} ${T('doc_use_cases')}`;
   return [
+    ...(m.shortlist?.length ? [['shortlist', T('doc_shortlist_title', { count: m.shortlist.length, total: m.total }), count]] : []),
     ['executive', T('pdf_exec_summary'), m.businessName], ['guide', T('doc_how_to_read'), T('doc_inspire_score_title')],
     ['portfolio', T('doc_portfolio_glance'), `${count} \u00B7 ${m.domains.length} ${T('doc_domains')}`],
     ['domains', T('doc_domains'), docJoin(m.domains.slice(0, 4).map((d) => d.name), m.language)],
