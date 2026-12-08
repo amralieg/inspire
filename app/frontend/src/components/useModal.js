@@ -15,6 +15,9 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
     const token = {};
     openStack.push(token);
     const opener = document.activeElement;
+    // The page behind a modal is inert and hidden from assistive tech; each modal undoes only what it set (they nest).
+    const hidden = [...document.body.children].filter((el) => !el.contains(panel.current) && !el.inert && el.getAttribute('aria-hidden') !== 'true');
+    hidden.forEach((el) => { el.inert = true; el.setAttribute('aria-hidden', 'true'); });
     if (panel.current && !panel.current.contains(document.activeElement)) {
       (panel.current.querySelector(FOCUSABLE) || panel.current).focus({ preventScroll: true });
     }
@@ -41,6 +44,7 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
       window.removeEventListener('keydown', onKey);
       const at = openStack.indexOf(token);
       if (at >= 0) openStack.splice(at, 1);
+      hidden.forEach((el) => { el.inert = false; el.removeAttribute('aria-hidden'); });
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, [enabled, escape, trap, panel]);
