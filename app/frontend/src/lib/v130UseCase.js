@@ -427,7 +427,7 @@ export function kpiWithoutStaleBaselines(text, specs) {
     const baseline = isMap(spec) ? spec.baseline : null;
     const name = isMap(spec) ? pySpaced(pyTruthy(spec.name) ? pyStr(spec.name) : '') : '';
     if (!(name && isMap(baseline) && pyTruthy(baseline.measured_on)) || kpiBaselineShown(baseline, spec) !== null) continue;
-    const note = new RegExp(`-?${DIGIT}[${DIGIT},]*(?:\\.${DIGIT}+)?${SPACE}*\\(${SPACE}*${name.split(' ').map(pyRegexLiteral).join(`${SPACE}+`)}`
+    const note = new RegExp(`-?<?${DIGIT}[${DIGIT},]*(?:\\.${DIGIT}+)?${SPACE}*\\(${SPACE}*${name.split(' ').map(pyRegexLiteral).join(`${SPACE}+`)}`
       + `${SPACE}*,[^()]*?(?<!${WORD})measured${SPACE}+${pyRegexLiteral(pyStrip(pyStr(baseline.measured_on)))}${SPACE}*\\)`, 'giu');
     const shown = kpiFilterMismatch(spec) ? KPI_BASELINE_MISMATCH : KPI_BASELINE_PENDING;
     out = out.replace(note, () => shown);

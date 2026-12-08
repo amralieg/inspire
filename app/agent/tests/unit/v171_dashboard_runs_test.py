@@ -90,8 +90,8 @@ def _change(runs, expression):
 
 
 def test_the_counter_s_change_reads_like_the_app_tile_and_is_empty_until_a_previous_run_exists(agent_ns):
-    assert _change(2, "SUM(value)") == f"\u25b2 366.7% {shell_sql.COMPARE_RUN}", "14 against 3, as the App tile writes it"
-    assert _change(2, "0 - SUM(value)") == f"\u25bc 366.7% {shell_sql.COMPARE_RUN}"
+    assert _change(2, "SUM(value)") == f"\u25b2 367% {shell_sql.COMPARE_RUN}", "14 against 3, as the App tile writes it"
+    assert _change(2, "0 - SUM(value)") == f"\u25bc 367% {shell_sql.COMPARE_RUN}"
     unchanged = f"\u25a0 unchanged {shell_sql.COMPARE_RUN}"
     assert _change(2, "COUNT(CASE WHEN record_key = 'b' THEN 1 END)") == unchanged
     assert _change(2, "COUNT(CASE WHEN record_key = 'b' THEN 1 END) + 0.0000000001 * COUNT(*)") == unchanged, \

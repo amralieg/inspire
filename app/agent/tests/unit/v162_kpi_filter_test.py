@@ -461,7 +461,8 @@ STALE_KR = {"id": None, "statement": f"Reduce Share of negative-profit web order
             "source": "proposed"}
 
 
-@pytest.mark.parametrize("note", [OLD_NOTE, NOW_NOTE, "0.03  ( Share of  negative-profit web orders , all data,  measured 2026-10-24 )"])
+@pytest.mark.parametrize("note", [OLD_NOTE, NOW_NOTE, "0.03  ( Share of  negative-profit web orders , all data,  measured 2026-10-24 )",
+                                  "<1 (Share of negative-profit web orders, all data, measured 2026-10-24)"])
 def test_the_baseline_a_refused_kpi_measured_is_cleared_in_the_old_and_the_new_wording(agent_ns, note):
     scrub, mismatch = agent_ns["kpi_without_stale_baselines"], agent_ns["KPI_BASELINE_MISMATCH"]
     assert scrub(f"Margin back from {note}, twice: {note}.", [STORED, RIGHT]) == f"Margin back from {mismatch}, twice: {mismatch}."
