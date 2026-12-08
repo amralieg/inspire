@@ -385,6 +385,18 @@ def test_phase_2_writes_the_accepted_inputs_as_use_cases_with_ai_uc_ids_in_the_s
     assert not spark.inserts("__inspire_match")
 
 
+def test_phase_2_carries_the_match_score_of_the_report_onto_the_written_use_case(agent_ns):
+    report = _report(_piece(1, confidence=92), input_no=1, name="Churn watch")
+    report["inspire_match_score"] = 7
+    stored = {"input_no": 1, "verdict": "full", "confidence": 90, "report_json": json.dumps(report), "event_at": _ts(1)}
+    spark = _Spark({"__inspire_match": [stored], "__inspire_match_input": _inputs(), "__inspire_match_decision": []})
+    inst = _inst(agent_ns, spark, "accept")
+    written = []
+    inst._tracking_replace_session = lambda use_cases, chunk_size=500: written.append([dict(u) for u in use_cases])
+    inst._run_match_mode()
+    assert written[0][0]["inspire_match_score"] == 7
+
+
 def test_phase_2_does_not_write_an_input_whose_pieces_are_all_dropped_and_writes_nothing_when_none_is_left(agent_ns):
     churn = _stored_report(1, "Churn watch", _piece(1, confidence=92))
     region = _stored_report(2, "Order value by region", _piece(1, confidence=88))
