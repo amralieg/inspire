@@ -255,10 +255,10 @@ test('Accuracy shows forecast error, bias, error against naive and the lift of o
   const { page, context, errors } = await open('forecast', 'perf', { 'forecast/accuracy': ({ json }) => json(200, accuracy) });
   await page.locator('[data-stat="lift"]').waitFor();
   assert.match(await page.locator('[data-stat="error"]').innerText(), /10%\s+over 40 past periods of 4 series/);
-  assert.match(await page.locator('[data-stat="bias"]').innerText(), /-5\.0%\s+the forecast runs below the actuals/);
+  assert.match(await page.locator('[data-stat="bias"]').innerText(), /-5%\s+the forecast runs below the actuals/);
   assert.equal(await page.locator('[data-stat="bias"].is-bad').count(), 1);
   assert.match(await page.locator('[data-stat="mase"]').innerText(), /0\.9/);
-  assert.match(await page.locator('[data-stat="lift"]').innerText(), /\+40\.0%\s+better than the model alone \S+ 2 helped, 1 hurt/);
+  assert.match(await page.locator('[data-stat="lift"]').innerText(), /\+40%\s+better than the model alone \S+ 2 helped, 1 hurt/);
   assert.equal(await page.locator('[data-stat="lift"].is-good').count(), 1);
   assert.deepEqual(errors, []);
   await context.close();
