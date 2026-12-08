@@ -2726,6 +2726,33 @@ async function attachRunCurrencies(req, inspireDatabase, sessions) {
     const seen = new Map();
     for (const r of await launchSql(resolveHost(req), statement, await policyReadToken(req))) if (r.currency && !seen.has(String(r.session_id))) seen.set(String(r.session_id), r.currency);
     for (const s of sessions) if (seen.has(String(s.session_id))) s.run_currency = seen.get(String(s.session_id));
+    await attachWidgetCurrencies(req, table, inspireDatabase, sessions.filter((s) => !seen.has(String(s.session_id))));
+  } catch { /* an unreadable record leaves the run on the reader's fallback */ }
+}
+
+// C47-CUJ-B-BUG-21: a run launched before the ledger held a currency: the currency its Discover job was launched with. At most WIDGET_CURRENCY_LOOKUPS
+// Jobs reads per request, each bounded; a miss or an error leaves the run without the field. A found code is kept per session (a run's launch never changes).
+const WIDGET_CURRENCY_LOOKUPS = 5;
+const WIDGET_CURRENCY_MS = 4000;
+const widgetCurrencies = new Map();
+async function attachWidgetCurrencies(req, table, inspireDatabase, sessions) {
+  for (const s of sessions) if (widgetCurrencies.has(String(s.session_id))) s.run_currency = widgetCurrencies.get(String(s.session_id));
+  const missing = sessions.filter((s) => !s.run_currency).map((s) => String(s.session_id));
+  const statement = missing.length ? L.sessionRunsWithoutCurrencyStatement(table, inspireDatabase, missing) : null;
+  if (!statement) return;
+  try {
+    const runs = new Map();
+    for (const r of await launchSql(resolveHost(req), statement, await policyReadToken(req))) if (r.run_id && !runs.has(String(r.session_id))) runs.set(String(r.session_id), r.run_id);
+    const token = (await appOwnToken()) || req.dbToken;
+    await Promise.all([...runs].slice(0, WIDGET_CURRENCY_LOOKUPS).map(async ([sid, runId]) => {
+      try {
+        const resp = await dbFetch(resolveHost(req), token, `/api/2.1/jobs/runs/get?run_id=${encodeURIComponent(runId)}`, { signal: AbortSignal.timeout(WIDGET_CURRENCY_MS) });
+        const code = resp.ok ? L.runWidgetCurrency(parseExactJson(await resp.text())) : '';
+        if (!code) return;
+        widgetCurrencies.set(sid, code);
+        for (const s of sessions) if (String(s.session_id) === sid) s.run_currency = code;
+      } catch { /* a slow or refused Jobs read leaves the run on the reader's fallback */ }
+    }));
   } catch { /* an unreadable record leaves the run on the reader's fallback */ }
 }
 
