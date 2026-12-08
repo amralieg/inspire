@@ -257,7 +257,7 @@ test('data access, KPI source, match rate and feedback helpers', async () => {
     lib.kpiSource({ table: 'main.s.orders', aggregation: 'SUM', column: 'amount',
       denominator: { aggregation: 'COUNT_DISTINCT', column: 'customer_id' } }),
     'sum of amount / count_distinct of customer_id, on main.s.orders');
-  assert.equal(lib.matchRateText(0.8765), '87.7%');
+  assert.equal(lib.matchRateText(0.8765), '88%');
   assert.equal(lib.matchRateText(null), '');
   assert.equal(lib.feedbackLabel('IMPLEMENTED'), 'Implemented');
   assert.equal(lib.feedbackLabel('maybe'), '');

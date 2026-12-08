@@ -84,7 +84,7 @@ test('submit writes the spec then launches an implement job', async () => {
     assert.equal(jobs[0].params['15_operation'], 'Implement Use Cases');
     assert.equal(jobs[0].params.inspire_implement_use_case, 'N01-U01');
     assert.deepEqual(jobs[0].useCaseIds, ['N01-U01'], 'the implement job is tagged with the use case it builds');
-    assert.match(jobs[0].jobName, /^Inspire AI - MVP - N01-U01 \S.* - v1$/, 'the MVP job names the use case it builds');
+    assert.match(jobs[0].jobName, /^go\/inspire - MVP - N01-U01 \S.* - v1$/, 'the MVP job names the use case it builds');
     assert.ok(sqlCalls.some((c) => String(c.sql).includes('CREATE TABLE IF NOT EXISTS')));
     assert.ok(sqlCalls.some((c) => String(c.sql).includes('INSERT INTO')));
   } finally {

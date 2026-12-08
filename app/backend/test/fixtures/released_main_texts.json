@@ -63,7 +63,7 @@
    "ready: no new preview was needed; the last preview wrote 3 rows"
   ],
   "step_name": "Inspire is working on genie build",
-  "app_tag": "Inspire use case N01-U01 (session 42)",
+  "app_tag": "go/inspire use case N01-U01 (session 42)",
   "mandates": {
    "A": "Execution pattern: family A, Supervised scoring.",
    "B": "Execution pattern: family B, Anomaly scoring.",
