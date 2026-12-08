@@ -758,14 +758,12 @@ export default function ImplementWizard({
 
   useEffect(() => {
     let cancelled = false;
-    // A slow read shows the stall note with Try again, but keeps waiting: a late answer still opens the wizard (C47-CUJ-C-F01).
-    const stall = setTimeout(() => { setLoadStalled(true); setLoading(false); }, window.__wizardLoadTimeoutMs || WIZARD_LOAD_TIMEOUT_MS);
+    const stall = setTimeout(() => { cancelled = true; setLoadStalled(true); setLoading(false); }, window.__wizardLoadTimeoutMs || WIZARD_LOAD_TIMEOUT_MS);
     (async () => {
       try {
         const data = await apiFetch(`/api/inspire/implement/context?${contextQ}`);
         if (cancelled) return;
         clearTimeout(stall);
-        setLoadStalled(false);
         setContext(data);
         if (genieCodeOff(data.features)) setMode('notebook');
         setAppUnreadable(data.app_unreadable || null);
@@ -1490,7 +1488,6 @@ export default function ImplementWizard({
       <Overlay title={title} uc={uc} steps={steps} stepsReady={false} step={stepIndex} onClose={cancel}>
         <div data-wizard-load-error="" role="alert" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
           <p>The use case did not load in time. Check your connection, then try again.</p>
-          <p>Inspire keeps waiting: the wizard opens by itself if the use case arrives.</p>
           <button type="button" className="font-semibold underline" onClick={() => { setLoadStalled(false); setLoading(true); setLoadTry((n) => n + 1); }}>Try again</button>
         </div>
       </Overlay>
