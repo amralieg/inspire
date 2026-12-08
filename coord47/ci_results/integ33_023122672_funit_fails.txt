@@ -1,0 +1,76 @@
+funit_5of6	✖ Word (real render): every use case page is at least 75% full
+funit_5of6	✖ Word: each use case title and Methodology is exactly one section heading
+funit_5of6	✖ REQ-587: 5 runs, only the 2 highest-value are selected, the rest are unselected but listed
+funit_5of6	✖ REQ-587/805: ticking another run counts it in the selected total
+funit_5of6	✖ L6a: no icon-size in the work-pages files
+funit_5of6	✖ Word (real render): every use case page is at least 75% full
+funit_5of6	✖ Word: each use case title and Methodology is exactly one section heading
+funit_5of6	✖ REQ-587: 5 runs, only the 2 highest-value are selected, the rest are unselected but listed
+funit_5of6	✖ REQ-587/805: ticking another run counts it in the selected total
+funit_5of6	✖ L6a: no icon-size in the work-pages files
+funit_3of6	✖ (h) RC2-W4-05: bar labels are text boxes, one line each
+funit_3of6	✖ E6: must-keep, the old midnight style page 1 ignores the summary (hash equals the base)
+funit_3of6	✖ (h) RC2-W4-05: bar labels are text boxes, one line each
+funit_3of6	✖ E6: must-keep, the old midnight style page 1 ignores the summary (hash equals the base)
+funit_2of6	✖ C36-W1b-07: the top 2 runs are selected by default and the order is by signal, not by size
+funit_2of6	✖ D2: original light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: original light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: original dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: original dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: editorial_ink light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: editorial_ink light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: editorial_ink dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: editorial_ink dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: bold light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: bold light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: bold dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: bold dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: consulting light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: consulting light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: consulting dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: consulting dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D4: must-keep, the old midnight style is byte-identical, LTR and RTL
+funit_2of6	✖ C36-W1b-07: the top 2 runs are selected by default and the order is by signal, not by size
+funit_2of6	✖ D2: original light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: original light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: original dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: original dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: editorial_ink light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: editorial_ink light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: editorial_ink dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: editorial_ink dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: bold light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: bold light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: bold dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: bold dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: consulting light LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: consulting light RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D2: consulting dark LTR infographic, page 1 and page 2 are byte-identical to the base
+funit_2of6	✖ D3: consulting dark RTL page 2 and later are byte-identical to the base
+funit_2of6	✖ D4: must-keep, the old midnight style is byte-identical, LTR and RTL
+funit_1of6	✖ (DOC-01) the raster PDF carries an invisible text layer: headings and body text are text, in reading order
+funit_1of6	✖ RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip
+funit_1of6	✖ REQ-648: Review ticks the top 2 runs by default (REQ-587 owner answer); a small domain stays a run with its merge offer
+funit_1of6	✖ REQ-628: no bare "Inspire" in backend messages and the API docs
+funit_1of6	✖ C6: must-keep, the old midnight style pages 2+ are byte-identical to the base output
+funit_1of6	✖ (DOC-01) the raster PDF carries an invisible text layer: headings and body text are text, in reading order
+funit_1of6	✖ RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip
+funit_1of6	✖ REQ-648: Review ticks the top 2 runs by default (REQ-587 owner answer); a small domain stays a run with its merge offer
+funit_1of6	✖ REQ-628: no bare "Inspire" in backend messages and the API docs
+funit_1of6	✖ C6: must-keep, the old midnight style pages 2+ are byte-identical to the base output
+funit_6of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit_6of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit_6of6	✖ the four parts stay inside the page and their cards; PNGs of both orientations are printed
+funit_6of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ RC2-W4-09: the review line never quotes a figure other than the value shown; the reviewed figure and the shown figure both come from the records
+funit_6of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit_6of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit_6of6	✖ the four parts stay inside the page and their cards; PNGs of both orientations are printed
+funit_6of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_6of6	✖ RC2-W4-09: the review line never quotes a figure other than the value shown; the reviewed figure and the shown figure both come from the records

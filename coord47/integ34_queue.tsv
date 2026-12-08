@@ -13,7 +13,7 @@ lane/c47_fix_funit_docs	1802d62c4	FIX	HOLD	D2 hashes recomputed: revert proof ne
 lane/c47_cujb_colors	1ec1a06b	CUJ-B	READY	REQ-631 fail 771388553757323 pass 589313591662626; PDF set 22/22 497736505511254	yes
 lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-cost helper for all surfaces	no
 lane/c47_cujb_curwidget	-	CUJ-B	WAIT	BUG-21 old runs fall back to launch currency	no
-lane/c47_cujb_phonenext	-	CUJ-B	WAIT	BUG-20 phone docs wizard Next covered	yes
+lane/c47_cujb_phonenext_i33	df37f2ac	CUJ-B	READY	BUG-20 ResultsOverview OverviewDocuments rows widened 390 px page to 750; 3 class changes net 0; fail 304538389802108 pass 164972091391575 129/129 over 23 files (base integ33); not the integ32 lane 0ddd93f8	no
 lane/c47_cujc_failemail	c13e2ad4d	CUJ-C	READY	F14 "none (no one is emailed)"; fail 590056589905894 pass 236781168468724 backend 0 new; decided-test retarget implement.ui:154 [OWNER]->[] per D-AMR-03 (quoted in commit); suites uifile implementSettings,wizardOneDecision,implement.ui + backend	no
 lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
 lane/c47_cujc_buildnow	adba7c2f1	CUJ-C	READY	F16 REQ-104 Build Now adopts preflight free App name; fail 209837118888688 pass 1074708341577122, 28/28 with neighbours; O-04 = Q9 (D-C50-03 provisional: new suffixed App)	no
@@ -41,4 +41,9 @@ lane/c47_cujb_gaps_story_all5	c74067050	CUJ-B-GAPS	READY	REQ-808/810/820 one-sli
 lane/c47_cujb_docx_story	c77d0569	CUJ-B-GAPS	READY	tests only: stale "What Inspire did" label expectations	no
 lane/c47_cujb_gaps_driverwhy	8261efadb	CUJ-B-GAPS	READY	REQ-652 explainerOf fallback for empty driver.why; fail 149209563776060 pass 1102038798824672 neighbours 974955653159085	no
 lane/c49_b1b_resulttable	272c276f4	c49	DROP	test-only fixtures; v167/v168/rc2_app_title not in integ32 python fails (WS-FIX result_table fix in integ32)	no
+lane/c47_fix_shell_bundle	7fa8afe44	FIX	READY	kindlayouts_b:287 regression from f1832a3f7; +1 src; shell all 12 green on verify/c49_shell_all33 316024314262119	yes
+lane/c47_fix_shell_touch	6ffd9d393	FIX	READY	view:407 regression from 0ff7aa7d7 ValueInfo 40 px hit area +2 CSS; shared CSS: add a Results --uifile check at integration	yes
+lane/c47_fix_shell_hub628	9de1a74cc	FIX	READY	hub title REQ-628 contradiction, test only	no
+lane/c47_fix_shell_821rest	6715eb0fa	FIX	HOLD	D-C47-06: hunks show non-zero as 0; replaced by lane/c47_i34_shell_lt1	no
+lane/c47_fix_shell_821tail	3d6348174	FIX	HOLD	D-C47-06; replaced by lane/c47_i34_shell_lt1	no
 # never merge: lane/c47_fix_pdfq45, lane/c47_fix_pdfq40, lane/c47_fix_shortlist_verify, lane/c47_req_197, lane/c47_req_764, lane/c47_walk_mergeplan, *_break, *_failfirst, *_ff, *_ff2, *_red, tmp/*, verify/*, scratch/c49*, lane/c47_cujA_matchaccept_verify, tmp/c47_runcheck_failbefore

@@ -34,12 +34,21 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
-echo "== 4/8 C47-CUJ-A14 (rerun only when coordinator 50 says the walk is fixed): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
+echo "== 4a C47-CUJ-A14 DRY (sends NOTHING: no request, no email, no grant): proves UC accepts BROWSE on the temp schema for the walk SP (v4 fix: v3 gave USE SCHEMA only, so the table was hidden and the walk aborted at 15:02Z and 15:22Z). Creates temp schema inspire_kinds_rc7.c47a_a14, grants the walk SP USE SCHEMA + BROWSE (no SELECT), dry walk checks the row is red with Request Access to you only, then drops the schema. ~20 min"
+if [ -f ~/.c50/a14_dry_ok ]; then echo "already passed $(cat ~/.c50/a14_dry_ok), skipped"; else
+  git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
+  W=$(mktemp -d /tmp/amr_a14d.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
+  (cd "$W" && bash coord47/scripts/cuj_a14_granted.sh --dry) 2>&1 | tee /tmp/amr_a14_dry.log
+  if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c50; date -u +%FT%TZ > ~/.c50/a14_dry_ok; echo "   dry passed: tell coordinator 50"; else echo "   dry did not pass: nothing was sent; tell coordinator 50"; fi
+  git -C ~/workspace/inspire-ops worktree remove --force "$W"
+fi; echo
+
+echo "== 4/8 C47-CUJ-A14 (runs only after step 4a passed and coordinator 50 turned it on): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"
 elif ! git -C ~/workspace/inspire-ops show origin/state/coord47:coord47/scripts/a14_go >/dev/null 2>&1; then echo "not yet: waiting for WS-CUJ-A to prove the walk sends (dry run). Skipped; coordinator 50 turns this on with coord47/scripts/a14_go"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
-  bash "$W/coord47/scripts/cuj_a14_granted.sh" 2>&1 | tee /tmp/amr_a14.log
+  (cd "$W" && bash coord47/scripts/cuj_a14_granted.sh) 2>&1 | tee /tmp/amr_a14.log
   # done only when the walk itself passed (the script exits 0 even when the walk fails)
   if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 50 will tell you when to run it again"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"
