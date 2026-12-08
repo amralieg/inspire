@@ -7,14 +7,14 @@ P=my-uae
 D=$(cd "$(dirname "$0")" && pwd)
 echo "Signed in as $(databricks current-user me -p $P -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["userName"])') on $P"; echo
 
-echo "== 1/4 C47-CUJ-C-F02: READ METADATA on schema inspire_kinds_rc7.c47_walk for App inspire-rc2g-uae's SP (unblocks Build MVP, T-E2E-04..06)"
+echo "== 1/7 C47-CUJ-C-F02: READ METADATA on schema inspire_kinds_rc7.c47_walk for App inspire-rc2g-uae's SP (unblocks Build MVP, T-E2E-04..06)"
 if databricks grants get schema inspire_kinds_rc7.c47_walk --principal 2b2934d4-dc9f-4b87-9444-27cc4b82cc01 -p $P -o json | grep -q READ_METADATA; then
   echo "already granted, skipped"
 else
   bash "$D/grant_app_read_metadata.sh" --yes
 fi; echo
 
-echo "== 2/4 C47-UPG-01: CAN_RUN on folder 3043451910924308 for walk SP inspire_test_nonadmin (unblocks the upgrade test seed)"
+echo "== 2/7 C47-UPG-01: CAN_RUN on folder 3043451910924308 for walk SP inspire_test_nonadmin (unblocks the upgrade test seed)"
 if databricks permissions get directories 3043451910924308 -p $P -o json | python3 -c '
 import json,sys; d=json.load(sys.stdin)
 sys.exit(0 if any(a.get("service_principal_name")=="7332c15d-aa7c-4a22-b18f-86b3d7e1f16f" for a in d.get("access_control_list",[])) else 1)'; then
@@ -23,7 +23,7 @@ else
   bash "$D/grant_upg_seed.sh" b --yes
 fi; echo
 
-echo "== 3/4 C47-WALK-B4 / L-504: let warehouse 'Amr Warehouse' (0ece1cdc84e98661, X-Small serverless, used by App inspire-rc2g-uae) scale out to 3 clusters under load (today max 1; walkers hit the App's 50 s deadline when it queues). Costs only while busy; auto-stop unchanged"
+echo "== 3/7 C47-WALK-B4 / L-504: let warehouse 'Amr Warehouse' (0ece1cdc84e98661, X-Small serverless, used by App inspire-rc2g-uae) scale out to 3 clusters under load (today max 1; walkers hit the App's 50 s deadline when it queues). Costs only while busy; auto-stop unchanged"
 cur=$(databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("max_num_clusters"))')
 if [ "${cur:-1}" -ge 3 ]; then echo "already max_num_clusters=$cur, skipped"; else
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c '
@@ -34,7 +34,7 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
-echo "== 4/4 C47-CUJ-A14: granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
+echo "== 4/7 C47-CUJ-A14: granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
@@ -42,9 +42,29 @@ if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skippe
   git -C ~/workspace/inspire-ops worktree remove --force "$W"
 fi; echo
 
+echo "== 5/7 C47-CUJ-C-F08: CREATE SCHEMA on catalog inspire_kinds_rc7 for walk SP inspire_test_nonadmin (Build MVP creates its output schema as the person; today it has only USE CATALOG). Same privilege you gave the upgrade SP on 12-07"
+if databricks grants get catalog inspire_kinds_rc7 --principal 7332c15d-aa7c-4a22-b18f-86b3d7e1f16f -p $P -o json | grep -q CREATE_SCHEMA; then echo "already granted, skipped"; else
+  databricks grants update catalog inspire_kinds_rc7 -p $P --json '{"changes":[{"principal":"7332c15d-aa7c-4a22-b18f-86b3d7e1f16f","add":["CREATE_SCHEMA"]}]}' >/dev/null
+  databricks grants get catalog inspire_kinds_rc7 --principal 7332c15d-aa7c-4a22-b18f-86b3d7e1f16f -p $P -o json
+fi; echo
+
+echo "== 6/7 C47-UPG-01b: CAN_READ on folder 3043451910924308 for App inspire-c47-upg's own SP f3957f98 (v1.6.0 checks its notebook as the App, which cannot see the folder)"
+if databricks permissions get directories 3043451910924308 -p $P -o json | grep -q f3957f98-51ce-4613-8448-42e01ba084e6; then echo "already granted, skipped"; else
+  databricks permissions update directories 3043451910924308 -p $P --json '{"access_control_list":[{"service_principal_name":"f3957f98-51ce-4613-8448-42e01ba084e6","permission_level":"CAN_READ"}]}' >/dev/null
+  databricks permissions get directories 3043451910924308 -p $P -o json | python3 -c 'import json,sys;[print("  ",a.get("display_name") or a.get("user_name") or a.get("group_name"),[x["permission_level"] for x in a["all_permissions"]]) for a in json.load(sys.stdin)["access_control_list"]]'
+fi; echo
+
+echo "== 7/7 C47-CI-05: one-time run of 4 loopback python tests on ONE throwaway single-node job cluster (Standard_D8ds_v5, gone when done, no notifications). The agent's submit was refused by the safety classifier"
+if [ -f ~/.c49/ci05_classic_done ]; then echo "already submitted $(cat ~/.c49/ci05_classic_done), skipped"; else
+  git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-c
+  T=$(mktemp -d /tmp/amr_ci05.XXXX); git -C ~/workspace/inspire-ops show origin/state/c47-cuj-c:coord47/walk/cuj_c/ci05/classic_rerun.py > "$T/classic_rerun.py"
+  if out=$(python3 "$T/classic_rerun.py"); then echo "$out"; mkdir -p ~/.c49; echo "$out" > ~/.c49/ci05_classic_done; fi
+fi; echo
+
 mkdir -p ~/.c49 && date -u +%FT%TZ > ~/.c49/amr_asks_ran
 cat <<'EOF'
 == Done. Questions that need an answer in chat (no grant):
   Q1 REQ-608/640: where is ui-flow-review's probe.js (it was ~/.claude/skills/ui-flow-review/probe.js on your old Mac)? Paste it or name the path.
   Q2 REQ-125: anything wanted beyond the existing resizable split pane? (yes + what / no)
+  Q3 C47-CUJ-C-F07: the safety classifier refused a walk job that presses Build MVP on our own c47c_ test use cases (3 test MVPs, no failure email, uninstalled at the end). Do you approve the CUJ-C sessions submitting those build walks? (yes / no)
 EOF
