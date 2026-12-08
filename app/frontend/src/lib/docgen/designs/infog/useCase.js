@@ -9,6 +9,7 @@ import { kpiWords } from '../../docText.js';
 import { storyOf } from './story.js';
 import { BRAND_NAME, NOVA_SVG, useCaseUrl } from '../../../brand.js';
 import { moneyText } from '../../../valueWizard.js';
+import { METRIC_HEX } from '../../../metricStyle.js';
 
 const M = 40; const GAP = 20;
 const txt = (x, y, s, o = {}) => (s ? textBlock(x, y, o.w, s, { size: 20, ...o }) : { svg: '', h: 0 });
@@ -33,7 +34,7 @@ function bodies(row, S, value, w, h) {
   if (amount || years.length || value?.text) {
     out.push(['value', 'Value', (x, y) => {
       if (!amount && !years.length) return txt(x + 18, y + top, value.text, { w: inW, maxLines: lines, color: P.body }).svg;
-      const left = txt(x + 18, y + top + 4, amount || moneyText(value.currency || 'USD', years[years.length - 1].likely), { w: 160, size: 36, weight: 800, color: P.lava, maxLines: 1 }).svg;
+      const left = txt(x + 18, y + top + 4, amount || moneyText(value.currency || 'USD', years[years.length - 1].likely), { w: 160, size: 36, weight: 800, color: METRIC_HEX.value, maxLines: 1 }).svg;
       if (!years.length) return left;
       const mx = Math.max(...years.map((r) => Number(r.likely))) || 1; const bh = Math.max(40, room - 40); const bw = 40;
       const bx0 = x + w - 18 - years.length * (bw + 16) + 16;

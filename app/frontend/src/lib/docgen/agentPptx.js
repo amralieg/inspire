@@ -144,9 +144,9 @@ class Deck {
     this.text(s, 0.6, 1.3, 12.13, 0.4, text, { color: C.muted, italic });
     return 1.8;
   }
-  tile(s, x, y, w, h, value, label, { fill = C.sand, valueSize = 24, name, color = C.teal } = {}) {
+  tile(s, x, y, w, h, value, label, { fill = C.sand, valueSize = 24, name, color = C.teal, metric } = {}) {
     this.rect(s, x, y, w, h, fill, { radius: 0.12, name });
-    this.text(s, x + 0.1, y + 0.04, w - 0.2, h * 0.56, String(value), { size: valueSize, color, bold: true, align: 'center', anchor: 'middle' });
+    this.text(s, x + 0.1, y + 0.04, w - 0.2, h * 0.56, String(value), { size: valueSize, color: metric ? METRIC_HEX[metric] : color, bold: true, align: 'center', anchor: 'middle' });
     this.text(s, x + 0.1, y + h * 0.58, w - 0.2, h * 0.4, label, { color: C.muted, align: 'center' });
   }
   chip(s, x, y, w, label, fill, color) {
@@ -231,13 +231,13 @@ function summary(d, m) {
   const [bx, by, bw, bh] = [0.95, CT + 0.2, 7.75, CB - CT - 0.4]; const gap = 10; const pad = 0.04;
   const heightPt = (ps, z, ns) => [...ns, ...ps].reduce((a, p) => a + wrapLines(p, z, (bw - 2 * pad) * 72 / 1.12, { bold: true }) * z * 1.22 + gap, 0); // every line at the bold width, as a word wrap
   // REQ-593 D4-D6: a slide holds at most 60 words, so the slide shows the short form of the five paragraphs in what the title, the tiles and the page number leave; the notices (the quality-bar line) take only what the paragraphs leave, else they go to the notes.
-  const fit = (ns) => fitExecSummary(m, execShown(m, lead.length), { words: Math.max(1, LIMIT - nWords([T('pdf_exec_summary'), ...ns, ...m.headline.flat()].join(' ')) - SLIDE_NUMBER), sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt(ps, z, ns) });
-  const bare = fit([]); const notices = nWords(lead.join(' ')) + nWords(bare.paras.join(' ')) + nWords([T('pdf_exec_summary'), ...m.headline.flat()].join(' ')) + SLIDE_NUMBER <= LIMIT ? lead : [];
+  const fit = (ns) => fitExecSummary(m, execShown(m, lead.length), { words: Math.max(1, LIMIT - nWords([T('pdf_exec_summary'), ...ns, ...m.headline.flatMap((h) => h.slice(0, 2))].join(' ')) - SLIDE_NUMBER), sizes: [22, 20, 18, 16, S.body], room: (bh - 2 * pad) * 72, measure: (ps, z) => heightPt(ps, z, ns) });
+  const bare = fit([]); const notices = nWords(lead.join(' ')) + nWords(bare.paras.join(' ')) + nWords([T('pdf_exec_summary'), ...m.headline.flatMap((h) => h.slice(0, 2))].join(' ')) + SLIDE_NUMBER <= LIMIT ? lead : [];
   const { paras, size } = notices.length ? fit(notices) : bare;
   const runs = [...notices, ...paras].map((p) => { const l = EXEC_LABEL.exec(p)?.[0]; return l ? [[l, { bold: true, color: C.ink }], [p.slice(l.length), {}]] : [[p, {}]]; });
   d.text(s, bx, by, bw, bh, runs, { size, spacing: gap, name: 'summary:text' });
   const all = execShown(m, lead.length); if (notices.length < lead.length || paras.length < all.length) s.addNotes([...lead.slice(notices.length), ...all].join('\n')); // a notice or paragraph the 60-word slide had no room for stays in the notes
-  d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32 }));
+  d.grid([9.2, CT, 3.53, CB - CT], m.headline.length, 1, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, m.headline[i][0], m.headline[i][1], { valueSize: 32, metric: m.headline[i][2] }));
 }
 
 // REQ-667: the purpose is its own section after the summary, as in the PDF (English always; another language when the translation came back).
@@ -335,7 +335,7 @@ function domainSlide(d, m, dom) {
   const kept = top.filter((_, i) => allTitles[i] !== null); const titles = allTitles.filter((t) => t !== null);
   if (kept.length < top.length) s.addNotes(top.map((q) => q.title).join('\n')); // an opportunity the 60-word slide had no room for stays in the notes
   d.text(s, 2.7, 0.55, 4.0, 1.4, dname, { size: S.title, color: C.white, bold: true, anchor: 'middle' });
-  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], labels[i], { fill: C.page }));
+  d.grid([6.9, 0.65, 5.63, 1.1], stats.length, 3, 0.15, (i, x, y, w, h) => d.tile(s, x, y, w, h, stats[i][0], labels[i], { fill: C.page, metric: stats[i][2] }));
   d.rect(s, 0.6, 2.3, 12.13, 1.3, C.sand, { radius: 0.14 });
   d.badge(s, 0.85, 2.3 + 0.25, 0.85, C.teal, 'gear6');
   d.text(s, 1.95, 2.35, 10.6, 1.25, overview, { size: 18, anchor: 'middle' });
@@ -347,7 +347,7 @@ function domainSlide(d, m, dom) {
     d.badge(s, x + 0.3, one ? y + (h - 0.8) / 2 : y + 0.35, 0.8, ACCENTS()[i % ACCENTS().length], String(kept[i].rank));
     if (one) d.text(s, x + 1.4, y + 0.2, w - 4.4, h - 0.3, titles[i], { size: S.display, color: C.ink, bold: true, anchor: 'middle' });
     else d.text(s, x + 0.3, y + 1.3, w - 0.6, h - 2.2, titles[i], { size: 18, color: C.ink, bold: true });
-    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(kept[i].metrics[1][2]), { size: S.display, color: C.teal, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
+    d.text(s, one ? x + w - 3.0 : x + 0.3, one ? y + 0.2 : y + h - 0.8, one ? 2.7 : w - 0.6, one ? h - 0.3 : 0.6, d.ltr(kept[i].metrics[1][2]), { size: S.display, color: METRIC_HEX.score, bold: true, anchor: 'middle', align: one ? 'end' : 'start' });
   });
 }
 
@@ -457,8 +457,8 @@ function valueSlide(d, m) {
     const y = y0 + 0.6 + i * step;
     d.text(s, 0.85, y, 1.7, step, names[i], { size: 14, color: C.ink, anchor: 'middle', name: `value-domain:${dom.amount}` });
     d.rect(s, 2.6, y + step / 2 - 0.1, 2.2, 0.2, C.sand2, { radius: 0.1 });
-    if (dom.amount) d.rect(s, 2.6, y + step / 2 - 0.1, Math.max(0.06, (2.2 * dom.amount) / peak), 0.2, C.teal, { radius: 0.1 });
-    d.text(s, 4.85, y, 1.45, step, dom.text, { size: 16, color: C.teal, bold: true, anchor: 'middle', align: 'end' });
+    if (dom.amount) d.rect(s, 2.6, y + step / 2 - 0.1, Math.max(0.06, (2.2 * dom.amount) / peak), 0.2, METRIC_HEX.value, { radius: 0.1 });
+    d.text(s, 4.85, y, 1.45, step, dom.text, { size: 16, color: METRIC_HEX.value, bold: true, anchor: 'middle', align: 'end' });
   });
   d.rect(s, 6.765, y0, 5.965, h, C.sand, { radius: 0.14 });
   const bstep = (h - 0.7) / Math.max(1, bestShown.length);
@@ -560,17 +560,17 @@ function infographicSlide(d, m) {
   const purpose = purposeParas(m).map((p, i) => storyPick(m.story, `purpose|${i}`, p))[0] || m.executive[0] || '';
   const hl = m.headline; const hasValue = m.value.total.amount > 0;
   const boxes = [
-    ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 7, true)],
+    ['info_why', 'lightningBolt', C.coral, hl[3], W_(purpose, 7, true), 'score'],
     ['info_what', 'gear6', C.teal, hl[0], line(top[0], 'solution', 7)],
     ['info_benefit', 'upArrow', C.green, hl[2], line(top[0], 'business_value', 7)],
-    ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], T('info_value_n', { with: m.value.nWith, total: m.total })],
+    ['info_value', 'diamond', C.gold, [hasValue ? m.value.total.text : T('info_not_calc'), T('value_total')], T('info_value_n', { with: m.value.nWith, total: m.total }), hasValue ? 'value' : ''],
   ];
   d.grid([0.6, CT, 12.13, CB - CT], 4, 2, 0.25, (i, x, y, w, h) => {
-    const [key, icon, color, [num, lab], text] = boxes[i];
+    const [key, icon, color, [num, lab], text, mt] = boxes[i];
     d.rect(s, x, y, w, h, C.sand, { radius: 0.14 });
     d.badge(s, x + 0.25, y + 0.2, 0.6, color, icon);
     d.text(s, x + 1.0, y + 0.2, w - 1.2, 0.6, T(key), { size: S.heading, color, bold: true, anchor: 'middle' });
-    d.text(s, x + 0.25, y + 0.9, w - 0.5, 0.55, String(num), { size: S.display, color: C.teal, bold: true, anchor: 'middle', name: `infographic:${key}` });
+    d.text(s, x + 0.25, y + 0.9, w - 0.5, 0.55, String(num), { size: S.display, color: mt ? METRIC_HEX[mt] : C.teal, bold: true, anchor: 'middle', name: `infographic:${key}` });
     d.text(s, x + 0.25, y + 1.45, w - 0.5, 0.35, lab, { color: C.muted });
     d.text(s, x + 0.25, y + 1.85, w - 0.5, h - 1.95, text, { color: C.ink });
   });

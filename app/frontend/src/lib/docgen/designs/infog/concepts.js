@@ -10,7 +10,7 @@ import { textBlock, label, esc, wrap, tidy, measure, keepShown, shows, slot, has
 import { chevronSteps, cycle, funnel, hubSpokes, decisionSplit } from './process.js';
 import { unitGrid } from './pictogram.js';
 import { dashboardScreen, dataStack, person, mapField, constellation } from './scenes.js';
-import { frame, useCaseLink, hero, heroWidth, tagline, leader, spline } from './common.js';
+import { frame, useCaseLink, hero, heroPaint, heroWidth, tagline, leader, spline } from './common.js';
 
 export const SIZE = { landscape: { w: 1240, h: 698 }, portrait: { w: 1240, h: 1754 } };
 const BOX = { landscape: { x: 40, y: 228, w: 1160, h: 330 }, portrait: { x: 48, y: 600, w: 1144, h: 900 } };
@@ -90,7 +90,7 @@ const GFX = {
   value: (c, L, x, y, w, h, o) => { if (!c.hero || h < 26) return '';
     const sz = Math.max(20, Math.min(40, h - 10)); const pct = /%$/.test(c.hero.value) ? clamp(parseFloat(c.hero.value.replace(/[^\d.]/g, '')) || 0, 3, 100) : 100; const bw = w * pct / 100;
     const fs = fitSize(c.hero.value, sz, w * 0.6); const lx = x + heroWidth(c.hero.value, fs) + 12;
-    return `<g data-gfx="valuebar">${hero(x, y + sz * 0.8, c.hero.value, fs, 'url(#gHot)')}${c.hero.label ? textBlock(lx, y + sz * 0.8 - 20, x + w - lx, c.hero.label, { size: 20, weight: 700, color: o.ink, maxLines: 1 }).svg : ''}<rect x="${x}" y="${y + h - 8}" width="${w}" height="8" rx="4" fill="${P.panel2}"/><rect x="${x}" y="${y + h - 8}" width="${f1(bw)}" height="8" rx="4" fill="url(#gHot)"/></g>`; },
+    return `<g data-gfx="valuebar">${hero(x, y + sz * 0.8, c.hero.value, fs, heroPaint(c.hero))}${c.hero.label ? textBlock(lx, y + sz * 0.8 - 20, x + w - lx, c.hero.label, { size: 20, weight: 700, color: o.ink, maxLines: 1 }).svg : ''}<rect x="${x}" y="${y + h - 8}" width="${w}" height="8" rx="4" fill="${P.panel2}"/><rect x="${x}" y="${y + h - 8}" width="${f1(bw)}" height="8" rx="4" fill="url(#gHot)"/></g>`; },
 };
 function fourParts(c, L, x, y, w, h, grid, o) {
   const val = c.hero ? c.heroNote : L.notCalc;
@@ -125,7 +125,7 @@ function page(c, orient, concept, draw, o = {}) {
     const t = textBlock(48, 76, 700, c.title, { size: ts, weight: 800, color: ink, lh: 1.08, maxLines: long ? 4 : 2 }); b += t.svg;
     const prL = { h: 0 };
     if (c.hero) {
-      b += hero(1192, 110, c.hero.value, fitSize(c.hero.value, 84, 400), 'url(#gHot)', 'end');
+      b += hero(1192, 110, c.hero.value, fitSize(c.hero.value, 84, 400), heroPaint(c.hero), 'end');
       if (c.hero.label) b += textBlock(1192, 124, 400, c.hero.label, { size: 22, weight: 700, color: ink, anchor: 'end', maxLines: 1 }).svg;
       if (c.heroNote) b += textBlock(1192, 154, 400, c.heroNote, { size: 20, color: muted, anchor: 'end', maxLines: 2 }).svg;
     }
@@ -148,7 +148,7 @@ function page(c, orient, concept, draw, o = {}) {
       const nh = c.heroNote ? textBlock(lx, 0, lw, c.heroNote, { size: 26, color: muted, maxLines: 2 }).h : 0;
       // The hero block sits in the middle of the space between the problem line and the rule above the picture.
       const top = 124 + t.h + 18 + pr.h; const bh = Math.max(hs * 0.95, l.h + 14 + nh); const hy = Math.round(top + Math.max(24, (566 - top - bh) / 2));
-      b += hero(64, hy + hs * 0.74, c.hero.value, hs, 'url(#gHot)');
+      b += hero(64, hy + hs * 0.74, c.hero.value, hs, heroPaint(c.hero));
       let ly = hy + 4;
       if (c.hero.label) { b += textBlock(lx, ly, lw, c.hero.label, { size: 34, weight: 700, color: ink, maxLines: 2 }).svg; ly += l.h + 14; }
       if (c.heroNote) b += textBlock(lx, ly, lw, c.heroNote, { size: 26, color: muted, maxLines: 2 }).svg;

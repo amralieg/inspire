@@ -45,6 +45,7 @@ export function baseContent(row, pick = null) {
   if (!hero) { const f = facts.find((x) => x.unit === '$') || facts.find((x) => x.unit === '%') || facts[0]; if (f) hero = { value: shown(f), label: '' }; }
   // No "At stake" and no number in the statement: the business value's own money figure ("Saves $2.4M a year").
   if (!hero) { const f = factsIn(str(row && row['Business Value'])).find((x) => x.unit === '$'); if (f) hero = { value: f.raw, label: '' }; }
+  if (hero && /^[-+]?\$/.test(hero.value)) hero = { ...hero, metric: 'value' };
   let steps = Array.isArray(p.steps) && p.steps.length >= 2 ? p.steps.map((t) => str(typeof t === 'object' && t ? t.title || t.label : t)).filter(Boolean) : s.steps.map((x) => x.label);
   if (steps.length < 3) steps = uniq([...steps, ...String(s.screenDetail || '').split(/,\s+|;\s+/).map((t) => cap(t.trim())).filter((t) => t.split(' ').length >= 3), s.valueWhat]).slice(0, Math.max(3, steps.length));
   // Every picture lays out three or more stages: a use case that states fewer gets the plain generic ones for the rest (never a topic claim).
