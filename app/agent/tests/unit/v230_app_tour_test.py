@@ -216,3 +216,18 @@ def test_the_tour_cap_is_the_most_parts_any_layout_shows_and_every_settings_step
         text = words["steps"]["settings"]["text"]
         assert "Feedback" in text and "Reported issues" in text, name
         assert len(text) <= TOUR["text_chars"], name
+
+
+def test_REQ_018_the_template_tour_speaks_the_use_case_own_business_terms_and_says_what_to_do_where_to_start_and_how_to_track():
+    page = queue_page(title="Stop margin-losing discounts", records=dict(queue_page()["records"], label_title="Discount"),
+                      statuses=[{"label": "Stop it", "status": "done"}, {"label": "Keep it", "status": "dismissed"}])
+    tour, _ = shell_core.fit_tour(dict(page, tour={}), ["English"])
+    by = {s["anchor"]: s["text"] for s in tour["steps"]["English"]}
+    shown = set(shell_core.tour_anchors(page))
+    assert {"todo", "top_record", "actions"} <= shown and {"value", "saved", "performance", "runs"} <= shown
+    assert "Stop margin-losing discounts" in by["decision"]
+    assert all(k["label"] in by["kpis"] for k in page["kpis"][:3])
+    assert "discount" in by["records"] and "Stop it" in by["actions"] and "Keep it" in by["actions"]
+    assert "Start" in by["top_record"] and "Work through them" in by["todo"]
+    for anchor, text in by.items():
+        assert not shell_core.TOUR_RAW.search(shell_core.TOUR_PLACEHOLDER.sub(" ", text)) and not shell_core.TOUR_SQL.search(text), (anchor, text)
