@@ -1,11 +1,13 @@
-// REQ-608 lane 7: Monitor and Runs page findings (runs#12-#26, #32). One assertion per finding id, the TO state, plus the probe from ./support/req608Probe.mjs.
+// REQ-608 lane 7: Monitor and Runs page findings (runs#12-#26, #32). One assertion per finding id, the TO state, plus the probe from ./support/uiFlowProbe.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { closeBrowser, openUi } from './uiSupport.mjs';
 import { itemsOf } from './req510Declutter.mjs';
-import { probe } from './support/req608Probe.mjs';
 
 test.after(closeBrowser);
+const PROBE = fs.readFileSync(new URL('./support/uiFlowProbe.js', import.meta.url), 'utf8');
+const probe = async (page) => JSON.parse(await page.evaluate(PROBE));
 
 const MINUTE = 60 * 1000;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();

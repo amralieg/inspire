@@ -1,10 +1,14 @@
 // ui-flow-review DOM probe, in-repo (PROBE-AMR-1/2, Amr D-AMR-12 Q1). Run with page.evaluate(fs.readFileSync(<this file>, 'utf8')); returns a JSON STRING of
-// { hiddenChoices[], plainChoices[], smallTargets[], lowContrast[], primaries (number), wrapped[], duplicates[] }. Rules, each from the ledger and app/docs/testing/req608_ui_audit.md:
+// { hiddenChoices[], plainChoices[], smallTargets[], lowContrast[], primaries (number), wrapped[], duplicates[], unnamed[], longLists[], hiddenUnderFooter[], dialog/footer/action rects }. Rules, each from the ledger and app/docs/testing/req608_ui_audit.md:
 //  hiddenChoices  B5, REQ-608 ("0 hiddenChoices"): a select with 2-6 options "select(n): a | b", or a menu/combobox/listbox trigger "menu: <label>" (choices that live behind a click).
 //  plainChoices   B5, REQ-608 ("0 plainChoices"): a radio/pressed group of 2-6 options whose cards lack an icon or are under 56 px tall (audit doc line 8).
 //  smallTargets   I2, REQ-608 ("0 smallTargets"): a button/link/input/select hit area under 24x24 px, "<name> WxH" (audit doc line 9; Lane8 "24 px hit height").
 //  lowContrast    I1, REQ-608 ("0 lowContrast"), REQ-609 header: visible text under 4.5:1 (3:1 large) with every translucent background layer composited over its ancestors (audit doc line 10).
-//  primaries      D3, REQ-608 ("1 filled primary per view"): count of visible filled primary buttons (data-variant=primary, else an opaque saturated fill).
+//  primaries      D3, REQ-608 ("1 filled primary per view"): count of visible filled primary buttons (data-variant=primary, else an opaque saturated or dark (3:1 against white) fill).
+//  unnamed        I4, REQ-608: a visible control with no aria-label, text, title, label or placeholder (outerHTML, 5 max).
+//  longLists      REQ-608 Lane2: a leaf text with 6+ comma separated items, "n items: <text>".
+//  footer/action/dialog  F1, REQ-608: rects of the footer (<footer>, else the block of the lowest right-most button), that button, and the dialog or body.
+//  hiddenUnderFooter     F3, REQ-608: text/buttons that straddle the footer's top edge (cut by a sticky footer).
 //  wrapped        E3, REQ-608 (audit doc line 14): a button/tab label on 2+ lines, or a short table cell on 3+ lines, "<text> (n lines)".
 //  duplicates     C2/C3, REQ-608 ("no repeated heading or description"), REQ-609 (Lane6 header): the same heading/paragraph/summary text or the same control name twice, "Nx <text>".
 (() => {
@@ -38,14 +42,16 @@
     if (noIcon || small) plainChoices.push(`${opts.length} options, ${noIcon} without icon, ${small} under 56px tall: ${opts.map((o) => (box(o).innerText || o.getAttribute('aria-label') || '').trim().split('\n')[0]).join(' | ').slice(0, 70)}`);
   }
   const smallTargets = [];
+  const unnamed = [];
   let primaries = 0;
   for (const el of root.querySelectorAll('button, a, input, select, [role=button], [role=checkbox]')) {
     if (!vis(el)) continue;
     const r = el.getBoundingClientRect();
+    if (!nameOf(el)) unnamed.push(el.outerHTML.slice(0, 80));
     if (el.type !== 'checkbox' && el.type !== 'radio' && (r.width < 24 || r.height < 24)) smallTargets.push(`${nameOf(el).slice(0, 30) || '?'} ${Math.round(r.width)}x${Math.round(r.height)}`);
     if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') {
       const v = el.getAttribute('data-variant'); const c = rgba(getComputedStyle(el).backgroundColor);
-      if (v ? v === 'primary' : c[3] >= 0.9 && Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60) primaries++;
+      if (v ? v === 'primary' : c[3] >= 0.9 && (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60 || lum(c) <= 0.3)) primaries++;
     }
   }
   const lowContrast = [];
@@ -80,5 +86,19 @@
     if (t.length >= 4) seen.set(t, (seen.get(t) || 0) + 1);
   }
   const duplicates = [...seen].filter(([, n]) => n > 1).map(([t, n]) => `${n}x ${t.slice(0, 80)}`);
-  return JSON.stringify({ hiddenChoices, plainChoices, smallTargets, lowContrast: lowContrast.slice(0, 10), primaries, wrapped, duplicates });
+  // The footer: the smallest block holding the lowest right-most button, or a <footer>.
+  const lastBtn = [...root.querySelectorAll('button')].filter((b) => vis(b) && b.getBoundingClientRect().bottom <= innerHeight).sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom || b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
+  const footer = root.querySelector('footer') || (lastBtn && (lastBtn.closest('[class*="border-t"]') || lastBtn.parentElement));
+  const rect = (el) => el && (({ top, left, width, height }) => ({ top: Math.round(top), left: Math.round(left), width: Math.round(width), height: Math.round(height) }))(el.getBoundingClientRect());
+  const hiddenUnderFooter = [];
+  if (footer) {
+    const ft = footer.getBoundingClientRect().top;
+    for (const el of root.querySelectorAll('p, li, button, label')) {
+      if (!vis(el) || footer.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < ft && r.bottom > ft + 2) hiddenUnderFooter.push(norm(el.innerText).slice(0, 50));
+    }
+  }
+  const longLists = [...root.querySelectorAll('p, div, span')].filter((el) => vis(el) && el.children.length === 0 && (el.innerText.match(/,/g) || []).length >= 5).map((el) => `${(el.innerText.match(/,/g) || []).length + 1} items: ${el.innerText.slice(0, 60)}`);
+  return JSON.stringify({ hiddenChoices, plainChoices, smallTargets, lowContrast: lowContrast.slice(0, 10), primaries, wrapped, duplicates, unnamed: unnamed.slice(0, 5), longLists, hiddenUnderFooter, dialog: rect(root), footer: rect(footer), action: rect(lastBtn) });
 })();
