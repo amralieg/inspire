@@ -9,6 +9,8 @@ import { STUDIO_STATE } from './implementFixtures.js';
 
 let browser; let server;
 test.after(async () => { await closeBrowser(); if (browser) await browser.close(); if (server) await server.close(); });
+const PROBE = fs.readFileSync(new URL('./support/uiFlowProbe.js', import.meta.url), 'utf8');
+const probe = async (page) => JSON.parse(await page.evaluate(PROBE));
 async function open(query) {
   if (!server) { server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: await freePort(), host: TEST_HOST } }); await server.listen(); }
   if (!browser) browser = await chromium.launch();
