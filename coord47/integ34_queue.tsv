@@ -14,7 +14,7 @@ lane/c47_cujb_colors	1ec1a06b	CUJ-B	READY	REQ-631 fail 771388553757323 pass 5893
 lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-cost helper for all surfaces	no
 lane/c47_cujb_curwidget	-	CUJ-B	WAIT	BUG-21 old runs fall back to launch currency	no
 lane/c47_cujb_phonenext	-	CUJ-B	WAIT	BUG-20 phone docs wizard Next covered	yes
-lane/c47_cujc_failemail	-	CUJ-C	WAIT	F14 summary text only (OPS-03 prefill already in integ32)	no
+lane/c47_cujc_failemail	c13e2ad4d	CUJ-C	READY	F14 "none (no one is emailed)"; fail 590056589905894 pass 236781168468724 backend 0 new; decided-test retarget implement.ui:154 [OWNER]->[] per D-AMR-03 (quoted in commit); suites uifile implementSettings,wizardOneDecision,implement.ui + backend	no
 lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
 lane/c47_cujc_buildnow	adba7c2f1	CUJ-C	READY	F16 REQ-104 Build Now adopts preflight free App name; fail 209837118888688 pass 1074708341577122, 28/28 with neighbours; O-04 = Q9 (D-C50-03 provisional: new suffixed App)	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot	no
