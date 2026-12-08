@@ -59,7 +59,8 @@ function backendFor(id) {
 }
 
 // First-screen diagnostics. Every dump goes to INSPIRE_UI_DIAG_DIR (one JSON file per dump). Ring buffers keep the last N events of this process.
-const DIAG_DIR = process.env.INSPIRE_UI_DIAG_DIR || path.join(os.tmpdir(), 'inspire-ui-diag');
+// Without it, a per-run folder is made on the first dump (a fixed /tmp folder may belong to another user: EACCES); the dump path is returned and logged.
+let DIAG_DIR = process.env.INSPIRE_UI_DIAG_DIR || '';
 const rejects = [];
 const viteEvents = [];
 const viteRequests = [];
@@ -201,6 +202,7 @@ export async function dumpFor(page, reason) {
     viteRequests: viteRequests.slice(-60),
     viteErrors: viteEvents.slice(-30),
   };
+  if (!DIAG_DIR) DIAG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'inspire-ui-diag-'));
   fs.mkdirSync(DIAG_DIR, { recursive: true });
   const file = path.join(DIAG_DIR, `${process.pid}-ui${record.id}-${Date.now()}.json`);
   fs.writeFileSync(file, JSON.stringify(payload, null, 2));
