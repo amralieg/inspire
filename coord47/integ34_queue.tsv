@@ -15,7 +15,7 @@ lane/c47_cujb_gaps_effort	4823e7e7	CUJ-B-GAPS	WAIT	+ CUJ-C F18: one consultant-c
 lane/c47_cujb_curwidget_i33	fcf5cbb2	CUJ-B	READY	BUG-21 attachRunCurrencies falls back to Discover job launch currency (max 5 lookups x 4 s, cached, absent on error, no write-back); +38 src; fail 151464828615037 pass 420657011635984 (other reds = integ33 base); backend (base integ33)	no
 lane/c47_cujb_phonenext_i33	df37f2ac	CUJ-B	READY	BUG-20 ResultsOverview OverviewDocuments rows widened 390 px page to 750; 3 class changes net 0; fail 304538389802108 pass 164972091391575 129/129 over 23 files (base integ33); not the integ32 lane 0ddd93f8	no
 lane/c47_cujc_failemail	c13e2ad4d	CUJ-C	READY	F14 "none (no one is emailed)"; fail 590056589905894 pass 236781168468724 backend 0 new; decided-test retarget implement.ui:154 [OWNER]->[] per D-AMR-03 (quoted in commit); suites uifile implementSettings,wizardOneDecision,implement.ui + backend	no
-lane/c47_cujc_persona	-	CUJ-C	WAIT	F19 grader temperature	no
+lane/c47_cujc_persona	e21c4f825	CUJ-C	READY	F19 REQ-594j grader sends no temperature (HTTP 400); errors carry masked truncated text; fail 744555584390278 pass 587203729552544 = base 368450506425095; suites backend + uifile r594_autoValue (base integ32)	no
 lane/c47_cujc_buildnow	adba7c2f1	CUJ-C	READY	F16 REQ-104 Build Now adopts preflight free App name; fail 209837118888688 pass 1074708341577122, 28/28 with neighbours; O-04 = Q9 (D-C50-03 provisional: new suffixed App)	no
 lane/c49_s01_snapshot	-	LEDGER	WAIT	C47-S01 backend snapshot	no
 lane/c49_s01_loader	aeba4983d	LEDGER	HOLD	ships only WITH c49_s01_snapshot (fail closed)	yes
