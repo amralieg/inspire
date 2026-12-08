@@ -116,3 +116,25 @@ test('a rate typed for one reporting currency is dropped when the reporting curr
   }
 });
 
+
+// REQ-141: Amr's complaint was a ragged radio column and a giant void on the right. Geometry at 1280x800 on the real Currency screen:
+// the radios share one left edge, and the details panel sits right of them and runs to the editor's right edge (no void wider than the padding).
+test('REQ-141: the currency radios share a left edge and the details panel fills the right side, no void (1280x800)', async () => {
+  const ui = await openMeasure();
+  const { page } = ui;
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await onMoneyPart(page, 'currency');
+    await page.locator('[data-money-currency-mode="convert"]').check({ force: true });
+    await page.locator('[data-money-rate-row="EUR"]').waitFor({ timeout: 15000 });
+    const box = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; });
+    const lefts = await page.locator('[data-money-currency-mode]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+    assert.ok(lefts.length >= 2, 'both currency radios are shown');
+    assert.ok(Math.max(...lefts) - Math.min(...lefts) <= 2, `the radios share a left edge: ${lefts}`);
+    const [editor, choices, details] = [await box('[data-money-rule-editor]'), await box('[data-money-choices]'), await box('[data-money-details]')];
+    assert.ok(details.left >= choices.left + 100, 'the details panel sits to the right of the radios');
+    assert.ok(editor.right - details.right <= 16, `no void on the right: the details end ${editor.right - details.right}px short of the editor edge`);
+  } finally {
+    await page.context().close();
+  }
+});
