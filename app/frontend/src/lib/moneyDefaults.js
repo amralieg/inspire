@@ -4,6 +4,11 @@ import { CURRENCY_CODES } from '../../../agent/agent/app_shell/web/src/moneyRule
 const COMMON_CODES = 'USD EUR GBP JPY CNY AUD CAD CHF HKD SGD SEK KRW NOK NZD INR MXN TWD ZAR BRL DKK PLN THB ILS IDR CZK AED TRY HUF CLP SAR PHP MYR COP RUB RON PEN BHD BGN ARS QAR KWD OMR EGP NGN PKR VND BDT KZT MAD UAH'.split(' ');
 export const MONEY_CURRENCY_CHOICES = [...COMMON_CODES, ...[...CURRENCY_CODES].filter((code) => !COMMON_CODES.includes(code)).sort()];
 export const DEFAULT_CURRENCY = 'USD';
+export const LOCALES = {
+  English: 'en', French: 'fr', German: 'de', Spanish: 'es', Hindi: 'hi', 'Chinese (Mandarin)': 'zh', Japanese: 'ja', Arabic: 'ar', Portuguese: 'pt',
+  Russian: 'ru', Swedish: 'sv', Danish: 'da', Norwegian: 'nb', Finnish: 'fi', Italian: 'it', Polish: 'pl', Romanian: 'ro', Ukrainian: 'uk', Dutch: 'nl',
+  Korean: 'ko', Indonesian: 'id', Malay: 'ms', Tamil: 'ta', Hebrew: 'he', Persian: 'fa', Farsi: 'fa', Urdu: 'ur', Thai: 'th',
+};
 export const WINDOW_CHOICES = ['3', '6', '12', '24'];
 export const ALL_PERIODS = 'All closed periods';
 
