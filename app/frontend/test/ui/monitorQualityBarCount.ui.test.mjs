@@ -87,3 +87,31 @@ for (const [name, figs, want] of [
     }
   });
 }
+
+// REQ-165 (b22): Arriving now / Use cases takes its final count from the run figures too: never the stored 1, ends at 21.
+test('Monitor use-case list never shows the stored count while run figures load and ends at the run figures count', async () => {
+  const mount = (app) => {
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: {
+      session_id: '42', business_name: 'Acme Retail', create_at: ago(HOUR), completed_percent: 100, completed_on: ago(20 * 60 * 1000), last_updated: ago(20 * 60 * 1000),
+      processing_status: 'done', results_json: { run_status: 'success', quality_bar: { found: 1, meets: 0, mode: 'Good' } } } }));
+    app.get('/api/inspire/steps', (req, res) => res.json({ steps: [] }));
+    app.get('/api/inspire/run-figures', (_req, res) => setTimeout(() => res.json({ total: 21, meets: 8, below: 13, high: 3 }), 2500));
+    app.get('/api/run/777', (_req, res) => res.json({ run_id: 777, run_name: 'Inspire Discover', life_cycle_state: 'TERMINATED', result_state: 'SUCCESS',
+      start_time: Date.now() - HOUR, end_time: Date.now() - 20 * 60 * 1000, tasks: [] }));
+  };
+  const ui = await openUi('monitor', {}, '', { mount });
+  try {
+    await ui.page.evaluate(() => {
+      window.__arrTexts = [];
+      const read = () => { const t = document.querySelector('[data-testid="live-use-case-count"]')?.textContent.trim(); if (t && window.__arrTexts[window.__arrTexts.length - 1] !== t) window.__arrTexts.push(t); };
+      new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true });
+      read();
+    });
+    await ui.page.waitForFunction(() => /\b21\b/.test(document.querySelector('[data-testid="live-use-case-count"]')?.textContent || ''), null, { timeout: 15000 });
+    const texts = await ui.page.evaluate(() => window.__arrTexts);
+    assert.ok(texts.every((t) => !/\b1\b/.test(t)), `stored count shown: ${JSON.stringify(texts)}`);
+    assert.match(texts[texts.length - 1], /\b21\b/);
+  } finally {
+    await ui.close();
+  }
+});
