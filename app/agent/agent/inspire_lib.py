@@ -71752,7 +71752,7 @@ class JobLauncher:
             ran, spaces, copies, unread, user_reads = [], [], {}, {}, {}
             made = []
             # The live views (vibe remove) are swapped here, and the readers are granted before anything else is written (REQ-210).
-            views = self._implement_publish_views(context, live_scopes, "app")
+            views = self._implement_publish_views(context, live_scopes, "app") + self._implement_siblings_view()
             # What the App reads, in one place: its scope views (objects) and the source tables its pages read directly (sources_read).
             objects = list(views)
             sources_read = [t for t in dict.fromkeys(read_tables or ()) if t and t not in objects
@@ -71805,7 +71805,7 @@ class JobLauncher:
                         warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: Ask Genie may fail because the App could not get CAN RUN on the "
                                         f"Genie Agent {space_id}: {redact_error(error)[:300]}. Give it CAN RUN on the Genie "
                                         f"Agent, or {inspire_rebuild_action('the App')}")
-                denied_scope = self._implement_app_principal_grants(client_id, list(views) + self._implement_siblings_view(), context.get("reasons_view") or "", ran)
+                denied_scope = self._implement_app_principal_grants(client_id, views, context.get("reasons_view") or "", ran)
                 if denied_scope:
                     warnings.append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: it cannot read its Data Filters view yet, so the filters show nothing until an admin runs: "
                                     + "; ".join(dict.fromkeys(denied_scope)))
@@ -71835,7 +71835,7 @@ class JobLauncher:
                                                                     IMPLEMENT_SCENARIOS_REFUSED, client_id, ran) if table in scenarios else []
                     warnings += self._implement_app_sibling_access(table, INSPIRE_PLANS_SUFFIX, INSPIRE_PLAN_COLUMNS,
                                                                     IMPLEMENT_PLANS_REFUSED, client_id, ran) if table in planned else []
-                audience, problems = self._implement_app_audience_grants(app_name, list(views) + self._implement_siblings_view(), context.get("reasons_view") or "", permissions)
+                audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "", permissions)
                 # AUTO-2: the person who started the build is granted the same read set on every object the build created.
                 builder_denied = self._implement_builder_object_grants(list(views) + [r for r in [context.get("reasons_view") or ""] if r], ran)
                 implement_list_permission(permissions, self._implement_builder(), builder_denied,

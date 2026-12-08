@@ -304,8 +304,8 @@ def test_a_user_app_with_two_viewers_grants_both_and_lists_the_one_refused_grant
     inst._implement_deploy_app(context, "sales-desk", SHELL_FILES, READS, "gA", poll_s=0)
 
     for principal in ("ana@example.com", "bob@example.com"):
-        # The scope view's grants are checked here (the USE statements are shared with the source table, which has its own grants).
-        assert list(dict.fromkeys(s for s in attempts if s.endswith(f"TO `{principal}`") and "`orders`" not in s)) == [
+        # The scope view's grants are checked here (the USE statements are shared with the source table, which has its own grants, and the siblings view's in the inspire schema, F20).
+        assert list(dict.fromkeys(s for s in attempts if s.endswith(f"TO `{principal}`") and "`orders`" not in s and "`inspire`" not in s)) == [
             f"GRANT USE CATALOG ON CATALOG `main` TO `{principal}`",
             f"GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `{principal}`",
             f"GRANT SELECT ON TABLE `main`.`s`.`orders_scope` TO `{principal}`",

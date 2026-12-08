@@ -3142,10 +3142,12 @@ def _access_spark(rows=INSPIRE_OWNS, fail=None, present=()):
 
 # The signed-in builder's name is read before the builder grants its own objects (1d39777f7, AUTO-1/2/3): a read, never a grant.
 BUILDER_NAME_READ = "SELECT current_user() AS me"
+# F20: every build creates the siblings view the App lists its other use cases from, and grants it with the App's other views.
+SIBLINGS_VIEW_CREATE = "CREATE VIEW IF NOT EXISTS `main`.`inspire`.__inspire_implement_siblings"
 
 
 def _not_access_reads(statements):
-    return [s for s in statements if not s.startswith(("SELECT level, privilege, principal", SHARED_EXISTS, SHARED_READS, BUILDER_NAME_READ))]
+    return [s for s in statements if not s.startswith(("SELECT level, privilege, principal", SHARED_EXISTS, SHARED_READS, BUILDER_NAME_READ, SIBLINGS_VIEW_CREATE))]
 
 
 FEEDBACK_SQL = "`main`.`inspire`.`churn_out_feedback`"
@@ -3421,7 +3423,9 @@ def test_an_existing_app_whose_service_principal_reads_through_a_group_is_redepl
     assert fields["app_url"] == "https://churn-desk.example"
     assert [c[:2] for c in calls] == [("GET", "/api/2.0/apps/churn-desk"), ("POST", "/api/2.0/apps/churn-desk/deployments"),
                                       ("GET", "/api/2.0/apps/churn-desk")]
-    grants = [s for s in inst.spark.statements if s.startswith("GRANT") and "__inspire_app_feedback_" not in s and "__inspire_value_ledger" not in s]
+    grants = [s for s in inst.spark.statements if s.startswith("GRANT") and "__inspire_app_feedback_" not in s and "__inspire_value_ledger" not in s
+              # F20: the siblings view is new to the access read, so it is granted with its own USE statements (the group's USE rows do not cover it)
+              and "__inspire_implement_siblings" not in s and not s.startswith(("GRANT USE CATALOG", "GRANT USE SCHEMA"))]
     assert [s for s in inst.spark.statements if "__inspire_app_feedback_" in s and s.startswith("GRANT")] == [], \
         "a page with a results table reports into its own feedback table (A2c), so no App-level reports table is granted"
     # The result table is read with the read needs only (no ABAC READ METADATA: policies belong to source tables).
