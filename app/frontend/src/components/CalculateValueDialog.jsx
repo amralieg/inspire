@@ -49,7 +49,7 @@ const pageOfBarStep = (p) => (p.startsWith('kind:') ? `driver:${p.slice(5)}` : p
 // REQ-544/REQ-782: the Calculate value wizard in 8 steps (Data, Kinds, Each kind, Market and public data, Your adjustments, Over time and cost, Value story, Terms and accept). It opens on the records found
 // (POST value/scope) and shows no money; the case plan is asked once, when the Data step is left, with the chosen scope; every amount on
 // screen is the server's reply to POST preview; "Accept and save" is the one PUT. `values` saves, reads history and undoes.
-export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch, inspireDatabase, warehouseId, sessionId, saved = null, version = null, values, measure = null, onClose }) {
+export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch, inspireDatabase, warehouseId, sessionId, saved = null, version = null, values, measure = null, mayEdit = true, onClose }) {
   const useCaseId = trackingIdOf(uc);
   const base = { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId), use_case_id: useCaseId, table };
   const [factsState, setFactsState] = useState({ status: 'loading', facts: null, error: '' });
@@ -381,7 +381,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
             accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
             {rangeWarn}
             {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}
-            {done && <ValueHistory history={history} busy={busy} onUndo={undo} />}
+            {done && <ValueHistory history={history} busy={busy} onUndo={undo} undoWhy={mayEdit ? '' : 'Only an owner of the use case, or an App manager, can go back to an earlier version.'} />}
           </StepSave>
         )}
         {errorBox}
