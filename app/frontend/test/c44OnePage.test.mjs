@@ -26,7 +26,7 @@ const values = Object.fromEntries(useCases.map((u, i) => [u.No, { amount: 100000
 const summary = Array.from({ length: 5 }, (_, i) => `Acme runs ${LONG} and faces rising costs in region ${i}. Margins move daily and the plans are late. Leaders want one clear next move. Teams ask for a first version soon.`);
 const ARGS = { businessName: 'Acme Holdings with a Rather Long Company Name Group', useCases, values, summary, foundations: [], language: 'English', date: '2026-12-06' };
 const ARABIC = { ...ARGS, language: 'Arabic', summary: Array.from({ length: 5 }, (_, i) => `تعمل الشركة في مناطق كثيرة وتواجه تكاليف متزايدة في المنطقة ${i}. تتغير الهوامش كل يوم والخطط متأخرة. يريد القادة خطوة واحدة واضحة. تطلب الفرق نسخة أولى قريبا. ${LONG}.`) };
-const LABELS = ['The opportunity', 'The story', 'What Inspire did', 'Where to start', 'Next step'];
+const LABELS = ['The opportunity', 'The story', 'What go/inspire did', 'Where to start', 'Next step'];
 
 test('REQ-820: the PDF executive summary is exactly one page for a long portfolio, English and Arabic', () => {
   for (const args of [ARGS, ARABIC]) {

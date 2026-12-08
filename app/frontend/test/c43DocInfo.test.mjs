@@ -13,7 +13,7 @@ const model = { businessName: 'Acme', summary: ['Acme sells goods.'], useCases: 
 
 test('REQ-808: five labelled paragraphs, top use cases ranked by value', () => {
   const p = execSummaryParas(model);
-  assert.deepEqual(p.map((x) => x.split('.')[0]), ['The opportunity', 'The story', 'What Inspire did', 'Where to start', 'Next step']);
+  assert.deepEqual(p.map((x) => x.split('.')[0]), ['The opportunity', 'The story', 'What go/inspire did', 'Where to start', 'Next step']);
   assert.match(p[3], /1\. Beta .*2\. Gamma .*3\. Alpha /);
   assert.match(p[0], /1 use case has no value yet/);
   assert.match(p[4], /Start with Beta/);
