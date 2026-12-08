@@ -2936,7 +2936,7 @@ function NewPlace({ catalog, onCreate }) {
 function ResultTableStep({ table, ownTable, inspireTable, place, note = '', outputCheck, onChange, best = null, blocks = {}, children = null }) {
   const named = { own: ownTable, inspire: inspireTable };
   return (
-    <section className="space-y-1.5" aria-label="Where the result table lives">
+    <section className="space-y-1" aria-label="Where the result table lives">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">Where should the result table live?</h3>
         <p className="text-xs text-text-tertiary">Genie writes this MVP&apos;s results to this table, and go/inspire writes nowhere else. Next checks live that you can create or write it.</p>
