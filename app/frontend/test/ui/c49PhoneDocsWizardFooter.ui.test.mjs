@@ -18,7 +18,8 @@ const SESSIONS = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, generation_pat
 const file = (name, size = 138000) => ({ name, path: `${GENERATED}/${name}`, is_directory: false, file_size: size, modified_at: Date.parse('2026-03-04T10:00:00Z') });
 
 test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents and Style and color pages', async () => {
-  const files = [file('Acme_Corporation_use_case_strategy_report_final_for_all_franchises_2026.xlsx'), file('Acme_Corporation_use_case_strategy_deck_final_for_all_franchises_2026.pptx', 326000)];
+  const files = [file('Acme_Corporation_use_case_strategy_report_final_for_all_franchises_2026.xlsx'), file('Acme_Corporation_use_case_strategy_report_final.pdf'),
+    file('Acme_Corporation_batch_report_two.pdf', 64000), file('Acme_Corporation_use_case_strategy_deck_final_for_all_franchises_2026.pptx', 326000)];
   const mount = (app) => {
     app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: {} }));
     app.get('/api/workspace/list', (_req, res) => res.json({ files }));
