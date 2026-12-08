@@ -3730,7 +3730,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                   </li>
                 );
               })}
-            </ol> : <p data-step-bar-loading="" className="py-1 text-xs text-text-tertiary">Loading the steps…</p>}
+            </ol> : <p data-step-bar-loading="" className="flex items-center gap-1 py-1 text-xs text-text-tertiary"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> Loading the steps…</p>}
             {stepsReady && part && <p data-step-part="" className="shrink-0 text-xs text-text-secondary">Step {step + 1} of {steps.length}</p>}
             </div>
             {stepsReady && <span className="sr-only">Step {step + 1} of {steps.length}</span>}
