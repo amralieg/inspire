@@ -12023,7 +12023,8 @@ GENIE_WIDGET_LABELS = {
     "max_staleness_cadences": "Maximum staleness in cadences", "max_missing_period_rate": "Maximum missing period rate",
     "min_backtest_folds": "Minimum backtest folds", "max_mase": "Maximum MASE to accept a forecast",
     "min_group_rows": "Minimum rows per reported group",
-    "min_reportable_groups": "Minimum groups large enough to report", "min_periods": "Minimum periods", "fdr_alpha": "False discovery rate",
+    "min_reportable_groups": "Minimum groups large enough to report", "min_periods": "Minimum periods",
+    "period_grain": "Length of one period (day, week, month, quarter or year)", "fdr_alpha": "False discovery rate",
     "min_text_non_null_rate": "Minimum text non-null rate", "min_median_text_length": "Minimum median text length",
     "max_ai_error_rate": "Maximum AI error rate", "spot_check_rows": "Rows to spot-check",
     "min_simulation_draws": "Minimum simulation draws",
@@ -60595,6 +60596,7 @@ class JobLauncher:
             "use_case_id": str(uc_id), "runtime_assumptions": runtime_assumptions,
             "result_table": names["result_table"], "model_name": names["model_name"] if family in INSPIRE_MODEL_FAMILIES else None,
             "season_length": cadence["season"], "horizon": cadence["horizon"],
+            "period_grain": {1: "day", 7: "week", 30: "month", 91: "quarter", 365: "year"}.get(cadence["days"], ""),
             "thresholds": dict(GENIE_READINESS_THRESHOLDS[family], min_rows=analysis_minimum_rows(technique, family)), "ai_endpoint": self._genie_ai_endpoint_default(),
             "value_type": {"Survival Analysis": "risk score", "Lifetime Value": "lifetime value"}.get(technique, GENIE_FAMILY_SPECS[family]["value_type"]),
             "job_slug": self._genie_slug(use_case.get('Name', '')),
@@ -60804,6 +60806,8 @@ class JobLauncher:
         if (spec.get("grouping") or {}).get("applies"):
             rows.append((INSPIRE_GROUP_BY, spec["grouping"].get("default") or INSPIRE_SETTING_ALL))
         rows += list(spec["thresholds"].items())
+        if "min_periods" in spec["thresholds"] and spec.get("period_grain"):
+            rows.append(("period_grain", spec["period_grain"]))
         return [{"name": name, "type": "text", "default": "" if value in (None, "") else str(value),
                  "allowed": genie_allowed_text(GENIE_WIDGET_ALLOWED.get(name)), "label": labels[name]} for name, value in rows]
 

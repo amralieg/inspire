@@ -2607,7 +2607,7 @@ function readinessFromRow(row, columns) {
   };
 }
 
-const HISTORY_GRAIN_DAYS = { day: 1, week: 7, month: 30 };
+const HISTORY_GRAIN_DAYS = { day: 1, week: 7, month: 30, quarter: 91, year: 365 };
 
 // D-AMR-04: one plain sentence when the data holds less history than the use case needs ('' when it holds enough or the need or the span is unknown).
 function historyShortfall(readiness, need) {
