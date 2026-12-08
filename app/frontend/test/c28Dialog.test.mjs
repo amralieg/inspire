@@ -187,11 +187,13 @@ test('(n) c25_export: the infographic file name has "infograph", the PDF file na
   assert.deepEqual(info.flatMap((f) => f.useCaseIds), ids);
 });
 
-test('RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip', () => {
+test('RC11K3-K12-04 / REQ-608 docs#4: the step bar is one row (no wrap) that scrolls sideways, so every step is in the fixed-size dialog', () => {
   const pages = read('../src/components/GenerateDocsPages.jsx');
   const bar = fnBody(pages, 'DocsHeader');
-  assert.match(bar, /flex-wrap/);
-  assert.doesNotMatch(bar, /flex-nowrap|overflow-x-auto/);
+  // REQ-608 docs#4 (newer than the RC11K3-K12-04 wrapping): one row. Old: match /flex-wrap/ and no /flex-nowrap|overflow-x-auto/.
+  assert.match(bar, /flex-nowrap/);
+  assert.match(bar, /overflow-x-auto/);
+  assert.doesNotMatch(bar, /flex-wrap/);
 });
 
 test('(m) REQ-663: the Style step preview is a full-width scrollable page, not a height-capped strip, and thumbnails fill their card', () => {
