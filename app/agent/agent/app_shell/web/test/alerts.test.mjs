@@ -120,7 +120,7 @@ test('the preview says how the value moved since the previous run, or that there
   assert.equal(previewText({ ...SHOWN, value: 9, fires: false, basis: 'fixed', history_runs: 0, previous: null }, fmt),
     `Now: 9. ${words.none}. It would not send an email. There are 0 earlier runs, so it uses your number until 5 exist.`);
   assert.equal(previewText({ ...SHOWN, value: 75.7, fires: false, basis: 'baseline', threshold: 80, history_runs: 8, previous: 73.5 }, fmt),
-    `Now: 75.7, up 3.0% ${vs}. It would not send an email. The line is 80, from 8 earlier runs.`);
+    `Now: 75.7, up 3% ${vs}. It would not send an email. The line is 80, from 8 earlier runs.`);
   assert.equal(previewText({ ...SHOWN, value: 4, fires: true, basis: 'baseline', threshold: 1, history_runs: 6, previous: 0 }, fmt),
     `Now: 4, up ${words.from_zero} ${vs}. It would send an email. The line is 1, from 6 earlier runs.`);
   assert.equal(previewText({ ...SHOWN, value: 250.0000001, fires: false, basis: 'baseline', threshold: 300, history_runs: 6, previous: 250 }, fmt),

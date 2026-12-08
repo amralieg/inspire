@@ -99,7 +99,7 @@ test('a story with an earlier run keeps the comparison and marks the change by w
   const pieces = storyPieces('Discounts cost {total_loss}, {total_loss:change} on the previous run.', KPIS,
     { total_loss: { now: 90, before: 100 } });
   assert.deepEqual(pieces, [{ text: 'Discounts cost ' }, { text: '$90', strong: true }, { text: ', ' },
-    { text: 'down 10.0%', strong: true, tone: 'good' }, { text: ' on the previous run.' }]);
+    { text: 'down 10%', strong: true, tone: 'good' }, { text: ' on the previous run.' }]);
   assert.equal(storyPieces('{orders:change} vs last run', KPIS, { orders: { now: 120, before: 100 } })[0].tone, 'good', 'up is good unless the KPI says down');
   assert.equal(storyPieces('{orders:change} vs last run', KPIS, { orders: { now: 80, before: 100 } })[0].tone, 'up');
   assert.equal(storyPieces('{share:change} vs last run', KPIS, { share: { now: 120, before: 100 } })[0].tone, '', 'a neutral KPI has no tone');
@@ -135,7 +135,7 @@ test('a table shows identifiers as written and counts in full, never as 10K or 1
   assert.equal(cellText('9007199254740993', { name: 'event_id', type: 'BIGINT' }), '9007199254740993');
   assert.equal(cellText(1227, { name: 'TRIP_COUNT', type: 'BIGINT' }), '1,227');
   assert.equal(cellText(1012, { name: 'TRIP_COUNT', type: 'BIGINT' }), '1,012');
-  assert.equal(cellText(1234567.891, { name: 'fare_value', type: 'DOUBLE' }), '1,234,567.89');
+  assert.equal(cellText(1234567.891, { name: 'fare_value', type: 'DOUBLE' }), '1,234,568');
   assert.equal(cellText('9007199254740993', { name: 'rows', type: 'BIGINT' }), '9,007,199,254,740,993');
   assert.equal(cellText(1227, { column: 'trips', format: 'number' }), '1,227', 'a table number column shows the full count');
   assert.equal(cellText(10001, { column: 'zip', format: 'number' }), '10001', 'a key column is never grouped or compacted');
@@ -164,9 +164,9 @@ test('a story whose numbers did not load is not shown, and a first run says it h
   assert.deepEqual(storyPieces(story, KPIS, { total_loss: { now: 5 }, orders: { now: null }, share: { now: 2 } }), [], 'one number did not load');
   assert.deepEqual(storyPieces(story, KPIS, undefined), []);
   const first = sentence(story, { total_loss: { now: 125000 }, orders: { now: 800 }, share: { now: 4 } });
-  assert.equal(first, `Discounts cost $125K in the selected period; 800 orders are marked act now, ${NO_EARLIER}, putting 4.0% at stake.`);
+  assert.equal(first, `Discounts cost $125K in the selected period; 800 orders are marked act now, ${NO_EARLIER}, putting 4% at stake.`);
   assert.equal(sentence(story, { total_loss: { now: 125000 }, orders: { now: 800, before: 400 }, share: { now: 4 } }),
-    `Discounts cost $125K in the selected period; 800 orders are marked act now, up 100.0% on the previous run, putting 4.0% at stake, ${NO_EARLIER}.`);
+    `Discounts cost $125K in the selected period; 800 orders are marked act now, up 100% on the previous run, putting 4% at stake, ${NO_EARLIER}.`);
   assert.equal(sentence('Loss reached {total_loss}.', { total_loss: { now: 0 } }), 'Loss reached $0.', 'a zero is a number that loaded');
   assert.equal(sentence('No numbers here.', {}), 'No numbers here.');
 });
