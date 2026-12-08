@@ -4,6 +4,7 @@ import { useTheme } from '../ThemeContext';
 import { APP_TABS, tabTitle } from '../lib/tabs';
 import { FRAME } from '../lib/layout';
 import { aiLabel, useAiStatus } from '../lib/aiStatus';
+import NextBuildNudge from './NextBuildNudge';
 
 const START_PAGES = ['launch', 'generate-data'];
 const NAV = APP_TABS.map((tab, i) => ({ ...tab, step: i + 1 }));
@@ -20,6 +21,8 @@ export default function Header({
   releaseTag = '',
   runName = '',
   userName = '',
+  nextBuild = null,
+  onOpenNextBuild,
 }) {
   const { theme, toggle } = useTheme();
   const ai = useAiStatus();
@@ -109,6 +112,7 @@ export default function Header({
           </div>
         </div>
       </div>
+      <NextBuildNudge next={nextBuild} runKey={runName} onOpen={onOpenNextBuild} />
     </header>
   );
 }
