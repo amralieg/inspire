@@ -2858,7 +2858,15 @@ async function writeGuardRefusal(req, scope) {
     const n = name.toLowerCase();
     return Boolean(ownKey) && (type === 'catalog' ? n === own.catalog.toLowerCase() : n === ownKey || n.startsWith(`${ownKey}.`));
   };
-  const held = await heldWrites(dbFetch, req.dbHost, token, principal, tables.slice(0, WRITE_GUARD_LIMIT), skip);
+  const listDirect = async (catalog, schemaNames) => { // REQ-803 R1: one read of the schemas' owners, table owners and direct write grants, as the App
+    const among = `IN (${schemaNames.map((n) => `'${String(n).replace(/'/g, "''")}'`).join(', ')})`;
+    const info = `\`${catalog.replace(/`/g, '')}\`.information_schema`;
+    return sqlResultToObjects(await executeSql(req.dbHost, token, DEFAULT_WAREHOUSE_ID,
+      `SELECT 's' AS k, schema_name AS s, '' AS t, schema_owner AS w FROM ${info}.schemata WHERE schema_name ${among} `
+      + `UNION ALL SELECT 'o', table_schema, table_name, table_owner FROM ${info}.tables WHERE table_schema ${among} `
+      + `UNION ALL SELECT 'p', table_schema, table_name, privilege_type FROM ${info}.table_privileges WHERE table_schema ${among} AND privilege_type IN ('MODIFY', 'MANAGE', 'ALL PRIVILEGES')`));
+  };
+  const held = await heldWrites(dbFetch, req.dbHost, token, principal, tables.slice(0, WRITE_GUARD_LIMIT), skip, listDirect);
   if (!held.length) return null;
   const lines = held.map((h) => `${h.privilege.replace(/_/g, ' ')} on ${h.type} ${h.name}: ${h.fix}`);
   return { status: 409, unreadable: [],
