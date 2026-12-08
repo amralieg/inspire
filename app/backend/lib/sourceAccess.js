@@ -36,7 +36,7 @@ async function inPool(items, size, fn) {
   return out;
 }
 
-function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken = async () => '', logger = console }) {
+function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken = async () => '', probeOnce = (_req, _token, _sql, run) => run(), logger = console }) {
   const sqlRows = async (host, token, warehouseId, statement) =>
     sqlResultToObjects(await executeSql(host, token, warehouseId, statement.sql, statement.parameters));
 
@@ -83,7 +83,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const done = await inPool(chunks, 4, async (chunk) => {
       if (chunk.length > POLICY_PARALLEL) {
         const sql = chunk.map((t) => `(SELECT 1 FROM ${I.quoteTable(t)} LIMIT 0)`).join(' UNION ALL ');
-        if (await sqlRows(req.dbHost, reader, warehouseId, { sql, parameters: null }).then(() => true, () => false)) return chunk.map(() => null);
+        if (await probeOnce(req, reader, sql, () => executeSql(req.dbHost, reader, warehouseId, sql, null)).then(() => true, () => false)) return chunk.map(() => null);
       }
       return inPool(chunk, POLICY_PARALLEL, (t) => probeOne(req, reader, warehouseId, t));
     });

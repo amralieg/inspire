@@ -2566,6 +2566,14 @@ function scopeProbeStatement(tables) {
   return { sql: tables.map((t) => `(SELECT 1 FROM ${quoteTable(t)} LIMIT 0)`).join(' UNION ALL '), parameters: null };
 }
 
+// REQ-803: one check asks the warehouse a probe statement once per reader, however many of its steps need the answer (the App's probes ran twice).
+function probeOnce(req, token, sql, run) {
+  const runs = req.probeRuns || (req.probeRuns = new Map());
+  const key = `${token}\n${sql}`;
+  if (!runs.has(key)) runs.set(key, run());
+  return runs.get(key);
+}
+
 async function probeScopeTables(req, person, warehouseId, tables) {
   const lost = [];
   let notChecked = false;
@@ -2573,7 +2581,7 @@ async function probeScopeTables(req, person, warehouseId, tables) {
     if (notChecked) return;
     try {
       const statement = scopeProbeStatement(chunk);
-      await executeSql(req.dbHost, person, warehouseId, statement.sql, statement.parameters);
+      await probeOnce(req, person, statement.sql, () => executeSql(req.dbHost, person, warehouseId, statement.sql, statement.parameters));
     } catch (err) {
       const reasons = chunk.map((table) => tableAccessReason(table, err && err.message));
       if (!reasons.some((why) => why === 'no read access' || why === 'not found')) {
@@ -3040,7 +3048,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
   }
 }
 
-const discoverAccess = createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken: appOwnToken });
+const discoverAccess = createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken: appOwnToken, probeOnce });
 
 async function discoverAppAccess(req, scope) {
   // REQ-593: the picked scope is listed with the signed-in person's own token; the reads that decide the grants are the App's (REQ-418).
