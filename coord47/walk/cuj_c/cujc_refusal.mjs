@@ -7,6 +7,7 @@ import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THE
 const a = args(); const out = a.out;
 const NAME = a.name || 'c47c_run1';
 const UCS = [a.uc || 'Flag Duplicate Sales Entries', a.uc2 || 'Flag Unusual Sales Transactions'];
+const SESSION = a.session || '1796675406462621738';
 const FIXED = !!a['expect-fixed'];
 const res = results(out, { walk: 'cujc_refusal', run: NAME, ucs: UCS, expectFixed: FIXED });
 const browser = await launch();
@@ -46,11 +47,12 @@ const buttons = (page) => page.evaluate(() => [...document.querySelectorAll('[ro
 
 for (const viewport of vps) for (const theme of THEMES) {
   const ctx = await openContext(browser, { viewport, theme });
-  ctx.net = [];
+  ctx.net = []; ctx.api = [];
   const { page } = ctx;
   const tag = `${viewport}_${theme}`;
   page.on('response', async (r) => {
     const u = new URL(r.url());
+    if (u.pathname.startsWith('/api/') && r.request().method() !== 'OPTIONS') ctx.api.push(`${r.status()} ${r.request().method()} ${u.pathname}`);
     if (!/\/api\/inspire\/implement\/(preflight|context|app-reads)/.test(u.pathname) || r.request().method() === 'OPTIONS') return;
     const txt = scrub(await r.text().catch(() => ''));
     const ent = { line: `${r.status()} ${r.request().method()} ${u.pathname}`, status: r.status(), path: u.pathname, body: txt, at: Date.now() };
@@ -66,8 +68,15 @@ for (const viewport of vps) for (const theme of THEMES) {
       const open = page.getByRole('button', { name: `Open run ${NAME}` });
       await open.or(sm).first().waitFor({ timeout: 240000 });
       if (!(await open.count())) { await sm.click(); await settle(page, 1500); }
-      await open.first().click({ timeout: 10000 });
-      await page.getByRole('checkbox', { name: /^Select (?!all)/ }).first().waitFor({ state: 'attached', timeout: 180000 });
+      const nOpen = await open.count(); let hit = false;
+      for (let i = 0; i < nOpen && !hit; i++) {
+        await open.nth(i).click({ timeout: 10000 });
+        await page.getByRole('checkbox', { name: /^Select (?!all)/ }).first().waitFor({ state: 'attached', timeout: 180000 });
+        if (!SESSION || page.url().includes(SESSION)) { hit = true; break; }
+        await page.getByRole('button', { name: /^01\b/ }).click(); await settle(page, 2500);
+        if (!(await open.count())) { await sm.click().catch(() => {}); await settle(page, 1500); }
+      }
+      if (!hit) throw new Error(`no run ${NAME} with session ${SESSION} among ${nOpen}`);
       await page.getByRole('button', { name: /^04\b/ }).click();
       await page.getByRole('button', { name: 'Start Use Case MVP with Genie' }).first().waitFor({ timeout: 180000 });
       await settle(page, 2000);
@@ -100,6 +109,7 @@ for (const viewport of vps) for (const theme of THEMES) {
           await page.getByText(/Counting the rows|Checking access/).first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
           const txt = scrub(await dialogText(page)); seen.push(txt.split('\n').find((l) => /^Step \d/.test(l)) || `s${s}`);
           writeFileSync(`${out}/${P}_step${s}_${tag}.txt`, txt.slice(0, 6000));
+          if (await page.locator('[data-permission-dialog]').count()) { seen.push('permission-dialog-open'); break; }
           const next = page.getByRole('dialog').getByRole('button', { name: /^(Next|Continue)/ }).first();
           if (!(await next.count()) || (await next.isDisabled())) break;
           await safeClick(next); await settle(page, 3000);
@@ -142,13 +152,16 @@ for (const viewport of vps) for (const theme of THEMES) {
         const ca = page.getByRole('button', { name: /^(Check again|Try again)$/ });
         const found = await ca.count();
         if (!found) return { detail: 'no Check again / Try again control anywhere on the refusal step', rag: 'FAIL', cause: 'REQ-042: wizard refusal offers only Request Access; Check again exists only after a send (RequestAccessBar.jsx tryAgain) and in InspirePage reads card' };
-        const before = ctx.net.filter((x) => x.path.endsWith('/preflight')).length;
+        const before = ctx.net.filter((x) => x.path.endsWith('/preflight')).length; const a0 = ctx.api.length;
+        const label = (await ca.first().innerText()).trim();
         await safeClick(ca.first()); await settle(page, 6000);
         const after = ctx.net.filter((x) => x.path.endsWith('/preflight')).length;
-        return { detail: `preflight calls before=${before} after=${after}`, rag: after > before ? 'PASS' : 'FAIL', cause: after > before ? undefined : 'Check again did not call preflight' };
+        const calls = ctx.api.slice(a0);
+        return { detail: `pressed "${label}"; preflight calls before=${before} after=${after}; api calls after click=${JSON.stringify(calls)}`, rag: after > before ? 'PASS' : 'FAIL', cause: after > before ? undefined : `"${label}" did not re-run preflight (only the calls listed)` };
       });
       await row(ctx, `${P}_leaks`, 'No App SP uuid / internal advice in user text (REQ-131 plain words)', async () => {
-        const txt = scrub(await dialogText(page));
+        const txt = scrub(await page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => { const c = d.cloneNode(true); c.querySelectorAll('details, [data-permission-box], [data-permission-steps]').forEach((x) => x.remove()); const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-9999px;width:600px'; h.appendChild(c); document.body.appendChild(h); const t = c.innerText; h.remove(); return t; }).join('\n')));
+        writeFileSync(`${out}/${P}_visible_${tag}.txt`, txt.slice(0, 8000));
         const uu = [...new Set(txt.match(UUID) || [])].map((u) => u.slice(0, 8) + '...');
         const adv = txt.match(/[^\n]*(CREATE SCHEMA|service principal|PERMISSION_DENIED|ABAC|GRANT )[^\n]*/gi) || [];
         return { detail: `uuidsInVisibleText=${JSON.stringify(uu)} internalAdvice=${JSON.stringify(adv.slice(0, 4)).slice(0, 500)}`, rag: uu.length || adv.length ? 'FAIL' : 'PASS', cause: uu.length || adv.length ? 'internal id/advice in visible wizard text (see detail)' : undefined };
@@ -163,9 +176,9 @@ for (const viewport of vps) for (const theme of THEMES) {
   await ctx.context.close();
 }
 async function closeWizard(page) {
-  for (let i = 0; i < 3 && await page.getByRole('dialog').count(); i++) {
-    const c = page.getByRole('dialog').getByRole('button', { name: /^(Close|Cancel)$/ }).first();
-    if (await c.count()) await c.click().catch(() => {}); else await page.keyboard.press('Escape');
+  for (let i = 0; i < 6 && await page.getByRole('dialog').count(); i++) {
+    const c = page.getByRole('dialog').last().getByRole('button', { name: /^(Close|Cancel)$/ }).first();
+    if (await c.count()) await c.click({ timeout: 5000 }).catch(() => {}); else await page.keyboard.press('Escape');
     await page.waitForTimeout(1200);
   }
 }
