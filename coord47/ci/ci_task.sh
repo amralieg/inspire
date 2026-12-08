@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One Inspire CI shard on Databricks serverless. Mirrors .github/workflows/ci.yml of the checked-out SHA.
-# Args: SHA SUITE SHARD SHARDS   (SUITE: python|backend|frontend|shell|installer|checks)
+# Args: SHA SUITE SHARD SHARDS   (SUITE: python|backend|frontend|funit|shell|installer|checks)
 set -uo pipefail
 SHA=$1; SUITE=$2; SHARD=${3:-1}; SHARDS=${4:-1}
 export PSYCOPG_IMPL=python TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUTF8=1 FORCE_COLOR=0 CI=1 npm_config_fund=false npm_config_audit=false
@@ -22,7 +22,7 @@ R=$PWD
 need_node(){ [[ $SUITE == python || $SUITE == installer ]] && return 1; return 0; }
 [[ $SUITE == regen ]] && git fetch -q --filter=blob:none --depth 2 origin $SHA
 need_py(){ [[ $SUITE == regen ]] && return 0; [[ $SUITE == shell || $SUITE == frontend || $SUITE == uifile ]] && return 1; return 0; }
-need_pw(){ [[ $SUITE == backend || $SUITE == frontend || $SUITE == shell || $SUITE == uifile ]]; }
+need_pw(){ [[ $SUITE == backend || $SUITE == frontend || $SUITE == funit || $SUITE == shell || $SUITE == uifile ]]; }
 NODE_MAJOR=$(grep -oP 'NODE_VERSION:\s*"\K[0-9]+' .github/workflows/ci.yml); PYV=$(grep -oP 'PYTHON_VERSION:\s*"\K[0-9.]+' .github/workflows/ci.yml)
 if true; then  # every suite: python tests shell out to node, and the image node is the wrong arch on aarch64
   step node $NODE_MAJOR
@@ -48,8 +48,9 @@ userlibs(){ # unpack missing shared libs and fonts without root
   A=$W/apt; mkdir -p $A/lists/partial $A/cache/archives/partial $W/libs
   O="-o Dir::State::Lists=$A/lists -o Dir::Cache=$A/cache -o Debug::NoLocking=1"
   apt-get $O -qq update >/dev/null 2>&1
-  (cd $W/libs && apt-get $O -qq download libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 libatspi2.0-0t64 libxcomposite1 libxdamage1 libxrandr2 libxfixes3 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 libnss3 libnspr4 libdrm2 libxshmfence1 fonts-noto-core fonts-dejavu-core libharfbuzz-subset0 libpangoft2-1.0-0 libpq5 2>&1 | tail -3; for f in *.deb; do dpkg-deb -x $f .; done)
+  (cd $W/libs && apt-get $O -qq download libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 libatspi2.0-0t64 libxcomposite1 libxdamage1 libxrandr2 libxfixes3 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 libnss3 libnspr4 libdrm2 libxshmfence1 fonts-noto-core fonts-dejavu-core libharfbuzz-subset0 libpangoft2-1.0-0 libpq5 zip unzip 2>&1 | tail -3; for f in *.deb; do dpkg-deb -x $f .; done)
   export LD_LIBRARY_PATH=$W/libs/usr/lib/${ARCH}-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  export PATH=$PATH:$W/libs/usr/bin   # c49: zip/unzip for offlineInstall (serverless has none); appended so system tools win
   mkdir -p $HOME/.local/share/fonts && cp -r $W/libs/usr/share/fonts/* $HOME/.local/share/fonts/ 2>/dev/null; fc-cache -f >/dev/null 2>&1 || true
 }
 pw(){ step playwright $1; (cd $1 && npx playwright install chromium chromium-headless-shell 2>&1 | grep -vE '^\s+at ' | tail -6); }
@@ -82,6 +83,9 @@ PY
  frontend) npmci app/backend; npmci app/frontend; pw app/frontend; cd app/frontend
    step node test ui $SHARD/$SHARDS
    node --test --test-reporter=spec --test-concurrency=${UI_CONCURRENCY:-2} --test-shard=$SHARD/$SHARDS --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'; rc=$? ;;
+ funit) npmci app/backend; npmci app/frontend; pw app/frontend; cd app/frontend   # c49 C49-CI-08: app/frontend/test/*.test.mjs (207 files) never ran in any CI
+   step node test frontend-unit $SHARD/$SHARDS
+   node --test --test-reporter=spec --test-concurrency=3 --test-shard=$SHARD/$SHARDS --test-timeout=120000 'test/*.test.mjs'; rc=$? ;;
  shell) cd app/agent/agent/app_shell/web; npmci .; pw .; step build; npm run -s build || exit 93
    step node test shell $SHARD/$SHARDS
    node --test --test-reporter=spec --test-concurrency=${UI_CONCURRENCY:-2} --test-shard=$SHARD/$SHARDS --test-timeout=120000 'test/*.test.mjs'; rc=$? ;;
