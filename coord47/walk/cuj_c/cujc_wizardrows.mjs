@@ -68,17 +68,23 @@ for (const viewport of VPS) for (const theme of THS) {
   try {
     // ---- Review tab (list rows)
     await row('REQ-512e', 'Review row: no Domain column, Build MVP and Generate docs in the row', async () => {
-      await page.goto(APP + '/', { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
-      await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(page, 3000);
-      const sm = page.getByRole('button', { name: /^Show \d+ more run/ }); const open = page.getByRole('button', { name: `Open run ${NAME}` });
-      await open.or(sm).first().waitFor({ timeout: 240000 });
-      if (!(await open.count())) { await sm.click(); await settle(page, 1500); }
-      let hit = false; const nOpen = await open.count();
-      for (let i = 0; i < nOpen && !hit; i++) {
-        await open.nth(i).click({ timeout: 10000 });
-        await page.getByRole('checkbox', { name: /^Select (?!all)/ }).first().waitFor({ state: 'attached', timeout: 180000 });
-        if (page.url().includes(SESSION)) { hit = true; break; }
-        await page.getByRole('button', { name: /^01\b/ }).click(); await settle(page, 2500); if (!(await open.count())) { await sm.click().catch(() => {}); await settle(page, 1500); }
+      let hit = false;
+      for (let attempt = 0; attempt < 3 && !hit; attempt++) {
+        await page.goto(APP + '/', { waitUntil: 'domcontentloaded' }); await settle(page, 3000);
+        await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(page, 3000);
+        const sm = page.getByRole('button', { name: /^Show \d+ more run/ }); const open = page.getByRole('button', { name: `Open run ${NAME}` });
+        await open.or(sm).first().waitFor({ timeout: 240000 });
+        if (await sm.count()) { await sm.first().click(); await settle(page, 3000); }
+        await open.first().waitFor({ timeout: 30000 }).catch(() => {});
+        const nOpen = await open.count();
+        for (let i = 0; i < nOpen && !hit; i++) {
+          await open.nth(i).click({ timeout: 10000 });
+          await page.getByRole('checkbox', { name: /^Select (?!all)/ }).first().waitFor({ state: 'attached', timeout: 180000 });
+          if (page.url().includes(SESSION)) { hit = true; break; }
+          await page.getByRole('button', { name: /^01\b/ }).click(); await settle(page, 2500);
+          if (!(await open.count())) { await sm.first().click().catch(() => {}); await settle(page, 2500); }
+        }
+        note(`reach attempt ${attempt} runs=${nOpen} hit=${hit}`);
       }
       if (!hit) throw new Error(`no run ${NAME} with session ${SESSION}`);
       await page.getByRole('button', { name: /^03\b/ }).click(); await settle(page, 2500);
