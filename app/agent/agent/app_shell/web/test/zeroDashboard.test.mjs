@@ -1,5 +1,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import { appInfo, openApp, pageData, serveDist } from './harness.mjs';
 import { ZERO_TITLE } from '../src/zeroState.js';
@@ -24,7 +27,7 @@ test('a page whose rule finds nothing shows one plain panel in place of the flat
   assert.equal(await page.locator('[data-zero-state] h2').innerText(), ZERO_TITLE);
   assert.equal(await page.locator('[data-zero-state] canvas').count(), 0, 'no flat chart is drawn under the panel');
   assert.ok(await page.locator('[data-zero-refresh]').count() === 1);
-  await page.screenshot({ path: '/tmp/zero_panel.png', fullPage: false });
+  await page.screenshot({ path: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zero_panel-')), 'zero_panel.png'), fullPage: false });
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
