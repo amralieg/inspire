@@ -17621,9 +17621,9 @@ class TranslationService:
         "elite_fallback_pick": "Below the {mode} bar",
         "elite_fallback_near_miss": "Near miss, below the {mode} bar",
         "doc_fallback_pick": "Below bar",
-        "doc_fallback_notice": "0 of {total} use cases meet the {mode} quality bar. Here is what we found, each marked with its reason.",
-        "doc_fallback_notice_one": "0 of 1 use case meets the {mode} quality bar. Here is what we found, each marked with its reason.",
-        "doc_bar_partial_notice": "{meets} of {total} use cases meet the {mode} quality bar. They come first; the rest follow, each marked with its reason.",
+        "doc_fallback_notice": "{count}. Here is what we found, each marked with its reason.",
+        "doc_fallback_notice_one": "{count}. Here is what we found, each marked with its reason.",
+        "doc_bar_partial_notice": "{count}. They come first; the rest follow, each marked with its reason.",
         "doc_meets_bar": "Meets your quality bar",
         "elite_reason": "Reason",
         "untranslated_notice": "Shown in English (translation unavailable)",
@@ -44836,7 +44836,7 @@ Start your response with the CSV header line: use_case_id,domain
     @staticmethod
     def _quality_bar_count_text(found: int, meets: int, mode: str = "") -> str:
         """The one wording of the quality-bar count, the twin of qualityBarCountText in the go/inspire App."""
-        bar = f"the {mode} quality bar" if mode else "the quality bar"
+        bar = f"your {mode} bar" if mode else "your quality bar"
         return f"{meets} of {found} {'use case meets' if found == 1 else 'use cases meet'} {bar}"
 
     def _record_quality_bar_outcome(self, mode: str, use_cases: list) -> dict:
@@ -45007,7 +45007,7 @@ Start your response with the CSV header line: use_case_id,domain
         log_print(f"\n✅ SELECTED USE CASES: {len(selected)} ({mode})")
         log_print(f"🟡 BELOW THE BAR, KEPT WITH THEIR REASON: {len(below)}")
         log_print(f"⚠️ NOT SELECTED: {len(rejected_all)}")
-        self.logger.info(f"✅ Selection [{mode}]: {outcome['meets']} meet the bar, {len(below)} below the bar kept, "
+        self.logger.info(f"✅ Selection [{mode}]: {self._quality_bar_count_text(outcome['found'], outcome['meets'], mode)}, {len(below)} below the bar kept, "
                          f"{len(rejected_all)} not selected")
         return kept, rejected_all
 
@@ -46938,7 +46938,7 @@ Start your response with the CSV header line: use_case_id,domain
         if count == 0:
             self.logger.info("[BEST-OF-BEST] the Best of Best count is 0; no use case is starred")
         elif short_list:
-            self.logger.info(f"[BEST-OF-BEST] {inspire_plural(len(use_cases), 'use case')} {'meets' if len(use_cases) == 1 else 'meet'} the quality bar, not more than the "
+            self.logger.info(f"[BEST-OF-BEST] {self._quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than the "
                              f"{inspire_plural(count, 'star')} asked for; it is already the short list and none is starred")
         elif self._is_ultra_high_mode():
             for uc in use_cases:
@@ -46988,7 +46988,7 @@ Start your response with the CSV header line: use_case_id,domain
         starred = self._pick_best_of_best(eligible, scores, count) if count and not short_list else []
         rank_of = {id(uc): rank for rank, uc in enumerate(starred, 1)}
         idle = ("the Best of Best count is 0" if count == 0 else
-                f"{inspire_plural(len(use_cases), 'use case')} {'meets' if len(use_cases) == 1 else 'meet'} the quality bar, not more than {implement_number_text(count)}, so it is already the short list")
+                f"{self._quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than {implement_number_text(count)}, so it is already the short list")
         for uc in use_cases:
             rank = rank_of.get(id(uc))
             uc["best_of_best"] = "Y" if rank else "N"
@@ -55069,8 +55069,13 @@ Only include entries for subdomains that need renaming. Start your response with
         mode = self._doc_quality_mode(use_cases)
         mode_label = self._doc_text(t, self._DOC_MODE_KEYS.get(mode, "value_mode_good"), language) if mode else ""
         fallback_key = "doc_fallback_notice_one" if len(use_cases) == 1 else "doc_fallback_notice"
-        return self._doc_text(t, "doc_bar_partial_notice" if meets else fallback_key, language,
-                              mode=mode_label, total=len(use_cases), meets=meets)
+        key = "doc_bar_partial_notice" if meets else fallback_key
+        count = self._quality_bar_count_text(len(use_cases), meets, mode or "Good")
+        # English reads the count from the one helper; a curated translation keeps its own count wording (its placeholders are {mode}, {total}, {meets}).
+        for candidate in ((t or {}).get(key), TranslationService.TRANSLATION_FALLBACKS.get(language, {}).get(key)) if language != "English" else ():
+            if isinstance(candidate, str) and candidate.strip() and {"mode", "total"} <= set(self._DOC_PLACEHOLDER.findall(candidate)):
+                return candidate.replace("{mode}", mode_label).replace("{total}", str(len(use_cases))).replace("{meets}", str(meets))
+        return self._doc_text(t, key, language, count=count)
 
     def _doc_join(self, items, language: str) -> str:
         return self._DOC_LIST_SEPARATORS.get(language, ", ").join(str(item) for item in items if str(item or "").strip())

@@ -1,6 +1,6 @@
 """rc.2 (REQ-165): the quality-bar count reads one way in the agent's messages, the Monitor headline and the documents.
 
-The wording is "M of N use cases meet the <mode> quality bar", built by one helper (_quality_bar_count_text), the twin of
+The wording is "M of N use cases meet your <mode> bar", built by one helper (_quality_bar_count_text), the twin of
 qualityBarCountText in the go/inspire App's frontend.
 """
 import re
@@ -28,16 +28,16 @@ def _record(agent_ns, mode, meets, below):
 
 def test_helper_builds_the_one_wording(agent_ns):
     count_text = agent_ns["DatabricksInspire"]._quality_bar_count_text
-    assert count_text(6, 3, "High") == "3 of 6 use cases meet the High quality bar"
-    assert count_text(6, 0, "Good") == "0 of 6 use cases meet the Good quality bar"
-    assert count_text(6, 3) == "3 of 6 use cases meet the quality bar"
-    assert count_text(1, 1, "Good") == "1 of 1 use case meets the Good quality bar"
-    assert count_text(1, 0, "Good") == "0 of 1 use case meets the Good quality bar"
+    assert count_text(6, 3, "High") == "3 of 6 use cases meet your High bar"
+    assert count_text(6, 0, "Good") == "0 of 6 use cases meet your Good bar"
+    assert count_text(6, 3) == "3 of 6 use cases meet your quality bar"
+    assert count_text(1, 1, "Good") == "1 of 1 use case meets your Good bar"
+    assert count_text(1, 0, "Good") == "0 of 1 use case meets your Good bar"
 
 
 @pytest.mark.parametrize("meets, below, opening", [
-    (3, 3, "3 of 6 use cases meet the High quality bar"),
-    (0, 6, "0 of 6 use cases meet the High quality bar. Here is what we found"),
+    (3, 3, "3 of 6 use cases meet your High bar"),
+    (0, 6, "0 of 6 use cases meet your High bar. Here is what we found"),
 ])
 def test_outcome_message_uses_the_count_wording(agent_ns, meets, below, opening):
     obj = _record(agent_ns, "High", meets, below)
@@ -46,20 +46,20 @@ def test_outcome_message_uses_the_count_wording(agent_ns, meets, below, opening)
 
 def test_single_use_case_reads_in_the_singular(agent_ns):
     obj = _record(agent_ns, "High", 0, 1)
-    assert obj.quality_bar_outcome["message"].startswith("0 of 1 use case meets the High quality bar.")
+    assert obj.quality_bar_outcome["message"].startswith("0 of 1 use case meets your High bar.")
 
 
 def test_monitor_headline_uses_the_count_wording(agent_ns):
     obj = _record(agent_ns, "High", 0, 6)
-    assert obj._quality_bar_warning() == "0 of 6 use cases meet the High quality bar"
+    assert obj._quality_bar_warning() == "0 of 6 use cases meet your High bar"
 
 
 def test_document_notices_use_the_count_wording(agent_ns):
     english = agent_ns["TranslationService"].ENGLISH_TRANSLATIONS
-    assert english["doc_bar_partial_notice"].format(meets=3, total=6, mode="High").startswith(
-        "3 of 6 use cases meet the High quality bar. They come first")
-    assert english["doc_fallback_notice"].format(total=6, mode="High").startswith(
-        "0 of 6 use cases meet the High quality bar. Here is what we found")
+    assert english["doc_bar_partial_notice"].format(count=agent_ns["DatabricksInspire"]._quality_bar_count_text(6, 3, "High")).startswith(
+        "3 of 6 use cases meet your High bar. They come first")
+    assert english["doc_fallback_notice"].format(count=agent_ns["DatabricksInspire"]._quality_bar_count_text(6, 0, "High")).startswith(
+        "0 of 6 use cases meet your High bar. Here is what we found")
 
 
 COUNT_KEYS = ("doc_fallback_notice", "doc_fallback_notice_one", "doc_bar_partial_notice")
@@ -73,11 +73,14 @@ def test_every_curated_language_carries_the_count_templates_with_the_english_pla
     ts = agent_ns["TranslationService"]
     languages = sorted(ts.TRANSLATION_FALLBACKS)
     assert len(languages) == 22
+    # English now reads the whole count from the helper ({count}); the curated translations keep their own count wording.
+    curated = {"doc_fallback_notice": ["{mode}", "{total}"], "doc_fallback_notice_one": ["{mode}"], "doc_bar_partial_notice": ["{meets}", "{mode}", "{total}"]}
+    assert _placeholders(ts.ENGLISH_TRANSLATIONS["doc_bar_partial_notice"]) == ["{count}"]
     for language in languages:
         table = ts.TRANSLATION_FALLBACKS[language]
         for key in COUNT_KEYS:
             assert table[key].strip(), (language, key)
-            assert _placeholders(table[key]) == _placeholders(ts.ENGLISH_TRANSLATIONS[key]), (language, key)
+            assert _placeholders(table[key]) == curated[key], (language, key)
 
 
 def test_one_use_case_reads_in_the_singular_in_english_and_every_curated_language(agent_ns):
@@ -96,5 +99,5 @@ def test_several_use_cases_below_the_bar_read_in_the_plural(agent_ns):
     obj = _inspire(agent_ns)
     two = [_below_uc("M0", "Medium", elite_status="FALLBACK_BELOW_BAR", quality_mode="High"),
            _below_uc("M1", "Medium", elite_status="FALLBACK_BELOW_BAR", quality_mode="High")]
-    assert obj._quality_bar_notice(two, {}, "English").startswith("0 of 2 use cases meet the High quality bar.")
+    assert obj._quality_bar_notice(two, {}, "English").startswith("0 of 2 use cases meet your High bar.")
     assert "{" not in obj._quality_bar_notice(two, {}, "German")
