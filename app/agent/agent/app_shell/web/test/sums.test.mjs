@@ -58,7 +58,7 @@ test('every money amount is formatted the one way wholeMoney formats it, and sum
   assert.equal(shownAmount({ money: ID }), ID);
   assert.equal(shownAmount({ money: '12' }), 12);
   assert.equal(amountText(ID, 'money', 'USD'), `${g(BigInt(ID))} USD`);
-  assert.equal(amountText(1234.5, 'money', 'USD'), '1,234.5 USD');
+  assert.equal(amountText(1234.5, 'money', 'USD'), '1,235 USD');
   assert.ok(sumFormula([{ label: 'A', money: ID, currency: 'USD' }, { label: 'B', money: 1, currency: 'USD' }], 'Value at stake')
     .startsWith(`Value at stake: A $${g(BigInt(ID))} + B $1 = $${g(BigInt(ID) + 1n)}.`));
 });
