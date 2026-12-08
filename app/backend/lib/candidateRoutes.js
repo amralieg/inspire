@@ -44,7 +44,7 @@ function registerCandidateRoutes(app, deps) {
       let rows;
       try {
         rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse,
-          `SELECT session_id, candidate_id, state, merged_into, provisional_rank, history_json, event_at FROM ${table} WHERE session_id = :session_id`,
+          `SELECT session_id, candidate_id, state, merged_into_x, provisional_rank, history_json, event_at FROM ${table} WHERE session_id = :session_id`,
           [{ name: 'session_id', value: sessionId, type: 'BIGINT' }]));
       } catch (err) {
         if (MISSING_TABLE.test(str(err && err.message))) return res.json({ candidates: [] });
