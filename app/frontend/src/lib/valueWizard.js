@@ -150,6 +150,9 @@ export const partOf = (yearly, id) => (yearly?.parts || []).find((p) => p.id ===
 export const moneyText = (unit, amount) => (Number.isFinite(Number(amount)) ? valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: Number(amount) }], 1).shown[0]?.text || '' : '');
 // C38-C02r2r1-03: the model echoes the plan range as raw digits ("100000-100000000"); a person reads it as money ("$100K to $100M").
 export const rangesAsMoney = (text, currency) => String(text ?? '').replace(/\b(\d{4,})\s*[-\u2013]\s*(\d{4,})\b/g, (_m, lo, hi) => `${moneyText(currency, lo)} to ${moneyText(currency, hi)}`);
+// C47-CUJ-B-GAPS-G13 (REQ-652): the model may leave a driver's "why" empty; the page still opens with one plain sentence built from the label and its inputs.
+export const explainerOf = (driver, currency) => rangesAsMoney(driver.why, currency).trim()
+  || `${driver.label} is worked out from ${(driver.asks || []).slice(0, 3).map((a) => String(a.label || '').replace(/[?.]+$/, '').toLowerCase()).filter(Boolean).join(', ') || 'a few figures about this use case'}; change any figure below until it reads right.`;
 export const totalText = (yearly) => (yearly?.total ? moneyText(yearly.total.unit, yearly.total.amount) : '');
 // A count of records, rows or groups is whole.
 export const countText = wholeText;
