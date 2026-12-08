@@ -138,6 +138,7 @@ test('history marks the fields each version changed', () => {
   assert.deepEqual(items.map((i) => i.changes.map((c) => c.field.name)), [[], ['value', 'recommended_action'], []]);
   assert.equal(items[1].changes[0].from, 120.5);
   assert.equal(valueText(FIELDS[3], 99, META), '$99');
+  assert.equal(valueText(F('latitude', 'decimal', { type: 'DECIMAL' }), 25.2048, META), '25.2048', 'D-C50-07: a coordinate keeps its precision');
   assert.equal(valueText(FIELDS[4], true, META), 'Yes');
   assert.equal(valueText(FIELDS[8], null, META), 'empty');
   assert.equal(valueText(FIELDS[7], ['a', 'b'], META), 'a · b');
