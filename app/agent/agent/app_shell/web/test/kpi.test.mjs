@@ -29,7 +29,7 @@ const KPI = { kpi_name: 'Analyst hours spent on manual review', kpi_source: 'eva
 const HOURS_RUN = { currency: '', unit: 'hours', impact_kind: 'hours', impact_unit: 'hours', decision_basis: 'measured', as_of_date: '2026-10-20', ...KPI };
 
 test('one formatter shows every amount in its unit: money only with a currency, every other unit after the number', () => {
-  assert.equal(wholeMoney(1234.5, 'hours'), '1,234.5 hours');
+  assert.equal(wholeMoney(1234.5, 'hours'), '1,235 hours');
   assert.equal(wholeMoney(0.4, 'points of churn rate'), '0.4 points of churn rate');
   assert.equal(wholeMoney(1234.5, 'USD'), '$1,235', 'money stays as it was');
   assert.equal(wholeMoney(1234.5, ''), '1,235');
@@ -83,7 +83,7 @@ test('the KPI kind decides money: FTE, SKU and KWH show their unit, USD, EUR and
   assert.equal(couldSaveText(rows), 'FTE at stake on the 2 things to fix, added up');
   assert.equal(sumFormula(rows, 'x'), 'x: A 3 FTE + B 2 FTE = 5 FTE. Open a record to see how it is worked out.');
   assert.equal(moneyText(totals(rows)), '5 FTE');
-  assert.equal(estimatedFigure(ENTRY, 'SKU', 'count').value, '150.5 SKU');
+  assert.equal(estimatedFigure(ENTRY, 'SKU', 'count').value, '151 SKU');
   assert.equal(couldSaveRunFormula({ could_save: 40, to_fix: 2, unit: 'FTE', currency: '', impact_kind: 'number' }),
     'FTE at stake on its 2 things to fix in Act now and Review, added up when the run ended = 40 FTE');
 });
@@ -106,8 +106,8 @@ test('every text about what a fix saved names the KPI unit, and money only for a
 
 test('a use case counted in hours never shows money, and a money use case still does', () => {
   const hours = estimatedFigure(ENTRY, 'hours');
-  assert.deepEqual(hours, { value: '150.5 hours', amount: 150.5, n: 10, how: 'Hours at stake on the 10 open records flagged Act now or Review, added up',
-    formula: 'Act now 120 hours + Review 30.5 hours = 150.5 hours' });
+  assert.deepEqual(hours, { value: '151 hours', amount: 150.5, n: 10, how: 'Hours at stake on the 10 open records flagged Act now or Review, added up',
+    formula: 'Act now 120 hours + Review 31 hours = 151 hours' });
   const measured = measuredFigure(ENTRY, 'hours');
   assert.equal(measured.value, '18 hours');
   assert.ok(measured.how.startsWith('Hours at stake when fixed') && measured.formula.includes('hours at stake when fixed minus'));
@@ -124,7 +124,7 @@ test('the page unit comes from the run summary, the things to fix and the saved 
   const fix = [{ label: 'Case 1', money: 6, currency: 'hours' }, { label: 'Case 2', money: 2.5, currency: 'hours' }];
   assert.equal(couldSaveText(fix), 'Hours at stake on the 2 things to fix, added up');
   assert.equal(sumFormula(fix, 'Hours at stake on the 2 things to fix, added up', 'hours'),
-    'Hours at stake on the 2 things to fix, added up: Case 1 6 hours + Case 2 2.5 hours = 8.5 hours. Open a record to see how it is worked out.');
+    'Hours at stake on the 2 things to fix, added up: Case 1 6 hours + Case 2 3 hours = 9 hours. Open a record to see how it is worked out.');
   assert.ok(sumFormula([{ label: 'A', money: 5, currency: 'USD' }], 'x', 'USD').endsWith('how its money is worked out.'));
   const tile = savedTile([['n01', { tracked: true, money: true, done: { saved: 18, saved_n: 2 } }]], [{ id: 'n01' }],
     { n01: { run: HOURS_RUN } }, 'saved', '');
@@ -149,7 +149,7 @@ test('the target KPI shows its baseline, latest value and target, and says not m
   assert.equal(text.note, 'Not measured: Its definition names no measure, table or column go/inspire can aggregate, so it is tracked as text');
   assert.equal(text.target, 'Cut analyst hours to 900', 'a target that is no plain number or percent change is shown as its text');
   assert.equal(text.source, 'This use case\u2019s KPI from go/inspire');
-  assert.equal(targetKpiView({ ...HOURS_RUN, kpi_unit: '%', kpi_baseline: 12.5 }).baseline, '12.5%');
+  assert.equal(targetKpiView({ ...HOURS_RUN, kpi_unit: '%', kpi_baseline: 12.5 }).baseline, '13%');
   assert.equal(targetKpiView({ ...HOURS_RUN, kpi_status: 'failed', kpi_reason: 'its query failed: denied' }).note, 'Not measured: Its query failed: denied');
   assert.equal(targetKpiView({ ...HOURS_RUN, kpi_target: null, kpi_target_text: '' }).target, 'No target set');
   assert.equal(targetKpiView({ currency: 'USD' }), null, 'a run from before the KPI step shows no KPI card');
@@ -167,7 +167,7 @@ test('Performance counts a productivity use case in hours and shows its target K
   assert.deepEqual(await card.locator('dl > div').evaluateAll((all) => all.map((d) => [d.querySelector('dt').innerText, d.querySelector('dd').innerText])),
     [['Baseline', '1,200 hours\nMeasured Oct 1'], ['Latest', '1,100 hours\nMeasured Oct 28'], ['Target', '900 hours']]);
   const pageText = await page.locator('[data-promised-delivered]').innerText();
-  assert.ok(pageText.includes('150.5 hours') && !pageText.includes('$'), 'every amount on the page is in hours');
+  assert.ok(pageText.includes('151 hours') && !pageText.includes('$'), 'every amount on the page is in hours');
   assert.ok(!/[\u2013\u2014]/.test(pageText), 'the page has no en or em dash');
   assert.deepEqual(seen.errors, []);
   await context.close();
@@ -236,7 +236,7 @@ test('a use case counted in FTE shows FTE on its decision list, record panel and
   await page.goto(`${served.base}#/${id}/performance`);
   await page.waitForFunction(() => /FTE/.test(document.querySelector('[data-figure="estimated"] b')?.innerText || ''));
   const text = await page.locator('[data-promised-delivered]').innerText();
-  assert.ok(text.includes('150.5 FTE') && !text.includes('$') && !/FTE\s?\d/.test(text) && !/money at stake/i.test(text), text);
+  assert.ok(text.includes('151 FTE') && !text.includes('$') && !/FTE\s?\d/.test(text) && !/money at stake/i.test(text), text);
   assert.ok(text.includes('FTE at stake'), 'Performance names the stake in FTE');
   assert.deepEqual(seen.errors, []);
   await context.close();
