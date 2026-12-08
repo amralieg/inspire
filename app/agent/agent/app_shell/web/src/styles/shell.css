@@ -395,7 +395,8 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   .genie-btn{padding:7px 9px}
   :is(.top,.ph-tools) :is(.top-ic,.top-ic2)>span{display:none}
   :is(.top,.ph-tools) .btn:is(.top-ic,.top-ic2){min-width:40px;padding:0 9px;justify-content:center}
-  .avatar{display:none}
+  .top .av-n{display:none}
+  .top .av-b{min-width:40px;min-height:40px;justify-content:center;padding:0}
   .page{padding:16px 14px 32px}
   .ph h1,.pg-h h1{font-size:22px}
   .kpis{gap:10px}
