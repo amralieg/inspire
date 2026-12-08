@@ -30,3 +30,14 @@ test('REQ-764: tiles are ordered matched, partly matched, matching, not matched 
     assert.match(await cls(1), /border-db-red/);
   } finally { await ui.close(); }
 });
+
+// C49-CUJ-A: a stored report for an input must not crash the tiles (live walk: "ReferenceError: report is not defined" at MatchMonitorBoxes map).
+test('REQ-579: a tile shows the verdict line of its stored report', async () => {
+  const reports = [{ input_no: 4, verdict: 'full', confidence: 90, pieces: [] }];
+  const ui = await openUi('monitor', { runRead: RUN_READ, inspireSession: SESSION, runSteps: STEPS, matchResult: { state: 'done', inputs: INPUTS, reports, decisions: [] } }, '', MONITOR);
+  const { page } = ui;
+  try {
+    await page.locator('[data-match-box="4"]').waitFor({ timeout: 20000 });
+    await until(async () => /Full match . 90% sure/.test(await page.locator('[data-match-box="4"]').innerText()), 'verdict line');
+  } finally { await ui.close(); }
+});
