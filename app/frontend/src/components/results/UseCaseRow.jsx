@@ -147,7 +147,7 @@ function UseCaseRow({
         </div>
       </div>
       )}
-      {!light && (      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={uc.inspire_match_score ?? inspireScoreFromUc(uc)} match={uc.inspire_match_score != null} /></div>)}
+      {!light && (      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-start max-md:pb-3"><InspireScoreBadge row score={inspireScoreFromUc(uc)} /></div>)}
       {!light && (      <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} onRetry={valueRetry} /></div>)}
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
