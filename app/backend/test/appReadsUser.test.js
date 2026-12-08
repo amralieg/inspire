@@ -241,3 +241,24 @@ test('a check answers 200 state unknown when the person cannot read who may open
     });
   }
 });
+
+// C47-CUJ-C-F13 follow-up (REQ-267): the App's service principal created the App and manages it, so when the person's 403 refuses the permission
+// list the App's own token reads it and the check runs normally; only when both refuse is the audience unknown.
+test('a person refused the App permission list is read with the App token: the check runs, unknown only when both refuse, a 5xx stays an error', async () => {
+  const cases = [[200, 'check-runs', 200], [403, 'unknown', 200], [500, 'error', 500]];
+  for (const [appStatus, kind, status] of cases) {
+    const w = workspace({ people: [NEW] });
+    const acl = w.overrides.responses['GET /api/2.0/permissions/apps/riverside-assets'][0];
+    w.overrides.responses['GET /api/2.0/permissions/apps/riverside-assets'] = (token) => (token === PERSON_TOKEN ? [{ error_code: 'PERMISSION_DENIED' }, 403]
+      : appStatus === 200 ? [acl, 200] : [{ error_code: 'X' }, appStatus]);
+    await withApp(w.overrides, async (url) => {
+      const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
+      assert.equal(got.status, status, JSON.stringify(got.data));
+      if (kind === 'check-runs') {
+        assert.equal(got.data.state, 'unreadable', JSON.stringify(got.data));
+        assert.ok(got.data.tables.length > 0);
+      } else if (kind === 'unknown') assert.equal(got.data.state, 'unknown');
+      else assert.match(got.data.error, /could not read who may open the App/);
+    });
+  }
+});

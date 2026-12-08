@@ -139,7 +139,7 @@ function makeApp(overrides = {}, { mount } = {}) {
         }
         if (state.fetchThrows && Object.prototype.hasOwnProperty.call(state.fetchThrows, routed)) throw new Error(state.fetchThrows[routed]);
         if (state.responses && Object.prototype.hasOwnProperty.call(state.responses, routed)) {
-          const [data, status = 200] = state.responses[routed];
+          const [data, status = 200] = typeof state.responses[routed] === 'function' ? state.responses[routed](token) : state.responses[routed];
           return json(data, status);
         }
         // RC6-C-04: the Lakebase catalog the build writes to exists by default; the name is the one the backend reads (a test overrides it through state.responses).
