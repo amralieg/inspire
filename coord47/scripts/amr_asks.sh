@@ -43,9 +43,9 @@ if [ -f ~/.c50/a14_dry_ok ]; then echo "already passed $(cat ~/.c50/a14_dry_ok),
   git -C ~/workspace/inspire-ops worktree remove --force "$W"
 fi; echo
 
-echo "== 4/8 C47-CUJ-A14 (runs only after step 4a passed and coordinator 50 turned it on): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
+echo "== 4/8 C47-CUJ-A14 (runs only after step 4a passed; sends you ONE email): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"
-elif ! git -C ~/workspace/inspire-ops show origin/state/coord47:coord47/scripts/a14_go >/dev/null 2>&1; then echo "not yet: waiting for WS-CUJ-A to prove the walk sends (dry run). Skipped; coordinator 50 turns this on with coord47/scripts/a14_go"; else
+elif [ ! -f ~/.c50/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passed. Skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
   (cd "$W" && bash coord47/scripts/cuj_a14_granted.sh) 2>&1 | tee /tmp/amr_a14.log
