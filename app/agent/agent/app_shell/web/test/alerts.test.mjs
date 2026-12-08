@@ -138,7 +138,8 @@ test('the form keeps only filters that reach what it watches and refuses what ca
   assert.equal(formProblem(LISTING, form), '');
   assert.equal(formProblem(LISTING, { ...form, threshold: '' }), 'Type the number to compare with.');
   assert.equal(formProblem(LISTING, { ...form, threshold: 'abc' }), 'Type the number to compare with.');
-  assert.equal(formProblem(LISTING, { ...form, emails: ' , ' }), 'Add at least one email address.');
+  // D-AMR-07 (Amr, Q4 = b): an alert may be saved with no recipient; it then emails no one.
+  assert.equal(formProblem(LISTING, { ...form, emails: ' , ' }), '');
   assert.equal(formProblem(LISTING, { ...form, basis: 'baseline', operator: '=' }), 'Pick how to compare.');
   assert.equal(formProblem(LISTING, { ...form, what: 'gone' }), 'Pick what to watch.');
   assert.deepEqual(formFrom(MINE), { id: '9001', name: 'Books pile up', what: 'records', filters: { category: ['Books'] }, operator: '>=', threshold: '5',
@@ -233,6 +234,25 @@ test('a new alert picks what to watch, its segments, a number or earlier runs, a
   assert.equal(await page.locator('.toast').innerText(), 'Alert set up. It checks on its schedule.');
   await until(() => calls.lists > lists);
   assert.equal(await page.getByRole('form', { name: 'New alert' }).count(), 0);
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});
+
+test('an alert with no email address says in plain words that no one will be emailed, and still saves', async () => {
+  // D-AMR-07 (Amr, Q4 = b): a generated-App alert may be saved with no recipient.
+  const { calls, routes } = alertRoutes();
+  const { page, seen, context } = await open(appInfo(ON, 1, TABLE), routes);
+  await alertsTab(page);
+  await page.getByRole('button', { name: 'New alert' }).click();
+  const form = page.getByRole('form', { name: 'New alert' });
+  await form.getByLabel('Number', { exact: true }).fill('12');
+  await form.getByLabel('Email addresses').fill('');
+  assert.equal(await form.locator('.in--wide small').first().innerText(), 'No email address: no one will be emailed. The alert only shows its state here.');
+  const save = form.getByRole('button', { name: 'Set up the alert' });
+  assert.equal(await save.isDisabled(), false);
+  await save.click();
+  await until(() => calls.saves.length === 1);
+  assert.deepEqual(calls.saves[0].emails, []);
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
