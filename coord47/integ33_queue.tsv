@@ -16,8 +16,8 @@ lane/c47_fix_shell821	5453925c8	FIX	HOLD	new commits	no
 lane/c47_fix_backend_821	70c8681ed	FIX	READY	PICK; FIX 12:40Z	no
 lane/c47_fix_821parity	-	FIX	WAIT	D-C49-FIX-01 building	yes
 lane/c47_cujA_nouseschema	91221d41	CUJ-A	READY	REQ-825/826 backend 149436238209474: 0 fails outside base; local fail-before 2/1 pass-after 140/140	no
-lane/c47_cujA_planid	-	CUJ-A	WAIT	plan_id reuse across sessions (b11 building)	no
-lane/c47_cujA_ring	-	CUJ-A	WAIT	ScrollProgressRing phone (b12)	yes
+lane/c47_cujA_planid	2f436ab90	CUJ-A	READY	REQ-587/804/648 fail "four runs, four plan ids actual 2" pass 1/1; backend 135308325115489 0 outside base; old colliding rows stay ambiguous	no
+lane/c47_cujA_ring	a68f3d100	CUJ-A	READY	REQ-511 F12 ring hidden below md; fail 836733849736653 pass 912675951918608	yes
 lane/c47_cujc_appreads	-	CUJ-C	WAIT	F13 app-reads 403 (building)	no
 lane/c47_req_aud01c	ed3b903f	PROMPTS	READY	Monitor test pass 929982107527740 break 384085917445688; docs warn fail 799139173417876 pass 957825604220762; L6c lint red = integ32 base?	yes
 lane/c49_upg02	1cb82b38a	DEPLOYWALK	READY	C49-UPG-02 fail 404 case pass 14/14; backend 242244837322262 0 outside base; D-C49-06 (no installer grant)	no
