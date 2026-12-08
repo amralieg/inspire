@@ -263,7 +263,11 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   // Who may open a user-authorization App right now, read from its sharing so a viewer shared later is included.
   async function audienceOf(req, token, appName) {
-    const resp = await dbFetch(req.dbHost, token, `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`);
+    const path = `/api/2.0/permissions/apps/${encodeURIComponent(appName)}`;
+    let resp = await dbFetch(req.dbHost, token, path);
+    // The App's service principal created the App and manages it: a person it refuses is answered from the App's own read, the same audience.
+    const own = resp.status === 403 ? await appTokenOf(req) : '';
+    if (own && own !== token) resp = await dbFetch(req.dbHost, own, path);
     if (!resp.ok) {
       const err = I.badRequest(`go/inspire could not read who may open the App ${appName} (HTTP ${resp.status}), so it cannot check its data.`, resp.status < 500 ? resp.status : 500);
       // C47-CUJ-C-F13: a refusal to a person who does not manage the App is an expected state the route answers, not an error.
