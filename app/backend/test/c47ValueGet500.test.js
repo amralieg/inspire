@@ -7,7 +7,7 @@ const http = require('node:http');
 const { startInspire } = require('./support/serverProcess');
 
 const LEDGER = '`c`.`s`.`__inspire_value_ledger`';
-const QUERY = 'inspire_database=c.s&warehouse_id=w1&session_id=42';
+const QUERY = 'inspire_database=c.s&warehouse_id=w1';
 const state = { ledger: 'empty' };
 
 function answer(sql) {
@@ -42,28 +42,29 @@ test.after(async () => {
   if (warehouse) await new Promise((resolve) => warehouse.close(resolve));
 });
 
-const get = async () => {
-  const resp = await fetch(`${inspire.url}/api/inspire/value?${QUERY}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
+// A different run per test: an allowed run is remembered for a while, which would hide the launch record read.
+const get = async (id) => {
+  const resp = await fetch(`${inspire.url}/api/inspire/value?${QUERY}&session_id=${id}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
   return { status: resp.status, body: await resp.json() };
 };
 
 test('a run with no value rows yet answers 200 with an empty result', async () => {
   state.ledger = 'empty';
-  const { status, body } = await get();
+  const { status, body } = await get(42);
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual(body.use_cases, {});
 });
 
 test('an unreadable launch record answers its own 503 with its message, not a bare 500', async () => {
   state.ledger = 'launch';
-  const { status, body } = await get();
+  const { status, body } = await get(43);
   assert.equal(status, 503, JSON.stringify(body));
-  assert.match(body.error, /could not read the launch record of session 42/);
+  assert.match(body.error, /could not read the launch record of session 43/);
 });
 
 test('a true warehouse fault stays 500 and carries its message', async () => {
   state.ledger = 'broken';
-  const { status, body } = await get();
+  const { status, body } = await get(44);
   assert.equal(status, 500);
   assert.match(body.error, /warehouse hit a fault/);
 });
