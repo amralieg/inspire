@@ -70851,7 +70851,7 @@ class JobLauncher:
                                                                               bool(implement_page_asks(context["spec"]["outputs"], name)),
                                                                               implement_page_rules(context["spec"]["outputs"], name, label,
                                                                                                    dashboard=name == "dashboard"),
-                                                                              [t for t in implement_layout_tables(context["result_table"], context.get("app_layout") or "")
+                                                                              [t for t in implement_layout_tables(context.get("result_table"), context.get("app_layout") or "")
                                                                                if t not in (context.get("layout_tables") or {})]))
         uc_id, key = context["uc_id"], context["key"]
         work = self._implement_work_dir(uc_id, f"{label.lower().replace(' ', '_')}_page")
