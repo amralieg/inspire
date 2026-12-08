@@ -29,8 +29,9 @@ test('REQ-579: the Monitor of a Match run shows every input use case in a box wi
     assert.deepEqual(await boxes.evaluateAll((els) => els.map((el) => el.getAttribute('data-match-box'))), ['1', '2', '4', '5', '3'], 'boxes ordered matched, partly matched, matching/waiting, not matched (REQ-764; D-AMR-02: was input order 1..5)');
     for (let i = 0; i < 5; i += 1) {
       const box = boxes.nth(i);
-      assert.ok((await box.innerText()).includes(MATCH_PROGRESS_INPUTS[i].name), `box ${i + 1} names its use case`);
-      await until(async () => (await box.locator('[data-match-status]').innerText()).trim() === MATCH_EXPECTED_STATUS[i], `box ${i + 1} is ${MATCH_EXPECTED_STATUS[i]}`, 15000);
+      const input = [0, 1, 3, 4, 2][i]; // REQ-764 (D-AMR-02): the boxes sit in status order 1, 2, 4, 5, 3; the names and statuses stay per input
+      assert.ok((await box.innerText()).includes(MATCH_PROGRESS_INPUTS[input].name), `box ${i + 1} names its use case`);
+      await until(async () => (await box.locator('[data-match-status]').innerText()).trim() === MATCH_EXPECTED_STATUS[input], `box ${i + 1} is ${MATCH_EXPECTED_STATUS[input]}`, 15000);
     }
     assert.match(await boxes.nth(0).innerText(), /92/, 'a matched box shows its confidence');
     assert.deepEqual(errors(ui), []);

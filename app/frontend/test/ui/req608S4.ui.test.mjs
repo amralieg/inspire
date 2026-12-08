@@ -78,7 +78,8 @@ test('implement#12 A6: the loading dialog shows the same steps and the same heig
   const { page } = ui;
   try {
     const dialog = page.locator('[role="dialog"]');
-    await page.locator('[data-wizard-header] ol li').first().waitFor({ timeout: 15000 });
+    // REQ-166 (D-AMR-02, Amr 20:30Z; was labels from first paint): while the use case loads the step bar is a loading line with no labels; the dialog height stays the loaded one.
+    await page.locator('[data-step-bar-loading]').waitFor({ timeout: 15000 });
     const labels = () => page.locator('[data-wizard-header] ol li').allTextContents();
     const height = async () => (await dialog.boundingBox()).height;
     const loadingLabels = await labels();
@@ -88,7 +89,8 @@ test('implement#12 A6: the loading dialog shows the same steps and the same heig
     await page.locator('[data-step-bar-loading]').waitFor({ state: 'detached', timeout: 15000 });
     // Data groups is the one conditional step: only the table read can drop it (RC6-BLD-01), so it is not compared.
     const plain = (all) => all.map((l) => l.replace(/^\d+\. /, '')).filter((l) => l !== 'Data groups');
-    assert.deepEqual(plain(loadingLabels), plain(await labels()), 'the loading stepper lists the steps the loaded wizard lists');
+    assert.deepEqual(loadingLabels, [], 'the loading step bar lists no step the loaded wizard might then drop');
+    assert.ok(plain(await labels()).length > 0, 'the loaded wizard lists its steps');
     assert.ok(Math.abs(loadingHeight - (await height())) <= 2, `loading height ${loadingHeight} vs loaded ${await height()}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally { release(); await ui.close(); }

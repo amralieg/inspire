@@ -230,10 +230,10 @@ test('Next on Data waits for a slow read and then opens the Data groups step wit
   const ui = await openUi('wizard', { me: ME }, '', { init: profileAt(calls, PROFILE, { hold }) });
   const { page } = ui;
   try {
-    // REQ-457a (RC6-BLD-01): the step labels show from first paint, unmarked and not clickable, while the table is read; no "Loading the steps" line.
-    await page.locator('[data-step-bar-loading=""] li').first().waitFor({ timeout: 15000 });
-    assert.equal(await page.locator('[data-step-bar-loading=""] li').first().innerText(), '1. How to build', 'the labels show while the table is read');
-    assert.equal(await page.getByText('Loading the steps').count(), 0, 'no loading line replaces the step bar');
+    // REQ-166 (D-AMR-02, Amr 20:30Z; was REQ-457a RC6-BLD-01 labels from first paint): no step label shows until the spec and table are known; a loading line stands in for the step bar.
+    await page.locator('[data-step-bar-loading=""]').waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('[data-wizard-header] ol li').count(), 0, 'no step labels while the table is read');
+    assert.equal(await page.getByText('Loading the steps').count(), 1, 'a loading line replaces the step bar');
     assert.equal(await page.locator('[aria-current="step"]').count(), 0, 'no step is marked while the table is read');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     // Source table folds and Result table open: Next on the last section of Data & results waits for the read.
