@@ -35,6 +35,7 @@ test('each infographic part has a heading, an icon, its own words and a graphic 
 
 test('the four parts stay inside the page and their cards; PNGs of both orientations are printed', { timeout: 300000 }, async () => {
   const { chromium } = require('playwright');
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'infog-')); // a fixed /tmp name can belong to another user on a shared CI box (EACCES)
   const browser = await chromium.launch({ headless: true });
   try {
     for (const orientation of ['landscape', 'portrait']) {
@@ -42,7 +43,7 @@ test('the four parts stay inside the page and their cards; PNGs of both orientat
       const page = await browser.newPage({ viewport: orientation === 'landscape' ? { width: 1240, height: 698 } : { width: 1240, height: 1754 } });
       await page.setContent(`<html><body style="margin:0">${svg}</body></html>`);
       const png = await page.screenshot({ type: 'png' });
-      fs.writeFileSync(path.join(os.tmpdir(), `infog_${orientation}.png`), png);
+      fs.writeFileSync(path.join(outDir, `infog_${orientation}.png`), png);
       console.log(`INFOG_PNG ${orientation} ${png.toString('base64')}`);
       const bad = await page.evaluate(() => { const out = [];
         for (const g of document.querySelectorAll('[data-ig]')) { const r0 = g.querySelector('rect'); if (!r0) { out.push(`${g.dataset.ig} has no card`); continue; } const card = r0.getBBox();
