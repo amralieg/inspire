@@ -47,7 +47,7 @@ test('results#3 / results#9: the count shows on the tab only, the run name once'
   const count = (total.match(/\d+/) || [])[0];
   assert.ok(count, `the Use cases tab carries the count: ${total}`);
   assert.equal(await page.locator('[data-run-box] dt', { hasText: /^Use cases$/i }).count(), 0, 'the run card has no Use cases count');
-  await page.getByRole('button', { name: /^More filters/ }).click(); // c25_declutter: Active/Archived sit behind More filters
+  await page.getByRole('button', { name: /^Advanced/ }).click(); // c25_declutter: Active/Archived sit behind More filters
   const rail = page.locator('[data-results-nav-body]');
   assert.doesNotMatch(await rail.getByRole('button', { name: /All Domains/ }).innerText(), /\d/, 'All Domains has no count');
   assert.doesNotMatch(await rail.getByRole('button', { name: /^Domains/ }).innerText(), /use cases/, 'the Domains header repeats no use case count');
