@@ -70,7 +70,7 @@ const {
   writeRefusalBody,
 } = require('./lib/ucReads');
 const { isMetricViewType, metricViewSkipLine, probeTableTypes, tableTypeOfDescribe, tableTypeUnknownLine, TYPE_CHECK_BUSY_REASON, UNUSABLE_REASON } = require('./lib/metricViews');
-const { createSourceAccess } = require('./lib/sourceAccess');
+const { createSourceAccess, provenReadable } = require('./lib/sourceAccess');
 const { withBusyRetry } = require('./lib/busyRetry');
 const { registerShowcaseRoutes, showcaseWriteGuard } = require('./lib/showcase');
 const { registerMacroRoutes } = require('./macroRoutes');
@@ -1831,13 +1831,27 @@ app.get('/api/me', requireToken, async (req, res) => {
 
 const truncatedByRest = (restCut, byName, countAfterRest) => restCut && byName.size === countAfterRest;
 
+// REQ-803 R3: one check reads a securable's effective permissions once, however many of its stages ask (an answer that is not ok is not kept).
+function effectiveOnce(req) {
+  const kept = req.effectiveReads || (req.effectiveReads = new Map());
+  return (host, token, apiPath, options) => {
+    if (options || !apiPath.includes('/effective-permissions/')) return dbFetch(host, token, apiPath, options);
+    const k = `${token}|${apiPath}`;
+    if (!kept.has(k)) {
+      kept.set(k, dbFetch(host, token, apiPath).then(async (r) => ({ ok: r.ok, status: r.status, text: await r.text() })).catch((e) => { kept.delete(k); throw e; }));
+      kept.get(k).then((r) => { if (!r.ok) kept.delete(k); }, () => {});
+    }
+    return kept.get(k).then(({ status, text }) => new Response(text, { status }));
+  };
+}
+
 // REQ-420: the catalogs the App's service principal can read right now, or null when it cannot be asked. `listing` is the catalog
 // list the person's own token read, the only list the App checks.
-async function appCatalogGrants(req, listing = null, until = 0) {
+async function appCatalogGrants(req, listing = null, until = 0, only = null) {
   const token = await appOwnToken();
   if (!token) return null;
   // SEC-02 (F5): the App never lists catalogs for a person's pick; a listing the person's own token produced is the one that is checked.
-  return spGrantedCatalogs(dbFetch, req.dbHost, token, SP_CLIENT_ID, listing, until);
+  return spGrantedCatalogs(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID, listing, until, only);
 }
 
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.
@@ -2488,7 +2502,7 @@ async function droppedCatalogRefusal(req, params) {
   const { catalogs, schemas, tables } = ucMetadataParts(params['01_uc_metadata']);
   const named = [...catalogs, ...[...schemas, ...tables].map((n) => n.split('.')[0])];
   if (!named.length) return null;
-  const granted = await appCatalogGrants(req);
+  const granted = await appCatalogGrants(req, null, 0, named);
   const dropped = granted ? droppedCatalogs(named, granted) : [];
   if (!dropped.length) return null;
   return { status: 403, message: `go/inspire can no longer read ${dropped.length === 1 ? 'the catalog' : 'the catalogs'} ${dropped.join(', ')}, so the run did not start. `
@@ -2638,7 +2652,10 @@ async function appScopeRefusal(req, scope) {
   const { tables } = await scopeToProbe(req, scope, warehouseId);
   if (!tables.length) return null;
   const token = await appOwnToken().catch(() => '');
-  const probed = token ? await probeScopeTables(req, token, warehouseId, tables) : { lost: [], notChecked: true };
+  // REQ-803 R3: the tables Discover's own probe (discoverAppAccess) just read with this token are not probed again.
+  const proven = token ? provenReadable(req, token, warehouseId) : null;
+  const unproven = token ? tables.filter((t) => !proven.has(t)) : tables;
+  const probed = !token ? { lost: [], notChecked: true } : unproven.length ? await probeScopeTables(req, token, warehouseId, unproven) : { lost: [], notChecked: false };
   if (probed.notChecked) return { ...UNCHECKED_SCOPE, request: 'inspire', message: 'go/inspire could not check that it can read every table you picked, so the run did not start. Try again in a moment.' };
   if (!probed.lost.length) return null;
   const permission = permissionRequired({ statements: readStatementsFor(probed.lost, SP_CLIENT_ID), principal: SP_CLIENT_ID,
@@ -2858,7 +2875,7 @@ async function writeGuardRefusal(req, scope) {
     const n = name.toLowerCase();
     return Boolean(ownKey) && (type === 'catalog' ? n === own.catalog.toLowerCase() : n === ownKey || n.startsWith(`${ownKey}.`));
   };
-  const held = await heldWrites(dbFetch, req.dbHost, token, principal, tables.slice(0, WRITE_GUARD_LIMIT), skip);
+  const held = await heldWrites(effectiveOnce(req), req.dbHost, token, principal, tables.slice(0, WRITE_GUARD_LIMIT), skip);
   if (!held.length) return null;
   const lines = held.map((h) => `${h.privilege.replace(/_/g, ' ')} on ${h.type} ${h.name}: ${h.fix}`);
   return { status: 409, unreadable: [],
@@ -2889,11 +2906,16 @@ async function checkLaunchReads(launchReq, params) {
   const person = personTokenOf(launchReq);
   if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
   // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
-    const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN, scopeListings: launchReq.scopeListings || (launchReq.scopeListings = new Map()) });
+    const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN, scopeListings: launchReq.scopeListings || (launchReq.scopeListings = new Map()), managerMemo: launchReq.managerMemo || new Map() });
   return raceLaunchCheck((async () => {
-    const dropped = await droppedCatalogRefusal(req, params);
+    // REQ-803 R3: the catalog check and the read plan do not depend on each other, so they start together; a dropped catalog still wins.
+    const droppedRead = droppedCatalogRefusal(req, params);
+    const readsRead = runReadPlan(dbFetch, req, discoverReads(params));
+    readsRead.catch(() => {});
+    isManager(req).catch(() => {}); // the App's ACL is read once for the whole check (managerMemo); asking now keeps it off the path to the first probe
+    const dropped = await droppedRead;
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
-    const reads = await runReadPlan(dbFetch, req, discoverReads(params));
+    const reads = await readsRead;
     const scope = reads.scope || params['01_uc_metadata'];
     const open = !reads.refusal;
     // RC7W-W1a-07: these checks do not depend on each other, so they run side by side; the first refusal in the old order still wins.

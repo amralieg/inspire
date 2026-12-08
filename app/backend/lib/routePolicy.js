@@ -436,11 +436,12 @@ function createRoutePolicy(deps) {
     if (!appName) return { manager: false, unreadable: 'go/inspire does not know the name of its own App' };
     const personToken = str(deps.personToken(req));
     if (!personToken) return { manager: false, unreadable: NO_USER_TOKEN };
+    const meRead = attempt(() => deps.readMe(req, personToken)); // REQ-803 R3: asked with the ACL, used only when the ACL decides nothing alone
     const acl = await attempt(() => deps.readAcl(req, personToken));
     const outcome = aclReadOutcome(acl);
     if (outcome.notManager) return { manager: false };
     if (!outcome.readable) return { manager: false, unreadable: outcome.unreadable };
-    const me = await attempt(() => deps.readMe(req, personToken));
+    const me = await meRead;
     const meData = me && me.ok && me.data ? me.data : {};
     const sameIdentity = [meData.userName, meData.applicationId].map(norm).includes(person);
     const groups = sameIdentity ? (meData.groups || []).map((g) => g && (g.display || g.value)) : [];

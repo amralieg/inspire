@@ -35,9 +35,11 @@ const readsEverything = (held, needed) => (held ? (held.has('ALL_PRIVILEGES') ||
 
 // Returns { names: Map(lowercase -> { name, missing: [GRANT lines] }) } for every catalog the principal sees, or null when the principal's
 // catalogs cannot be listed (the caller then keeps the person's own list). `listed` is a listing the caller already read with this same
-// token ({ items, truncated }); it is used as is, so the catalogs are not listed twice.
-async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null, until = 0) {
+// token ({ items, truncated }); it is used as is, so the catalogs are not listed twice. `only` (a list of names) reads just those catalogs.
+async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null, until = 0, only = null) {
   if (!token || !principal) return null;
+  // REQ-803 R3: with `only` and no listing yet, the named catalogs' permissions are read while the catalogs are listed, not after.
+  const early = only && !listed ? new Map([...new Set(only.map(key))].map((n) => [n, heldOn(dbFetch, host, token, n, principal)])) : null;
   if (!listed) {
     try {
       listed = await listCatalogs(dbFetch, host, token);
@@ -46,9 +48,9 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null,
     }
   }
   const names = new Map();
-  await mapLimit((listed.items || []).filter((c) => c && c.name && !String(c.name).startsWith('__')), 16, async (c) => {
+  await mapLimit((listed.items || []).filter((c) => c && c.name && !String(c.name).startsWith('__') && (!only || only.map(key).includes(key(c.name)))), 16, async (c) => {
     if (until && Date.now() > until) return; // the caller has stopped waiting: no more probes
-    const held = await heldOn(dbFetch, host, token, c.name, principal);
+    const held = await (early && early.get(key(c.name)) || heldOn(dbFetch, host, token, c.name, principal));
     const lacking = held ? CATALOG_READ.filter(([privilege]) => !held.has('ALL_PRIVILEGES') || privilege === 'READ METADATA')
       .filter(([privilege]) => !held.has(privilege.replace(/ /g, '_'))) : [];
     const missing = readStatements(c.name, principal, lacking);
