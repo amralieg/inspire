@@ -113,3 +113,11 @@ test('a launch answers with the run and job ids as strings, small or past 2^53, 
   const small = await S.request('POST', '/api/run', { person: 'launcher@example.com', body: runParams('5003') });
   assert.deepEqual([typeof small.data.job_id, typeof small.data.run_id], ['string', 'string']);
 });
+
+test('C47-CUJ-B-BUG-17: a launch row stores the run currency, and one read returns the currency of each listed session', () => {
+  assert.match(L.launchCreateSql(TABLE), /currency STRING\)$/);
+  assert.deepEqual(params(L.launchInsertStatement(TABLE, { runId: 1, jobId: 1, currency: ' aed ' })).currency, ['AED', 'STRING']);
+  const st = L.sessionCurrenciesStatement(TABLE, 'Main.Inspire', ['5001', '5002']);
+  assert.match(st.sql, /^SELECT CAST\(session_id AS STRING\) AS session_id, currency FROM .*session_id IN \(:s0, :s1\) AND currency <> ''/);
+  assert.equal(L.sessionCurrenciesStatement(TABLE, 'Main.Inspire', []), null);
+});
