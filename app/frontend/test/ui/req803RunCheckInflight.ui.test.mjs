@@ -35,9 +35,10 @@ const tick = async (step, names) => { for (const n of names) await step.getByRol
 test('REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones', async () => {
   const seen = []; let open_ = 0; let overlap = 0;
   const { ui, step } = await open((req, res) => {
-    seen.push(JSON.stringify(req.body)); open_ += 1; // the app's express.json has already read the body, so a stream 'end' listener never fires overlap = Math.max(overlap, open_);
+    // express.json has already read the body, so a stream 'end' listener never fires
+    seen.push(JSON.stringify(req.body)); open_ += 1; overlap = Math.max(overlap, open_);
     let done = false; const end = () => { if (!done) { done = true; open_ -= 1; } };
-    req.on('close', end); setTimeout(() => { res.json({ permissions: [], warnings: [] }); end(); }, 800);
+    res.on('close', end); setTimeout(() => { res.json({ permissions: [], warnings: [] }); end(); }, 800);
   });
   try {
     await tick(step, ['alpha', 'beta', 'gamma']);
