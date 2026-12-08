@@ -91,7 +91,7 @@ test('the process map stars the action, expedites a case and accepts a delay onl
   const { page, seen, context } = await open('process_flow', acts);
   const stars = await page.locator('[data-choice-row] .btn--pri').evaluateAll((b) => b.slice(0, 3).map((n) => n.dataset.choice));
   assert.deepEqual(stars, ['expedite', 'reassign', 'accept']);
-  assert.match(await page.locator('[data-choice-row="K1"]').innerText(), /Breach risk\s*90\.0%/);
+  assert.match(await page.locator('[data-choice-row="K1"]').innerText(), /Breach risk\s*90%/);
   await page.locator('[data-choice-row="K1"] [data-choice="expedite"]').click();
   await page.waitForFunction(() => document.querySelector('.toast .toast-t')?.textContent?.startsWith('Expedite'));
   assert.deepEqual(acts[0].values, { action_status: 'In progress', action_choice: 'expedite', note: 'Expedite' });
