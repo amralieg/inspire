@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# C47-CUJ-A14 granted leg, v5 (c51). Replaces cuj_a14_granted.sh's setup: BROWSE is valid only on a catalog (privilege model 1.0), not on a schema.
+# The walk SP gets BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on the temp schema, no SELECT: UC then lists the table as browse_only, the App shows it red with Request access.
+# Run from amr_asks.sh:  WALK=<cuj-a worktree>/coord47/walk/cuj_a bash a14_c51.sh [--dry]
+# --dry sends nothing. Without it ONE access-request email goes to Amr (marker ~/.c51/a14_sent blocks a second send). Every exit path revokes and drops (trap).
+set -uo pipefail
+P=my-uae; C=inspire_kinds_rc7; S=c47a_a14; T=$C.$S.probe; SP=7332c15d-aa7c-4a22-b18f-86b3d7e1f16f
+DRY=0; [ "${1:-}" = "--dry" ] && DRY=1
+[ -f "${WALK:-}/access.mjs" ] || { echo "WALK must point at coord47/walk/cuj_a of state/c47-cuj-a"; exit 1; }
+WH=${WH:-$(databricks warehouses list -p $P -o json | python3 -c 'import json,sys;w=json.load(sys.stdin);r=[x for x in w if x.get("state")=="RUNNING"] or w;print(r[0]["id"])')}
+sql() { databricks api post /api/2.0/sql/statements -p $P --json "{\"warehouse_id\":\"$WH\",\"wait_timeout\":\"50s\",\"statement\":\"$1\"}" | python3 -c 'import json,sys;d=json.load(sys.stdin);s=d["status"]["state"];print(s);sys.exit(0 if s=="SUCCEEDED" else 1)'; }
+eff() { databricks grants get-effective table "$T" --principal "$1" -p $P -o json 2>/dev/null || echo '{}'; }
+catgrants() { databricks grants get catalog $C --principal $SP -p $P -o json 2>/dev/null; }
+HAD_BROWSE=0; ADDED=0
+cleanup() {
+  trap - EXIT; set +e
+  echo "cleanup: revoke and drop"
+  databricks grants update table "$T" -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"remove\":[\"SELECT\"]}]}" >/dev/null 2>&1
+  if [ $ADDED = 1 ]; then databricks grants update catalog $C -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"remove\":[\"BROWSE\"]}]}" >/dev/null; fi
+  sql "DROP SCHEMA IF EXISTS $C.$S CASCADE" >/dev/null
+  echo "read-back: catalog $C walk SP privileges: $(catgrants | python3 -c 'import json,sys;print([p for a in json.load(sys.stdin).get("privilege_assignments",[]) for p in a["privileges"]])' 2>/dev/null)"
+  if databricks schemas get $C.$S -p $P -o json >/dev/null 2>&1; then echo "read-back: schema $C.$S STILL EXISTS, drop it by hand"; else echo "read-back: schema $C.$S is gone"; fi
+}
+trap cleanup EXIT; trap 'exit 130' INT TERM
+# a leftover schema from a failed run is dropped first
+sql "DROP SCHEMA IF EXISTS $C.$S CASCADE" >/dev/null
+catgrants | grep -q '"BROWSE"' && HAD_BROWSE=1
+echo "1/5 create $T on warehouse $WH (walk SP already held catalog BROWSE: $HAD_BROWSE)"
+sql "CREATE SCHEMA $C.$S COMMENT 'c47a CUJ-A14 granted-leg probe (temporary)'" || exit 1
+sql "CREATE OR REPLACE TABLE $T AS SELECT * FROM VALUES (1,'a'),(2,'b'),(3,'c') AS t(id,label)" || exit 1
+for PR in "$SP" "account users"; do
+  if eff "$PR" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "ABORT, nothing sent: $PR can already read $T"; exit 1; fi
+done
+echo "   walk SP gets USE SCHEMA on the temp schema and BROWSE on catalog $C (until cleanup; no SELECT)"
+databricks grants update schema $C.$S -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"USE_SCHEMA\"]}]}" >/dev/null || exit 1
+[ $HAD_BROWSE = 1 ] || { ADDED=1; databricks grants update catalog $C -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"BROWSE\"]}]}" >/dev/null || exit 1; }
+E=$(eff "$SP"); echo "  walk SP effective on the table: $E" | cut -c1-300
+if ! echo "$E" | grep -q '"BROWSE"' || echo "$E" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "ABORT, nothing sent: walk SP must hold BROWSE and no read privilege on the table"; exit 1; fi
+poll() { databricks jobs get-run "$RUN" -p $P -o json | python3 -c 'import json,sys;d=json.load(sys.stdin)["state"];print(d.get("life_cycle_state"),d.get("result_state"))'; }
+submit() { SUB=$(python3 "$WALK/submit_walk.py" access.mjs --no-wait "$@" | grep '^SUBMITTED ') || exit 1
+  RUN=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["run_id"])'); OUT=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["out"])'); echo "   walk run $RUN, results $OUT"; }
+rows() { databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null | python3 -c 'import json,sys
+try: [print(r.get("rag"),r["id"],(r.get("detail") or r.get("error") or "")[:200]) for r in json.load(sys.stdin)["rows"]]
+except Exception: print("  (no results.json)")'; }
+if [ $DRY = 1 ]; then
+  echo "2/5 DRY walk (presses, sends and grants nothing)"
+  submit --label c47a_A14dry -- --cuj A14 --phase full --dry --table "$T"
+  while :; do case "$(poll)" in TERMINATED*|INTERNAL_ERROR*|SKIPPED*) break;; esac; sleep 20; done
+  rows
+  if databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null | grep -q '"dry": *"A14_DRY_OK"'; then echo "A14_DRY_OK: safe to run the real one. Dry run id $RUN"; exit 0; fi
+  echo "DRY FAILED: do NOT run the real one. Dry run id $RUN"; exit 1
+fi
+mkdir -p ~/.c51; [ -f ~/.c51/a14_sent ] && { echo "a request was already sent $(cat ~/.c51/a14_sent): not sending a second email. Delete ~/.c51/a14_sent to allow it"; exit 1; }
+echo "2/5 walk phase full: the walk SP sends ONE request to Amr, then waits up to 15 min for the grant"
+date -u +%FT%TZ > ~/.c51/a14_sent
+submit --label c47a_A14 -- --cuj A14 --phase full --table "$T" --wait-grant 900
+GRANT=no
+for i in $(seq 1 80); do
+  case "$(poll)" in TERMINATED*|INTERNAL_ERROR*|SKIPPED*) echo "walk ended before the request was sent"; break;; esac
+  R=$(databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null || true)
+  if echo "$R" | grep -q A14_NOT_SENT; then echo "walk did NOT send the request: no grant"; break; fi
+  if echo "$R" | grep -q A14_WAITING_FOR_GRANT; then GRANT=yes; break; fi
+  sleep 15
+done
+[ $GRANT = yes ] || rm -f ~/.c51/a14_sent
+if [ $GRANT = yes ]; then
+  echo "3/5 grant SELECT on the table to the walk SP"
+  databricks grants update table "$T" -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"SELECT\"]}]}" >/dev/null
+  databricks grants get table "$T" --principal "$SP" -p $P -o json
+  echo "4/5 waiting for the walk to see the grant (Check Access Now every 30 s)"
+  while :; do st=$(poll); case "$st" in TERMINATED*|INTERNAL_ERROR*|SKIPPED*) echo "walk $RUN: $st"; break;; esac; sleep 30; done
+  rows
+fi
+echo "5/5 done; walk run $RUN, folder $OUT"

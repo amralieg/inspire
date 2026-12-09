@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# OPEN: step 4a+4 C47-CUJ-A14 (being redesigned: BROWSE not valid on a schema); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers
-# Every open ask for Amr from inspire coordinator 50 (was 49), in one run. Each step prints what it changes and reads it back.
+# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers
+# Every open ask for Amr from inspire coordinator 51 (was 50), in one run. Each step prints what it changes and reads it back.
 # Steps that are already done are skipped, so running it twice is safe. Questions that need words, not a grant, are printed at the end.
 # Run:  bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh
 set -uo pipefail
@@ -35,24 +35,26 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
-echo "== 4a C47-CUJ-A14 DRY (sends NOTHING: no request, no email, no grant): proves UC accepts BROWSE on the temp schema for the walk SP (v4 fix: v3 gave USE SCHEMA only, so the table was hidden and the walk aborted at 15:02Z and 15:22Z). Creates temp schema inspire_kinds_rc7.c47a_a14, grants the walk SP USE SCHEMA + BROWSE (no SELECT), dry walk checks the row is red with Request Access to you only, then drops the schema. ~20 min"
-if [ -f ~/.c50/a14_dry_ok ]; then echo "already passed $(cat ~/.c50/a14_dry_ok), skipped"; else
+echo "== 4a C47-CUJ-A14 DRY (sends NOTHING: no request, no email, no SELECT grant). v4 failed: BROWSE is not valid on a schema (privilege model 1.0), and left temp schema c47a_a14 behind (dropped now by this step). v5: UC lists a table to the walk SP only if it holds a privilege on it, and BROWSE is the one that withholds SELECT, so the walk SP gets BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14 for the length of the run. BROWSE exposes to it the NAMES, comments, column names and owners of every schema and table in that catalog (no rows, no values); the App SP already holds it there. Revoked and schema dropped on every exit, then read back. ~20 min"
+if [ -f ~/.c51/a14_dry_ok ]; then echo "already passed $(cat ~/.c51/a14_dry_ok), skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14d.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
-  (cd "$W" && bash coord47/scripts/cuj_a14_granted.sh --dry) 2>&1 | tee /tmp/amr_a14_dry.log
-  if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c50; date -u +%FT%TZ > ~/.c50/a14_dry_ok; echo "   dry passed: tell coordinator 50"; else echo "   dry did not pass: nothing was sent; tell coordinator 50"; fi
-  git -C ~/workspace/inspire-ops worktree remove --force "$W"
+  trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
+  WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" --dry 2>&1 | tee /tmp/amr_a14_dry.log
+  if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c51; date -u +%FT%TZ > ~/.c51/a14_dry_ok; echo "   dry passed: tell coordinator 51"; else echo "   dry did not pass: nothing was sent; tell coordinator 51"; fi
+  git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 
-echo "== 4/8 C47-CUJ-A14 (runs only after step 4a passed; sends you ONE email): granted leg of the access-request journey. Creates temp schema inspire_kinds_rc7.c47a_a14 (3 rows, yours), the walk SP sends you ONE access request (one email), the script grants it, the walk sees the grant, then revoke + drop. Takes up to ~35 min"
+echo "== 4/8 C47-CUJ-A14 (runs only after step 4a passed; sends you AT MOST ONE email): granted leg of the access-request journey. Same setup as 4a (BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14, no SELECT), the walk SP sends you ONE access request (one email), the script grants SELECT on the temp table, the walk sees it, then revoke + drop + read back. A second email is blocked by ~/.c51/a14_sent. Up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"
-elif [ ! -f ~/.c50/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passed. Skipped"; else
+elif [ ! -f ~/.c51/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passed. Skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
-  (cd "$W" && bash coord47/scripts/cuj_a14_granted.sh) 2>&1 | tee /tmp/amr_a14.log
+  trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
+  WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" 2>&1 | tee /tmp/amr_a14.log
   # done only when the walk itself passed (the script exits 0 even when the walk fails)
-  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 50 will tell you when to run it again"; fi
-  git -C ~/workspace/inspire-ops worktree remove --force "$W"
+  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 51 will tell you when to run it again"; fi
+  git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 
 echo "== 5/8 C47-CUJ-C-F08: CREATE SCHEMA on catalog inspire_kinds_rc7 for walk SP inspire_test_nonadmin (Build MVP creates its output schema as the person; today it has only USE CATALOG). Same privilege you gave the upgrade SP on 12-07"
