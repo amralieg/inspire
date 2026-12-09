@@ -40,3 +40,22 @@ test('REQ-828 Check Access Now re-checks every requested table and shows granted
   assert.equal(await dialog.locator('[data-check-access-row="main.s.orders"]').getAttribute('data-check-access-state'), 'granted');
   assert.equal(await dialog.locator('[data-check-access-row="main.s.items"]').getAttribute('data-check-access-state'), 'waiting');
 });
+
+// REQ-828 (c52 b44): a send where only one leg went (the person's, not the App's) is still a sent request: the grid row says so and Check Access Now shows.
+test('REQ-828 a grid Request that reached the owner for one leg only shows Request sent and Check Access Now', async () => {
+  const mount = (app) => {
+    app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [{ name: 'locked', readable: false, inspire_readable: false }], truncated: false }));
+    app.post('/api/access-request', (req, res) => res.json({ sent: true, destinations: ['owner@example.com'], reason: '', links: [], results: req.body.objects.flatMap((o) => [
+      { type: o.type, full_name: o.full_name, for: 'person', sent: true, destinations: ['owner@example.com'], reason: '' },
+      { type: o.type, full_name: o.full_name, for: 'inspire', sent: false, destinations: [], reason: '' }]) }));
+  };
+  const ui = await openUi('wizStep', {}, '&step=find', { mount, init: (page) => page.addInitScript(() => { window.__WIZ_DRAFT__ = { catalogs: [] }; }) });
+  try {
+    const step = ui.page.locator('[data-wiz-step="find"]');
+    await step.getByRole('table').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: /^Show \d+ catalogs? you cannot read$/ }).click();
+    await step.getByRole('button', { name: /Request Access/ }).click();
+    await step.locator('tr[data-grid-row="locked"]').getByText('Request sent').waitFor({ timeout: 15000 });
+    await step.locator('[data-check-access-now] button').first().waitFor({ state: 'visible', timeout: 15000 });
+  } finally { await ui.close(); }
+});
