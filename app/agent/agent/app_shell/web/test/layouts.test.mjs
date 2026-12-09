@@ -463,7 +463,8 @@ test('the dashboard is read only: What to do now, a So what line and Ask Genie o
     const n = await itemsIn(page, section);
     assert.ok(n >= low, `${section} holds ${n}, needs ${low}`);
   }
-  assert.match(await page.locator('[data-section="kpis"]').innerText(), /Growth\s+7\.7%/);
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.match(await page.locator('[data-section="kpis"]').innerText(), /Growth\s+8%/);
   const widgets = info.pages[0].charts.length + info.pages[0].tables.length;
   assert.equal(await page.locator('[data-section="charts"] [data-so-what], [data-section="tables"] [data-so-what]').count(), widgets);
   assert.equal(await page.locator('[data-section="charts"] [data-ask], [data-section="tables"] [data-ask="table"]').count(), widgets);

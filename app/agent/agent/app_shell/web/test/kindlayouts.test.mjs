@@ -245,7 +245,8 @@ test('the lift readout marks each effect real, losing or unproven and decides sc
   assert.equal(await page.locator('[data-card="effect:Free delivery"] [data-verdict]').getAttribute('data-verdict'), 'loses');
   assert.match(await page.locator('[data-card="effect:Free delivery"]').getAttribute('class'), /\bis-loses\b/);
   assert.match(await page.locator('[data-card="effect:Free delivery"] [data-verdict]').innerText(), /^It loses: the whole range is below no lift, p = 0\.010$/);
-  assert.match(await page.locator('[data-card="effect:Spring bundle"]').innerText(), /12\.0%[\s\S]*Range 5\.0% to 19\.0%[\s\S]*The lift is real: p = 0\.004/);
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.match(await page.locator('[data-card="effect:Spring bundle"]').innerText(), /12%[\s\S]*Range 5% to 19%[\s\S]*The lift is real: p = 0\.004/);
   const stars = await page.locator('[data-choice-row] .btn--pri').evaluateAll((b) => b.map((n) => n.dataset.choice));
   assert.deepEqual(stars, ['scale', 'keep', 'change', 'stop']);
   await page.locator('[data-choice-row="K4"] [data-choice="stop"]').click();

@@ -35,7 +35,8 @@ test('the page renders KPIs, four charts, the story and the decision list', asyn
     'the App tile says what it compares with, in the words shell_sql holds for it');
   const { page, seen, context } = await open(info, onDash());
   assert.equal(await page.locator('.ph h1').innerText(), 'Price-loss decision desk');
-  assert.deepEqual(await page.locator('.kpi-v').allInnerTexts(), ['$1.23M', '4.2%', '48']);
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.deepEqual(await page.locator('.kpi-v').allInnerTexts(), ['$1.2M', '4%', '48']);
   const tiles = await page.locator('.kpi').allInnerTexts();
   assert.ok(!tiles.some((t) => /vs the|before|period/.test(t)), 'only a compared KPI shows a change, and only against the previous run');
   assert.match(tiles[2], /from the latest run/, 'a compared KPI with no earlier run keeps its caption');
