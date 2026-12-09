@@ -8,7 +8,7 @@ const T = 'inspire_kinds_rc7._inspire.sales_transactions';
 const C = 'inspire_kinds_rc7';
 const S = 'inspire_kinds_rc7._inspire';
 
-test('picking a table under a picked schema reads only that table, with its schema and catalog chips still on', () => {
+test('REQ-140: picking a table under a picked schema reads only that table, with its schema and catalog chips still on', () => {
   assert.deepEqual(pickedScope([C], [S], [T]).entries, [T]);
 });
 
