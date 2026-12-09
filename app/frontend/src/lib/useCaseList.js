@@ -48,7 +48,7 @@ export function buildUseCaseList(results, usecases) {
   let allUseCases = [];
   try {
     // Prefer results_json domains (rich structure), then overlay __inspire_usecases tracking fields (notebook_path, genie_instruction).
-    if (Array.isArray(results?.domains)) {
+    if (Array.isArray(results?.domains) && results.domains.some((d) => d?.use_cases?.length)) {
       for (const domain of results.domains) {
         const ucs = Array.isArray(domain?.use_cases) ? domain.use_cases : [];
         for (const uc of ucs) {
