@@ -8,10 +8,11 @@ test.after(closeBrowser);
 
 const EMPTY = { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [] };
 
-test('A24 REQ-763: typing one use case key by key in the Match wizard counts it and raises no update-depth error', async () => {
+for (const [name, size] of [['laptop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) test(`A24 REQ-763: typing one use case key by key in the Match wizard counts it and raises no update-depth error (${name})`, async () => {
   const ui = await openUi('choose', EMPTY, '');
   try {
     const { page } = ui;
+    await page.setViewportSize(size);
     await page.locator('[data-start-new]').first().click();
     const dialog = page.getByRole('dialog', { name: WIZ_TITLE });
     await dialog.locator('[data-wiz-step="start"]').waitFor({ timeout: 15000 });
@@ -23,8 +24,11 @@ test('A24 REQ-763: typing one use case key by key in the Match wizard counts it 
     await step.waitFor({ timeout: 15000 });
     const box = step.getByRole('textbox', { name: 'Your use cases' });
     await box.click();
-    await box.pressSequentially('Forecast franchise sales: Predict weekly sales per franchise', { delay: 5 });
-    await step.getByText('1 use case read').waitFor({ timeout: 5000 });
+    for (let round = 0; round < 3; round += 1) {
+      await box.fill('');
+      await box.pressSequentially('Forecast franchise sales: Predict weekly sales per franchise', { delay: 5 });
+      await step.getByText('1 use case read').waitFor({ timeout: 5000 });
+    }
     assert.equal(await dialog.getByRole('button', { name: 'Next' }).isDisabled(), false, 'Next is enabled after a typed use case');
     assert.deepEqual(ui.pageErrors.filter((line) => !/status of 40[13]/.test(line)), [], 'no page error while typing');
   } finally { await ui.close(); }
