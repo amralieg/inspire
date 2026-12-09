@@ -45,6 +45,27 @@ test('REQ-145 the selected use case header: title wraps to two lines with a tool
   }
 });
 
+// REQ-145 (C47-CUJ-C-C17): on a 390px phone the header actions stay on one row, inside the viewport.
+test('REQ-145 the selected use case header at 390px: Add or change features, Uninstall and Use case details share one row inside the viewport', async () => {
+  const ui = await openUi('implement', STUDIO_STATE);
+  const { page } = ui;
+  try {
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const header = page.locator('[data-pinned-name]');
+    await header.waitFor();
+    const boxes = await header.locator('button:visible, a[href]:visible').evaluateAll((els) => els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { label: (el.getAttribute('aria-label') || el.innerText || el.textContent).trim().slice(0, 30), left: r.left, right: r.right, mid: (r.top + r.bottom) / 2 };
+    }));
+    assert.ok(boxes.length >= 3, `the header has its action buttons: ${JSON.stringify(boxes)}`);
+    assert.ok(Math.max(...boxes.map((b) => b.mid)) - Math.min(...boxes.map((b) => b.mid)) < 6, `one row at 390px: ${JSON.stringify(boxes)}`);
+    for (const b of boxes) assert.ok(b.left >= -1 && b.right <= 391, `"${b.label}" is inside the viewport`);
+  } finally {
+    await ui.close();
+  }
+});
+
 // REQ-146: the Best-of-Best reason names the use cases that meet the quality bar, not the whole catalog.
 test('REQ-146 the Best-of-Best short-list label counts only the use cases that meet the quality bar, in both notebook copies', async () => {
   const { readFile } = await import('node:fs/promises');
