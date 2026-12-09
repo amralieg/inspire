@@ -1365,7 +1365,7 @@ export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessi
     schedule: {
       enabled: true,
       cron: FRESHNESS_OPTIONS.find((o) => o.id === FRESH_DEFAULT).cron,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      timezone: 'UTC',
       failure_emails: [],
     },
     outputs: {
