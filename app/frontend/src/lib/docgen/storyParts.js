@@ -135,6 +135,8 @@ export function briefExecSummary(paras, words) {
     if (out.reduce((a, p) => a + wc(p), 0) <= words) break;
     const at = out.findIndex((p) => label.test(p)); if (at >= 0) out.splice(at, 1);
   }
+  // Last, when a notice and tiles leave almost no room: the story's first sentence gives way word by word (down to 2 words) rather than the slide running over.
+  for (let at = out.findIndex((p) => /^The story\. /.test(p)); at >= 0 && out.reduce((a, p) => a + wc(p), 0) > words && wc(out[at]) > 4;) out[at] = `The story. ${cutLast(out[at].slice(11))}`;
   return out;
 }
 export function fitExecSummary(model, base, { sizes, room, measure, words }) {
