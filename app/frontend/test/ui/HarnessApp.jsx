@@ -382,14 +382,16 @@ function SetupHarness({ blank }) {
 
 // ?showcase=<id> opens Review as a demo session (settings.showcase set), as the App does for See Demo.
 function ResultsHarness() {
-  const showcase = new URLSearchParams(window.location.search).get('showcase') || '';
+  const params = new URLSearchParams(window.location.search);
+  const showcase = params.get('showcase') || '';
+  const settings = { ...SETTINGS, ...(showcase ? { showcase } : {}), ...(params.get('manage') === 'no' ? { canManage: false } : {}) }; // D-C52-20: ?manage=no is a person without CAN MANAGE
   const [opened, setOpened] = useState('');
   return (
     <ValueBulkRunProvider>
       <DocsRunProvider>
       <div className={RESULTS_FRAME}>
         <ResultsPage
-          settings={showcase ? { ...SETTINGS, showcase } : SETTINGS}
+          settings={settings}
           update={() => {}}
           sessionId={HARNESS_SESSION_ID}
           onOpenImplement={(sid, id) => setOpened(`${sid}:${id}`)}
