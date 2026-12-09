@@ -28,7 +28,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b26 | runner force aarch64 | state/c52-runner-arch 9c44aac | 09:1xZ | PARTIAL: chained rerolls, 28/28 aarch64 in proof; load (goto timeouts at 10) |
 | b31 | integ39 full CI | state/c52-integ39 c33cba6 | 11:2xZ | INCONCLUSIVE: 217/300 EXCLUDED (chaining bug); no NEW real reds in what ran |
 | b33 | integ40 prep + siblings2 red | lane/c47_integ40 | 14:39Z | running |
-| b34 | shell old reds non-Q12 | lane/c47_i40_shell | 14:39Z | running |
+| b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
+| b47 | Q12 option (a) ready lane (not merged) | lane/c47_q12a | 14:52Z | running |
 | b35 | frontend T-593-D6-01 + V1 | lane/c47_i40_fe2 e01f77f3a | 14:3xZ | T-593 READY40; V1 -> Q14 Amr |
 | b36 | c28Crisp Chromium stall | state/c52-runner-crisp | 14:39Z | running |
 | b37 | soffice in-pod fix | state/c52-runner-soffice2 | 14:39Z | running |
