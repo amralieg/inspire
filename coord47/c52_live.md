@@ -42,7 +42,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b66 | integ40 FULL CI now + verdict | state/c52-integ40 | 17:17Z | running |
 | b67 | app_shell C06 phone tour/help/Ask (REQ-063) | lane/c47_i41_c06 | 17:17Z | running |
 | b68 | app_shell C07 phone chart + C08 tables (REQ-044) | lane/c47_i41_c07c08 | 17:17Z | running |
-| b69 | C12 asset link (REQ-019) + C09-C11 harness | lane/c47_i41_c12 | 17:17Z | running |
+| b69 | C12 + C09-C11 | state/c52-cuj-c2 b72f6adbc | 17:1xZ | C12 harness (already fixed); C09-C11 walk fix |
+| b72 | runner: timing-budget files serial | state/c52-runner-timing | 17:20Z | running |
 | b70 | Match job 419897328132141 failure cause | lane/c47_i41_match_job | 17:17Z | running |
 | b71 | walk waits A32/A31 + Measure pre-existing red | state/c52-cuj-a, lane/c47_i41_measure | 17:17Z | running |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
@@ -88,6 +89,6 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
 ## Runner: use origin/state/c52-runner 537e2b63d (combo + soffice2 + crisp). Merge plan: arch2 (b32) <- soffice2 (b37) + combo (b49) + crisp (b36) + results-dir collision fix; then state/coord47.
-## Queue after spend hold: after b64: re-walk CUJ-C C06-C12 on the rebuilt App (state/c52-cuj-c2 scripts), then fix app_shell C06 phone tour/help/Ask, C07 phone chart, C08 REQ-044 tables, C12 REQ-019 asset link; runner: run timing-budget funit files serially (w63Scale600, c37bDomains, others with ms budgets); Match job run 419897328132141 failed RUN_EXECUTION_ERROR (why?); A32 runs.mjs poll fix; D06 PPTX money notation in ar/ja/fr (BUG-15, check integ39 has it); B05 walk wait 30 s -> 60 s; A26 stuck Match session 1796784887482771462 (product?); A32 deferral states (run_deferred/queued_on_busy/do_not_run); A31 harness wait.
+## Queue after spend hold: after b64 (use state/c52-cuj-c2 b72f6adbc scripts, --session 1796675406462621738, owner identity for C10/C11 if available): re-walk CUJ-C C06-C12 on the rebuilt App (state/c52-cuj-c2 scripts), then fix app_shell C06 phone tour/help/Ask, C07 phone chart, C08 REQ-044 tables, C12 REQ-019 asset link; runner: run timing-budget funit files serially (w63Scale600, c37bDomains, others with ms budgets); Match job run 419897328132141 failed RUN_EXECUTION_ERROR (why?); A32 runs.mjs poll fix; D06 PPTX money notation in ar/ja/fr (BUG-15, check integ39 has it); B05 walk wait 30 s -> 60 s; A26 stuck Match session 1796784887482771462 (product?); A32 deferral states (run_deferred/queued_on_busy/do_not_run); A31 harness wait.
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
