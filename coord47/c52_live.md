@@ -1,6 +1,6 @@
 # c52 live state (read after every compaction). Coordinator 52 = 1190979589462321 (opus-5-5), only Inspire coordinator since 2026-12-09 05:59Z. Clone ~/c52/ops (state/coord47). Rules: coord47/ws_headers/token_rules.md (INS-AMR-07..13). Builder header: coord47/ws_headers/builder_c52.md.
 ## Goal
-integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot timer); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy (INS-AMR-16): decide, do not ask; merge to main myself when the gate is green (INS-AMR-17, hard limit 1).
+integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot timer); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy for decisions (INS-AMR-16). MAIN: NOT automatic: install the RC, send Amr the App link + review list, merge only after his OK (INS-AMR-20 supersedes INS-AMR-17). Runs task: max 6 live builders.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
 - integ42 BUILT 3da65aeae (integ41 + goldens + F23).
@@ -49,6 +49,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b89 | Q13 a + Q14 a | lane/c47_i43_q13q14 a9a8c6924 | 20:0xZ | DONE READY43 (3 PASS by name) |
 | b90 | Q15 a: anchor/top-up low effort (D-C52-19) | lane/c47_i43_q15 | 19:59Z | running |
 | b91 | Q11 yes: launcher rename (D-C52-20) | lane/c47_i43_rename | 19:59Z | running |
+| A1/b92 | RUN-1/2 backend archive/restore/delete/assets/saved_cost | lane/c47_runs_a1 | 20:24Z | running |
+| A3/b93 | RUN-3 resizable run pane | lane/c47_runs_a3 | 20:24Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
@@ -107,6 +109,7 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
 ## integ40 brief: + funit_speed fc8b61f39; + match 8a2e13227; + gaps 479af5f28 (run RunsPage, Start/Results header ui files); + req803 r5b dd1a71fff (scale walk after install); + be_timing 1b4a17a04; + aud01d 0643527d2 (proven by name); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
+## Runs task lanes: A1 backend (b92), A3 pane (b93), A2 page (next slot), A4 tests+6-cell walk (after A1-A3).
 ## integ43 queue: shell 1a50f8463, q12b (b88), q13q14 (b89), q15 (b90), rename (b91).
 ## integ41 queue: kinds_speed 89b0c0c30, c36merge 7145a0e22, matchscore 749e1afda, bug21b 40a96e5c6 (green in integ41 CI), kinds_speed (b74), agentpptx b1f51ba3f (includes pptx_money 6e2608b86; run doc money files by name), snap_types (b76), funit_speed done in 40.
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
