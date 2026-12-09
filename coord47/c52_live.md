@@ -27,6 +27,12 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b27 | RC11K5-K04-01 locator (D-C52-09) | lane/c47_i39_k04 3d593c551 | 09:4xZ | DONE READY39 (green 1013298730566288, 14/14) |
 | b26 | runner force aarch64 | state/c52-runner-arch 9c44aac | 09:1xZ | PARTIAL: chained rerolls, 28/28 aarch64 in proof; load (goto timeouts at 10) |
 | b31 | integ39 full CI | state/c52-integ39 c33cba6 | 11:2xZ | INCONCLUSIVE: 217/300 EXCLUDED (chaining bug); no NEW real reds in what ran |
+| b33 | integ40 prep + siblings2 red | lane/c47_integ40 | 14:39Z | running |
+| b34 | shell old reds non-Q12 | lane/c47_i40_shell | 14:39Z | running |
+| b35 | frontend T-593-D6-01 + REQ-492 V1 | lane/c47_i40_fe2 | 14:39Z | running |
+| b36 | c28Crisp Chromium stall | state/c52-runner-crisp | 14:39Z | running |
+| b37 | soffice in-pod fix | state/c52-runner-soffice2 | 14:39Z | running |
+| b38 | CUJ-A re-walks on integ36 (A24 x3) | state/c52-cuj-a | 14:39Z | running |
 | b32 | runner chaining fix + integ39 CI rerun + verdict | state/c52-runner-arch2, state/c52-integ39 | 12:25Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
 | b14 | Word 75%-full + one-section-heading | - | 06:52Z | BLOCKED: runner lacks soffice -> b17 |
