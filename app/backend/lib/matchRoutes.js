@@ -146,15 +146,17 @@ function registerMatchRoutes(app, deps) {
         dropped: (Array.isArray(i.dropped_pieces) ? i.dropped_pieces : []).filter(Boolean).map((p) => ({ piece_no: Number(p.piece_no), requirement: str(p.requirement) })),
       })).sort((a, b) => a.input_no - b.input_no) : [];
       let state = 'running';
-      const runId = str((req.query || {}).run_id);
+      const given = str((req.query || {}).run_id);
       if (inputs.every((u) => reports.some((r) => r.input_no === u.input_no))) state = 'done';
-      else if (runId && readRun) {
-        const got = await readRun(req, runId);
+      else if (readRun) {
+        // The Review tab asks without a run id: the session's own latest run (run plans) says whether it ended, so a failed run never reads 'running'.
+        const own = given || str(((await read('__inspire_run_plans', 'job_run_id, updated_at')) || []).filter((r) => r.job_run_id != null).sort((x, y) => atOf({ event_at: y.updated_at }) - atOf({ event_at: x.updated_at }))[0]?.job_run_id);
+        const got = own ? await readRun(req, own) : null;
         const life = str(got && got.data && got.data.state && got.data.state.life_cycle_state);
         const result = str(got && got.data && got.data.state && got.data.state.result_state);
         if (['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'].includes(life)) state = life === 'TERMINATED' && result === 'SUCCESS' ? 'done' : 'failed';
       }
-      return res.json({ state, ...(runId ? { run_id: runId } : {}), inputs, reports, decisions, accepted });
+      return res.json({ state, ...(given ? { run_id: given } : {}), inputs, reports, decisions, accepted });
     } catch (err) {
       return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not read the match.');
     }
