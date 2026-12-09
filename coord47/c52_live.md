@@ -28,7 +28,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b26 | runner force aarch64 | state/c52-runner-arch 9c44aac | 09:1xZ | PARTIAL: chained rerolls, 28/28 aarch64 in proof; load (goto timeouts at 10) |
 | b31 | integ39 full CI | state/c52-integ39 c33cba6 | 11:2xZ | INCONCLUSIVE: 217/300 EXCLUDED (chaining bug); no NEW real reds in what ran |
 | b55 | integ39 install verdict | - | 15:3xZ | DONE INSTALL-OK (D-C52-12) |
-| b60 | Word page 33 diag + fix | lane/c47_i40_word_fill | 16:11Z | running |
+| b60 | Word page 33 | lane/c47_i40_word_fill 918fe7fc5 | 16:1xZ | DONE READY40 (Word tests green) |
+| b65 | BUILD integ40 picks + regen + targeted proof | lane/c47_integ40 | 16:49Z | running |
 | b61 | merge runners | state/c52-runner 537e2b63d | 16:1xZ | DONE: one runner |
 | b62 | funit timing | lane/c47_i40_funit_speed fc8b61f39 | 16:3xZ | REQ-806 5.5x faster; both = shard contention -> runner: timing files serial |
 | b59 | INSTALL integ39 | state/c52-deploywalk cc9173a | 15:4xZ | DONE: integ39 LIVE, 138/138, Discover OK |
