@@ -19,6 +19,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b23 | FND-C52-02 fail-closed | lane/c47_i39_failclosed 505e8fd8d | 09:1xZ | DONE READY39 (red 1021130991143673 -> green 367110180007635) |
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
 | b20 | integ38 CI verdict | state/c52-integ38 cc3462a | 08:1xZ | DONE NO-INSTALL (D-C52-08) |
+| b28 | BUILD integ39 + regen + targeted proof | lane/c47_integ39 | 10:35Z | running |
 | b24 | shell busy-state x2 | - | 09:1xZ | DONE no cause: load timing (D-C52-10) |
 | b25 | frontend aarch64 9 reds | lane/c47_i39_fe 63e98a5fb | 09:0xZ | READY39 (BUG-21 sessions-map regression fixed; 4 FLAKE); K04 -> b27 |
 | b27 | RC11K5-K04-01 locator (D-C52-09) | lane/c47_i39_k04 3d593c551 | 09:4xZ | DONE READY39 (green 1013298730566288, 14/14) |
