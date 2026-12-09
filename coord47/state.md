@@ -328,3 +328,4 @@
 - 22:51Z b110 BLOCKED-resolved: REQ-576 is a conflict with decided REQ-609 -> D-C52-23 (REQ-609 stands; walk check fix only). b111 dispatched: RUN-3b record each run's actual cost (lane/c47_runs_cost).
 - 22:51Z b110 resolved by D-C52-23; b111 RUN-3b dispatched.
 - 22:57Z b103 DONE (run 1123051958702090): 2 locator conflicts with REQ-594m, 2 flakes, 1 new dark-mode contrast red -> D-C52-24, b112 dispatched (lane/c47_i44_594m). Note: b103 briefly switched the shared ~/workspace/inspire to a detached head and restored main.
+- 22:59Z b108 DONE state/c52-devcounts 5b9cb4e coord47/dev_counts.py: DONE ON DEV (4207fb20d): Features 393/487, Bugs 126/230 (519/717); NOT-BUILT F59 B35, UNKNOWN F35 B69. Rule: a row is ON-DEV if any evidence commit (row SHAs or commits naming the id) is an ancestor of dev (generous for partial builds). b113 dispatched: triage the 198 not-done rows into ALREADY-DONE / ON-LANE / TO-BUILD (batched) / PROCESS.
