@@ -26,6 +26,14 @@ const FINISHED = ['done', 'failed', 'cancelled'];
 const LABELS = { running: 'Running', queued: 'Enqueued', done: 'Completed', archived: 'Archived', failed: 'Failed', cancelled: 'Cancelled', deferred: 'Deferred', planned: 'Planned' };
 // RUN-3 baseline for "discovery cost saved": the manual effort of documenting one table by hand, 2 hours at 100 USD an hour. One place to change it.
 const RUN_COST_BASELINE = { hours_per_table: 2, hourly_rate: 100 };
+// RUN-3b: what a run actually cost. LLM list prices in USD per 1M tokens by served-model name substring, the same models and input prices as STEP_LEDGER_INPUT_USD_PER_MTOK in
+// inspire_lib.py (Anthropic list prices, https://www.anthropic.com/pricing); cache reads bill at 0.1x and cache writes at 1.25x the input price. A model not listed is unpriced (usd null).
+const LLM_USD_PER_MTOK = [['claude-opus', { input: 5, output: 25 }], ['claude-sonnet', { input: 3, output: 15 }], ['claude-haiku', { input: 1, output: 5 }]];
+const CACHE_READ_X = 0.1;
+const CACHE_WRITE_X = 1.25;
+// Serverless Jobs compute list price per DBU (https://www.databricks.com/product/pricing/jobs) and an ASSUMED consumption per hour of run time: the Jobs API does not report DBUs,
+// so this is an estimate until system.billing.usage is readable by the App. Another compute type (a classic cluster bills by node type and count) is not priced.
+const DBU_RATES = { serverless: { usd_per_dbu: 0.35, dbu_per_hour: 4 } };
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
 const ENDED = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
 // REQ-806: a killed run never writes its own end, so the Databricks run state is the truth: the settled status and, for a failure, the platform's words.
@@ -180,13 +188,49 @@ function createRunPlans(deps) {
     return setStatus(ctx, row, 'failed', null, why);
   }
 
+  // RUN-3b: the actual cost of an ended run, written to launch_json.cost: LLM from the step ledger rows of the job run, DBUs from the run's execution time. A part that cannot be
+  // priced is null with its reason in source, never a guess.
+  async function costOf(ctx, row, run) {
+    const cost = { llm_usd: null, dbu_usd: null, llm_tokens: null, dbu: null, source: { llm: null, dbu: null } };
+    try {
+      const table = tableOf(ctx.inspireDatabase, LEDGER);
+      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT models, tokens_in, tokens_out, cache_read_tokens, cache_write_tokens FROM ${table} WHERE job_run_id = :job_run_id AND tokens_estimated IS NOT TRUE`, [str('job_run_id', row.job_run_id)], { quietMissing: true }));
+      const sum = (k) => got.reduce((a, r) => a + (finite(r[k]) || 0), 0);
+      cost.llm_tokens = { input: sum('tokens_in'), output: sum('tokens_out'), cache_read: sum('cache_read_tokens'), cache_write: sum('cache_write_tokens') };
+      const prices = got.map((r) => { const names = text(r.models).split(',').map(lower).filter(Boolean); const hit = names.length === 1 && LLM_USD_PER_MTOK.find(([k]) => names[0].includes(k)); return hit ? hit[1] : null; });
+      if (!got.length) cost.source.llm = 'no step ledger rows for this run';
+      else if (prices.includes(null)) cost.source.llm = 'a step used no model or more than one model, or one with no list price: tokens recorded, usd not priced';
+      else {
+        cost.llm_usd = got.reduce((a, r, i) => a + ((finite(r.tokens_in) || 0) * prices[i].input + (finite(r.tokens_out) || 0) * prices[i].output + (finite(r.cache_read_tokens) || 0) * prices[i].input * CACHE_READ_X + (finite(r.cache_write_tokens) || 0) * prices[i].input * CACHE_WRITE_X) / 1e6, 0);
+        cost.source.llm = 'step ledger tokens x LLM_USD_PER_MTOK';
+      }
+    } catch (err) { cost.source.llm = `step ledger not readable: ${text(err && err.message).slice(0, 120)}`; }
+    const tasks = (run && run.tasks) || [];
+    const ms = finite(run && run.execution_duration);
+    if (tasks.some((t) => t && t.cluster_instance && t.cluster_instance.cluster_id)) cost.source.dbu = 'classic cluster: DBUs depend on node type and count, not priced';
+    else if (ms == null) cost.source.dbu = 'the Jobs API reported no execution_duration';
+    else {
+      const rate = DBU_RATES.serverless;
+      cost.dbu = (ms / 3600000) * rate.dbu_per_hour;
+      cost.dbu_usd = cost.dbu * rate.usd_per_dbu;
+      cost.source.dbu = 'estimate: Jobs API execution_duration x DBU_RATES.serverless';
+    }
+    return cost;
+  }
+  async function settle(ctx, row, got) {
+    const ended = endedOf(got && got.ok && got.data && got.data.state);
+    if (!ended) return null;
+    const cost = await costOf(ctx, row, got.data).catch(() => null);
+    await setStatus(ctx, row, ended.status, null, ended.reason, cost ? { cost } : null).catch(() => { row.status = ended.status; if (ended.reason) row.launch_json = JSON.stringify({ ...savedOf(row), reason: ended.reason }); });
+    return ended;
+  }
+
   // One pass: settle the running runs from Databricks, then fill the free slots of each session in plan order.
   async function advance(ctx, onlySession) {
     const all = (await rows(ctx)).filter((r) => !onlySession || r.session_id === onlySession).sort(byPlan);
     for (const row of all.filter((r) => r.status === 'running' && r.job_run_id != null)) {
       const got = await deps.readRun(ctx.reqFor(lower(row.owner) || null), row.job_run_id).catch(() => null);
-      const ended = endedOf(got && got.ok && got.data && got.data.state);
-      if (ended) await setStatus(ctx, row, ended.status, null, ended.reason);
+      await settle(ctx, row, got);
     }
     const sessions = [...new Set(all.map((r) => r.session_id))];
     for (const session of sessions) {
@@ -456,8 +500,7 @@ function createRunPlans(deps) {
         const got = await deps.readRun(ctx.reqFor(lower(r.owner) || null), r.job_run_id).catch(() => null);
         const state = (got && got.ok && got.data && got.data.state) || {};
         // The read settles a run Databricks has ended (no wait for the timer), so the page never shows a dead run as running.
-        const ended = endedOf(state);
-        if (ended) await setStatus(ctx, r, ended.status, null, ended.reason).catch(() => { r.status = ended.status; if (ended.reason) r.launch_json = JSON.stringify({ ...savedOf(r), reason: ended.reason }); });
+        await settle(ctx, r, got);
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
       return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, label: LABELS[r.status] || text(r.status), job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : text(r.plan.reason), run_type: r.plan.run_type || null,
@@ -518,4 +561,4 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   return { plans, startTimer, ctxOf };
 }
 
-module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE };
+module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };
