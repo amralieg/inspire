@@ -2064,7 +2064,7 @@ app.get('/api/tables/:catalog/:schema', requireToken, async (req, res) => {
       for (const name of listed.metricViews) metricViews.add(`${catalog}.${schema}.${name}`);
       const hidden = new Set(hiddenMetricViews);
       for (const row of listed.rows) {
-        if (!byKey.has(row.full_name) && !hidden.has(row.full_name)) byKey.set(row.full_name, showUnreadable ? { ...row, readable: true } : row);
+        if (!byKey.has(row.full_name) && !hidden.has(row.full_name)) byKey.set(row.full_name, row);
       }
     }
     // Inspire's own tables and views are not the person's data (REQ-387): the one rule, inspireOwnObjects.js.
@@ -2082,7 +2082,7 @@ app.get('/api/tables/:catalog/:schema', requireToken, async (req, res) => {
       } catch (err) {
         // REQ-825: a listed table that is "not found" for the person (no USE SCHEMA) is not readable by them; for the App token it keeps today's reading.
         const reason = tableAccessReason(name, err && err.message);
-        return reason !== 'no read access' && !(reason === 'not found' && tok === personToken);
+        return tok === personToken ? false : reason !== 'no read access'; // the person's probe is proven only by success: an unrecognised error is not readable
       }
     };
     if (personToken && probeWarehouse && tables.length) {
