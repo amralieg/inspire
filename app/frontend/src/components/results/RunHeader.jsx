@@ -40,7 +40,7 @@ function ValueCard({ value, why, setWhy }) {
         <table data-value-by-kind="" className="mt-3 w-full border-t border-border text-sm tabular-nums">
           <thead><tr className="text-caption text-text-secondary"><th scope="col" className="py-1 text-start font-semibold">Kind</th><th scope="col" className="text-end font-semibold">Per year</th></tr></thead>
           <tbody>
-            {(value?.totals || []).flatMap((t) => [[STATUS_LABELS.calculated, t.calculated], [STATUS_LABELS.estimated, t.estimated], ['Total', t.amount]].filter(([, v]) => v != null)
+            {(value?.totals || []).flatMap((t) => [[STATUS_LABELS.calculated, t.calculated], [STATUS_LABELS.estimated, t.estimated], ['Total', t.amount]].filter(([k, v]) => v != null && (k === 'Total' || Number(v) !== 0))
               .map(([kind, v]) => <tr key={`${t.currency}:${kind}`} className={`border-t border-border ${kind === 'Total' ? 'font-bold' : ''}`}><td className="py-1">{`${kind} (${t.currency})`}</td><td className="text-end">{moneyText(t.currency, v)}</td></tr>))}
           </tbody>
         </table>
