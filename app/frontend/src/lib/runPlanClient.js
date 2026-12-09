@@ -39,3 +39,13 @@ export const startRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE
 export const deferRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/defer`, { ...where(ctx), plan_id: planId, session_id: ctx.sessionId || undefined });
 export const cancelRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/cancel`, { ...where(ctx), plan_id: planId, session_id: ctx.sessionId || undefined });
 export const moveRun = (planId, direction, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/move`, { ...where(ctx), plan_id: planId, session_id: ctx.sessionId || undefined, direction });
+
+// RUN-3: the run pane. Archive, restore, delete and cancel take { planId } and refuse with 409 { error } (the page shows the text).
+const planPost = (path) => (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/${path}`, { ...where(ctx), planId });
+export const archiveRun = planPost('archive');
+export const restoreRun = planPost('restore');
+export const deleteRun = planPost('delete');
+export const cancelPlan = planPost('cancel');
+const planGet = (path) => (planId, ctx = {}) => makeApiFetch(auth(ctx))(`${BASE}/${path}?${new URLSearchParams({ ...where(ctx), planId })}`);
+export const runAssets = planGet('assets'); // { apps, dashboards, genie }: what the run made; deleting the run does not remove them
+export const runSavedCost = planGet('saved_cost'); // { saved, manual_estimate, actual_cost, formula, inputs }

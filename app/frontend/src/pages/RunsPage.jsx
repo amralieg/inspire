@@ -13,6 +13,7 @@ import { RunValueLine } from '../components/ValueTotalsPanel';
 import { usePortfolio } from '../components/PortfolioCards';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
+import RunPane from '../components/RunPane';
 
 // REQ-587 G5/G6: the runs of a session. The queue (two running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
@@ -161,6 +162,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const move = (run, direction) => act((id, c) => moveRun(id, direction, c))(run);
   const cancel = act(cancelRun);
   const defer = act(deferRun);
+  const openRun = runs.find((r) => r.plan_id === openId);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
   const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
   // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
@@ -209,6 +211,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
       {anyRunValue(totals) && <ValueDisclaimer />}
         </div>
         <RunDetail run={runs.find((r) => r.plan_id === openId)} busy={busy === openId} onOpen={onOpen} onStart={start} onDefer={defer} onCancel={cancel} />
+        {openRun && <RunPane run={openRun} settings={settings} value={valueOf(openRun.session_id)} userKey={settings?.userName || settings?.databricksHost || ''} onClose={() => setOpenId('')} onOpen={onOpen} onChanged={refresh} />}
       </div>
     </div>
   );
