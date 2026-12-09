@@ -78,6 +78,9 @@ for i in $(seq 1 80); do
 done
 [ -n "${OUT:-}" ] && echo "$OUT" > ~/.c51/a14_sent_out
 [ $GRANT = yes ] || rm -f ~/.c51/a14_sent
+# v7c (c52): re-check before granting: the walk must still be running, have recorded WAITING, and not NOT_SENT (13:43Z run granted although the walk ended A14_NOT_SENT)
+if [ $GRANT = yes ]; then R=$(databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null || true)
+  if echo "$R" | grep -q A14_NOT_SENT || ! echo "$R" | grep -q '"waiting": *"A14_WAITING_FOR_GRANT"' || ! poll | grep -q '^RUNNING'; then echo "   re-check: walk is not waiting for a grant (not sent or ended): no grant"; GRANT=no; rm -f ~/.c51/a14_sent; fi; fi
 if [ $GRANT = yes ]; then
   echo "3/5 grant SELECT on the table to the walk SP"
   databricks grants update table "$T" -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"SELECT\"]}]}" >/dev/null
