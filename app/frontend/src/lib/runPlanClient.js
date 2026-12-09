@@ -8,7 +8,7 @@ const where = (ctx = {}) => ({ inspire_database: ctx.inspireDatabase || '', ware
 const auth = (ctx = {}) => ({ token: ctx.token, databricksHost: ctx.databricksHost });
 
 // RC7W-W2-08: advance=1 asks the backend to tick as the person first: a run the App's timer could not launch (it has no sign-in to check reads with) starts here.
-const fetchRuns = (sessionId, ctx = {}) => makeApiFetch(auth(ctx))(`${BASE}?${new URLSearchParams({ ...where(ctx), advance: '1', ...(sessionId ? { session_id: String(sessionId) } : {}) })}`);
+const fetchRuns = (sessionId, ctx = {}) => makeApiFetch(auth(ctx))(`${BASE}?${new URLSearchParams({ ...where(ctx), advance: '1', ...(sessionId ? { session_id: String(sessionId) } : {}), ...(ctx.includeArchived ? { include: 'archived' } : {}) })}`);
 
 export async function listRuns(sessionId, ctx = {}) {
   return (await fetchRuns(sessionId, ctx))?.runs || [];
@@ -39,3 +39,10 @@ export const startRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE
 export const deferRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/defer`, { ...where(ctx), plan_id: planId, session_id: ctx.sessionId || undefined });
 export const cancelRun = (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/cancel`, { ...where(ctx), plan_id: planId, session_id: ctx.sessionId || undefined });
 export const moveRun = (planId, direction, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/move`, { ...where(ctx), plan_id: planId, session_id: ctx.sessionId || undefined, direction });
+
+// RUN-2: archive, restore and delete one run; a refusal answers 409 {error} and the error carries that text. The assets call lists what a run built (delete never removes them).
+const planCall = (verb) => (planId, ctx = {}) => makeApiPostJson(auth(ctx))(`${BASE}/${verb}`, { ...where(ctx), planId, plan_id: planId, session_id: ctx.sessionId || undefined }, { raise: false });
+export const archiveRun = planCall('archive');
+export const restoreRun = planCall('restore');
+export const deleteRun = planCall('delete');
+export const runAssets = async (planId, ctx = {}) => (await makeApiFetch(auth(ctx))(`${BASE}/assets?${new URLSearchParams({ ...where(ctx), planId })}`, { raise: false })) || {};
