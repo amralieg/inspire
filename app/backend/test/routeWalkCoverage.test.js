@@ -80,6 +80,11 @@ const NOT_WALKED = {
   'POST /api/inspire/runplans/move': 'moves a queued run only when the caller stored it; no non-owner harness row walks it yet, and c43QueueMove.test.js proves the move and the owner rule',
   'POST /api/inspire/runplans/start': 'starts a deferred run only when the caller stored it; no non-owner harness row walks it yet, and d6RunPlans.test.js proves Start refuses a run of someone else',
   'POST /api/inspire/runplans/cancel': 'cancels a run only when the caller stored it; no non-owner harness row walks it yet, and d6RunPlans.test.js proves a deferred, queued or running run is cancelled',
+  'POST /api/inspire/runplans/archive': 'archives a finished run only when the caller stored it; no non-owner harness row walks it yet, and runsArchive.test.js proves the owner rule',
+  'POST /api/inspire/runplans/restore': 'restores an archived run only when the caller stored it; no non-owner harness row walks it yet, and runsArchive.test.js proves the owner rule',
+  'POST /api/inspire/runplans/delete': 'deletes the run state and use-case rows only when the caller stored it; no non-owner harness row walks it yet, and runsArchive.test.js proves the owner rule',
+  'GET /api/inspire/runplans/assets': 'lists what a run built only when the caller stored it; no non-owner harness row walks it yet, and runsArchive.test.js proves the owner rule',
+  'GET /api/inspire/runplans/saved_cost': 'reads the saved cost of a run only when the caller stored it; no non-owner harness row walks it yet, and runsArchive.test.js proves the owner rule',
   'POST /api/inspire/runplans/tick': 'advances the queue of runs their owners already queued and stores nothing new; no non-owner harness row walks it yet, and d6RunPlans.test.js proves the launch order and the slot limit',
 };
 const LITERAL = /\bapp\.(get|post|put|patch|delete|all)\(\s*(['"`])(.*?)\2([^\n]*)/g;
