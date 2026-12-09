@@ -5213,58 +5213,6 @@ def parse_readable_tables(text):
     return {str(name).replace("`", "").strip().lower() for name in parsed}
 
 
-# REQ-593a: the metadata of the run's scope, read by the App as the signed-in person at launch (job-only param 21_metadata_snapshot: gzip JSON
-# lines, one object per information_schema view row, {"view": name, <the view's columns>}). The job reads no metadata as its own principal.
-PERSON_READS = {"snapshot": None}
-SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader reads
-    "schemata": ("catalog_name", ["catalog_name", "schema_name"]),
-    "tables": ("table_catalog", ["table_catalog", "table_schema", "table_name", "table_type", "comment", "data_source_format", "last_altered"]),
-    "columns": ("table_catalog", ["table_catalog", "table_schema", "table_name", "column_name", "data_type", "comment", "is_nullable", "ordinal_position"]),
-    "table_constraints": ("table_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "table_catalog", "table_schema", "table_name", "constraint_type"]),
-    "key_column_usage": ("table_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "table_catalog", "table_schema", "table_name", "column_name", "ordinal_position", "position_in_unique_constraint"]),
-    "referential_constraints": ("constraint_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "unique_constraint_catalog", "unique_constraint_schema", "unique_constraint_name"]),
-    "table_tags": ("catalog_name", ["catalog_name", "schema_name", "table_name", "tag_name", "tag_value"]),
-    "column_tags": ("catalog_name", ["catalog_name", "schema_name", "table_name", "column_name", "tag_name", "tag_value"]),
-}
-SNAPSHOT_BIGINT = {"ordinal_position", "position_in_unique_constraint"}
-PERSON_READS_AGAIN = "open the Data step again and Launch"
-
-
-def parse_metadata_snapshot(path):
-    """The snapshot file as {"catalogs": {catalog: {view: {"columns": [[name, type]], "rows": [[...]]}}}}; "" = none handed over (None)."""
-    path = str(path or "").strip()
-    if not path:
-        return None
-    try:
-        with open(path, "rb") as raw:
-            gzipped = raw.read(2) == b"\x1f\x8b"
-        import gzip
-        with (gzip.open(path, "rt", encoding="utf-8") if gzipped else open(path, encoding="utf-8")) as handle:
-            objects = [json.loads(line) for line in handle if line.strip()]
-    except Exception as error:
-        raise ValueError(f"the details of your tables, read as you, could not be opened; {PERSON_READS_AGAIN}") from error
-    catalogs = {}
-    for item in objects:
-        view = str(item.get("view") or "").lower()
-        if view in SNAPSHOT_VIEWS:
-            catalogs.setdefault(str(item.get(SNAPSHOT_VIEWS[view][0]) or "").lower(), []).append((view, item))
-    out = {"version": 1, "catalogs": {}}
-    for catalog, items in catalogs.items():
-        views = out["catalogs"][catalog] = {v: {"columns": [[c, "bigint" if c in SNAPSHOT_BIGINT else "string"] for c in cols], "rows": []}
-                                            for v, (_, cols) in SNAPSHOT_VIEWS.items()}
-        for view, item in items:
-            views[view]["rows"].append([item.get(c) for c in SNAPSHOT_VIEWS[view][1]])
-    return out
-
-
-def person_reads_required(logger):
-    """A launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words."""
-    missing = [name for name, held in (("the readable-table list from your access check", READABLE_TABLES["names"] is not None),
-                                       ("the details of your tables, read as you,", PERSON_READS["snapshot"] is not None)) if not held]
-    if missing:
-        raise ValueError(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing; {PERSON_READS_AGAIN}")
-
-
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
 
@@ -7312,34 +7260,6 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
     if args:
         return _with_metadata_retries(spark_session, lambda: spark_session.sql(query, args=args).collect(), logger, context)
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
-
-
-class SnapshotSpark:
-    """REQ-593a: the run's metadata as the person read it (one snapshot). Metadata SQL is answered from the snapshot through temp views; SHOW and
-    DESCRIBE, and any view the snapshot lacks, are refused, so the job's own identity never lists a table."""
-    _VIEW = re.compile(r"(`[^`]+`|\w+)\s*\.\s*`?information_schema`?\s*\.\s*`?(\w+)`?", re.I)
-
-    def __init__(self, spark, snapshot):
-        self._spark, self._names = spark, {}
-        for index, (catalog, views) in enumerate(sorted((snapshot.get("catalogs") or {}).items())):
-            for view, body in views.items():
-                name = f"_inspire_snap_{index}_{view}"
-                ddl = ", ".join(f"`{column}` {kind}" for column, kind in body["columns"])
-                spark.createDataFrame([tuple(row) for row in body["rows"]], ddl).createOrReplaceTempView(name)
-                self._names[(catalog.lower(), view.lower())] = name
-
-    def sql(self, query, *args, **kwargs):
-        if re.match(r"\s*(SHOW|DESCRIBE|DESC)\b", query, re.I):
-            raise RuntimeError("not read: the metadata snapshot lists what this run may see")
-        def swap(match):
-            key = (match.group(1).strip("`").lower(), match.group(2).lower())
-            if key not in self._names:
-                raise RuntimeError(f"{key[0]}.information_schema.{key[1]} is not in the metadata snapshot")
-            return self._names[key]
-        return self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)
-
-    def __getattr__(self, name):
-        return getattr(self._spark, name)
 
 
 def profile_column_parts(profile, name_of=None):
@@ -9928,11 +9848,8 @@ class DataLoader:
     # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
-                 max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=None):
+                 max_parallelism=10, schema_timeout_seconds=900):
         self.spark = SparkSession.builder.getOrCreate()
-        self._snapshot = metadata_snapshot or PERSON_READS["snapshot"]  # REQ-593a: metadata read as the person; None = nothing handed over
-        if self._snapshot:
-            self.spark = SnapshotSpark(self.spark, self._snapshot)
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
@@ -10451,33 +10368,6 @@ class DataLoader:
                 self._load_tags(cat, sch, chunk)
         return loaded
 
-    def _snapshot_constraint_rows(self, cat, sch, names):
-        """The primary- and foreign-key rows the SQL path joins in information_schema, joined here from the person's snapshot."""
-        def view(name):
-            body = next((v[name] for c, v in self._snapshot["catalogs"].items() if c.lower() == cat.lower() and name in v), None) or {"columns": [], "rows": []}
-            return [types.SimpleNamespace(**dict(zip([c[0] for c in body["columns"]], row))) for row in body["rows"]]
-        cid = lambda r: (r.constraint_catalog, r.constraint_schema, r.constraint_name)
-        kcus, rcs = view("key_column_usage"), {cid(r): r for r in view("referential_constraints")}
-        tcs = [r for r in view("table_constraints") if str(r.table_schema).lower() == sch.lower() and str(r.table_name).lower() in names]
-        pk, fk = [], []
-        for tc in tcs:
-            for k in sorted((k for k in kcus if cid(k) == cid(tc)), key=lambda k: k.ordinal_position):
-                if tc.constraint_type == "PRIMARY KEY":
-                    pk.append(types.SimpleNamespace(table_catalog=tc.table_catalog, table_schema=tc.table_schema, table_name=tc.table_name,
-                                                    column_name=k.column_name, ordinal_position=k.ordinal_position))
-                elif tc.constraint_type == "FOREIGN KEY" and cid(tc) in rcs:
-                    rc = rcs[cid(tc)]
-                    position = k.position_in_unique_constraint if k.position_in_unique_constraint is not None else k.ordinal_position
-                    ref = next((r for r in kcus if (r.constraint_catalog, r.constraint_schema, r.constraint_name) == (
-                        rc.unique_constraint_catalog, rc.unique_constraint_schema, rc.unique_constraint_name) and r.ordinal_position == position), None)
-                    fk.append(types.SimpleNamespace(
-                        table_catalog=k.table_catalog, table_schema=k.table_schema, table_name=k.table_name, column_name=k.column_name,
-                        ordinal_position=k.ordinal_position, constraint_name=tc.constraint_name, ref_constraint_catalog=rc.unique_constraint_catalog,
-                        ref_constraint_schema=rc.unique_constraint_schema, ref_constraint_name=rc.unique_constraint_name, ref_position=position,
-                        referenced_table_catalog=getattr(ref, "table_catalog", None), referenced_table_schema=getattr(ref, "table_schema", None),
-                        referenced_table_name=getattr(ref, "table_name", None), referenced_column_name=getattr(ref, "column_name", None)))
-        return pk, fk
-
     def _load_constraints(self, catalog, schema, tables):
         cat = inspire_normalize_identifier(str(catalog or ""))
         sch = inspire_normalize_identifier(str(schema or ""))
@@ -10491,8 +10381,7 @@ class DataLoader:
         in_sql, params = _sql_in_list_params(names, "t")
         params["schema"] = sch.lower()
         try:
-            pk_rows, fk_rows = self._snapshot_constraint_rows(cat, sch, names) if self._snapshot else (None, None)
-            pk_rows = pk_rows if pk_rows is not None else _metadata_rows(
+            pk_rows = _metadata_rows(
                 self.spark,
                 f"SELECT tc.table_catalog AS table_catalog, tc.table_schema AS table_schema, tc.table_name AS table_name, "
                 f"kcu.column_name AS column_name, kcu.ordinal_position AS ordinal_position "
@@ -10503,8 +10392,9 @@ class DataLoader:
                 f"WHERE tc.table_schema = :schema AND tc.table_name IN ({in_sql}) AND tc.constraint_type = 'PRIMARY KEY' "
                 f"ORDER BY tc.table_name, kcu.ordinal_position",
                 args=params, logger=self.logger, context=f"primary keys {cat}.{sch}")
+            fk_rows = None
             last_error = None
-            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position") if fk_rows is None else ():
+            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position"):
                 try:
                     fk_rows = _metadata_rows(
                         self.spark,
@@ -13276,7 +13166,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "8fda54f81a9587cb775614d3ca64b0d7a7e3bc846702dd236db9d5354a671c6f", "size": 2046880}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e2301b3590f077179a2c551448a0b81da2114b14896b731f750d3f10e1aacaad", "size": 2047048}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -19232,6 +19122,21 @@ IMPLEMENT_LAUNCH_TABLE = "__inspire_launch"
 
 def implement_table_ref(database) -> str:
     return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_TABLE}" if database else ""
+IMPLEMENT_SIBLINGS_VIEW = "__inspire_implement_siblings"
+
+
+def implement_siblings_view(database) -> str:
+    return f"{inspire_quote_qualified_name(database)}.{IMPLEMENT_SIBLINGS_VIEW}" if database else ""
+
+
+def implement_siblings_select(implement_table: str) -> str:
+    # The only columns the App needs to link its siblings, of the done rows only (IMPLEMENT_DONE_STATUSES): the view of it is what
+    # the App's service principal reads, never the whole implement table.
+    done = ", ".join(f"'{status}'" for status in IMPLEMENT_DONE_STATUSES)
+    return ("SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url "
+            f"FROM {implement_table} WHERE `status` IN ({done}) AND `app_url` IS NOT NULL")
+
+
 IMPLEMENT_STAGE = "Implement Use Cases"
 IMPLEMENT_UNINSTALLED = "uninstalled"
 IMPLEMENT_GENIE_PENDING = "pending"
@@ -39589,7 +39494,6 @@ class DatabricksInspire:
                     # Enable two-pass mode for intelligent batching based on table sizes
                     # Enable column sampling for tables with >250 columns
                     # Use streaming for schemas with >10K tables
-                    person_reads_required(self.logger)  # REQ-593a: no metadata or rows are read as the job's principal without the person's snapshot
                     self.data_loader = DataLoader(
                         catalogs=self.catalogs_str,
                         schemas=self.schemas_str,
@@ -70465,7 +70369,7 @@ class JobLauncher:
             return []
         shell_sql = modules["shell_sql"]
         try:
-            rows = [row.asDict() for row in self.spark.sql(f"SELECT CAST(`use_case_id` AS STRING) AS use_case_id, CAST(`app_name` AS STRING) AS app_name, CAST(`app_url` AS STRING) AS app_url FROM {implement_table} WHERE `status` = 'ready' AND `app_url` IS NOT NULL").collect()]
+            rows = [row.asDict() for row in self.spark.sql(implement_siblings_select(implement_table)).collect()]
         except Exception as error:
             self.logger.warning(f"[SIBLINGS] the other use cases of this business could not be read: {redact_error(error)[:300]}")
             return []
@@ -70482,7 +70386,7 @@ class JobLauncher:
                                       jobs={page["id"]: context.get("job_id")}, admin=self._implement_app_admin(context),
                                       business=getattr(self, "business_name", ""), alerts={page["id"]: self._implement_alert_link(context)},
                                       review_run=implement_run_review_link(outputs.get("inspire_url"), context["key"][0]),
-                                      siblings=self._implement_siblings(context, modules), siblings_table=self._implement_table_sql(),
+                                      siblings=self._implement_siblings(context, modules), siblings_table=implement_siblings_view(getattr(self, "inspire_database", "") or ""),
                                       database=getattr(self, "inspire_database", "") or "",
                                       feedback_table=inspire_app_feedback_table(getattr(self, "inspire_database", "") or "", (outputs or {}).get("app_name") or "", context["uc_id"])
                                       if getattr(self, "inspire_database", "") else "",
@@ -71861,6 +71765,7 @@ class JobLauncher:
                 made = self._implement_app_feedback_inside(feedback, ran)
             warnings += made
             feedback_ok = not made
+            siblings, siblings_why = self._implement_siblings_view(), "The App cannot read its other use cases yet, so its Use cases list stays empty."
             if client_id and not per_user:
                 unread = self._implement_app_read_grants(tables, access, client_id, ran, context["result_table"])
                 if unread:
@@ -71907,6 +71812,8 @@ class JobLauncher:
                                     + "; ".join(dict.fromkeys(denied_scope)))
                     implement_list_permission(permissions, client_id, denied_scope,
                                               "The App cannot read its Data Filters view yet, so the filters show nothing.")
+                implement_list_permission(permissions, client_id, self._implement_app_principal_grants(client_id, siblings, "", ran),
+                                          siblings_why)
                 if alert_folder:
                     warnings += self._implement_app_alert_access(alert_folder, client_id)
             elif client_id:
@@ -71936,6 +71843,9 @@ class JobLauncher:
                 builder_denied = self._implement_builder_object_grants(list(views) + [r for r in [context.get("reasons_view") or ""] if r], ran)
                 implement_list_permission(permissions, self._implement_builder(), builder_denied,
                                           "The build created these objects and cannot give you read access to them yet.")
+                for person in audience:
+                    implement_list_permission(permissions, person["name"], self._implement_app_principal_grants(person["name"], siblings, "", None),
+                                              siblings_why, exact=True)
                 warnings += problems
                 # Only App-owned scope views are granted to the audience. A source table the App reads directly is never granted to a
                 # person or group: that would be raw table access (the source check and the rebuild message cover it instead).
@@ -72925,6 +72835,19 @@ class JobLauncher:
         self.logger.info(f"[IMPLEMENT-RESTORE-VIEWS] {context['uc_id']}: {name} did not publish; put back {inspire_plural(len(views), 'App view')} unchanged, "
                          "and the readers of the App's views are granted again")
         return drops
+
+    def _implement_siblings_view(self) -> list:
+        # The App lists its sibling use cases from this view (done rows, three columns), granted like the App's other views.
+        # An App built before this view existed gets the grant on its next build.
+        siblings_view = implement_siblings_view(getattr(self, "inspire_database", "") or "")
+        if not siblings_view:
+            return []
+        try:
+            self._implement_sql_retried(f"CREATE VIEW IF NOT EXISTS {siblings_view} AS {implement_siblings_select(self._implement_table_sql())}")
+        except Exception as error:
+            self.logger.warning(f"[SIBLINGS] the view the App reads its other use cases from could not be created: {redact_error(error)[:300]}")
+            return []
+        return [siblings_view]
 
     def _implement_app_principal_grants(self, principal: str, views, reasons_view: str, ran: list = None) -> list:
         # One grant path for every principal that reads an App's objects: the live service principal of a service-principal
@@ -75923,11 +75846,6 @@ def main():
     except Exception:
         readable_tables_str = ""
     READABLE_TABLES["names"] = parse_readable_tables(readable_tables_str)
-    try:
-        metadata_snapshot_str = dbutils.widgets.get("21_metadata_snapshot") or ""
-    except Exception:
-        metadata_snapshot_str = ""
-    PERSON_READS["snapshot"] = parse_metadata_snapshot(metadata_snapshot_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)
