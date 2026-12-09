@@ -17,3 +17,12 @@ test('RC11K3-K05-01: valueChips (moneyText: Review header, all-runs box) gives a
   const text = valueChips([{ kind: 'money', unit: 'USD', amount: 806e18 }]).shown[0].text;
   assert.match(text, SHORT, text);
 });
+
+test('D-C51-19: a half-way amount rounds up to the same digits in English and Arabic', async () => {
+  const { moneyText } = await import('../src/lib/valueWizard.js');
+  const digits = (s) => s.match(/\d+(?:\.\d+)?/)[0];
+  for (const [n, d] of [[1_150_000, '1.2'], [5_550_000, '5.6'], [2_250_000_000, '2.3']]) {
+    assert.equal(digits(moneyText('USD', n, 'English')), d);
+    assert.equal(digits(moneyText('USD', n, 'Arabic')), d);
+  }
+});
