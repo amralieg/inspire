@@ -30210,8 +30210,14 @@ def implement_app_missing_jobs(resources, jobs) -> list:
             if not any(_implement_holds_job(r, implement_app_job_resource(page_id, job_id)) for r in held)]
 
 
-def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "") -> list:
+def implement_app_holds_endpoint(resources, endpoint: str) -> bool:
+    return not endpoint or any(isinstance(r, dict) and (r.get("serving_endpoint") or {}).get("name") == endpoint for r in resources or [])
+
+
+def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "", endpoint: str = "") -> list:
     out = list(resources or [])
+    if not implement_app_holds_endpoint(out, endpoint):
+        out.append({"name": IMPLEMENT_APP_ENDPOINT_RESOURCE, "serving_endpoint": {"name": endpoint, "permission": "CAN_QUERY"}})
     if warehouse and implement_app_warehouse_of(out) != warehouse:
         at = next((i for i, r in enumerate(out) if isinstance(r, dict) and isinstance(r.get("sql_warehouse"), dict)), None)
         if at is None:
@@ -30239,6 +30245,7 @@ def implement_app_postgres_resource() -> dict:
 
 IMPLEMENT_APP_YAML = "app.yaml"
 IMPLEMENT_APP_WAREHOUSE_RESOURCE = "sql-warehouse"
+IMPLEMENT_APP_ENDPOINT_RESOURCE = "serving-endpoint"
 IMPLEMENT_APP_POSTGRES_ENV = ("PGAPPNAME", "PGDATABASE", "PGHOST", "PGPORT", "PGSSLMODE", "PGUSER")
 IMPLEMENT_LAKEBASE_APP_ENV = {"name": "LAKEBASE_ENDPOINT", "valueFrom": IMPLEMENT_LAKEBASE_RESOURCE}
 IMPLEMENT_APP_ENV_ENTRY = re.compile(r"^[ ]*-[ ]*name:[ ]*([A-Za-z_][A-Za-z0-9_]*)[ ]*\n[ ]*(value|valueFrom):[ ]*(\S[^\n]*?)[ ]*$", re.M)
@@ -71672,6 +71679,10 @@ class JobLauncher:
                     or str(((context.get("spec") or {}).get("config") or {}).get("warehouse_id") or "").strip())
         return implement_app_warehouse(context.get("spec"))
 
+    @staticmethod
+    def _implement_app_endpoint(context: dict) -> str:
+        return str(((context.get("spec") or {}).get("config") or {}).get("ai_endpoint") or (context.get("notebook_spec") or {}).get("ai_endpoint") or "")
+
     def _implement_owns_app(self, uc_id, app) -> bool:
         description = str((app or {}).get("description") or "")
         if uc_id is None:
@@ -71718,14 +71729,15 @@ class JobLauncher:
             return app, redact_error(error)[:300]
 
     def _implement_app_job_resources(self, app_name: str, app: dict, jobs, warnings: list, postgres: bool = False,
-                                     poll_s: int = 10, warehouse: str = "") -> tuple:
+                                     poll_s: int = 10, warehouse: str = "", endpoint: str = "") -> tuple:
         held = list(app.get("resources") or [])
         was = implement_app_warehouse_of(held)
         moves = bool(warehouse) and bool(was) and was != warehouse
-        if not moves and not implement_app_missing_jobs(held, jobs) and (not postgres or implement_app_holds_postgres(held)):
+        if not moves and not implement_app_missing_jobs(held, jobs) and (not postgres or implement_app_holds_postgres(held)) \
+                and implement_app_holds_endpoint(held, endpoint):
             return app, False
         app, problem = self._implement_set_app_scopes(app_name, app, list(app.get("user_api_scopes") or []),
-                                                      implement_app_resources(held, jobs, postgres, warehouse if moves else ""),
+                                                      implement_app_resources(held, jobs, postgres, warehouse if moves else "", endpoint),
                                                       poll_s)
         if moves and implement_app_warehouse_of(app.get("resources") or []) != warehouse:
             raise ImplementBlocked(f"the App {app_name} still reads with SQL warehouse {was}, because go/inspire could not move "
@@ -71841,7 +71853,8 @@ class JobLauncher:
                 try:
                     app = self._implement_api("POST", "/api/2.0/apps", {
                         "name": app_name, "description": f"{self._implement_app_owner_tag(context['uc_id'])}: {context['use_case'].get('Name')}"[:250],
-                        "resources": implement_app_resources([], jobs, on_lakebase, self._implement_app_warehouse(context)),
+                        "resources": implement_app_resources([], jobs, on_lakebase, self._implement_app_warehouse(context),
+                                                                self._implement_app_endpoint(context)),
                         **({"user_api_scopes": scopes} if scopes else {})})
                 except Exception as create_error:
                     raise ImplementBlocked(f"the App {app_name} could not be created: {redact_error(create_error)[:500]}")
@@ -71850,7 +71863,8 @@ class JobLauncher:
                     app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
             app = self._implement_app_scopes(app_name, app, scopes, warnings, poll_s)
             app, resourced = self._implement_app_job_resources(app_name, app, jobs, warnings, on_lakebase, poll_s,
-                                                               "" if merged else self._implement_app_warehouse(context))
+                                                               "" if merged else self._implement_app_warehouse(context),
+                                                               self._implement_app_endpoint(context))
             if on_lakebase and not implement_app_holds_postgres(app.get("resources") or []):
                 to_delta("go/inspire could not give the App its Lakebase database as a resource")
             if not merged:
