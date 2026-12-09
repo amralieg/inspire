@@ -17,7 +17,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b13 | BUILD integ38 + regen + full CI | lane/c47_integ38, state/c52-integ38 | 06:51Z | running |
 | b17 | runner: soffice + poppler for funit | state/c52-runner-soffice | 06:53Z | running |
 | b14 | Word 75%-full + one-section-heading | - | 06:52Z | BLOCKED: runner lacks soffice -> b17 |
-| b16 | walker fixes D03 + M0203 | state/c52-walkfix | 06:52Z | running |
+| b16 | walker fixes D03 + M0203 | state/c52-walkfix f4b0939 | 06:52Z | DONE (reviewed); walks on integ38 use it |
 | b15 | C36-W1a-01 + a3 DPI | - | 06:5xZ | DONE 2 FLAKE; watch c28Crisp funit_6of6 Chromium stall (a1, RC7C-C-01) |
 | b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
