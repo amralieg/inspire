@@ -20,7 +20,11 @@ const SAVED = { version: 2, saved_at: '2026-11-20T10:00:00Z', saved_by: 'amr@exa
 const mountWith = ({ puts = [], posts = [], saved = SAVED, putReply = null, history = [] } = {}) => mountWizard({ puts, posts, saved, putReply, history });
 
 // REQ-438 v8 value box: the amount and its "(estimated)" qualifier sit on their own lines; this reads them as one.
-const amount = async (card) => `${(await card.locator('[data-value-amount]').innerText()).trim()} ${(await card.locator('[data-value-qualifier]').innerText()).trim()}`;
+// The open dialog hides the list from role queries (C47-CUJ-A06), so the row is found by its data attribute.
+const amount = async (card) => {
+  const row = card.page().locator('[data-use-case-row]').filter({ hasText: 'Predict churn' });
+  return `${(await row.locator('[data-value-amount]').innerText()).trim()} ${(await row.locator('[data-value-qualifier]').innerText()).trim()}`;
+};
 const openDialog = async (page) => {
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
   await dialog.waitFor();

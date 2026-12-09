@@ -52,7 +52,8 @@ function backend() {
   return { state, mount, init };
 }
 
-const label = (page, id) => page.locator(`[data-use-case-row][data-use-case-no="${id}"]`).getByRole('button', { name: /generate docs/i });
+// found by tag, not role: the open dialog hides the list from role queries (C47-CUJ-A06)
+const label = (page, id) => page.locator(`[data-use-case-row][data-use-case-no="${id}"]`).locator('button').filter({ hasText: /generate docs/i });
 
 async function finishWizard(page, id) {
   await label(page, id).click();
