@@ -98,6 +98,8 @@ const ERROR_BOX = 'text-xs text-error-fg bg-error-bg border border-error/20 roun
 const NOTE_BOX = 'text-xs text-info-fg bg-info-bg border border-info/20 rounded-lg px-3 py-2';
 // Header actions (REQ-545): one row at the reading edge under the name that wraps when it does not fit; More is last.
 const HEADER_ACTIONS = 'flex w-full flex-wrap items-center justify-start gap-1.5';
+// C47-CUJ-C-C17 (REQ-145): in a pane narrower than 30rem the action labels keep their name for readers but show only the icon, so the row stays one line.
+const PHONE_ICON_ONLY = '@max-[30rem]:sr-only';
 const OUTLINE_BUTTON = 'inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 const LINK = 'text-sm font-semibold text-db-red-fg inline-flex items-center gap-1 hover:underline';
 const DANGER_BUTTON = `${OUTLINE_BUTTON} border-error/40 text-error-fg`;
@@ -1988,12 +1990,12 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               {latest?.app_url && (
                 <a data-open-app="" href={latest.app_url} target="_blank" rel="noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-solid px-2.5 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover glow-focus">
-                  <ExternalLink size={14} /> Open App
+                  <ExternalLink size={14} /> <span className={PHONE_ICON_ONLY}>Open App</span>
                 </a>
               )}
               <Button type="button" size="sm" variant={vibes.length && !latest?.app_url ? 'primary' : 'secondary'} data-vibe-features="" data-collected={vibes.length} onClick={() => openFeatures()}
                 className={vibes.length > 0 && !active ? 'edit-mvp-invite' : ''}>
-                <Pencil size={14} /> {vibeFeaturesLabel(vibes)}
+                <Pencil size={14} /> <span className={PHONE_ICON_ONLY}>{vibeFeaturesLabel(vibes)}</span>
               </Button>
               {unpublished && (
                 <Button type="button" data-change-choices="" onClick={() => onEdit(null, live)} size="sm">
@@ -2001,7 +2003,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
                 </Button>
               )}
               <button type="button" disabled={active || submitBusy} title={active ? 'Wait for this run to finish' : undefined} onClick={() => setUninstalling(true)} className={DANGER_BUTTON}>
-                <Trash2 size={14} /> Uninstall this use case
+                <Trash2 size={14} /> <span className={PHONE_ICON_ONLY}>Uninstall this use case</span>
               </button>
             </>
           ) : (
