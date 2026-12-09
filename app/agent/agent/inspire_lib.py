@@ -32391,7 +32391,9 @@ def implement_app_merge(host: dict, settings: dict, page: dict, session_id, look
     merged = dict(held, version=settings["version"], pages=ids, built_at=settings["built_at"], jobs=jobs,
                   admin=implement_app_kept_admin(held, run_as, settings.get("admin")),
                   alerts=implement_app_alerts(held.get("alerts"), ids, page["id"], link), use_case_owners=named,
-                  **{k: settings[k] for k in ("siblings", "siblings_table") if k in settings},
+                  **{k: settings[k] for k in ("siblings_table",) if k in settings},
+                  **({"siblings": [s for s in settings["siblings"] if s.get("use_case_id") not in {p.get("use_case_id") for p in pages}]}
+                     if "siblings" in settings else {}),
                   **({"business": settings["business"]} if settings.get("business") else {}))
     return merged, pages, page
 
@@ -72843,6 +72845,7 @@ class JobLauncher:
         # The build's last grant step for a user-authorization App: after _implement_share has shared it, the audience gets the grants
         # on the App-owned views. The statements that ran are recorded under grants.app_audience, and a refusal becomes Permission Required.
         views = self._implement_app_read_views(context)
+        views = views + [v for v in self._implement_siblings_view() if v not in views] if views else views
         ran, problems = [], []
         if views:
             _audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "",
