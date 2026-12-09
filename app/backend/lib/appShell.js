@@ -29,7 +29,9 @@ function bundledNotebookText() {
 }
 
 // The Lakebase catalog the build writes to is named once, in the agent notebook (IMPLEMENT_LAKEBASE_CATALOG); the offer reads it from there.
-function lakebaseCatalogOf(notebookText = bundledNotebookText()) {
+let bundledCatalog = null; // the bundled notebook never changes while the App runs: its catalog name is read once, not on every Databricks call
+function lakebaseCatalogOf(notebookText) {
+  if (notebookText === undefined) return bundledCatalog || (bundledCatalog = lakebaseCatalogOf(bundledNotebookText()));
   const hits = [...String(notebookText).matchAll(/IMPLEMENT_LAKEBASE_CATALOG = \\?"([A-Za-z0-9_]+)\\?"/g)];
   if (!hits.length) throw new Error(`the bundled agent notebook names no Lakebase catalog; ${UPDATE_HINT}`);
   return hits[0][1];
