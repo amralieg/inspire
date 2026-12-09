@@ -124,7 +124,7 @@ def test_snapshot_loader_runs_no_information_schema_show_or_describe(ns, snapsho
     assert len(dl._fetch_tables_for_schema("cat", "sch")) == 2
     dl._load_schema_metadata("cat", "sch", ["a", "b"], include_tags=True)
     assert [q for q in spark.statements if re.search(r"\.\s*`?information_schema|^\s*(show|describe|desc)\b", q, re.I)] == []
-    assert spark.statements  # the reads ran, on the snapshot's temp views
+    assert spark.statements == []  # v2: every read is a Python read of the snapshot rows, no SQL reaches Spark
     assert dl.table_metadata[dl._lkey("cat", "sch", "a")]["table_type"] == "MANAGED"
     assert [c["name"] for c in dl._table_columns[dl._lkey("cat", "sch", "a")]] == ["id"]
     assert dl.primary_keys[dl._lkey("cat", "sch", "a")] == ["id"]
@@ -202,3 +202,12 @@ def test_loader_reads_metadata_only_through_the_snapshot_reader():
             if isinstance(node, ast.Assign) and any(is_self_spark(t) for t in node.targets) and method.name != "__init__":
                 strays.append(f"{method.name}:assigns self.spark")
     assert strays == [] and wrapped
+
+
+# v2 (D-C51-13): the snapshot session rewrites and runs nothing, so the v120 SQL audit sees every call site as written
+def test_snapshot_session_runs_no_sql_and_rewrites_nothing():
+    tree = ast.parse(LIB.read_text(encoding="utf-8"))
+    snap = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "SnapshotSpark")
+    sql = next(m for m in snap.body if isinstance(m, ast.FunctionDef) and m.name == "sql")
+    assert not [n for n in ast.walk(sql) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") in ("sql", "sub")]
+    assert not [n for n in ast.walk(snap) if isinstance(n, ast.Attribute) and n.attr in ("createDataFrame", "createOrReplaceTempView")]
