@@ -163,7 +163,7 @@ function RunsHarness({ step }) {
     <ThemeProvider>
       {step === 'cards'
         ? cards.map((c) => <div key={c.id} data-card={c.id}><SharedFindingNote card={c} cards={cards} onOpenCard={(id) => setOpened(id)} /></div>)
-        : <RunsPage settings={SETTINGS} sessionId="5001" onOpen={(run) => setOpened(run.plan_id)} />}
+        : <RunsPage settings={SETTINGS} sessionId="5001" onOpen={(run) => setOpened(run.plan_id)} onOpenRun={(run) => setOpened(`pane:${run.plan_id}`)} />}
       <output aria-label="Opened">{opened}</output>
     </ThemeProvider>
   );
