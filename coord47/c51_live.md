@@ -24,7 +24,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b9 | integ34 backend reds | 6 lanes lane/c47_i35_be_* | 21:35Z | DONE: combined backend 4/4 green 155477298619500 |
 | b21 | NOTIFY-01 audit | - | 00:05Z | DONE: 0 subscribers |
 | b20 | 14 aarch64 frontend reds + 2 Review | - | 00:10Z | DONE PARTIAL: none integ34-caused; 5 old reds also on integ33 (D-C51-10) |
-| b17 | BUILD integ35 + regen + full CI | lane/c47_integ35 regen fa9790650 | 23:10Z | CI running |
+| b17 | BUILD integ35 + regen + full CI | lane/c47_integ35 regen fa9790650 | 23:10Z | CI 265917170378183 running; installer SUCCESS |
+| b23 | install integ35 on inspire-rc2g-uae + walk suite (D-C51-12) | state/c51-deploywalk | 01:05Z | running |
 | b5 | F20 switcher siblings | siblings 95f255efe | 21:00Z | running |
 | b6 | F18/AUD-12 helper | lane/c47_cujb_gaps_effort_i34 4fbef68f8 | 21:00Z | DONE READY35 (D-C51-04) |
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
