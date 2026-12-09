@@ -48,6 +48,8 @@ if echo "$SE" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "A
 TO=$(databricks schemas get $C.$S -p $P -o json | python3 -c 'import json,sys;print(json.load(sys.stdin).get("owner",""))'); [ "$TO" = "$SP" ] && { echo "ABORT, nothing sent: walk SP owns the temp schema"; exit 1; }
 echo "   waiting 60 s for the App's catalog listing to see the new table"; sleep 60
 poll() { databricks jobs get-run "$RUN" -p $P -o json | python3 -c 'import json,sys;d=json.load(sys.stdin)["state"];print(d.get("life_cycle_state"),d.get("result_state"))'; }
+# v7d (c52, b39): the serverless task is RETRIED by Jobs (runs 368221640735, 636068622636299: attempt 0 sent, wrote WAITING, went red; attempt 1 reran into the SAME results folder, saw the row 'app', overwrote results.json with A14_NOT_SENT). live = the run has ONE task attempt and it is RUNNING; a second attempt or a finished one is never a walk waiting for a grant.
+live() { databricks jobs get-run "$RUN" -p $P -o json | python3 -c 'import json,sys;t=json.load(sys.stdin).get("tasks",[]);sys.exit(0 if len(t)==1 and t[0]["state"].get("life_cycle_state")=="RUNNING" else 1)'; }
 submit() { SUB=$(python3 "$WALK/submit_walk.py" access.mjs --no-wait "$@" | grep '^SUBMITTED ') || exit 1
   RUN=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["run_id"])'); OUT=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["out"])'); echo "   walk run $RUN, results $OUT"; }
 rows() { databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null | python3 -c 'import json,sys
@@ -80,7 +82,7 @@ done
 [ $GRANT = yes ] || rm -f ~/.c51/a14_sent
 # v7c (c52): re-check before granting: the walk must still be running, have recorded WAITING, and not NOT_SENT (13:43Z run granted although the walk ended A14_NOT_SENT)
 if [ $GRANT = yes ]; then R=$(databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null || true)
-  if echo "$R" | grep -q A14_NOT_SENT || ! echo "$R" | grep -q '"waiting": *"A14_WAITING_FOR_GRANT"' || ! poll | grep -q '^RUNNING'; then echo "   re-check: walk is not waiting for a grant (not sent or ended): no grant"; GRANT=no; rm -f ~/.c51/a14_sent; fi; fi
+  if echo "$R" | grep -q A14_NOT_SENT || ! echo "$R" | grep -q '"waiting": *"A14_WAITING_FOR_GRANT"' || ! live; then echo "   re-check: walk is not waiting for a grant (not sent or ended): no grant"; GRANT=no; rm -f ~/.c51/a14_sent; fi; fi
 if [ $GRANT = yes ]; then
   echo "3/5 grant SELECT on the table to the walk SP"
   databricks grants update table "$T" -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"SELECT\"]}]}" >/dev/null
