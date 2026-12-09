@@ -37,8 +37,8 @@ fi; echo
 
 echo "== 4a C47-CUJ-A14 DRY v6 (c52 09:00Z: v5 dry aborted because the table view showed no BROWSE right after the grant; v6 retries 60 s then accepts BROWSE confirmed on the catalog; the no-read rule is unchanged) (sends NOTHING: no request, no email, no SELECT grant). v4 failed: BROWSE is not valid on a schema (privilege model 1.0), and left temp schema c47a_a14 behind (dropped now by this step). v5: UC lists a table to the walk SP only if it holds a privilege on it, and BROWSE is the one that withholds SELECT, so the walk SP gets BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14 for the length of the run. BROWSE exposes to it the NAMES, comments, column names and owners of every schema and table in that catalog (no rows, no values); the App SP already holds it there. Revoked and schema dropped on every exit, then read back. ~20 min"
 if [ -f ~/.c51/a14_dry_ok ]; then echo "already passed $(cat ~/.c51/a14_dry_ok), skipped"; else
-  git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
-  W=$(mktemp -d /tmp/amr_a14d.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
+  git -C ~/workspace/inspire-ops fetch -q origin state/c52-cuj-a14
+  W=$(mktemp -d /tmp/amr_a14d.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c52-cuj-a14
   trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
   WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" --dry 2>&1 | tee /tmp/amr_a14_dry.log
   if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c51; date -u +%FT%TZ > ~/.c51/a14_dry_ok; echo "   dry passed: tell coordinator 52"; else echo "   dry did not pass: nothing was sent; tell coordinator 52"; fi
@@ -47,10 +47,10 @@ fi; echo
 
 echo "== 4/8 C47-CUJ-A14 v7 (c52 09:15Z: the 08:56Z try stopped before sending because the probe row showed 'app' not 'person', likely the App's listing had not seen the new table yet; v7 waits 60 s and also refuses if the walk SP can read through the schema) (runs only after step 4a passed; sends you AT MOST ONE email): granted leg of the access-request journey. Same setup as 4a (BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14, no SELECT), the walk SP sends you ONE access request (one email), the script grants SELECT on the temp table, the walk sees it, then revoke + drop + read back. A second email is blocked by ~/.c51/a14_sent. Up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"
-elif [ ! -f "$D/a14_ready" ]; then echo "HELD by coordinator 52 (14:45Z): the live App (integ36) still has the fail-open access check FND-C52-02, so the probe row shows 'app' and the walk stops before sending (08:56Z, 13:43Z, 14:33Z). The fix is in integ39. Coordinator 52 creates coord47/scripts/a14_ready when integ39 is live. Skipped"
+elif [ ! -f "$D/a14_ready" ]; then echo "HELD by coordinator 52 (14:45Z): the live App (integ36) still has the fail-open access check FND-C52-02, so the probe row shows 'app' and the walk stops before sending (08:56Z, 13:43Z, 14:33Z). The fix is in integ39. Update 15:05Z: the real blocker was a product bug (Request sent to the owner but the grid showed nothing when the App leg was refused; fix lane/c47_i40_checkaccess cf021d9a5, goes into integ40) plus Jobs retries that re-ran the walk and sent duplicate emails (now max_retries 0, branch state/c52-cuj-a14). Coordinator 52 creates coord47/scripts/a14_ready when integ40 is live. Skipped"
 elif [ ! -f ~/.c51/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passed. Skipped"; else
-  git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
-  W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
+  git -C ~/workspace/inspire-ops fetch -q origin state/c52-cuj-a14
+  W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c52-cuj-a14
   trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
   WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" 2>&1 | tee /tmp/amr_a14.log
   # done only when the walk itself passed (the script exits 0 even when the walk fails)
