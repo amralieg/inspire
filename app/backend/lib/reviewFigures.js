@@ -232,9 +232,9 @@ function portfolioSessionStatement(table) {
 }
 
 function portfolioUseCaseStatement(table, existing = null) {
-  const starred = !existing || existing.has('best_of_best');
+  const starred = !existing || !existing.size || existing.has('best_of_best'); // an empty description is a table that could not be described: read it as the first attempt minus the newest column
   return {
-    sql: `SELECT ${runKeys}, CAST(COUNT(*) AS INT) AS use_cases, ${docsSql((name) => !existing || existing.has(name)).replace('docs_count', 'docs')}, `
+    sql: `SELECT ${runKeys}, CAST(COUNT(*) AS INT) AS use_cases, ${docsSql((name) => !existing || (existing.size > 0 && existing.has(name))).replace('docs_count', 'docs')}, `
       + "CAST(COUNT(DISTINCT NULLIF(TRIM(business_domain), '')) AS INT) AS domains, "
       + "CAST(COUNT(DISTINCT NULLIF(TRIM(subdomain), '')) AS INT) AS subdomains, "
       + `CAST(${starred ? 'COALESCE(SUM(CASE WHEN UPPER(TRIM(best_of_best)) = :starred THEN 1 ELSE 0 END), 0)' : '0'} AS INT) AS best_of_best `
