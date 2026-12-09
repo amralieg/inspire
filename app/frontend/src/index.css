@@ -18,7 +18,7 @@
   --color-db-red-solid-hover: var(--color-primary-hover);
   --color-db-red-50: rgba(255, 54, 33, 0.08);
   --color-db-red-100: rgba(255, 54, 33, 0.15);
-  --color-value-tint: var(--t-value-tint);
+  --color-db-red-tint: var(--t-value-tint);
   --color-db-red-fg: var(--t-db-red-fg);
 
   /* Surfaces — resolved via CSS vars below */
