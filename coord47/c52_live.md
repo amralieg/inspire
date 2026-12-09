@@ -51,7 +51,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b76 | A25/A26 on integ39 | state/c52-cuj-a2 26e9119 | 17:3xZ | DONE: Match works live; A26 no score box on Review (queue) |
 | b71 | walk waits + Measure | state/c52-cuj-a 335123fc7 | 17:1xZ | DONE: A32/A31 polls; Measure = shard load (green alone 8 s) |
 | b77 | A26 Review score box | lane/c47_i41_matchscore | 18:14Z | running |
-| b78 | CUJ-C C06 walk selector (D-C52-14) | state/c52-cuj-c2 | 18:14Z | running |
+| b78 | C06 walk selector | state/c52-cuj-c2 589fd72 | 18:1xZ | DONE (3 more .mark-t b reads to fix later) |
 | b79 | C36-W1a-01 merge 683 ms | lane/c47_i41_c36merge | 18:14Z | running |
 | b81 | agentPptx parseMoney ja/ar | lane/c47_i41_agentpptx | 18:14Z | running |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
