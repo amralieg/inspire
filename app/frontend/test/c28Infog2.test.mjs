@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { resolveTheme } from '../src/lib/docgen/docStyles.js';
 import { renderInfographic, SCENARIO_IDS } from '../src/lib/docgen/designs/infographic.js';
+import { METRIC_HEX } from '../src/lib/metricStyle.js';
 
 const raw = JSON.parse(fs.readFileSync(new URL('../../agent/demos/bakehouse/docs/Samples bakehouse-dbx_inspire.json', import.meta.url), 'utf8'));
 const UC = raw.domains.flatMap((d) => d.use_cases)[0];
@@ -53,6 +54,7 @@ test('the hero number has a colour gradient and the page defines a soft shadow',
   for (const s of SCENARIO_IDS) {
     const r = renderInfographic(UC, { orientation: 'landscape', scenario: s, theme: light, content: CONTENT(s) });
     assert.ok(/<filter id="[^"]+"/.test(r.svg), `${s}: soft shadow`);
-    assert.ok(/<text[^>]*fill="url\(#[^)]+\)"[^>]*>(<tspan[^>]*>)?\$2\.4M/.test(r.svg), `${s}: KPI number is not gradient filled`);
+    // REQ-631: a money hero wears value red (the tag colour), any other hero number keeps the gradient.
+    assert.ok(new RegExp(`<text[^>]*fill="(url\\(#[^)]+\\)|${METRIC_HEX.value})"[^>]*>(<tspan[^>]*>)?\\$2\\.4M`, 'i').test(r.svg), `${s}: KPI number is not gradient filled`);
   }
 });
