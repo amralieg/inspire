@@ -36,6 +36,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
 | b8 | GAPS rebases REQ-488/768/489/G18 -> _i34 | lane/c47_*_i34 | 21:10Z | running |
 ## integ36 queue (after integ35): REVERT S01 picks (9b0feaf94 + S01 snapshot lane) per D-C51-14; lane/c51_cujc_f20_siblings 2c28cf0a4 (regen); lane/c47_cujb_gaps_effort_i35 0cf0c79e5; lane/c47_i35_ui510_scroll bbf16464d; b8 GAPS ; lane/c47_i35_req821_coords 896250ed0 (check pageFailure.test)
+## integ37 queue: lane/c47_s01_v2 acc1b08c9 (rebase onto integ36; regen; python+backend)
 ## Queue (next builders, in order)
 1. integ34 install NO-GO for now (D-C51-02): backend has 17 real new reds (b9), and 6 aarch64 frontend shards also failed in rerun 625313594171235 (frontend/backend/shell/funit): if aarch64 shards green -> GO install integ34 (builder, DEPLOYWALK scripts install_sha.py on state/c47-deploywalk) + CUJ re-walks.
 2. Full queue: coord47/c51_queue.md (28 rows from the 7 drain sections). Next slots in order: install integ34 (on rerun verdict) -> CUJ re-walks A/B/C (one builder per letter, walks on serverless) -> INS-AMR-04/F21 verify live -> BUG-22/21 verify -> A26 -> WALK-B4 -> REQ-488/768/489 GAPS rebases -> PDF size -> rest.
