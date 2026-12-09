@@ -34,8 +34,8 @@ test('a countable quantity shows whole units, a rate or an average keeps its dec
   assert.equal(wholeFormat('currency', 'Units'), 'currency');
   assert.equal(cellText(20.93, { column: 'p50_bake_units', format: 'number' }), '21');
   assert.equal(cellText(50.7, { column: 'p90_hold_units', type: 'DOUBLE' }), '51');
-  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
-  assert.equal(cellText(0.38, { column: 'forecast_error', format: 'number' }), '0');
+  // D-C47-06: non-zero under 1 reads <1
+  assert.equal(cellText(0.38, { column: 'forecast_error', format: 'number' }), '<1');
   assert.equal(cellText(3000046, { column: 'franchise_id', type: 'BIGINT' }), '3000046');
   assert.equal(compact(112.996), '113', 'a value that rounds to a whole number shows no .00');
   // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
