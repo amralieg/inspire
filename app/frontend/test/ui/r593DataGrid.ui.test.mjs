@@ -291,9 +291,9 @@ test('RC11K5-K04-01: a refused Request Access opens the Permission Required dial
     const row = step.locator('[data-grid-row="locked"]');
     await row.getByRole('button', { name: /Request Access/ }).click();
     await page.getByText(/Permission Required/i).first().waitFor({ timeout: 15000 });
-    const said = (await row.getByRole('alert').first().innerText()).trim();
+    const said = (await row.locator('[role="alert"]').first().innerText()).trim();
     assert.doesNotMatch(said, /principal|ID is missing/i, said);
-    const box = await row.getByRole('alert').first().boundingBox();
+    const box = await row.locator('[role="alert"]').first().boundingBox();
     assert.ok(box && box.x + box.width <= page.viewportSize().width, 'the row line is not clipped at the right edge');
   } finally { await ui.close(); }
 });
