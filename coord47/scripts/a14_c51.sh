@@ -61,6 +61,9 @@ if [ $DRY = 1 ]; then
   if databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null | grep -q '"dry": *"A14_DRY_OK"'; then echo "A14_DRY_OK: safe to run the real one. Dry run id $RUN"; exit 0; fi
   echo "DRY FAILED: do NOT run the real one. Dry run id $RUN"; exit 1
 fi
+# v7b (c52): a marker left by a walk whose results say A14_NOT_SENT is stale (08:52Z run 259549141967634 ended A14_NOT_SENT but kept it): clear it
+if [ -f ~/.c51/a14_sent ] && [ -f ~/.c51/a14_sent_out ] && databricks workspace export "$(cat ~/.c51/a14_sent_out)/results.json" --format AUTO -p $P 2>/dev/null | grep -q A14_NOT_SENT; then echo "   previous walk recorded A14_NOT_SENT: clearing the stale marker"; rm -f ~/.c51/a14_sent; fi
+[ -f ~/.c51/a14_sent ] && [ ! -f ~/.c51/a14_sent_out ] && [ "$(cat ~/.c51/a14_sent)" = "2026-12-09T08:52:00Z" ] && databricks workspace export "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c47a_A14_20261209T085200Z/results.json" --format AUTO -p $P 2>/dev/null | grep -q A14_NOT_SENT && { echo "   08:52Z walk recorded A14_NOT_SENT (no email): clearing the stale marker"; rm -f ~/.c51/a14_sent; }
 mkdir -p ~/.c51; [ -f ~/.c51/a14_sent ] && { echo "a request was already sent $(cat ~/.c51/a14_sent): not sending a second email. Delete ~/.c51/a14_sent to allow it"; exit 1; }
 echo "2/5 walk phase full: the walk SP sends ONE request to Amr, then waits up to 15 min for the grant"
 date -u +%FT%TZ > ~/.c51/a14_sent
@@ -73,6 +76,7 @@ for i in $(seq 1 80); do
   if echo "$R" | grep -q A14_WAITING_FOR_GRANT; then GRANT=yes; break; fi
   sleep 15
 done
+[ -n "${OUT:-}" ] && echo "$OUT" > ~/.c51/a14_sent_out
 [ $GRANT = yes ] || rm -f ~/.c51/a14_sent
 if [ $GRANT = yes ]; then
   echo "3/5 grant SELECT on the table to the walk SP"
@@ -82,4 +86,5 @@ if [ $GRANT = yes ]; then
   while :; do st=$(poll); case "$st" in TERMINATED*|INTERNAL_ERROR*|SKIPPED*) echo "walk $RUN: $st"; break;; esac; sleep 30; done
   rows
 fi
+databricks workspace export "$OUT/results.json" --format AUTO -p $P 2>/dev/null | grep -q A14_NOT_SENT && { rm -f ~/.c51/a14_sent; echo "   walk recorded A14_NOT_SENT: no email was sent, marker cleared"; }
 echo "5/5 done; walk run $RUN, folder $OUT"
