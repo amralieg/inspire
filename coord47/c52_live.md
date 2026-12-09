@@ -38,6 +38,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b42 | CUJ-C C01-C22 walk | state/c52-cuj-c2 | 14:42Z | running |
 | b43 | deploy walk suite + integ39 install plan | state/c52-deploywalk | 14:42Z | running |
 | b39 | A14 grant-loop trace | state/c52-a14fix 2ca4106f5 (merged) | 14:4xZ | DONE: Jobs retry; 3 emails sent; D-C52-11 |
+| b45 | F22 one-by-one seen (queue row 10) | lane/c47_i40_f22 | 14:48Z | running |
 | b44 | A14 walk max_retries 0 + Check Access Now timeout | state/c52-cuj-a14 | 14:45Z | running |
 | b32 | runner chaining fix + integ39 CI rerun + verdict | state/c52-runner-arch2, state/c52-integ39 | 12:25Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
