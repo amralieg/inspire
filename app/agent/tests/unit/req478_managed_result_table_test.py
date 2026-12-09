@@ -57,11 +57,21 @@ def test_a_result_table_inspire_manages_or_could_not_check_stays(agent_ns):
     assert move(MANAGED, NOT_MINE, MANAGED, app=True) == {"table": MANAGED, "note": ""}
 
 
+def _segment(lines, node):
+    """What ast.get_source_segment returns, from lines split once (it re-splits the whole notebook on every call)."""
+    first, last = lines[node.lineno - 1].encode(), lines[node.end_lineno - 1].encode()
+    if node.lineno == node.end_lineno:
+        return first[node.col_offset:node.end_col_offset].decode()
+    middle = "".join(lines[node.lineno:node.end_lineno - 1])
+    return first[node.col_offset:].decode() + middle + last[:node.end_col_offset].decode()
+
+
 def _functions_with(text):
     source = agent_source()
+    lines = source.splitlines(keepends=True)
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.FunctionDef) and node.name != "implement_managed_result_table":
-            segment = ast.get_source_segment(source, node) or ""
+            segment = _segment(lines, node)
             if text in segment:
                 yield segment
 
