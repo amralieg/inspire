@@ -1,4 +1,5 @@
 # c52 live state (read after every compaction). Coordinator 52 = 1190979589462321 (opus-5-5), only Inspire coordinator since 2026-12-09 05:59Z. Clone ~/c52/ops (state/coord47). Rules: coord47/ws_headers/token_rules.md (INS-AMR-07..13). Builder header: coord47/ws_headers/builder_c52.md.
+## DEV branch: origin/dev = 4207fb20d (integ39) since 22:38Z (D-C52-21). DONE = on dev (INS-AMR-24). Merge each INSTALL-OK integ to dev myself; main only after Amr's RC review.
 ## Goal
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min as a TABLE (INS-AMR-22); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy for decisions (INS-AMR-16). MAIN: NOT automatic: install the RC, send Amr the App link + review list, merge only after his OK (INS-AMR-20 supersedes INS-AMR-17). Runs task: max 6 live builders.
 ## Now (06:05Z)
@@ -64,7 +65,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
-| b106 | walk rows for 30 tested-only features | state/c52-cov-walk | 22:27Z | running |
+| b106 | walk 30 tested-only features | state/c52-cov-walk c17186082 | 22:2xZ | DONE 19 PASS / 8 AMBER / 2 NR / 1 FAIL (REQ-576) |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
