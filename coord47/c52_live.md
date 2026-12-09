@@ -42,11 +42,13 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b75 | D06 PPTX money | lane/c47_i41_pptx_money 6e2608b86 | 17:3xZ | READY41 (weak red: import failure); queue agentPptx parseMoney ja/ar |
 | b64 | CUJ-C rebuild + INS-AMR-04 | state/c52-cuj-c3 b14aa83 | 16:4xZ | DONE: F20 PASS, C17 PASS, INS-AMR-04 FAIL -> F23 |
 | b84 | F23 | lane/c47_i42_f23 8be63b1fa | 19:2xZ | READY42 (red -> green UI + backend) |
+| b86 | integ40 shell 2 new reds | lane/c47_i43_shell | 19:42Z | running |
+| b87 | integ40 14 frontend NEW + python rerun | - | 19:42Z | running |
 | b85 | BUILD integ42 + regen + targeted | lane/c47_integ42 | 19:37Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
-| b57 | x86 frontend escape | state/c52-runner-x86 | 15:36Z | running |
+| b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
 | b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
-| b66 | integ40 FULL CI now + verdict | state/c52-integ40 | 17:17Z | running |
+| b66 | integ40 full CI | state/c52-integ40 67d7dd9 | - | DONE NO-INSTALL (D-C52-15) |
 | b67 | C06 | lane/c47_i41_c06 DROPPED | 17:1xZ | DONE: not a defect (D-C52-14, REQ-506); walk fix queued |
 | b68 | C07 + C08 | - | 17:1xZ | DONE no code: stale App shell + set-aside page; re-walk after b64 |
 | b69 | C12 + C09-C11 | state/c52-cuj-c2 b72f6adbc | 17:1xZ | C12 harness (already fixed); C09-C11 walk fix |
@@ -104,7 +106,7 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## integ41 queue: kinds_speed 89b0c0c30, c36merge 7145a0e22, matchscore 749e1afda, bug21b 40a96e5c6 (green in integ41 CI), kinds_speed (b74), agentpptx b1f51ba3f (includes pptx_money 6e2608b86; run doc money files by name), snap_types (b76), funit_speed done in 40.
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
-## Runner: use origin/state/c52-runner 537e2b63d (combo + soffice2 + crisp). Merge plan: arch2 (b32) <- soffice2 (b37) + combo (b49) + crisp (b36) + results-dir collision fix; then state/coord47.
+## Runner: use origin/state/c52-runner2 (c52-runner + x86 ca62742): all-aarch64 runs. Merge plan: arch2 (b32) <- soffice2 (b37) + combo (b49) + crisp (b36) + results-dir collision fix; then state/coord47.
 ## Queue after spend hold: C36-W1a-01 'merge took 683 ms' vs 300 serial on aarch64 (real?); c28Crisp a1/RC7C-C-01 121 s timeouts again with timing runner; A26 Review page score box missing (API has inspire_match_score; REQ-765); CUJ-C C06 walk: title from [data-switcher] .switch-t b, drop centring (D-C52-14); after b64 (use state/c52-cuj-c2 b72f6adbc scripts, --session 1796675406462621738, owner identity for C10/C11 if available): re-walk CUJ-C C06-C12 on the rebuilt App (state/c52-cuj-c2 scripts), then fix app_shell C06 phone tour/help/Ask, C07 phone chart, C08 REQ-044 tables, C12 REQ-019 asset link; runner: run timing-budget funit files serially (w63Scale600, c37bDomains, others with ms budgets); Match job run 419897328132141 failed RUN_EXECUTION_ERROR (why?); A32 runs.mjs poll fix; D06 PPTX money notation in ar/ja/fr (BUG-15, check integ39 has it); B05 walk wait 30 s -> 60 s; A26 stuck Match session 1796784887482771462 (product?); A32 deferral states (run_deferred/queued_on_busy/do_not_run); A31 harness wait.
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
