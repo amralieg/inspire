@@ -261,7 +261,7 @@ test('Accuracy shows forecast error, bias, error against naive and the lift of o
   assert.equal(await page.locator('[data-stat="bias"].is-bad').count(), 1);
   assert.match(await page.locator('[data-stat="mase"]').innerText(), /0\.9/);
   // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
-  assert.match(await page.locator('[data-stat="lift"]').innerText(), /+40%\s+better than the model alone \S+ 2 helped, 1 hurt/);
+  assert.match(await page.locator('[data-stat="lift"]').innerText(), /\+40%\s+better than the model alone \S+ 2 helped, 1 hurt/);
   assert.equal(await page.locator('[data-stat="lift"].is-good').count(), 1);
   assert.deepEqual(errors, []);
   await context.close();

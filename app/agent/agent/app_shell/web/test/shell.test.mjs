@@ -55,7 +55,8 @@ test('the page renders KPIs, four charts, the story and the decision list', asyn
 // PRODUCT GAP (REQ-506): Story (Kpis.jsx:121) has no caller, so the dashboard no longer draws the one-sentence story under the tiles.
 test('the dashboard tells the story of the numbers in one sentence', async () => {
   const { page, context } = await open(appInfo(), onDash());
-  assert.match(await page.locator('.story').innerText({ timeout: 5000 }), /Discounts cost \$1\.23M in the selected period; the list holds 48 items, with no earlier run to compare\./);
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.match(await page.locator('.story').innerText({ timeout: 5000 }), /Discounts cost \$1\.2M in the selected period; the list holds 48 items, with no earlier run to compare\./);
   await context.close();
 });
 
