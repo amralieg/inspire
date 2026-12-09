@@ -58,7 +58,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b97 | untested features batch 1 | lane/c47_i43_untested 50c85b4ef | 20:5xZ | DONE 7 green, 0 bugs |
 | b98 | untested bugs batch 1 | lane/c47_i43_untested_bugs 62062a13c | 21:0xZ | DONE 8 green, 0 reopen |
 | A4/b101 | Runs six-cell walk script | state/c52-runs-walk 416e6b9f9 | 21:5xZ | DONE (dry: RUN-4 PASS, RUN-1..3 not installed) |
-| b102 | untested bugs batch 2 | lane/c47_i44_untested_bugs2 | 21:56Z | running |
+| b102 | untested bugs batch 2 | lane/c47_i44_untested_bugs2 81cc51f7b | 21:5xZ | DONE: INS-AMR-02 REOPEN -> b107 |
+| b107 | INS-AMR-02 default schedule UTC | lane/c47_i44_amr02 | 22:36Z | running |
 | b103 | 4 old frontend reds (warehouse slow, REQ-520 @1280, trackpad, See Demo replays) | lane/c47_i44_old_fe | 21:57Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
