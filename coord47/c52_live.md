@@ -1,6 +1,6 @@
 # c52 live state (read after every compaction). Coordinator 52 = 1190979589462321 (opus-5-5), only Inspire coordinator since 2026-12-09 05:59Z. Clone ~/c52/ops (state/coord47). Rules: coord47/ws_headers/token_rules.md (INS-AMR-07..13). Builder header: coord47/ws_headers/builder_c52.md.
 ## Goal
-integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot sys_timer_set, re-armed), five lines + spend line, appended to state.md.
+integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot timer); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy (INS-AMR-16): decide, do not ask; merge to main myself when the gate is green (INS-AMR-17, hard limit 1).
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
 - integ41 BUILT 86bd65a96 (integ40 + 5 lanes).
@@ -44,6 +44,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b84 | F23 | lane/c47_i42_f23 8be63b1fa | 19:2xZ | READY42 (red -> green UI + backend) |
 | b86 | integ40 shell 2 new reds | lane/c47_i43_shell | 19:42Z | running |
 | b87 | integ40 14 frontend NEW + python rerun | - | 19:42Z | running |
+| b88 | Q12 b: 13 shell test retargets (D-C52-16) | lane/c47_i43_q12b | 19:59Z | running |
+| b89 | Q13 a + Q14 a test retargets (D-C52-17/18) | lane/c47_i43_q13q14 | 19:59Z | running |
+| b90 | Q15 a: anchor/top-up low effort (D-C52-19) | lane/c47_i43_q15 | 19:59Z | running |
+| b91 | Q11 yes: launcher rename (D-C52-20) | lane/c47_i43_rename | 19:59Z | running |
 | b85 | BUILD integ42 + regen + targeted | lane/c47_integ42 | 19:37Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
