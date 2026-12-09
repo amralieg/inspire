@@ -35,7 +35,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b62 | funit timing | lane/c47_i40_funit_speed fc8b61f39 | 16:3xZ | REQ-806 5.5x faster; both = shard contention -> runner: timing files serial |
 | b59 | INSTALL integ39 | state/c52-deploywalk cc9173a | 15:4xZ | DONE: integ39 LIVE, 138/138, Discover OK |
 | b63 | CUJ-B on integ39 | state/c52-cuj-b d065f74 | 16:4xZ | DONE 19/3/1: B12 PASS live; B07, B05/B10 Kinds latency, D06 |
-| b73 | B07 old rows + runWorker gap | lane/c47_i41_bug21b | 17:24Z | running |
+| b73 | B07 + runWorker gap | lane/c47_i41_bug21b 40a96e5c6 | 17:3xZ | PARTIAL: (A)+(B) real; red -> Amr step 12 (D-C52-13) |
 | b74 | Kinds plan read latency | lane/c47_i41_kinds_speed | 17:24Z | running |
 | b75 | D06 PPTX money notation | lane/c47_i41_pptx_money | 17:24Z | running |
 | b64 | CUJ-C rebuild AI006UC006 + INS-AMR-04 + F20 + C17 | state/c52-cuj-c3 | 16:43Z | running |
@@ -90,6 +90,7 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
 ## integ40 brief: + funit_speed fc8b61f39; + match 8a2e13227; + gaps 479af5f28 (run RunsPage, Start/Results header ui files); + req803 r5b dd1a71fff (scale walk after install); + be_timing 1b4a17a04; + aud01d 0643527d2 (proven by name); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
+## integ41 queue: bug21b 40a96e5c6 (green in integ41 CI), c06 (b67), kinds_speed (b74), pptx_money (b75), snap_types (b76), funit_speed done in 40.
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
 ## Runner: use origin/state/c52-runner 537e2b63d (combo + soffice2 + crisp). Merge plan: arch2 (b32) <- soffice2 (b37) + combo (b49) + crisp (b36) + results-dir collision fix; then state/coord47.

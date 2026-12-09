@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers; Q13 docs step strip wrap vs one row (c52); step 10 C52-B12-RED fail-first CI run; step 11 delete 2 probe branches; Q14 V1 value box vs diagram (c52)
+# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers; Q13 docs step strip wrap vs one row (c52); step 10 C52-B12-RED fail-first CI run; step 11 delete 2 probe branches; Q14 V1 value box vs diagram (c52); step 12 BUG-21b fail-first run
 # Every open ask for Amr from inspire coordinator 51 (was 50), in one run. Each step prints what it changes and reads it back.
 # Steps that are already done are skipped, so running it twice is safe. Questions that need words, not a grant, are printed at the end.
 # Run:  bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh
@@ -106,6 +106,19 @@ for b in lane/c47_i38_prov0_redprobe lane/c47_i39_failclosed_red tmp/c52_b52_red
     git -C ~/workspace/inspire push -q origin --delete "$b" && echo "deleted $b"
   else echo "$b already gone, skipped"; fi
 done; echo
+
+echo "== 12 C52-BUG21B-RED (coordinator 52, 18:00Z): fail-first CI run for the BUG-21 follow-up (the bulk value worker read the run currency once, so a bulk re-save in a fresh browser can write USD into an AED run). Fix lane/c47_i41_bug21b 40a96e5c6; the builder's red submit was refused by the safety classifier (over its cap), so agents will not run it. This runs ONE UI test file on serverless (my-uae, no notifications) on integ40 64af76b7b plus only the new test file (branch tmp/c52_bug21b_red, created by this step). Expect the test RED. ~10 min. Skip it if you prefer: the fix then waits for its green run in integ41 only."
+if [ -f ~/.c52/bug21b_red_run ]; then echo "already submitted: run $(cat ~/.c52/bug21b_red_run), skipped"; else
+  X=$(mktemp -d /tmp/c52_amr_b21b.XXXX)
+  git clone -q https://github.com/amralieg/inspire "$X/in" && git -C "$X/in" checkout -q 64af76b7b915428bef63722d5b26f8af6e68976b && \
+  git -C "$X/in" show 40a96e5c6:app/frontend/test/ui/c47BulkCurrencyLate.test.mjs > "$X/in/app/frontend/test/ui/c47BulkCurrencyLate.test.mjs" && \
+  git -C "$X/in" add -A && git -C "$X/in" -c user.name="Amr (asks step 12)" -c user.email=16246309+amralieg@users.noreply.github.com commit -qm "test: BUG-21b fail-first probe (test only)" && \
+  git -C "$X/in" push -q origin HEAD:refs/heads/tmp/c52_bug21b_red && R=$(git -C "$X/in" rev-parse HEAD) && \
+  git clone -q -b state/c52-runner https://github.com/amralieg/inspire-ops "$X/ops" && \
+  /usr/bin/python3.12 "$X/ops/coord47/ci/submit_ci.py" "$R" --uifile c47BulkCurrencyLate.test.mjs --label amr-bug21b-red | tee "$X/submit.log" | tail -2
+  rid=$(grep -oE 'run[_ ]id[^0-9]*[0-9]{9,}' "$X/submit.log" | grep -oE '[0-9]{9,}' | head -1)
+  [ -n "$rid" ] && mkdir -p ~/.c52 && echo "$rid" > ~/.c52/bug21b_red_run && echo "submitted run $rid (coordinator 52 collects it)"
+fi; echo
 
 mkdir -p ~/.c49 && date -u +%FT%TZ > ~/.c49/amr_asks_ran
 cat <<'EOF'
