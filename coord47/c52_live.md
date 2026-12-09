@@ -14,7 +14,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b10 | funit D2/D3/D4 + REQ-628 | lane/c47_i38_funit_d2 a18d4784e | 06:32Z | DONE: money_half cures D2-D4; REQ-628 READY38 (D-C52-06) |
 | b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 59b26b420 | 06:32Z | REJECTED gate-evading (D-C52-05) -> Q13 Amr |
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
-| b13 | BUILD integ38 + regen + full CI | lane/c47_integ38, state/c52-integ38 | 06:51Z | running |
+| b13 | BUILD integ38 | lane/c47_integ38 840fe48f7 | 06:4xZ | PARTIAL: 13 picks, BUG-21 red 77432946173802; full CI 366937827540248 -> b20 |
+| b20 | collect integ38 CI + verdict | state/c52-integ38 | 08:09Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
 | b14 | Word 75%-full + one-section-heading | - | 06:52Z | BLOCKED: runner lacks soffice -> b17 |
 | b16 | walker fixes D03 + M0203 | state/c52-walkfix f4b0939 | 06:52Z | DONE (reviewed); walks on integ38 use it |
