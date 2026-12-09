@@ -9917,6 +9917,7 @@ class ColumnSampler:
 # DBTITLE 1,DataLoader
 
 class DataLoader:
+    _snapshot = None  # REQ-593a: the person's metadata snapshot; None = metadata is read from information_schema
     # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
