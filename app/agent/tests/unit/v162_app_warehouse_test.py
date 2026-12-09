@@ -198,3 +198,13 @@ def test_sharing_a_per_user_app_grants_its_own_warehouse_and_the_dashboard_keeps
     inst._implement_api = lambda method, path, body=None, query=None: _held(resources=[WH1])
     inst._implement_share("N01-U01", "main.inspire.churn_out", shared, {"dashboard": "d1", "genie_space": "g1", "app": "churn-desk"}, None)
     assert [g for g in grants if g[0] == "sql/warehouses"] == [("sql/warehouses", "wh1", "CAN_USE")], "one warehouse, one grant"
+
+
+def test_c47_cuj_c_o06_the_generated_app_declares_the_serving_endpoint_it_calls_as_a_resource(agent_ns):
+    resources, holds, pick = agent_ns["implement_app_resources"], agent_ns["implement_app_holds_endpoint"], agent_ns["DatabricksInspire"]._implement_app_endpoint
+    wanted = {"name": "serving-endpoint", "serving_endpoint": {"name": "ep1", "permission": "CAN_QUERY"}}
+    assert resources([WH1, OWN_JOB], {}, endpoint="ep1") == [WH1, OWN_JOB, wanted], "every held resource is kept and the endpoint is added"
+    assert resources([WH1, wanted], {}, endpoint="ep1") == [WH1, wanted] and holds([WH1, wanted], "ep1") and not holds([WH1], "ep1")
+    assert resources([WH1], {}) == [WH1] and holds([], ""), "no endpoint named, nothing added"
+    assert pick({"spec": {"config": {"ai_endpoint": "ep1"}}, "notebook_spec": {"ai_endpoint": "ep2"}}) == "ep1"
+    assert pick({"spec": {"config": {}}, "notebook_spec": {"ai_endpoint": "ep2"}}) == "ep2" and pick({}) == ""
