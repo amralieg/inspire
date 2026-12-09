@@ -16,7 +16,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
 | b13 | BUILD integ38 | lane/c47_integ38 840fe48f7 | 06:4xZ | PARTIAL: 13 picks, BUG-21 red 77432946173802; full CI 366937827540248 -> b20 |
 | b22 | A14 app vs person (read-only) | - | 08:59Z | DONE: listing lag + fail-open probe -> a14 v7, FND-C52-02 |
-| b23 | FND-C52-02 fail-closed | lane/c47_i39_failclosed 505e8fd8d | 09:1xZ | green 367110180007635; resumed 09:15Z for red proof |
+| b23 | FND-C52-02 fail-closed | lane/c47_i39_failclosed 505e8fd8d | 09:1xZ | DONE READY39 (red 1021130991143673 -> green 367110180007635) |
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
 | b20 | integ38 CI verdict | state/c52-integ38 cc3462a | 08:1xZ | DONE NO-INSTALL (D-C52-08) |
 | b24 | shell busy-state x2 | lane/c47_i39_busy | 09:15Z | running |

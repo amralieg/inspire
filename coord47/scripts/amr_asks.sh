@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers; Q13 docs step strip wrap vs one row (c52); step 10 C52-B12-RED fail-first CI run
+# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers; Q13 docs step strip wrap vs one row (c52); step 10 C52-B12-RED fail-first CI run; step 11 delete 2 probe branches
 # Every open ask for Amr from inspire coordinator 51 (was 50), in one run. Each step prints what it changes and reads it back.
 # Steps that are already done are skipped, so running it twice is safe. Questions that need words, not a grant, are printed at the end.
 # Run:  bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh
@@ -98,6 +98,13 @@ if [ -f ~/.c52/b12_red_run ]; then echo "already submitted: run $(cat ~/.c52/b12
   rid=$(grep -oE 'run[_ ]id[^0-9]*[0-9]{9,}' "$X/submit.log" | grep -oE '[0-9]{9,}' | head -1)
   [ -n "$rid" ] && mkdir -p ~/.c52 && echo "$rid" > ~/.c52/b12_red_run && echo "submitted run $rid (coordinator 52 collects it)"
 fi; echo
+
+echo "== 11 C52-CLEANUP (coordinator 52, 09:45Z): delete two finished test-only probe branches on github.com/amralieg/inspire (their red runs are recorded: B12 350204129460490, FND-C52-02 1021130991143673). The agents' branch delete was refused by the permission system. Harmless to skip."
+for b in lane/c47_i38_prov0_redprobe lane/c47_i39_failclosed_red; do
+  if git ls-remote --exit-code https://github.com/amralieg/inspire "refs/heads/$b" >/dev/null 2>&1; then
+    git -C ~/workspace/inspire push -q origin --delete "$b" && echo "deleted $b"
+  else echo "$b already gone, skipped"; fi
+done; echo
 
 mkdir -p ~/.c49 && date -u +%FT%TZ > ~/.c49/amr_asks_ran
 cat <<'EOF'
