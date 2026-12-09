@@ -300,7 +300,7 @@ export function fullNumber(v) {
   if (bigWhole(v) != null) return integer(v);
   const n = Number(v);
   if (!Number.isFinite(n)) return plainText(v);
-  return Number.isInteger(n) ? integer(n) : grouped(n, { maximumFractionDigits: 0 });
+  return Number.isInteger(n) ? integer(n) : underOne(n, '') || grouped(n, { maximumFractionDigits: 0 });
 }
 
 export function cellText(v, column = {}) {
