@@ -5213,6 +5213,63 @@ def parse_readable_tables(text):
     return {str(name).replace("`", "").strip().lower() for name in parsed}
 
 
+# REQ-593a: the metadata of the run's scope, read by the App as the signed-in person at launch (job-only param 21_metadata_snapshot: gzip JSON
+# lines, one object per information_schema view row, {"view": name, <the view's columns>}). The job reads no metadata as its own principal.
+PERSON_READS = {"snapshot": None}
+SNAPSHOT_VIEWS = {  # view -> (catalog column, columns); the columns DataLoader reads
+    "schemata": ("catalog_name", ["catalog_name", "schema_name"]),
+    "tables": ("table_catalog", ["table_catalog", "table_schema", "table_name", "table_type", "comment", "data_source_format", "last_altered"]),
+    "columns": ("table_catalog", ["table_catalog", "table_schema", "table_name", "column_name", "data_type", "comment", "is_nullable", "ordinal_position"]),
+    "table_constraints": ("table_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "table_catalog", "table_schema", "table_name", "constraint_type"]),
+    "key_column_usage": ("table_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "table_catalog", "table_schema", "table_name", "column_name", "ordinal_position", "position_in_unique_constraint"]),
+    "referential_constraints": ("constraint_catalog", ["constraint_catalog", "constraint_schema", "constraint_name", "unique_constraint_catalog", "unique_constraint_schema", "unique_constraint_name"]),
+    "table_tags": ("catalog_name", ["catalog_name", "schema_name", "table_name", "tag_name", "tag_value"]),
+    "column_tags": ("catalog_name", ["catalog_name", "schema_name", "table_name", "column_name", "tag_name", "tag_value"]),
+}
+SNAPSHOT_BIGINT = {"ordinal_position", "position_in_unique_constraint"}
+PERSON_READS_AGAIN = "open the Data step again and Launch"
+
+
+def parse_metadata_snapshot(path):
+    """The snapshot file as {"catalogs": {catalog: {view: {"columns": [[name, type]], "rows": [[...]]}}}}; "" = none handed over (None)."""
+    path = str(path or "").strip()
+    if not path:
+        return None
+    try:
+        with open(path, "rb") as raw:
+            gzipped = raw.read(2) == b"\x1f\x8b"
+        import gzip
+        with (gzip.open(path, "rt", encoding="utf-8") if gzipped else open(path, encoding="utf-8")) as handle:
+            objects = [json.loads(line) for line in handle if line.strip()]
+    except Exception as error:
+        raise ValueError(f"the details of your tables, read as you, could not be opened; {PERSON_READS_AGAIN}") from error
+    catalogs = {}
+    for item in objects:
+        view = str(item.get("view") or "").lower()
+        if view in SNAPSHOT_VIEWS:
+            catalogs.setdefault(str(item.get(SNAPSHOT_VIEWS[view][0]) or "").lower(), []).append((view, item))
+    out = {"version": 1, "catalogs": {}}
+    for catalog, items in catalogs.items():
+        views = out["catalogs"][catalog] = {v: {"columns": [[c, "bigint" if c in SNAPSHOT_BIGINT else "string"] for c in cols], "rows": []}
+                                            for v, (_, cols) in SNAPSHOT_VIEWS.items()}
+        for view, item in items:
+            views[view]["rows"].append([None if item.get(c) is None else int(item[c]) if c in SNAPSHOT_BIGINT else item.get(c) for c in SNAPSHOT_VIEWS[view][1]])
+    return out
+
+
+PERSON_READS_LIST = "the readable-table list from your access check"
+PERSON_READS_DETAILS = "the details of your tables, read as you,"
+
+
+def person_reads_required(logger):
+    """A launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words."""
+    no_list, no_details = READABLE_TABLES["names"] is None, PERSON_READS["snapshot"] is None
+    if no_list and no_details:
+        raise ValueError(f"{PERSON_READS_LIST} and {PERSON_READS_DETAILS} are missing; {PERSON_READS_AGAIN}")
+    if no_list or no_details:
+        raise ValueError(f"{PERSON_READS_LIST if no_list else PERSON_READS_DETAILS} is missing; {PERSON_READS_AGAIN}")
+
+
 DATA_FILTER_LABEL_KEY = "use_case_label"
 DATA_FILTER_LABEL = {"text": ""}
 
@@ -7260,6 +7317,19 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
     if args:
         return _with_metadata_retries(spark_session, lambda: spark_session.sql(query, args=args).collect(), logger, context)
     return _with_metadata_retries(spark_session, lambda: spark_session.sql(query).collect(), logger, context)
+
+
+class SnapshotSpark:
+    """REQ-593a: the loader's session when the run holds the person's metadata snapshot. The metadata is read from the snapshot rows in
+    Python (DataLoader._snap_rows); this session runs no SQL, so the job's own identity never lists a table."""
+    def __init__(self, spark):
+        self._spark = spark
+
+    def sql(self, *args, **kwargs):
+        raise RuntimeError("not read: the metadata snapshot lists what this run may see")
+
+    def __getattr__(self, name):
+        return getattr(self._spark, name)
 
 
 def profile_column_parts(profile, name_of=None):
@@ -9492,9 +9562,10 @@ class TableSizeAnalyzer:
     """
     Two-pass analyzer: First pass collects table sizes, second pass uses this info for intelligent batching.
     """
-    def __init__(self, spark, logger):
+    def __init__(self, spark, logger, snap_rows=None):
         self.spark = spark
         self.logger = logger
+        self._snap_rows = snap_rows  # REQ-593a: the person's metadata snapshot reader (DataLoader._snap_rows); None = read information_schema
         self.size_cache = {}  # {(catalog, schema, table): TableSizeInfo}
 
     def analyze_table_sizes_batch(self, table_tuples, use_info_schema_map, max_parallelism=20):
@@ -9536,9 +9607,10 @@ class TableSizeAnalyzer:
                         AND table_name IN ({in_sql})
                         GROUP BY table_name
                     """
-                    column_counts = {str(row.table_name).lower(): row.num_columns
-                                     for row in _metadata_rows(self.spark, query, args=params, logger=self.logger,
-                                                               context=f"column counts {catalog}.{schema}")}
+                    column_counts = dict(Counter(str(row.table_name).lower() for row in self._snap_rows(catalog, "columns", table_schema=schema, table_name=tables))) \
+                        if self._snap_rows else {str(row.table_name).lower(): row.num_columns
+                                                 for row in _metadata_rows(self.spark, query, args=params, logger=self.logger,
+                                                                           context=f"column counts {catalog}.{schema}")}
                 except SparkWorkCancelled:
                     raise
                 except Exception as e:
@@ -9845,11 +9917,15 @@ class ColumnSampler:
 # DBTITLE 1,DataLoader
 
 class DataLoader:
+    _snapshot = None  # REQ-593a: the person's metadata snapshot; None = metadata is read from information_schema
     # === MODIFIED: Added tables parameter + memory optimization features ===
     def __init__(self, catalogs: str, schemas: str, tables: str, logger: logging.Logger,
                  enable_two_pass=True, enable_column_sampling=True, streaming_batch_size=1000,
-                 max_parallelism=10, schema_timeout_seconds=900):
+                 max_parallelism=10, schema_timeout_seconds=900, metadata_snapshot=None):
         self.spark = SparkSession.builder.getOrCreate()
+        self._snapshot = metadata_snapshot or PERSON_READS["snapshot"]  # REQ-593a: metadata read as the person; None = nothing handed over
+        if self._snapshot:
+            self.spark = SnapshotSpark(self.spark)
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
@@ -9884,7 +9960,7 @@ class DataLoader:
         self.streaming_batch_size = streaming_batch_size  # Number of tables to process in each streaming chunk
 
         # === NEW: Initialize optimization components ===
-        self.size_analyzer = TableSizeAnalyzer(self.spark, self.logger) if enable_two_pass else None
+        self.size_analyzer = TableSizeAnalyzer(self.spark, self.logger, self._snap_rows if self._snapshot else None) if enable_two_pass else None
         self.batch_optimizer = DynamicBatchOptimizer(self.logger) if enable_two_pass else None
         self.column_sampler = ColumnSampler(self.logger) if enable_column_sampling else None
 
@@ -10025,8 +10101,11 @@ class DataLoader:
 
     def _check_catalog_capability(self, catalog_name: str) -> bool:
         try:
-            _metadata_rows(self.spark, f"SELECT 1 FROM {inspire_quote_identifier(catalog_name)}.`information_schema`.`schemata` LIMIT 1",
-                           logger=self.logger, context=f"information_schema check {catalog_name}")
+            if self._snapshot:
+                self._snap_rows(catalog_name, "schemata")
+            else:
+                _metadata_rows(self.spark, f"SELECT 1 FROM {inspire_quote_identifier(catalog_name)}.`information_schema`.`schemata` LIMIT 1",
+                               logger=self.logger, context=f"information_schema check {catalog_name}")
             return True
         except SparkWorkCancelled:
             raise
@@ -10047,6 +10126,8 @@ class DataLoader:
                 WHERE `schema_name` != 'information_schema' 
                 ORDER BY `schema_name`
             """
+            if self._snapshot:
+                return [row.schema_name for row in self._snap_rows(catalog_name, "schemata", ("schema_name",)) if row.schema_name != "information_schema"]
             return [row.schema_name for row in _metadata_rows(self.spark, query, logger=self.logger,
                                                               context=f"schema listing {catalog_name}")]
         except SparkWorkCancelled:
@@ -10128,7 +10209,7 @@ class DataLoader:
                 in_sql, params = _sql_in_list_params(sorted(names), "t")
                 params["schema"] = db.lower()
                 try:
-                    rows = _metadata_rows(
+                    rows = self._snap_rows(cat, "tables", table_schema=db, table_name=names) if self._snapshot else _metadata_rows(
                         self.spark,
                         f"SELECT `table_name`, `table_type` FROM {inspire_quote_identifier(cat)}.`information_schema`.`tables` "
                         f"WHERE `table_schema` = :schema AND lower(`table_name`) IN ({in_sql})",
@@ -10219,8 +10300,9 @@ class DataLoader:
                 ORDER BY `table_name`
                 {limit_clause}
             """
-            rows = _metadata_rows(self.spark, query, args={"schema": schema_normalized.lower()}, logger=self.logger,
-                                  context=f"table listing {cat_normalized}.{schema_normalized}")
+            rows = self._snap_rows(cat_normalized, "tables", ("table_name",), table_schema=schema_normalized)[int(offset):][:int(limit) if limit else None] \
+                if self._snapshot else _metadata_rows(self.spark, query, args={"schema": schema_normalized.lower()}, logger=self.logger,
+                                                      context=f"table listing {cat_normalized}.{schema_normalized}")
             kept_rows, view_rows = split_metric_view_rows(rows)
             if view_rows:
                 self.logger.info(metric_view_skip_line(f"{cat_normalized}.{schema_normalized}.{row.table_name}" for row in view_rows))
@@ -10303,7 +10385,7 @@ class DataLoader:
             params["schema"] = sch.lower()
             chunk_fqns = [f"{cat}.{sch}.{t}" for t in chunk]
             try:
-                rows = _metadata_rows(
+                rows = self._snap_rows(cat, "columns", ("table_name", "ordinal_position"), table_schema=sch, table_name=chunk) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_catalog, table_schema, table_name, column_name, data_type, comment, is_nullable, ordinal_position "
                     f"FROM {cat_quoted}.`information_schema`.`columns` "
@@ -10342,7 +10424,7 @@ class DataLoader:
                         self._metadata_errors[self._lkey(cat, sch, name)] = \
                             f"information_schema column query failed: {redact_error(e, max_chars=200)}"
             try:
-                rows = _metadata_rows(
+                rows = self._snap_rows(cat, "tables", table_schema=sch, table_name=chunk) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_catalog, table_schema, table_name, table_type, comment, data_source_format, last_altered "
                     f"FROM {cat_quoted}.`information_schema`.`tables` "
@@ -10368,6 +10450,43 @@ class DataLoader:
                 self._load_tags(cat, sch, chunk)
         return loaded
 
+    def _snap_rows(self, catalog, view, order=(), **match):
+        """REQ-593a: the rows of one information_schema view as the person read them at launch, no SQL. `match` keeps the rows whose column
+        equals the given text (or any of the given names), case-insensitively; `order` sorts them."""
+        views = next((v for c, v in self._snapshot["catalogs"].items() if c.lower() == str(catalog).lower()), {})
+        if view not in views:
+            raise RuntimeError("an information_schema view is not in the metadata snapshot")
+        columns = [c[0] for c in views[view]["columns"]]
+        wanted = {k: {str(n).lower() for n in ([v] if isinstance(v, str) else v)} for k, v in match.items()}
+        rows = [types.SimpleNamespace(**dict(zip(columns, r))) for r in views[view]["rows"]]
+        rows = [r for r in rows if all(str(getattr(r, k)).lower() in names for k, names in wanted.items())]
+        return sorted(rows, key=lambda r: [(getattr(r, c) is None, getattr(r, c)) for c in order])
+
+    def _snapshot_constraint_rows(self, cat, sch, names):
+        """The primary- and foreign-key rows the SQL path joins in information_schema, joined here from the person's snapshot."""
+        view = lambda name: self._snap_rows(cat, name)
+        cid = lambda r: (r.constraint_catalog, r.constraint_schema, r.constraint_name)
+        kcus, rcs = view("key_column_usage"), {cid(r): r for r in view("referential_constraints")}
+        tcs = [r for r in view("table_constraints") if str(r.table_schema).lower() == sch.lower() and str(r.table_name).lower() in names]
+        pk, fk = [], []
+        for tc in tcs:
+            for k in sorted((k for k in kcus if cid(k) == cid(tc)), key=lambda k: k.ordinal_position):
+                if tc.constraint_type == "PRIMARY KEY":
+                    pk.append(types.SimpleNamespace(table_catalog=tc.table_catalog, table_schema=tc.table_schema, table_name=tc.table_name,
+                                                    column_name=k.column_name, ordinal_position=k.ordinal_position))
+                elif tc.constraint_type == "FOREIGN KEY" and cid(tc) in rcs:
+                    rc = rcs[cid(tc)]
+                    position = k.position_in_unique_constraint if k.position_in_unique_constraint is not None else k.ordinal_position
+                    ref = next((r for r in kcus if (r.constraint_catalog, r.constraint_schema, r.constraint_name) == (
+                        rc.unique_constraint_catalog, rc.unique_constraint_schema, rc.unique_constraint_name) and r.ordinal_position == position), None)
+                    fk.append(types.SimpleNamespace(
+                        table_catalog=k.table_catalog, table_schema=k.table_schema, table_name=k.table_name, column_name=k.column_name,
+                        ordinal_position=k.ordinal_position, constraint_name=tc.constraint_name, ref_constraint_catalog=rc.unique_constraint_catalog,
+                        ref_constraint_schema=rc.unique_constraint_schema, ref_constraint_name=rc.unique_constraint_name, ref_position=position,
+                        referenced_table_catalog=getattr(ref, "table_catalog", None), referenced_table_schema=getattr(ref, "table_schema", None),
+                        referenced_table_name=getattr(ref, "table_name", None), referenced_column_name=getattr(ref, "column_name", None)))
+        return pk, fk
+
     def _load_constraints(self, catalog, schema, tables):
         cat = inspire_normalize_identifier(str(catalog or ""))
         sch = inspire_normalize_identifier(str(schema or ""))
@@ -10381,7 +10500,8 @@ class DataLoader:
         in_sql, params = _sql_in_list_params(names, "t")
         params["schema"] = sch.lower()
         try:
-            pk_rows = _metadata_rows(
+            pk_rows, fk_rows = self._snapshot_constraint_rows(cat, sch, names) if self._snapshot else (None, None)
+            pk_rows = pk_rows if pk_rows is not None else _metadata_rows(
                 self.spark,
                 f"SELECT tc.table_catalog AS table_catalog, tc.table_schema AS table_schema, tc.table_name AS table_name, "
                 f"kcu.column_name AS column_name, kcu.ordinal_position AS ordinal_position "
@@ -10392,9 +10512,8 @@ class DataLoader:
                 f"WHERE tc.table_schema = :schema AND tc.table_name IN ({in_sql}) AND tc.constraint_type = 'PRIMARY KEY' "
                 f"ORDER BY tc.table_name, kcu.ordinal_position",
                 args=params, logger=self.logger, context=f"primary keys {cat}.{sch}")
-            fk_rows = None
             last_error = None
-            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position"):
+            for ref_position in ("COALESCE(kcu.position_in_unique_constraint, kcu.ordinal_position)", "kcu.ordinal_position") if fk_rows is None else ():
                 try:
                     fk_rows = _metadata_rows(
                         self.spark,
@@ -10475,12 +10594,12 @@ class DataLoader:
             if ref_catalog and constraint_names and self._catalog_capable(ref_catalog):
                 in_sql, params = _sql_in_list_params(constraint_names, "c")
                 try:
-                    for ref in _metadata_rows(
+                    for ref in (self._snap_rows(ref_catalog, "key_column_usage", constraint_name=constraint_names) if self._snapshot else _metadata_rows(
                             self.spark,
                             f"SELECT constraint_schema, constraint_name, table_catalog, table_schema, table_name, column_name, ordinal_position "
                             f"FROM {inspire_quote_identifier(ref_catalog)}.`information_schema`.`key_column_usage` "
                             f"WHERE constraint_name IN ({in_sql})",
-                            args=params, logger=self.logger, context=f"cross-catalog key lookup {ref_catalog}"):
+                            args=params, logger=self.logger, context=f"cross-catalog key lookup {ref_catalog}")):
                         lookup[(str(ref.constraint_schema), str(ref.constraint_name), int(ref.ordinal_position))] = ref
                 except SparkWorkCancelled:
                     raise
@@ -10510,17 +10629,17 @@ class DataLoader:
         table_tags = defaultdict(dict)
         column_tags = defaultdict(lambda: defaultdict(dict))
         try:
-            for row in _metadata_rows(
+            for row in (self._snap_rows(cat, "table_tags", schema_name=sch, table_name=names) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_name, tag_name, tag_value FROM {cat_quoted}.`information_schema`.`table_tags` "
                     f"WHERE schema_name = :schema AND table_name IN ({in_sql})",
-                    args=params, logger=self.logger, context=f"table tags {cat}.{sch}"):
+                    args=params, logger=self.logger, context=f"table tags {cat}.{sch}")):
                 table_tags[self._lkey(cat, sch, row.table_name)][row.tag_name] = row.tag_value
-            for row in _metadata_rows(
+            for row in (self._snap_rows(cat, "column_tags", schema_name=sch, table_name=names) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_name, column_name, tag_name, tag_value FROM {cat_quoted}.`information_schema`.`column_tags` "
                     f"WHERE schema_name = :schema AND table_name IN ({in_sql})",
-                    args=params, logger=self.logger, context=f"column tags {cat}.{sch}"):
+                    args=params, logger=self.logger, context=f"column tags {cat}.{sch}")):
                 column_tags[self._lkey(cat, sch, row.table_name)][str(row.column_name).lower()][row.tag_name] = row.tag_value
         except SparkWorkCancelled:
             raise
@@ -11159,7 +11278,7 @@ class DataLoader:
 
     def _schema_table_names(self, catalog, schema):
         try:
-            rows = _metadata_rows(self.spark,
+            rows = self._snap_rows(catalog, "tables", table_schema=schema) if self._snapshot else _metadata_rows(self.spark,
                                   f"SELECT table_name, table_type FROM {inspire_quote_identifier(catalog)}.`information_schema`.`tables` "
                                   f"WHERE table_schema = :schema",
                                   args={"schema": schema}, logger=self.logger, context=f"table list {catalog}.{schema}")
@@ -11349,8 +11468,8 @@ class DataLoader:
                         SELECT COUNT(*) as cnt FROM {cat_quoted}.`information_schema`.`tables`
                         WHERE `table_schema` = :schema
                     """
-                    table_count = _metadata_rows(self.spark, count_query, args={"schema": schema_normalized.lower()},
-                                                 logger=self.logger, context=f"table count {db_fqn}")[0].cnt
+                    table_count = len(self._snap_rows(cat_normalized, "tables", table_schema=schema_normalized)) if self._snapshot else _metadata_rows(
+                        self.spark, count_query, args={"schema": schema_normalized.lower()}, logger=self.logger, context=f"table count {db_fqn}")[0].cnt
                     self.logger.debug(f"   {db_fqn} has {inspire_plural(table_count, 'table')}")
                     use_streaming = table_count > 10000
                 except SparkWorkCancelled:
@@ -13166,7 +13285,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e2301b3590f077179a2c551448a0b81da2114b14896b731f750d3f10e1aacaad", "size": 2047048}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "18456f9d86808a7d3be19149f3d6eb3a2207fa8b1243ca24b0b962fa889342cd", "size": 2047036}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -39494,6 +39613,7 @@ class DatabricksInspire:
                     # Enable two-pass mode for intelligent batching based on table sizes
                     # Enable column sampling for tables with >250 columns
                     # Use streaming for schemas with >10K tables
+                    person_reads_required(self.logger)  # REQ-593a: no metadata or rows are read as the job's principal without the person's snapshot
                     self.data_loader = DataLoader(
                         catalogs=self.catalogs_str,
                         schemas=self.schemas_str,
@@ -75846,6 +75966,11 @@ def main():
     except Exception:
         readable_tables_str = ""
     READABLE_TABLES["names"] = parse_readable_tables(readable_tables_str)
+    try:
+        metadata_snapshot_str = dbutils.widgets.get("21_metadata_snapshot") or ""
+    except Exception:
+        metadata_snapshot_str = ""
+    PERSON_READS["snapshot"] = parse_metadata_snapshot(metadata_snapshot_str)
     INSPIRE_TABLE_SCOPES.clear()
     INSPIRE_TABLE_SCOPES.update(parse_table_scopes(table_scope_str, inspire_database or ""))
     DATA_FILTER_LABEL["text"] = parse_use_case_label(table_scope_str)

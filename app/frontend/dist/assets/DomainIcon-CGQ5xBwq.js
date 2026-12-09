@@ -1,1 +1,0 @@
-import{j as s}from"./index-UT3-Q2xg.js";import{i as e}from"./iconWords-BVAyEaSX.js";import{I as t}from"./iconComponents-Dfbc4F9J.js";function x({domain:r,size:a=14,className:n="text-text-tertiary"}){const o=e(r),i=t[o]||t.sparkles;return s.jsx(i,{size:a,"aria-hidden":!0,"data-domain-icon":o,className:`shrink-0 ${n}`})}export{x as D};
