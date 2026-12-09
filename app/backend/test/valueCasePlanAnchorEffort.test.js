@@ -15,7 +15,7 @@ const PLAN = { case_noun: 'order', case_filter: null, groupings: [{ column: 'reg
   drivers: [{ id: 'revenue_uplift', label: 'Uplift', on: true, why: 'more sales', asks: [
     { id: 'base_revenue_per_year', source: 'estimate', default: 600000, why: 'a guess' }, { id: 'uplift_pct', source: 'estimate', default: 100, why: 'a guess' }] }] };
 const ANCHOR = { low: 200000, high: 2000000, typical: 600000, business_revenue_estimate: 5e9, reason: 'mid size', economic_trend: null,
-  economic_factors: [{ name: 'Inflation', direction: 'up', why: 'costs' }] };
+  economic_factors: [{ id: 'inflation', label: 'Inflation', why: 'costs', likely_pct: 2, min_pct: 1, max_pct: 3 }] };
 
 test('anchor and top-up requests carry reasoning_effort low; plan and review requests carry none', async () => {
   const seen = [];
