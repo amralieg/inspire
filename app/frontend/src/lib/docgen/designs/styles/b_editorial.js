@@ -1,6 +1,6 @@
 // Option B "Editorial": an executive magazine page. Paper, ink, one lava-red accent, hairline rules, a headline that states the number,
 // a tonal treemap where only the leading domain carries colour, a thin-ring donut, a hollow-dot quadrant, numbered list instead of boxes.
-import { wrap, nLines, fitRows, SPILL, textW, t, T, rect, line, circle, icon, svgDoc, runW, money, VERB_ICON, DISCLAIMER, bestInk, contrast, has, verbColors, iconName } from '../core.js';
+import { fitSize, wrap, nLines, fitRows, SPILL, textW, t, T, rect, line, circle, icon, svgDoc, runW, money, VERB_ICON, DISCLAIMER, bestInk, contrast, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart, meter } from '../charts.js';
 import { METRIC_HEX, metricInk } from '../../../metricStyle.js';
@@ -40,7 +40,7 @@ function infographic(m, th, { W, H }) {
   k.forEach(([v, l, tone], i) => {
     const x = P + i * kw;
     if (i) s += line(x, y + 12, x, y + 72, th.hair, 1);
-    s += t(x + (i ? 16 : 0), y + 48, v, { size: 34, weight: 700, fill: tone || th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'kpi' });
+    s += t(x + (i ? 16 : 0), y + 48, v, { size: fitSize(v, kw - (i ? 24 : 8), 34, 'serif', 700), weight: 700, fill: tone || th.ink, bg: th.paper, font: DISPLAY, kind: 'serif', ctx: 'kpi' });
     if (tone) s += rect(x + 16, y + 74, 28, 3, METRIC_HEX.saved);
     s += t(x + (i ? 16 : 0), y + 68, l, { size: 12, fill: th.grey, bg: th.paper, caps: true, ls: 1.2, font: BODY, ctx: 'kpi l' });
   });

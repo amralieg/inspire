@@ -1,6 +1,7 @@
 // REQ-526 design study: chart primitives as SVG strings. Every style composes these with its own tokens and shapes.
 // Each chart has a pptxgenjs twin noted in index.html (BAR, DOUGHNUT, SCATTER/BUBBLE native; treemap, waterfall, funnel drawn as shapes).
-import { t, T, rect, line, circle, arc, treemap, icon, money, bestInk, wrap, nLines } from './core.js';
+import { t, T, rect, line, circle, arc, treemap, icon, money, bestInk, wrap, nLines, textW } from './core.js';
+import { LB } from '../docLabels.js';
 
 // Horizontal bars: rows [{label, value, text, icon?}], box {x, y, w}, o = {rowH, barH, labelW, valueW, track, fill(i,row), ink, muted, bg, rx, size, iconC, iconBg, font}
 export function hbars(rows, b, o) {
@@ -59,7 +60,8 @@ export function quadrant(ucs, b, o) {
   const xs = ucs.map((u) => u.score); const vs = ucs.map((u) => u.value.amount);
   const x0 = Math.floor(Math.min(...xs) * 2) / 2 - 0.25; const x1 = Math.ceil(Math.max(...xs) * 2) / 2 + 0.25;
   const vmax = Math.max(...vs) * 1.08;
-  const pad = { l: 34, b: 22, t: 30, r: 8 };
+  const ticks = [vmax / 1.08, vmax / 4].map((v) => Math.round(v / 50000) * 50000);
+  const pad = { l: Math.max(34, ...ticks.map((r) => Math.ceil(textW(LB(money(r)), 12)) + 8)), b: 22, t: 30, r: 8 }; // the money ticks keep their room when a language prints them long
   const px = (s) => b.x + pad.l + ((s - x0) / (x1 - x0)) * (b.w - pad.l - pad.r);
   const py = (v) => b.y + b.h - pad.b - Math.sqrt(v / vmax) * (b.h - pad.b - pad.t);
   const mx = px(o.mx); const my = py(o.my);
@@ -71,7 +73,7 @@ export function quadrant(ucs, b, o) {
   s += line(b.x + pad.l, my, b.x + b.w - pad.r, my, o.grid, 1, { dash: '4 4' });
   // axis ticks
   for (let v = Math.ceil(x0); v <= x1; v += 1) s += t(px(v), b.y + b.h - 6, String(v), { size: 12, fill: o.muted, bg: o.bg, anchor: 'middle', font: o.font, ctx: 'tick' });
-  [vmax / 1.08, vmax / 4].forEach((v) => { const r = Math.round(v / 50000) * 50000; s += t(b.x + pad.l - 4, py(r) + 4, money(r), { size: 12, fill: o.muted, bg: o.bg, anchor: 'end', font: o.font, ctx: 'tick' }); });
+  ticks.forEach((r) => { s += t(b.x + pad.l - 4, py(r) + 4, money(r), { size: 12, fill: o.muted, bg: o.bg, anchor: 'end', font: o.font, ctx: 'tick' }); });
   const sorted = [...ucs].sort((a, c) => a.value.amount - c.value.amount);
   sorted.forEach((u) => { s += circle(px(u.score), py(u.value.amount), o.r ? o.r(u) : 5, o.colorOf(u), { op: o.dotOp ?? 0.92, stroke: o.dotStroke, sw: 1.5 }); });
   const q = o.quad || ['High value, lower score', 'Do first', 'Park', 'Quick wins'];
