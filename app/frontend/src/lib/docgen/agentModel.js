@@ -328,7 +328,7 @@ export function valueView(v, T, language) {
   const story = v.story && v.story !== STORY_NOT_APPROVED ? v.story : '';
   // REQ-561: what the value story page holds beside the card's block: the factors with their share and formula, and the projection.
   const factors = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).map((f) => ({ name: display(f.name), share: Math.round(f.share * 100), formula: display(f.formula) }));
-  const projection = (v.yearly || []).filter((y) => y && Number.isFinite(Number(y.likely))).map((y) => ({ year: y.year, low: moneyText(v.currency, Number(y.low), language), likely: moneyText(v.currency, Number(y.likely), language), high: moneyText(v.currency, Number(y.high), language) }));
+  const projection = (v.yearly || []).filter((y) => y && Number.isFinite(Number(y.likely))).map((y) => ({ year: y.year, low: moneyText(v.currency, Number(y.low), language), likely: moneyText(v.currency, Number(y.likely), language), n: Number(y.likely), high: moneyText(v.currency, Number(y.high), language) }));
   return { amount: v.amount, currency: v.currency, status: v.status, text: v.text, yearly: v.yearly || [], basis, note: v.status === 'calculated' ? '' : T('value_note_body'), story, factors, projection };
 }
 
