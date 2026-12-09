@@ -33,6 +33,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b36 | c28Crisp Chromium stall | state/c52-runner-crisp | 14:39Z | running |
 | b37 | soffice in-pod fix | state/c52-runner-soffice2 | 14:39Z | running |
 | b38 | CUJ-A re-walks on integ36 (A24 x3) | state/c52-cuj-a | 14:39Z | running |
+| b40 | CUJ-B re-walk with walkfix | state/c52-cuj-b | 14:42Z | running |
+| b41 | backend timing reds | lane/c47_i40_be_timing | 14:42Z | running |
+| b42 | CUJ-C C01-C22 walk | state/c52-cuj-c2 | 14:42Z | running |
+| b43 | deploy walk suite + integ39 install plan | state/c52-deploywalk | 14:42Z | running |
 | b39 | A14 grant-loop trace + script fix | state/c52-a14fix | 14:40Z | running |
 | b32 | runner chaining fix + integ39 CI rerun + verdict | state/c52-runner-arch2, state/c52-integ39 | 12:25Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
