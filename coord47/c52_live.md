@@ -14,7 +14,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 | 06:08Z | running |
 | b4 | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header | 06:08Z | running |
 | b5 | CUJ-C harness wait + INS-AMR-04 MVP walk + C23 on integ36 | state/c52-cuj-c | 06:08Z | running |
-| b6 | D03 PPTX whereToStart (story_all5) | lane/c47_i38_d03_story | 06:08Z | running |
+| b6 | D03 PPTX whereToStart (story_all5) | - | 06:08Z | DONE ALREADY-IN e2abc1926 -> D-C52-01 (walker fix + re-walk on integ37) |
 ## Spend
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## Next wave (when slots free, then integ38 build)

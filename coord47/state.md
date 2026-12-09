@@ -153,3 +153,4 @@
 - 05:58Z c51 ROLLOVER: all builders stopped (their work is pushed). integ37 CI 1031906054162486 runs on serverless independently. Starting coordinator 52 with coord47/handoff_c52.md.
 - 05:59Z coordinator 52 started: 1190979589462321 (opus, same host, project inspire). c51 stops after its ACK.
 - 06:08Z c52 (1190979589462321) TOOK OVER from c51 (archived, $59.8). ACKs sent to c47 + c51. Wave 1: b1 integ37 CI verdict, b2 B12 prov0, b3 BUG-21, b4 C17 REQ-145, b5 CUJ-C INS-AMR-04 MVP walk, b6 D03 PPTX. Builders 6 of 12. Heartbeat timer armed (30 min).
+- 06:20Z b6 DONE ALREADY-IN: D03 = decided REQ-808 drop order (e2abc1926, c44ExecSummary.test.mjs) -> D-C52-01: walker checker to accept missing 'Where to start' on the one-slide form; re-walk D03 on integ37.
