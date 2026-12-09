@@ -12,7 +12,7 @@ test('the App no longer rebuilds documents: the document action library, its com
   assert.equal(fs.existsSync(path.resolve(__dirname, '..', 'lib', 'documentJob.js')), false, 'backend/lib/documentJob.js is still there');
 });
 
-test('no source file asks for a Create strategy document, use case catalog or Excel workbook action (REQ-503 FX-116)', () => {
+test('REQ-097: no source file asks for a Create strategy document, use case catalog or Excel workbook action (REQ-503 FX-116)', () => {
   const hits = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
