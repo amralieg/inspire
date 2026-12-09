@@ -46,3 +46,6 @@ export const archiveRun = planCall('archive');
 export const restoreRun = planCall('restore');
 export const deleteRun = planCall('delete');
 export const runAssets = async (planId, ctx = {}) => (await makeApiFetch(auth(ctx))(`${BASE}/assets?${new URLSearchParams({ ...where(ctx), planId })}`, { raise: false })) || {};
+export const cancelPlan = cancelRun;
+const planGet = (path) => (planId, ctx = {}) => makeApiFetch(auth(ctx))(`${BASE}/${path}?${new URLSearchParams({ ...where(ctx), planId })}`);
+export const runSavedCost = planGet('saved_cost'); // { saved, manual_estimate, actual_cost, formula, inputs }

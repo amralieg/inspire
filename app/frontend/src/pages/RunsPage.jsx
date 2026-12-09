@@ -14,12 +14,13 @@ import { RunValueLine } from '../components/ValueTotalsPanel';
 import { usePortfolio } from '../components/PortfolioCards';
 import ValueDisclaimer from '../components/ValueDisclaimer';
 import { pollEvery } from '../lib/visiblePoll';
+import RunPane from '../components/RunPane';
 
 // REQ-587 G5/G6: the runs of a session. The queue (two running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
 const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned', archived: 'Archived' };
 // RUN-1: the backend's label (Running, Enqueued, Completed, Archived...) is what the person reads; an older answer without one keeps the state's name.
-const stateOf = (r) => (r.label === 'Archived' ? 'archived' : r.status);
+const stateOf = (r) => (r.status === 'archived' || r.label === 'Archived' ? 'archived' : r.status);
 const labelOf = (r) => r.label || STATE_LABEL[stateOf(r)] || r.status;
 const FINISHED = ['done', 'failed', 'cancelled'];
 const SECTIONS = [
@@ -197,6 +198,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
     setDeleting(run); setAssets(null);
     try { setAssets(await runAssets(run.plan_id, ctx)); } catch { setAssets({}); }
   };
+  const openRun = runs.find((r) => r.plan_id === openId);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
   const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
   // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
@@ -248,6 +250,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
       {deleting && <DeleteRunDialog run={deleting} assets={assets} busy={busy === deleting.plan_id} onConfirm={confirmDelete} onClose={() => setDeleting(null)} />}
         </div>
         <RunDetail run={runs.find((r) => r.plan_id === openId)} busy={busy === openId} onOpen={onOpen} onStart={start} onDefer={defer} onCancel={cancel} />
+        {openRun && <RunPane run={openRun} settings={settings} value={valueOf(openRun.session_id)} userKey={settings?.userName || settings?.databricksHost || ''} onClose={() => setOpenId('')} onOpen={onOpen} onChanged={refresh} />}
       </div>
     </div>
   );
