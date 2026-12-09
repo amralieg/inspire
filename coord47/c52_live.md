@@ -19,7 +19,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b14 | Word 75%-full + one-section-heading | - | 06:52Z | BLOCKED: runner lacks soffice -> b17 |
 | b16 | walker fixes D03 + M0203 | state/c52-walkfix f4b0939 | 06:52Z | DONE (reviewed); walks on integ38 use it |
 | b15 | C36-W1a-01 + a3 DPI | - | 06:5xZ | DONE 2 FLAKE; watch c28Crisp funit_6of6 Chromium stall (a1, RC7C-C-01) |
-| b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
+| b2 | B12 provisional $0 header | lane/c47_i38_prov0 b8dc44e32 | 06:08Z | PARTIAL: green 614954341615530, red proof pending (probe d819fb575, classifier cap) -> integ39 brief |
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
 | b4 (stopped) | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header d30c5b792 | 06:08Z | READY38 (red 139596286665618 -> green 344044649216691; confirm pass line in integ38 CI) |
 | b5 | CUJ-C harness wait + INS-AMR-04 MVP walk + C23 on integ36 | state/c52-cuj-c | 06:08Z | running |
@@ -30,5 +30,6 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner lacks soffice (b17). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
+## integ39 brief must include: prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
