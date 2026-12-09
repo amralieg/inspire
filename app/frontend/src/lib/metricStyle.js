@@ -13,7 +13,7 @@ export const metricInk = (kind, bg) => bestInk(bg, kind === 'saved' ? SAVED_INK 
 // `!` (important): the unlayered `.glass` fill on StatBox and the card's `bg-surface` would otherwise win and hide the tint (REQ-488).
 export const METRIC_STYLE = {
   score: { icon: Gauge, box: 'bg-info-bg! border-info/30', tile: 'bg-info/15 ring-info/25', fg: 'text-info-fg' },
-  value: { icon: CircleDollarSign, box: 'bg-[rgba(255,202,198,0.22)]! border-db-red/30', tile: 'bg-db-red/15 ring-db-red/25', fg: 'text-text-primary' },
+  value: { icon: CircleDollarSign, box: 'bg-value-tint! border-db-red/30', tile: 'bg-db-red/15 ring-db-red/25', fg: 'text-text-primary' },
   saved: { icon: PiggyBank, box: 'bg-success-bg! border-success/30 [&_.text-text-secondary]:text-text-primary', tile: 'bg-success/15 ring-success/25', fg: 'text-success-fg' },
 };
 const NEUTRAL = { box: '', tile: 'bg-db-red/10 ring-db-red/15', fg: 'text-text-primary', icon: null };
