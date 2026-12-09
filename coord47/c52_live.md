@@ -3,7 +3,7 @@
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot sys_timer_set, re-armed), five lines + spend line, appended to state.md.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
-- integ37 WORSE (D-C52-03); integ38 840fe48f7 NO-INSTALL (D-C52-08); integ36 stays LIVE. integ39 = integ38 + prov0 + F20 + k04 3d593c551 (includes fe 63e98a5fb) + failclosed + busy.
+- integ37 WORSE (D-C52-03); integ38 840fe48f7 NO-INSTALL (D-C52-08); integ36 stays LIVE. integ39 = integ38 + prov0 + F20 + k04 3d593c551 (includes fe 63e98a5fb) + failclosed 505e8fd8d (busy = flaky, D-C52-10). Build after b26 runner.
 - integ38 queue: lane/c47_i37_fe_wizard_opener_inert 6247d17f6; lane/c47_i37_l6a be92fb0c7; lane/c47_i37_money_half 343ea8e13; + fixes from wave 1.
 - Blockers to main: Q12 (Amr), CI reds after integ37.
 ## Builders (Sonnet, <= 12, waves <= 6)
@@ -19,7 +19,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b23 | FND-C52-02 fail-closed | lane/c47_i39_failclosed 505e8fd8d | 09:1xZ | DONE READY39 (red 1021130991143673 -> green 367110180007635) |
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
 | b20 | integ38 CI verdict | state/c52-integ38 cc3462a | 08:1xZ | DONE NO-INSTALL (D-C52-08) |
-| b24 | shell busy-state x2 | lane/c47_i39_busy | 09:15Z | running |
+| b24 | shell busy-state x2 | - | 09:1xZ | DONE no cause: load timing (D-C52-10) |
 | b25 | frontend aarch64 9 reds | lane/c47_i39_fe 63e98a5fb | 09:0xZ | READY39 (BUG-21 sessions-map regression fixed; 4 FLAKE); K04 -> b27 |
 | b27 | RC11K5-K04-01 locator (D-C52-09) | lane/c47_i39_k04 3d593c551 | 09:4xZ | DONE READY39 (green 1013298730566288, 14/14) |
 | b26 | runner force aarch64 | state/c52-runner-arch | 09:15Z | running |
