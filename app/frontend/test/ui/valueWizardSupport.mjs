@@ -116,8 +116,9 @@ export const openWizard = async (page, card) => {
   // REQ-593 B4: a fresh use case already holds a saved estimate, so the wizard opens from the value box's edit button (the placeholder only shows after a failed auto run).
   const opener = card.locator('[data-value-edit], [data-value-calculate]').first();
   await opener.waitFor({ timeout: 15000 });
+  const editing = await opener.getAttribute('data-value-edit') !== null; // read before the click: the open dialog hides the list from role queries (C47-CUJ-A06)
   await opener.click();
-  if (await opener.getAttribute('data-value-edit') !== null) await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
+  if (editing) await page.getByRole('button', { name: 'Recalculate' }).click(); // REQ-771
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
   await dialog.waitFor();
   return dialog;
