@@ -173,3 +173,28 @@ INS-AMR-02/03 | schedule control prefilled Daily 06:00 UTC; card one value | lan
 C17a/C18/C17b uninstall, F21 rebuilds #1 #3 | own MVPs #1 inspire-c47c-run1-commerc-b6ea, #2 -3bad, #3/#4 inspire-c47c-run1-commerce (shared) | - | - | held for integ34 live | uninstall own MVPs at end; notify_audit --fix after each; rule 7 | none
 C22 rename | manager walk on inspire-c47-upg (D-C50-13); Amr Q11 open | - | - | NOT-RUN | after DEPLOYWALK frees upg | none
 Sub-sessions buildlife/genapp/vibe | not restarted (drain) | - | - | stopped | their pushed state branches hold all notes | none
+
+## c51 integ35 walk (b26, 2026-12-09, App inspire-rc2g-uae, agentVersion v1.6.2-rc.7, jsBundle index-Bs6rDVRf.js, read from app_version.json of every run)
+Submit budget (4) spent: runs 608303660487910 (c51b26_c01), 889377107982277 (build, FAILED at wizard step 14: harness picked a title the Review does not list), 688787734337005 (c51b26_A), 310526005053265 (c51b26_B, driver: build + 12 walks). Out folders under /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c51b26_*; driver c51b26_run.mjs, auto-pick patch in cujc_setup31.mjs.
+BLOCKED for the new c47c_ MVP: in run B the auto-picked use case "Trace Revenue Swings to Drivers" (AI006UC001) reached wizard step 4 ("Step 4 of 4", screenshot c51b26_B_20261209T041133Z/01_cujc_setup31/shots/B14_step_desktop_light.png shows the button "All Good, Build it Now"), but the harness checked for the button while the preflight still said "Checking access…" (12 s), so it looked for Next and timed out (`locator.isDisabled: Timeout 20000ms`). Nothing was submitted: no MVP built, nothing uninstalled, 3 c47c Apps unchanged, notify_audit --fix: 194 jobs, 0 subscribed, 0 fixed. Harness fix for the next session: wait up to 60 s for `All Good, Build it Now` before looking for Next (cujc_setup31.mjs loop, B11..B14).
+Seen in the wizard summary (run B, step 4, integ35): "Keep it fresh: Daily, runs every day at 06:00 UTC" (INS-AMR-02 default shown), "Failure emails: none (no one is emailed)" (F14 text fixed), "App: Joins inspire-c47c-run1-commerce" with Delta storage, vibes box "Vibes for the MVP" present, 4 steps (How to build, What, Look, Build). Not walked: the job's schedule as built, the subscribers of the built job.
+
+| CUJ | Verdict | Run id | jsBundle | Note |
+|---|---|---|---|---|
+| C01 | PASS | 608303660487910 | index-Bs6rDVRf.js | 6 cells, 7 rows PASS each; C01_built_states NOT-RUN (the run the walk picked has 0 MVPs); C23 run shows 4 Open MVP rows |
+| C02 | PASS up to Build | 688787734337005 (step 1) | same | 48/48 rows PASS, Build not pressed; failure-email clear (B30) NOT-RUN in run B (harness race above) |
+| C03 | NOT-RUN | - | - | no build started (BLOCKED above) |
+| C04 | NOT-RUN | 688787734337005 (step 3) | same | refused state not reachable (source readable): C04_reach waits 180 s then times out, accessLines=[], no refusal; as catalog "AMBER: not reachable" |
+| C05 | NOT-RUN | - | - | needs a failed build |
+| C06 C07 C08 C09 C10 C11 C12 C24 | NOT-RUN | B steps 2-6 ran with no App (APP empty) | same | no new MVP; rows in B are harness FAIL for missing App, not product verdicts; not counted |
+| C13 C14 C15 | NOT-RUN | B steps 8-10 | same | no own built MVP of this walk |
+| C16 C18 C21 | NOT-RUN | - | - | one MVP allowed (D-AMR-06); C21 no script |
+| C17 | FAIL (header, phone) / uninstall NOT-RUN | 688787734337005 (step 4, c17a on MVP #1, non-destructive) | same | FAIL C17_03_header phone light+dark: oneRow=false (header wraps to 2 rows at 390), first line `{"scoreBoxes":1,...,"oneRow":false,...}`; desktop AMBER; guess: phone header wrap in ResultsPage/UseCaseDetail header (REQ-145); screenshots in 04_cujc_buildlife_uninstall/shots/C17_03_header_phone_*.png. Destructive c17b not run (no own MVP) |
+| C19 | PASS | 608303660487910 | same | select/dialog/cancel, 6 cells |
+| C20 | FAIL (1 cell) | 688787734337005 (step 2) | same | 29 PASS, 6 AMBER (C20_01_review: hash-route fallback, no run link from Get Started), FAIL C20_03_market phone/dark `locator.waitFor: Timeout 5000ms exceeded.`; shot 02_cujc_lifecycle/shots/C20_03_market_phone_dark.png; guess: 5 s wait too short after theme switch (timing), other 5 cells PASS |
+| C22 | NOT-RUN | - | - | D-C50-13 |
+| C23 | FAIL (= F20, integ36) | 688787734337005 (step 5) | same | C23_switcher/_symmetry FAIL in all 6 cells: `switcher button is disabled (single page and no siblings); GET ./api/app status=200 siblings=[]`; C23_fresh `locator.click: Timeout 20000ms exceeded.`; C23_cards AMBER lists 4 Open MVP rows; guess: App SP cannot read __inspire_implement siblings (F20, not in integ35) |
+
+Counts of 24: PASS 3 (C01, C02 to Build, C19), FAIL 3 (C17 phone header, C20 one cell, C23), NOT-RUN 18.
+INS-AMR-04 / F21: NOT VERIFIED (no fresh MVP could be built: BLOCKED by harness race, submit budget spent). F22: NOT-RUN. INS-AMR-02: default "Daily, runs every day at 06:00 UTC" shown in the wizard summary; job schedule and subscribers as built NOT-RUN. INS-AMR-03: NOT-RUN. F20: seen as C23 FAIL above.
+MVP built: none. MVP uninstalled: none.
