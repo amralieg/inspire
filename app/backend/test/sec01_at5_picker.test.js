@@ -111,3 +111,26 @@ test('REQ-825: a listed table whose person probe is TABLE_OR_VIEW_NOT_FOUND is r
     await ws.close();
   }
 });
+
+// FND-C52-02: the person's probe is proven only by success. An error tableAccessReason does not recognise is not "readable": request "person".
+test('FND-C52-02: a person probe that fails with an unrecognised error is request "person", not readable', async () => {
+  const base = workspace([]);
+  const handler = (call) => {
+    const probe = String((call.body && call.body.statement) || '').match(/^SELECT \* FROM `main`\.`s`\.`(\w+)` LIMIT 0$/);
+    if (probe && probe[1] === 'both' && call.token === PERSON) return [400, { status: { state: 'FAILED', error: { message: '[SOME_NEW_ERROR] unrecognised failure' } } }];
+    return base(call);
+  };
+  const ws = await fakeWorkspace(handler);
+  let inspire = null;
+  try {
+    inspire = await startInspire({ DATABRICKS_HOST: ws.url, ...APP_ENV });
+    const data = await (await fetch(`${inspire.url}/api/tables/main/s`, { headers: signedIn })).json();
+    const row = rowOf(data, 'both');
+    assert.ok(row, JSON.stringify(data.tables));
+    assert.equal(row.pickable, false, 'FND-C52-02: an unproven read is not pickable');
+    assert.equal(row.request, 'person', 'FND-C52-02: an unproven person read asks access');
+  } finally {
+    if (inspire) await inspire.stop();
+    await ws.close();
+  }
+});
