@@ -3,6 +3,7 @@
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot sys_timer_set, re-armed), five lines + spend line, appended to state.md.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
+- integ40 BUILT 64af76b7b (full CI pending b57 x86 runner).
 - integ39 4207fb2 LIVE since ~16:45Z (deployment 01f1f3ea764710faa6726af297b553a7, jsBundle index-DPw5YV5K.js). Fallback integ36 3b6f3c27f. integ37 WORSE (D-C52-03); integ38 840fe48f7 NO-INSTALL (D-C52-08); integ36 stays LIVE. integ39 = integ38 + prov0 + F20 + k04 3d593c551 (includes fe 63e98a5fb) + failclosed 505e8fd8d (busy = flaky, D-C52-10). Build after b26 runner.
 - integ38 queue: lane/c47_i37_fe_wizard_opener_inert 6247d17f6; lane/c47_i37_l6a be92fb0c7; lane/c47_i37_money_half 343ea8e13; + fixes from wave 1.
 - Blockers to main: Q12 (Amr), CI reds after integ37.
@@ -29,7 +30,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b31 | integ39 full CI | state/c52-integ39 c33cba6 | 11:2xZ | INCONCLUSIVE: 217/300 EXCLUDED (chaining bug); no NEW real reds in what ran |
 | b55 | integ39 install verdict | - | 15:3xZ | DONE INSTALL-OK (D-C52-12) |
 | b60 | Word page 33 | lane/c47_i40_word_fill 918fe7fc5 | 16:1xZ | DONE READY40 (Word tests green) |
-| b65 | BUILD integ40 picks + regen + targeted proof | lane/c47_integ40 | 16:49Z | running |
+| b65 | BUILD integ40 | lane/c47_integ40 64af76b7b | 16:5xZ | DONE build+regen; by-name partial (old runner) -> full CI |
 | b61 | merge runners | state/c52-runner 537e2b63d | 16:1xZ | DONE: one runner |
 | b62 | funit timing | lane/c47_i40_funit_speed fc8b61f39 | 16:3xZ | REQ-806 5.5x faster; both = shard contention -> runner: timing files serial |
 | b59 | INSTALL integ39 | state/c52-deploywalk cc9173a | 15:4xZ | DONE: integ39 LIVE, 138/138, Discover OK |
