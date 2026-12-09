@@ -53,7 +53,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b90 | Q15 a effort | lane/c47_i43_q15 48689a44f | 20:0xZ | DONE READY43 (red -> green) |
 | b91 | Q11 rename | lane/c47_i43_rename 6dec4e999 | 20:0xZ | DONE READY43 |
 | A2/b95 | RUN-1/2 page | lane/c47_runs_a2 9db6b3fe7 | 20:3xZ | DONE READY (red 4 -> green 4) |
-| A1/b92 | RUN-1/2 backend archive/restore/delete/assets/saved_cost | lane/c47_runs_a1 | 20:24Z | running |
+| A1/b92 | RUN-1/2 backend + cost | lane/c47_runs_a1 07c75ba10c | 20:2xZ | DONE READY |
+| b109 | Runs integration A1+A2+A3 | lane/c47_runs_int | 22:47Z | running |
 | A3/b93 | RUN-3 pane | lane/c47_runs_a3 f0539dd5c | 20:2xZ | DONE READY (8 PASS) |
 | b96 | coverage map | state/c52-coverage ea86a9eac | 20:5xZ | DONE (F 138/282/11/56, B 70/71/4/85) |
 | b97 | untested features batch 1 | lane/c47_i43_untested 50c85b4ef | 20:5xZ | DONE 7 green, 0 bugs |
