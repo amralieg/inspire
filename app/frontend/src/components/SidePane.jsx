@@ -24,7 +24,7 @@ export default function SidePane({ label, userKey = '', onClose, closeLabel = 'C
   useEffect(() => { saveSidePane(userKey, width, window.innerWidth); }, [userKey, width]);
   return (
     <BodyPortal>
-      <div className="fixed inset-0 z-overlay flex justify-end" {...rest}>
+      <div className="fixed inset-x-0 inset-y-0 z-overlay flex justify-end" {...rest}>
         <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default" style={SCRIM_STYLE} onClick={onClose} />
         <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} data-side-pane="" style={{ '--pane-width': `${shown}px` }}
           className="drawer-enter relative flex h-full w-full flex-col border-s border-border bg-surface shadow-e3 outline-none md:w-[var(--pane-width)]">
