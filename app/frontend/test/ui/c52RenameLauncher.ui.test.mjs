@@ -6,16 +6,9 @@ import { REVIEW_RESULTS, REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.
 
 test.after(closeBrowser);
 
-const DEFAULTS = { envSkipsSetupWizard: true, isDatabricksApp: true, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1',
-  inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai', canManage: false };
-const mount = (app) => {
-  app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
-  app.get('/api/showcase', (_req, res) => res.json({}));
-};
-
 async function pencils(mayRename) {
   const sessions = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, mayRename } : s));
-  const ui = await openUi('results', { ...REVIEW_STATE, sessions, results: REVIEW_RESULTS }, '', { mount });
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions, results: REVIEW_RESULTS }, '&manage=no');
   const card = ui.page.locator('[data-use-case-no="N01-U01"]');
   await card.waitFor();
   const count = await card.getByRole('button', { name: /^Rename / }).count();
