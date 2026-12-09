@@ -32391,6 +32391,7 @@ def implement_app_merge(host: dict, settings: dict, page: dict, session_id, look
     merged = dict(held, version=settings["version"], pages=ids, built_at=settings["built_at"], jobs=jobs,
                   admin=implement_app_kept_admin(held, run_as, settings.get("admin")),
                   alerts=implement_app_alerts(held.get("alerts"), ids, page["id"], link), use_case_owners=named,
+                  **{k: settings[k] for k in ("siblings", "siblings_table") if k in settings},
                   **({"business": settings["business"]} if settings.get("business") else {}))
     return merged, pages, page
 
