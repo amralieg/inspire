@@ -1261,7 +1261,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const versionLines = appVersionLines(history);
   const buildAgain = canBuildAgain(latest, { edited, missing });
   const sendsAgain = buildAgain && !IMPLEMENT_DONE_STATUSES.includes(String(latest?.status || ''));
-  const rebuildBlocked = !vibes.length && !sendsAgain ? REBUILD_NOTHING : '';
+  const rebuildBlocked = !vibes.length && !sendsAgain && !status?.page_set_aside ? REBUILD_NOTHING : '';
   const submitChecked = async (next) => {
     const problems = vibesProblems(next, builtOn);
     if (!problems.length) return submitSpec(next);

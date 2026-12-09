@@ -1800,6 +1800,12 @@ function registerImplementRoutes(app, deps) {
     }
   }
 
+  // F23: true when the live App shows this use case's page set aside ("needs its use case built again").
+  async function pageSetAsideOf(req, history, useCaseId) {
+    const page = I.previousBuilt(history) ? await feedbackPage(req, { history, useCaseId }) : null;
+    return Boolean(page && typeof page.set_aside === 'string' && page.set_aside);
+  }
+
   async function prepareSubmission(req) {
     const { sid, warehouseId, inspire_database, catalog, schema, raw, history, legacyAccess, asked } = await askedSpec(req);
     const scopeIssues = I.firstRunScopeIssues(history, asked);
@@ -1843,9 +1849,10 @@ function registerImplementRoutes(app, deps) {
       if (mergeIssues.length) throw I.badRequest(mergeIssues.join('; '));
     }
     if (spec?.money?.rate_table) await refuseTableTypes(req, warehouseId, [spec.money.rate_table.table], { unknownType: true });
-    const [stalled, tables, empty, unshared] = await Promise.all([stalledOf(req, history[0]), ownerTableChange(req, warehouseId, history, spec, useCase, person),
-      emptyDataWarning(req, warehouseId, spec, useCase, chosenTableScopes(spec.data, parseTableScopeText(session.table_scope).scopes)), newAppReads(req, warehouseId, spec, useCase)]);
-    const plan = I.planSubmission(history, spec, stalled, { requester: person.username, tableChange: tables.change });
+    const [stalled, tables, empty, unshared, pageSetAside] = await Promise.all([stalledOf(req, history[0]), ownerTableChange(req, warehouseId, history, spec, useCase, person),
+      emptyDataWarning(req, warehouseId, spec, useCase, chosenTableScopes(spec.data, parseTableScopeText(session.table_scope).scopes)), newAppReads(req, warehouseId, spec, useCase),
+      pageSetAsideOf(req, history, useCaseId)]);
+    const plan = I.planSubmission(history, spec, stalled, { requester: person.username, tableChange: tables.change, pageSetAside });
     if (moved) plan.summary.result_table_moved = moved;
     if (tables.change) plan.summary.table_change = tables.change;
     if (tables.error) plan.summary.table_change_error = tables.error;
@@ -2225,7 +2232,7 @@ function registerImplementRoutes(app, deps) {
     const builtBy = I.implementBuildRunId(history[0]) || (I.IMPLEMENT_ACTIVE_STATUSES.includes(history[0]?.status) || q(req, 'run_link') === '1' ? (/^\d{1,19}$/.test(String(history[0]?.implement_run_id || '')) ? String(history[0].implement_run_id) : '') : '');
     const uninstallRun = I.uninstallRunId(history[0]);
     // The fifth entry is the latest-runs read (kept for its side effects); the sixth is the build run, which names the link to follow; the seventh is the uninstall run.
-    const [appInfo, runInfo, stalled, person, , buildRun, uninstallRunInfo] = await Promise.all([
+    const [appInfo, runInfo, stalled, person, , buildRun, uninstallRunInfo, pageSetAside] = await Promise.all([
       appName ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`) : null,
       jobId ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/list?job_id=${jobId}&limit=10`) : null,
       stalledOf(req, history[0]),
@@ -2233,6 +2240,7 @@ function registerImplementRoutes(app, deps) {
       latestRunsOf(req, warehouseId, [history[0]], () => history),
       builtBy ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${builtBy}`).catch(() => null) : null,
       uninstallRun ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${uninstallRun}`).catch(() => null) : null,
+      pageSetAsideOf(req, history, useCaseId),
     ]);
     if (history[0]) {
       history[0].app_update = appUpdate && !I.appShellUpdateRefusal(history, { rollback_outputs: { app: appUpdate.version } }, person.username) ? appUpdate : null;
@@ -2262,6 +2270,7 @@ function registerImplementRoutes(app, deps) {
       feed,
       rerun_widgets: I.rerunWidgets(history),
       app_status: I.appStatusFrom(appInfo, { useCaseId, sessionId: sid, history }),
+      page_set_aside: pageSetAside,
       runs: I.jobRunsFrom(runInfo, jobInfo),
     };
     return { body, context: { host: req.dbHost, catalog, schema, business: session?.business_name || '', useCaseId } };
