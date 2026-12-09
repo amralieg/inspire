@@ -55,6 +55,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b78 | C06 walk selector | state/c52-cuj-c2 589fd72 | 18:1xZ | DONE (3 more .mark-t b reads to fix later) |
 | b79 | C36 merge | lane/c47_i41_c36merge 7145a0e22 | 18:1xZ | READY41 (merge cost ~4x less local) |
 | b81 | agentPptx parseMoney | lane/c47_i41_agentpptx b1f51ba3f | 18:1xZ | READY41 (red ja/fr -> green) |
+| b83 | BUILD integ41 + regen + targeted proof | lane/c47_integ41 | 18:44Z | running |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 stack capture | state/c52-walk-stack b9294ddc6 | 15:1xZ | DONE: capture + mapper; suspect MatchUseCasesStep.jsx:32 (hypothesis) |
