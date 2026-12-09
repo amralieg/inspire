@@ -114,3 +114,4 @@
 - 02:33Z HEARTBEAT c51. integ35 LIVE. Builders 6 of 6 (b8 GAPS, b24/b25/b26 CUJ walks, b29 S01 v2, b30 integ36 build+CI). Features 13/487, Bugs 4/230. Spend c51 $30.4 (+$1.1/30 min) + builders ~$6/h -> ~$8/h x24 ~$195 < $300: gate lifted. ETA integ36 CI ~04:30Z, main merge ~05:00Z, full done 12-09 16:00Z. Wakes 2.
 - 02:34Z b29 DONE: S01 v2 lane/c47_s01_v2 acc1b08c9 accepted (D-C51-15) -> integ37 after rebasing onto integ36.
 - 02:56Z Amr: double builders -> limit 12 (INS-AMR-13). Wave 1: +6 builders (integ35 funit 15, shell 39, frontend 69 triage; old 5 uifile reds; i32tests rebase; Arabic re-pin check).
+- 02:57Z b36 BLOCKED (correctly): D-WSP-01 precondition not met. bug15leak (b84533698, c9fcac25a, 2f15dfc0b) is not in integ35, so the Arabic docs still print $40K and re-pinning would lock in the leak. b37 started: bug15leak onto integ35 -> lane/c47_bug15leak_i37, then the re-pin on top.

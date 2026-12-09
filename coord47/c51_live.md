@@ -33,7 +33,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b33 | integ35 frontend 69 candidates | lane/c47_i37_fe_* | 02:55Z | running |
 | b34 | 5 old uifile reds (Review 9 controls/214px, Start 69 words, B-06, FullWidth) | lane/c47_i37_fe_old_* | 02:55Z | running |
 | b35 | i32tests lane rebase | lane/c47_i32tests_i37 | 02:55Z | running |
-| b36 | D-WSP-01 Arabic RTL re-pin | lane/c47_i37_req526_repin | 02:55Z | running |
+| b36 | D-WSP-01 re-pin | - | 02:55Z | BLOCKED: bug15leak not in integ35 |
+| b37 | BUG-15 leak onto integ35 + D-WSP-01 re-pin | lane/c47_bug15leak_i37, lane/c47_i37_req526_repin | 03:00Z | running |
 | b24 | CUJ-A 44 re-walk on integ35 | state/c51-cuj-a | 01:20Z | running |
 | b25 | CUJ-B 23 re-walk on integ35 | state/c51-cuj-b | 01:20Z | running |
 | b26 | CUJ-C 24 re-walk + INS-AMR-04 MVP | state/c51-cuj-c | 01:20Z | running |
