@@ -33,19 +33,24 @@ function CardFigure({ card, totals }) {
   );
 }
 
-function useStatsOpen() {
-  const [open, setOpen] = useState(() => {
-    try { return localStorage.getItem(STATS_OPEN_KEY) !== '0'; } catch { return true; }
+// The panel starts collapsed while every total is zero (nothing calculated yet); a saved choice wins.
+function useStatsOpen(totals) {
+  const [chosen, setChosen] = useState(() => {
+    try { const v = localStorage.getItem(STATS_OPEN_KEY); return v === null ? null : v !== '0'; } catch { return null; }
   });
-  useEffect(() => {
-    try { localStorage.setItem(STATS_OPEN_KEY, open ? '1' : '0'); } catch { /* storage off: the choice lasts this visit */ }
-  }, [open]);
+  const allZero = !!totals && Object.values(totals).every((n) => !Number(n));
+  const open = chosen ?? !allZero;
+  const setOpen = (next) => {
+    const v = typeof next === 'function' ? next(open) : next;
+    setChosen(v);
+    try { localStorage.setItem(STATS_OPEN_KEY, v ? '1' : '0'); } catch { /* storage off: the choice lasts this visit */ }
+  };
   return [open, setOpen];
 }
 
 export default function PortfolioCards({ portfolio, error, sessions, active = '', onCard }) {
   const totals = portfolio?.totals;
-  const [open, setOpen] = useStatsOpen();
+  const [open, setOpen] = useStatsOpen(totals);
   const bodyId = useId();
   return (
     <section aria-label="Across all runs" data-portfolio="" className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
