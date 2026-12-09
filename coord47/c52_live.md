@@ -40,7 +40,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b40 | CUJ-B re-walk with walkfix | state/c52-cuj-b | 14:42Z | running |
 | b41 | backend timing reds | lane/c47_i40_be_timing | 14:42Z | running |
 | b42 | CUJ-C C01-C22 walk | state/c52-cuj-c2 | 14:42Z | running |
-| b43 | deploy walk suite + integ39 install plan | state/c52-deploywalk | 14:42Z | running |
+| b43 | deploy walk suite + install plan | state/c52-deploywalk 99660879f | 14:4xZ | DONE: 138/138 incl docs 41/41; install plan written |
+| b52 | queue row 21 REQ-803 perf | lane/c47_i40_req803 | 14:59Z | running |
 | b39 | A14 grant-loop trace | state/c52-a14fix 2ca4106f5 (merged) | 14:4xZ | DONE: Jobs retry; 3 emails sent; D-C52-11 |
 | b45 | F22 one-by-one seen | - | 14:5xZ | DONE ALREADY-IN (bbd008061) |
 | b46 | REQ-AUD-01d | lane/c47_i40_aud01d 038a5e7ec | 14:5xZ | FE ALREADY-IN; BE ported, BE tests NOT run (--uifile overrides --only) |
