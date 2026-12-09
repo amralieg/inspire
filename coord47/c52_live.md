@@ -14,11 +14,11 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
 | b4 | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header | 06:08Z | running |
 | b5 | CUJ-C harness wait + INS-AMR-04 MVP walk + C23 on integ36 | state/c52-cuj-c | 06:08Z | running |
-| b8 | docs M0203_view AMBER no View button | lane/c47_i38_m0203_view | 06:36Z | running |
+| b8 | docs M0203_view AMBER | - | 06:36Z | DONE WALKER-FIX: journey_docs.mjs viewOne waitFor 30 s (next walk); FND-C52-01 |
 | b7 | A24 React #185 REQ-763 | lane/c47_i38_a24_r185 | 06:22Z | running |
 | b6 | D03 PPTX whereToStart (story_all5) | - | 06:08Z | DONE ALREADY-IN e2abc1926 -> D-C52-01 (walker fix + re-walk on integ37) |
 ## Spend
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
-## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix.
+## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8).
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
