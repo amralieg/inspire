@@ -53,6 +53,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | A2/b95 | RUN-1/2 page | lane/c47_runs_a2 9db6b3fe7 | 20:3xZ | DONE READY (red 4 -> green 4) |
 | A1/b92 | RUN-1/2 backend archive/restore/delete/assets/saved_cost | lane/c47_runs_a1 | 20:24Z | running |
 | A3/b93 | RUN-3 resizable run pane | lane/c47_runs_a3 | 20:24Z | running |
+| b96 | INS-AMR-21 feature coverage map | state/c52-coverage | 20:56Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
