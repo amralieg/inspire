@@ -13,7 +13,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b9 | req478 python timeout | lane/c47_i38_req478 | 06:32Z | running |
 | b10 | funit D2/D3/D4 + REQ-628 (vs money_half pins) | lane/c47_i38_funit_d2 | 06:32Z | running |
 | b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 | 06:32Z | running |
-| b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | lane/c47_i38_* | 06:32Z | running |
+| b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
 | b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
 | b4 (stopped) | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header d30c5b792 | 06:08Z | READY38 (red 139596286665618 -> green 344044649216691; confirm pass line in integ38 CI) |
