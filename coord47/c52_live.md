@@ -70,7 +70,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
 | b106 | walk 30 tested-only features | state/c52-cov-walk c17186082 | 22:2xZ | DONE 19 PASS / 8 AMBER / 2 NR / 1 FAIL (REQ-576) |
 | b110 | REQ-576 | - | 22:5xZ | DONE: decided conflict -> D-C52-23 (walk fix only) |
-| b111 | RUN-3b record run actual cost | lane/c47_runs_cost | 22:51Z | running |
+| b111 | RUN-3b run cost | lane/c47_runs_cost 9d74b1362 | 23:0xZ | DONE READY (D-C52-26 defaults) |
 | b108 | dev-based counts | state/c52-devcounts 5b9cb4e | 22:3xZ | DONE: F 393/487, B 126/230 on dev |
 | b113 | triage 198 not-done rows | state/c52-devcounts | 22:59Z | running |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 fc521ee4b | 22:0xZ | DONE 10 already covered (retagged) |
