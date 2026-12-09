@@ -41,7 +41,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b35 | frontend T-593-D6-01 + V1 | lane/c47_i40_fe2 e01f77f3a | 14:3xZ | T-593 READY40; V1 -> Q14 Amr |
 | b36 | c28Crisp Chromium stall | state/c52-runner-crisp | 14:39Z | running |
 | b37 | soffice in-pod fix | state/c52-runner-soffice2 a0ecb0cb | 14:3xZ | DONE: soffice works; REQ-566 real FAIL (22/47 pages <75%) |
-| b54 | Word fill | - | - | stopped (idle); fix 1ac1dd81e, run 236468097201967 pending (c52 collects) |
+| b54 | Word fill | lane/c47_i40_word_fill 8e830e09b | - | stopped; run 147748988020130 pending (c52 collects) |
 | b38 | CUJ-A re-walks integ36 | state/c52-cuj-a d798bfc0 | 14:3xZ | DONE: A24 no repro x3; A26 FAIL (Match run stuck 11 h); A32 FAIL x3 open |
 | b40 | CUJ-B re-walk | state/c52-cuj-b 3751c83 | 14:3xZ | DONE 19/23 (B07, B12 fixed in integ39; B05 harness wait; D06 AMBER BUG-15 PPTX money) |
 | b41 | backend timing | lane/c47_i40_be_timing 1b4a17a04 | 14:3xZ | READY40 (2 faster, REQ-791 noise) |
