@@ -19,7 +19,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b23 | FND-C52-02 fail-closed | lane/c47_i39_failclosed 505e8fd8d | 09:1xZ | DONE READY39 (red 1021130991143673 -> green 367110180007635) |
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
 | b20 | integ38 CI verdict | state/c52-integ38 cc3462a | 08:1xZ | DONE NO-INSTALL (D-C52-08) |
-| b29 | FND-C52-01 docs loading state | lane/c47_i40_docs_loading | 11:06Z | running |
+| b29 | FND-C52-01 docs loading | lane/c47_i40_docs_loading 3893fba26 | 11:0xZ | READY40 (red 790985141530584 reason unquoted -> green 496793661522389) |
 | b30 | F20 follow-ups (baked fallback, siblings grant) | lane/c47_i40_siblings2 | 11:06Z | running |
 | b28 | BUILD integ39 | lane/c47_integ39 4207fb20d | 10:3xZ | DONE: UI 24/24 (68503010518613); full CI waits b26 |
 | b24 | shell busy-state x2 | - | 09:1xZ | DONE no cause: load timing (D-C52-10) |
