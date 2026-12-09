@@ -146,7 +146,7 @@ def test_snapshot_loader_joins_keys_from_the_snapshot(ns, snapshot_path):
 
 # T-S01-04
 def test_new_launch_without_snapshot_or_list_refuses_in_plain_words(ns, snapshot_path):
-    ns["PERSON_READS"]["snapshot"] = None
+    ns["PERSON_READS"].update(snapshot=None, legacy=False)
     ns["READABLE_TABLES"]["names"] = None
     with pytest.raises(ValueError) as both:
         ns["person_reads_required"](LOG)
@@ -166,19 +166,19 @@ def test_new_launch_without_snapshot_or_list_refuses_in_plain_words(ns, snapshot
     assert ns["person_reads_required"](LOG) is None
 
 
-def test_no_legacy_bypass_an_old_version_without_snapshot_still_refuses(ns):
-    assert "legacy" not in ns["PERSON_READS"] and "person_reads_version_before" not in ns and "PERSON_READS_FIRST_VERSION" not in ns
-    ns["PERSON_READS"]["snapshot"] = None
+def test_legacy_run_again_keeps_todays_path_and_logs(ns, caplog):
+    assert ns["person_reads_version_before"]("v1.6.2") and not ns["person_reads_version_before"](ns["PERSON_READS_FIRST_VERSION"])
+    assert not ns["person_reads_version_before"]("")
+    ns["PERSON_READS"].update(snapshot=None, legacy=True)
     ns["READABLE_TABLES"]["names"] = None
-    with pytest.raises(ValueError, match="is missing|are missing") as refused:
-        ns["person_reads_required"](LOG)
-    assert str(refused.value).endswith("open the Data step again and Launch")
-    assert "22_run_agent_version" not in LIB.read_text(encoding="utf-8")
+    with caplog.at_level(logging.INFO, logger=LOG.name):
+        assert ns["person_reads_required"](LOG) is None
+    assert "[PERSON-READS] legacy run" in caplog.text
 
 
 def test_launch_wiring_reads_the_params_and_checks_before_the_loader():
     source = LIB.read_text(encoding="utf-8")
-    assert 'dbutils.widgets.get("21_metadata_snapshot")' in source
+    assert 'dbutils.widgets.get("21_metadata_snapshot")' in source and 'dbutils.widgets.get("22_run_agent_version")' in source
     assert 0 < source.index("person_reads_required(self.logger)") < source.index("self.data_loader = DataLoader(")
 
 
