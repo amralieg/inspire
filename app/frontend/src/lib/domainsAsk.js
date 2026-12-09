@@ -53,10 +53,10 @@ export function moveTables(domains, from, to, names) {
   return domains.map((d) => {
     if (d.name === from) return { ...d, tables: d.tables.filter((t) => !moving.has(t)), subdomains: dropEmpty(d.subdomains.map((s) => ({ ...s, tables: s.tables.filter((t) => !moving.has(t)) }))) };
     if (d.name !== to) return d;
-    const have = new Set(d.tables);
-    const taken = names.filter((t) => !have.has(t));
+    const tables = union(d.tables, names);
+    const taken = tables.slice(d.tables.length);
     const home = smallest(d.subdomains);
-    return { ...d, tables: [...d.tables, ...taken], subdomains: home ? d.subdomains.map((s) => (s === home ? { ...s, tables: [...s.tables, ...taken] } : s)) : d.subdomains };
+    return { ...d, tables, subdomains: home ? d.subdomains.map((s) => (s === home ? { ...s, tables: [...s.tables, ...taken] } : s)) : d.subdomains };
   });
 }
 
