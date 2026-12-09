@@ -22,7 +22,7 @@ test('every count source agrees on the one list', () => {
   assert.deepEqual([outcome.found, outcome.meets], [7, 2]);
 });
 
-test('the effort saved is the same on two loads and never counts MVPs that have not loaded', () => {
+test('REQ-AUD-12: the effort saved is the same on two loads and never counts MVPs that have not loaded', () => {
   const first = runCountsOf(list, opts({ mvpsLoaded: false }));
   assert.equal(first.mvpsLive, null);
   const a = runCountsOf(list, opts());

@@ -16,6 +16,7 @@ DONE = "CAN_USE on the App inspire-ai for the users group, so every workspace us
 
 class AppUsersAccessTest(unittest.TestCase):
     def test_the_users_group_gets_can_use_on_the_app(self):
+        """REQ-556: the installer grants the users group CAN_USE only, never manage"""
         api, calls = test_setup.recording(lambda m, p, b: Resp(200, {}))
         said = setup._app_users_access(api, "inspire-ai")
         self.assertEqual(calls, [SHARE], "PATCH adds to the App's permissions and never drops the owner's Can Manage")
