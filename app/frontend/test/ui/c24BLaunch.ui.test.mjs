@@ -13,7 +13,7 @@ const catalogsWorld = () => (app) => {
   app.get('/api/catalogs', (_req, res) => res.json({ catalogs: [
     { name: 'dim', inspire_readable: null },
     { name: 'main', inspire_readable: true },
-    { name: 'ops', inspire_readable: false, partial: { missing: ['GRANT SELECT ON CATALOG `ops` TO `app`'] } },
+    { name: 'ops', inspire_readable: false },
   ], truncated: false }));
   app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: req.params.catalog !== 'main' ? [] : [
     { name: 'a', full_name: 'main.a', inspire_readable: true },
