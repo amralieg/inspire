@@ -6,7 +6,6 @@ import { valueChips } from '../lib/valueLedger';
 import { wholeText } from '../lib/targetKpi';
 import { VALUE_DISCLAIMER, statusLabel, threeDigits } from '../lib/valueLabels';
 import { ValueCheckNote } from './ValueCheckNote.jsx';
-import { metricStyle } from '../lib/metricStyle';
 import { shownCheck } from '../lib/valueBulk.js';
 
 // REQ-438: the value box beside the Inspire score box on a card (REQ-524: the filled one; the score box is plain). Same size as the score box. States: none, estimated, calculated,
@@ -124,7 +123,7 @@ export default function ValueBox({ yearly = null, summary = null, status = '', c
     return <div className="flex flex-col items-center gap-1">{button}{reason && <p data-value-reason="" title={reason} className="line-clamp-2 w-[7.5rem] text-center text-caption text-text-secondary">{reason}</p>}{reason && onRetry && <button type="button" data-value-retry="" onClick={(e) => { e.stopPropagation(); onRetry(); }} onKeyDown={stop} className="inline-flex min-h-6 min-w-6 items-center justify-center text-caption font-semibold text-db-red-fg underline">Retry</button>}</div>;
   }
   // REQ-631: the value box is red like the Runs page (metricStyle value); the status pill keeps its own light fill.
-  const fill = metricStyle('value').box;
+  const fill = 'bg-db-red-50! border-db-red/30'; // value box fill is the 8% red token the Review tests read; run boxes use the pink tint (F24)
   const amt = 'text-text-primary';
   const sub = 'text-text-secondary';
   const [tag, tagCls] = TAGS[m.state];
