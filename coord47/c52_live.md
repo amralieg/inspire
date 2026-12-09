@@ -27,7 +27,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b27 | RC11K5-K04-01 locator (D-C52-09) | lane/c47_i39_k04 3d593c551 | 09:4xZ | DONE READY39 (green 1013298730566288, 14/14) |
 | b26 | runner force aarch64 | state/c52-runner-arch 9c44aac | 09:1xZ | PARTIAL: chained rerolls, 28/28 aarch64 in proof; load (goto timeouts at 10) |
 | b31 | integ39 full CI | state/c52-integ39 c33cba6 | 11:2xZ | INCONCLUSIVE: 217/300 EXCLUDED (chaining bug); no NEW real reds in what ran |
-| b33 | integ40 prep + siblings2 red | lane/c47_integ40 | 14:39Z | running |
+| b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 stack capture | state/c52-walk-stack b9294ddc6 | 15:1xZ | DONE: capture + mapper; suspect MatchUseCasesStep.jsx:32 (hypothesis) |
 | b53 | rows 7/9/15/16/24 | - | 15:2xZ | DONE all ALREADY-IN |
