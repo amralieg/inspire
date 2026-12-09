@@ -90,7 +90,8 @@ for (const id of NEW_IDS) {
     const on = infographicSvg(model(), th);
     const noDisc = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'disclaimer') }), th);
     const noScore = infographicSvg(model({ blocks: ALL_BLOCKS.filter((b) => b !== 'inspire_score') }), th);
-    assert.match(on, /does not promise/); assert.doesNotMatch(noDisc, /does not promise/);
+    // REQ-594m (0ff7aa7d7): the design disclaimer is the brief of valueDisclaimer.json.
+    assert.match(on, /Estimate, not guaranteed/); assert.doesNotMatch(noDisc, /Estimate, not guaranteed/);
     assert.match(on, /(Top go\/inspire score|best go\/inspire score|top score|go\/inspire score)/);
     assert.doesNotMatch(noScore, /(Top go\/inspire score|best go\/inspire score|top score)/);
     assert.doesNotMatch(noScore, />\s*[Ss]core \d/);

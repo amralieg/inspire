@@ -58,7 +58,8 @@ test('PPTX: every score text is blue and every value text is red on the summary,
 });
 
 const ROW = { ...ROWS[0], 'Business Value': 'Exposure on exceptions confirmed. At stake: $103.2K a year.' };
-const textFills = (svg) => [...svg.matchAll(/<text\b([^>]*)>(?:<tspan[^>]*>)?\$103\.2K/g)].map((m) => (m[1].match(/fill="([^"]+)"/) || [])[1]).filter((f) => f !== undefined);
+// N-C50-01 (REQ-544): generated docs round money to three digits, so the story value reads $103K; the hero still prints the statement's $103.2K.
+const textFills = (svg, amount = '103\\.2K') => [...svg.matchAll(new RegExp(`<text\\b([^>]*)>(?:<tspan[^>]*>)?\\$${amount}`, 'g'))].map((m) => (m[1].match(/fill="([^"]+)"/) || [])[1]).filter((f) => f !== undefined);
 test('infographic: the value amount is value red in every concept and in the story page, not the theme accent', () => {
   let n = 0;
   for (const scenario of SCENARIO_IDS) for (const orientation of ['landscape', 'portrait']) {
@@ -67,7 +68,7 @@ test('infographic: the value amount is value red in every concept and in the sto
   }
   assert.ok(n >= 4, `the amount is drawn in ${n} places`);
   const story = renderInfographic(ROW, { scenario: 'story', theme: TEAL, value: { amount: 103200, currency: 'USD', yearly: [] } }).svg;
-  const fills = textFills(story); assert.ok(fills.length, 'story value drawn');
+  const fills = textFills(story, '103K'); assert.ok(fills.length, 'story value drawn');
   for (const f of fills) assert.equal(f.toUpperCase(), RED, 'story value');
 });
 
