@@ -39,6 +39,12 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 frontend escape | state/c52-runner-x86 | 15:36Z | running |
 | b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
+| b66 | integ40 FULL CI now + verdict | state/c52-integ40 | 17:17Z | running |
+| b67 | app_shell C06 phone tour/help/Ask (REQ-063) | lane/c47_i41_c06 | 17:17Z | running |
+| b68 | app_shell C07 phone chart + C08 tables (REQ-044) | lane/c47_i41_c07c08 | 17:17Z | running |
+| b69 | C12 asset link (REQ-019) + C09-C11 harness | lane/c47_i41_c12 | 17:17Z | running |
+| b70 | Match job 419897328132141 failure cause | lane/c47_i41_match_job | 17:17Z | running |
+| b71 | walk waits A32/A31 + Measure pre-existing red | state/c52-cuj-a, lane/c47_i41_measure | 17:17Z | running |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 stack capture | state/c52-walk-stack b9294ddc6 | 15:1xZ | DONE: capture + mapper; suspect MatchUseCasesStep.jsx:32 (hypothesis) |
