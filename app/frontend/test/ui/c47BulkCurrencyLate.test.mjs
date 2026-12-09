@@ -1,18 +1,17 @@
-// C47-I41-BUG-21b: a bulk worker built before the run list reported the run currency still saves in it.
+// C47-I41-BUG-21b: runWorker passes the run currency as a getter; a worker built before the run list reported it still saves in it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runBulk } from '../../src/lib/valueBulk.js';
-import { runWorker } from '../../src/lib/valueBulkRun.jsx';
-import { noteRunCurrencies } from '../../src/lib/runCurrency.js';
+import { runBulk, valueWorker } from '../../src/lib/valueBulk.js';
 
-test('runWorker built before the run list read still saves in the run currency', async () => {
+test('bulk worker reads the run currency per row, after the worker was built', async () => {
   const plan = { model: 'm', drivers: [{ id: 'revenue_uplift' }], review: null };
-  const puts = [];
-  const apiPostJson = async (route) => (route.endsWith('/preview') ? { yearly: { total: { unit: 'AED', amount: 1 } } } : { plan });
-  const apiPutJson = async (route, body) => { puts.push(body.answers); return { version: 1, yearly: { total: { unit: 'AED', amount: 1 } } }; };
-  const worker = runWorker({ apiPostJson, apiPutJson, inspireDb: 'c.s', warehouseId: 'w', sessionId: 'late-1' });
-  noteRunCurrencies([{ session_id: 'late-1', run_currency: 'AED' }]); // the list read lands after the worker was built
+  const posts = []; const puts = []; let known = 'USD';
+  const post = async (route, body) => { posts.push(body); return route.endsWith('/preview') ? { yearly: { total: { unit: 'AED', amount: 1 } } } : { plan }; };
+  const save = async (id, table, answers) => { puts.push(answers); return { yearly: { total: { unit: 'AED', amount: 1 } }, answers }; };
+  const worker = valueWorker({ apiPostJson: post, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save, currency: () => known });
+  known = 'AED'; // the run list lands after the worker was built
   const rows = await runBulk({ items: [{ id: 'A', table: 't' }], worker });
   assert.equal(rows[0].state, 'done');
+  assert.equal(posts[0].currency, 'AED');
   assert.equal(puts[0].currency, 'AED');
 });
