@@ -100,8 +100,8 @@ if [ -f ~/.c52/b12_red_run ]; then echo "already submitted: run $(cat ~/.c52/b12
   [ -n "$rid" ] && mkdir -p ~/.c52 && echo "$rid" > ~/.c52/b12_red_run && echo "submitted run $rid (coordinator 52 collects it)"
 fi; echo
 
-echo "== 11 C52-CLEANUP (coordinator 52, 09:45Z): delete two finished test-only probe branches on github.com/amralieg/inspire (their red runs are recorded: B12 350204129460490, FND-C52-02 1021130991143673). The agents' branch delete was refused by the permission system. Harmless to skip."
-for b in lane/c47_i38_prov0_redprobe lane/c47_i39_failclosed_red; do
+echo "== 11 C52-CLEANUP (coordinator 52, 09:45Z, list extended 15:35Z): delete finished test-only probe/tmp branches on github.com/amralieg/inspire (their red runs are recorded: B12 350204129460490, FND-C52-02 1021130991143673). The agents' branch delete was refused by the permission system. Harmless to skip."
+for b in lane/c47_i38_prov0_redprobe lane/c47_i39_failclosed_red tmp/c52_b52_red tmp/c52_b52_red2 tmp/c52_b33_sib_red tmp/c52_b30_regen tmp/c52_b19_before tmp/c52_b19_regen; do
   if git ls-remote --exit-code https://github.com/amralieg/inspire "refs/heads/$b" >/dev/null 2>&1; then
     git -C ~/workspace/inspire push -q origin --delete "$b" && echo "deleted $b"
   else echo "$b already gone, skipped"; fi
