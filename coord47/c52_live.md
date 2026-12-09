@@ -34,7 +34,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b61 | merge runners | state/c52-runner 537e2b63d | 16:1xZ | DONE: one runner |
 | b62 | funit timing | lane/c47_i40_funit_speed fc8b61f39 | 16:3xZ | REQ-806 5.5x faster; both = shard contention -> runner: timing files serial |
 | b59 | INSTALL integ39 | state/c52-deploywalk cc9173a | 15:4xZ | DONE: integ39 LIVE, 138/138, Discover OK |
-| b63 | CUJ-B verify on integ39 | state/c52-cuj-b | 16:43Z | running |
+| b63 | CUJ-B on integ39 | state/c52-cuj-b d065f74 | 16:4xZ | DONE 19/3/1: B12 PASS live; B07, B05/B10 Kinds latency, D06 |
+| b73 | B07 old rows + runWorker gap | lane/c47_i41_bug21b | 17:24Z | running |
+| b74 | Kinds plan read latency | lane/c47_i41_kinds_speed | 17:24Z | running |
+| b75 | D06 PPTX money notation | lane/c47_i41_pptx_money | 17:24Z | running |
 | b64 | CUJ-C rebuild AI006UC006 + INS-AMR-04 + F20 + C17 | state/c52-cuj-c3 | 16:43Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 frontend escape | state/c52-runner-x86 | 15:36Z | running |
