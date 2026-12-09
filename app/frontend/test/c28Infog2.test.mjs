@@ -54,7 +54,7 @@ test('the hero number has a colour gradient and the page defines a soft shadow',
   for (const s of SCENARIO_IDS) {
     const r = renderInfographic(UC, { orientation: 'landscape', scenario: s, theme: light, content: CONTENT(s) });
     assert.ok(/<filter id="[^"]+"/.test(r.svg), `${s}: soft shadow`);
-    // REQ-631: a money hero wears value red (the tag colour), any other hero number keeps the gradient.
-    assert.ok(new RegExp(`<text[^>]*fill="(url\\(#[^)]+\\)|${METRIC_HEX.value})"[^>]*>(<tspan[^>]*>)?\\$2\\.4M`, 'i').test(r.svg), `${s}: KPI number is not gradient filled`);
+    // REQ-631: value red in every export (the money hero wears the tag colour).
+    assert.ok(new RegExp(`<text[^>]*fill="${METRIC_HEX.value}"[^>]*>(<tspan[^>]*>)?\\$2\\.4M`, 'i').test(r.svg), `${s}: KPI number is not value red`);
   }
 });
