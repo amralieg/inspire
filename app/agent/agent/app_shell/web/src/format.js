@@ -101,7 +101,7 @@ export const unitOf = (x) => plainUnit(x?.unit ?? x?.currency ?? '');
 export const kindOf = (x) => String(x?.impact_kind ?? '');
 export const isMoney = (unit, kind) => (kind ? kind === 'money' : !String(unit || '').trim() || isCurrency(unit));
 export const shownUnit = (unit, named, kind) => (isMoney(unit, kind) ? named || unit || '' : unit);
-const counted = (v, unit) => [grouped(v, { maximumFractionDigits: 0 }), plainUnit(unit)].filter(Boolean).join(' ');
+const counted = (v, unit) => underOne(v, plainUnit(unit)) || [grouped(v, { maximumFractionDigits: 0 }), plainUnit(unit)].filter(Boolean).join(' ');
 
 export const stakeNoun = (unit, kind) => {
   const label = String(unit || '').trim().replace(/\s+/g, ' ');
