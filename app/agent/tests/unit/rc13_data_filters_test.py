@@ -301,7 +301,7 @@ def test_the_fired_line_carries_the_counts_and_is_written_as_a_step_message(agen
     assert "1 asked again, 0 set directly, 0 kept as you named them" in line
 
 
-def test_the_fired_line_separates_the_generation_count_from_the_count_after_repair(agent_ns):
+def test_req_129_the_fired_line_separates_the_generation_count_from_the_count_after_repair(agent_ns):
     zero_at_generation = agent_ns["data_filter_label_line"]({"affected": 17, "carried": 0, "reasked": 17, "fallback": 0, "kept_user_named": 0, "subtitled": 0}, "Tokyo Tidbits")
     assert zero_at_generation.startswith('[DATA-FILTER-LABEL FIRED] 0 of 17 names carried the label "Tokyo Tidbits" when generated; after the fix 17 of 17 carry it')
     assert "17 asked again, 0 set directly, 0 kept as you named them" in zero_at_generation

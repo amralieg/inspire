@@ -2022,7 +2022,7 @@ def test_schedule_sets_failure_emails_and_pause_state(agent_ns, sdk_stub):
     assert updates[1].schedule.pause_status.value == "PAUSED" and updates[1].email_notifications is None
 
 
-def test_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
+def test_req_c47_001_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
     inst = _inspire(agent_ns, FakeSpark())
     updates = []
     inst.w_client = types.SimpleNamespace(jobs=types.SimpleNamespace(
