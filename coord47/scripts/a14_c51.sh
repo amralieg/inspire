@@ -9,7 +9,9 @@ DRY=0; [ "${1:-}" = "--dry" ] && DRY=1
 [ -f "${WALK:-}/access.mjs" ] || { echo "WALK must point at coord47/walk/cuj_a of state/c47-cuj-a"; exit 1; }
 WH=${WH:-$(databricks warehouses list -p $P -o json | python3 -c 'import json,sys;w=json.load(sys.stdin);r=[x for x in w if x.get("state")=="RUNNING"] or w;print(r[0]["id"])')}
 sql() { databricks api post /api/2.0/sql/statements -p $P --json "{\"warehouse_id\":\"$WH\",\"wait_timeout\":\"50s\",\"statement\":\"$1\"}" | python3 -c 'import json,sys;d=json.load(sys.stdin);s=d["status"]["state"];print(s);sys.exit(0 if s=="SUCCEEDED" else 1)'; }
-eff() { databricks grants get-effective table "$T" --principal "$1" -p $P -o json 2>/dev/null || echo '{}'; }
+# v6 (c52): a CLI error must not look like "no privileges": print it and stop the script
+eff() { local o; o=$(databricks grants get-effective table "$T" --principal "$1" -p $P -o json 2>&1) || { echo "ABORT, nothing sent: effective-grants read failed: $o" >&2; kill -TERM $$; }; echo "$o"; }
+cateff() { databricks grants get-effective catalog $C --principal $SP -p $P -o json 2>&1; }
 catgrants() { databricks grants get catalog $C --principal $SP -p $P -o json 2>/dev/null; }
 HAD_BROWSE=0; ADDED=0
 cleanup() {
@@ -34,8 +36,12 @@ done
 echo "   walk SP gets USE SCHEMA on the temp schema and BROWSE on catalog $C (until cleanup; no SELECT)"
 databricks grants update schema $C.$S -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"USE_SCHEMA\"]}]}" >/dev/null || exit 1
 [ $HAD_BROWSE = 1 ] || { ADDED=1; databricks grants update catalog $C -p $P --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"BROWSE\"]}]}" >/dev/null || exit 1; }
-E=$(eff "$SP"); echo "  walk SP effective on the table: $E" | cut -c1-300
-if ! echo "$E" | grep -q '"BROWSE"' || echo "$E" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "ABORT, nothing sent: walk SP must hold BROWSE and no read privilege on the table"; exit 1; fi
+# v6 (c52): BROWSE may take a moment to show, and the table view may not list catalog BROWSE; retry 60 s, then accept BROWSE confirmed on the catalog. The no-read rule is unchanged.
+for i in 1 2 3 4 5 6; do E=$(eff "$SP"); echo "$E" | grep -q '"BROWSE"' && break; sleep 10; done
+echo "  walk SP effective on the table: $E" | tr -d '\n ' | cut -c1-300; echo
+if echo "$E" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "ABORT, nothing sent: walk SP must hold no read privilege on the table"; exit 1; fi
+if ! echo "$E" | grep -q '"BROWSE"'; then CE=$(cateff); echo "  walk SP effective on catalog $C: $(echo "$CE" | tr -d '\n ' | cut -c1-300)"
+  echo "$CE" | grep -q '"BROWSE"' || { echo "ABORT, nothing sent: walk SP has no BROWSE on table or catalog"; exit 1; }; fi
 poll() { databricks jobs get-run "$RUN" -p $P -o json | python3 -c 'import json,sys;d=json.load(sys.stdin)["state"];print(d.get("life_cycle_state"),d.get("result_state"))'; }
 submit() { SUB=$(python3 "$WALK/submit_walk.py" access.mjs --no-wait "$@" | grep '^SUBMITTED ') || exit 1
   RUN=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["run_id"])'); OUT=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["out"])'); echo "   walk run $RUN, results $OUT"; }

@@ -35,13 +35,13 @@ e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
-echo "== 4a C47-CUJ-A14 DRY (sends NOTHING: no request, no email, no SELECT grant). v4 failed: BROWSE is not valid on a schema (privilege model 1.0), and left temp schema c47a_a14 behind (dropped now by this step). v5: UC lists a table to the walk SP only if it holds a privilege on it, and BROWSE is the one that withholds SELECT, so the walk SP gets BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14 for the length of the run. BROWSE exposes to it the NAMES, comments, column names and owners of every schema and table in that catalog (no rows, no values); the App SP already holds it there. Revoked and schema dropped on every exit, then read back. ~20 min"
+echo "== 4a C47-CUJ-A14 DRY v6 (c52 09:00Z: v5 dry aborted because the table view showed no BROWSE right after the grant; v6 retries 60 s then accepts BROWSE confirmed on the catalog; the no-read rule is unchanged) (sends NOTHING: no request, no email, no SELECT grant). v4 failed: BROWSE is not valid on a schema (privilege model 1.0), and left temp schema c47a_a14 behind (dropped now by this step). v5: UC lists a table to the walk SP only if it holds a privilege on it, and BROWSE is the one that withholds SELECT, so the walk SP gets BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14 for the length of the run. BROWSE exposes to it the NAMES, comments, column names and owners of every schema and table in that catalog (no rows, no values); the App SP already holds it there. Revoked and schema dropped on every exit, then read back. ~20 min"
 if [ -f ~/.c51/a14_dry_ok ]; then echo "already passed $(cat ~/.c51/a14_dry_ok), skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a
   W=$(mktemp -d /tmp/amr_a14d.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c47-cuj-a
   trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
   WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" --dry 2>&1 | tee /tmp/amr_a14_dry.log
-  if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c51; date -u +%FT%TZ > ~/.c51/a14_dry_ok; echo "   dry passed: tell coordinator 51"; else echo "   dry did not pass: nothing was sent; tell coordinator 51"; fi
+  if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c51; date -u +%FT%TZ > ~/.c51/a14_dry_ok; echo "   dry passed: tell coordinator 52"; else echo "   dry did not pass: nothing was sent; tell coordinator 52"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 
