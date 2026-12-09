@@ -42,7 +42,7 @@ const {
   withMetadataSnapshot,
   withRunAgentVersion,
 } = require('./lib/inspireJobParams');
-const { SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
+const { NO_READABLE_LIST_MESSAGE, SNAPSHOT_FAILED_MESSAGE, snapshotForLaunch } = require('./lib/metadataSnapshot');
 const JC = require('./lib/jobCurrency');
 const { notebookParamsFromSessionForGenerateRun } = require('./lib/inspireSessionParams');
 const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, splitInspireDatabase, isTimestampText, queryStepRows } = require('./lib/sqlInputs');
@@ -3086,17 +3086,18 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
     // REQ-593d/593e: the job (the App's principal) profiles only the tables the person's own token can read.
-    withReadableTables(params, (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables);
+    const probed = await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId);
+    withReadableTables(params, probed.tables);
     // REQ-593a: the metadata the job loads is read here with the same person token, after the check above passed; the job never reads it as its own principal.
     withMetadataSnapshot(params, '');
-    // An empty listing is nothing to read (see scopeToProbe); the job itself refuses a launch that holds neither the list nor a snapshot.
-    if (params['20_readable_tables']) {
+    if (probed.entries.length) {
+      if (!params['20_readable_tables']) return PM_ERROR.sendFailure(res, 403, NO_READABLE_LIST_MESSAGE);
       const snapshotPath = await snapshotForLaunch({ host: req.dbHost, warehouseId: (await requestedInspireDb(req)).warehouseId, personToken: personTokenOf(req), scope: params['01_uc_metadata'],
         folder: discoverWrites(params, notebook_path || cachedNotebookPath || DEFAULT_NOTEBOOK_PATH).folders[0], session: params['14_session_id'], executeSql, dbFetch })
         .catch((err) => { console.warn(`metadata snapshot: ${err.message || err}`); return ''; });
       if (!snapshotPath) return PM_ERROR.sendFailure(res, 502, SNAPSHOT_FAILED_MESSAGE);
       withMetadataSnapshot(params, snapshotPath);
-      console.log(`Reading the details of ${JSON.parse(params['20_readable_tables']).length} tables as you`);
+      console.log(`Reading the details of ${probed.tables.length} tables as you`);
     }
     await labelTablesBeforeLaunch(req, params).catch((err) => console.warn(`table labels: skipped (${err && err.message})`));
     const out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
