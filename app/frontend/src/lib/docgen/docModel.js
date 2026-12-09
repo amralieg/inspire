@@ -1,6 +1,6 @@
 // FX-113 (REQ-503): the one plain model every document (SVG, PowerPoint, Excel) is drawn from.
 import { aiWording, fieldOf, inspireScoreFromUc, trackingIdOf, scoreOf, belowBarLabelFromUseCase } from '../useCaseFields.js';
-import { moneyText } from '../valueWizard.js';
+import { localMoneyIn, moneyText } from '../valueWizard.js';
 import { v130View, kpiText, bestOfBestReasonOf } from '../v130UseCase.js';
 import { displayId } from '../../../../shared/useCaseId.mjs';
 import { plainDocText, foundationLabel, plainBusiness, dropTableSentences } from './docText.js';
@@ -36,8 +36,8 @@ function valueOf(raw, language) {
   const amount = Number(raw.amount);
   const currency = raw.currency || 'USD';
   return {
-    amount, currency, status: raw.status || 'estimated', verb: clean(raw.verb), story: storyText(raw.story), text: moneyText(currency, amount, language),
-    yearly: Array.isArray(raw.yearly) ? raw.yearly : [], factors: Array.isArray(raw.factors) ? raw.factors : [],
+    amount, currency, status: raw.status || 'estimated', verb: clean(raw.verb), story: localMoneyIn(storyText(raw.story), currency, language), text: moneyText(currency, amount, language),
+    yearly: Array.isArray(raw.yearly) ? raw.yearly : [], factors: Array.isArray(raw.factors) ? raw.factors.map((f) => (f?.formula ? { ...f, formula: localMoneyIn(f.formula, currency, language) } : f)) : [],
   };
 }
 
