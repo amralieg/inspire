@@ -148,6 +148,37 @@ test('RUN-3: saved_cost is tables x hours x rate minus the recorded LLM and DBU 
   assert.match(unknown.data.formula, /llm_cost.*dbu_cost.*(not recorded|unknown)/i);
 });
 
+test('RUN-3b: a run that ends records its actual cost in launch_json.cost; a part that cannot be priced stays null with a reason', async () => {
+  const { LLM_USD_PER_MTOK, DBU_RATES } = require('../lib/runPlans');
+  const ledger = [{ models: 'databricks-claude-sonnet-4-5', tokens_in: '1000000', tokens_out: '100000', cache_read_tokens: '2000000', cache_write_tokens: '0' }];
+  const w = world([row(1, 'running', { job_run_id: '801' }), row(2, 'running', { job_run_id: '802' }), row(3, 'running', { job_run_id: '803' })]);
+  const plain = S.state.sqlHook;
+  const cols = ['models', 'tokens_in', 'tokens_out', 'cache_read_tokens', 'cache_write_tokens'];
+  S.state.sqlHook = (sql, body) => (/__inspire_step_ledger/.test(sql)
+    ? S.sqlResult(cols, (paramOf(body, 'job_run_id') === '801' ? ledger : []).map((r) => cols.map((c) => r[c]))) : plain(sql, body));
+  S.state.runStates = {
+    801: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', execution_duration: 7200000 },
+    802: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', execution_duration: 3600000, tasks: [{ task_key: 't', cluster_instance: { cluster_id: 'c1' } }] },
+    803: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS' },
+  };
+  assert.equal((await list()).status, 200);
+  const sonnet = LLM_USD_PER_MTOK.find(([k]) => k === 'claude-sonnet')[1];
+  const rate = DBU_RATES.serverless;
+  const cost = (n) => JSON.parse(w.rows.find((r) => r.plan_id === `p-${n}`).launch_json).cost;
+  const one = cost(1);
+  assert.ok(Math.abs(one.llm_usd - (sonnet.input + 0.1 * sonnet.output + 2 * 0.1 * sonnet.input)) < 1e-9, `llm_usd ${one.llm_usd}`);
+  assert.deepEqual(one.llm_tokens, { input: 1000000, output: 100000, cache_read: 2000000, cache_write: 0 });
+  assert.ok(Math.abs(one.dbu - 2 * rate.dbu_per_hour) < 1e-9 && Math.abs(one.dbu_usd - 2 * rate.dbu_per_hour * rate.usd_per_dbu) < 1e-9);
+  assert.match(one.source.dbu, /execution_duration/);
+  const classic = cost(2);
+  assert.deepEqual([classic.llm_usd, classic.dbu_usd, classic.dbu], [null, null, null]);
+  assert.match(classic.source.llm, /no step ledger rows/);
+  assert.match(classic.source.dbu, /classic cluster/);
+  assert.match(cost(3).source.dbu, /no execution_duration/);
+  const saved = await get('saved_cost', 'p-1');
+  assert.equal(saved.data.actual_cost, one.llm_usd + one.dbu_usd);
+});
+
 test('RUN-2: the new routes have a route policy', () => {
   const { ROUTE_POLICY } = require('../lib/routePolicy');
   for (const k of ['POST /api/inspire/runplans/archive', 'POST /api/inspire/runplans/restore', 'POST /api/inspire/runplans/delete', 'GET /api/inspire/runplans/assets', 'GET /api/inspire/runplans/saved_cost']) assert.ok(ROUTE_POLICY[k], `${k} has a route policy`);
