@@ -137,7 +137,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const apiFetch = useMemo(() => makeApiFetch({ token: settings?.token, databricksHost: settings?.databricksHost }), [settings?.token, settings?.databricksHost]);
   const totals = useValueRead(apiFetch, ctx.inspireDatabase && ctx.warehouseId ? `/api/inspire/value/totals?${valueQuery(ctx.inspireDatabase, ctx.warehouseId)}` : '');
   const { portfolio } = usePortfolio(apiFetch, ctx.inspireDatabase, ctx.warehouseId); // F18: the live MVPs the Results header counts
-  const valueOf = (sid) => runValueIn(totals, sid);
+  const valueOf = (sid) => { const v = runValueIn(totals, sid); return v ? { ...v, n_docs: portfolio?.sessions?.[String(sid)]?.docs } : null; }; // REQ-594k: the row's hours count the run's documents like the Results header
   const refresh = useCallback(async () => {
     try { setRuns(await listRuns(sessionId, ctx)); setError(''); } catch (e) { setError(e?.message || 'The runs could not be read.'); }
     setLoaded(true);
