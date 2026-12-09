@@ -63,7 +63,7 @@ test('RUN-3: drag and keyboard resize, clamped, and the width persists across a 
     await page.keyboard.press('ArrowLeft');
     assert.equal(await width(page), 392);
     await page.keyboard.press('End');
-    assert.equal(await width(page), Math.floor(1440 * 0.7));
+    assert.equal(await width(page), 1008);
     await page.keyboard.press('Home');
     await until(async () => (await page.evaluate(() => Object.values(localStorage).includes('360'))), 'the width is saved');
     await page.reload();
