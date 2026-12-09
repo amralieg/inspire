@@ -47,10 +47,19 @@ if (phase === 'build') {
   });
   await row(ctx, 'B02_open_wizard', `Press Build MVP on "${a.title}"`, async () => {
     const t = page.getByText(a.title, { exact: true }).first(); await t.scrollIntoViewIfNeeded();
-    const rowEl = t.locator('xpath=ancestor::*[.//button[contains(.,"Build MVP")]][1]');
-    const btn = rowEl.getByRole('button', { name: /(Re)?Build MVP/ }).first();
+    const rowEl = t.locator('xpath=ancestor::*[count(.//button[contains(.,"uild MVP")])=1][1]'); // the row of THIS title only (b64: the first ancestor with any button spans all rows and picked another use case)
+    let btn = rowEl.getByRole('button', { name: /(Re)?Build MVP/ }).first();
+    if (a.rail || !(await btn.count())) { // b64 (--rail 1): a built use case has Open MVP in its Review row; rebuild it from the Build tab (04) rail
+      await page.getByRole('button', { name: /^04\b/ }).click(); await page.locator('[data-implement-rail]').first().waitFor({ timeout: 120000 });
+      const it = page.locator('[data-implement-rail] button', { hasText: a.title }).first(); await it.scrollIntoViewIfNeeded().catch(() => {}); await it.waitFor({ timeout: 60000 }); await it.click(); await settle(page, 2500);
+      btn = page.getByRole('button', { name: /Start Use Case MVP with Genie|Rebuild MVP/ }).first();
+      if (!(await btn.count())) { // built use case: Add or change features > Open all settings = the wizard
+        await page.getByRole('button', { name: /Add or change features/ }).first().click(); await settle(page, 2000);
+        btn = page.getByRole('button', { name: /Open all settings/ }).first(); }
+    }
     note(`button label: ${(await btn.innerText()).trim()} count-in-row=${await rowEl.getByRole('button', { name: /(Re)?Build MVP/ }).count()}`);
     await btn.click(); await page.locator('[role=dialog]').last().waitFor({ timeout: 30000 }); await settle(page, 4000);
+    if (!(await page.locator('[role=dialog]').last().innerText()).includes(a.title)) throw new Error(`wizard opened for another use case than "${a.title}"`);
   });
   page.on('response', async (r) => { const u = new URL(r.url()); if (u.pathname.includes('/implement/') && r.request().method() === 'POST' && !u.pathname.includes('preflight')) note(`POST ${u.pathname} ${r.status()} ${(await r.text().catch(() => '')).slice(0, 700).replace(/\n/g, ' ')}`); if (u.pathname.includes('/implement/preflight') && r.request().method() === 'GET') { const t = await r.text().catch(() => ''); if (!t.includes('"ok":true')) note(`PREFLIGHT ${r.status()} ${t.slice(0, 2500)}`); } });
   let built = false, submitted = false;
@@ -80,6 +89,10 @@ if (phase === 'build') {
       const planned = await f.first().inputValue().catch(() => '(no field)'); note(`app name planned: ${planned}`);
       if (planned !== '(no field)') { await f.first().fill(a.appname); await f.first().blur(); await page.waitForTimeout(6000); }
       return { planned, now: await f.first().inputValue().catch(() => '(no field)') };
+    });
+    if (a.vibe) await row(ctx, 'B29b_vibe', 'Fill Vibes for the MVP (a rebuild of a built use case needs one change)', async () => {
+      const dlg = page.locator('[role=dialog]').last(); const f = dlg.getByLabel(/Vibes for the MVP/).first();
+      await f.fill(String(a.vibe)); await f.blur(); await page.waitForTimeout(5000); return { vibe: await f.inputValue() };
     });
     await row(ctx, 'B30_failure_email', 'RULE 7: clear failure emails, assert empty', async () => {
       const dlg = page.locator('[role=dialog]').last();
