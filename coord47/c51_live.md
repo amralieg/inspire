@@ -22,6 +22,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
 | b4 | BUG-24 run-value cap | lane/c47_cujb_gaps_runtotal_i34 5daffb2b2 | 21:00Z | DONE READY35: red 601523647020800 -> green 47672052659135; UI 1087029952586648 SUCCESS; prov0 DROPPED (verify B12 on next walk) |
 | b9 | integ34 backend reds | 6 lanes lane/c47_i35_be_* | 21:35Z | DONE: combined backend 4/4 green 155477298619500 |
+| b21 | NOTIFY-01 audit | - | 00:05Z | DONE: 0 subscribers |
 | b17 | BUILD integ35 + regen + full CI | lane/c47_integ35 regen fa9790650 | 23:10Z | CI running |
 | b5 | F20 switcher siblings | siblings 95f255efe | 21:00Z | running |
 | b6 | F18/AUD-12 helper | lane/c47_cujb_gaps_effort_i34 4fbef68f8 | 21:00Z | DONE READY35 (D-C51-04) |
