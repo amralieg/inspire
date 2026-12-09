@@ -45,7 +45,7 @@ if [ -f ~/.c51/a14_dry_ok ]; then echo "already passed $(cat ~/.c51/a14_dry_ok),
   git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 
-echo "== 4/8 C47-CUJ-A14 (runs only after step 4a passed; sends you AT MOST ONE email): granted leg of the access-request journey. Same setup as 4a (BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14, no SELECT), the walk SP sends you ONE access request (one email), the script grants SELECT on the temp table, the walk sees it, then revoke + drop + read back. A second email is blocked by ~/.c51/a14_sent. Up to ~35 min"
+echo "== 4/8 C47-CUJ-A14 v7 (c52 09:15Z: the 08:56Z try stopped before sending because the probe row showed 'app' not 'person', likely the App's listing had not seen the new table yet; v7 waits 60 s and also refuses if the walk SP can read through the schema) (runs only after step 4a passed; sends you AT MOST ONE email): granted leg of the access-request journey. Same setup as 4a (BROWSE on catalog inspire_kinds_rc7 + USE SCHEMA on temp schema c47a_a14, no SELECT), the walk SP sends you ONE access request (one email), the script grants SELECT on the temp table, the walk sees it, then revoke + drop + read back. A second email is blocked by ~/.c51/a14_sent. Up to ~35 min"
 if [ -f ~/.c49/a14_done ]; then echo "already ran $(cat ~/.c49/a14_done), skipped"
 elif [ ! -f ~/.c51/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passed. Skipped"; else
   git -C ~/workspace/inspire-ops fetch -q origin state/c47-cuj-a

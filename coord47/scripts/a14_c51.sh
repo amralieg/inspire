@@ -42,6 +42,11 @@ echo "  walk SP effective on the table: $E" | tr -d '\n ' | cut -c1-300; echo
 if echo "$E" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "ABORT, nothing sent: walk SP must hold no read privilege on the table"; exit 1; fi
 if ! echo "$E" | grep -q '"BROWSE"'; then CE=$(cateff); echo "  walk SP effective on catalog $C: $(echo "$CE" | tr -d '\n ' | cut -c1-300)"
   echo "$CE" | grep -q '"BROWSE"' || { echo "ABORT, nothing sent: walk SP has no BROWSE on table or catalog"; exit 1; }; fi
+# v7 (c52, b22): no read privilege may reach the walk SP through the schema either (groups/ownership), and give the App's UC listing 60 s to see the new table + BROWSE before the walk reads the row state
+SE=$(databricks grants get-effective schema $C.$S --principal $SP -p $P -o json 2>&1) || { echo "ABORT, nothing sent: schema effective-grants read failed: $SE"; exit 1; }
+if echo "$SE" | grep -qE '"(SELECT|ALL_PRIVILEGES|MODIFY|MANAGE)"'; then echo "ABORT, nothing sent: walk SP can read through schema $C.$S: $(echo "$SE" | tr -d '\n ' | cut -c1-300)"; exit 1; fi
+TO=$(databricks schemas get $C.$S -p $P -o json | python3 -c 'import json,sys;print(json.load(sys.stdin).get("owner",""))'); [ "$TO" = "$SP" ] && { echo "ABORT, nothing sent: walk SP owns the temp schema"; exit 1; }
+echo "   waiting 60 s for the App's catalog listing to see the new table"; sleep 60
 poll() { databricks jobs get-run "$RUN" -p $P -o json | python3 -c 'import json,sys;d=json.load(sys.stdin)["state"];print(d.get("life_cycle_state"),d.get("result_state"))'; }
 submit() { SUB=$(python3 "$WALK/submit_walk.py" access.mjs --no-wait "$@" | grep '^SUBMITTED ') || exit 1
   RUN=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["run_id"])'); OUT=$(echo "${SUB#SUBMITTED }" | python3 -c 'import json,sys;print(json.load(sys.stdin)["out"])'); echo "   walk run $RUN, results $OUT"; }

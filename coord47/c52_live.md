@@ -15,7 +15,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 59b26b420 | 06:32Z | REJECTED gate-evading (D-C52-05) -> Q13 Amr |
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
 | b13 | BUILD integ38 | lane/c47_integ38 840fe48f7 | 06:4xZ | PARTIAL: 13 picks, BUG-21 red 77432946173802; full CI 366937827540248 -> b20 |
-| b22 | A14 row state app vs person (read-only) | - | 08:58Z | running |
+| b22 | A14 app vs person (read-only) | - | 08:59Z | DONE: listing lag + fail-open probe -> a14 v7, FND-C52-02 |
+| b23 | FND-C52-02 fail-closed person probe | lane/c47_i39_failclosed | 09:00Z | running |
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
 | b20 | collect integ38 CI + verdict | state/c52-integ38 | 08:09Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
