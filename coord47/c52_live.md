@@ -3,16 +3,20 @@
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot sys_timer_set, re-armed), five lines + spend line, appended to state.md.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
-- integ37 lane/c47_integ37 e7dfee273e: CI 1031906054162486 (uncollected at handover).
+- integ37 e7dfee273e WORSE (D-C52-03), not installed; integ36 stays LIVE.
 - integ38 queue: lane/c47_i37_fe_wizard_opener_inert 6247d17f6; lane/c47_i37_l6a be92fb0c7; lane/c47_i37_money_half 343ea8e13; + fixes from wave 1.
 - Blockers to main: Q12 (Amr), CI reds after integ37.
 ## Builders (Sonnet, <= 12, waves <= 6)
 | slot | task | branch | started | status |
 |---|---|---|---|---|
-| b1 | integ37 CI 1031906054162486 collect + verdict vs integ36 | state/c52-integ37ci | 06:08Z | running |
+| b1 | integ37 CI verdict | state/c52-integ37ci 45d97ea | 06:08Z | DONE WORSE -> D-C52-03 |
+| b9 | req478 python timeout | lane/c47_i38_req478 | 06:32Z | running |
+| b10 | funit D2/D3/D4 + REQ-628 (vs money_half pins) | lane/c47_i38_funit_d2 | 06:32Z | running |
+| b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 | 06:32Z | running |
+| b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | lane/c47_i38_* | 06:32Z | running |
 | b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
-| b4 | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header d30c5b792 | 06:08Z | READY38 (red 139596286665618 -> green 344044649216691; confirm pass line in integ38 CI) |
+| b4 (stopped) | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header d30c5b792 | 06:08Z | READY38 (red 139596286665618 -> green 344044649216691; confirm pass line in integ38 CI) |
 | b5 | CUJ-C harness wait + INS-AMR-04 MVP walk + C23 on integ36 | state/c52-cuj-c | 06:08Z | running |
 | b8 | docs M0203_view AMBER | - | 06:36Z | DONE WALKER-FIX: journey_docs.mjs viewOne waitFor 30 s (next walk); FND-C52-01 |
 | b7 | A24 React #185 REQ-763 | lane/c47_i38_a24_r185 f9a1a9dea5 | 06:22Z | BLOCKED no repro -> D-C52-02; guard test to integ38 |
