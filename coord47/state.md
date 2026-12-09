@@ -326,3 +326,4 @@
 - 22:48Z HEARTBEAT c52 (internal, table). Done counted on dev (INS-AMR-24, count pending b108). Builders 6/6 (b99 integ43 CI, b103, b105, b107, b108, b109). Runs: A1/A2/A3/A4 done; integration b109. ETA RC link ~01:00-03:00Z; DONE-DONE ~12 Dec 18:00Z. Escalations none.
 - 22:49Z b107 DONE READY44 lane/c47_i44_amr02 e1cb460a1 (INS-AMR-02: implementWizard.js default schedule timezone 'UTC'; backend passes the spec zone through). Red 673072249888957 -> green 720242578381792 (both INS-AMR-02 tests + 8 schedule-named PASS).
 - 22:51Z b110 BLOCKED-resolved: REQ-576 is a conflict with decided REQ-609 -> D-C52-23 (REQ-609 stands; walk check fix only). b111 dispatched: RUN-3b record each run's actual cost (lane/c47_runs_cost).
+- 22:51Z b110 resolved by D-C52-23; b111 RUN-3b dispatched.
