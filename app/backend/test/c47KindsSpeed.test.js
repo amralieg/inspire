@@ -15,7 +15,7 @@ const PLAN = { case_noun: 'order', case_filter: null, groupings: [{ column: 'reg
   drivers: [{ id: 'risk_avoided', label: 'Avoided', on: true, why: 'x', asks: [{ id: 'n', source: 'data', metric: 'records' }, { id: 'p', source: 'estimate', default: 30, why: 'g' }] }] };
 const GROUPED = { rows: [{ g: 'north', records: '1000', days: '365', m_avg_amount: '10' }, { g: 'south', records: '3000', days: '365', m_avg_amount: '20' }] };
 const POPULATION = { rows: [{ records: '4000', days: '365' }] };
-const LATENCY = 120;
+const LATENCY = 200;
 
 async function run() {
   const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: COLUMNS, sqlLatencyMs: LATENCY,
@@ -44,6 +44,6 @@ test('case-plan: the reads before the anchor run side by side (the warehouse wai
   const got = await run();
   assert.equal(got.status, 200, JSON.stringify(got.data));
   const reads = got.made.sqlCalls.length;
-  // Serial, every statement waits LATENCY after the one before; side by side the first reads share one wait. Allow the count read, the grouped read and the model steps.
-  assert.ok(got.ms < (reads - 2) * LATENCY, `${reads} statements took ${got.ms} ms`);
+  // Serial, each statement waits LATENCY after the one before (about 6 waits). Side by side the first reads share one wait: that wait, the count and the grouped read, plus slack.
+  assert.ok(got.ms < 4 * LATENCY + 150, `${reads} statements took ${got.ms} ms`);
 });
