@@ -45,7 +45,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b84 | F23 | lane/c47_i42_f23 8be63b1fa | 19:2xZ | READY42 (red -> green UI + backend) |
 | b86 | shell 2 new reds | lane/c47_i43_shell 1a50f8463 | 19:3xZ | DONE READY43 |
 | b87 | integ40 frontend/python reruns | - | 19:3xZ | DONE: 5 REAL-NEW -> b94 |
-| b94 | 5 integ40 frontend regressions | lane/c47_i43_fe_regress | 20:31Z | running |
+| b94 | 5 frontend regressions | lane/c47_i43_fe_regress b53276edd | 20:2xZ | DONE READY43 |
+| b99 | BUILD integ43 (RC) + FULL CI + verdict | lane/c47_integ43, state/c52-integ43 | 21:06Z | running |
 | b88 | Q12 b: 13 shell test retargets (D-C52-16) | lane/c47_i43_q12b | 19:59Z | running |
 | b89 | Q13 a + Q14 a | lane/c47_i43_q13q14 a9a8c6924 | 20:0xZ | DONE READY43 (3 PASS by name) |
 | b90 | Q15 a effort | lane/c47_i43_q15 48689a44f | 20:0xZ | DONE READY43 (red -> green) |
