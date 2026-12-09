@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers; Q13 docs step strip wrap vs one row (c52)
+# OPEN: step 4a+4 C47-CUJ-A14 (v5: BROWSE moves to catalog inspire_kinds_rc7 for the walk SP during the run, revoked on exit); questions Q10 REQ-AUD-01d value reads, Q11 REQ-023 launcher rename, Q12 rates keep 1 decimal or whole numbers; Q13 docs step strip wrap vs one row (c52); step 10 C52-B12-RED fail-first CI run
 # Every open ask for Amr from inspire coordinator 51 (was 50), in one run. Each step prints what it changes and reads it back.
 # Steps that are already done are skipped, so running it twice is safe. Questions that need words, not a grant, are printed at the end.
 # Run:  bash ~/workspace/inspire-ops/coord47/scripts/amr_asks.sh
@@ -89,6 +89,14 @@ if databricks grants get schema inspire_kinds_rc7.c47_walk --principal $SPU -p $
 else
   databricks grants update schema inspire_kinds_rc7.c47_walk -p $P --json "{\"changes\":[{\"principal\":\"$SPU\",\"add\":[\"READ_METADATA\"]}]}" >/dev/null && echo "granted"
   databricks grants get schema inspire_kinds_rc7.c47_walk --principal $SPU -p $P -o json
+fi; echo
+
+echo "== 10 C52-B12-RED (coordinator 52, 08:35Z): the fail-first CI run for bug B12 (run header shows 'Provisional estimate (USD) \$0' next to a \$37.8M total). The fix lane/c47_i38_prov0 b8dc44e32 is green (run 614954341615530) but its red proof was never run: the builder's 4th CI submit and then the coordinator's re-dispatch were refused by the safety classifier (over the submit cap / undermining oversight), so agents will not run it. This step runs ONE UI test file on serverless (my-uae, no notifications) against probe branch lane/c47_i38_prov0_redprobe d819fb575 (test + harness, fix reverted). Expect the B12 test RED. ~10 min. Skip it if you prefer: B12 then stays out of the integration build."
+if [ -f ~/.c52/b12_red_run ]; then echo "already submitted: run $(cat ~/.c52/b12_red_run), skipped"; else
+  X=$(mktemp -d /tmp/c52_amr_b12.XXXX); git clone -q -b state/c51-runner-fonts https://github.com/amralieg/inspire-ops "$X/ops" && \
+  /usr/bin/python3.12 "$X/ops/coord47/ci/submit_ci.py" d819fb575 --uifile req609Kinds.ui.test.mjs --label amr-b12-red | tee "$X/submit.log" | tail -3
+  rid=$(grep -oE 'run[_ ]id[^0-9]*[0-9]{9,}' "$X/submit.log" | grep -oE '[0-9]{9,}' | head -1)
+  [ -n "$rid" ] && mkdir -p ~/.c52 && echo "$rid" > ~/.c52/b12_red_run && echo "submitted run $rid (coordinator 52 collects it)"
 fi; echo
 
 mkdir -p ~/.c49 && date -u +%FT%TZ > ~/.c49/amr_asks_ran
