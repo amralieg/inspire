@@ -79,10 +79,15 @@ async function snapshotForLaunch({ host, warehouseId, personToken, scope, folder
   const path = `${String(folder).replace(/\/+$/, '')}/${SNAPSHOT_FOLDER}/${String(session || Date.now()).replace(/[^\w.-]/g, '_')}.jsonl.gz`;
   const volume = path.startsWith('/Volumes/');
   const wsPath = path.replace(/^\/Workspace/, '');
-  if (!volume) await dbFetch(host, personToken, '/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: wsPath.replace(/\/[^/]+$/, '') }) });
-  const response = volume
+  const put = () => dbFetch(host, personToken, '/api/2.0/workspace/import', { method: 'POST', body: JSON.stringify({ path: wsPath, format: 'AUTO', overwrite: true, content: gz.toString('base64') }) });
+  let response = volume
     ? await dbFetch(host, personToken, `/api/2.0/fs/files${path}?overwrite=true`, { method: 'PUT', body: gz, headers: { 'Content-Type': 'application/octet-stream' } })
-    : await dbFetch(host, personToken, '/api/2.0/workspace/import', { method: 'POST', body: JSON.stringify({ path: wsPath, format: 'AUTO', overwrite: true, content: gz.toString('base64') }) });
+    : await put();
+  // The import does not create its parent folder: only a first launch in this run folder needs the mkdirs (a 404 on the parent), so a later launch makes no extra write call.
+  if (!volume && response.status === 404) {
+    await dbFetch(host, personToken, '/api/2.0/workspace/mkdirs', { method: 'POST', body: JSON.stringify({ path: wsPath.replace(/\/[^/]+$/, '') }) });
+    response = await put();
+  }
   if (!response.ok) throw Object.assign(new Error(SNAPSHOT_FAILED_MESSAGE), { statusCode: 502 });
   return volume || path.startsWith('/Workspace') ? path : `/Workspace${path}`;
 }
