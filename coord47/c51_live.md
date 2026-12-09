@@ -26,6 +26,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b20 | 14 aarch64 frontend reds + 2 Review | - | 00:10Z | DONE PARTIAL: none integ34-caused; 5 old reds also on integ33 (D-C51-10) |
 | b17 | BUILD integ35 + regen + full CI | lane/c47_integ35 regen fa9790650 | 23:10Z | CI 265917170378183 running; installer SUCCESS |
 | b23 | install integ35 + walk suite | state/c51-deploywalk 3d4aef1 | 01:05Z | DONE: integ35 LIVE, walks green |
+| b28 | integ35 backend reds | lane/c47_req803_r4_i36 03ec37494; be_snapshot 4b6700447 (to S01 v2) | 01:30Z | DONE |
+| b30 | BUILD integ36 (revert S01 + 5 lanes) + regen + CI | lane/c47_integ36 | 02:15Z | running |
 | b24 | CUJ-A 44 re-walk on integ35 | state/c51-cuj-a | 01:20Z | running |
 | b25 | CUJ-B 23 re-walk on integ35 | state/c51-cuj-b | 01:20Z | running |
 | b26 | CUJ-C 24 re-walk + INS-AMR-04 MVP | state/c51-cuj-c | 01:20Z | running |
