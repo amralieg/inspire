@@ -25,7 +25,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b4 (stopped) | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header d30c5b792 | 06:08Z | READY38 (red 139596286665618 -> green 344044649216691; confirm pass line in integ38 CI) |
 | b5 | CUJ-C INS-AMR-04 + C23 walk on integ36 | state/c52-cuj-c ec8044396 | 06:08Z | DONE: INS-AMR-04 NOT VERIFIED (F21 live), C23 FAIL (F20 siblings=[]) |
 | b18 | F21 set-aside page | - | 07:1xZ | DONE no defect: stale damage; rebuild AI006UC006 on next CUJ-C walk (after integ38 install) |
-| b19 | F20 siblings=[] on shared App | lane/c47_i39_f20 | 07:25Z | running |
+| b19 | F20 siblings=[] on shared App | lane/c47_i39_f20 4b2540bf6 | 07:1xZ | READY39 (red 348766315201776 -> green 272632637522733); follow-ups: baked fallback exclusion, siblings SELECT grant |
 | b8 | docs M0203_view AMBER | - | 06:36Z | DONE WALKER-FIX: journey_docs.mjs viewOne waitFor 30 s (next walk); FND-C52-01 |
 | b7 | A24 React #185 REQ-763 | lane/c47_i38_a24_r185 f9a1a9dea5 | 06:22Z | BLOCKED no repro -> D-C52-02; guard test to integ38 |
 | b6 | D03 PPTX whereToStart (story_all5) | - | 06:08Z | DONE ALREADY-IN e2abc1926 -> D-C52-01 (walker fix + re-walk on integ37) |
@@ -33,7 +33,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
-## integ39 brief must include: req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
+## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
