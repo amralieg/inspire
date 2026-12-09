@@ -9298,8 +9298,9 @@
     ],
     "grouped_rows": []
    },
-   "status": 422,
+   "status": 200,
    "error": "go/inspire found no fraud case in main.s.orders to plan a value on.",
+   "skipped": "no_records",
    "row": null,
    "prompts": [
     {

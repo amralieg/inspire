@@ -65,7 +65,7 @@ const CASES = [
   { name: 'no_date_column_period_assumed', amount: 8000, columns: UNDATED, replies: [ok('anchor', anchorOf()), ok('plan', modelPlan()), review(true, 0)],
     expect: { status: 200, assumed: true } },
   { name: 'zero_records_no_row', amount: 8000, population: { records: '0', days: '0' }, grouped: [], replies: [ok('anchor', anchorOf()), ok('plan', modelPlan())],
-    expect: { status: 422, row: false } },
+    expect: { status: 200, row: false } },
   { name: 'scope_filter', amount: 8000, request: { scope: { filters: [{ column: 'region', op: 'in', values: ['north', 'south'] }] } }, replies: [ok('anchor', anchorOf()), ok('plan', modelPlan()), review(true, 0)],
     expect: { status: 200, scoped: true } },
   { name: 'non_usd_currency', amount: 8000, request: { currency: 'AED' }, replies: [ok('anchor', anchorOf({ low: 3600000, high: 110000000, typical: 36000000 })), ok('plan', modelPlan()), review(true, 0)],
@@ -94,13 +94,13 @@ async function runCase(c) {
     'AS records': (sql) => ({ rows: kindOfSql(sql) === 'grouped' ? rows : [population] }),
     __inspire_value_answers: (sql) => (sql.startsWith('INSERT') ? { rows: [] } : { rows: [{ latest: null }] }),
   };
-  // The scripted replies, handed out in call order: the getter is read once per model call.
+  // The scripted replies, handed out in call order: implementApp calls a function response once per model call.
   const responses = { 'GET /api/2.0/serving-endpoints': [{ endpoints: [{ name: 'chat-1', state: { ready: 'READY' }, task: 'llm/v1/chat' }] }] };
-  Object.defineProperty(responses, 'POST /serving-endpoints/chat-1/invocations', { enumerable: true, get: () => {
+  responses['POST /serving-endpoints/chat-1/invocations'] = () => {
     const next = queue.shift();
     if (!next) throw new Error(`${c.name}: the model was asked more often than scripted`);
     return next.status === 200 ? [{ choices: [{ message: { content: next.content } }] }, 200] : [JSON.parse(next.content), next.status];
-  } });
+  };
   const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns, responses, statements });
   const srv = await listen(made.app);
   const send = async (method, route, body) => {
@@ -111,7 +111,7 @@ async function runCase(c) {
     const request = { ...SCOPE, use_case_id: 'N01-U01', table: TABLE, ...(c.request || {}) };
     const got = await send('POST', CASE_PLAN_ROUTE, request);
     const out = { name: c.name, input: { request, session: SESSION, use_case: made.state.useCase, columns, count_rows: [population], grouped_rows: rows }, status: got.status };
-    if (got.status === 200) {
+    if (got.status === 200 && !got.data.skipped) {
       // valueWorker (frontend/src/lib/valueBulk.js): the run's currency, the defaults, the preview of the review's total, then the same save as Calculate.
       const { plan } = got.data;
       const answers = initialAnswers(plan, request.currency ? { shape: 2, currency: request.currency } : null);
@@ -126,7 +126,7 @@ async function runCase(c) {
       const names = /VALUES \((.*)\)\s*$/s.exec(insert.sql)[1].split(', ').map((v) => v.trim().slice(1));
       Object.assign(out, { plan, answers_sent: sent, preview_total: previewed, row: { answers: JSON.parse(bound[names[3]]), yearly: JSON.parse(bound[names[4]]), version: Number(bound[names[2]]) } });
     } else {
-      Object.assign(out, { error: got.data.error || got.data.message || null, row: null });
+      Object.assign(out, { error: got.data.error || got.data.message || got.data.reason || null, ...(got.data.skipped ? { skipped: got.data.code } : {}), row: null });
     }
     out.prompts = made.fetches.filter((f) => f.path.includes('/invocations')).map((f) => {
       const { messages, max_tokens } = JSON.parse(f.opts.body);
