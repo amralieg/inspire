@@ -7,7 +7,7 @@ const openStack = [];
 
 // Shared modal behaviour: Escape closes, focus moves in on open and returns to the opener on close, and Tab stays inside the
 // panel while it is open and on top. `enabled` turns the whole behaviour off (for non-modal drawers); `escape` and `trap` split it.
-export function useModal(panel, onClose, { enabled = true, escape = true, trap = true } = {}) {
+export function useModal(panel, onClose, { enabled = true, escape = true, trap = true, hide = true } = {}) {
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
@@ -15,8 +15,9 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
     const token = {};
     openStack.push(token);
     const opener = document.activeElement;
-    // The page behind a modal is inert and hidden from assistive tech; each modal undoes only what it set (they nest).
-    const hidden = [...document.body.children].filter((el) => !el.contains(panel.current) && !el.inert && el.getAttribute('aria-hidden') !== 'true');
+    // The page behind the outermost modal is inert and hidden from assistive tech (a drawer passes hide:false, a modal opened over another modal
+    // finds the page already hidden and its own aria-modal covers the rest); each modal undoes only what it set.
+    const hidden = !hide || openStack.length > 1 ? [] : [...document.body.children].filter((el) => !el.contains(panel.current) && !el.inert && el.getAttribute('aria-hidden') !== 'true');
     hidden.forEach((el) => { el.inert = true; el.setAttribute('aria-hidden', 'true'); });
     if (panel.current && !panel.current.contains(document.activeElement)) {
       (panel.current.querySelector(FOCUSABLE) || panel.current).focus({ preventScroll: true });
@@ -47,6 +48,6 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
       hidden.forEach((el) => { el.inert = false; el.removeAttribute('aria-hidden'); });
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [enabled, escape, trap, panel]);
+  }, [enabled, escape, trap, hide, panel]);
 }
 

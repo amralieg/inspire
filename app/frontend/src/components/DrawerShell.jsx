@@ -37,7 +37,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
     };
   }, []);
   // A modal drawer (not side) traps Tab while it is open; its Escape stays in the handler below.
-  useModal(panelRef, onClose, { enabled: !side, escape: false });
+  useModal(panelRef, onClose, { enabled: !side, escape: false, hide: false });
   const wide = useWide();
   const docked = Boolean(side && dock && wide);
   const [width, setWidth] = useState(() => loadPaneWidth(DRAWER_WIDTH));
