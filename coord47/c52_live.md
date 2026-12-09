@@ -3,6 +3,7 @@
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot sys_timer_set, re-armed), five lines + spend line, appended to state.md.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
+- integ41 BUILT 86bd65a96 (integ40 + 5 lanes).
 - integ40 BUILT 64af76b7b (full CI pending b57 x86 runner).
 - integ39 4207fb2 LIVE since ~16:45Z (deployment 01f1f3ea764710faa6726af297b553a7, jsBundle index-DPw5YV5K.js). Fallback integ36 3b6f3c27f. integ37 WORSE (D-C52-03); integ38 840fe48f7 NO-INSTALL (D-C52-08); integ36 stays LIVE. integ39 = integ38 + prov0 + F20 + k04 3d593c551 (includes fe 63e98a5fb) + failclosed 505e8fd8d (busy = flaky, D-C52-10). Build after b26 runner.
 - integ38 queue: lane/c47_i37_fe_wizard_opener_inert 6247d17f6; lane/c47_i37_l6a be92fb0c7; lane/c47_i37_money_half 343ea8e13; + fixes from wave 1.
@@ -55,7 +56,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b78 | C06 walk selector | state/c52-cuj-c2 589fd72 | 18:1xZ | DONE (3 more .mark-t b reads to fix later) |
 | b79 | C36 merge | lane/c47_i41_c36merge 7145a0e22 | 18:1xZ | READY41 (merge cost ~4x less local) |
 | b81 | agentPptx parseMoney | lane/c47_i41_agentpptx b1f51ba3f | 18:1xZ | READY41 (red ja/fr -> green) |
-| b83 | BUILD integ41 + regen + targeted proof | lane/c47_integ41 | 18:44Z | running |
+| b83 | BUILD integ41 | lane/c47_integ41 86bd65a96 | 18:4xZ | DONE; goldens x2 red -> b56 |
+| b56r | goldens on integ41 (attributed) | lane/c47_i42_goldens | 19:06Z | running |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 stack capture | state/c52-walk-stack b9294ddc6 | 15:1xZ | DONE: capture + mapper; suspect MatchUseCasesStep.jsx:32 (hypothesis) |
