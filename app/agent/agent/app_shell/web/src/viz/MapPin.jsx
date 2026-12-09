@@ -1,5 +1,6 @@
 // Map pin: where the focus item sits among the others by region (plain frame, no base map). Roles: region, value, x? (longitude), y? (latitude), label?, key?.
 // With x and y bound the pins sit at their coordinates; without them they are ranked by value in a grid.
+import { plainText } from '../format.js';
 import { useMotion } from './motion.js';
 import { Count, Empty, Frame, Text, clip, describe, extent, f, fmt, isFocus, markProps, roleSets, scale, tidy } from './common.jsx';
 
@@ -29,7 +30,7 @@ export default function MapPin({ rows, bind, focus, motion, motionLevel, compare
     at = (it) => { const i = items.indexOf(it); return [f(12 + (456 / cols) * ((i % cols) + 0.5)), f(8 + (194 / rowsN) * (Math.floor(i / cols) + 0.4))]; };
     radius = (it) => size(it.v.value);
   }
-  const label = describe('Map of places', items.map((it) => `${it.t.region || it.key}${it.t.label ? ` (${it.t.label})` : ''}${placed ? ` at ${fmt(it.v.x, format, currency)}, ${fmt(it.v.y, format, currency)}` : ''} value ${fmt(it.v.value, format, currency)}`), mine && nameOf(mine));
+  const label = describe('Map of places', items.map((it) => `${it.t.region || it.key}${it.t.label ? ` (${it.t.label})` : ''}${placed ? ` at ${plainText(it.v.x)}, ${plainText(it.v.y)}` : ''} value ${fmt(it.v.value, format, currency)}`), mine && nameOf(mine));
   const [mx, my] = mine ? at(mine) : [0, 0];
   return (
     <Frame id="map_pin" label={label} h={210} m={m} motion={motion} compare={compare}>
