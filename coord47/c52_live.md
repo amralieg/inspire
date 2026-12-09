@@ -43,7 +43,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b75 | D06 PPTX money | lane/c47_i41_pptx_money 6e2608b86 | 17:3xZ | READY41 (weak red: import failure); queue agentPptx parseMoney ja/ar |
 | b64 | CUJ-C rebuild + INS-AMR-04 | state/c52-cuj-c3 b14aa83 | 16:4xZ | DONE: F20 PASS, C17 PASS, INS-AMR-04 FAIL -> F23 |
 | b84 | F23 | lane/c47_i42_f23 8be63b1fa | 19:2xZ | READY42 (red -> green UI + backend) |
-| b86 | integ40 shell 2 new reds | lane/c47_i43_shell | 19:42Z | running |
+| b86 | shell 2 new reds | lane/c47_i43_shell 1a50f8463 | 19:3xZ | DONE READY43 |
 | b87 | integ40 14 frontend NEW + python rerun | - | 19:42Z | running |
 | b88 | Q12 b: 13 shell test retargets (D-C52-16) | lane/c47_i43_q12b | 19:59Z | running |
 | b89 | Q13 a + Q14 a test retargets (D-C52-17/18) | lane/c47_i43_q13q14 | 19:59Z | running |
@@ -107,7 +107,7 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
 ## integ40 brief: + funit_speed fc8b61f39; + match 8a2e13227; + gaps 479af5f28 (run RunsPage, Start/Results header ui files); + req803 r5b dd1a71fff (scale walk after install); + be_timing 1b4a17a04; + aud01d 0643527d2 (proven by name); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
-## integ42 queue: goldens fc28c742d, F23 (b84).
+## integ43 queue: shell 1a50f8463, q12b (b88), q13q14 (b89), q15 (b90), rename (b91).
 ## integ41 queue: kinds_speed 89b0c0c30, c36merge 7145a0e22, matchscore 749e1afda, bug21b 40a96e5c6 (green in integ41 CI), kinds_speed (b74), agentpptx b1f51ba3f (includes pptx_money 6e2608b86; run doc money files by name), snap_types (b76), funit_speed done in 40.
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
