@@ -146,3 +146,14 @@ def test_a_sibling_built_after_the_app_shows_on_the_next_live_read_and_a_refused
     assert shell.ttls and max(shell.ttls) == shell_sql.SIBLINGS_TTL_S <= 30
     shell_core.Shell.siblings(_Shell(settings, fail=True), {})
     assert "[SIBLINGS] the other use cases could not be read live (no read)" in capsys.readouterr().err
+
+
+def test_a_shared_app_keeps_the_live_siblings_source_when_a_use_case_joins_it(agent_ns):
+    """C47-CUJ-C-F20 (REQ-011, REQ-065): a joined App was first built without the siblings view, so its held settings never got it."""
+    held = {"version": 1, "pages": ["a"], "jobs": {}, "siblings": [], "built_at": "t0"}
+    host = {"merged": True, "pages": [{"id": "a", "use_case_id": "U1"}], "settings": held, "owner": None}
+    ours = {"version": 2, "built_at": "t1", "jobs": {}, "alerts": {}, "siblings": [{"use_case_id": "U9", "name": "n", "url": "https://x/"}],
+            "siblings_table": "`cat`.`db`.__inspire_implement_siblings"}
+    merged, _pages, _page = agent_ns["implement_app_merge"](host, ours, {"id": "b", "use_case_id": "U2"}, "s2", {})
+    assert merged["siblings_table"] == ours["siblings_table"]
+    assert merged["siblings"] == ours["siblings"]
