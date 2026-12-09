@@ -41,7 +41,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
 | b66 | integ40 FULL CI now + verdict | state/c52-integ40 | 17:17Z | running |
 | b67 | app_shell C06 phone tour/help/Ask (REQ-063) | lane/c47_i41_c06 | 17:17Z | running |
-| b68 | app_shell C07 phone chart + C08 tables (REQ-044) | lane/c47_i41_c07c08 | 17:17Z | running |
+| b68 | C07 + C08 | - | 17:1xZ | DONE no code: stale App shell + set-aside page; re-walk after b64 |
 | b69 | C12 + C09-C11 | state/c52-cuj-c2 b72f6adbc | 17:1xZ | C12 harness (already fixed); C09-C11 walk fix |
 | b72 | runner: timing-budget files serial | state/c52-runner-timing | 17:20Z | running |
 | b70 | Match job 419897328132141 failure cause | lane/c47_i41_match_job | 17:17Z | running |
