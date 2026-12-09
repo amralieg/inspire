@@ -20,7 +20,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
 | b20 | integ38 CI verdict | state/c52-integ38 cc3462a | 08:1xZ | DONE NO-INSTALL (D-C52-08) |
 | b29 | FND-C52-01 docs loading | lane/c47_i40_docs_loading 3893fba26 | 11:0xZ | READY40 (red 790985141530584 reason unquoted -> green 496793661522389) |
-| b30 | F20 follow-ups (baked fallback, siblings grant) | lane/c47_i40_siblings2 | 11:06Z | running |
+| b30 | F20 follow-ups | lane/c47_i40_siblings2 792c4e371 | 11:0xZ | PARTIAL: green python 586802761697591; red pending (integ40 brief) |
 | b28 | BUILD integ39 | lane/c47_integ39 4207fb20d | 10:3xZ | DONE: UI 24/24 (68503010518613); full CI waits b26 |
 | b24 | shell busy-state x2 | - | 09:1xZ | DONE no cause: load timing (D-C52-10) |
 | b25 | frontend aarch64 9 reds | lane/c47_i39_fe 63e98a5fb | 09:0xZ | READY39 (BUG-21 sessions-map regression fixed; 4 FLAKE); K04 -> b27 |
@@ -44,6 +44,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
+## integ40 brief: docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
 ## Next wave (when slots free, then integ38 build)
