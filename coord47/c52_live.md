@@ -27,7 +27,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b27 | RC11K5-K04-01 locator (D-C52-09) | lane/c47_i39_k04 3d593c551 | 09:4xZ | DONE READY39 (green 1013298730566288, 14/14) |
 | b26 | runner force aarch64 | state/c52-runner-arch 9c44aac | 09:1xZ | PARTIAL: chained rerolls, 28/28 aarch64 in proof; load (goto timeouts at 10) |
 | b31 | integ39 full CI | state/c52-integ39 c33cba6 | 11:2xZ | INCONCLUSIVE: 217/300 EXCLUDED (chaining bug); no NEW real reds in what ran |
-| b55 | integ39 NEW reds aarch64 rerun (install verdict) | - | 15:36Z | running |
+| b55 | integ39 install verdict | - | 15:3xZ | DONE INSTALL-OK (D-C52-12) |
+| b59 | INSTALL integ39 + walk suite + Discover | state/c52-deploywalk | 15:59Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d | 15:36Z | running |
 | b57 | x86 frontend escape | state/c52-runner-x86 | 15:36Z | running |
 | b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
