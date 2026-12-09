@@ -11,8 +11,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 |---|---|---|---|---|
 | b1 | integ37 CI verdict | state/c52-integ37ci 45d97ea | 06:08Z | DONE WORSE -> D-C52-03 |
 | b9 | req478 python timeout | lane/c47_i38_req478 | 06:32Z | old flake -> D-C52-04 helper speed-up (resumed 06:40Z) |
-| b10 | funit D2/D3/D4 + REQ-628 (vs money_half pins) | lane/c47_i38_funit_d2 | 06:32Z | running |
-| b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 | 06:32Z | running |
+| b10 | funit D2/D3/D4 + REQ-628 | lane/c47_i38_funit_d2 a18d4784e | 06:32Z | DONE: money_half cures D2-D4; REQ-628 READY38 (D-C52-06) |
+| b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 59b26b420 | 06:32Z | REJECTED gate-evading (D-C52-05) -> Q13 Amr |
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
 | b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
@@ -24,5 +24,6 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 ## Spend
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
+## Old reds (also integ36) to fix: Word 75%-full + one-section-heading (funit_5of6), C36-W1a-01 (funit_2of6), a3 Word chart DPI (funit_6of6).
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
