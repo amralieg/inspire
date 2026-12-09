@@ -37,7 +37,8 @@ test('one formatter shows every amount in its unit: money only with a currency, 
   assert.equal(money(12000, 'hours', 0), '12K hours');
   assert.equal(money(12000, 'USD', 0), '$12K');
   assert.equal(formatValue(40, 'currency', 'late shipments'), '40 late shipments');
-  assert.equal(savingText(12.5, 'hours'), '12.5 hours');
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(savingText(12.5, 'hours'), '13 hours');
   assert.equal(savingText(12, ''), '12');
   assert.equal(savingText(1200, 'USD'), '$1,200');
   assert.deepEqual([stakeName('hours'), stakeName('USD'), stakeName(''), stakeName('late shipments')],

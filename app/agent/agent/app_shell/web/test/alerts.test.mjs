@@ -222,7 +222,8 @@ test('a new alert picks what to watch, its segments, a number or earlier runs, a
   assert.equal(await form.locator('.alert-preview').count(), 0, 'a change clears the old preview');
   await form.getByRole('button', { name: 'Check the value now' }).click();
   await until(() => calls.previews.length === 2);
-  await page.waitForFunction(() => /line is 20\.5/.test(document.querySelector('.alert-preview')?.textContent || ''));
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  await page.waitForFunction(() => /line is 21/.test(document.querySelector('.alert-preview')?.textContent || ''));
   // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
   assert.equal(await form.locator('.alert-preview').innerText(), 'Now: 14. It would not send an email. The line is 21, from 12 earlier runs.');
   const lists = calls.lists;
