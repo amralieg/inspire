@@ -17,7 +17,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b16 | UI510 scroll | lane/c47_i35_ui510_scroll bbf16464d | 23:45Z | DONE READY36 (D-C51-07) |
 | b18 | Review reds | - | 23:35Z | WRONG: also red on aarch64 (b19) -> b20 |
 | b19 | runner fonts + x86 reroll | state/c51-runner-fonts | 23:40Z | PARTIAL: fonts not cause; reroll (--rerolls) partly proven; frontend proof submit classifier-denied |
-| b12 | D-C50-07 REQ-821 pin coordinates keep precision | lane/c47_i35_req821_coords | 22:40Z | running |
+| b12 | REQ-821 coords | lane/c47_i35_req821_coords 896250ed0 | 22:40Z | DONE -> integ36 with check (D-C51-09) |
 | b10 | --max-parallel | state/c51-runner-x86 0b916e287 | 21:40Z | DONE PARTIAL: cap does not cure x86 slowness (run 776162152784773); 14 real reds list ci_results/b10_cap10_*_real_reds.txt |
 | b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
 | b4 | BUG-24 run-value cap | lane/c47_cujb_gaps_runtotal_i34 5daffb2b2 | 21:00Z | DONE READY35: red 601523647020800 -> green 47672052659135; UI 1087029952586648 SUCCESS; prov0 DROPPED (verify B12 on next walk) |
@@ -28,7 +28,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b6 | F18/AUD-12 helper | lane/c47_cujb_gaps_effort_i34 4fbef68f8 | 21:00Z | DONE READY35 (D-C51-04) |
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
 | b8 | GAPS rebases REQ-488/768/489/G18 -> _i34 | lane/c47_*_i34 | 21:10Z | running |
-## integ36 queue (after integ35): lane/c47_i35_ui510_scroll bbf16464d; b5 F20; b8 GAPS; b12 REQ-821
+## integ36 queue (after integ35): lane/c47_i35_ui510_scroll bbf16464d; b5 F20; b8 GAPS ; lane/c47_i35_req821_coords 896250ed0 (check pageFailure.test)
 ## Queue (next builders, in order)
 1. integ34 install NO-GO for now (D-C51-02): backend has 17 real new reds (b9), and 6 aarch64 frontend shards also failed in rerun 625313594171235 (frontend/backend/shell/funit): if aarch64 shards green -> GO install integ34 (builder, DEPLOYWALK scripts install_sha.py on state/c47-deploywalk) + CUJ re-walks.
 2. Full queue: coord47/c51_queue.md (28 rows from the 7 drain sections). Next slots in order: install integ34 (on rerun verdict) -> CUJ re-walks A/B/C (one builder per letter, walks on serverless) -> INS-AMR-04/F21 verify live -> BUG-22/21 verify -> A26 -> WALK-B4 -> REQ-488/768/489 GAPS rebases -> PDF size -> rest.
