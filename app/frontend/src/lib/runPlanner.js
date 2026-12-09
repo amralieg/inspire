@@ -126,16 +126,24 @@ export function planRuns(input) {
   // REQ-766: a phrase of the typed input is a detail of the use case whose text holds it or whose tables name it; the others are listed as not used.
   const low = (v) => String(v).toLowerCase();
   const lowed = cases.map((u) => ({ u, text: low(u.text), tables: new Set(u.tables.map(low)) })); // REQ-806: lowered once, not once per phrase (600 use cases x 600 phrases)
-  const notUsed = uniq(phrases).filter((p) => { const q = low(p); return !lowed.filter((c) => c.text.includes(q) || c.tables.has(q)).map((c) => c.u.details.push(p)).length; });
+  const joined = lowed.map((c) => c.text).join('\0'); // REQ-806: one pre-check per phrase on the joined texts; only a phrase that is found walks the use cases
+  const anyTable = new Set(lowed.flatMap((c) => [...c.tables]));
+  const notUsed = uniq(phrases).filter((p) => {
+    const q = low(p);
+    if (!q.includes('\0') && !joined.includes(q) && !anyTable.has(q)) return true;
+    let hit = false;
+    for (const c of lowed) if (c.text.includes(q) || c.tables.has(q)) { c.u.details.push(p); hit = true; }
+    return !hit;
+  });
   if (runType === 'Match') {
     const placed = runs.map(() => []);
-    const core = runs.map((r) => new Set(r.coreTables));
+    const owners = new Map(); // REQ-806: table -> the runs that hold it as a core table, so a use case counts its tables once instead of scanning every run
+    runs.forEach((r, i) => new Set(r.coreTables).forEach((t) => owners.set(t, [...(owners.get(t) || []), i])));
     for (const u of cases) {
       let best = -1; let bestN = 0;
-      runs.forEach((r, i) => {
-        const n = u.tables.filter((t) => core[i].has(t)).length;
-        if (n > bestN) { best = i; bestN = n; }
-      });
+      const count = new Map();
+      for (const t of u.tables) for (const i of owners.get(t) || []) count.set(i, (count.get(i) || 0) + 1);
+      for (const [i, n] of count) if (n > bestN || (n === bestN && i < best)) { best = i; bestN = n; }
       if (best < 0 && u.domain) best = runs.findIndex((r) => r.domain.toLowerCase() === u.domain.toLowerCase());
       if (best < 0) unmapped.push(u); else placed[best].push(u);
     }
