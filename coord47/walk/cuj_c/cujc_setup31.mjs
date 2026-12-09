@@ -65,6 +65,7 @@ if (phase === 'build') {
         writeFileSync(`${out}/permission_${i}_after_retry.txt`, await text(page));
       }
       const dlg = page.locator('[role=dialog]').last();
+      await dlg.getByRole('button', { name: 'All Good, Build it Now' }).first().waitFor({ timeout: 60000 }).catch(() => {});
       if (await dlg.getByRole('button', { name: 'All Good, Build it Now' }).count()) { built = true; return { rag: 'PASS', detail: 'Build step reached' }; }
       const nx = dlg.getByRole('button', { name: /^(Next|Back to summary)/ }).last();
       for (let k = 0; k < 60 && (await nx.isDisabled()); k++) await page.waitForTimeout(3000);
