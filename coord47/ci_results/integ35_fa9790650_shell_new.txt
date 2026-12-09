@@ -1,0 +1,39 @@
+✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+✖ Explain sends the record with its fields, tier, action and history when the page passes onExplain and Genie is on
+✖ Performance compares the approved plan with the actuals and counts the value realized
+✖ REQ-099: the approve reason Save shows a spinner and Saving… while the plan move is open
+✖ REQ-099: the forecast override Save shows a spinner and Saving… while the save is open
+✖ Review lists the series at risk first, and an override needs a value and a reason and is saved on the open cycle
+✖ Review locks overrides until a cycle is open, and signing off a cycle needs a reason
+✖ a KPI caption is a note under its number whether or not a change is shown, and KPIs without one show none
+✖ a bulk action locks its rows and the other writes, the list still pages while it saves, and a failure keeps the selection and the note
+✖ a closing choice of the page's own statuses saves through the same busy state: Saving… at once, one write on a double click, and a failure keeps the choice to press again
+✖ a compared KPI reads its change against the previous run, whatever run dates are picked
+✖ a countable quantity shows whole units, a rate or an average keeps its decimals
+✖ a disabled Save override says which of its two fields is missing, and the hint goes once both are filled
+✖ a drawer action shows Saving… with a spinner at once, locks the other writes and the record, says Still saving… after 10 s, and sends one write
+✖ a malformed link opens the page with its defaults and the same notice, never a crash
+✖ a person who is not an owner can send a version for review but not approve it
+✖ a plan move the server refuses shows its error and keeps the version as it was
+✖ a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run
+✖ a review that cannot reload after a version move keeps its series rows and names the failure
+✖ an older Approved version can be published while the next draft stays open, and a Draft offers no publish
+✖ an older Approved version under a newer published one offers no publish
+✖ approving a plan version asks for a reason, accepts the lines left open on the version, then locks the plan
+✖ charts sit on the dashboard and the records table is the last part of Work and Runs, wide and narrow
+✖ each record formula fills in the record numbers and the assumptions as they stand now
+✖ forecast accuracy and plan results that could not load read one plain sentence with the code under Details, and Try again loads them
+✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+✖ in the App a forecast page names a Plan menu item between Accuracy and the other owner items and opens plan against actuals
+✖ in the App a forecast page opens plan against actuals from a link to its Plan section
+✖ in the App a planner page names Performance in its menu and opens the plan versions, its lines and the plan against actuals
+✖ old links work under every layout setting, and #/home opens the dashboard of the last used use case with its filters after a reload
+✖ one formatter shows every amount in its unit: money only with a currency, every other unit after the number
+✖ the Plan and Review sections fit 1280 and 1440 with no sideways scroll, in light, dark and right to left, and their buttons show a focus ring
+✖ the Plan section locks every line until a draft exists, then records each override on the draft with its reason
+✖ the forecast Plan section compares each past forecast with its actual, and says when actuals arrive when there are none
+✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action
+✖ the plan and forecast modes name their work and performance sections Plan, Performance, Review and Accuracy
+✖ the three styles and dark mode apply their tokens
+✖ the use case switcher names each layout by its tab label, and the decision queue by its area with no layout label and no use case id
+✖ the version card never prints a raw account id as "Last change by"

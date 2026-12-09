@@ -1,0 +1,148 @@
+python	python_5of16	FAILED tests/unit/req478_managed_result_table_test.py::test_the_build_start_retargets_the_result_table_before_it_writes_the_instruction - Failed: Time
+python	python_2of16	FAILED tests/unit/v120_metadata_only_guard_test.py::test_a_shell_facts_ledger_builder_that_reads_user_rows_fails_the_guard[create] - AssertionError: [
+python	python_2of16	FAILED tests/unit/v120_metadata_only_guard_test.py::test_a_shell_facts_ledger_builder_that_reads_user_rows_fails_the_guard[grant] - AssertionError: [(
+python	python_2of16	FAILED tests/unit/v120_metadata_only_guard_test.py::test_every_executed_sql_call_site_is_resolved - AssertionError: SQL call sites whose statement can
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[IMPLEMENT
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_a_probe_raise_that_quotes_a_model_reply_or_a_platform_message_fails_the_gate[def imple
+python	python_3of16	FAILED tests/unit/v172_message_interpolation_gate_test.py::test_every_value_a_message_for_people_interpolates_is_redacted_or_on_the_reviewed_list - as
+python	python_13of16	FAILED tests/unit/v234_offline_and_linear_redaction_test.py::test_redaction_of_a_200k_character_text_takes_under_a_second["v0" "v1" "v2" "v3" "v4" "v
+python	python_13of16	FAILED tests/unit/v234_offline_and_linear_redaction_test.py::test_redaction_of_a_200k_character_text_takes_under_a_second['v0' 'v1' 'v2' 'v3' 'v4' 'v
+backend	backend_1of4	✖ C49-UPG-02: get-status 403 on the pinned notebook names the folder and the grant, and publishes nothing
+backend	backend_1of4	✖ C49-UPG-02: get-status 404 then an import 404 on the parent names the folder and the grant
+backend	backend_1of4	✖ REQ-803 R3: POST /api/run/check of one schema probes as the App once, reads the Apps ACL once, reads one catalog's permissions, and starts SQL in
+backend	backend_1of4	✖ T-803-S11: 60 schemas x 83 tables (4,980) finish inside 14 requests and 12 simulated minutes
+backend	backend_4of4	✖ a run launched against the shared fake workspace passes the App write check where the App can write, and is refused where it cannot (REQ-418)
+backend	backend_1of4	✖ a run whose own output folder the App cannot write is refused with 403 and creates no job, and the refusal names that folder
+backend	backend_1of4	✖ history of 50 runs answers in under 2 s at 200 ms per call, with the same body (c25_history)
+backend	backend_2of4	✖ the backend reads agent JSON only through parseExactJson; every other JSON.parse is named here with what it reads
+frontend	frontend_15of32	✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+frontend	frontend_21of32	✖ B6: History lists the versions and Undo restores the earlier one on the card
+frontend	frontend_21of32	✖ B8: a server 400 shows its one line in the box and keeps the typed numbers
+frontend	frontend_8of32	✖ C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font
+frontend	frontend_16of32	✖ D1: the dialog title reads "Calculating Value at Stake for <the use case name>"
+frontend	frontend_15of32	✖ D21: a record count is a whole number
+frontend	frontend_15of32	✖ D21: the footer says Calculating until a value exists, never Up to date
+frontend	frontend_15of32	✖ D22: money is formatted, an implausible uplift is noted and the slider range stays stable
+frontend	frontend_15of32	✖ D23 (C23): the footer stays in view and does not overlap the body at every step, and the counts from your data are whole
+frontend	frontend_15of32	✖ D24: with no kind ticked Next is off, says what to tick and writes nothing; ticking one turns it on, unticking it turns it off again
+frontend	frontend_16of32	✖ D2: the first page lists every factor with an Include checkbox; unticking one drops its page; no By group step
+frontend	frontend_16of32	✖ D3: case-plan is requested exactly once, with no group_by, and the page offers no grouping choice
+frontend	frontend_16of32	✖ D4: the old questions are gone from the dialog and from the Build wizard Measure section
+frontend	frontend_16of32	✖ D5: a plan review shows "Reviewed by Databricks AI: <reason>" or "Not approved by a model review" on the Kinds page and the Save page
+frontend	frontend_16of32	✖ D6: Likely value shows on the Kinds page; an old stored Economic trend reads as one factor, unticked, and ticking it sends it; null shows nei
+frontend	frontend_2of32	✖ FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once
+frontend	frontend_8of32	✖ N1: the approval step and the Save step have no vertical scroll in the dialog body at 1280x800, with the tick, Accept and save, and Close in v
+frontend	frontend_8of32	✖ N2: a value saved from a plan the model review did not approve reads Provisional estimate, on the Save step and on the card, and never (estima
+frontend	frontend_8of32	✖ N3: a value saved with Accept and save reads Reviewed calculation on the card and never (calculated)
+frontend	frontend_3of32	✖ R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money
+frontend	frontend_3of32	✖ R507-F2: All data, then Next, asks the case plan once with the chosen scope and currency
+frontend	frontend_3of32	✖ R507-F3: "Share caused by this use case" replaces Credit, and confidence is a Low/Medium/High question that does not move the money
+frontend	frontend_3of32	✖ R507-F4: without economic factors the Public market data fold is absent, and the saved answers carry scope, economics and confidence
+frontend	frontend_3of32	✖ RC11K-K03-01: after Accept and save the dialog closes and the card reads Reviewed calculation
+frontend	frontend_3of32	✖ RC11K-K04-02 1280: the Data and Terms pages leave no empty band over 64px above the footer
+frontend	frontend_3of32	✖ RC11K-K04-02 1440: the Data and Terms pages leave no empty band over 64px above the footer
+frontend	frontend_21of32	✖ RC6-B-03: after All data, the Filter step shows no "Describe the rows to keep" examples, only an optional note
+frontend	frontend_21of32	✖ RC6-B-04: the Story data line names records for a plain record count, never the case noun of the use case
+frontend	frontend_21of32	✖ RC6-B-05: Calculate now is enabled on the Data step while the case plan is still loading, waits for it, then calculates
+frontend	frontend_3of32	✖ RC7W-W4-02 1280: the Tune values option sits right under the scope cards (no band over 64px between them)
+frontend	frontend_3of32	✖ RC7W-W4-02 1440: the Tune values option sits right under the scope cards (no band over 64px between them)
+frontend	frontend_15of32	✖ RC7W-W4-03: the Data step shows the likely-value anchor and the plan request is sent before Next
+frontend	frontend_3of32	✖ RC7W-W4-20 (T-VAL-05): saving an already reviewed value keeps it reviewed when the fresh plan review failed
+frontend	frontend_11of32	✖ REQ-550: the value dialog Over time and cost (ramp) page fills its body with no void and keeps the footer in view
+frontend	frontend_3of32	✖ REQ-650 1280: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+frontend	frontend_3of32	✖ REQ-650 1440: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+frontend	frontend_3of32	✖ REQ-652/653 1280: every step asks one question (16px) with an explainer and an example, all text at least 14px
+frontend	frontend_3of32	✖ REQ-652/653 1440: every step asks one question (16px) with an explainer and an example, all text at least 14px
+frontend	frontend_3of32	✖ REQ-655 1280: on the last step Accept and save sits in the footer beside Back
+frontend	frontend_3of32	✖ REQ-655 1440: on the last step Accept and save sits in the footer beside Back
+frontend	frontend_3of32	✖ REQ-781 (REQ-789): an EUR run shows on every wizard step, the saved box and the Edit panel, and no "$" appears
+frontend	frontend_3of32	✖ REQ-782: the formula bar names the stepper position for a step not reached yet, not the count of its own pages
+frontend	frontend_3of32	✖ REQ-783 (REQ-789): a JPY run shows the label and ¥ on the story, with no picker on the Data step (the search tests moved to c36CurrencyPick.u
+frontend	frontend_11of32	✖ REQ-790 5 and REQ-UPG-01 6: the value wizard and the Edit value form show the currency as a label, with no picker; an old value keeps its sav
+frontend	frontend_21of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend	frontend_11of32	✖ REQ-UPG-01 6: a run with neither a run currency nor a saved value currency shows USD and does not crash
+frontend	frontend_31of32	✖ S1 (REQ-473): the Save page has no Groups block, no per-group checkboxes and no "N of M groups" note
+frontend	frontend_31of32	✖ S2 (REQ-472 c): a plan the model review did not approve is saved as an estimate (calculated false), as its line says
+frontend	frontend_31of32	✖ S2b: an approved plan, and a plan with no review (older server), are saved as calculated
+frontend	frontend_15of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend	frontend_2of32	✖ T-DOC-12: a use case with documents shows "Re-generate docs", the switch is live, and a reload keeps it
+frontend	frontend_3of32	✖ T-VAL-04-a: Accept and save closes the dialog, and the card shows the saved value
+frontend	frontend_3of32	✖ W1: the wizard reads the records first, calls case-plan once after the Filter step, and the kind pages show the case noun and the records a ye
+frontend	frontend_3of32	✖ W2: on a kind page a slider moves the number box, one preview follows the debounce, and the amount takes the reply; typing moves the slider
+frontend	frontend_3of32	✖ W3: unticking a kind on the Kinds page previews without it, and the Terms page lists the ticked kinds with the total above and no tiles or edi
+frontend	frontend_8of32	✖ W4-13: Each kind page icon is an svg and the content leaves no gap over 48 px above the footer at 1440
+frontend	frontend_3of32	✖ W4: Accept and save sends PUT shape 2 with calculated true and the box label changes from estimated to calculated
+frontend	frontend_3of32	✖ W5: a plan with no model shows the fallback notice, and a case-plan 500 shows Retry
+frontend	frontend_3of32	✖ W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with no scroll
+frontend	frontend_26of32	✖ recording the demo walks every Results and Build view through the read-only guard and changes nothing
+frontend	frontend_26of32	✖ similar tables come from the App’s own reads (D-SL-10B): a table only the person can see never shows, and with no App credential none shows
+frontend	frontend_25of32	✖ the App read refusal shows one plain sentence; its grant SQL is in the Permission Required payload, never in the sentence or Details (REQ-041
+frontend	frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend	frontend_26of32	✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+frontend	frontend_26of32	✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees eve
+frontend	frontend_21of32	✖ value#1 B5: the date column is 2 icon option cards, not a select
+frontend	frontend_21of32	✖ value#2 B5: each of the 3 scope cards has one icon
+frontend	frontend_21of32	✖ value#4 C1: the record count and date range are printed once; the All data card says All records
+frontend	frontend_25of32	✖ while the App cannot read a source the wizard shows no Build button (REQ-042, MVP-ADP-08)
+funit	funit_5of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit	funit_5of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit	funit_5of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit	funit_5of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit	funit_5of6	✖ RC11D-C3-01: a finished run shows the final kept count, with no so far and no Arriving now copy
+funit	funit_6of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit	funit_6of6	✖ REQ-791: 73,389 suggestions over 5,047 tables are filtered and merged in under 2 s, each once, in order
+funit	funit_6of6	✖ REQ-806: the Match run plan of 1200 use cases and 1200 phrases is built in under 600 ms
+funit	funit_6of6	✖ REQ-806: the document pages of 600 use cases are drawn in under 60 s
+funit	funit_6of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit	funit_6of6	✖ a3: every chart picture in the Word file has >= 200 DPI at its printed width
+funit	funit_6of6	✖ b1: no two texts overlap and no text leaves its card on any strategy PDF page
+funit	funit_3of6	✖ infographic: the value amount is value red in every concept and in the story page, not the theme accent
+funit	funit_1of6	✖ test/c47SavedAllSurfaces.test.mjs
+funit	funit_6of6	✖ the hero number has a colour gradient and the page defines a soft shadow
+shell	shell_2of12	✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+shell	shell_4of12	✖ Explain sends the record with its fields, tier, action and history when the page passes onExplain and Genie is on
+shell	shell_2of12	✖ Performance compares the approved plan with the actuals and counts the value realized
+shell	shell_2of12	✖ REQ-099: the approve reason Save shows a spinner and Saving… while the plan move is open
+shell	shell_2of12	✖ REQ-099: the forecast override Save shows a spinner and Saving… while the save is open
+shell	shell_2of12	✖ Review lists the series at risk first, and an override needs a value and a reason and is saved on the open cycle
+shell	shell_2of12	✖ Review locks overrides until a cycle is open, and signing off a cycle needs a reason
+shell	shell_4of12	✖ a KPI caption is a note under its number whether or not a change is shown, and KPIs without one show none
+shell	shell_3of12	✖ a bulk action locks its rows and the other writes, the list still pages while it saves, and a failure keeps the selection and the note
+shell	shell_3of12	✖ a closing choice of the page's own statuses saves through the same busy state: Saving… at once, one write on a double click, and a failure keeps t
+shell	shell_4of12	✖ a compared KPI reads its change against the previous run, whatever run dates are picked
+shell	shell_1of12	✖ a countable quantity shows whole units, a rate or an average keeps its decimals
+shell	shell_2of12	✖ a disabled Save override says which of its two fields is missing, and the hint goes once both are filled
+shell	shell_3of12	✖ a drawer action shows Saving… with a spinner at once, locks the other writes and the record, says Still saving… after 10 s, and sends one write
+shell	shell_3of12	✖ a malformed link opens the page with its defaults and the same notice, never a crash
+shell	shell_2of12	✖ a person who is not an owner can send a version for review but not approve it
+shell	shell_2of12	✖ a plan move the server refuses shows its error and keeps the version as it was
+shell	shell_4of12	✖ a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run
+shell	shell_2of12	✖ a review that cannot reload after a version move keeps its series rows and names the failure
+shell	shell_2of12	✖ an older Approved version can be published while the next draft stays open, and a Draft offers no publish
+shell	shell_2of12	✖ an older Approved version under a newer published one offers no publish
+shell	shell_2of12	✖ approving a plan version asks for a reason, accepts the lines left open on the version, then locks the plan
+shell	shell_9of12	✖ charts sit on the dashboard and the records table is the last part of Work and Runs, wide and narrow
+shell	shell_5of12	✖ each record formula fills in the record numbers and the assumptions as they stand now
+shell	shell_2of12	✖ forecast accuracy and plan results that could not load read one plain sentence with the code under Details, and Try again loads them
+shell	shell_2of12	✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+shell	shell_2of12	✖ in the App a forecast page names a Plan menu item between Accuracy and the other owner items and opens plan against actuals
+shell	shell_2of12	✖ in the App a forecast page opens plan against actuals from a link to its Plan section
+shell	shell_2of12	✖ in the App a planner page names Performance in its menu and opens the plan versions, its lines and the plan against actuals
+shell	shell_3of12	✖ old links work under every layout setting, and #/home opens the dashboard of the last used use case with its filters after a reload
+shell	shell_6of12	✖ one formatter shows every amount in its unit: money only with a currency, every other unit after the number
+shell	shell_2of12	✖ the Plan and Review sections fit 1280 and 1440 with no sideways scroll, in light, dark and right to left, and their buttons show a focus ring
+shell	shell_2of12	✖ the Plan section locks every line until a draft exists, then records each override on the draft with its reason
+shell	shell_2of12	✖ the forecast Plan section compares each past forecast with its actual, and says when actuals arrive when there are none
+shell	shell_1of12	✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action
+shell	shell_2of12	✖ the plan and forecast modes name their work and performance sections Plan, Performance, Review and Accuracy
+shell	shell_11of12	✖ the three styles and dark mode apply their tokens
+shell	shell_10of12	✖ the use case switcher names each layout by its tab label, and the decision queue by its area with no layout label and no use case id
+shell	shell_2of12	✖ the version card never prints a raw account id as "Last change by"
