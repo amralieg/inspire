@@ -198,3 +198,15 @@ Seen in the wizard summary (run B, step 4, integ35): "Keep it fresh: Daily, runs
 Counts of 24: PASS 3 (C01, C02 to Build, C19), FAIL 3 (C17 phone header, C20 one cell, C23), NOT-RUN 18.
 INS-AMR-04 / F21: NOT VERIFIED (no fresh MVP could be built: BLOCKED by harness race, submit budget spent). F22: NOT-RUN. INS-AMR-02: default "Daily, runs every day at 06:00 UTC" shown in the wizard summary; job schedule and subscribers as built NOT-RUN. INS-AMR-03: NOT-RUN. F20: seen as C23 FAIL above.
 MVP built: none. MVP uninstalled: none.
+
+## c52 b5 integ36 walk (2026-12-09, App inspire-rc2g-uae, 3b6f3c27f live since 05:43Z; harness fix b295db4: cujc_setup31.mjs waits up to 60 s for All Good, Build it Now)
+Out folders (screenshots in shots/): /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c52b5_A_20261209T060251Z (run 40345303316939: build + genie/app/c23 steps), c52b5_I04_20261209T071127Z (INS-AMR-04 walk, new script cujc_c52_ins04.mjs), c52b5_C23_20261209T071527Z (C23 with --app2). One MVP built (budget 1), nothing uninstalled, no notifications.
+| Step | Verdict | Evidence |
+|---|---|---|
+| Wizard steps 1-4 + All Good, Build it Now (race fixed) | PASS | 01_cujc_setup31 11/11 rows PASS, B33_final shot 01_cujc_setup31/shots/B33_final_desktop_light.png; use case "Trace Revenue Swings to Drivers" (AI006UC001), joined shared App inspire-c47c-run1-commerce |
+| Build finished | PASS with warnings | "Warnings, took 28m 45s, 11 warnings"; build job run 233284028895893/159865855424121; notebook warning "The preview wrote none: Too few usable rows were found for this use case (0)" (first job attempt failed with it, the build then recovered) |
+| INS-AMR-04 #/ai006uc001 and /genie (the new MVP) | PASS | I04_page_ai006uc001 / I04_genie_ai006uc001, 4 cells each, Ask Genie input enabled, 0 console errors |
+| INS-AMR-04 #/ai006uc007 and /genie | PASS | 4 cells each, Genie enabled |
+| INS-AMR-04 #/ai006uc006 and /genie | FAIL (8/8 cells) | page shows "page Coach Underperforming Franchises needs its use case built again. The App keeps this page set aside until then."; /api/app pages[ai006uc006].set_aside set, genie.enabled=false; shots I04/shots/I04_page_ai006uc006_{desktop,phone}_{light,dark}.png and I04_genie_...; App built_at 2026-12-09T06:30:47Z (this build). App log /logz returned 403 to the walk token, so [APP-SET-ASIDE] count NOT READ |
+| C23 (F20) | FAIL | C23_switcher/_symmetry FAIL 6 cells: "switcher button is disabled (single page and no siblings)"; GET /api/app on the fresh shared App: siblings=[]; C23_fresh click timeout; C23_cards AMBER lists 5 Open MVP rows (3 of them without an App link on the card) |
+INS-AMR-04: NOT VERIFIED (the page this build did not write, ai006uc006, is still set aside on the shared App after a new build joined it). F20 not fixed live: siblings=[].
