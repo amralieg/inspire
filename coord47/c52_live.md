@@ -30,7 +30,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b55 | integ39 NEW reds aarch64 rerun (install verdict) | - | 15:36Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d | 15:36Z | running |
 | b57 | x86 frontend escape | state/c52-runner-x86 | 15:36Z | running |
-| b58 | A26 stuck Match + A32 deferral | lane/c47_i40_match | 15:36Z | running |
+| b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 stack capture | state/c52-walk-stack b9294ddc6 | 15:1xZ | DONE: capture + mapper; suspect MatchUseCasesStep.jsx:32 (hypothesis) |
@@ -70,10 +70,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
-## integ40 brief: + gaps 479af5f28 (run RunsPage, Start/Results header ui files); + req803 r5b dd1a71fff (scale walk after install); + be_timing 1b4a17a04; + aud01d BE 038a5e7ec (prove reqAud01dDiscoverRows/ValueGoldens by name in backend); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
+## integ40 brief: + match 8a2e13227; + gaps 479af5f28 (run RunsPage, Start/Results header ui files); + req803 r5b dd1a71fff (scale walk after install); + be_timing 1b4a17a04; + aud01d BE 038a5e7ec (prove reqAud01dDiscoverRows/ValueGoldens by name in backend); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
 ## Runner: use origin/state/c52-runner-combo 1f48e57e5 (arch2 + combine + names). Merge plan: arch2 (b32) <- soffice2 (b37) + combo (b49) + crisp (b36) + results-dir collision fix; then state/coord47.
-## Queue after spend hold: D06 PPTX money notation in ar/ja/fr (BUG-15, check integ39 has it); B05 walk wait 30 s -> 60 s; A26 stuck Match session 1796784887482771462 (product?); A32 deferral states (run_deferred/queued_on_busy/do_not_run); A31 harness wait.
+## Queue after spend hold: Match job run 419897328132141 failed RUN_EXECUTION_ERROR (why?); A32 runs.mjs poll fix; D06 PPTX money notation in ar/ja/fr (BUG-15, check integ39 has it); B05 walk wait 30 s -> 60 s; A26 stuck Match session 1796784887482771462 (product?); A32 deferral states (run_deferred/queued_on_busy/do_not_run); A31 harness wait.
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
