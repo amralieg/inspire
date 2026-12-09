@@ -30,6 +30,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b33 | integ40 prep + siblings2 red | lane/c47_integ40 | 14:39Z | running |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 walk stack capture + source-map mapping | state/c52-walk-stack | 14:55Z | running |
+| b48 | PROBE-AMR-1..3 | - | 15:0xZ | DONE ALREADY-IN (green 243348218975890 40/40) |
+| b51 | queue rows 22+25 GAPS | lane/c47_i40_gaps | 14:58Z | running |
 | b47 | Q12 (a) prep | - | 15:0xZ | BLOCKED: (a) breaks green decided tests -> Q12 recommends (b) |
 | b35 | frontend T-593-D6-01 + V1 | lane/c47_i40_fe2 e01f77f3a | 14:3xZ | T-593 READY40; V1 -> Q14 Amr |
 | b36 | c28Crisp Chromium stall | state/c52-runner-crisp | 14:39Z | running |
