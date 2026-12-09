@@ -48,7 +48,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b94 | 5 integ40 frontend regressions | lane/c47_i43_fe_regress | 20:31Z | running |
 | b88 | Q12 b: 13 shell test retargets (D-C52-16) | lane/c47_i43_q12b | 19:59Z | running |
 | b89 | Q13 a + Q14 a | lane/c47_i43_q13q14 a9a8c6924 | 20:0xZ | DONE READY43 (3 PASS by name) |
-| b90 | Q15 a: anchor/top-up low effort (D-C52-19) | lane/c47_i43_q15 | 19:59Z | running |
+| b90 | Q15 a effort | lane/c47_i43_q15 48689a44f | 20:0xZ | DONE READY43 (red -> green) |
 | b91 | Q11 rename | lane/c47_i43_rename 6dec4e999 | 20:0xZ | DONE READY43 |
 | A2/b95 | RUN-1/2 Runs page states + actions | lane/c47_runs_a2 | 20:44Z | running |
 | A1/b92 | RUN-1/2 backend archive/restore/delete/assets/saved_cost | lane/c47_runs_a1 | 20:24Z | running |
