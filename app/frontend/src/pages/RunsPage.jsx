@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListChecks } from 'lucide-react';
-import { cancelRun, deferRun, listRuns, moveRun, promptCacheText, startRun } from '../lib/runPlanClient';
+import { archiveRun, cancelRun, deferRun, deleteRun, listRuns, moveRun, promptCacheText, restoreRun, runAssets, startRun } from '../lib/runPlanClient';
+import ModalDialog from '../components/ModalDialog';
 import Button from '../components/ui/Button';
 import UiPageHeader from '../components/ui/PageHeader';
 import { PlainMessage } from '../components/TechnicalDetails';
@@ -16,12 +17,17 @@ import { pollEvery } from '../lib/visiblePoll';
 
 // REQ-587 G5/G6: the runs of a session. The queue (two running at a time, a failed or cancelled run frees its slot) lives in the backend; this page shows states.
 const POLL_MS = 5000;
-const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned' };
+const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned', archived: 'Archived' };
+// RUN-1: the backend's label (Running, Enqueued, Completed, Archived...) is what the person reads; an older answer without one keeps the state's name.
+const stateOf = (r) => (r.label === 'Archived' ? 'archived' : r.status);
+const labelOf = (r) => r.label || STATE_LABEL[stateOf(r)] || r.status;
+const FINISHED = ['done', 'failed', 'cancelled'];
 const SECTIONS = [
-  { id: 'running', title: 'Running', states: ['running'] },
-  { id: 'queued', title: 'Queued', states: ['queued', 'planned'] },
+  { id: 'running', title: 'Running', states: ['running'], labelled: true },
+  { id: 'queued', title: 'Queued', states: ['queued', 'planned'], labelled: true },
   { id: 'deferred', title: 'Not running (Deferred)', states: ['deferred'], tab: 'deferred' },
-  { id: 'finished', title: 'Finished', states: ['done', 'failed', 'cancelled'] },
+  { id: 'finished', title: 'Finished', states: FINISHED },
+  { id: 'archived', title: 'Archived', states: ['archived'] },
 ];
 // REQ-648: Active holds running, queued and finished runs; Deferred holds the runs the person left unticked.
 const TABS = [{ id: 'active', label: 'Active' }, { id: 'deferred', label: 'Deferred' }];
@@ -35,16 +41,16 @@ function progressOf(run) {
   return { done, total, pct: Math.max(0, Math.min(100, pct)) };
 }
 
-function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove }) {
+function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel, onDefer, onMove, onArchive, onRestore, onDelete }) {
   const { done, total, pct } = progressOf(run);
   const missing = Array.isArray(run.missing_tables) ? run.missing_tables : [];
-  const state = run.status;
+  const state = stateOf(run);
   const live = state === 'running' || state === 'queued' || state === 'deferred' || state === 'planned';
   return (
     <li data-run-row={run.plan_id} onClick={() => onPick(run)} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center max-md:grid-cols-3 gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
       <span className="min-w-0 flex-1 max-md:col-span-3">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
-        <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{STATE_LABEL[state] || state}</span>
+        <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{labelOf(run)}</span>
         {state === 'failed' && run.reason && <span data-run-reason="" className="block text-text-secondary">{run.reason}</span>}
         {state === 'queued' && (
           <span data-queue-actions="" className="mt-1 flex gap-1" onClick={(e) => e.stopPropagation()}>
@@ -76,6 +82,12 @@ function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel,
       {(state === 'deferred' || state === 'failed') && (
         <Button size="sm" className="md:col-start-5 w-full" disabled={busy || missing.length > 0} onClick={() => onStart(run)}>{state === 'failed' ? 'Run again' : 'Start'}</Button>
       )}
+      {/* RUN-2: archive a finished run, restore an archived one, delete any run that is not running or queued; none of them removes what the run built. */}
+      <span className="md:col-start-3 md:col-span-3 flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+        {FINISHED.includes(state) && <Button variant="secondary" size="sm" disabled={busy} onClick={() => onArchive(run)}>Archive</Button>}
+        {state === 'archived' && <Button variant="secondary" size="sm" disabled={busy} onClick={() => onRestore(run)}>Restore</Button>}
+        {state !== 'running' && state !== 'queued' && state !== 'planned' && <Button variant="danger" size="sm" disabled={busy} onClick={() => onDelete(run)}>Delete</Button>}
+      </span>
     </li>
   );
 }
@@ -113,6 +125,20 @@ function RunDetail({ run, busy, onOpen, onStart, onDefer, onCancel }) {
   );
 }
 
+// RUN-2: the delete confirmation lists what the run built and says it stays.
+function DeleteRunDialog({ run, assets, busy, onConfirm, onClose }) {
+  const groups = [['Apps', assets?.apps], ['Dashboards', assets?.dashboards], ['Genie spaces', assets?.genie]].filter(([, l]) => (l || []).length);
+  return (
+    <ModalDialog titleId="delete-run-title" title={`Delete ${run.domain || run.plan_id}?`} onClose={onClose}
+      footer={<><Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button><Button variant="danger" size="sm" disabled={busy} onClick={onConfirm}>Delete</Button></>}>
+      <p className="text-[12px] text-text-secondary">This removes the run and its use case rows. What the run built is NOT removed.</p>
+      {assets == null ? <p className="text-[12px] text-text-secondary">Reading what this run built...</p>
+        : groups.length ? groups.map(([title, list]) => <List key={title} title={title} items={list} />)
+          : <p className="text-[12px] text-text-secondary">This run built no apps, dashboards or Genie spaces.</p>}
+    </ModalDialog>
+  );
+}
+
 // RC7W-W1b-12: no runs yet says so and offers the way to make one.
 export function RunsEmpty({ onStart }) {
   return (
@@ -123,16 +149,19 @@ export function RunsEmpty({ onStart }) {
   );
 }
 
-export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) {
+export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, onStart }) {
   const [runs, setRuns] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [openId, setOpenId] = useState('');
   const [tab, setTab] = useState('active');
   const [loaded, setLoaded] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const [assets, setAssets] = useState(null);
   const ctx = useMemo(() => ({
-    token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId,
-  }), [settings?.token, settings?.databricksHost, settings?.inspireDatabase, settings?.warehouseId]);
+    token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId, includeArchived: showArchived,
+  }), [settings?.token, settings?.databricksHost, settings?.inspireDatabase, settings?.warehouseId, showArchived]);
 
   const apiFetch = useMemo(() => makeApiFetch({ token: settings?.token, databricksHost: settings?.databricksHost }), [settings?.token, settings?.databricksHost]);
   const totals = useValueRead(apiFetch, ctx.inspireDatabase && ctx.warehouseId ? `/api/inspire/value/totals?${valueQuery(ctx.inspireDatabase, ctx.warehouseId)}` : '');
@@ -161,6 +190,13 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
   const move = (run, direction) => act((id, c) => moveRun(id, direction, c))(run);
   const cancel = act(cancelRun);
   const defer = act(deferRun);
+  const archive = act(archiveRun);
+  const restore = act(restoreRun);
+  const confirmDelete = async () => { const run = deleting; await act(deleteRun)(run); setDeleting(null); };
+  const askDelete = async (run) => {
+    setDeleting(run); setAssets(null);
+    try { setAssets(await runAssets(run.plan_id, ctx)); } catch { setAssets({}); }
+  };
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
   const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
   // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
@@ -188,25 +224,28 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onStart }) 
               </p>
             )}
           </section>
+          <label className="flex items-center gap-2 text-[12px] text-text-secondary"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Show archived</label>
           <div role="tablist" aria-label="Runs" className="flex gap-2 border-b border-border">
             {TABS.map((t) => {
-              const n = runs.filter((r) => (r.status === 'deferred') === (t.id === 'deferred')).length;
+              const n = runs.filter((r) => (r.status === 'deferred') === (t.id === 'deferred') && stateOf(r) !== 'archived').length;
               return <button key={t.id} type="button" role="tab" data-runs-tab={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'border-b-2 border-primary text-text-primary' : 'text-text-secondary'}`}>{t.label} ({n})</button>;
             })}
           </div>
       {SECTIONS.filter((section) => (section.tab || 'active') === tab).map((section) => {
-        const rows = runs.filter((r) => section.states.includes(r.status));
+        const rows = runs.filter((r) => section.states.includes(stateOf(r)));
         if (!rows.length) return null;
+        const title = section.labelled && rows[0].label && rows.every((r) => r.label === rows[0].label) ? rows[0].label : section.title;
         return (
           <section key={section.id} data-run-section={section.id} className="space-y-2">
-            <h2 className="text-sm font-semibold text-text-primary">{section.title} ({rows.length})</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => setOpenId(r.plan_id)} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} />)}
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => { setOpenId(r.plan_id); onOpenRun?.(r); }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );
       })}
       {anyRunValue(totals) && <ValueDisclaimer />}
+      {deleting && <DeleteRunDialog run={deleting} assets={assets} busy={busy === deleting.plan_id} onConfirm={confirmDelete} onClose={() => setDeleting(null)} />}
         </div>
         <RunDetail run={runs.find((r) => r.plan_id === openId)} busy={busy === openId} onOpen={onOpen} onStart={start} onDefer={defer} onCancel={cancel} />
       </div>
