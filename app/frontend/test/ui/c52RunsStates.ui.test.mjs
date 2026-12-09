@@ -14,6 +14,9 @@ const ROWS = [
 
 function mountRuns(state) {
   return (app) => {
+    // D-C52-27: the RUN-3 pane opens on row click and reads these
+    app.get('/api/inspire/results', (_req, res) => res.json({ found: true, results: { executive_summary: 'Use cases found.', domains: [] } }));
+    app.get('/api/inspire/runplans/saved_cost', (_req, res) => res.json({ saved: null, manual_estimate: 1200, actual_cost: null, formula: 'tables x hours x rate - actual cost', inputs: { tables: 6, llm_cost: null, dbu_cost: null } }));
     app.get('/api/inspire/runplans/assets', (req, res) => { state.assetsFor.push(req.query.planId); res.json({ apps: ['Sales App'], dashboards: ['Revenue Board'], genie: ['Orders Genie'] }); });
     app.get('/api/inspire/runplans', (req, res) => {
       state.includes.push(req.query.include || '');
