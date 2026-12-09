@@ -2251,7 +2251,7 @@ function implementNotebookOnlyRow(row) {
   return Boolean(spec && isPlainObject(spec.outputs) && spec.outputs[IMPLEMENT_NOTEBOOK] === true);
 }
 
-function planSubmission(history, spec, stalled = null, { requester = null, tableChange = null } = {}) {
+function planSubmission(history, spec, stalled = null, { requester = null, tableChange = null, pageSetAside = false } = {}) {
   const everyRow = [...(history || [])].sort((a, b) => (b.spec_version || 0) - (a.spec_version || 0));
   const newest = everyRow[0] || null;
   if (newest && IMPLEMENT_ACTIVE_STATUSES.includes(newest.status) && !stalled) {
@@ -2268,7 +2268,9 @@ function planSubmission(history, spec, stalled = null, { requester = null, table
     throw badRequest(`v${built.spec_version} was built after the version you edited (v${spec.based_on_version}); `
       + 'reopen Add or change features to see it and rebuild again', 409);
   }
-  spec = withVibedParts(built, spec);
+  // F23: a page the App set aside needs its use case built again, so the build republishes the App page whether or not a choice changed.
+  const asideRetry = pageSetAside && spec.outputs && spec.outputs.app && !(spec.retry_outputs || []).includes('app');
+  spec = withVibedParts(built, asideRetry ? { ...spec, retry_outputs: [...(spec.retry_outputs || []), 'app'] } : spec);
   const parts = [...partProblems(built, spec), ...mvpActionProblems(rows, spec)];
   if (parts.length) throw badRequest(parts.join('; '));
   const before = previousBuilt(rows);
