@@ -46,7 +46,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b86 | shell 2 new reds | lane/c47_i43_shell 1a50f8463 | 19:3xZ | DONE READY43 |
 | b87 | integ40 14 frontend NEW + python rerun | - | 19:42Z | running |
 | b88 | Q12 b: 13 shell test retargets (D-C52-16) | lane/c47_i43_q12b | 19:59Z | running |
-| b89 | Q13 a + Q14 a test retargets (D-C52-17/18) | lane/c47_i43_q13q14 | 19:59Z | running |
+| b89 | Q13 a + Q14 a | lane/c47_i43_q13q14 a9a8c6924 | 20:0xZ | DONE READY43 (3 PASS by name) |
 | b90 | Q15 a: anchor/top-up low effort (D-C52-19) | lane/c47_i43_q15 | 19:59Z | running |
 | b91 | Q11 yes: launcher rename (D-C52-20) | lane/c47_i43_rename | 19:59Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
