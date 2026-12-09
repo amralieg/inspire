@@ -62,7 +62,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | A4/b101 | Runs six-cell walk script | state/c52-runs-walk 416e6b9f9 | 21:5xZ | DONE (dry: RUN-4 PASS, RUN-1..3 not installed) |
 | b102 | untested bugs batch 2 | lane/c47_i44_untested_bugs2 81cc51f7b | 21:5xZ | DONE: INS-AMR-02 REOPEN -> b107 |
 | b107 | INS-AMR-02 UTC | lane/c47_i44_amr02 e1cb460a1 | 22:3xZ | DONE READY44 |
-| b103 | 4 old frontend reds (warehouse slow, REQ-520 @1280, trackpad, See Demo replays) | lane/c47_i44_old_fe | 21:57Z | running |
+| b103 | 4 old frontend reds | - | 21:5xZ | DONE: 2 locator (REQ-594m), 2 flake, +1 dark contrast |
+| b112 | REQ-594m locators + dark contrast fix | lane/c47_i44_594m | 22:57Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
