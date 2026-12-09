@@ -3,7 +3,7 @@
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot sys_timer_set, re-armed), five lines + spend line, appended to state.md.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
-- integ37 e7dfee273e WORSE (D-C52-03), not installed; integ36 stays LIVE.
+- integ37 WORSE (D-C52-03); integ38 840fe48f7 NO-INSTALL (D-C52-08); integ36 stays LIVE. integ39 = integ38 + prov0 + F20 + b23/b24/b25 fixes.
 - integ38 queue: lane/c47_i37_fe_wizard_opener_inert 6247d17f6; lane/c47_i37_l6a be92fb0c7; lane/c47_i37_money_half 343ea8e13; + fixes from wave 1.
 - Blockers to main: Q12 (Amr), CI reds after integ37.
 ## Builders (Sonnet, <= 12, waves <= 6)
@@ -18,7 +18,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b22 | A14 app vs person (read-only) | - | 08:59Z | DONE: listing lag + fail-open probe -> a14 v7, FND-C52-02 |
 | b23 | FND-C52-02 fail-closed person probe | lane/c47_i39_failclosed | 09:00Z | running |
 | b21 | prepare integ39 | - | - | NOT STARTED: dispatch refused by classifier (D-C52-07) |
-| b20 | collect integ38 CI + verdict | state/c52-integ38 | 08:09Z | running |
+| b20 | integ38 CI verdict | state/c52-integ38 cc3462a | 08:1xZ | DONE NO-INSTALL (D-C52-08) |
+| b24 | shell busy-state x2 | lane/c47_i39_busy | 09:15Z | running |
+| b25 | frontend aarch64 9 reds | lane/c47_i39_fe | 09:15Z | running |
+| b26 | runner force aarch64 | state/c52-runner-arch | 09:15Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
 | b14 | Word 75%-full + one-section-heading | - | 06:52Z | BLOCKED: runner lacks soffice -> b17 |
 | b16 | walker fixes D03 + M0203 | state/c52-walkfix f4b0939 | 06:52Z | DONE (reviewed); walks on integ38 use it |
