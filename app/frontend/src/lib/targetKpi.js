@@ -131,14 +131,16 @@ export function stakeAmount(value, impact) {
   return impact?.unit ? `${text} ${impact.unit}` : text;
 }
 
+const oneDp = (x) => (Math.round(Number(`${x}e1`)) / 10).toFixed(1);
+
 export function compactNumber(n) {
   const a = Math.abs(n);
   const sign = n < 0 ? '-' : '';
   if (a >= 1e15) return `${sign}999T+`;
-  if (a >= 1e12) return `${sign}${(a / 1e12).toFixed(1).replace(/\.0$/, '')}T`;
-  if (a >= 1e9) return `${sign}${(a / 1e9).toFixed(1).replace(/\.0$/, '')}B`;
-  if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
-  if (a >= 1e3) return `${sign}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
+  if (a >= 1e12) return `${sign}${oneDp(a / 1e12).replace(/\.0$/, '')}T`;
+  if (a >= 1e9) return `${sign}${oneDp(a / 1e9).replace(/\.0$/, '')}B`;
+  if (a >= 1e6) return `${sign}${oneDp(a / 1e6).replace(/\.0$/, '')}M`;
+  if (a >= 1e3) return `${sign}${oneDp(a / 1e3).replace(/\.0$/, '')}K`;
   return `${sign}${wholeText(a)}`;
 }
 
