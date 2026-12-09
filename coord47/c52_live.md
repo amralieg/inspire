@@ -3,6 +3,7 @@
 integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot timer); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy (INS-AMR-16): decide, do not ask; merge to main myself when the gate is green (INS-AMR-17, hard limit 1).
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
+- integ42 BUILT 3da65aeae (integ41 + goldens + F23).
 - integ41 BUILT 86bd65a96 (integ40 + 5 lanes).
 - integ40 BUILT 64af76b7b (full CI pending b57 x86 runner).
 - integ39 4207fb2 LIVE since ~16:45Z (deployment 01f1f3ea764710faa6726af297b553a7, jsBundle index-DPw5YV5K.js). Fallback integ36 3b6f3c27f. integ37 WORSE (D-C52-03); integ38 840fe48f7 NO-INSTALL (D-C52-08); integ36 stays LIVE. integ39 = integ38 + prov0 + F20 + k04 3d593c551 (includes fe 63e98a5fb) + failclosed 505e8fd8d (busy = flaky, D-C52-10). Build after b26 runner.
@@ -48,7 +49,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b89 | Q13 a + Q14 a test retargets (D-C52-17/18) | lane/c47_i43_q13q14 | 19:59Z | running |
 | b90 | Q15 a: anchor/top-up low effort (D-C52-19) | lane/c47_i43_q15 | 19:59Z | running |
 | b91 | Q11 yes: launcher rename (D-C52-20) | lane/c47_i43_rename | 19:59Z | running |
-| b85 | BUILD integ42 + regen + targeted | lane/c47_integ42 | 19:37Z | running |
+| b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
 | b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
