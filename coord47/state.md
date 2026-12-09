@@ -164,3 +164,4 @@
 - 06:35Z b12 DONE: 3 FLAKE, no code. dataFilterDialog 'Load groups refused' (red integ34/35, no integ37 path change; rerun 991329143922795 SUCCESS); RC7W-W1a-07 timing (red integ34; server.js beforeJob snapshot runs after the timed checks); REQ-806 w63Scale600 timing (red integ34/35, no change). Watch all 3 in integ38 CI.
 - 06:40Z b9: req478 timeout = old flake (helper O(functions x source)); D-C52-04 test-only helper speed-up, b9 resumed to do it with identity proof.
 - 06:50Z b10 DONE (D-C52-06): money_half cures D2/D3/D4/C6/E6; REQ-628 fix a18d4784e READY38. b11 REJECTED (D-C52-05): K12-04 vs docs#4 contradiction -> Q13 for Amr.
+- 06:51Z Dispatched b13 BUILD integ38 (integ37 + money_half, l6a, wizard_opener_inert, REQ-628, C17, A24 guard, BUG-21 [+ req478/prov0 if ready]; regen; BUG-21 funit red proof + one full CI), b14 Word render old reds, b15 C36-W1a-01 + a3 DPI. Builders 6 of 12 (b2, b5, b9, b13, b14, b15).

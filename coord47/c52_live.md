@@ -14,6 +14,9 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b10 | funit D2/D3/D4 + REQ-628 | lane/c47_i38_funit_d2 a18d4784e | 06:32Z | DONE: money_half cures D2-D4; REQ-628 READY38 (D-C52-06) |
 | b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 59b26b420 | 06:32Z | REJECTED gate-evading (D-C52-05) -> Q13 Amr |
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
+| b13 | BUILD integ38 + regen + full CI | lane/c47_integ38, state/c52-integ38 | 06:51Z | running |
+| b14 | Word 75%-full + one-section-heading | lane/c47_i38_word | 06:51Z | running |
+| b15 | C36-W1a-01 + a3 DPI | lane/c47_i38_c36a3 | 06:51Z | running |
 | b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
 | b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 3ad37ed1f | 06:08Z | PARTIAL: unproven (classifier denied funit submits over cap); proof in integ38 brief; gap runWorker valueBulkRun.jsx:16 |
 | b4 (stopped) | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header d30c5b792 | 06:08Z | READY38 (red 139596286665618 -> green 344044649216691; confirm pass line in integ38 CI) |
