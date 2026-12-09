@@ -10,7 +10,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | slot | task | branch | started | status |
 |---|---|---|---|---|
 | b1 | integ37 CI verdict | state/c52-integ37ci 45d97ea | 06:08Z | DONE WORSE -> D-C52-03 |
-| b9 | req478 python timeout | lane/c47_i38_req478 | 06:32Z | running |
+| b9 | req478 python timeout | lane/c47_i38_req478 | 06:32Z | old flake -> D-C52-04 helper speed-up (resumed 06:40Z) |
 | b10 | funit D2/D3/D4 + REQ-628 (vs money_half pins) | lane/c47_i38_funit_d2 | 06:32Z | running |
 | b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 | 06:32Z | running |
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
