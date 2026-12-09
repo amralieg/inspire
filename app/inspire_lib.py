@@ -5257,12 +5257,17 @@ def parse_metadata_snapshot(path):
     return out
 
 
+PERSON_READS_LIST = "the readable-table list from your access check"
+PERSON_READS_DETAILS = "the details of your tables, read as you,"
+
+
 def person_reads_required(logger):
     """A launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words."""
-    missing = [name for name, held in (("the readable-table list from your access check", READABLE_TABLES["names"] is not None),
-                                       ("the details of your tables, read as you,", PERSON_READS["snapshot"] is not None)) if not held]
-    if missing:
-        raise ValueError(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing; {PERSON_READS_AGAIN}")
+    no_list, no_details = READABLE_TABLES["names"] is None, PERSON_READS["snapshot"] is None
+    if no_list and no_details:
+        raise ValueError(f"{PERSON_READS_LIST} and {PERSON_READS_DETAILS} are missing; {PERSON_READS_AGAIN}")
+    if no_list or no_details:
+        raise ValueError(f"{PERSON_READS_LIST if no_list else PERSON_READS_DETAILS} is missing; {PERSON_READS_AGAIN}")
 
 
 DATA_FILTER_LABEL_KEY = "use_case_label"
@@ -7334,7 +7339,7 @@ class SnapshotSpark:
         def swap(match):
             key = (match.group(1).strip("`").lower(), match.group(2).lower())
             if key not in self._names:
-                raise RuntimeError(f"{key[0]}.information_schema.{key[1]} is not in the metadata snapshot")
+                raise RuntimeError("an information_schema view is not in the metadata snapshot")
             return self._names[key]
         return self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)
 
