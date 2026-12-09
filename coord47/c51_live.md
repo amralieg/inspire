@@ -5,7 +5,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 - Live app: integ35 fa979065072a since 01:05Z (jsBundle index-Bs6rDVRf.js); fallback integ33 023122672.
 - integ34 lane/c47_integ34 eecda3bc5: CI 1106588443016679 364 distinct reds (frontend 267 = test page never fires "load": uiSupport.mjs:334 openUi page.goto timeout). Installer rerun 863256990324713 SUCCESS. Install HELD (D-C51-01). Lists ci_results/integ34_eecda3bc5_*.
 - WS sessions DRAINING (drain_c51.md 5093774): each appends `## c51 drain` to coord47/ws/<ws>.md on state/c47-<ws>, then archives itself. FIX 3155784539724960, DEPLOYWALK ...959, CUJ-A ...961, CUJ-B ...962, CUJ-C ...966, PROMPTS ...967, LEDGER ...969.
-## Builders (max 6, Sonnet)
+## Builders (max 12 per Amr INS-AMR-13, waves <= 6, Sonnet)
 | slot | task | branch | started | status |
 |---|---|---|---|---|
 | b1 | integ34 frontend break | - | 20:38Z | DONE 20:55Z: not code, x86_64 runner shards (23/24 red); aarch64 green |
@@ -28,6 +28,12 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b23 | install integ35 + walk suite | state/c51-deploywalk 3d4aef1 | 01:05Z | DONE: integ35 LIVE, walks green |
 | b28 | integ35 backend reds | lane/c47_req803_r4_i36 03ec37494; be_snapshot 4b6700447 (to S01 v2) | 01:30Z | DONE |
 | b30 | BUILD integ36 (revert S01 + 5 lanes) + regen + CI | lane/c47_integ36 | 02:15Z | running |
+| b31 | integ35 funit 15 new | lane/c47_i37_fu_* | 02:55Z | running |
+| b32 | integ35 shell 39 new | lane/c47_i37_sh_* | 02:55Z | running |
+| b33 | integ35 frontend 69 candidates | lane/c47_i37_fe_* | 02:55Z | running |
+| b34 | 5 old uifile reds (Review 9 controls/214px, Start 69 words, B-06, FullWidth) | lane/c47_i37_fe_old_* | 02:55Z | running |
+| b35 | i32tests lane rebase | lane/c47_i32tests_i37 | 02:55Z | running |
+| b36 | D-WSP-01 Arabic RTL re-pin | lane/c47_i37_req526_repin | 02:55Z | running |
 | b24 | CUJ-A 44 re-walk on integ35 | state/c51-cuj-a | 01:20Z | running |
 | b25 | CUJ-B 23 re-walk on integ35 | state/c51-cuj-b | 01:20Z | running |
 | b26 | CUJ-C 24 re-walk + INS-AMR-04 MVP | state/c51-cuj-c | 01:20Z | running |
