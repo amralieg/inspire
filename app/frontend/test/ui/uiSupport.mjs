@@ -237,7 +237,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     // two groups and no run totals (no number on any card). POST preview stays the real server route.
     // REQ-448: the real fallback plan has every driver off; this harness plan turns them on so the wizard tests can walk the steps.
     // REQ-594h: the auto run (no scope in its body) gets no plan here, so a card stays without a value until a test mounts its own plan; the dialog asks with a scope.
-    app.post('/api/inspire/value/case-plan', (req, res) => (req.body?.scope === undefined ? res.json({}) : res.json({ plan: { ...VCP.fallbackPlan([{ column_name: 'region', data_type: 'string' }]),
+    app.post('/api/inspire/value/case-plan', (req, res) => (req.body?.scope === undefined ? res.json({ skipped: true, code: 'no_records', reason: 'no records to value in this table' }) : res.json({ plan: { ...VCP.fallbackPlan([{ column_name: 'region', data_type: 'string' }]),
       drivers: VCP.fallbackPlan([{ column_name: 'region', data_type: 'string' }]).drivers.map((d) => ({ ...d, on: true })),
       table: String(req.body?.table || ''), date_column: 'created_at', days: 365,
       groups: [{ g: 'North', records_per_year: 1200, metrics: {} }, { g: 'South', records_per_year: 800, metrics: {} }] } })));
