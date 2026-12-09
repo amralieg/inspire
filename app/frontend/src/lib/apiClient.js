@@ -93,7 +93,7 @@ export function makeApiFetch({ token, databricksHost, showcase = '' } = {}) {
     const resp = await send(url, { method, body, signal, headers: requestHeaders(token, databricksHost, body ? { 'Content-Type': 'application/json' } : {}, showcase) }, { retry: !method });
     if (!resp.ok) throw await responseError(resp, { raise });
     const data = await resp.json();
-    noteRunCurrencies([...(data?.sessions || []), data?.session]); // C47-I38-BUG-21: every page that reads a run learns the run's recorded currency
+    noteRunCurrencies([...(Array.isArray(data?.sessions) ? data.sessions : []), data?.session]); // C47-I38-BUG-21: every page that reads a run learns the run's recorded currency
     return data;
   });
 }
