@@ -47,7 +47,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b68 | C07 + C08 | - | 17:1xZ | DONE no code: stale App shell + set-aside page; re-walk after b64 |
 | b69 | C12 + C09-C11 | state/c52-cuj-c2 b72f6adbc | 17:1xZ | C12 harness (already fixed); C09-C11 walk fix |
 | b72 | runner: timing-budget files serial | state/c52-runner-timing | 17:20Z | running |
-| b70 | Match job 419897328132141 failure cause | lane/c47_i41_match_job | 17:17Z | running |
+| b70 | Match job failure | - | 17:1xZ | DONE: old SnapshotSpark ArrowInvalid; fixed in integ39+ |
+| b76 | A25/A26 Match on integ39 + snapshot types | state/c52-cuj-a2, lane/c47_i41_snap_types | 17:25Z | running |
 | b71 | walk waits + Measure | state/c52-cuj-a 335123fc7 | 17:1xZ | DONE: A32/A31 polls; Measure = shard load (green alone 8 s) |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
