@@ -3,6 +3,7 @@ import { raisePermissions } from './permissionBus.js';
 import { withDeadline } from './startDeadline.js';
 import { splitTechnical } from './plainText.js';
 import { trackAi } from './aiStatus.js';
+import { noteRunCurrencies } from './runCurrency.js';
 
 export const SHOWCASE_HEADER = 'X-Inspire-Showcase';
 
@@ -91,7 +92,9 @@ export function makeApiFetch({ token, databricksHost, showcase = '' } = {}) {
   return (url, { raise = true, method, body, signal } = {}) => trackAi(url, async () => {
     const resp = await send(url, { method, body, signal, headers: requestHeaders(token, databricksHost, body ? { 'Content-Type': 'application/json' } : {}, showcase) }, { retry: !method });
     if (!resp.ok) throw await responseError(resp, { raise });
-    return resp.json();
+    const data = await resp.json();
+    noteRunCurrencies([...(data?.sessions || []), data?.session]); // C47-I38-BUG-21: every page that reads a run learns the run's recorded currency
+    return data;
   });
 }
 
