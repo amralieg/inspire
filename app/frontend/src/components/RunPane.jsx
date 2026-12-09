@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import SidePane from './SidePane';
 import ModalDialog from './ModalDialog';
 import PriorityHeatmap from './PriorityHeatmap';
+import { PlainMessage } from './TechnicalDetails';
 import { RunValueLine } from './ValueTotalsPanel';
 import Button from './ui/Button';
 import { makeApiFetch } from '../lib/apiClient';
@@ -54,7 +55,7 @@ function DeleteDialog({ assets, busy, error, onConfirm, onClose }) {
         <div key={title} data-run-assets={title}><div className="text-caption font-semibold text-text-secondary">{title} ({names.length})</div><ul className="ps-4 text-[12px]">{names.map((n) => <li key={n} className="break-all">{n}</li>)}</ul></div>
       ))}
       {assets && !listed.length && <p className="text-[12px] text-text-secondary">It made no apps, dashboards or Genie spaces.</p>}
-      {error && <p role="alert" className="text-[12px] text-error-fg">{error}</p>}
+      {error && <PlainMessage text={error} role="alert" className="text-[12px] text-error-fg" />}
     </ModalDialog>
   );
 }
@@ -97,7 +98,7 @@ export default function RunPane({ run, settings, value, userKey = '', onClose, o
           <Button size="sm" variant="danger" disabled={!can.cancel || busy} onClick={act(cancelPlan)}>Cancel</Button>
           <Button size="sm" variant="danger" disabled={!can.delete || busy} onClick={askDelete}>Delete</Button>
         </>}>
-        {error && !confirm && <p role="alert" data-run-pane-error="" className="text-[12px] text-error-fg">{error}</p>}
+        {error && !confirm && <PlainMessage text={error} role="alert" data-run-pane-error="" className="text-[12px] text-error-fg" />}
         <section aria-label="Summary" data-run-summary=""><h3 className="text-sm font-semibold text-text-primary">Summary</h3>
           <p className="text-[12px] text-text-secondary">{results?.executive_summary || run.reason || 'No summary yet.'}</p></section>
         <section aria-label="Use case priority" data-run-priority=""><h3 className="mb-1 text-sm font-semibold text-text-primary">Use case priority</h3>
