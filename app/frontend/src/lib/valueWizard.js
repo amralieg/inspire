@@ -155,6 +155,8 @@ let DOC_LANGUAGE = '';
 export const withDocLanguage = (language, fn) => { const prev = DOC_LANGUAGE; DOC_LANGUAGE = language || ''; try { return fn(); } finally { DOC_LANGUAGE = prev; } };
 export const docLocalMoney = (unit, amount) => localMoney(DOC_LANGUAGE, unit, amount);
 export const moneyText = (unit, amount, language = DOC_LANGUAGE, exact) => (Number.isFinite(Number(amount)) ? localMoney(language, unit || DEFAULT_CURRENCY, amount) || valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: exact ? Number(amount) : threeDigits(Number(amount)) }], 1).shown[0]?.text || '' : '');
+// C52-I41 (BUG-15 leak, REQ-503, D-C51-19): a value story or formula is written in English notation ("$200K") when the ledger builds it; a translated document reads it in its language's notation.
+export const localMoneyIn = (text, unit, language) => (!LOCALES[language] || LOCALES[language] === 'en' ? text : String(text ?? '').replace(/(?:[$\u20ac\u00a3\u00a5\u20b9]|\b[A-Z]{3} )(\d[\d,]*(?:\.\d+)?)([KMB])?\b/g, (m, n, k) => moneyText(unit, Number(n.replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[k] || 1), language) || m));
 // C38-C02r2r1-03: the model echoes the plan range as raw digits ("100000-100000000"); a person reads it as money ("$100K to $100M").
 export const rangesAsMoney = (text, currency) => String(text ?? '').replace(/\b(\d{4,})\s*[-\u2013]\s*(\d{4,})\b/g, (_m, lo, hi) => `${moneyText(currency, lo)} to ${moneyText(currency, hi)}`);
 // C47-CUJ-B-GAPS-G13 (REQ-652): the model may leave a driver's "why" empty; the page still opens with one plain sentence built from the label and its inputs.
