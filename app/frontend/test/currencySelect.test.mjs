@@ -16,6 +16,7 @@ await build({
       "export { MONEY_CURRENCY_CHOICES } from './src/lib/moneyDefaults.js';",
       "export { searchCurrencies, labelOf } from './src/components/CurrencySelect.jsx';",
       "export { runCurrencyOf, rememberRunCurrency, noteRunCurrencies } from './src/lib/runCurrency.js';",
+      "export { makeApiFetch } from './src/lib/apiClient.js';",
       "export { CURRENCY_CODES } from '../agent/agent/app_shell/web/src/moneyRule.js';",
     ].join('\n'),
     resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx',
@@ -94,4 +95,19 @@ test('C47-CUJ-B-BUG-17: runCurrencyOf takes the currency the server lists for th
     lib.noteRunCurrencies([{ session_id: '93', run_currency: 'AED' }]);
     assert.equal(lib.runCurrencyOf('93', null), 'AED', 'the server value wins once the list arrives');
   } finally { delete globalThis.window; }
+});
+
+// C47-I38-BUG-21: any page that reads a run (the App's list, Monitor's single run) hands over its run_currency, so an old AED run opened
+// without the Results list still saves and shows AED, not USD.
+test('C47-I38-BUG-21: a run read through the api client teaches runCurrencyOf its currency on every page', async () => {
+  const real = globalThis.fetch;
+  const answers = { '/api/inspire/sessions': { sessions: [{ session_id: 71, run_currency: 'AED' }] }, '/api/inspire/session': { session: { session_id: 72, run_currency: 'SAR' } } };
+  globalThis.fetch = async (url) => ({ ok: true, status: 200, json: async () => answers[String(url).split('?')[0]] });
+  try {
+    const get = lib.makeApiFetch({});
+    await get('/api/inspire/sessions?all=1');
+    await get('/api/inspire/session?session_id=72');
+    assert.equal(lib.runCurrencyOf('71', { currency: 'USD' }), 'AED');
+    assert.equal(lib.runCurrencyOf('72', { currency: 'USD' }), 'SAR');
+  } finally { globalThis.fetch = real; }
 });
