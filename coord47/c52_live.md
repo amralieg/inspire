@@ -50,6 +50,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b70 | Match job failure | - | 17:1xZ | DONE: old SnapshotSpark ArrowInvalid; fixed in integ39+ |
 | b76 | A25/A26 on integ39 | state/c52-cuj-a2 26e9119 | 17:3xZ | DONE: Match works live; A26 no score box on Review (queue) |
 | b71 | walk waits + Measure | state/c52-cuj-a 335123fc7 | 17:1xZ | DONE: A32/A31 polls; Measure = shard load (green alone 8 s) |
+| b77 | A26 Review score box | lane/c47_i41_matchscore | 18:14Z | running |
+| b78 | CUJ-C C06 walk selector (D-C52-14) | state/c52-cuj-c2 | 18:14Z | running |
+| b79 | C36-W1a-01 merge 683 ms | lane/c47_i41_c36merge | 18:14Z | running |
+| b81 | agentPptx parseMoney ja/ar | lane/c47_i41_agentpptx | 18:14Z | running |
 | b33 | integ40 prep | lane/c47_integ40 196f6ac7e (regen e11ce7d61) | 14:3xZ | DONE: siblings2 red 665899379831946; docs test added by c52 |
 | b34 | shell old reds | - | 14:3xZ | DONE: 13 Q12 + 2 timing, no defect |
 | b50 | A24 stack capture | state/c52-walk-stack b9294ddc6 | 15:1xZ | DONE: capture + mapper; suspect MatchUseCasesStep.jsx:32 (hypothesis) |
