@@ -51,7 +51,9 @@ const IMPLEMENT_INSPIRE_CLIENT_PARAM = 'inspire_app_client_id';
 const READABLE_TABLES_PARAM = '20_readable_tables';
 // REQ-593a (C47-S01): 21_metadata_snapshot is the path of the metadata the App read as the person at launch; job-only like 20_readable_tables.
 const METADATA_SNAPSHOT_PARAM = '21_metadata_snapshot';
-const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM, READABLE_TABLES_PARAM, METADATA_SNAPSHOT_PARAM];
+// 22_run_agent_version is set by run-again only, to the agent version recorded on the run being re-run (the job keeps its old path for a run older than the release that reads as the person).
+const RUN_AGENT_VERSION_PARAM = '22_run_agent_version';
+const INSPIRE_JOB_ONLY_PARAM_KEYS = [IMPLEMENT_RUN_ID_PARAM, IMPLEMENT_INSPIRE_CLIENT_PARAM, READABLE_TABLES_PARAM, METADATA_SNAPSHOT_PARAM, RUN_AGENT_VERSION_PARAM];
 const INSPIRE_ASSETS_PARAM = 'inspire_assets_path';
 const INSPIRE_TEST_TAG = 'dbx_inspire_ai_test';
 
@@ -201,6 +203,13 @@ function withReadableTables(params, tables) {
 function withMetadataSnapshot(params, path) {
   delete params[METADATA_SNAPSHOT_PARAM];
   if (path) params[METADATA_SNAPSHOT_PARAM] = String(path);
+  return params;
+}
+
+/** REQ-593a: the version a run-again carries; a client value never survives, and a new launch passes none. */
+function withRunAgentVersion(params, version) {
+  delete params[RUN_AGENT_VERSION_PARAM];
+  if (version) params[RUN_AGENT_VERSION_PARAM] = String(version);
   return params;
 }
 
@@ -679,6 +688,7 @@ module.exports = {
   withChosenTableScope,
   withReadableTables,
   withMetadataSnapshot,
+  withRunAgentVersion,
   previewScopesOf,
   validateRelationshipParams,
   parseMaybeJson,

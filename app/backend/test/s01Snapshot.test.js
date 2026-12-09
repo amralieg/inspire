@@ -34,7 +34,7 @@ async function launch(opts = {}) {
   try {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV });
     const resp = await fetch(`${inspire.url}/api/run`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...SIGNED_IN },
-      body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders', '21_metadata_snapshot': '/forged' } }) });
+      body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders', '21_metadata_snapshot': '/forged', '22_run_agent_version': 'v0.0.1' } }) });
     const data = await resp.json();
     return { status: resp.status, data, calls: workspace.calls };
   } finally {
