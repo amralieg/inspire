@@ -20,7 +20,7 @@ const SHARED_FOLDERS = { '/Shared': { writers: '*' } };
 
 // REQ-593a: a launch reads the scope's metadata as the person and saves it in the run folder; a workspace that does not model that reads nothing and takes the file.
 function snapshotStub(call) {
-  if (call.path === '/api/2.0/workspace/mkdirs') return [200, {}];
+  if (call.path === '/api/2.0/workspace/mkdirs' && /\.inspire_snapshots/.test(String(call.body && call.body.path))) return [200, {}];
   if (call.path === '/api/2.0/workspace/import' && /\.inspire_snapshots\//.test(String(call.body && call.body.path))) return [200, {}];
   if (/^SELECT .+ FROM `[^`]+`\.`information_schema`\.`\w+`/.test(String(call.body && call.body.statement))) {
     return [200, { statement_id: 's1', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [] } }, result: { data_array: [] } }];

@@ -1079,7 +1079,7 @@ async function jobRefusedWho(host, token) {
   return jobCreateWho(me.displayName || me.applicationId || me.userName || 'The App');
 }
 
-async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, runCheck = null, asker = null, scopePicks = undefined, runAs = '' }) {
+async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, runCheck = null, beforeJob = null, asker = null, scopePicks = undefined, runAs = '' }) {
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.
@@ -1157,6 +1157,7 @@ async function triggerInspireNotebookJob(host, token, { params, notebook_path, c
   }
   const refusedRun = runCheck && (await runCheck()).find((c) => c.ok === false);
   if (refusedRun) throw Object.assign(new Error(refusedRun.text), { statusCode: 403, capabilities: [refusedRun] });
+  if (beforeJob) await beforeJob();
 
   const businessName = params['00_business_name'] || 'Run';
   const jobName = requestedJobName || inspireJobName(businessName, new Date().toISOString().slice(0, 19));
@@ -3082,18 +3083,20 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
     if (model.length) return PM_ERROR.sendFailure(res, 403, MODEL_ACCESS_BLOCK, { permissions: model });
     if (reads.scope) params['01_uc_metadata'] = reads.scope;
     // REQ-593d/593e: the job (the App's principal) profiles only the tables the person's own token can read.
-    withReadableTables(params, (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables);
+    const readable = (await scopeToProbe(req, params['01_uc_metadata'], (await requestedInspireDb(req)).warehouseId)).tables;
+    withReadableTables(params, readable);
     // REQ-593a: the metadata the job loads is read here with the same person token, after the check above passed; the job never reads it as its own principal.
     withMetadataSnapshot(params, '');
     // An empty listing is nothing to read (see scopeToProbe); the job itself refuses a launch that holds neither the list nor a snapshot.
-    if (params['20_readable_tables']) {
+    // C49-UPG-02: the snapshot is written once the pinned notebook folder and the run checks passed (beforeJob), so a refused launch writes nothing there.
+    const snapshot = !params['20_readable_tables'] ? null : async () => {
       const snapshotPath = await snapshotForLaunch({ host: req.dbHost, warehouseId: (await requestedInspireDb(req)).warehouseId, personToken: personTokenOf(req), scope: params['01_uc_metadata'],
         folder: discoverWrites(params, notebook_path || cachedNotebookPath || DEFAULT_NOTEBOOK_PATH).folders[0], session: params['14_session_id'], executeSql, dbFetch })
         .catch((err) => { console.warn(`metadata snapshot: ${err.message || err}`); return ''; });
-      if (!snapshotPath) return PM_ERROR.sendFailure(res, 502, SNAPSHOT_FAILED_MESSAGE);
+      if (!snapshotPath) throw Object.assign(new Error(SNAPSHOT_FAILED_MESSAGE), { statusCode: 502 });
       withMetadataSnapshot(params, snapshotPath);
-      console.log(`Reading the details of ${JSON.parse(params['20_readable_tables']).length} tables as you`);
-    }
+      console.log(`Reading the details of ${readable.length} tables as you`);
+    };
     await labelTablesBeforeLaunch(req, params).catch((err) => console.warn(`table labels: skipped (${err && err.message})`));
     const out = await triggerInspireNotebookJob(req.dbHost, req.dbToken, {
       params,
@@ -3103,6 +3106,7 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
       launchedBy: RP.forwardedPerson(req.headers),
       writeCheck: (writes) => outputWriteVerdict(req, writes),
       runCheck: () => runCapabilities(req, params),
+      beforeJob: snapshot,
       asker: req,
     });
     // The run exists, so the answer never waits long on the profile link: past PROFILE_LINK_WAIT_MS the run id goes back and the link finishes on its own.
