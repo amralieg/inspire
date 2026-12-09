@@ -49,7 +49,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b88 | Q12 b: 13 shell test retargets (D-C52-16) | lane/c47_i43_q12b | 19:59Z | running |
 | b89 | Q13 a + Q14 a | lane/c47_i43_q13q14 a9a8c6924 | 20:0xZ | DONE READY43 (3 PASS by name) |
 | b90 | Q15 a: anchor/top-up low effort (D-C52-19) | lane/c47_i43_q15 | 19:59Z | running |
-| b91 | Q11 yes: launcher rename (D-C52-20) | lane/c47_i43_rename | 19:59Z | running |
+| b91 | Q11 rename | lane/c47_i43_rename 6dec4e999 | 20:0xZ | DONE READY43 |
+| A2/b95 | RUN-1/2 Runs page states + actions | lane/c47_runs_a2 | 20:44Z | running |
 | A1/b92 | RUN-1/2 backend archive/restore/delete/assets/saved_cost | lane/c47_runs_a1 | 20:24Z | running |
 | A3/b93 | RUN-3 resizable run pane | lane/c47_runs_a3 | 20:24Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
