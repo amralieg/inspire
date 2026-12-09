@@ -9,5 +9,13 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 ## Builders (Sonnet, <= 12, waves <= 6)
 | slot | task | branch | started | status |
 |---|---|---|---|---|
+| b1 | integ37 CI 1031906054162486 collect + verdict vs integ36 | state/c52-integ37ci | 06:08Z | running |
+| b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
+| b3 | BUG-21 B07 old-run currency | lane/c47_i38_bug21 | 06:08Z | running |
+| b4 | C17 phone header 2 rows REQ-145 | lane/c47_i38_c17_header | 06:08Z | running |
+| b5 | CUJ-C harness wait + INS-AMR-04 MVP walk + C23 on integ36 | state/c52-cuj-c | 06:08Z | running |
+| b6 | D03 PPTX whereToStart (story_all5) | lane/c47_i38_d03_story | 06:08Z | running |
 ## Spend
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
+## Next wave (when slots free, then integ38 build)
+A24 React #185 REQ-763 (unminified stack); docs M0203_view AMBER (no View button); CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
