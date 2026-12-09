@@ -40,7 +40,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b74 | Kinds latency | lane/c47_i41_kinds_speed 89b0c0c30 | 17:3xZ | READY41 (~2 s saved); model calls dominate -> Q15 after b82 |
 | b82 | live case-plan timing | - | 18:3xZ | DONE: cold 56 s, 48 s in 3 model calls -> Q15 |
 | b75 | D06 PPTX money | lane/c47_i41_pptx_money 6e2608b86 | 17:3xZ | READY41 (weak red: import failure); queue agentPptx parseMoney ja/ar |
-| b64 | CUJ-C rebuild AI006UC006 + INS-AMR-04 + F20 + C17 | state/c52-cuj-c3 | 16:43Z | running |
+| b64 | CUJ-C rebuild + INS-AMR-04 | state/c52-cuj-c3 b14aa83 | 16:4xZ | DONE: F20 PASS, C17 PASS, INS-AMR-04 FAIL -> F23 |
+| b84 | F23 set-aside page repair (Rebuild republishes) | lane/c47_i42_f23 | 19:20Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 frontend escape | state/c52-runner-x86 | 15:36Z | running |
 | b58 | A26 + A32 | lane/c47_i40_match 8a2e13227 | 15:3xZ | A26 PRODUCT READY40; A32 harness fix (runs.mjs polls) |
