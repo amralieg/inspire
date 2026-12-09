@@ -5257,12 +5257,17 @@ def parse_metadata_snapshot(path):
     return out
 
 
+PERSON_READS_LIST = "the readable-table list from your access check"
+PERSON_READS_DETAILS = "the details of your tables, read as you,"
+
+
 def person_reads_required(logger):
     """A launch runs only on the person's readable-table list and metadata snapshot; a missing piece refuses it in plain words."""
-    missing = [name for name, held in (("the readable-table list from your access check", READABLE_TABLES["names"] is not None),
-                                       ("the details of your tables, read as you,", PERSON_READS["snapshot"] is not None)) if not held]
-    if missing:
-        raise ValueError(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing; {PERSON_READS_AGAIN}")
+    no_list, no_details = READABLE_TABLES["names"] is None, PERSON_READS["snapshot"] is None
+    if no_list and no_details:
+        raise ValueError(f"{PERSON_READS_LIST} and {PERSON_READS_DETAILS} are missing; {PERSON_READS_AGAIN}")
+    if no_list or no_details:
+        raise ValueError(f"{PERSON_READS_LIST if no_list else PERSON_READS_DETAILS} is missing; {PERSON_READS_AGAIN}")
 
 
 DATA_FILTER_LABEL_KEY = "use_case_label"
@@ -7315,28 +7320,13 @@ def _metadata_rows(spark_session, query, args=None, logger=None, context="metada
 
 
 class SnapshotSpark:
-    """REQ-593a: the run's metadata as the person read it (one snapshot). Metadata SQL is answered from the snapshot through temp views; SHOW and
-    DESCRIBE, and any view the snapshot lacks, are refused, so the job's own identity never lists a table."""
-    _VIEW = re.compile(r"(`[^`]+`|\w+)\s*\.\s*`?information_schema`?\s*\.\s*`?(\w+)`?", re.I)
+    """REQ-593a: the loader's session when the run holds the person's metadata snapshot. The metadata is read from the snapshot rows in
+    Python (DataLoader._snap_rows); this session runs no SQL, so the job's own identity never lists a table."""
+    def __init__(self, spark):
+        self._spark = spark
 
-    def __init__(self, spark, snapshot):
-        self._spark, self._names = spark, {}
-        for index, (catalog, views) in enumerate(sorted((snapshot.get("catalogs") or {}).items())):
-            for view, body in views.items():
-                name = f"_inspire_snap_{index}_{view}"
-                ddl = ", ".join(f"`{column}` {kind}" for column, kind in body["columns"])
-                spark.createDataFrame([tuple(row) for row in body["rows"]], ddl).createOrReplaceTempView(name)
-                self._names[(catalog.lower(), view.lower())] = name
-
-    def sql(self, query, *args, **kwargs):
-        if re.match(r"\s*(SHOW|DESCRIBE|DESC)\b", query, re.I):
-            raise RuntimeError("not read: the metadata snapshot lists what this run may see")
-        def swap(match):
-            key = (match.group(1).strip("`").lower(), match.group(2).lower())
-            if key not in self._names:
-                raise RuntimeError(f"{key[0]}.information_schema.{key[1]} is not in the metadata snapshot")
-            return self._names[key]
-        return self._spark.sql(self._VIEW.sub(swap, query), *args, **kwargs)
+    def sql(self, *args, **kwargs):
+        raise RuntimeError("not read: the metadata snapshot lists what this run may see")
 
     def __getattr__(self, name):
         return getattr(self._spark, name)
@@ -9572,9 +9562,10 @@ class TableSizeAnalyzer:
     """
     Two-pass analyzer: First pass collects table sizes, second pass uses this info for intelligent batching.
     """
-    def __init__(self, spark, logger):
+    def __init__(self, spark, logger, snap_rows=None):
         self.spark = spark
         self.logger = logger
+        self._snap_rows = snap_rows  # REQ-593a: the person's metadata snapshot reader (DataLoader._snap_rows); None = read information_schema
         self.size_cache = {}  # {(catalog, schema, table): TableSizeInfo}
 
     def analyze_table_sizes_batch(self, table_tuples, use_info_schema_map, max_parallelism=20):
@@ -9616,9 +9607,10 @@ class TableSizeAnalyzer:
                         AND table_name IN ({in_sql})
                         GROUP BY table_name
                     """
-                    column_counts = {str(row.table_name).lower(): row.num_columns
-                                     for row in _metadata_rows(self.spark, query, args=params, logger=self.logger,
-                                                               context=f"column counts {catalog}.{schema}")}
+                    column_counts = dict(Counter(str(row.table_name).lower() for row in self._snap_rows(catalog, "columns", table_schema=schema, table_name=tables))) \
+                        if self._snap_rows else {str(row.table_name).lower(): row.num_columns
+                                                 for row in _metadata_rows(self.spark, query, args=params, logger=self.logger,
+                                                                           context=f"column counts {catalog}.{schema}")}
                 except SparkWorkCancelled:
                     raise
                 except Exception as e:
@@ -9932,7 +9924,7 @@ class DataLoader:
         self.spark = SparkSession.builder.getOrCreate()
         self._snapshot = metadata_snapshot or PERSON_READS["snapshot"]  # REQ-593a: metadata read as the person; None = nothing handed over
         if self._snapshot:
-            self.spark = SnapshotSpark(self.spark, self._snapshot)
+            self.spark = SnapshotSpark(self.spark)
         self.max_parallelism = max_parallelism  # For parallel schema discovery and column loading
         self.schema_timeout_seconds = schema_timeout_seconds  # Timeout per schema query (15 minutes)
         self.logger = logger
@@ -9967,7 +9959,7 @@ class DataLoader:
         self.streaming_batch_size = streaming_batch_size  # Number of tables to process in each streaming chunk
 
         # === NEW: Initialize optimization components ===
-        self.size_analyzer = TableSizeAnalyzer(self.spark, self.logger) if enable_two_pass else None
+        self.size_analyzer = TableSizeAnalyzer(self.spark, self.logger, self._snap_rows if self._snapshot else None) if enable_two_pass else None
         self.batch_optimizer = DynamicBatchOptimizer(self.logger) if enable_two_pass else None
         self.column_sampler = ColumnSampler(self.logger) if enable_column_sampling else None
 
@@ -10108,8 +10100,11 @@ class DataLoader:
 
     def _check_catalog_capability(self, catalog_name: str) -> bool:
         try:
-            _metadata_rows(self.spark, f"SELECT 1 FROM {inspire_quote_identifier(catalog_name)}.`information_schema`.`schemata` LIMIT 1",
-                           logger=self.logger, context=f"information_schema check {catalog_name}")
+            if self._snapshot:
+                self._snap_rows(catalog_name, "schemata")
+            else:
+                _metadata_rows(self.spark, f"SELECT 1 FROM {inspire_quote_identifier(catalog_name)}.`information_schema`.`schemata` LIMIT 1",
+                               logger=self.logger, context=f"information_schema check {catalog_name}")
             return True
         except SparkWorkCancelled:
             raise
@@ -10130,6 +10125,8 @@ class DataLoader:
                 WHERE `schema_name` != 'information_schema' 
                 ORDER BY `schema_name`
             """
+            if self._snapshot:
+                return [row.schema_name for row in self._snap_rows(catalog_name, "schemata", ("schema_name",)) if row.schema_name != "information_schema"]
             return [row.schema_name for row in _metadata_rows(self.spark, query, logger=self.logger,
                                                               context=f"schema listing {catalog_name}")]
         except SparkWorkCancelled:
@@ -10211,7 +10208,7 @@ class DataLoader:
                 in_sql, params = _sql_in_list_params(sorted(names), "t")
                 params["schema"] = db.lower()
                 try:
-                    rows = _metadata_rows(
+                    rows = self._snap_rows(cat, "tables", table_schema=db, table_name=names) if self._snapshot else _metadata_rows(
                         self.spark,
                         f"SELECT `table_name`, `table_type` FROM {inspire_quote_identifier(cat)}.`information_schema`.`tables` "
                         f"WHERE `table_schema` = :schema AND lower(`table_name`) IN ({in_sql})",
@@ -10302,8 +10299,9 @@ class DataLoader:
                 ORDER BY `table_name`
                 {limit_clause}
             """
-            rows = _metadata_rows(self.spark, query, args={"schema": schema_normalized.lower()}, logger=self.logger,
-                                  context=f"table listing {cat_normalized}.{schema_normalized}")
+            rows = self._snap_rows(cat_normalized, "tables", ("table_name",), table_schema=schema_normalized)[int(offset):][:int(limit) if limit else None] \
+                if self._snapshot else _metadata_rows(self.spark, query, args={"schema": schema_normalized.lower()}, logger=self.logger,
+                                                      context=f"table listing {cat_normalized}.{schema_normalized}")
             kept_rows, view_rows = split_metric_view_rows(rows)
             if view_rows:
                 self.logger.info(metric_view_skip_line(f"{cat_normalized}.{schema_normalized}.{row.table_name}" for row in view_rows))
@@ -10386,7 +10384,7 @@ class DataLoader:
             params["schema"] = sch.lower()
             chunk_fqns = [f"{cat}.{sch}.{t}" for t in chunk]
             try:
-                rows = _metadata_rows(
+                rows = self._snap_rows(cat, "columns", ("table_name", "ordinal_position"), table_schema=sch, table_name=chunk) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_catalog, table_schema, table_name, column_name, data_type, comment, is_nullable, ordinal_position "
                     f"FROM {cat_quoted}.`information_schema`.`columns` "
@@ -10425,7 +10423,7 @@ class DataLoader:
                         self._metadata_errors[self._lkey(cat, sch, name)] = \
                             f"information_schema column query failed: {redact_error(e, max_chars=200)}"
             try:
-                rows = _metadata_rows(
+                rows = self._snap_rows(cat, "tables", table_schema=sch, table_name=chunk) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_catalog, table_schema, table_name, table_type, comment, data_source_format, last_altered "
                     f"FROM {cat_quoted}.`information_schema`.`tables` "
@@ -10451,11 +10449,21 @@ class DataLoader:
                 self._load_tags(cat, sch, chunk)
         return loaded
 
+    def _snap_rows(self, catalog, view, order=(), **match):
+        """REQ-593a: the rows of one information_schema view as the person read them at launch, no SQL. `match` keeps the rows whose column
+        equals the given text (or any of the given names), case-insensitively; `order` sorts them."""
+        views = next((v for c, v in self._snapshot["catalogs"].items() if c.lower() == str(catalog).lower()), {})
+        if view not in views:
+            raise RuntimeError("an information_schema view is not in the metadata snapshot")
+        columns = [c[0] for c in views[view]["columns"]]
+        wanted = {k: {str(n).lower() for n in ([v] if isinstance(v, str) else v)} for k, v in match.items()}
+        rows = [types.SimpleNamespace(**dict(zip(columns, r))) for r in views[view]["rows"]]
+        rows = [r for r in rows if all(str(getattr(r, k)).lower() in names for k, names in wanted.items())]
+        return sorted(rows, key=lambda r: [(getattr(r, c) is None, getattr(r, c)) for c in order])
+
     def _snapshot_constraint_rows(self, cat, sch, names):
         """The primary- and foreign-key rows the SQL path joins in information_schema, joined here from the person's snapshot."""
-        def view(name):
-            body = next((v[name] for c, v in self._snapshot["catalogs"].items() if c.lower() == cat.lower() and name in v), None) or {"columns": [], "rows": []}
-            return [types.SimpleNamespace(**dict(zip([c[0] for c in body["columns"]], row))) for row in body["rows"]]
+        view = lambda name: self._snap_rows(cat, name)
         cid = lambda r: (r.constraint_catalog, r.constraint_schema, r.constraint_name)
         kcus, rcs = view("key_column_usage"), {cid(r): r for r in view("referential_constraints")}
         tcs = [r for r in view("table_constraints") if str(r.table_schema).lower() == sch.lower() and str(r.table_name).lower() in names]
@@ -10585,12 +10593,12 @@ class DataLoader:
             if ref_catalog and constraint_names and self._catalog_capable(ref_catalog):
                 in_sql, params = _sql_in_list_params(constraint_names, "c")
                 try:
-                    for ref in _metadata_rows(
+                    for ref in (self._snap_rows(ref_catalog, "key_column_usage", constraint_name=constraint_names) if self._snapshot else _metadata_rows(
                             self.spark,
                             f"SELECT constraint_schema, constraint_name, table_catalog, table_schema, table_name, column_name, ordinal_position "
                             f"FROM {inspire_quote_identifier(ref_catalog)}.`information_schema`.`key_column_usage` "
                             f"WHERE constraint_name IN ({in_sql})",
-                            args=params, logger=self.logger, context=f"cross-catalog key lookup {ref_catalog}"):
+                            args=params, logger=self.logger, context=f"cross-catalog key lookup {ref_catalog}")):
                         lookup[(str(ref.constraint_schema), str(ref.constraint_name), int(ref.ordinal_position))] = ref
                 except SparkWorkCancelled:
                     raise
@@ -10620,17 +10628,17 @@ class DataLoader:
         table_tags = defaultdict(dict)
         column_tags = defaultdict(lambda: defaultdict(dict))
         try:
-            for row in _metadata_rows(
+            for row in (self._snap_rows(cat, "table_tags", schema_name=sch, table_name=names) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_name, tag_name, tag_value FROM {cat_quoted}.`information_schema`.`table_tags` "
                     f"WHERE schema_name = :schema AND table_name IN ({in_sql})",
-                    args=params, logger=self.logger, context=f"table tags {cat}.{sch}"):
+                    args=params, logger=self.logger, context=f"table tags {cat}.{sch}")):
                 table_tags[self._lkey(cat, sch, row.table_name)][row.tag_name] = row.tag_value
-            for row in _metadata_rows(
+            for row in (self._snap_rows(cat, "column_tags", schema_name=sch, table_name=names) if self._snapshot else _metadata_rows(
                     self.spark,
                     f"SELECT table_name, column_name, tag_name, tag_value FROM {cat_quoted}.`information_schema`.`column_tags` "
                     f"WHERE schema_name = :schema AND table_name IN ({in_sql})",
-                    args=params, logger=self.logger, context=f"column tags {cat}.{sch}"):
+                    args=params, logger=self.logger, context=f"column tags {cat}.{sch}")):
                 column_tags[self._lkey(cat, sch, row.table_name)][str(row.column_name).lower()][row.tag_name] = row.tag_value
         except SparkWorkCancelled:
             raise
@@ -11269,7 +11277,7 @@ class DataLoader:
 
     def _schema_table_names(self, catalog, schema):
         try:
-            rows = _metadata_rows(self.spark,
+            rows = self._snap_rows(catalog, "tables", table_schema=schema) if self._snapshot else _metadata_rows(self.spark,
                                   f"SELECT table_name, table_type FROM {inspire_quote_identifier(catalog)}.`information_schema`.`tables` "
                                   f"WHERE table_schema = :schema",
                                   args={"schema": schema}, logger=self.logger, context=f"table list {catalog}.{schema}")
@@ -11459,8 +11467,8 @@ class DataLoader:
                         SELECT COUNT(*) as cnt FROM {cat_quoted}.`information_schema`.`tables`
                         WHERE `table_schema` = :schema
                     """
-                    table_count = _metadata_rows(self.spark, count_query, args={"schema": schema_normalized.lower()},
-                                                 logger=self.logger, context=f"table count {db_fqn}")[0].cnt
+                    table_count = len(self._snap_rows(cat_normalized, "tables", table_schema=schema_normalized)) if self._snapshot else _metadata_rows(
+                        self.spark, count_query, args={"schema": schema_normalized.lower()}, logger=self.logger, context=f"table count {db_fqn}")[0].cnt
                     self.logger.debug(f"   {db_fqn} has {inspire_plural(table_count, 'table')}")
                     use_streaming = table_count > 10000
                 except SparkWorkCancelled:
