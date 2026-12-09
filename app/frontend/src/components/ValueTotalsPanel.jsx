@@ -251,7 +251,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, plain = false, mvpsLive }) {
   const totals = value?.totals || [];
   // F18: a caller that knows the run's live MVPs passes mvpsLive; without it the value's own MVP build count is the fallback.
-  const counts = consultantCounts({ useCases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps });
+  const counts = consultantCounts({ useCases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps, docs: value?.n_docs }); // REQ-594k: n_docs is the run's documents from the portfolio
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const n = value ? statusCounts(value.n_calculated ?? 0, value.n_estimated ?? 0) : '';
   return (

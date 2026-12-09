@@ -234,7 +234,7 @@ function portfolioSessionStatement(table) {
 function portfolioUseCaseStatement(table, existing = null) {
   const starred = !existing || existing.has('best_of_best');
   return {
-    sql: `SELECT ${runKeys}, CAST(COUNT(*) AS INT) AS use_cases, `
+    sql: `SELECT ${runKeys}, CAST(COUNT(*) AS INT) AS use_cases, ${docsSql((name) => !existing || existing.has(name)).replace('docs_count', 'docs')}, `
       + "CAST(COUNT(DISTINCT NULLIF(TRIM(business_domain), '')) AS INT) AS domains, "
       + "CAST(COUNT(DISTINCT NULLIF(TRIM(subdomain), '')) AS INT) AS subdomains, "
       + `CAST(${starred ? 'COALESCE(SUM(CASE WHEN UPPER(TRIM(best_of_best)) = :starred THEN 1 ELSE 0 END), 0)' : '0'} AS INT) AS best_of_best `
@@ -309,6 +309,7 @@ function portfolioView({ runs = null, useCases = [], mvps = [], missing = [] } =
       }
       if (!sessions[sid]) sessions[sid] = noFigures();
       for (const key of keys) sessions[sid][key] = count(row[key]);
+      if (row.docs !== undefined) sessions[sid].docs = count(row.docs); // REQ-594k: the run's documents (use cases with docs), for the Runs row hours
     }
   };
   fold(useCases, RUN_FIGURES.slice(0, 4));
