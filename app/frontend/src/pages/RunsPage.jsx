@@ -47,7 +47,7 @@ function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel,
   const state = stateOf(run);
   const live = state === 'running' || state === 'queued' || state === 'deferred' || state === 'planned';
   return (
-    <li data-run-row={run.plan_id} onClick={() => onPick(run)} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center max-md:grid-cols-3 gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
+    <li data-run-row={run.plan_id} onClick={(e) => onPick(run, !e.target.closest('button'))} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center max-md:grid-cols-3 gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
       <span className="min-w-0 flex-1 max-md:col-span-3">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{labelOf(run)}</span>
@@ -239,7 +239,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r) => { setOpenId(r.plan_id); onOpenRun?.(r); }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) onOpenRun?.(r); }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );
