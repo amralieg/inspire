@@ -13,7 +13,7 @@ export const useValueBulkRun = () => useContext(Ctx) || { run: null, start: () =
 // The worker of a run: the plan, the defaults, then the save (a new version, never a delete: backend PUT /api/inspire/value/answers appends via nextVersion + appendAnswers).
 export const runWorker = ({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId }) => {
   const where = { inspireDatabase: inspireDb, warehouseId, sessionId };
-  return valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers), currency: runCurrencyOf(sessionId) }); // REQ-789
+  return valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers), currency: () => runCurrencyOf(sessionId) }); // REQ-789
 };
 
 export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId }) {

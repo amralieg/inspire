@@ -101,7 +101,8 @@ export const discoverReviewDue = (byId) => !byId?.__run_review__ && Object.value
 
 // The worker for one use case: the case plan, its defaults, then the same save the wizard's Calculate makes (calculated true, FX-34 D13).
 // save(id, table, answers) is the plain save (saveAnswers), so the worker needs no mounted page.
-export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, sessionId, save, currency }) => Object.assign(async (item) => {
+export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, sessionId, save, currency: currencyOf }) => Object.assign(async (item) => {
+  const currency = typeof currencyOf === 'function' ? currencyOf() : currencyOf; // C47-I41-BUG-21b: read per row, so a worker built before the run list landed still saves in the run currency
   // RC6-G-01: the server plans on a table; with none, no request is made and the row is skipped (status 422 reads as skipped).
   if (!item.table) throw Object.assign(new Error('This use case names no table to plan its value on.'), { status: 422 });
   const got = await apiPostJson(CASE_PLAN_ROUTE, { inspire_database: inspireDatabase, warehouse_id: warehouseId, session_id: String(sessionId),
