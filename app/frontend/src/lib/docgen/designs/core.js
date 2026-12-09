@@ -56,6 +56,8 @@ export function fitSummary(text, maxW, size, kind, weight, maxLines) {
 // Width estimate per character (em) for wrapping; conservative so text never overflows its box.
 const EM = { sans: 0.56, serif: 0.54, cond: 0.5 };
 export const textW = (s, size, kind = 'sans', weight = 400) => String(s).length * size * (EM[kind] || 0.56) * (weight >= 700 ? 1.06 : 1);
+// The largest size (never below min) at which the text fits maxW: a long localised amount shrinks inside its box, it is never cut.
+export const fitSize = (s, maxW, size, kind = 'sans', weight = 400, min = 12) => { let z = size; while (z > min && textW(LB(String(s)), z, kind, weight) > maxW) z -= 1; return z; };
 // Tighter estimate for placing a run right after another one (not for wrapping).
 export const runW = (s, size, weight = 400, ls = 0, caps = false) => String(s).length * (size * (caps ? 0.62 : 0.5) * (weight >= 700 ? 1.05 : 1) + ls);
 

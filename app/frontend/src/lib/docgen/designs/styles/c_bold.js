@@ -1,6 +1,6 @@
 // Option C "Bold": a data-visual poster. Navy hero, one vivid colour per domain carried through every chart, heavy geometric sans,
 // rounded cards on a cool grey canvas, icons in filled circles, bubble scatter (bubble = value), big donut, colourful treemap.
-import { t, T, nLines, fitSummary, fitRows, rect, line, circle, icon, svgDoc, money, VERB_ICON, DISCLAIMER, bestInk, runW, arc, has, verbColors, iconName } from '../core.js';
+import { fitSize, t, T, nLines, fitSummary, fitRows, rect, line, circle, icon, svgDoc, money, VERB_ICON, DISCLAIMER, bestInk, runW, arc, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { donut, quadrant, treemapChart } from '../charts.js';
 import { METRIC_HEX, metricInk } from '../../../metricStyle.js';
@@ -45,7 +45,7 @@ function infographic(m, th, { W, H }) {
     s += rect(x, ky, kw, kh, '#FFFFFF', { rx: 14, op: 0.08 });
     s += chip(x + 26, ky + kh / 2, 17, c, ic, 18);
     const lab = T(x + 52, ky + kh / 2 + 22, l, { size: 12, weight: 600, fill: th.heroMuted, bg: th.hero, font: BODY, maxW: kw - 60, lh: 14, ctx: 'kpi l' }); const up = (lab.lines - 1) * 8;
-    s += t(x + 52, ky + kh / 2 + 4 - up, v, { size: i === 0 ? 28 : 30, weight: 800, fill: tone || th.heroInk, bg: th.hero, font: BODY, ctx: 'kpi' });
+    s += t(x + 52, ky + kh / 2 + 4 - up, v, { size: fitSize(v, kw - 60, i === 0 ? 28 : 30, 'sans', 800), weight: 800, fill: tone || th.heroInk, bg: th.hero, font: BODY, ctx: 'kpi' });
     s += lab.svg.replace(`y="${ky + kh / 2 + 22}"`, `y="${ky + kh / 2 + 22 - up}"`);
   });
   // treemap card
