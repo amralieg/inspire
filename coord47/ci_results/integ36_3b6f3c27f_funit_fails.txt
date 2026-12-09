@@ -1,0 +1,33 @@
+funit_1of6	::error clone failed
+funit_4of6	✖ L6a: no icon-size in the work-pages files
+funit_4of6	✖ L6a: no icon-size in the work-pages files
+funit_5of6	✖ Word (real render): every use case page is at least 75% full
+funit_5of6	✖ Word: each use case title and Methodology is exactly one section heading
+funit_5of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ RC11D-C3-01: a finished run shows the final kept count, with no so far and no Arriving now copy
+funit_5of6	✖ Word (real render): every use case page is at least 75% full
+funit_5of6	✖ Word: each use case title and Methodology is exactly one section heading
+funit_5of6	✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+funit_5of6	✖ RC11D-C3-01: a finished run shows the final kept count, with no so far and no Arriving now copy
+funit_2of6	✖ C36-W1a-01: proposing domains for 4,907 tables runs chunks concurrently (<=6 in flight), places every table once, and joins in linear time
+funit_2of6	✖ E6: must-keep, the old midnight style page 1 ignores the summary (hash equals the base)
+funit_2of6	✖ C36-W1a-01: proposing domains for 4,907 tables runs chunks concurrently (<=6 in flight), places every table once, and joins in linear time
+funit_2of6	✖ E6: must-keep, the old midnight style page 1 ignores the summary (hash equals the base)
+funit_3of6	✖ infographic: the value amount is value red in every concept and in the story page, not the theme accent
+funit_3of6	✖ infographic: the value amount is value red in every concept and in the story page, not the theme accent
+funit_6of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit_6of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit_6of6	✖ a3: every chart picture in the Word file has >= 200 DPI at its printed width
+funit_6of6	✖ the hero number has a colour gradient and the page defines a soft shadow
+funit_6of6	✖ C6: must-keep, the old midnight style pages 2+ are byte-identical to the base output
+funit_6of6	✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+funit_6of6	✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+funit_6of6	✖ a3: every chart picture in the Word file has >= 200 DPI at its printed width
+funit_6of6	✖ the hero number has a colour gradient and the page defines a soft shadow
+funit_6of6	✖ C6: must-keep, the old midnight style pages 2+ are byte-identical to the base output

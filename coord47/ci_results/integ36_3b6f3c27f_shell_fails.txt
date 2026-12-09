@@ -1,0 +1,38 @@
+shell_10of12	✖ the dashboard is read only: What to do now, a So what line and Ask Genie on every chart and table, and no decision list
+shell_10of12	✖ the dashboard is read only: What to do now, a So what line and Ask Genie on every chart and table, and no decision list
+shell_11of12	✖ the page renders KPIs, four charts, the story and the decision list
+shell_11of12	✖ the dashboard tells the story of the numbers in one sentence
+shell_11of12	✖ every block renders role=img with an aria-label holding the formatted bound numbers
+shell_11of12	✖ the page renders KPIs, four charts, the story and the decision list
+shell_11of12	✖ the dashboard tells the story of the numbers in one sentence
+shell_11of12	✖ every block renders role=img with an aria-label holding the formatted bound numbers
+shell_2of12	✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+shell_2of12	✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+shell_2of12	✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+shell_2of12	✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+shell_6of12	✖ one formatter shows every amount in its unit: money only with a currency, every other unit after the number
+shell_6of12	✖ one formatter shows every amount in its unit: money only with a currency, every other unit after the number
+shell_3of12	✖ a closing choice of the page's own statuses saves through the same busy state: Saving… at once, one write on a double click, and a failure keeps the choice to press again
+shell_3of12	✖ a bulk action locks its rows and the other writes, the list still pages while it saves, and a failure keeps the selection and the note
+shell_3of12	✖ a malformed link opens the page with its defaults and the same notice, never a crash
+shell_3of12	✖ a closing choice of the page's own statuses saves through the same busy state: Saving… at once, one write on a double click, and a failure keeps the choice to press again
+shell_3of12	✖ a bulk action locks its rows and the other writes, the list still pages while it saves, and a failure keeps the selection and the note
+shell_3of12	✖ a malformed link opens the page with its defaults and the same notice, never a crash
+shell_9of12	✖ a new alert picks what to watch, its segments, a number or earlier runs, a schedule and emails, checks the value now, then saves
+shell_9of12	✖ a new alert picks what to watch, its segments, a number or earlier runs, a schedule and emails, checks the value now, then saves
+shell_5of12	✖ each record formula fills in the record numbers and the assumptions as they stand now
+shell_5of12	✖ each record formula fills in the record numbers and the assumptions as they stand now
+shell_4of12	✖ a compared KPI reads its change against the previous run, whatever run dates are picked
+shell_4of12	✖ a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run
+shell_4of12	✖ a KPI caption is a note under its number whether or not a change is shown, and KPIs without one show none
+shell_4of12	✖ a compared KPI reads its change against the previous run, whatever run dates are picked
+shell_4of12	✖ a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run
+shell_4of12	✖ a KPI caption is a note under its number whether or not a change is shown, and KPIs without one show none
+shell_1of12	✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action
+shell_1of12	✖ every one of the 33 queue kinds opens Work from the Screen screen and Work shows the status tabs
+shell_1of12	✖ the 18 plan, forecast, scenario, explore and ask kinds never show the queue Work: each opens the work of its own mode
+shell_1of12	✖ a countable quantity shows whole units, a rate or an average keeps its decimals
+shell_1of12	✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action
+shell_1of12	✖ every one of the 33 queue kinds opens Work from the Screen screen and Work shows the status tabs
+shell_1of12	✖ the 18 plan, forecast, scenario, explore and ask kinds never show the queue Work: each opens the work of its own mode
+shell_1of12	✖ a countable quantity shows whole units, a rate or an average keeps its decimals
