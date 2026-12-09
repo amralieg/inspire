@@ -18,16 +18,6 @@ function readBody(req) {
 
 const SHARED_FOLDERS = { '/Shared': { writers: '*' } };
 
-// REQ-593a: a launch reads the scope's metadata as the person and saves it in the run folder; a workspace that does not model that reads nothing and takes the file.
-function snapshotStub(call) {
-  if (call.path === '/api/2.0/workspace/mkdirs') return [200, {}];
-  if (call.path === '/api/2.0/workspace/import' && /\.inspire_snapshots\//.test(String(call.body && call.body.path))) return [200, {}];
-  if (/^SELECT .+ FROM `[^`]+`\.`information_schema`\.`\w+`/.test(String(call.body && call.body.statement))) {
-    return [200, { statement_id: 's1', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [] } }, result: { data_array: [] } }];
-  }
-  return null;
-}
-
 async function fakeWorkspace(answer, { folders = SHARED_FOLDERS, delay = null } = {}) {
   const calls = [];
   const model = folderModel({ folders });
@@ -46,7 +36,6 @@ async function fakeWorkspace(answer, { folders = SHARED_FOLDERS, delay = null } 
     const missing = url.pathname === '/api/2.0/workspace/get-status'
       ? [404, { error_code: 'RESOURCE_DOES_NOT_EXIST', message: `${url.searchParams.get('path')} does not exist` }] : null;
     const [status, data, headers] = answer(call)
-      || snapshotStub(call)
       || folderAnswer(model, { method: req.method, pathname: url.pathname, searchParams: url.searchParams, body, token: call.token }, writable)
       || missing
       || [404, { error_code: 'NOT_FOUND', message: `not mocked ${req.method} ${req.url}` }];
