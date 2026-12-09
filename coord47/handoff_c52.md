@@ -16,7 +16,7 @@ You are **inspire coordinator 52**, the ONLY Inspire coordinator session (Amr's 
 - integ38 queue: lane/c47_i37_fe_wizard_opener_inert 6247d17f6 (A06 test helpers), lane/c47_i37_l6a be92fb0c7, lane/c47_i37_money_half 343ea8e13 (D-C51-19 + attributed pins; replaces the held req526_repin and c47_i37_pins), and walk re-runs (A26 score, A34/A38 pinned to session 1796584222333405664, A21/A22 token refresh, A31/A32 fixtures, A37 locator, A24 with the unminified stack).
 - Merge gate to main (hard limit 1: full suite green on the deployed app). Blockers: Q12 (Amr: rates 1 decimal vs whole numbers; ~11 shell tests + kpi.test.mjs:33; agents may not edit them), and the remaining CI reds after integ37.
 - Open for Amr (amr_asks.sh): steps 4a+4 A14 v5 (BROWSE on catalog inspire_kinds_rc7 during the run; leftover schema inspire_kinds_rc7.c47a_a14 is dropped first), Q10, Q11, Q12. Step 9 UPG-04c GRANTED 03:10Z.
-- CUJ walks on integ35: A 31/44 (state/c51-cuj-a 71cf1f1b); B (b25) and C (b26, incl. INS-AMR-04 MVP) still running at handoff.
+- CUJ walks on integ35: A 31/44 (state/c51-cuj-a 71cf1f1b); B 17/23 (state/c51-cuj-b 54ce3965f; product FAILs to fix: B07 BUG-21 old-run currency, B12 provisional \$0 header (reopen prov0, lanes 7c70261bb/8d3f50b22 on 023122672), D03 PPTX story whereToStart (recheck story_all5), D06 = BUG-15 in integ37); C and C (b26, incl. INS-AMR-04 MVP) still running at handoff.
 - Counts (strict rule, WS-LEDGER heartbeat_counts.py on state/c47-ledger): Features 13/487, Bugs 4/230. They move at the main merge.
 
 ## Next 10 actions
