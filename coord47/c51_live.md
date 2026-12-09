@@ -15,8 +15,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b14 | other GAPS lanes | - | 23:25Z | DONE: all ALREADY-IN integ34 |
 | b15 | UI510 review | - | 23:35Z | DONE -> D-C51-06 |
 | b16 | UI510 scroll | lane/c47_i35_ui510_scroll bbf16464d | 23:45Z | DONE READY36 (D-C51-07) |
-| b18 | Review reds | - | 23:35Z | DONE: x86_64 layout difference (both integ33+34), not code |
-| b19 | runner: identical fonts/Chromium on x86_64 + aarch64 | inspire-ops state/c51-runner-fonts | 23:40Z | running |
+| b18 | Review reds | - | 23:35Z | WRONG: also red on aarch64 (b19) -> b20 |
+| b19 | runner fonts + x86 reroll | state/c51-runner-fonts | 23:40Z | PARTIAL: fonts not cause; reroll (--rerolls) partly proven; frontend proof submit classifier-denied |
 | b12 | D-C50-07 REQ-821 pin coordinates keep precision | lane/c47_i35_req821_coords | 22:40Z | running |
 | b10 | --max-parallel | state/c51-runner-x86 0b916e287 | 21:40Z | DONE PARTIAL: cap does not cure x86 slowness (run 776162152784773); 14 real reds list ci_results/b10_cap10_*_real_reds.txt |
 | b3 | integ35 READY list | state/c51-integ35 c31c354 | 21:00Z | DONE: 31 READY35, 0 NOT-READY |
