@@ -243,7 +243,8 @@ const ROUTE_POLICY = {
   'POST /api/inspire/docs/translate': tracked('translate the selected use case texts for a document language'),
   'POST /api/inspire/docs/infographic-pick': tracked('pick the infographic scenario and write its text for one use case'),
   'POST /api/inspire/sync-genie-flags': managers('change the Genie flags of use cases'),
-  'POST /api/inspire/usecase-name': managers('rename a use case'),
+  // D-C52-20 (REQ-023): the person who launched the session may rename its use cases; everyone else stays manager-only.
+  'POST /api/inspire/usecase-name': { rule: 'launcher', action: 'rename a use case', target: sessionTarget, identity: 'app', why: GATED },
   'DELETE /api/inspire/session': { rule: 'launcher', action: 'delete it', target: sessionTarget, identity: 'app', why: GATED },
   'GET /api/inspire/log': { rule: 'launcher', action: 'read its run log', target: sessionTarget, identity: 'app', why: GATED },
   'POST /api/inspire/generate-genie': owners('add a Databricks AI instruction', { target: genieTarget, launcherOwnsUnbuilt: true }),

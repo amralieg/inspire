@@ -4493,6 +4493,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     await Promise.all(sessions.map(async (s) => {
       const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} }, managerMemo: { value: managerMemo } });
       s.mayEdit = (await routePolicy.verdictFor('POST /api/inspire/docs/save', asked)).allowed === true;
+      s.mayRename = (await routePolicy.verdictFor('POST /api/inspire/usecase-name', asked)).allowed === true; // D-C52-20: the launcher may rename its use cases
     }));
 
     res.json({ sessions, truncated });
