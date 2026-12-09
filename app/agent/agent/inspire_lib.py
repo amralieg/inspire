@@ -5253,7 +5253,7 @@ def parse_metadata_snapshot(path):
         views = out["catalogs"][catalog] = {v: {"columns": [[c, "bigint" if c in SNAPSHOT_BIGINT else "string"] for c in cols], "rows": []}
                                             for v, (_, cols) in SNAPSHOT_VIEWS.items()}
         for view, item in items:
-            views[view]["rows"].append([item.get(c) for c in SNAPSHOT_VIEWS[view][1]])
+            views[view]["rows"].append([None if item.get(c) is None else int(item[c]) if c in SNAPSHOT_BIGINT else item.get(c) for c in SNAPSHOT_VIEWS[view][1]])
     return out
 
 

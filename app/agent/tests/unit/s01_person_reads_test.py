@@ -211,3 +211,18 @@ def test_snapshot_session_runs_no_sql_and_rewrites_nothing():
     sql = next(m for m in snap.body if isinstance(m, ast.FunctionDef) and m.name == "sql")
     assert not [n for n in ast.walk(sql) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") in ("sql", "sub")]
     assert not [n for n in ast.walk(snap) if isinstance(n, ast.Attribute) and n.attr in ("createDataFrame", "createOrReplaceTempView")]
+
+
+def test_snapshot_bigint_columns_read_as_int_from_string_rows(ns, tmp_path):
+    """The App writes every value the SQL statement API returns as text ("0"); the bigint columns must come back as int, or a Spark frame fails
+    with ArrowInvalid and the order of 10 before 2 breaks."""
+    rows = [dict(r, ordinal_position=str(r["ordinal_position"])) if "ordinal_position" in r else r for r in ROWS]
+    rows = [dict(r, position_in_unique_constraint="0") if "position_in_unique_constraint" in r else r for r in rows]
+    path = tmp_path / "strings.jsonl.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        handle.write("\n".join(json.dumps(r) for r in rows) + "\n")
+    views = ns["parse_metadata_snapshot"](str(path))["catalogs"]["cat"]
+    for view, column in (("columns", "ordinal_position"), ("key_column_usage", "ordinal_position"), ("key_column_usage", "position_in_unique_constraint")):
+        names = [c[0] for c in views[view]["columns"]]
+        values = [r[names.index(column)] for r in views[view]["rows"]]
+        assert values and all(v is None or type(v) is int for v in values), (view, column, values)
