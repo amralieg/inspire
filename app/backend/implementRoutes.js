@@ -4,7 +4,7 @@ const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, stepsStatement } = r
 const I = require('./lib/inspireImplement');
 const RL = require('./lib/relationships');
 const { createGenieJobGuard } = require('./lib/genieJobGuard');
-const { invokeChatModel, appChatModels } = require('./lib/modelAccess');
+const { invokeChatModel, invokeWithEffort, appChatModels } = require('./lib/modelAccess');
 const { mapLimit } = require('./lib/mapLimit');
 const { within } = require('./lib/answerWithin');
 const { calculateValue } = require('../frontend/src/lib/valueFormula.js');
@@ -2873,26 +2873,28 @@ function registerImplementRoutes(app, deps) {
   // REQ-472: the one endpoint loop every value model call goes through (plan, anchor, review). { endpoint, got } or { reason }.
   // RC7W-W4-05: a model answers one prompt differently each time (temperature is refused), so a prompt keeps its answer for an hour: one press, one answer.
   const modelAnswers = new Map();
-  async function askChatModel(req, messages, maxTokens) {
+  async function askChatModel(req, messages, maxTokens, low = false) {
     const key = JSON.stringify([messages, maxTokens]);
     const kept = modelAnswers.get(key);
     if (kept && Date.now() - kept.at < 3600000) return kept.answer;
-    const answer = await askChatModelOnce(req, messages, maxTokens);
+    const answer = await askChatModelOnce(req, messages, maxTokens, low);
     if (answer.got) { modelAnswers.set(key, { at: Date.now(), answer }); if (modelAnswers.size > 500) modelAnswers.delete(modelAnswers.keys().next().value); }
     return answer;
   }
-  async function askChatModelOnce(req, messages, maxTokens) {
+  // D-C52-19: `low` (the anchor and its factor top-up) asks a reasoning-family model for reasoning_effort low; plan and review do not.
+  async function askChatModelOnce(req, messages, maxTokens, low = false) {
     try {
       const token = await appTokenOf(req);
       // One request's model calls (anchor, plan, reviews) read the endpoint list once.
       req.chatModelList = req.chatModelList || appChatModels(chatCall(req, token), {});
-      const { names, listed, reason } = await req.chatModelList;
+      const { names, listed, reason, served = {} } = await req.chatModelList;
       if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
       // FX-46 (D13/D20): the first listed model may be one the App cannot query or that rejects the call; the next ready ones are tried
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
       let firstFailure = '';
       for (const name of names.slice(0, PLAN_MODEL_TRIES)) {
-        const tried = await invokeChatModel(chatCall(req, token), name, { messages, max_tokens: maxTokens });
+        const body = { messages, max_tokens: maxTokens };
+        const tried = low ? await invokeWithEffort(chatCall(req, token), name, served[name] || name, body) : await invokeChatModel(chatCall(req, token), name, body);
         if (tried.ok) return { endpoint: name, got: tried };
         firstFailure = firstFailure || modelRefusal(name, tried);
       }
@@ -2914,11 +2916,11 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-472 (a): the anchor, one model call before the plan; null when the model gives none (the generic range is used then).
   async function anchorOf(req, useCase, records) {
-    const asked = await askChatModel(req, VR.anchorMessages({ useCase, businessName: useCase.business_name, records, range: VALUE_RANGE }), FB.JSON_ANSWER_MAX_TOKENS);
+    const asked = await askChatModel(req, VR.anchorMessages({ useCase, businessName: useCase.business_name, records, range: VALUE_RANGE }), FB.JSON_ANSWER_MAX_TOKENS, true);
     const anchor = asked.got ? VR.anchorFrom(asked.got.data, VALUE_RANGE) : null;
     if (!anchor || !anchor.economic_factors.length || anchor.economic_factors.length >= VR.FACTOR_MIN) return anchor; // 0 factors: the model judged none relevant
     // D-uae-03b: 1 to 3 factors; one more ask for distinct ones, and the anchor factors stay when it fails.
-    const more = await askChatModel(req, VR.factorTopUpMessages({ useCase, businessName: useCase.business_name, have: anchor.economic_factors }), FB.JSON_ANSWER_MAX_TOKENS);
+    const more = await askChatModel(req, VR.factorTopUpMessages({ useCase, businessName: useCase.business_name, have: anchor.economic_factors }), FB.JSON_ANSWER_MAX_TOKENS, true);
     return more.got ? { ...anchor, economic_factors: VR.factorsWithTopUp(anchor.economic_factors, more.got.data) } : anchor;
   }
 
