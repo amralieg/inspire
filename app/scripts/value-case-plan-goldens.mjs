@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // REQ-AUD-01d (G2): the shared goldens of the value case plan. Each case drives the REAL Express routes (POST /api/inspire/value/case-plan, then
 // valueWorker's steps: initialAnswers, bodyOf, POST /api/inspire/value/preview, PUT /api/inspire/value/answers) with a stubbed warehouse and a scripted
 // model, and records every model prompt, every reply, every statement's rows and the final appended row.
