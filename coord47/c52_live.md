@@ -60,6 +60,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | A4/b101 | Runs six-cell walk script | state/c52-runs-walk 416e6b9f9 | 21:5xZ | DONE (dry: RUN-4 PASS, RUN-1..3 not installed) |
 | b102 | untested bugs batch 2 | lane/c47_i44_untested_bugs2 | 21:56Z | running |
 | b103 | 4 old frontend reds (warehouse slow, REQ-520 @1280, trackpad, See Demo replays) | lane/c47_i44_old_fe | 21:57Z | running |
+| b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
+| b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
