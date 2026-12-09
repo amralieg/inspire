@@ -39,7 +39,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b51 | rows 22+25 GAPS | lane/c47_i40_gaps 479af5f28 | 15:0xZ | READY40 (G15, G14, G18); rest ALREADY-IN |
 | b47 | Q12 (a) prep | - | 15:0xZ | BLOCKED: (a) breaks green decided tests -> Q12 recommends (b) |
 | b35 | frontend T-593-D6-01 + V1 | lane/c47_i40_fe2 e01f77f3a | 14:3xZ | T-593 READY40; V1 -> Q14 Amr |
-| b36 | c28Crisp Chromium stall | state/c52-runner-crisp | 14:39Z | running |
+| b36 | c28Crisp Chromium stall | state/c52-runner-crisp 4bc489c | 14:3xZ | DONE: Chromium files one at a time; c28Crisp all pass |
 | b37 | soffice in-pod fix | state/c52-runner-soffice2 a0ecb0cb | 14:3xZ | DONE: soffice works; REQ-566 real FAIL (22/47 pages <75%) |
 | b54 | Word fill | lane/c47_i40_word_fill 8e830e09b | - | stopped; run 147748988020130 pending (c52 collects) |
 | b38 | CUJ-A re-walks integ36 | state/c52-cuj-a d798bfc0 | 14:3xZ | DONE: A24 no repro x3; A26 FAIL (Match run stuck 11 h); A32 FAIL x3 open |
