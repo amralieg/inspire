@@ -40,7 +40,7 @@ const stylesXml = (face, accent, ink, lang = 'en') => `<?xml version="1.0" encod
 const TEAL = K.teal; const DARK = K.teal_dark;
 const DOMAIN_FILLS = [K.teal, K.coral, K.gold_dark, K.teal_mid, K.green, K.wine, '2E6F9E', '6B4E9B'];
 const chartH = (u, i) => ((u.value ? UC_CHART_H : UC_CHART_H_NO_VALUE)[i] ?? 190);
-const IN = 914400; const PAGE_IN = 6.5; const UC_CHART_IN = PAGE_IN; const UC_CHART_H = [455, 190]; const UC_CHART_H_NO_VALUE = [570, 390]; // C29: the second chart starts page 2 (a use case is two pages). Measured on the real LibreOffice render (c29PageFill2): page 1 is the head plus the tall first chart, page 2 the short second chart plus all the words; a use case with no value band or projection has a taller first chart and a shorter second one (its head is smaller, its words are the same).
+const IN = 914400; const PAGE_IN = 6.5; const UC_CHART_IN = PAGE_IN; const UC_CHART_H = [380, 160]; const UC_CHART_H_NO_VALUE = [520, 340]; // C29: the second chart starts page 2 (a use case is two pages). Sized with slack (the value head grew with the disclaimers, so the first chart no longer fit page 1 and pushed it to page 2). Measured on the real LibreOffice render (c29PageFill2): page 1 is the head plus the tall first chart, page 2 the short second chart plus all the words; a use case with no value band or projection has a taller first chart and a shorter second one (its head is smaller, its words are the same).
 const bytesOf = (r) => (r && r.bytes ? r.bytes : r);
 const dims = (svg, w, h) => { const m = /<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"[^>]*\bheight="(\d+(?:\.\d+)?)"/.exec(svg); return m ? { w: Number(m[1]), h: Number(m[2]) } : { w, h }; };
 const fmt1 = (v) => (Number.isFinite(Number(v)) && v !== null ? Number(v).toFixed(1) : '');
