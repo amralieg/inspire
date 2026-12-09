@@ -1,6 +1,6 @@
 # c52 live state (read after every compaction). Coordinator 52 = 1190979589462321 (opus-5-5), only Inspire coordinator since 2026-12-09 05:59Z. Clone ~/c52/ops (state/coord47). Rules: coord47/ws_headers/token_rules.md (INS-AMR-07..13). Builder header: coord47/ws_headers/builder_c52.md.
 ## Goal
-integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot timer); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy for decisions (INS-AMR-16). MAIN: NOT automatic: install the RC, send Amr the App link + review list, merge only after his OK (INS-AMR-20 supersedes INS-AMR-17). Runs task: max 6 live builders.
+integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard limit 1); every ledger row DONE/BLOCKED. Heartbeat every 30 min as a TABLE (INS-AMR-22); every HOUR also PushNotification to Amr (INS-AMR-18). Full autonomy for decisions (INS-AMR-16). MAIN: NOT automatic: install the RC, send Amr the App link + review list, merge only after his OK (INS-AMR-20 supersedes INS-AMR-17). Runs task: max 6 live builders.
 ## Now (06:05Z)
 - LIVE: integ36 3b6f3c27f since 05:43Z (jsBundle index-UT3-Q2xg.js). Walk suite green except docs M0203_view AMBER. Fallback integ35 fa9790650.
 - integ42 BUILT 3da65aeae (integ41 + goldens + F23).
@@ -57,6 +57,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b96 | coverage map | state/c52-coverage ea86a9eac | 20:5xZ | DONE (F 138/282/11/56, B 70/71/4/85) |
 | b97 | untested features batch 1 | lane/c47_i43_untested 50c85b4ef | 20:5xZ | DONE 7 green, 0 bugs |
 | b98 | untested bugs batch 1 | lane/c47_i43_untested_bugs 62062a13c | 21:0xZ | DONE 8 green, 0 reopen |
+| A4/b101 | RUN-1..4 six-cell walk script (dry) | state/c52-runs-walk | 21:56Z | running |
+| b102 | untested bugs batch 2 | lane/c47_i44_untested_bugs2 | 21:56Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
