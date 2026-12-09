@@ -80,7 +80,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     setSent((s) => ({ ...s, [row.fullName]: 'Sending' }));
     try {
       const body = await requestAccessFor([{ type: row.type, full_name: row.fullName, need: row.need }]);
-      const ok = Boolean(body?.sent); // one leg reaching the owner is a sent request; a refused leg still raises its grant below
+      const ok = Boolean(body?.sent ?? body?.results?.some((r) => r.sent)); // one leg reaching the owner is a sent request; a refused leg still raises its grant below
       setSent((s) => ({ ...s, [row.fullName]: ok ? 'Request sent' : String(body?.error || body?.results?.[0]?.reason || 'Not sent') }));
       // RC11K5-K04-01: a request that did not go opens the Permission Required dialog with the grant to copy, as every other request path does.
       const statements = (body?.results || []).filter((r) => !r.sent).flatMap((r) => r.statements || []);

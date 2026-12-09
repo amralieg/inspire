@@ -1662,7 +1662,7 @@ function implementMissingColumns(existing) {
 // column that is not there, and a fallback must not drop the field it failed on.
 function isMissingColumnError(err) {
   const text = str(err && err.message ? err.message : err);
-  return !/DATATYPE_MISMATCH/i.test(text) && /UNRESOLVED_COLUMN|42703|FIELD_NOT_FOUND|cannot be resolved|cannot resolve/i.test(text);
+  return !/DATATYPE_MISMATCH/i.test(text) && /UNRESOLVED_COLUMN|42703|FIELD_NOT_FOUND|cannot be resolved|cannot resolve|no such column/i.test(text);
 }
 
 function implementInsertStatement(table, { sessionId, useCaseId, specVersion, basedOnVersion, spec, createdBy, statusMessage, changeClasses, useCaseName = '', warehouseId = '' }) {
