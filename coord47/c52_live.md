@@ -15,7 +15,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b11 | RC11K3-K12-04 step bar | lane/c47_i38_k12 59b26b420 | 06:32Z | REJECTED gate-evading (D-C52-05) -> Q13 Amr |
 | b12 | aarch64 Load groups + RC7W-W1a-07 + REQ-806 | - | 06:32Z | DONE 3 FLAKE (watch in integ38 CI) |
 | b13 | BUILD integ38 + regen + full CI | lane/c47_integ38, state/c52-integ38 | 06:51Z | running |
-| b14 | Word 75%-full + one-section-heading | lane/c47_i38_word | 06:51Z | running |
+| b17 | runner: soffice + poppler for funit | state/c52-runner-soffice | 06:53Z | running |
+| b14 | Word 75%-full + one-section-heading | - | 06:52Z | BLOCKED: runner lacks soffice -> b17 |
 | b16 | walker fixes D03 + M0203 | state/c52-walkfix | 06:52Z | running |
 | b15 | C36-W1a-01 + a3 DPI | - | 06:5xZ | DONE 2 FLAKE; watch c28Crisp funit_6of6 Chromium stall (a1, RC7C-C-01) |
 | b2 | B12 provisional $0 header | lane/c47_i38_prov0 | 06:08Z | running |
@@ -28,6 +29,6 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 ## Spend
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
-## Old reds (also integ36) to fix: Word 75%-full + one-section-heading (funit_5of6). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
+## Old reds: Word REQ-566/574 = runner lacks soffice (b17). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
