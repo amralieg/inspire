@@ -53,7 +53,7 @@ elif [ ! -f ~/.c51/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passe
   trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
   WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" 2>&1 | tee /tmp/amr_a14.log
   # done only when the walk itself passed (the script exits 0 even when the walk fails)
-  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 51 will tell you when to run it again"; fi
+  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 52 will tell you when to run it again"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 
