@@ -2,7 +2,7 @@
 ## Goal
 integration green + deployed on inspire-rc2g-uae, merged to main; every ledger row DONE/BLOCKED. Heartbeat every 30 min (one-shot timer re-armed), five lines + spend line.
 ## Now (21:00Z; WS sessions all drained + archived 20:17-20:24Z)
-- Live app: restoring integ33 023122672 (WS-DEPLOYWALK, after early integ34 install 20:13Z). Verify /api/defaults frontendBuild.jsBundle at heartbeat.
+- Live app: integ35 fa979065072a since 01:05Z (jsBundle index-Bs6rDVRf.js); fallback integ33 023122672.
 - integ34 lane/c47_integ34 eecda3bc5: CI 1106588443016679 364 distinct reds (frontend 267 = test page never fires "load": uiSupport.mjs:334 openUi page.goto timeout). Installer rerun 863256990324713 SUCCESS. Install HELD (D-C51-01). Lists ci_results/integ34_eecda3bc5_*.
 - WS sessions DRAINING (drain_c51.md 5093774): each appends `## c51 drain` to coord47/ws/<ws>.md on state/c47-<ws>, then archives itself. FIX 3155784539724960, DEPLOYWALK ...959, CUJ-A ...961, CUJ-B ...962, CUJ-C ...966, PROMPTS ...967, LEDGER ...969.
 ## Builders (max 6, Sonnet)
@@ -25,7 +25,10 @@ integration green + deployed on inspire-rc2g-uae, merged to main; every ledger r
 | b21 | NOTIFY-01 audit | - | 00:05Z | DONE: 0 subscribers |
 | b20 | 14 aarch64 frontend reds + 2 Review | - | 00:10Z | DONE PARTIAL: none integ34-caused; 5 old reds also on integ33 (D-C51-10) |
 | b17 | BUILD integ35 + regen + full CI | lane/c47_integ35 regen fa9790650 | 23:10Z | CI 265917170378183 running; installer SUCCESS |
-| b23 | install integ35 on inspire-rc2g-uae + walk suite (D-C51-12) | state/c51-deploywalk | 01:05Z | running |
+| b23 | install integ35 + walk suite | state/c51-deploywalk 3d4aef1 | 01:05Z | DONE: integ35 LIVE, walks green |
+| b24 | CUJ-A 44 re-walk on integ35 | state/c51-cuj-a | 01:20Z | running |
+| b25 | CUJ-B 23 re-walk on integ35 | state/c51-cuj-b | 01:20Z | running |
+| b26 | CUJ-C 24 re-walk + INS-AMR-04 MVP | state/c51-cuj-c | 01:20Z | running |
 | b5 | F20 switcher siblings | siblings 95f255efe | 21:00Z | running |
 | b6 | F18/AUD-12 helper | lane/c47_cujb_gaps_effort_i34 4fbef68f8 | 21:00Z | DONE READY35 (D-C51-04) |
 | b7 | REQ-803 r1 rework | lane/c49_req803_r1_35 deb621bbc | 21:00Z | DONE READY35: red 798922458380691 -> green 518400500492014 (4 R1 tests); r2/r3 already in integ34; r4 untested vs r1 |
