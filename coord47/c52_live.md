@@ -40,7 +40,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b43 | deploy walk suite + integ39 install plan | state/c52-deploywalk | 14:42Z | running |
 | b39 | A14 grant-loop trace | state/c52-a14fix 2ca4106f5 (merged) | 14:4xZ | DONE: Jobs retry; 3 emails sent; D-C52-11 |
 | b45 | F22 one-by-one seen | - | 14:5xZ | DONE ALREADY-IN (bbd008061) |
-| b46 | REQ-AUD-01d flag-OFF lanes (queue row 8) | lane/c47_i40_aud01d | 14:49Z | running |
+| b46 | REQ-AUD-01d | lane/c47_i40_aud01d 038a5e7ec | 14:5xZ | FE ALREADY-IN; BE ported, BE tests NOT run (--uifile overrides --only) |
 | b44 | A14 retries + Check Access Now | lane/c47_i40_checkaccess cf021d9a5; state/c52-cuj-a14 4d143de5a | 14:5xZ | DONE READY40 (REQ-828 product fix) |
 | b32 | runner chaining fix + integ39 CI rerun + verdict | state/c52-runner-arch2, state/c52-integ39 | 12:25Z | running |
 | b17 | runner soffice + poppler | state/c52-runner-soffice 2535f6d5 | 06:52Z | PARTIAL: soffice UNO bootstrap abort; next = local strace (queued) |
@@ -60,7 +60,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-12).
 ## integ38 brief must include: funit fail-first pair for BUG-21 (285298170 red, 3ad37ed1f green on currencySelect.test.mjs); D-C52-01 walker fix; journey_docs.mjs viewOne waitFor fix (b8); pick guard test f9a1a9dea5 (A24); pick C17 d30c5b792 (check REQ-145 test passes by name). CUJ-A re-walk: A24 x3 laptop/light with console capture (D-C52-02).
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
-## integ40 brief: + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
+## integ40 brief: + aud01d BE 038a5e7ec (prove reqAud01dDiscoverRows/ValueGoldens by name in backend); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
 ## After integ38 install: CUJ-C walk = rebuild AI006UC006 into inspire-c47c-run1-commerce + walk #ai006uc006 + /genie (INS-AMR-04), C23 after F20 fix, C01-C22.
 ## Next wave (when slots free, then integ38 build)
