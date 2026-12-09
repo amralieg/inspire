@@ -653,6 +653,7 @@ def test_kinds_rc_refuses_a_misplaced_tag_links_flag_before_any_step(release_too
 
 
 def test_t61401_work_folders_share_one_cached_copy_of_each_asset(release_tool, monkeypatch):
+    """REQ-614: work folders do not store assets locally per folder"""
     import hashlib
     import importlib.util
     spec = importlib.util.spec_from_file_location("build_assets_t614", os.path.join(release_tool.release, "build_assets.py"))
@@ -680,6 +681,7 @@ def test_t61401_work_folders_share_one_cached_copy_of_each_asset(release_tool, m
 
 
 def test_t61402_a_dry_run_keeps_a_out_and_report_and_drops_b_and_the_scratch(release_tool):
+    """REQ-614: a dry run drops its scratch"""
     release = release_tool.load("rc_release")
     work = release_tool.root / "work"
     for name in ("v1.6.2-rc.6-dry", "v1.6.2-rc.6-dry-a", "v1.6.2-rc.6-dry-b", "v1.6.2-rc.6-dry_out", "v1.6.2-rc.6-other-b"):

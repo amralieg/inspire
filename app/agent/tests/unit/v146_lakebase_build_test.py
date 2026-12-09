@@ -1056,6 +1056,7 @@ def _checked(ns, tmp_path, app_yaml, build_env=ENV):
 
 
 def test_the_lakebase_check_refuses_an_app_whose_app_yaml_does_not_give_it_its_endpoint(agent_ns, tmp_path, monkeypatch):
+    """REQ-222: hermetic, no socket connect or DNS lookup"""
     import socket
     monkeypatch.setattr(socket.socket, "connect", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network connect attempted")))
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: (_ for _ in ()).throw(AssertionError("DNS lookup attempted")))
