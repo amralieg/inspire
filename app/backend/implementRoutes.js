@@ -2884,7 +2884,9 @@ function registerImplementRoutes(app, deps) {
   async function askChatModelOnce(req, messages, maxTokens) {
     try {
       const token = await appTokenOf(req);
-      const { names, listed, reason } = await appChatModels(chatCall(req, token), {});
+      // One request's model calls (anchor, plan, reviews) read the endpoint list once.
+      req.chatModelList = req.chatModelList || appChatModels(chatCall(req, token), {});
+      const { names, listed, reason } = await req.chatModelList;
       if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
       // FX-46 (D13/D20): the first listed model may be one the App cannot query or that rejects the call; the next ready ones are tried
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
@@ -2933,8 +2935,8 @@ function registerImplementRoutes(app, deps) {
     try {
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const track = await appTokenOf(req);
-      const row = await loadUseCase(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req), useCaseId);
-      const business_name = await loadSession(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '');
+      const [row, business_name] = await Promise.all([loadUseCase(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req), useCaseId),
+        loadSession(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '')]);
       return { id: useCaseId, use_case: (row && (row.user_use_case_name || row.use_case)) || useCaseId, statement: row && row.statement, business_value: row && row.business_value, business_name };
     } catch {
       return { id: useCaseId, use_case: useCaseId, business_name: '' };
@@ -2993,16 +2995,20 @@ function registerImplementRoutes(app, deps) {
       const warehouseId = warehouseOf(req);
       const useCaseId = I.validateUseCaseId(q(req, 'use_case_id'));
       if (!table) throw I.badRequest('Name the use case table to plan the value on.');
-      const scopes = await launchScopesOf(req, warehouseId, req.body?.table_scope);
-      await refuseMetricView(req, warehouseId, table);
-      const tableColumns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
+      // The use case, the Data Filters, the table type and the columns are independent warehouse reads: they wait side by side, and the first failure in this order is the one answered.
+      const useCaseRead = planUseCaseOf(req, warehouseId, useCaseId);
+      const reads = await Promise.allSettled([launchScopesOf(req, warehouseId, req.body?.table_scope), refuseMetricView(req, warehouseId, table),
+        I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)))]);
+      const failed = reads.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
+      const [scopes, , tableColumns] = reads.map((r) => r.value);
       const columns = GP.scopedColumns(tableColumns, scopes, table);
       const dateColumn = VY.dateColumnOf(columns);
       // RC7-B-03: no date column is no dead end: the period the person gave (period_days) or one assumed year scales the counts, and the plan says which.
       let period = dateColumn ? null : VY.periodOf(req.body?.period_days);
       const textDate = dateColumn ? VY.isTextDate(columns, dateColumn) : false;
       const dated = dateColumn ? { date_column: dateColumn, ...(textDate ? { date_text: true } : {}) } : { date_column: '', period_days: period.days, period_assumed: period.assumed };
-      const useCase = await planUseCaseOf(req, warehouseId, useCaseId);
+      const useCase = await useCaseRead;
       // REQ-507: the scope the person chose (checked again here). Its population is counted before the anchor, so the anchor sees the records.
       let chosen = null;
       let scopedPopulation = null;
