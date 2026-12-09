@@ -37,7 +37,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b63 | CUJ-B on integ39 | state/c52-cuj-b d065f74 | 16:4xZ | DONE 19/3/1: B12 PASS live; B07, B05/B10 Kinds latency, D06 |
 | b73 | B07 + runWorker gap | lane/c47_i41_bug21b 40a96e5c6 | 17:3xZ | PARTIAL: (A)+(B) real; red -> Amr step 12 (D-C52-13) |
 | b74 | Kinds latency | lane/c47_i41_kinds_speed 89b0c0c30 | 17:3xZ | READY41 (~2 s saved); model calls dominate -> Q15 after b82 |
-| b82 | live case-plan per-call timing | - | 18:21Z | running |
+| b82 | live case-plan timing | - | 18:3xZ | DONE: cold 56 s, 48 s in 3 model calls -> Q15 |
 | b75 | D06 PPTX money | lane/c47_i41_pptx_money 6e2608b86 | 17:3xZ | READY41 (weak red: import failure); queue agentPptx parseMoney ja/ar |
 | b64 | CUJ-C rebuild AI006UC006 + INS-AMR-04 + F20 + C17 | state/c52-cuj-c3 | 16:43Z | running |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
