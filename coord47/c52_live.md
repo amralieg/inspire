@@ -68,7 +68,9 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b118 | integ44 RC | lane/c47_integ44 803d8b702 | 23:5xZ | DONE NO-INSTALL (4 lane-vs-test reds) -> D-C52-29 |
 | b132 | integ44 4 reds fix | lane/c47_i45_fix44 3a75456d1 | 02:14Z | DONE READY45 CI 512505879669454 |
 | b133 | integ45 RC | lane/c47_integ45 fd8623446 | 05:2xZ | NO-INSTALL D-C52-31 (zip budget, REQ-488, O06 test) |
-| b148 | zip budget fit (fonts) | lane/c47_i46_zipfit | 05:27Z | running |
+| b148 | zip fit | lane/c47_i46_zipfit abe0312a3 | 09:0xZ | READY46 (zip 8.62 MB) |
+| b163 | REQ-313 guarded font fetch | lane/c47_i46_zipfit2 | 09:19Z | running |
+| b164 | integ46 PREP then GO | lane/c47_integ46 | 09:19Z | running |
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
 | b157 | CUJ-C walk harness + re-walk C07/C08/C12 | state/c52-cuj-c4 | 06:55Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
@@ -99,7 +101,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b162 | Lakebase warning + v2 side-App card wording | lane/c47_i46_wording | 09:00Z | running |
 | b153 | REQ-611 wording | lane/c47_i46_req611 8ec0bba55 | 07:1xZ | READY46 |
 | b154 | PDF speed r1 | lane/c47_i46_pdfperf 38f5f3849 | 07:4xZ | PARTIAL (RC7C 120.2 s) |
-| b160 | PDF speed r2 | lane/c47_i46_pdfperf | 08:11Z | running |
+| b160 | PDF speed r2 | lane/c47_i46_pdfperf | 09:19Z | resumed (header fix) |
 | b155 | fresh un-valued fixture c52fx_C | state/c52-cov-walk-fx2 | 06:20Z | running |
 | b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
