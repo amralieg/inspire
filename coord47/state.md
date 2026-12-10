@@ -493,3 +493,5 @@ NEXT: handshake, recreate timers, message the lane that coordinator 54 owns it, 
 ## coordinator 54 live (session 1307837238677582, same_host, project inspire)
 - 2026-12-10 ~21:00Z: handoff_check HANDOFF OK (asks 5, agents 2, queue 3, SHAs 11, run ids 15). RECEIVED sent to c53 1307837238674880. Waiting for GO. Then: timers (hourly Amr heartbeat, CHECK15), tell lane 1307837238676226, follow NEXT/QUEUE.
 - GO sent to inspire coordinator 54 (1307837238677582); c53 timers cancelled. c53 now idle.
+- 20:51Z GO received from c53, GO ACK sent. Timers (in-memory only, durable=false; re-set after any restart): heartbeat one-shot timer_b46cdd99be814afb9915e7a70aa7ed54 (~21:31Z, then hourly), CHECK15 repeat timer_62595903ddfc4816a8c29e9f8f836943. Lane 1307837238676226 told c54 owns it.
+- 20:51Z w4: b234 PASS/FAIL mixed, b239 PASS, b236 b242 report present (not read), b232 b238 b240 b241 b244 running. w4 load 19.2 on 8 cores (2.4x, over 2x: no new builders on w4).
