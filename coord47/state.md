@@ -489,3 +489,6 @@ HEARTBEAT: omnigent timers: hourly Amr heartbeat (INS-AMR-27 business table + IN
 NEXT: handshake, recreate timers, message the lane that coordinator 54 owns it, read b241/b242/b244 when done, build integ47e, follow QUEUE.
 
 - 20:5xZ rollover: successor inspire coordinator 54 = session 1307837238677582 (same_host, moved to inspire). Lane 1307837238676226 and its 9 builders NOT drained (INS-AMR-30). Awaiting RECEIVED.
+
+## coordinator 54 live (session 1307837238677582, same_host, project inspire)
+- 2026-12-10 ~21:00Z: handoff_check HANDOFF OK (asks 5, agents 2, queue 3, SHAs 11, run ids 15). RECEIVED sent to c53 1307837238674880. Waiting for GO. Then: timers (hourly Amr heartbeat, CHECK15), tell lane 1307837238676226, follow NEXT/QUEUE.
