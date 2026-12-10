@@ -372,6 +372,7 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
 @container main (max-width: 600px){.tbl--work .c-uc,.tbl--things .c-due{display:none}.tbl--work .c-ask{width:44px}.hb{grid-template-columns:minmax(0,110px) 1fr 80px}.pg-h{flex-wrap:wrap}.pg-h>div,.pg-h>h1{flex-basis:100%}}
 @media print{.notify{display:none}}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.top:has(.av-menu){z-index:50}
 @container app (max-width: 1100px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .genie{margin-inline-start:calc(-1 * var(--genie-w,400px));z-index:40;box-shadow:-20px 0 50px -20px rgba(0,0,0,.4)}
