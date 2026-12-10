@@ -1,5 +1,5 @@
 // b256 (REQ-649): the Find walk reads the catalog as the walker (semunity-walk-sp). If the walker cannot see the tables, that is a fixture error, not a product FAIL.
-export const DEFAULT_FIND_CATALOG = 'inspire_01';
+export const DEFAULT_FIND_CATALOG = 'samples';
 const ALL = ['ALL_PRIVILEGES', 'OWNERSHIP'];
 // Pure: effective-permissions response -> { ok, have, missing }. b264: the Review step's POST /api/run/check reads every picked table as the walker (LIMIT 0), and BROWSE alone lists tables but 403s there, so the walk needs SELECT (or ALL_PRIVILEGES / owner) on the catalog.
 export function grantVerdict(resp) {
