@@ -92,6 +92,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b141 | Classify whole-schema exclusion bug | lane/c47_i46_classify | 04:31Z | running |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
 | b145 | aarch64 timing reds | lane/c47_i46_perf / state/c52-runner4 | 04:41Z | running |
+| b146 | Match job 419897328132141 + stuck A26 session triage | lane/c47_i46_match | 05:13Z | running |
 | b143 | CUJ-C C06-C12 App shell fixes | lane/c47_i46_cujc | 04:31Z | running |
 | b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
 | b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
