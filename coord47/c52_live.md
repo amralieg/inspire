@@ -82,7 +82,9 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b117 | O06 | lane/c47_i44_o06 ca18f3e15 | 02:0xZ | DONE READY45 (resources == settings.agent.models) |
 | b119 | walk batch 4 | state/c52-cov-walk 668dd85 | 00:0xZ | DONE 22 PASS / 27 AMBER / 1 NR / 0 FAIL |
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
-| b121 | walk fixtures (fresh test session, 1 test MVP, locked catalog) | state/c52-cov-walk | 00:51Z | running |
+| b121 | walk fixtures | state/c52-cov-walk bd4b600 | 00:51Z | DONE fixtures.json |
+| b134 | build/App bug walks (MVP fixture) | state/c52-cov-walk-app | 03:14Z | running |
+| b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
 | b122 | untested features batch 4 | lane/c47_i45_untested4 0cf3e2388 | 01:0xZ | DONE 3 new, 16 covered; O06 red on base (fixed by o06 lane) |
 | b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 010ff93fb | 00:5xZ | DONE 1 new, 13 covered, 0 reopen |
 | b127 | BUG-14b font subset | lane/c47_i45_bug14b 5046fdaf6 | 01:4xZ | READY45 partial (ar/he/ja; +1.8 MB; notices TODO) |
