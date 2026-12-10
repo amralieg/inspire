@@ -428,3 +428,10 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - 11:32Z Amr: "you must create the sessions on arclets NOT anything else, the budget is available on arclets". The managed c53 (1307837238674844) died on a 403 from the sandbox budget. The new c53 is 1307837238674880, same_host on this Arclet.
 - 11:40Z c53 (1307837238674880) RECEIVED with HANDOFF OK 3/10/1/2/6. c52 sent GO with the final drain list.
 - 11:40Z c53 (1307837238674880) GO ACK received; c52 closed, idle. No dispatch from c52.
+
+## coordinator 53 live (session 1307837238674880, same_host on this Arclet)
+- 11:4xZ c53 RECEIVED (HANDOFF OK: asks 3, agents 10, queue 1, SHAs 2, run ids 6), GO from c52, GO ACK sent. Hourly heartbeat timer timer_7b4a6a34d00947258c7a9d69a88b150a (repeat 3600s, runner-memory only: re-arm after a restart). Next SENT to Amr due ~12:45Z.
+- Briefs in /tmp/c53/bNNN_full.md (copy below on each heartbeat); reports /tmp/c53_bNNN_report.md. Child builders (Sonnet 5.5, placement child):
+  b181 integ46 verdict 1307837238674916 | b182 wording CI 1307837238674917 | b183 bugs4 CI 1307837238674918 | b184 PDF palette quantize 1307837238674921 | b185 Filters/Find walk 3 1307837238674925 | b186 font retry redo 1307837238674927 | b187 RC walk-suite prep 1307837238674931 | b188 walk guard live proof (create call lost: unverified; re-dispatch if no ~/c53/b188 or report by next heartbeat) | b189 C12 5 cells 1307837238674940.
+- c52 children still live: b177 Genie scope 1307837238674755 (running). Done: b176 (re-walk -> b185), b178 walkguard2 71e3d07 (-> b188), b179 cuj-c5 f095c58 C12a walk-only, light cell PASS 252247079875044 (-> b189), b180 (idle; report /tmp/c52_b180_report.md). b175 brief lost (-> b186).
+- NEXT: on b181 INSTALL-OK run the QUEUE install path from the c52 HANDOFF block.
