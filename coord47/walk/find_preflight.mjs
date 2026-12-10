@@ -1,11 +1,11 @@
 // b256 (REQ-649): the Find walk reads the catalog as the walker (semunity-walk-sp). If the walker cannot see the tables, that is a fixture error, not a product FAIL.
 export const DEFAULT_FIND_CATALOG = 'inspire_01';
 const ALL = ['ALL_PRIVILEGES', 'OWNERSHIP'];
-// Pure: effective-permissions response -> { ok, have, missing }. Readable = BROWSE or SELECT (or ALL_PRIVILEGES / owner) on the catalog.
+// Pure: effective-permissions response -> { ok, have, missing }. b264: the Review step's POST /api/run/check reads every picked table as the walker (LIMIT 0), and BROWSE alone lists tables but 403s there, so the walk needs SELECT (or ALL_PRIVILEGES / owner) on the catalog.
 export function grantVerdict(resp) {
   const have = [...new Set((resp?.privilege_assignments || []).flatMap((p) => (p.privileges || []).map((x) => x.privilege)))].sort();
-  const ok = have.some((p) => ['BROWSE', 'SELECT', ...ALL].includes(p));
-  return { ok, have, missing: ok ? [] : ['BROWSE', 'SELECT'] };
+  const ok = have.some((p) => ['SELECT', ...ALL].includes(p));
+  return { ok, have, missing: ok ? [] : ['SELECT'] };
 }
 // Live: effective grants of the token's own principal on the catalog. Returns { ok, have, missing, principal, catalog } or { error }.
 export async function walkerGrants(host, token, catalog, fetchFn = fetch) {
