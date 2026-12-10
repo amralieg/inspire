@@ -27,3 +27,12 @@ export function splitRunning(rowIds, ownIds = []) {
   const mine = rowIds.filter((i) => own.has(i));
   return { total: rowIds.length, own: mine.length, other: rowIds.length - mine.length, ownKnown: own.size > 0 };
 }
+
+// b265: RUN-2 archives the --run fixture; a throw before its Restore click left it archived, and every later walk then lost the row.
+// Restore through the product's own endpoint (owner-checked, so only our own fixture); never throws.
+export async function restoreRun(request, app, q, planId) {
+  try {
+    const r = await request.post(`${app}/api/inspire/runplans/restore`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, planId } });
+    return r.status();
+  } catch (e) { return `error ${String(e).slice(0, 80)}`; }
+}

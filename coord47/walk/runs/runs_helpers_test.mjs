@@ -19,4 +19,10 @@ ok(!splitRunning(['x'], []).ownKnown, 'RUN-4 without own ids says so');
 import { readFileSync } from 'node:fs';
 const W = readFileSync(process.argv[2] || new URL('./runs_walk.mjs', import.meta.url), 'utf8');
 ok(/readDeleteDialog\(dlg\)/.test(W) && /finally \{ await closeDeleteDialog\(page\)/.test(W) && /splitRunning\(/.test(W), 'runs_walk.mjs uses the three helpers (RUN-2 wait, RUN-3 finally-close, RUN-4 own split)');
+// b265: an archived --run fixture is restored through the endpoint, even when the walk threw after Archive
+import { restoreRun } from './runs_helpers.mjs';
+const calls = []; const req = { post: async (u, o) => { calls.push([u, o.data.planId]); return { status: () => 200 }; } };
+ok((await restoreRun(req, 'http://a', { inspire_database: 'd', warehouse_id: 'w' }, 'P1')) === 200 && calls[0][0].endsWith('/runplans/restore') && calls[0][1] === 'P1', 'b265 restoreRun posts runplans/restore for the planId');
+ok(/error/.test(await restoreRun({ post: async () => { throw new Error('x'); } }, 'http://a', {}, 'P1')), 'b265 restoreRun never throws');
+ok(/finally \{ if \(archivedNow[^}]*restoreRun\(/.test(W), 'b265 runs_walk.mjs restores the archived fixture in a finally block');
 process.exit(fail);

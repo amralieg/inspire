@@ -4,7 +4,7 @@
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning } from './runs_helpers.mjs';
+import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -146,6 +146,8 @@ const WALK = {
       parts.push(`delete dialog: ${dtxt.replace(/\s+/g, ' ').slice(0, 200)}`);
       if (!first) return { note: parts.join(' | ') + ' | archive/restore only in the first cell', rag: 'AMBER' };
       // Archive (pane closes on archive), reveal with Show archived, restore.
+      let archivedNow = true;
+      try {
       await page.getByRole('button', { name: 'Archive', exact: true }).click();
       await settle(page, 2500);
       expect(!(await has(page, `[data-run-row="${id}"]`)), 'archived run still in the default view');
@@ -162,11 +164,13 @@ const WALK = {
         await page.getByRole('button', { name: 'Restore', exact: true }).click(); await settle(page, 2500);
         await showArchived(page).uncheck(); await settle(page, 2000);
         expect(await has(page, `[data-run-row="${id}"]`), 'restored run not back in the default view');
+        archivedNow = false;
         parts.push('archived then restored');
         if (!a['delete-run']) parts.push('delete-confirm NOT-RUN: no --delete-run throwaway');
         return { note: parts.join(' | '), rag: a['delete-run'] ? 'PASS' : 'AMBER' };
       }
       return { note: parts.join(' | ') };
+      } finally { if (archivedNow && a['delete-run'] !== id && ctx.q) await restoreRun(page.request, APP, ctx.q, id); }
     });
   },
 
