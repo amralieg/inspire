@@ -42,6 +42,7 @@ const makeRasterize = (page) => async (svg, scale = 1, { type = 'image/png', qua
   return { dataUrl, width: Math.round(w * scale), height: Math.round(h * scale), type };
 };
 
+globalThis.EXP46 = 1;
 test('RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes', async () => {
   assert.equal(rows.length, 17);
   const browser = await chromium.launch({ headless: true });
