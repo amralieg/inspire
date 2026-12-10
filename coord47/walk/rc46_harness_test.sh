@@ -28,4 +28,10 @@ grep -A2 "'RUN-4'" "$R" | grep -q ensurePaneClosed && ok "RUN-4 closes a leftove
 C06_APP=c52fx-a23-customer bash "$S" --check >"$T/o5" 2>&1 </dev/null; rc=$?
 [[ $rc -ne 0 ]] && ok "bare-name C06_APP is refused (rc=$rc)" || bad "bare-name C06_APP passes preflight"
 bash "$S" --check >"$T/o6" 2>&1 </dev/null; grep -q 'C06_APP https://inspire-c52fx-a23-customer-' "$T/o6" && ok "default C06_APP is a generated-App URL" || bad "default C06_APP is not a URL: $(tail -1 "$T/o6" | cut -c1-120)"
+# 6 REQ-130/REQ-425 (b234): the start walk can add a row filter and a use-case label; the gateway mode is read from the workspace setting
+J="$D/journey.mjs"
+grep -q "a.filters" "$J" && grep -q "data-use-case-label-text" "$J" && grep -q "Review does not show the row filter" "$J" && ok "journey start walk fills a row filter and label and checks Review" || bad "journey start walk cannot add filters/label (REQ-130)"
+G="$D/gateway_mode.py"; mkdir -p "$T/fakebin"; printf '#!/bin/sh\necho "{\\"effective_boolean_val\\":{\\"value\\":$FAKE_ENFORCED}}"\n' >"$T/fakebin/databricks"; chmod +x "$T/fakebin/databricks"
+PATH="$T/fakebin:$PATH" FAKE_ENFORCED=true python3 "$G" x >/dev/null 2>&1; r1=$?; PATH="$T/fakebin:$PATH" FAKE_ENFORCED=false python3 "$G" x >/dev/null 2>&1; r2=$?
+[[ -f "$G" && $r1 -eq 0 && $r2 -eq 10 ]] && ok "gateway_mode.py: enforced=0, legacy=10" || bad "gateway_mode.py exits $r1/$r2 (want 0/10)"
 rm -f "$T"/py_* ; exit $fail
