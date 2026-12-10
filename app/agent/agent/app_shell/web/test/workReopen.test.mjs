@@ -21,7 +21,8 @@ after(async () => {
 
 const BATCH = 'a'.repeat(32);
 const CLOSED = { _inspire_status: 'Done', _inspire_closed_by: 'sam.roe@example.com', _inspire_closed_at: '2026-11-10T09:00:00Z' };
-const WITH_BATCH = { ...CLOSED, _inspire_closed_batch: BATCH, _inspire_closed_can_undo: true };
+// D-C52-30 (REQ-285): merged fixture rows carry their stored choice
+const WITH_BATCH = { ...CLOSED, _inspire_choice: 'merge', _inspire_closed_batch: BATCH, _inspire_closed_can_undo: true };
 const OWNER = 'sam.roe@example.com';
 const LAST = { run_id: '101', trigger: 'scheduled', by: 'the schedule', started: '2026-10-27T07:25:00Z', ended: '2026-10-27T07:30:00Z',
   result: 'succeeded', message: '', url: 'https://ws.example.com/jobs/4242/runs/101' };
