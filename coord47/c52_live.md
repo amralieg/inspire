@@ -88,6 +88,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b125 | PDF slowdown | - | 01:0xZ | DONE not a regression (pod) |
 | b126 | bugs walk batch b | state/c52-cov-walk-bugs 08d4e58 | 01:3xZ | DONE 2 PASS / 8 AMBER / 48 NR / 0 reopen |
 | b128 | generated docs bug rows (PDF/PPTX/DOCX inspect) | state/c52-cov-walk-bugs | 01:42Z | running |
+| b129 | BUG-14b: Cyrillic/Greek/Korean/SC/Devanagari/Tamil + notices | lane/c47_i45_bug14b2 | 01:52Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
