@@ -873,6 +873,7 @@ def _left_by(version, asset_status=None):
 def _inspire(ns, spark, **attrs):
     attrs.setdefault("inspire_database", "main.inspire")
     inst = make_inspire(ns, spark=spark, session_id=5150, **attrs)
+    ns["implement_app_models"] = lambda: []  # the scripted App answers hold no serving endpoint resources; the shared ns is restored after each test
     inst._implement_params = {}
     inst.emitted = []
     inst._emit_pipeline_status = lambda **kw: inst.emitted.append(kw) or kw.get("step_id") or len(inst.emitted)
