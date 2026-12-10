@@ -3321,7 +3321,7 @@ export function implementState(latest, notebook = null) {
     // RC6-D-01: a newer version built with unmet vibe asks is published, not held; the note says what the Build progress says.
     if (newest.group === 'unmet') {
       const asks = openVibeAsks(latest).length;
-      return { ...newest, live, note: `v${latest.spec_version} is published with ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` };
+      return { ...newest, live, note: `v${latest.spec_version} is published${latest.app_name ? ` as the side App ${latest.app_name}` : ''} with ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}; v${live} stays live` };
     }
     if (!NEWER_VERSION_WORD[newest.group]) return { ...newest, live };
     const word = newest.label === 'MVP stopped' ? 'stopped' : NEWER_VERSION_WORD[newest.group];
