@@ -12,7 +12,7 @@ const cujs = (a.cuj || 'c12').split(',');
 const want = (c) => cujs.includes('all') || cujs.includes(c);
 const res = results(out, { walk: `appassets-${a.cuj || 'c12'}`, session });
 const browser = await launch();
-const CELLS = a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])) : [['desktop', 'light']];
+const CELLS = a.cell ? [String(a.cell).split('/')] : a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])) : [['desktop', 'light']];
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const meta = { session, apps: {} };
 const save = () => { res.meta = meta; res.save(); };
