@@ -37,16 +37,25 @@ function messages(business, chunk, keep, add) {
 // The ONE model call of the scope routes (domains/propose and usecases/assign): asks the model, parses the JSON object it answers with.
 // `key` names the array the answer must carry; `what` is the plain word in the 502 text.
 async function askJson(deps, req, msgs, maxTokens, key, what) {
-  const answer = await deps.chatModel(req, msgs, maxTokens);
-  if (!answer || !answer.got || answer.got.ok === false) throw failure(502, 'The model did not answer. Try again.');
-  const body = text(replyContent(answer.got.data)).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  const start = body.indexOf('{');
-  const end = body.lastIndexOf('}');
-  let got = null;
-  if (start >= 0 && end > start) { try { got = parseExactJson(body.slice(start, end + 1)); } catch { got = null; } }
-  if (!got || !Array.isArray(got[key])) console.warn(`[scopeDomains] unparsable model reply: ${body.replace(/\s+/g, ' ').slice(0, 200)}`);
-  if (!got || !Array.isArray(got[key])) throw failure(502, `The model did not return ${what}. Try again.`);
-  return got;
+  // BUG-C52-PROPOSE-502: one retry when the model gave nothing or an unparsable reply; a refusal (4xx, permission) is final.
+  let reason = 'The model did not answer. Try again.';
+  let bad = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const answer = await deps.chatModel(req, msgs, maxTokens);
+    const got = answer && answer.got;
+    if (got && got.ok === false && got.status >= 400 && got.status < 500) throw failure(502, reason);
+    if (!got || got.ok === false) { reason = 'The model did not answer. Try again.'; bad = null; continue; }
+    const body = text(replyContent(got.data)).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    const start = body.indexOf('{');
+    const end = body.lastIndexOf('}');
+    let parsed = null;
+    if (start >= 0 && end > start) { try { parsed = parseExactJson(body.slice(start, end + 1)); } catch { parsed = null; } }
+    if (parsed && Array.isArray(parsed[key])) return parsed;
+    bad = body;
+    reason = `The model did not return ${what}. Try again.`;
+  }
+  if (bad !== null) console.warn(`[scopeDomains] unparsable model reply: ${bad.replace(/\s+/g, ' ').slice(0, 200)}`);
+  throw failure(502, reason);
 }
 
 // A name the model got wrong is repaired in code: the repaired form, else its first word(s).
