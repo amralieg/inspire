@@ -47,3 +47,32 @@ test('BUG-14b: an English PDF writes no extra font objects', async () => {
   const objs = objects(await pdfFromImages([img], 1, [['Customer churn']]));
   assert.equal(Object.values(objs).filter((o) => /\/Type0|\/FontFile2/.test(o.dict)).length, 0);
 });
+
+// The same check for one script each: every letter used (above U+00FF) has a glyph outline in an embedded subset.
+async function glyphsMissing(lines) {
+  const objs = objects(await pdfFromImages([img], 1, [lines]));
+  const used = new Set(); for (const l of lines) for (const c of l) if (c.codePointAt(0) > 0xFF) used.add(c);
+  const seen = new Map();
+  for (const o of Object.values(objs)) {
+    if (!/\/Subtype \/Type0/.test(o.dict)) continue;
+    const cid = objs[/\/DescendantFonts \[(\d+) 0 R\]/.exec(o.dict)[1]];
+    const ttf = zlib.inflateSync(objs[/\/FontFile2 (\d+) 0 R/.exec(cid.dict)[1]].stream);
+    const tu = objs[/\/ToUnicode (\d+) 0 R/.exec(o.dict)[1]].stream.toString('latin1');
+    for (const [, id, u] of tu.matchAll(/<([0-9a-f]{4})> <([0-9a-f]{4})>/g)) seen.set(String.fromCharCode(parseInt(u, 16)), glyphLength(ttf, parseInt(id, 16)));
+  }
+  return { size: used.size, missing: [...used].filter((c) => !(seen.get(c) > 0)).map((c) => `U+${c.codePointAt(0).toString(16)}`) };
+}
+const SCRIPTS = {
+  'Cyrillic (with Greek and Latin Extended)': ['Прогноз оттока клиентов: Привет, мир', 'Αναλυτική δεδομένων και πρόβλεψη', 'Żółć Łódź Ștefan Đorđe Ångström'],
+  'Korean Hangul': ['고객 이탈 예측 대시보드', '한국어 데이터 분석 보고서 ㅋㅋ'],
+  'Simplified Chinese': ['客户流失预测分析报告', '数据平台业务总结：销售额增长，风险控制'],
+  'Devanagari': ['ग्राहक चर्न पूर्वानुमान', 'हिन्दी डेटा विश्लेषण रिपोर्ट'],
+  'Tamil': ['வாடிக்கையாளர் இழப்பு கணிப்பு', 'தமிழ் தரவு பகுப்பாய்வு'],
+};
+for (const [name, lines] of Object.entries(SCRIPTS)) {
+  test(`BUG-14b: ${name} text embeds a font subset with a glyph for every character used`, async () => {
+    const { size, missing } = await glyphsMissing(lines);
+    assert.ok(size >= 15);
+    assert.deepEqual(missing, []);
+  });
+}
