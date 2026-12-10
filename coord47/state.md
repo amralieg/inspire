@@ -445,3 +445,4 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - 13:45Z: b195 PARTIAL (REQ-372/272/783 PASS; REQ-649 pending run 583996258873602) state/c53-b195-walk 995d03d54ff9. New b201 1307837238675329 REQ-649 verdict. Live 10.
 - 14:08Z heartbeat: b181 harness_spawn_failed on nudge -> replaced by b202 1307837238675429 (integ46 verdict). b193 PARTIAL: lane/c47_integ47 20b6ed802 (wording + regen), CI 587135551497352 uncollected, fontretry not in -> b203 1307837238675472 (integ47b). Live 11: b177 b188 b196 b197 b198 b199 b200 b201 b202 b203 (+b181 dead). RC ETA 15:00-16:00Z.
 - SENT 14:08Z hourly to Amr.
+- 14:21Z: b201 PARTIAL (REQ-649 NOT-WALKABLE, Classify gate 0 in / 5806 out; harness fix state/c53-b201-req649 9887e1357d9c; follow-up walk 190627340273163). New b204 1307837238675522 reads it.
