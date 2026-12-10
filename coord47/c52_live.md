@@ -70,11 +70,11 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b133 | integ45 RC | lane/c47_integ45 fd8623446 | 05:2xZ | NO-INSTALL D-C52-31 (zip budget, REQ-488, O06 test) |
 | b148 | zip fit | lane/c47_i46_zipfit abe0312a3 | 09:0xZ | READY46 (zip 8.62 MB) |
 | b163 | REQ-313 guarded font fetch | lane/c47_i46_zipfit2 | 09:19Z | running |
-| b164 | integ46 PREP then GO | lane/c47_integ46 | 09:19Z | running |
+| b164 | integ46 PREP | lane/c47_integ46 a889cc402 | 09:49Z | PREPPED, adding req387+untested5, waits GO |
 | b165 | walk retries (filters, docs, Genie, currency) | state/c52-cov-walk-retry | 09:25Z | running |
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
 | b157 | CUJ-C walk harness | state/c52-cuj-c4 5b3e326 | 09:3xZ | PARTIAL C07/C08 PASS |
-| b166 | C12 re-walk + phone landing | state/c52-cuj-c4 | 09:31Z | running |
+| b166 | C12 re-walk + phone landing | state/c52-cuj-c4 c2be876 | 09:4xZ | PARTIAL: landing intended; C12 not walked |
 | b167 | F09 red + REQ-231/512b/361 | lane/c47_i46_ambers | 09:39Z | running |
 | b168 | locked schema shows Accessible | lane/c47_i46_locked | 09:39Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
