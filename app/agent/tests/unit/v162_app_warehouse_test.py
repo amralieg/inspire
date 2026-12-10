@@ -201,10 +201,12 @@ def test_sharing_a_per_user_app_grants_its_own_warehouse_and_the_dashboard_keeps
 
 
 def test_c47_cuj_c_o06_the_generated_app_declares_the_serving_endpoint_it_calls_as_a_resource(agent_ns):
-    resources, holds, pick = agent_ns["implement_app_resources"], agent_ns["implement_app_holds_endpoint"], agent_ns["DatabricksInspire"]._implement_app_endpoint
-    wanted = {"name": "serving-endpoint", "serving_endpoint": {"name": "ep1", "permission": "CAN_QUERY"}}
-    assert resources([WH1, OWN_JOB], {}, endpoint="ep1") == [WH1, OWN_JOB, wanted], "every held resource is kept and the endpoint is added"
-    assert resources([WH1, wanted], {}, endpoint="ep1") == [WH1, wanted] and holds([WH1, wanted], "ep1") and not holds([WH1], "ep1")
-    assert resources([WH1], {}) == [WH1] and holds([], ""), "no endpoint named, nothing added"
-    assert pick({"spec": {"config": {"ai_endpoint": "ep1"}}, "notebook_spec": {"ai_endpoint": "ep2"}}) == "ep1"
-    assert pick({"spec": {"config": {}}, "notebook_spec": {"ai_endpoint": "ep2"}}) == "ep2" and pick({}) == ""
+    resources, models, missing = agent_ns["implement_app_resources"], agent_ns["implement_app_models"], agent_ns["implement_app_missing_endpoints"]
+    names = models()
+    assert names and len(names) <= 3, "the App is built with the endpoints settings.agent.models lists"
+    out = resources([WH1, OWN_JOB], {}, endpoints=names)
+    assert out[:2] == [WH1, OWN_JOB], "every held resource is kept"
+    assert out[2:] == [{"name": f"serving-endpoint-{i}", "serving_endpoint": {"name": n, "permission": "CAN_QUERY"}}
+                       for i, n in enumerate(names, 1)]
+    assert resources(out, {}, endpoints=names) == out and missing(out, names) == [], "a second pass adds nothing"
+    assert resources([WH1], {}) == [WH1] and missing([], []) == []
