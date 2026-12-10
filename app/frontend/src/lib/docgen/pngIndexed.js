@@ -78,7 +78,7 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
-  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
+  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 5 })), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
