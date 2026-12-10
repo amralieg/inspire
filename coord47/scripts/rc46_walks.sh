@@ -2,7 +2,7 @@
 # rc46_walks.sh: submit the 7 RC walks for integ46 on App inspire-rc2g-uae (serverless on my-uae). NOT run by b187.
 # Run only after integ46 is INSTALL-OK and live. Writes "<walk> <run_id> <results folder>" lines to $RUNIDS (default /tmp/c53_rc46_runids.txt).
 # usage: coord47/scripts/rc46_walks.sh [--check]    (--check: preflight only, submits nothing)
-# Overridable env: SUITE_SESSION (finished Discover session), A26_SESSION, C12_SESSION, C12_USECASE, C06_SESSION, DOCS_SESSION, RUNIDS, ONLY (comma list of walk names)
+# Overridable env: SUITE_SESSION (finished Discover session), A26_SESSION, C06_APP (generated App, default c52fx-a23-customer), C12_SESSION, C12_USECASE, C06_SESSION, DOCS_SESSION, RUNIDS, ONLY (comma list of walk names)
 # Guards: every submit_walk.py is checked for APP = inspire-rc2g-uae, email_notifications {}, webhook {} and no max_retries (one-time runs/submit never retry = 0);
 # no arg may contain fixture c52fx_C (session 179688467751026902, plan 898140906151986), which must stay un-valued.
 # Read-only except: match (A25 creates its own run and A26 accepts it, never c52fx_C). Suite runs WITHOUT --write. Runs walk WITHOUT --run/--delete-run.
@@ -10,15 +10,19 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W="$ROOT/coord47/walk"
 APPURL="https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
 SUITE_SESSION=${SUITE_SESSION:-179667240474257831}
-A26_SESSION=${A26_SESSION:-1796784887482771462}
+A26_SESSION=${A26_SESSION-1796784887482771462}
 C12_SESSION=${C12_SESSION:-1796864061800335154}
 C12_USECASE=${C12_USECASE:-Merge Duplicate Customer Records}
 C06_SESSION=${C06_SESSION:-1796864061800335154}
+C06_APP=${C06_APP-c52fx-a23-customer}   # generated App for the C06 walk (passed as --app); set empty = error
 DOCS_SESSION=${DOCS_SESSION:-1796677605411996227}
 RUNIDS=${RUNIDS:-/tmp/c53_rc46_runids.txt}
 FX_SESSION=179688467751026902; FX_PLAN=898140906151986
 PY=/usr/bin/python3.12
 
+for kv in A26_SESSION C06_APP; do
+  [[ -n "${!kv}" ]] || { echo "MISSING override: $kv is set but empty (needs a value; unset it to use the default)"; exit 5; }
+done
 for v in "$SUITE_SESSION" "$A26_SESSION" "$C12_SESSION" "$C06_SESSION" "$DOCS_SESSION"; do
   [[ "$v" == "$FX_SESSION" || "$v" == "$FX_PLAN" ]] && { echo "REFUSE: fixture c52fx_C id $v passed as a session"; exit 3; }
 done
@@ -29,7 +33,7 @@ for d in "" cuj_a cuj_c cov_docs; do
   grep -q 'max_retries' "$f" && { echo "$f sets max_retries (must be absent = 0)"; exit 4; }
 done
 grep -q '"email_notifications": {}' "$W/walk_suite.py" && ! grep -q max_retries "$W/walk_suite.py" || { echo "walk_suite.py notification/retry check failed"; exit 4; }
-echo "PREFLIGHT OK: app inspire-rc2g-uae, email {}, webhook {}, max_retries absent (0), fixture c52fx_C not used"
+echo "PREFLIGHT OK: app inspire-rc2g-uae, C06_APP $C06_APP, A26_SESSION $A26_SESSION, email {}, webhook {}, max_retries absent (0), fixture c52fx_C not used"
 [[ "${1:-}" == "--check" ]] && exit 0
 
 : > "$RUNIDS"
@@ -55,7 +59,7 @@ if want runs; then S=$(mktemp -d /tmp/c53_runs_stage.XXXXXX); cp "$W"/cuj_a/{sub
 # 3 docs: generated-document bug rows (REQ-593f, 668, 664, BUG-05, BUG-15) on CUJ-B session
 sub docs cov_docs cov_walk_docs.mjs c53_docs --session "$DOCS_SESSION"
 # 4 C06 header/nav/tour/help on the generated App reached from the card (read-only, no --ours), six cells
-sub c06 cuj_c cujc_appcore.mjs c53_c06 --cuj c06 --matrix --session "$C06_SESSION"
+sub c06 cuj_c cujc_appcore.mjs c53_c06 --cuj c06 --matrix --session "$C06_SESSION" --app "$C06_APP"
 # 5 A26 re-walk: Review score box (REQ-765) on the Match session; --only score = read-only
 sub a26 cuj_a batch.mjs c53_a26 --plan "[{\"id\":\"A26\",\"script\":\"match.mjs\",\"args\":[\"--cuj\",\"A26\",\"--session\",\"$A26_SESSION\",\"--only\",\"score\"]}]"
 # 6 Match: A25 starts its own Match run, A26 accepts it ({session} filled by batch.mjs); never touches c52fx_C
