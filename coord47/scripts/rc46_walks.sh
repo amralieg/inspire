@@ -55,7 +55,7 @@ if want suite; then L=/tmp/c53_rc46_suite.log; : > "$L"   # walk_suite.py has no
   for _ in $(seq "${SUBMIT_WAIT:-60}"); do grep -q '^SUBMITTED' "$L" && break; grep -q 'INSTALL PROOF RED' "$L" && break; sleep 2; done
   { grep -m1 '^SUBMITTED' "$L" || echo "SUBMITTED FAILED see $L"; } | rec suite; fi
 # 2 runs six-cell: runs_walk.mjs staged with the cuj_a lib (as run_runs_walk.sh does); read-only (no --run, no --delete-run)
-if want runs; then S=$(mktemp -d /tmp/c53_runs_stage.XXXXXX); cp "$W"/cuj_a/{submit_walk.py,walk_job.py,walk_task.sh,walklib.mjs} "$W/runs/runs_walk.mjs" "$S/"
+if want runs; then S=$(mktemp -d /tmp/c53_runs_stage.XXXXXX); cp "$W"/cuj_a/{submit_walk.py,walk_job.py,walk_task.sh,walklib.mjs} "$W/runs/runs_walk.mjs" "$W/runs/runs_helpers.mjs" "$S/"
   (cd "$S" && $PY -I submit_walk.py runs_walk.mjs --app "$APPURL" --label c53runs --no-wait --) | rec runs; fi
 # 3 docs: generated-document bug rows (REQ-593f, 668, 664, BUG-05, BUG-15) on CUJ-B session
 sub docs cov_docs cov_walk_docs.mjs c53_docs --session "$DOCS_SESSION"
