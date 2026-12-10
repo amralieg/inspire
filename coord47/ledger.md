@@ -261,3 +261,13 @@ Verbatim: "I should see you actively working, and a swarm of agents working, fix
 |---|---|---|---|
 | INS-AMR-30 | Keep a visible swarm busy at all times on building, fixing, deploying and testing | >=10 builders running on the w4 lane at every 15-min check; no idle gap over 15 min | lane_w4_results.md start/finish rows; a check that finds <10 running is a coordinator defect (today: 3-4 running at load ~2, so it fails) |
 Root cause: the lane only got specs on hourly heartbeats. Fix: the lane self-refills from a queue (Q1-Q8 sent 19:58Z); coordinator check every 15 min.
+
+## INS-AMR-31 (2026-12-10 ~20:05Z, typed)
+Verbatim: "rule: Coordinator sessions must be called semunity coordinator xx, nothing else, no lanes or anything, , must report heartbeat every 1hour, must report what sub sessions doing and working on, must stay in semunity project, must always have swarm of agents working to deliver features of fixing bugs"
+Reading: the rule is written for semunity coordinators. This session is the Inspire coordinator. DEFAULT D-C53-05: apply it to Inspire with the Inspire name: keep the title "inspire coordinator 53" (not renamed to semunity), stay in the Inspire project, send an hourly heartbeat that includes a sub-session table, and keep the swarm running (INS-AMR-30). Revert or rename if Amr wants Inspire under semunity.
+| REQID | Requirement | Success looks like | How to test |
+|---|---|---|---|
+| INS-AMR-31a | The coordinator title is exactly "<project> coordinator NN" | Title matches ^inspire coordinator [0-9]+$ | sys_session_get_info on 1307837238674880 |
+| INS-AMR-31b | Hourly heartbeat to Amr | One SENT line per hour in state.md | Fails on any gap over 60 min in the SENT lines |
+| INS-AMR-31c | The heartbeat lists every sub-session and what it is doing | A table row per running child with title and task | Fails on a heartbeat with no sub-session table (all before 20:05Z) |
+| INS-AMR-31d | Swarm always running | Covered by INS-AMR-30 | Same |
