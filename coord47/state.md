@@ -453,3 +453,9 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - Dispatched: b205 Opus integ47b CI verdict (1307837238676139), b206 RC install + CUJ walks (..140), b207 REQ-649 (..141), b208 F02/F07/F08 (..144), b209 page problems (..146), b210 Genie CI (..150), b211 errpage class (..154), b212 invented-rule audit (..156).
 - Mac cleanup asked by 72637003020970: answered (keep 3 backups + ui_audit if not on origin; deletion is Amr's call).
 - c52fx_C already valued before b188 walk (rows 1,2,4,8,9,10): needs re-seed decision, not CUJ, parked.
+
+## c53 ~15:05Z rule change (relayed by 72637003017708, golden 1d4071f)
+- No new builders on amr-arclets (load 137 / 8 cores). Lane "inspire coordinator 53 lane semunity-w4" = 1307837238676226 (host 20f37a13e740401d9a308d0089d10a02). Results on branch state/c53-lane-w4, ~/c53/lane_w4_results.md. Specs via sys_session_message.
+- Sent lane b213: wait for 98fd1fe on inspire-rc2g-uae, then rc46_walks (b206 ended its turn mid-install, pid 2662895 local).
+- b210 Genie READY after embed regen (3 drift tests). b211 no change needed; merge b196 state/c53-b196-c12b 976690f.
+- Running here (let finish): b205 Opus CI verdict, b207, b208, b209, b212.
