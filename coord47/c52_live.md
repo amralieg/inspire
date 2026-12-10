@@ -81,7 +81,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b119 | walk batch 4 | state/c52-cov-walk 668dd85 | 00:0xZ | DONE 22 PASS / 27 AMBER / 1 NR / 0 FAIL |
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
 | b121 | walk fixtures (fresh test session, 1 test MVP, locked catalog) | state/c52-cov-walk | 00:51Z | running |
-| b122 | untested features batch 4 + REQ-501/593g-2 gaps | lane/c47_i45_untested4 | 00:51Z | running |
+| b122 | untested features batch 4 | lane/c47_i45_untested4 0cf3e2388 | 01:0xZ | DONE 3 new, 16 covered; O06 red on base (fixed by o06 lane) |
 | b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 010ff93fb | 00:5xZ | DONE 1 new, 13 covered, 0 reopen |
 | b127 | BUG-14b font subset | lane/c47_i45_bug14b 5046fdaf6 | 01:4xZ | READY45 partial (ar/he/ja; +1.8 MB; notices TODO) |
 | b124 | runner3 | state/c52-runner3 dc6f191ba | 00:5xZ | PARTIAL: names + serial ok; RC7C-C-01 120 s -> b125 |
@@ -149,7 +149,7 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## Old reds: Word REQ-566/574 = runner soffice aborts at UNO bootstrap (b17 PARTIAL; next local strace, low priority). (C36-W1a-01, a3 = FLAKE per b15; c28Crisp Chromium stall a1/RC7C-C-01 = infra, investigate if it persists in integ38.)
 ## integ40 brief: + funit_speed fc8b61f39; + match 8a2e13227; + gaps 479af5f28 (run RunsPage, Start/Results header ui files); + req803 r5b dd1a71fff (scale walk after install); + be_timing 1b4a17a04; + aud01d 0643527d2 (proven by name); + checkaccess cf021d9a5; + fe2 e01f77f3a (run c46SlideWords, w83SlideWordsSweep, c44ExecSummary); docs_loading 3893fba26 (show c52DocsLoading by name); siblings2 792c4e371 only after a test-only red on a regen branch (2 new v261 tests).
 ## Runs task lanes: A1 backend (b92), A3 pane (b93), A2 page (next slot), A4 tests+6-cell walk (after A1-A3).
-## integ45 queue: ledger 3c957c565 (run repoLedger + ledger gate tests), bug14b 5046fdaf6 (+ THIRD_PARTY_NOTICES OFL entry), o06 ca18f3e15 (+ runs_int d601f6709 if not in integ44), untested4/bugs3 lanes, runner3.
+## integ45 queue: untested4 0cf3e2388 + untested_bugs3 010ff93fb, ledger 3c957c565 (run repoLedger + ledger gate tests), bug14b 5046fdaf6 (+ THIRD_PARTY_NOTICES OFL entry), o06 ca18f3e15 (+ runs_int d601f6709 if not in integ44), untested4/bugs3 lanes, runner3.
 ## integ43 queue: fe_regress (b94), shell 1a50f8463, q12b (b88), q13q14 (b89), q15 (b90), rename (b91).
 ## integ41 queue: kinds_speed 89b0c0c30, c36merge 7145a0e22, matchscore 749e1afda, bug21b 40a96e5c6 (green in integ41 CI), kinds_speed (b74), agentpptx b1f51ba3f (includes pptx_money 6e2608b86; run doc money files by name), snap_types (b76), funit_speed done in 40.
 ## integ39 brief must include: F20 4b2540bf6 (regen); req478 1702e7a46 if not in integ38; F21 + F20 lanes; walk SP /logz 403 (finding); prov0 red proof (--uifile req609Kinds.ui.test.mjs on d819fb575, then delete probe branch) + RunHeader/showHeader ui neighbours; then pick prov0 b8dc44e32.
