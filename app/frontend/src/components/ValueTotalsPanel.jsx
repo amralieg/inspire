@@ -257,7 +257,7 @@ export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', c
   return (
     <div data-run-value="" className={`text-caption text-text-secondary ${className}`}>
       {totals.length > 0 ? (
-        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('value').box}`}>
+        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('runValue').box}`}>
           <span data-run-phrase="" className={`font-semibold uppercase tracking-wide text-text-secondary ${compact ? 'whitespace-nowrap' : ''}`}>{label}</span>
           <span className="text-[18px] font-extrabold tabular-nums"><RunValueTotal value={value} neutral /></span>
           {compact ? (
