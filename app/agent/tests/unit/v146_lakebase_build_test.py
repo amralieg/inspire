@@ -1318,3 +1318,11 @@ def test_a_table_scope_view_and_a_lakebase_copy_name_stay_within_the_255_charact
             "datasets": [{"name": "d" * 40, "sql": "SELECT 1"}]}
     copies = agent_ns["implement_lakebase_copies"]([page], "_inspire_row", shell_sql, {})
     assert all(len(c["view"].split(".")[-1]) <= 255 for c in copies), "the copy name counts the result table name too"
+
+
+def test_d_c52_33_lakebase_warning_names_host_and_user_without_fake_values(agent_ns):
+    raw = "connection failed: could not connect to host 'pg-7f3a.db.example.net' as user 'svc-app@example.com': timeout expired"
+    text = agent_ns["implement_lakebase_fallback"](raw)
+    assert "Lakebase could not be reached (host and user hidden)" in text, text
+    assert agent_ns["INSPIRE_REDACTED_VALUE"] not in text, text
+    assert "pg-7f3a" not in text and "svc-app" not in text, text
