@@ -61,6 +61,7 @@ if (phase === 'build') {
         if (await perm.count()) { await perm.last().getByRole('button', { name: /^Close$/ }).or(perm.last().locator('button[aria-label*=lose]')).first().click().catch(() => page.keyboard.press('Escape')); await page.waitForTimeout(1500); permSeen = `step ${i}: ${(await perm.last().innerText().catch(() => '')) || 'closed'}`.slice(0, 200); }
       }
       const dlg = page.locator('[role=dialog]').last();
+      for (let k = 0; k < 40 && (await dlg.getByRole('button', { name: /^Checking access/ }).count()); k++) await page.waitForTimeout(3000); // b246: the last step shows a disabled "Checking access…" until the access check ends
       if (await dlg.getByRole('button', { name: 'All Good, Build it Now' }).count()) { built = true; return { rag: 'PASS', detail: 'Build step reached' }; }
       const nx = dlg.getByRole('button', { name: /^(Next|Back to summary)/ }).last();
       for (let k = 0; k < 60 && (await nx.isDisabled()); k++) await page.waitForTimeout(3000);

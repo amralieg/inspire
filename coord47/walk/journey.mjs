@@ -78,7 +78,26 @@ async function wizard(ctx, launchRun) {
   });
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
-  await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => { await next(); await visible(page.locator('[data-wiz-step=filters]')); });
+  await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
+    await next(); await visible(page.locator('[data-wiz-step=filters]'));
+    if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
+    const [col, val] = String(a.filters).split('=');
+    for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
+    await page.getByRole('radio', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
+    await page.getByLabel('Search column names', { exact: true }).fill(col); await settle(page, 4000);
+    await page.getByRole('button', { name: new RegExp(`^Row filter on ${col}`) }).first().click();
+    await page.getByLabel(new RegExp(`^Operator for `)).first().selectOption({ label: 'is not' });
+    await page.getByLabel(new RegExp(`^Value for `)).first().fill(val);
+    await page.getByRole('button', { name: 'Add value', exact: true }).click();
+    await page.getByRole('button', { name: 'Add filter', exact: true }).click(); await settle(page, 1500);
+    await page.waitForFunction(() => /Your filters \(\d+\)/.test(document.body.innerText), null, { timeout: 30000 }).catch(() => {}); // b263: the list renders after the row count, not at once
+    const chips = Number(((await text(page)).match(/Your filters \((\d+)\)/) || [])[1] || 0); // b263: read the dialog text; the chip attribute is not on the installed build
+    if (a.label) await page.locator('[data-use-case-label-text]').fill(String(a.label));
+    const lab = a.label ? await page.locator('[data-use-case-label-text]').inputValue() : '';
+    writeFileSync(`${out}/filters_step_text.txt`, await text(page)); // b246: evidence of what the Filters step shows after Add filter
+    meta.filterChips = chips; meta.label = lab;
+    return { filterChips: chips, label: lab, rag: chips >= 1 && (!a.label || lab === String(a.label)) ? 'PASS' : 'FAIL' };
+  });
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
     await next(); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
@@ -92,6 +111,7 @@ async function wizard(ctx, launchRun) {
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
     const n = await page.getByRole('checkbox', { name: /^Run / }).evaluateAll((l) => l.filter((x) => x.checked).length);
+    if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
   }, { settle: 2000 });
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
