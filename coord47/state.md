@@ -442,3 +442,4 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - SENT 13:08Z hourly to Amr.
 - 13:25Z: b192 DONE (O06 fix 62787e1e1 already in integ46; run 496157773948867 all python green). b194 DONE state/c53-rc46-walks2 857794f (C06_APP must be a full https URL). b183 PARTIAL (UI run 1053238631531202 green; full 736994848363532 -> b198). b191 PARTIAL (PDF 3,986,475 > 3,900,000; packing no gain) -> b199 Opus. b186 DONE fontretry lane/c47_i46_fontretry 353f005b3 READY (b193 told to add it).
 - New: b196 1307837238675235, b197 1307837238675244, b198 1307837238675280, b199 1307837238675289 (Opus), b200 1307837238675304. Live 10: b181 b177 b188 b193 b195 b196 b197 b198 b199 b200.
+- 13:45Z: b195 PARTIAL (REQ-372/272/783 PASS; REQ-649 pending run 583996258873602) state/c53-b195-walk 995d03d54ff9. New b201 1307837238675329 REQ-649 verdict. Live 10.
