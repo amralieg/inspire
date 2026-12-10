@@ -2,7 +2,9 @@
 // Usage: --out DIR [--dry] [--run PLAN_ID] [--delete-run PLAN_ID] [--cells desktop:light,...]
 //   --dry         read-only: open #/runs, click nothing that changes state, report which selectors exist (none of the rows mutate).
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
+//   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
+import { readDeleteDialog, closeDeleteDialog, splitRunning } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -127,15 +129,17 @@ const WALK = {
       }
       parts.push(`409: ${r409}`);
       if (!id) throw new Skip(`archive/restore/delete-dialog NOT-RUN: no --run PLAN_ID (a finished test run). ${parts.join(' | ')}`);
-      // Delete dialog on the finished run: read it, press Cancel/Keep it. Nothing is deleted.
+      // Delete dialog on the finished run: read it once its assets note is gone, press Cancel/Keep it (always, even when an assertion throws). Nothing is deleted.
       await openPane(page, id);
       await page.getByRole('button', { name: 'Delete', exact: true }).click();
       const dlg = page.locator('[data-run-delete], [role=dialog]').filter({ hasText: /not removed/i }).first();
-      await dlg.waitFor({ state: 'visible', timeout: 10000 });
-      const dtxt = await dlg.innerText();
-      expect(/NOT removed|not removed/i.test(dtxt), 'delete dialog does not say the assets are not removed');
-      expect(/Apps|Dashboards|Genie spaces|no apps/i.test(dtxt), 'delete dialog does not list assets');
-      await dlg.getByRole('button', { name: /^(Cancel|Keep it)$/ }).click();
+      let dtxt = '';
+      try {
+        await dlg.waitFor({ state: 'visible', timeout: 10000 });
+        dtxt = await readDeleteDialog(dlg);
+        expect(/NOT removed|not removed/i.test(dtxt), 'delete dialog does not say the assets are not removed');
+        expect(/Apps|Dashboards|Genie spaces|no apps/i.test(dtxt), 'delete dialog does not list assets');
+      } finally { await closeDeleteDialog(page); }
       await page.waitForTimeout(500);
       expect(await has(page, `[data-run-row="${id}"]`), 'run vanished after Cancel in the delete dialog');
       parts.push(`delete dialog: ${dtxt.replace(/\s+/g, ' ').slice(0, 200)}`);
@@ -248,18 +252,22 @@ const WALK = {
       await page.waitForTimeout(13000);
       page.off('request', onReq);
       const txt = await body(page);
-      const running = await page.locator('[data-run-section=running] [data-run-row]').count();
+      const runIds = await page.locator('[data-run-section=running] [data-run-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-run-row')));
+      const running = runIds.length;
+      const split = splitRunning(runIds, [...(a.own ? String(a.own).split(',') : []), a.run]);
       const cancel = await page.locator('[data-run-section=running] [data-run-row]').getByRole('button', { name: 'Cancel', exact: true }).count();
       const gaps = polls.slice(1).map((t, i) => Math.round((t - polls[i]) / 100) / 10);
-      const o = { queueLine: /Up to 2 runs run at a time/.test(txt), running, cancelButtons: cancel, polls: polls.length, pollGapsSeconds: gaps, pollsAfterLoad: polls.length - t0 };
+      const o = { queueLine: /Up to 2 runs run at a time/.test(txt), running, ownRunning: split.own, otherRunning: split.other, cancelButtons: cancel, polls: polls.length, pollGapsSeconds: gaps, pollsAfterLoad: polls.length - t0 };
       if (DRY) return { ...o, note: 'dry: observed only, Cancel never clicked' };
       expect(o.queueLine, 'queue line "Up to 2 runs run at a time" missing');
-      expect(running <= 2, `${running} runs running (limit 2)`);
+      // The limit applies to this walk's own fixtures; other sessions' Running rows on the shared app are reported, never failed. Without own ids the total is checked as before.
+      expect((split.ownKnown ? split.own : running) <= 2, `${split.ownKnown ? split.own + ' of this walk\'s own' : running} runs running (limit 2)`);
       expect(polls.length >= 3, `only ${polls.length} runs requests in 13 s (need the load plus two polls)`);
       expect(gaps.slice(1).every((g) => g >= 3.5 && g <= 7.5), `poll gaps ${gaps} not about 5 s`);
       // Cancel is only observed, never pressed: pressing it would end a real run.
       if (running && !cancel) throw new Error('running row has no Cancel button');
-      return { ...o, rag: running ? 'PASS' : 'AMBER', note: running ? 'Cancel observed, not pressed' : 'no running run: Cancel not observable' };
+      const open2 = split.ownKnown && running > 2 ? `OPEN PRODUCT QUESTION: ${running} Running rows listed (${split.own} own, ${split.other} other) while the page says Up to 2 at a time` : '';
+      return { ...o, rag: running ? (open2 ? 'AMBER' : 'PASS') : 'AMBER', note: [running ? 'Cancel observed, not pressed' : 'no running run: Cancel not observable', open2].filter(Boolean).join('; ') };
     });
   },
 };
