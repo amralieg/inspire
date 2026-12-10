@@ -91,6 +91,9 @@ export function setNode(result, overrides, fqn, inn) {
     const now = new Map();
     walk(result?.catalogs, next, true, (n) => now.set(n.fqn, n.in));
     sibs.forEach((s) => { if (was.get(s.fqn) === false && now.get(s.fqn)) next[s.fqn] = false; });
+    // REQ-649: a node Stop left out ("not sorted, left out") has every node under it left out too; including it includes them all
+    const under = (n) => (n.children || []).forEach((c) => { if (c.reason === 'not sorted, left out' && !isOverride(next, c.fqn)) next[c.fqn] = true; under(c); });
+    under(trail[trail.length - 1]);
   } else {
     const idx = trail.length - 1;
     const parent = trail[idx - 1];
