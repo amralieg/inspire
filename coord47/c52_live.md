@@ -69,14 +69,14 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b132 | integ44 4 reds fix | lane/c47_i45_fix44 3a75456d1 | 02:14Z | DONE READY45 CI 512505879669454 |
 | b133 | integ45 RC | lane/c47_integ45 fd8623446 | 05:2xZ | NO-INSTALL D-C52-31 (zip budget, REQ-488, O06 test) |
 | b148 | zip fit | lane/c47_i46_zipfit abe0312a3 | 09:0xZ | READY46 (zip 8.62 MB) |
-| b163 | REQ-313 guarded font fetch | lane/c47_i46_zipfit2 | 09:19Z | running |
+| b163 | REQ-313 guarded font fetch | lane/c47_i46_zipfit2 cf75a9ca5 | 09:19Z | READY46 (CI 357119032956830 6/6) |
 | b164 | integ46 PREP | lane/c47_integ46 571cd7e81 | 09:53Z | PREPPED2, waits GO (v120 + REQ-313) |
 | b165 | walk retries (filters, docs, Genie, currency) | state/c52-cov-walk-retry | 09:25Z | running |
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
 | b157 | CUJ-C walk harness | state/c52-cuj-c4 5b3e326 | 09:3xZ | PARTIAL C07/C08 PASS |
 | b166 | C12 re-walk + phone landing | state/c52-cuj-c4 c2be876 | 09:4xZ | PARTIAL: landing intended; C12 not walked |
 | b167 | F09 red + REQ-231/512b/361 | lane/c47_i46_ambers | 09:39Z | running |
-| b168 | locked schema shows Accessible | lane/c47_i46_locked | 09:39Z | running |
+| b168 | locked schema shows Accessible | - | 09:39Z | DONE: FIXTURE, D-C52-36, Q16 |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
@@ -106,7 +106,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b162 | Lakebase warning + v2 side-App card wording | lane/c47_i46_wording | 09:00Z | running |
 | b153 | REQ-611 wording | lane/c47_i46_req611 8ec0bba55 | 07:1xZ | READY46 |
 | b154 | PDF speed r1 | lane/c47_i46_pdfperf 38f5f3849 | 07:4xZ | PARTIAL (RC7C 120.2 s) |
-| b160 | PDF speed r2 | lane/c47_i46_pdfperf | 09:19Z | resumed (header fix) |
+| b160 | PDF speed r2 | lane/c47_i46_pdfperf 422706efd | 09:19Z | READY46 RC7C 120->29 s, 3.986 MB (14 KB margin) |
 | b155 | fixture c52fx_C | state/c52-cov-walk-fx2 eec6dc1 | 09:1xZ | DONE (who calculated B: unknown) |
 | b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
@@ -201,3 +201,7 @@ CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, 
 ## integ46 queue: base integ45 fd8623446 + zipfit (incl bug14b2) + fix45 ... (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + cujc a5d670111 + b143/b144/b145/b146/b147 READY46 lanes.
 
 ## Queue next free slot: Lakebase warning placeholder 'a data value' (after b152 locates it); PDF export perf (pngIndexed.js decode+pako level 9; c28Crisp a1 80.6 s, RC7C-C-01 108.6 s vs 120 s on aarch64; profile on CI first, keep 4 MB cap). Fresh un-valued fixture (c52fx_B got calculated 16/16 by someone).
+| b171 | PDF size margin (row filter) | lane/c47_i46_pdfsize | 10:14Z | running |
+| b172 | untested features batch 6 | lane/c47_i46_untested6 | 10:14Z | running |
+| b173 | untested bugs batch 4 | lane/c47_i46_untested_bugs4 | 10:14Z | running |
+| b174 | walk guard: un-valued fixture | state/c52-walkguard | 10:14Z | running |
