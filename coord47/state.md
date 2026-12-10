@@ -435,3 +435,8 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
   b181 integ46 verdict 1307837238674916 | b182 wording CI 1307837238674917 | b183 bugs4 CI 1307837238674918 | b184 PDF palette quantize 1307837238674921 | b185 Filters/Find walk 3 1307837238674925 | b186 font retry redo 1307837238674927 | b187 RC walk-suite prep 1307837238674931 | b188 walk guard live proof (create call lost: unverified; re-dispatch if no ~/c53/b188 or report by next heartbeat) | b189 C12 5 cells 1307837238674940.
 - c52 children still live: b177 Genie scope 1307837238674755 (running). Done: b176 (re-walk -> b185), b178 walkguard2 71e3d07 (-> b188), b179 cuj-c5 f095c58 C12a walk-only, light cell PASS 252247079875044 (-> b189), b180 (idle; report /tmp/c52_b180_report.md). b175 brief lost (-> b186).
 - NEXT: on b181 INSTALL-OK run the QUEUE install path from the c52 HANDOFF block.
+
+### c53 heartbeat 13:08Z
+- Done: b182 PARTIAL (D-C52-33 green), b184 PARTIAL (palette bits, unmeasured), b185 PARTIAL (5 rows PASS, 2 harness-limited), b187 DONE (rc46_walks.sh e066301), b189 DONE (C12 all 6 cells PASS, phone open_app AMBER), b190 DONE READY47 wording.
+- Live: b181 1307837238674916 integ46 verdict, b183 1307837238674918 bugs4 CI, b186 1307837238674927 fontretry, b188 1307837238675105 walkguard, b191 1307837238675097 PDF (nudged), b192 1307837238675100 O06, b177 (c52 child) genie scope, b193 1307837238675169 integ47 prep, b194 1307837238675174 C06 override, b195 1307837238675178 Filters/Find gaps, b196 create unknown (retry if no ~/c53/b196).
+- SENT 13:08Z hourly to Amr.
