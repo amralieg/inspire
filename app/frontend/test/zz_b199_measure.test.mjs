@@ -67,22 +67,10 @@ test('b199 T1 baseline: per page kind, size, palette, duplicates', async () => {
   L('T1 sum idat', idat, 'pages', np, 'jpeg', jpeg, 'pages', nj, 'other streams', streamsOther, 'rest', bytes.length - idat - jpeg - streamsOther, 'dup images', [...hashes.values()].filter((v) => v > 1).join(','));
 });
 
-for (const [k, opt] of Object.entries({ L8: { level: 8 }, L8M9: { level: 8, memLevel: 9 }, L9M9: { level: 9, memLevel: 9 }, L7M9: { level: 7, memLevel: 9 } })) {
+for (const [k, opt] of Object.entries({ L8: { level: 8 }, L9: { level: 9 }, L9M9: { level: 9, memLevel: 9 }, L9M9F: { level: 9, memLevel: 9, strategy: 1 } })) {
   test(`b199 T2 deflate ${k}`, () => {
     const t0 = Date.now(); let n = 0; for (const r of RAW) n += pako.deflate(r, opt).length;
     let z = 0; for (const r of RAW.slice(0, 8)) z += zlib.deflateSync(r, { ...opt, memLevel: opt.memLevel || 8 }).length;
     L('T2', k, 'sum', n, 'ms', Date.now() - t0, 'node-zlib first8', z);
   });
 }
-
-test('b199 T3 scale 2.084', async () => { const was = PDF_RASTER.scale; PDF_RASTER.scale = 2.084; try { await build('T3 s2.084'); } finally { PDF_RASTER.scale = was; } });
-test('b199 T4 scale 2.08', async () => { const was = PDF_RASTER.scale; PDF_RASTER.scale = 2.08; try { await build('T4 s2.08'); } finally { PDF_RASTER.scale = was; } });
-
-test('b199 T5 palette 12 and 8', async () => {
-  const sum = { 16: 0, 12: 0, 8: 0 }; const nul = { 16: 0, 12: 0, 8: 0 };
-  await build('T5', async (r) => {
-    const img = decodePng(Buffer.from(r.dataUrl.split(',')[1], 'base64'));
-    for (const max of [16, 12, 8]) { const out = indexedPng(img, { max }); if (out) sum[max] += idatOf(out).idat.length; else nul[max]++; }
-  });
-  L('T5 idat by max', JSON.stringify(sum), 'null', JSON.stringify(nul));
-});
