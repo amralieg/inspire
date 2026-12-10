@@ -86,3 +86,23 @@ test('REQ-313: the PDF font fetch reports a failed font load', async () => {
     await assert.rejects(loadFont('NotoMissing.woff'), /could not load the font NotoMissing\.woff/);
   } finally { globalThis.fetch = realFetch; globalThis.process = realProcess; }
 });
+
+test('REQ-503: a transient font fetch failure is retried and a failed load is not cached', async () => {
+  const { fetch: realFetch, process: realProcess } = globalThis;
+  const fs = await import('node:fs/promises'); const { FONT_FILES } = await import('../src/lib/docgen/fonts/index.js');
+  const file = FONT_FILES.at(-1)[0]; const bytes = await fs.readFile(new URL(`../src/lib/docgen/fonts/${file}`, import.meta.url));
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; if (calls === 1) throw new TypeError('network'); if (calls === 2) return new Response('busy', { status: 503 }); return new Response(bytes, { status: 200 }); };
+  globalThis.process = undefined;
+  try {
+    const font = await loadFont(file);
+    assert.equal(calls, 3, 'two transient failures, then success');
+    assert.ok(font.tables.cmap);
+  } finally { globalThis.fetch = realFetch; globalThis.process = realProcess; }
+  globalThis.process = undefined;
+  let n = 0; globalThis.fetch = async () => { n++; return new Response('nope', { status: 404 }); };
+  try {
+    await assert.rejects(loadFont('NotoGone.woff'), /could not load the font/); assert.equal(n, 1, 'a 404 is not retried');
+    await assert.rejects(loadFont('NotoGone.woff'), /could not load the font/); assert.equal(n, 2, 'a failed load is not cached');
+  } finally { globalThis.fetch = realFetch; globalThis.process = realProcess; }
+});
