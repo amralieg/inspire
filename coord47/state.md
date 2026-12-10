@@ -463,3 +463,5 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - ~17:00Z: b207 NOT-WALKABLE (harness). Lane b216 Opus walk, b217 D-C53-03 scope include fix.
 
 - 16:40Z heartbeat SENT to Amr: lane w4 running b213-b217 (load low), amr-arclets load 30 (b205 done provisional NOT-READY, fixes in b215; b208/b212 still running). ETAs unchanged: integ47c ~17:45Z, RC ~18:30Z.
+
+- 17:20Z b208 DONE: CUJ-C-F07 PASS, F08 PASS (run 652538369320439, state/c53-b208-bugs4live a019705e8e19); F02 NOT-WALKABLE (needs unreadable source fixture) -> lane b219 corrected. b216 FAIL Classify 0 tables (product defect) -> b217 fix 2d58a2c4888c on lane/c47_i47_scope_include, CI fail-first 346608563318785 / pass 1079036158077989; sent to b215 for integ47c; b218 re-walk queued.
