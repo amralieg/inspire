@@ -84,7 +84,15 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
 | b121 | walk fixtures | state/c52-cov-walk bd4b600 | 00:51Z | DONE fixtures.json |
 | b134 | build/App bug walks | state/c52-cov-walk-app 238acc0 | 03:1xZ | DONE P5 F2 NW32 |
-| b136 | REQ-285/057 Reopen fix (generated App) | lane/c47_i46_reopen | 03:45Z | running |
+| b136 | REQ-285/057 Reopen fix (generated App) | lane/c47_i46_reopen | 03:45Z | resumed D-C52-30 (ffe5bd996) |
+| b137 | walk tested-only shard 0 | state/c52-cov-walk-s0 | 04:31Z | running |
+| b138 | walk tested-only shard 1 | state/c52-cov-walk-s1 | 04:31Z | running |
+| b139 | walk tested-only shard 2 | state/c52-cov-walk-s2 | 04:31Z | running |
+| b140 | MVP rebuild fixture + 22 BUILD rows | state/c52-cov-walk-build | 04:31Z | running |
+| b141 | Classify whole-schema exclusion bug | lane/c47_i46_classify | 04:31Z | running |
+| b142 | REQ-765 Review score box | lane/c47_i46_req765 | 04:31Z | running |
+| b143 | CUJ-C C06-C12 App shell fixes | lane/c47_i46_cujc | 04:31Z | running |
+| b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
 | b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
 | b122 | untested features batch 4 | lane/c47_i45_untested4 0cf3e2388 | 01:0xZ | DONE 3 new, 16 covered; O06 red on base (fixed by o06 lane) |
 | b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 010ff93fb | 00:5xZ | DONE 1 new, 13 covered, 0 reopen |
