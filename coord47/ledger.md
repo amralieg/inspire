@@ -252,3 +252,5 @@ Reading: "semunity" = Inspire here (DEFAULT; c53 is the Inspire coordinator).
 D-C53-01: install integ47b on the RC App in parallel with the CI verdict; the walks are the real end-to-end gate (b206).
 D-C53-02: PDF 3.9 MB margin dropped (INS-AMR-28); REQ-563 "under 4 MB" stays (PDF is 3.99 MB, passes).
 | D-C53-03 | Decision (coordinator default, 17:00Z, Amr RC review list): on Classify, ticking a catalog/schema + Include selected includes all its tables (today 0, Next stays disabled with >100 tables, REQ-649). Lane b217 builds it fail-first; b216 (Opus) walks it. Revert if Amr picks otherwise. |
+
+- D-C53-04 (16:50Z, coordinator default per INS-AMR-28): b212 audit PARTIAL (45/980 numeric test lines read) found 7 agent-set numeric rules with no Amr quote (bundle 50,000-byte margin, PDF 4 MB, 10-12 pt, 4.5:1 contrast, 55% page fill, 28 px gaps, Implement pixel sizes). Rule: a red test on one of these does not block the RC and gets no builder time; no second audit pass (non-CUJ). Kept: 1 page/slide per use case, 8 MiB save cap, 600-use-case export, value box above footer. Revert if Amr says otherwise. Report: coord47/c53_b212_invented_audit.md
