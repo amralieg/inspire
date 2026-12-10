@@ -320,6 +320,21 @@ class AssetsTest(unittest.TestCase):
         self.assertIn("(1 copied, 3 already there)", said)
         self.assertEqual((self.root / "fonts" / "inter-400.ttf").read_bytes(), self.files["fonts/inter-400.ttf"])
 
+    def test_the_pdf_fonts_of_the_assets_are_copied_into_the_apps_static_folder(self):
+        """REQ-503 BUG-14b: the fonts are not in the App zip (10 MB limit); the installer puts them where the App serves static files."""
+        shutil.rmtree(self.assets)
+        self.assets.mkdir()
+        files = support.make_assets(self.assets, files={"fonts/noto-sans-kr-1-400-normal.woff": b"woff1",
+                                                         "fonts/inter-400.ttf": b"ttf", "licenses/inter.txt": b"OFL\n"})
+        tar = self.tmp / "fonts.tar"
+        support.release.write_assets_tar(self.assets, "v1.3.0", tar, support.release.load_starter())
+        source = self.tmp / "app"
+        ctx = {"ASSETS_TAR": str(tar), "ASSETS_ROOT": str(self.version_root), "RELEASE_VERSION": "v1.3.0", "SOURCE_FOLDER": str(source)}
+        with contextlib.redirect_stdout(io.StringIO()):
+            setup.step_assets(ctx)
+        self.assertEqual(os.listdir(source / "frontend" / "dist" / "fonts"), ["noto-sans-kr-1-400-normal.woff"])
+        self.assertEqual((source / "frontend" / "dist" / "fonts" / "noto-sans-kr-1-400-normal.woff").read_bytes(), files["fonts/noto-sans-kr-1-400-normal.woff"])
+
     def test_two_builds_of_one_version_get_two_folders_and_the_first_build_keeps_its_files(self):
         """Fails before the fix: both builds wrote <version>/, so the second install replaced the first build's files."""
         second_assets = self.tmp / "second-assets"

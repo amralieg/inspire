@@ -2574,6 +2574,11 @@ def step_assets(ctx):
         os.makedirs(root, exist_ok=True)
         with open(f"{root}/{ASSETS_MANIFEST}", "wb") as handle:
             handle.write(manifest_bytes)
+        fonts = [entry["file"] for entry in files if entry["file"].startswith("fonts/") and entry["file"].endswith(".woff")]
+        if fonts and ctx.get("SOURCE_FOLDER"):  # REQ-503 BUG-14b: the PDF fonts are not in the App zip (10 MB limit); the App serves them as static files
+            os.makedirs(f"{ctx['SOURCE_FOLDER']}/frontend/dist/fonts", exist_ok=True)
+            for file in fonts:
+                shutil.copyfile(f"{root}/{file}", f"{ctx['SOURCE_FOLDER']}/frontend/dist/{file}")
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     ctx["ASSETS_PATH"] = root
