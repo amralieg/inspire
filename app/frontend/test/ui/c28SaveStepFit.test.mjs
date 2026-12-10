@@ -47,7 +47,7 @@ test('each kind is one line: its inputs are in the tooltip, not a second visible
   assert.match(summary, /title="[^"]*Yearly revenue touched/, 'the inputs stay readable as the tooltip');
 });
 
-test('RC11K5-K03b-03: the Save step spends no visible line on a heading or a two-line explainer (605 vs 550 px at 1280x800)', () => {
+test('REQ-496b-r: RC11K5-K03b-03: the Save step spends no visible line on a heading or a two-line explainer (605 vs 550 px at 1280x800)', () => {
   assert.match(summary, /<p class="sr-only">Every kind in this value/, 'the kinds heading is screen-reader only');
   const explainer = /data-step-explainer[^>]*>([^<]*)</.exec(html)[1];
   assert.ok(explainer.length <= 100, `one-line explainer, got ${explainer.length} chars`);

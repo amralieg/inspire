@@ -265,7 +265,8 @@ class PreflightTest(unittest.TestCase):
 
 
 class AppScopesTest(unittest.TestCase):
-    def test_a_fresh_install_never_asks_for_a_scope_the_workspace_refuses_for_apps(self):
+    # REQ-334: a fresh install never asks the workspace for a scope it refuses
+    def test_req_334_a_fresh_install_never_asks_for_a_scope_the_workspace_refuses_for_apps(self):
         # REQ-320 live install (rc7, 21:24 GMT): "unity-catalog" in INSPIRE_APP_OWN_SCOPES made the workspace refuse the App's
         # user_api_scopes ("The specified scope unity-catalog ..."), so a fresh create would install Inspire without user
         # authorization (no catalogs, no runs). Only scopes the Apps API accepts may be asked for; Request for Access falls back

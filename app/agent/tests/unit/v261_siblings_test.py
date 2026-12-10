@@ -108,7 +108,8 @@ def test_the_agent_reads_the_siblings_from_the_implement_table_through_the_table
     assert "__inspire_usecases" not in obj.spark.sql_text[0]
 
 
-def test_the_view_holds_three_columns_of_every_done_status_and_nothing_else(agent_ns):
+# REQ-C47-CUJ-C-F20: the live siblings view lists every done status, so #1 sees #2 and #3
+def test_c47_cuj_c_f20_the_view_holds_three_columns_of_every_done_status_and_nothing_else(agent_ns):
     """C47-CUJ-C-F20 (REQ-011, REQ-065): ready_with_warnings counts as done, from the constant itself."""
     done = agent_ns["IMPLEMENT_DONE_STATUSES"]
     assert "ready_with_warnings" in done
