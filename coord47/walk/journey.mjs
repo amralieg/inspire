@@ -90,6 +90,7 @@ async function wizard(ctx, launchRun) {
     await page.getByLabel(new RegExp(`^Value for `)).first().fill(val);
     await page.getByRole('button', { name: 'Add value', exact: true }).click();
     await page.getByRole('button', { name: 'Add filter', exact: true }).click(); await settle(page, 1500);
+    await page.waitForFunction(() => /Your filters \(\d+\)/.test(document.body.innerText), null, { timeout: 30000 }).catch(() => {}); // b263: the list renders after the row count, not at once
     const chips = Number(((await text(page)).match(/Your filters \((\d+)\)/) || [])[1] || 0); // b263: read the dialog text; the chip attribute is not on the installed build
     if (a.label) await page.locator('[data-use-case-label-text]').fill(String(a.label));
     const lab = a.label ? await page.locator('[data-use-case-label-text]').inputValue() : '';
