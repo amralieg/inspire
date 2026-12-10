@@ -93,6 +93,7 @@ async function wizard(ctx, launchRun) {
     const chips = await page.locator('[data-scope-condition]').count();
     if (a.label) await page.locator('[data-use-case-label-text]').fill(String(a.label));
     const lab = a.label ? await page.locator('[data-use-case-label-text]').inputValue() : '';
+    writeFileSync(`${out}/filters_step_text.txt`, await text(page)); // b246: evidence of what the Filters step shows after Add filter
     meta.filterChips = chips; meta.label = lab;
     return { filterChips: chips, label: lab, rag: chips >= 1 && (!a.label || lab === String(a.label)) ? 'PASS' : 'FAIL' };
   });
