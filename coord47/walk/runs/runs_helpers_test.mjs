@@ -25,4 +25,14 @@ const calls = []; const req = { post: async (u, o) => { calls.push([u, o.data.pl
 ok((await restoreRun(req, 'http://a', { inspire_database: 'd', warehouse_id: 'w' }, 'P1')) === 200 && calls[0][0].endsWith('/runplans/restore') && calls[0][1] === 'P1', 'b265 restoreRun posts runplans/restore for the planId');
 ok(/error/.test(await restoreRun({ post: async () => { throw new Error('x'); } }, 'http://a', {}, 'P1')), 'b265 restoreRun never throws');
 ok(/finally \{ if \(archivedNow[^}]*restoreRun\(/.test(W), 'b265 runs_walk.mjs restores the archived fixture in a finally block');
+// b271: poll helpers (RUN-1 and RUN-2 share one), archived fixture for RUN-1, RUN-3 FIXTURE-ERROR, RUN-4 request wait
+import { pollUntil, archiveRun, savedCostVerdict } from './runs_helpers.mjs';
+let n = 0; const t0 = Date.now();
+ok(await pollUntil(async () => ++n >= 4, { timeout: 5000, step: 20 }) && n === 4, 'b271 pollUntil keeps looking until the condition holds');
+ok(!(await pollUntil(async () => false, { timeout: 150, step: 20 })) && Date.now() - t0 < 2000, 'b271 pollUntil gives up after the timeout');
+const ac = []; ok((await archiveRun({ post: async (u, o) => { ac.push([u, o.data.planId]); return { status: () => 200 }; } }, 'http://a', { inspire_database: 'd', warehouse_id: 'w' }, 'P2')) === 200 && ac[0][0].endsWith('/runplans/archive') && ac[0][1] === 'P2', 'b271 archiveRun posts runplans/archive');
+ok(savedCostVerdict(0, 'x').rag === 'FIXTURE-ERROR' && /Completed/.test(savedCostVerdict(0, 'x').note) && /x/.test(savedCostVerdict(0, 'x').note) && savedCostVerdict(1, 'x') === null, 'b271 RUN-3 names the missing fixture instead of failing or faking');
+ok(/pollUntil\(async \(\) => !\(await has\(page, '\[data-run-section=archived\]/.test(W) && /pollUntil\(async \(\) => !\(await has\(page, `\[data-run-row="\$\{id\}"\]`\)\)/.test(W), 'b271 RUN-1 and RUN-2 both poll for archived rows to drop (same helper)');
+ok(/archiveRun\(/.test(W) && /restoreRun\(page\.request, APP, ctx\.q, a\.run\)/.test(W.split('async RUN2')[0]), 'b271 RUN-1 archives its own fixture and restores it in its finally');
+ok(/savedCostVerdict\(/.test(W) && /pollUntil\(async \(\) => polls\.length >= 3/.test(W), 'b271 RUN-3 uses the fixture verdict, RUN-4 waits for requests with the helper');
 process.exit(fail);

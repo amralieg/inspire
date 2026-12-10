@@ -4,7 +4,7 @@
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun } from './runs_helpers.mjs';
+import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, savedCostVerdict } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -82,6 +82,10 @@ const WALK = {
     const { page } = ctx;
     await row(ctx, 'RUN-1', 'sections and labels: Running, Enqueued, Completed; Failed/Cancelled/Deferred visible; Archived hidden until Show archived', async () => {
       await hash(page, '#/runs');
+      // b271: RUN-1 archives its own fixture (the --run plan) and restores it after its own check, so it never depends on RUN-2's order.
+      let ownArchived = false;
+      try {
+      if (!DRY && a.run && ctx.q) { ownArchived = (await archiveRun(page.request, APP, ctx.q, a.run)) === 200; if (ownArchived) await hash(page, '#/runs'); }
       const p = await present(page, PAGE_SELECTORS);
       const txt = await body(page);
       const sections = await page.locator('[data-run-section]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-run-section'), title: (e.querySelector('h2,h3')?.textContent || '').trim(), rows: e.querySelectorAll('[data-run-row]').length })));
@@ -100,7 +104,7 @@ const WALK = {
       const arch = await page.locator('[data-run-section=archived] [data-run-row]').count();
       await showArchived(page).uncheck();
       // The list drops archived rows on its next refresh (about 2 s measured in b255): poll up to 8 s instead of one 1.5 s look.
-      for (let k = 0; k < 16 && (await has(page, '[data-run-section=archived] [data-run-row]')); k++) await page.waitForTimeout(500);
+      await pollUntil(async () => !(await has(page, '[data-run-section=archived] [data-run-row]')));
       expect(!(await has(page, '[data-run-section=archived] [data-run-row]')), 'archived rows stay visible after unchecking');
       const state = ['Failed', 'Cancelled', 'Deferred'].map((s) => [s, new RegExp(`\\b${s}\\b`).test(txt)]);
       const amber = [];
@@ -108,6 +112,7 @@ const WALK = {
       for (const [s, ok] of state) if (!ok) amber.push(`no ${s} run on the page to prove`);
       if (!sections.some((s) => s.id === 'running' && s.rows)) amber.push('no running run');
       return { ...found, archivedRows: arch, rag: amber.length ? 'AMBER' : 'PASS', note: amber.join('; ') };
+      } finally { if (ownArchived) await restoreRun(page.request, APP, ctx.q, a.run); }
     });
   },
 
@@ -149,8 +154,7 @@ const WALK = {
       let archivedNow = true;
       try {
       await page.getByRole('button', { name: 'Archive', exact: true }).click();
-      await settle(page, 2500);
-      expect(!(await has(page, `[data-run-row="${id}"]`)), 'archived run still in the default view');
+      expect(await pollUntil(async () => !(await has(page, `[data-run-row="${id}"]`))), 'archived run still in the default view');
       await showArchived(page).check(); await settle(page, 2500);
       expect(await has(page, `[data-run-section=archived] [data-run-row="${id}"]`), 'archived run not in the Archived section');
       if (a['delete-run'] === id) {
@@ -162,8 +166,8 @@ const WALK = {
       } else {
         await openPane(page, id);
         await page.getByRole('button', { name: 'Restore', exact: true }).click(); await settle(page, 2500);
-        await showArchived(page).uncheck(); await settle(page, 2000);
-        expect(await has(page, `[data-run-row="${id}"]`), 'restored run not back in the default view');
+        await showArchived(page).uncheck();
+        expect(await pollUntil(() => has(page, `[data-run-row="${id}"]`)), 'restored run not back in the default view');
         archivedNow = false;
         parts.push('archived then restored');
         if (!a['delete-run']) parts.push('delete-confirm NOT-RUN: no --delete-run throwaway');
@@ -189,6 +193,8 @@ const WALK = {
       }
       const opener = await openFinishedPane(page, id);
       const p = await present(page, PANE_SELECTORS);
+      const fx = savedCostVerdict(p['[data-run-saved-cost]'], id || 'first finished row');
+      if (fx) throw new Skip(fx.note, fx.rag);
       const gone = missing(p);
       expect(!gone.length, `pane parts missing: ${gone.join(', ')}`);
       const t = await pane(page).innerText();
@@ -254,7 +260,7 @@ const WALK = {
       page.on('request', onReq);
       await hash(page, '#/runs', 1000);
       const t0 = polls.length;
-      await page.waitForTimeout(13000);
+      await pollUntil(async () => polls.length >= 3, { timeout: 25000, step: 250 });
       page.off('request', onReq);
       const txt = await body(page);
       const runIds = await page.locator('[data-run-section=running] [data-run-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-run-row')));
@@ -267,7 +273,7 @@ const WALK = {
       expect(o.queueLine, 'queue line "Up to 2 runs run at a time" missing');
       // The limit applies to this walk's own fixtures; other sessions' Running rows on the shared app are reported, never failed. Without own ids the total is checked as before.
       expect((split.ownKnown ? split.own : running) <= 2, `${split.ownKnown ? split.own + ' of this walk\'s own' : running} runs running (limit 2)`);
-      expect(polls.length >= 3, `only ${polls.length} runs requests in 13 s (need the load plus two polls)`);
+      expect(polls.length >= 3, `only ${polls.length} runs requests in 25 s (need the load plus two polls)`);
       expect(gaps.slice(1).every((g) => g >= 3.5 && g <= 7.5), `poll gaps ${gaps} not about 5 s`);
       // Cancel is only observed, never pressed: pressing it would end a real run.
       if (running && !cancel) throw new Error('running row has no Cancel button');

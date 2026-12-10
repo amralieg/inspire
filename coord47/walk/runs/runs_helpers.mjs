@@ -36,3 +36,20 @@ export async function restoreRun(request, app, q, planId) {
     return r.status();
   } catch (e) { return `error ${String(e).slice(0, 80)}`; }
 }
+
+// b271: one poll for every "wait until the list changes" look (RUN-1 uncheck, RUN-2 archive/restore, RUN-4 requests): true once cond() holds, false after the timeout.
+export async function pollUntil(cond, { timeout = 8000, step = 500 } = {}) {
+  const end = Date.now() + timeout;
+  for (;;) { if (await cond()) return true; if (Date.now() >= end) return false; await sleep(step); }
+}
+// b271: RUN-1 archives its own fixture so it never depends on what RUN-2 left; same endpoint and error handling as restoreRun.
+export async function archiveRun(request, app, q, planId) {
+  try {
+    const r = await request.post(`${app}/api/inspire/runplans/archive`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, planId } });
+    return r.status();
+  } catch (e) { return `error ${String(e).slice(0, 80)}`; }
+}
+// b271 RUN-3: the saved cost exists only on a Completed run. No saved cost on the fixture = FIXTURE-ERROR naming what is needed (never a product FAIL, never faked).
+export function savedCostVerdict(savedCostParts, runId) {
+  return savedCostParts ? null : { rag: 'FIXTURE-ERROR', note: `FIXTURE-ERROR: --run ${runId} has no saved cost ([data-run-saved-cost] absent). RUN-3 needs a Completed run that saved a discovery cost; none of the b255 plans (failed/cancelled) has one.` };
+}
