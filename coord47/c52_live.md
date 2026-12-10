@@ -89,10 +89,11 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b138 | walk tested-only shard 1 | state/c52-cov-walk-s1 | 04:31Z | running |
 | b139 | walk tested-only shard 2 | state/c52-cov-walk-s2 | 04:31Z | running |
 | b140 | MVP rebuild fixture + 22 BUILD rows | state/c52-cov-walk-build | 04:31Z | running |
-| b141 | Classify whole-schema exclusion bug | lane/c47_i46_classify | 04:31Z | running |
+| b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
 | b145 | aarch64 timing reds | lane/c47_i46_perf / state/c52-runner4 | 04:41Z | running |
 | b146 | Match job 419897328132141 + stuck A26 session triage | lane/c47_i46_match | 05:13Z | running |
+| b147 | A32 deferral states | lane/c47_i46_defer | 05:21Z | running |
 | b143 | CUJ-C C06-C12 App shell fixes | lane/c47_i46_cujc | 04:31Z | running |
 | b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
 | b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
@@ -175,4 +176,4 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
 
-## integ46 queue (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + b141/b143/b144/b145 READY46 lanes.
+## integ46 queue (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + b143/b144/b145/b146/b147 READY46 lanes.
