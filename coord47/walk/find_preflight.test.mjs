@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { grantVerdict, walkerGrants, DEFAULT_FIND_CATALOG } from './find_preflight.mjs';
 const asg = (...p) => ({ privilege_assignments: [{ principal: 'x', privileges: p.map((privilege) => ({ privilege })) }] });
-test('default catalog is the one the walker can browse', () => assert.equal(DEFAULT_FIND_CATALOG, 'inspire_01'));
+test('default catalog is one the walker can read (b268 scan: SELECT, 124 tables)', () => assert.equal(DEFAULT_FIND_CATALOG, 'samples'));
 test('USE_CATALOG + USE_SCHEMA only (the vibe_pc_insurance_v499 case) is a fixture error naming SELECT', () => {
   const v = grantVerdict(asg('USE_CATALOG', 'USE_SCHEMA')); assert.equal(v.ok, false); assert.deepEqual(v.missing, ['SELECT']);
 });
