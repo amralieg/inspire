@@ -18,7 +18,12 @@ async function fileBytes(file) {
   const rel = `./fonts/${file}`;
   const url = import.meta.env?.PROD ? `/fonts/${file}` : new URL(rel, import.meta.url);
   if (typeof process !== 'undefined' && process.versions?.node) return new Uint8Array(await (await import(/* @vite-ignore */ 'node:fs/promises')).readFile(url));
-  const resp = await fetch(url);
+  let resp;
+  for (let tries = 1; ; tries++) { // a transient failure (network error, 429, 5xx) is retried; a 4xx is final
+    try { resp = await fetch(url); } catch (e) { if (tries >= 3) throw e; resp = null; }
+    if (resp?.ok || (resp && resp.status < 500 && resp.status !== 429) || tries >= 3) break;
+    await new Promise((r) => setTimeout(r, 200 * tries));
+  }
   if (!resp.ok) throw new Error(`The PDF export could not load the font ${file} (${(await responseError(resp, { raise: false })).message}).`);
   return new Uint8Array(await resp.arrayBuffer());
 }
@@ -65,7 +70,7 @@ function cmapOf(t) {
 const cache = new Map();
 // The font of a woff file: { tables, glyph(cp) } (cached).
 export async function loadFont(file) {
-  if (!cache.has(file)) cache.set(file, fileBytes(file).then(readWoff).then((tables) => ({ tables, glyph: cmapOf(tables.cmap) })));
+  if (!cache.has(file)) cache.set(file, fileBytes(file).then(readWoff).then((tables) => ({ tables, glyph: cmapOf(tables.cmap) })).catch((e) => { cache.delete(file); throw e; })); // a failed load is not cached
   return cache.get(file);
 }
 
