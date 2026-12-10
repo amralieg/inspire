@@ -48,6 +48,25 @@ const chunk = (type, data) => {
   out.set(data, 8); dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length))); return out;
 };
 
+// PNG row filters (1 byte per pixel unit for 4/8-bit): per row the one of None/Sub/Up/Paeth with the smallest sum of |signed byte|, so flat runs become zeros.
+function filtered(raw, row, h) {
+  const out = new Uint8Array(raw.length); const t = [0, 1, 2, 3, 4].map(() => new Uint8Array(row));
+  for (let y = 0; y < h; y++) {
+    const s = y * (row + 1) + 1; const u = s - row - 1; let best = 0; let bs = Infinity;
+    for (const f of [0, 1, 2, 4]) {
+      const r = t[f]; let sum = 0;
+      for (let i = 0; i < row; i++) {
+        const a = i ? raw[s + i - 1] : 0; const b = y ? raw[u + i] : 0; const c = i && y ? raw[u + i - 1] : 0; let p = 0;
+        if (f === 1) p = a; else if (f === 2) p = b; else if (f === 4) { const pa = Math.abs(b - c); const pb = Math.abs(a - c); const pc = Math.abs(a + b - 2 * c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+        const v = (raw[s + i] - p) & 255; r[i] = v; sum += v < 128 ? v : 256 - v;
+      }
+      if (sum < bs) { bs = sum; best = f; }
+    }
+    out[s - 1] = best; out.set(t[best], s);
+  }
+  return out;
+}
+
 // { w, h, rgb } to an indexed PNG with at most `max` colours, or null when more than `bad` of its pixels would move further than `far` (RGB distance)
 // from their true colour, which is what gradients and photos do.
 export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {}) {
@@ -78,7 +97,7 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
-  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 8 })), chunk('IEND', new Uint8Array(0))];
+  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(filtered(raw, row, h), { level: 8 })), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }

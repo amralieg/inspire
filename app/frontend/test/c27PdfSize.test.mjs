@@ -52,6 +52,7 @@ test('RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes'
     console.log('strategy pdf bytes', bytes.length);
     if (process.env.C27_PDF_OUT) fs.writeFileSync(process.env.C27_PDF_OUT, bytes);
     assert.ok(bytes.length < 4000000, `PDF is ${bytes.length} bytes`);
+    assert.ok(bytes.length <= 3900000, `PDF is ${bytes.length} bytes, margin under the cap`);
     assert.ok(bytes.length > 100000, 'PDF has pages');
   } finally { await browser.close(); }
 });
