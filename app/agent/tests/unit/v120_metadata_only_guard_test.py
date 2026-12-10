@@ -89,20 +89,20 @@ def callee_name(call):
 class SqlIndex:
     def __init__(self, tree):
         self.tree = tree
+        self.walks, self.calls = {}, {}
         self.parent = {}
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             for child in ast.iter_child_nodes(node):
                 self.parent[child] = node
         self.functions = {}
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 self.functions.setdefault(node.name, []).append(node)
-        self.walks, self.calls = {}, {}
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             if isinstance(node, ast.Call):
                 self.calls.setdefault(callee_name(node), []).append(node)
         self.prompt_nodes = set()
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             if isinstance(node, ast.Assign) and any(
                     isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name) and t.value.id == "PROMPT_TEMPLATES"
                     for t in node.targets):
@@ -507,7 +507,7 @@ def audit(source, with_deep_reads=False, with_implement_reads=False, scope=None,
                 implement_reads.append(entry + (function,))
                 continue
             (deep_reads if owner == DATA_READER_CLASS and kind == "read" else bad).append(entry)
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         if node in index.prompt_nodes or not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
             continue
         if index.enclosing_class(node) == DATA_READER_CLASS or index.is_log_text(node) or \
@@ -517,7 +517,7 @@ def audit(source, with_deep_reads=False, with_implement_reads=False, scope=None,
             if source_name in node.value.lower() and SQL_START.match(node.value):
                 bad.append((node.lineno, "read", source_name, " ".join(node.value.split())[:160]))
     dataframe_reads = []
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         if isinstance(node, ast.Attribute) and node.attr in ("table", "read", "readStream") and node not in index.prompt_nodes \
                 and runs(node.lineno):
             receiver = ast.unparse(node.value)
@@ -619,7 +619,7 @@ def lookup_is_called(index, node):
 
 
 def runtime_lookups(index, spaces):
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         if isinstance(node, ast.Subscript):
             space, key = ast.unparse(node.value), node.slice
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args:
@@ -689,7 +689,7 @@ def runtime_audit(source):
     found, unreadable = runtime_sources(source)
     spaces = {space for _text, space in found.values()}
     references = {}
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         name = identifier(node)
         if name is not None:
             function = index.enclosing_function(node)
