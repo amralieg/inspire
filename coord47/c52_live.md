@@ -71,6 +71,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b148 | zip fit | lane/c47_i46_zipfit abe0312a3 | 09:0xZ | READY46 (zip 8.62 MB) |
 | b163 | REQ-313 guarded font fetch | lane/c47_i46_zipfit2 | 09:19Z | running |
 | b164 | integ46 PREP then GO | lane/c47_integ46 | 09:19Z | running |
+| b165 | walk retries (filters, docs, Genie, currency) | state/c52-cov-walk-retry | 09:25Z | running |
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
 | b157 | CUJ-C walk harness + re-walk C07/C08/C12 | state/c52-cuj-c4 | 06:55Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
@@ -91,7 +92,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b134 | build/App bug walks | state/c52-cov-walk-app 238acc0 | 03:1xZ | DONE P5 F2 NW32 |
 | b136 | REQ-285/057 Reopen | lane/c47_i46_reopen 0caa58e1a | 04:4xZ | PARTIAL: REQ-057 test proof in integ46 CI |
 | b137 | walk shard 0 | state/c52-cov-walk-s0 22cdbf4 | 06:2xZ | PARTIAL P7 F1 NW37 |
-| b156 | shard-0 wizard + docs rows | state/c52-cov-walk-s0b | 06:30Z | running |
+| b156 | s0 wizard+docs | state/c52-cov-walk-s0b 12083e4 | 09:1xZ | PARTIAL P3 A1 NW5 |
 | b138 | walk shard 1 | state/c52-cov-walk-s1 87785fe59 | 05:4xZ | PARTIAL P5 F0 NW53 (19 harness) |
 | b150 | s1 wizard+value re-walk | state/c52-cov-walk-s1b d373a3d | 08:1xZ | DONE P3 F1 NW15 |
 | b161 | REQ-387 hide _inspire schema | lane/c47_i46_req387 | 08:27Z | running |
@@ -102,7 +103,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b153 | REQ-611 wording | lane/c47_i46_req611 8ec0bba55 | 07:1xZ | READY46 |
 | b154 | PDF speed r1 | lane/c47_i46_pdfperf 38f5f3849 | 07:4xZ | PARTIAL (RC7C 120.2 s) |
 | b160 | PDF speed r2 | lane/c47_i46_pdfperf | 09:19Z | resumed (header fix) |
-| b155 | fresh un-valued fixture c52fx_C | state/c52-cov-walk-fx2 | 06:20Z | running |
+| b155 | fixture c52fx_C | state/c52-cov-walk-fx2 eec6dc1 | 09:1xZ | DONE (who calculated B: unknown) |
 | b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
 | b145 | aarch64 timing reds | - | 05:5xZ | PARTIAL (API err): C36 runner-fixed; PDF perf queued; v120 hang -> b151 |
