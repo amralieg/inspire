@@ -84,7 +84,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
 | b121 | walk fixtures | state/c52-cov-walk bd4b600 | 00:51Z | DONE fixtures.json |
 | b134 | build/App bug walks | state/c52-cov-walk-app 238acc0 | 03:1xZ | DONE P5 F2 NW32 |
-| b136 | REQ-285/057 Reopen fix (generated App) | lane/c47_i46_reopen | 03:45Z | resumed D-C52-30 (ffe5bd996) |
+| b136 | REQ-285/057 Reopen | lane/c47_i46_reopen 0caa58e1a | 04:4xZ | PARTIAL: REQ-057 test proof in integ46 CI |
 | b137 | walk tested-only shard 0 | state/c52-cov-walk-s0 | 04:31Z | running |
 | b138 | walk tested-only shard 1 | state/c52-cov-walk-s1 | 04:31Z | running |
 | b139 | walk tested-only shard 2 | state/c52-cov-walk-s2 | 04:31Z | running |
@@ -173,3 +173,5 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## Queue after spend hold: after next install: re-run coord47/walk/cov_docs/cov_walk_docs.mjs (BUG-15 ar/ja/fr PPTX+DOCX+fr PDF); after b121 fixture MVP: generated-App + build walk for 31 build/App bugs + generated PDF/PPTX inspection rows; AFTER integ44 live: fixture builder (1 test MVP build, locked-catalog fixture, fresh Discover test session) + re-walk all cov AMBERs; BUILD REQ-C47-CUJ-C-O06 (serving_endpoint App resource, inspire_lib.py:30213); tests REQ-501 installer re-run path, REQ-593g-2 PPTX notes half; C36-W1a-01 'merge took 683 ms' vs 300 serial on aarch64 (real?); c28Crisp a1/RC7C-C-01 121 s timeouts again with timing runner; A26 Review page score box missing (API has inspire_match_score; REQ-765); CUJ-C C06 walk: title from [data-switcher] .switch-t b, drop centring (D-C52-14); after b64 (use state/c52-cuj-c2 b72f6adbc scripts, --session 1796675406462621738, owner identity for C10/C11 if available): re-walk CUJ-C C06-C12 on the rebuilt App (state/c52-cuj-c2 scripts), then fix app_shell C06 phone tour/help/Ask, C07 phone chart, C08 REQ-044 tables, C12 REQ-019 asset link; runner: run timing-budget funit files serially (w63Scale600, c37bDomains, others with ms budgets); Match job run 419897328132141 failed RUN_EXECUTION_ERROR (why?); A32 runs.mjs poll fix; D06 PPTX money notation in ar/ja/fr (BUG-15, check integ39 has it); B05 walk wait 30 s -> 60 s; A26 stuck Match session 1796784887482771462 (product?); A32 deferral states (run_deferred/queued_on_busy/do_not_run); A31 harness wait.
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
+
+## integ46 queue (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + b141/b143/b144/b145 READY46 lanes.
