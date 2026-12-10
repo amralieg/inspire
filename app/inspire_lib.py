@@ -30210,14 +30210,22 @@ def implement_app_missing_jobs(resources, jobs) -> list:
             if not any(_implement_holds_job(r, implement_app_job_resource(page_id, job_id)) for r in held)]
 
 
-def implement_app_holds_endpoint(resources, endpoint: str) -> bool:
-    return not endpoint or any(isinstance(r, dict) and (r.get("serving_endpoint") or {}).get("name") == endpoint for r in resources or [])
+def implement_app_models() -> list:
+    return list(dict.fromkeys(m["llm_endpoint_name"] for m in TECHNICAL_CONTEXT.get("models", [])
+                              if m.get("llm_endpoint_name") and _model_is_selectable(m)))[:3]
 
 
-def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "", endpoint: str = "") -> list:
+def implement_app_missing_endpoints(resources, endpoints) -> list:
+    held = {(r.get("serving_endpoint") or {}).get("name") for r in resources or [] if isinstance(r, dict)}
+    return [e for e in endpoints or [] if e not in held]
+
+
+def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "", endpoints=()) -> list:
     out = list(resources or [])
-    if not implement_app_holds_endpoint(out, endpoint):
-        out.append({"name": IMPLEMENT_APP_ENDPOINT_RESOURCE, "serving_endpoint": {"name": endpoint, "permission": "CAN_QUERY"}})
+    for endpoint in implement_app_missing_endpoints(out, endpoints):
+        taken = {r.get("name") for r in out if isinstance(r, dict)}
+        name = next(n for n in (f"{IMPLEMENT_APP_ENDPOINT_RESOURCE}-{i}" for i in range(1, 99)) if n not in taken)
+        out.append({"name": name, "serving_endpoint": {"name": endpoint, "permission": "CAN_QUERY"}})
     if warehouse and implement_app_warehouse_of(out) != warehouse:
         at = next((i for i, r in enumerate(out) if isinstance(r, dict) and isinstance(r.get("sql_warehouse"), dict)), None)
         if at is None:
@@ -70527,7 +70535,7 @@ class JobLauncher:
                                       if ((outputs or {}).get("app_options") or {}).get("alerts") else "",
                                       layout_id=implement_app_layout(context["use_case"], (outputs or {}).get("app_vibes"))[0],
                                       value_basis=value_basis)
-        names = [m["llm_endpoint_name"] for m in TECHNICAL_CONTEXT.get("models", []) if m.get("llm_endpoint_name") and _model_is_selectable(m)][:3]
+        names = implement_app_models()
         return dict(built, scope_sources=scope_sources, **({"agent": {"models": names}} if names else {}))
 
     def _implement_app_alert_access(self, folder: str, client_id: str) -> list:
@@ -71679,10 +71687,6 @@ class JobLauncher:
                     or str(((context.get("spec") or {}).get("config") or {}).get("warehouse_id") or "").strip())
         return implement_app_warehouse(context.get("spec"))
 
-    @staticmethod
-    def _implement_app_endpoint(context: dict) -> str:
-        return str(((context.get("spec") or {}).get("config") or {}).get("ai_endpoint") or (context.get("notebook_spec") or {}).get("ai_endpoint") or "")
-
     def _implement_owns_app(self, uc_id, app) -> bool:
         description = str((app or {}).get("description") or "")
         if uc_id is None:
@@ -71729,15 +71733,15 @@ class JobLauncher:
             return app, redact_error(error)[:300]
 
     def _implement_app_job_resources(self, app_name: str, app: dict, jobs, warnings: list, postgres: bool = False,
-                                     poll_s: int = 10, warehouse: str = "", endpoint: str = "") -> tuple:
+                                     poll_s: int = 10, warehouse: str = "", endpoints=()) -> tuple:
         held = list(app.get("resources") or [])
         was = implement_app_warehouse_of(held)
         moves = bool(warehouse) and bool(was) and was != warehouse
         if not moves and not implement_app_missing_jobs(held, jobs) and (not postgres or implement_app_holds_postgres(held)) \
-                and implement_app_holds_endpoint(held, endpoint):
+                and not implement_app_missing_endpoints(held, endpoints):
             return app, False
         app, problem = self._implement_set_app_scopes(app_name, app, list(app.get("user_api_scopes") or []),
-                                                      implement_app_resources(held, jobs, postgres, warehouse if moves else "", endpoint),
+                                                      implement_app_resources(held, jobs, postgres, warehouse if moves else "", endpoints),
                                                       poll_s)
         if moves and implement_app_warehouse_of(app.get("resources") or []) != warehouse:
             raise ImplementBlocked(f"the App {app_name} still reads with SQL warehouse {was}, because go/inspire could not move "
@@ -71854,7 +71858,7 @@ class JobLauncher:
                     app = self._implement_api("POST", "/api/2.0/apps", {
                         "name": app_name, "description": f"{self._implement_app_owner_tag(context['uc_id'])}: {context['use_case'].get('Name')}"[:250],
                         "resources": implement_app_resources([], jobs, on_lakebase, self._implement_app_warehouse(context),
-                                                                self._implement_app_endpoint(context)),
+                                                                implement_app_models()),
                         **({"user_api_scopes": scopes} if scopes else {})})
                 except Exception as create_error:
                     raise ImplementBlocked(f"the App {app_name} could not be created: {redact_error(create_error)[:500]}")
@@ -71864,7 +71868,7 @@ class JobLauncher:
             app = self._implement_app_scopes(app_name, app, scopes, warnings, poll_s)
             app, resourced = self._implement_app_job_resources(app_name, app, jobs, warnings, on_lakebase, poll_s,
                                                                "" if merged else self._implement_app_warehouse(context),
-                                                               self._implement_app_endpoint(context))
+                                                               implement_app_models())
             if on_lakebase and not implement_app_holds_postgres(app.get("resources") or []):
                 to_delta("go/inspire could not give the App its Lakebase database as a resource")
             if not merged:
