@@ -9,7 +9,7 @@ import { qualityBarCountText } from '../qualityBarWording.js';
 import { fieldOf, trackingIdOf, inspireScoreFromUc, scoreOf, belowBarReasonOf, nameOfUseCase, hasShippedGenieCode } from '../useCaseFields.js';
 import { v130View, strategyGoals } from '../v130UseCase.js';
 import { useCaseKindView, KIND_INFORMATIONAL_LABEL } from '../useCaseKind.js';
-import { moneyText } from '../valueWizard.js';
+import { localizeMoneyIn, moneyText } from '../valueWizard.js';
 import { LOCALES } from '../moneyDefaults.js';
 import { consultantSaved, consultantPrefs, consultantCounts, CONSULTANT_COPY } from '../consultantSaved.js';
 import { labelsFrom } from './docLabels.js';
@@ -409,6 +409,8 @@ const byDomain = (list) => {
 const mvpsLiveOf = (rows, ranked, views) => (rows.some((u) => typeof u.mvp_live === 'boolean') ? rows.filter((u) => u.mvp_live).length : ranked.filter((u) => views.get(u).notebook).length);
 
 export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic', theme = null, runUseCases = null }) {
+  // The translate route keeps numbers as written, so prose holds "$200K": print it in the document language here, for the deck and the PDF.
+  if (translated) translated = Object.fromEntries(Object.entries(translated).map(([k, v]) => [k, localizeMoneyIn(v, language)]));
   const labels = translated ? agentLabelsFrom(translated) : {};
   const T = (key, v) => agentText(labels, key, { ...tiers, ...v });
   const tiers = { lowest: 'Ultra Low', highest: 'Ultra High', medium: 'Medium', high: 'High', ultra: 'Ultra High', min_score: 8 };
