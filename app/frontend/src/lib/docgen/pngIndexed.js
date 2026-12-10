@@ -82,10 +82,16 @@ const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x80
 
 // One page drawn crisp and small: the sharp PNG when its colours fit a 16-colour palette, else a JPEG. rasterize is generateDocs.svgToPng.
 export async function rasterPage(rasterize, svg, scale, jpeg = { quality: 0.5 }) {
-  const png = await rasterize(svg, scale, { type: 'image/png' });
+  const T = [performance.now()]; const lap = () => T.push(performance.now());
+  const png = await rasterize(svg, scale, { type: 'image/png' }); lap();
+  let note = '';
   try {
-    const out = indexedPng(decodePng(Uint8Array.from(atob(png.dataUrl.split(',')[1]), (c) => c.charCodeAt(0))));
-    if (out) return { dataUrl: `data:image/png;base64,${b64(out)}`, type: 'image/png', width: png.width, height: png.height };
+    const bin = Uint8Array.from(atob(png.dataUrl.split(',')[1]), (c) => c.charCodeAt(0)); lap();
+    const dec = decodePng(bin); lap();
+    const out = indexedPng(dec); lap();
+    note = `pngB=${bin.length} out=${out ? out.length : null}`;
+    if (out) { const r = { dataUrl: `data:image/png;base64,${b64(out)}`, type: 'image/png', width: png.width, height: png.height }; lap(); console.error('PROF', note, T.slice(1).map((v, i) => Math.round(v - T[i])).join(',')); return r; }
   } catch { /* a PNG this reader does not know: keep the JPEG below */ }
-  return rasterize(svg, scale, { type: 'image/jpeg', quality: jpeg.quality });
+  const r = await rasterize(svg, scale, { type: 'image/jpeg', quality: jpeg.quality }); lap();
+  console.error('PROF jpeg', note, T.slice(1).map((v, i) => Math.round(v - T[i])).join(',')); return r;
 }
