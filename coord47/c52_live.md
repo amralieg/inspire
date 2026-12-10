@@ -90,7 +90,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b125 | PDF slowdown | - | 01:0xZ | DONE not a regression (pod) |
 | b126 | bugs walk batch b | state/c52-cov-walk-bugs 08d4e58 | 01:3xZ | DONE 2 PASS / 8 AMBER / 48 NR / 0 reopen |
 | b128 | generated docs bugs | state/c52-cov-walk-bugs 89077b7 | 01:4xZ | DONE 4 PASS / 3 FAIL (BUG-15 known, fix not live) |
-| b129 | BUG-14b: Cyrillic/Greek/Korean/SC/Devanagari/Tamil + notices | lane/c47_i45_bug14b2 | 01:52Z | running |
+| b129 | BUG-14b remaining scripts + notices | lane/c47_i45_bug14b2 e74859f50 | 01:52Z | DONE READY45 CI 763011880550807 -> b133 |
 | b130 | repo ledger | lane/c47_i45_ledger 3c957c565 | 02:1xZ | DONE (--check ok) |
 | b131 | BUG-15 docs | lane/c47_i45_bug15docs d4d147dbe | - | DONE 02:16Z test-only, CI 807780382567872 16/16 |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
