@@ -214,8 +214,10 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     if (!asked.length) return;
     const got = await ask(schemaPrompt(cat.name, asked.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
     const verdicts = got.reply != null ? parseSchemas(got.reply, asked) : {};
+    // every schema called technical in a catalog kept as business leaves nothing to pick (BUG-C52-CLASSIFY): that verdict is unsure, kept
+    const none = got.reply != null && asked.length === cat.children.length && asked.every((s) => verdicts[s.name] === 't');
     asked.forEach((s) => {
-      if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
+      if (none) Object.assign(s, unsureOf(false)); else if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
       if (!s.in) leftOut(s, 'Schema');
     });
   });
