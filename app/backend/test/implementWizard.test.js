@@ -578,7 +578,7 @@ test('plan lines say first when the results move to the use case\'s own table, a
   assert.equal(w.planLines({ classes: ['config'], refill: true })[0], 'Changes: config', 'no move, no line');
 });
 
-test('failure emails start empty (no subscriber) and never follow the decision owner; typed emails are kept', async () => {
+test('REQ-C47-001: failure emails start empty (no subscriber) and never follow the decision owner; typed emails are kept', async () => {
   const w = await load();
   const spec = w.defaultSpecFromUseCase(UC, { warehouseId: 'wh1', inspireDatabase: 'main.inspire', owner: 'amr@example.com' });
   assert.deepEqual(spec.schedule.failure_emails, []);

@@ -14,7 +14,7 @@ const LAYOUTS = Object.fromEntries(REGISTRY.layouts.map((l) => [l.id, { id: l.id
 const kindMode = (kind) => layoutMode(LAYOUTS[kind.layout]);
 const EXPECTED = { queue: 33, plan: 5, forecast: 2, scenarios: 2, explore: 6, ask: 3 };
 
-test('every one of the 51 kinds maps to exactly one known mode', () => {
+test('REQ-426: every one of the 51 kinds maps to exactly one known mode', () => {
   assert.equal(REGISTRY.kinds.length, 51);
   for (const kind of REGISTRY.kinds) {
     assert.ok(LAYOUTS[kind.layout], `${kind.id} names a layout the registry has`);
@@ -24,7 +24,7 @@ test('every one of the 51 kinds maps to exactly one known mode', () => {
   }
 });
 
-test('the kinds per mode match the plan: 33 queue, 5 plan, 2 forecast, 2 scenarios, 6 explore, 3 ask', () => {
+test('REQ-426: the kinds per mode match the plan: 33 queue, 5 plan, 2 forecast, 2 scenarios, 6 explore, 3 ask', () => {
   const counts = Object.fromEntries(Object.keys(MODES).map((m) => [m, 0]));
   for (const kind of REGISTRY.kinds) counts[kindMode(kind)] += 1;
   assert.deepEqual(counts, EXPECTED);

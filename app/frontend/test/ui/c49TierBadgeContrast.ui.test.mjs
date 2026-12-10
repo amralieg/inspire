@@ -16,7 +16,7 @@ const rgb = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(v); assert.ok(m, `a plai
 const lum = (c) => { const [r, g, b] = c.map((x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
-test('the badge takes its text colour from a theme token, not the chart palette', () => {
+test('C47-CUJ-B-BUG-09: the badge takes its text colour from a theme token, not the chart palette', () => {
   assert.match(SRC, /TIER_FG_TOKENS/);
   assert.doesNotMatch(SRC, /tierColors/);
   assert.equal(TIER_FG_TOKENS.length, TIERS.length);

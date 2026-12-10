@@ -7,7 +7,7 @@ import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mj
 
 test.after(closeBrowser);
 
-test('REQ-448/544: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking', async () => {
+test('REQ-448/544, C47-CUJ-B-BUG-04: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking', async () => {
   const puts = [];
   const { ui, card, page } = await openCard(mountWizard({ previews: [], puts }));
   try {

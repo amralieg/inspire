@@ -1,0 +1,13 @@
+"""REQ-C47-CUJ-C-O06: the App an MVP build publishes declares the model serving endpoint its agent calls as an App resource (hardening)."""
+from v140_implement_test import NO_AUDIENCE, READS, SHELL_FILES, _deploy_inspire, sdk_stub  # noqa: F401
+from v142_look_test import DEPLOYED, NEW_APP, _user_context
+
+
+def test_REQ_C47_CUJ_C_O06_the_created_app_lists_a_serving_endpoint_resource(agent_ns, sdk_stub):  # REQ-C47-CUJ-C-O06
+    created = {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1"}
+    read = dict(created, user_api_scopes=["sql:restricted-query", "genie"])
+    inst, context, calls, _imported = _deploy_inspire(agent_ns, NEW_APP + [created, read, NO_AUDIENCE] + DEPLOYED, access=[])
+    inst._implement_deploy_app(_user_context(agent_ns, context, decisions=False), "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
+    create = next(c for c in calls if c[:2] == ("POST", "/api/2.0/apps"))
+    kinds = {k for r in create[2]["resources"] for k in r if k != "name"}
+    assert "serving_endpoint" in kinds, f"the App resources are {sorted(kinds)}; none names the serving endpoint with CAN_QUERY"

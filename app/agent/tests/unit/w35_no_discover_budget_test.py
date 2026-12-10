@@ -21,7 +21,7 @@ def test_a_long_running_run_still_measures_every_batch(agent_ns, tmp_path, monke
     assert len(measured) == 6 and unreached == [] and len(batches) == 3, (len(measured), len(unreached), batches)
 
 
-def test_the_budget_setting_label_and_check_are_gone(agent_ns):
+def test_REQ_787b_the_budget_setting_label_and_check_are_gone(agent_ns):  # REQ-787b
     runtime = agent_ns["TECHNICAL_CONTEXT"]["runtime"]
     assert "discover_time_budget_minutes" not in runtime
     assert "budget_partial_text" not in agent_ns
