@@ -83,7 +83,7 @@ async function wizard(ctx, launchRun) {
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
-    await page.getByRole('button', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
+    await page.getByRole('radio', { name: /^Set filters by hand/ }).click(); await page.waitForTimeout(800);
     await page.getByLabel('Search column names', { exact: true }).fill(col); await settle(page, 4000);
     await page.getByRole('button', { name: new RegExp(`^Row filter on ${col}`) }).first().click();
     await page.getByLabel(new RegExp(`^Operator for `)).first().selectOption({ label: 'is not' });
