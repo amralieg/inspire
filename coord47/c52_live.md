@@ -76,7 +76,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b113 | triage not-done rows | state/c52-devcounts 9f94042 | 23:0xZ | DONE: built on dev F461/487 B215/230; 1 to build (O06), 6 on lanes, 34 process |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 fc521ee4b | 22:0xZ | DONE 10 already covered (retagged) |
 | b114 | walk batch 2 | state/c52-cov-walk e0e2ae7 | 23:0xZ | DONE 33 PASS / 14 AMBER / 0 FAIL |
-| b115 | walk batch 3 + value-wizard AMBERs | state/c52-cov-walk | 23:14Z | running |
+| b115 | walk batch 3 | state/c52-cov-walk 8fa09d5 | 23:2xZ | DONE 33 PASS / 13 AMBER / 6 NR / 0 FAIL |
 | b117 | O06 serving_endpoint App resource | lane/c47_i44_o06 | 23:49Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
