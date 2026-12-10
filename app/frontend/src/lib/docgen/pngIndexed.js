@@ -73,9 +73,9 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   let off = 0;
   for (const e of all) { let best = 0; let bd = Infinity; pal.forEach((q, i) => { const d = (q.c[0] - e.c[0]) ** 2 + (q.c[1] - e.c[1]) ** 2 + (q.c[2] - e.c[2]) ** 2; if (d < bd) { bd = d; best = i; } }); map[e.k] = best; if (bd > far * far) off += e.n; }
   if (off > bad * w * h) return null;
-  const bits = pal.length <= 16 ? 4 : 8; const row = bits === 4 ? Math.ceil(w / 2) : w;
+  const bits = pal.length <= 2 ? 1 : pal.length <= 4 ? 2 : pal.length <= 16 ? 4 : 8; const per = 8 / bits; const row = Math.ceil(w / per); // 1, 2 or 4 bits a pixel: the fewest bits the palette needs
   const raw = new Uint8Array((row + 1) * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + Math.floor(x / per)] |= v << (8 - bits - bits * (x % per)); }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
   const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 8 })), chunk('IEND', new Uint8Array(0))];
