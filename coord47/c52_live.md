@@ -91,7 +91,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b128 | generated docs bugs | state/c52-cov-walk-bugs 89077b7 | 01:4xZ | DONE 4 PASS / 3 FAIL (BUG-15 known, fix not live) |
 | b129 | BUG-14b: Cyrillic/Greek/Korean/SC/Devanagari/Tamil + notices | lane/c47_i45_bug14b2 | 01:52Z | running |
 | b130 | repo ledger | lane/c47_i45_ledger 3c957c565 | 02:1xZ | DONE (--check ok) |
-| b131 | BUG-15 DOCX + fr PDF money leak | lane/c47_i45_bug15docs | 02:10Z | running |
+| b131 | BUG-15 docs | lane/c47_i45_bug15docs d4d147dbe | - | DONE 02:16Z test-only, CI 807780382567872 16/16 |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
