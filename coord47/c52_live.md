@@ -83,7 +83,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b119 | walk batch 4 | state/c52-cov-walk 668dd85 | 00:0xZ | DONE 22 PASS / 27 AMBER / 1 NR / 0 FAIL |
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
 | b121 | walk fixtures | state/c52-cov-walk bd4b600 | 00:51Z | DONE fixtures.json |
-| b134 | build/App bug walks (MVP fixture) | state/c52-cov-walk-app | 03:14Z | running |
+| b134 | build/App bug walks | state/c52-cov-walk-app 238acc0 | 03:1xZ | DONE P5 F2 NW32 |
+| b136 | REQ-285/057 Reopen fix (generated App) | lane/c47_i46_reopen | 03:45Z | running |
 | b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
 | b122 | untested features batch 4 | lane/c47_i45_untested4 0cf3e2388 | 01:0xZ | DONE 3 new, 16 covered; O06 red on base (fixed by o06 lane) |
 | b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 010ff93fb | 00:5xZ | DONE 1 new, 13 covered, 0 reopen |
