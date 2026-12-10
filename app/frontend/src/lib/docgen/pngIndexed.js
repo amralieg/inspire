@@ -51,13 +51,13 @@ const chunk = (type, data) => {
 // { w, h, rgb } to an indexed PNG with at most `max` colours, or null when more than `bad` of its pixels would move further than `far` (RGB distance)
 // from their true colour, which is what gradients and photos do.
 export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {}) {
-  const cnt = new Uint32Array(32768); const sr = new Float64Array(32768); const sg = new Float64Array(32768); const sb = new Float64Array(32768);
+  const tS = performance.now(); const cnt = new Uint32Array(32768); const sr = new Float64Array(32768); const sg = new Float64Array(32768); const sb = new Float64Array(32768);
   const key = new Uint16Array(w * h);
   for (let i = 0, p = 0; p < key.length; p++, i += 3) {
     const k = ((rgb[i] >> 3) << 10) | ((rgb[i + 1] >> 3) << 5) | (rgb[i + 2] >> 3); key[p] = k;
     cnt[k]++; sr[k] += rgb[i]; sg[k] += rgb[i + 1]; sb[k] += rgb[i + 2];
   }
-  const all = [];
+  const t0 = performance.now(); const all = [];
   for (let k = 0; k < 32768; k++) if (cnt[k]) all.push({ k, n: cnt[k], c: [Math.round(sr[k] / cnt[k]), Math.round(sg[k] / cnt[k]), Math.round(sb[k] / cnt[k])] });
   all.sort((a, b) => b.n - a.n);
   // Palette: the most common colour, then again and again the colour that is worst served so far (count x squared distance), so a small accent
@@ -72,13 +72,14 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   const map = new Uint8Array(32768);
   let off = 0;
   for (const e of all) { let best = 0; let bd = Infinity; pal.forEach((q, i) => { const d = (q.c[0] - e.c[0]) ** 2 + (q.c[1] - e.c[1]) ** 2 + (q.c[2] - e.c[2]) ** 2; if (d < bd) { bd = d; best = i; } }); map[e.k] = best; if (bd > far * far) off += e.n; }
-  if (off > bad * w * h) return null;
+  const t1 = performance.now(); if (off > bad * w * h) return null;
   const bits = pal.length <= 16 ? 4 : 8; const row = bits === 4 ? Math.ceil(w / 2) : w;
   const raw = new Uint8Array((row + 1) * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
-  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
+  const t2 = performance.now(); const dfl = pako.deflate(raw, { level: 9 }); console.error('PROFI', Math.round(t0 - tS), Math.round(t1 - t0), Math.round(t2 - t1), Math.round(performance.now() - t2), 'raw', raw.length, 'dfl', dfl.length);
+  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', dfl), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
@@ -88,10 +89,16 @@ const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x80
 
 // One page drawn crisp and small: the sharp PNG when its colours fit a 16-colour palette, else a JPEG. rasterize is generateDocs.svgToPng.
 export async function rasterPage(rasterize, svg, scale, jpeg = { quality: 0.5 }) {
-  const png = await rasterize(svg, scale, { type: 'image/png' });
+  const T = [performance.now()]; const lap = () => T.push(performance.now());
+  const png = await rasterize(svg, scale, { type: 'image/png' }); lap();
+  let note = '';
   try {
-    const out = indexedPng(decodePng(unb64(png.dataUrl.split(',')[1])));
-    if (out) return { dataUrl: `data:image/png;base64,${b64(out)}`, type: 'image/png', width: png.width, height: png.height };
+    const bin = unb64(png.dataUrl.split(',')[1]); lap();
+    const dec = decodePng(bin); lap();
+    const out = indexedPng(dec); lap();
+    note = `pngB=${bin.length} out=${out ? out.length : null} wh=${dec.w}x${dec.h}`;
+    if (out) { const r = { dataUrl: `data:image/png;base64,${b64(out)}`, type: 'image/png', width: png.width, height: png.height }; lap(); console.error('PROF', note, T.slice(1).map((v, i) => Math.round(v - T[i])).join(','), 'at', Math.round(performance.now())); return r; }
   } catch { /* a PNG this reader does not know: keep the JPEG below */ }
-  return rasterize(svg, scale, { type: 'image/jpeg', quality: jpeg.quality });
+  const r = await rasterize(svg, scale, { type: 'image/jpeg', quality: jpeg.quality }); lap();
+  console.error('PROF jpeg', note, T.slice(1).map((v, i) => Math.round(v - T[i])).join(','), 'at', Math.round(performance.now())); return r;
 }
