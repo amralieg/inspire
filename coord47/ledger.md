@@ -271,3 +271,12 @@ Reading: the rule is written for semunity coordinators. This session is the Insp
 | INS-AMR-31b | Hourly heartbeat to Amr | One SENT line per hour in state.md | Fails on any gap over 60 min in the SENT lines |
 | INS-AMR-31c | The heartbeat lists every sub-session and what it is doing | A table row per running child with title and task | Fails on a heartbeat with no sub-session table (all before 20:05Z) |
 | INS-AMR-31d | Swarm always running | Covered by INS-AMR-30 | Same |
+
+## INS-AMR-32 (2026-12-10 ~20:55Z, typed to c53, relayed to c54)
+Verbatim: "when eta done, and eta rc review"
+c53 answered: RC review ~22:00Z 10 Dec; done-done ~18:00Z 11 Dec (unproven; depends on REQ-649 Find past Classify, RUN-3/4, BUG-15 docs green).
+c54 reading: 22:00Z RC needs b240/b241/b242/b244 DONE, then the integ47e build, install and seven walks (about 60-90 min). With all four still running at 20:55Z, 22:00Z is at risk; c54 revises it in the 21:3xZ heartbeat from CHECK15 evidence, never silently.
+| REQID | Requirement | Success looks like | How to test |
+|---|---|---|---|
+| INS-AMR-32a | Every hourly heartbeat gives an RC review ETA and a done ETA, each with what it depends on | Both ETAs plus blockers in each heartbeat; any change is shown as "was X, now Y, because Z" | Fails on a heartbeat with no ETA line, or on an ETA that moves with no reason |
+| INS-AMR-32b | RC review link sent by the stated ETA | Amr gets the App inspire-rc2g-uae link and the review list when integ47e walks are green | SENT line timestamp vs ETA; fails if the ETA passes with no link and no revised ETA |
