@@ -2,6 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { WAIT_CAP_MIN, discoverEnded } from './waitdone.mjs';
 
 const a = args();
 const out = a.out;
@@ -184,13 +185,14 @@ if (phase === 'review') {
       const { page } = ctx0;
       await page.goto(`${APP}/#/monitor/${session}${a.run ? '/' + a.run : ''}`, { waitUntil: 'domcontentloaded' });
       const t0 = Date.now(); let last = '';
-      while (Date.now() - t0 < 95 * 60000) {
+      while (Date.now() - t0 < WAIT_CAP_MIN * 60000) {
         await page.waitForTimeout(60000);
         const t = await text(page);
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
         if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
         last = jl;
-        if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
+        const st = await ctx0.context.request.get(APP + '/api/inspire/sessions').then((r) => r.json()).then((j) => (j.sessions || []).find((x) => String(x.session_id) === String(session))).catch(() => null);
+        const end = discoverEnded(jl, st); if (end) { meta.discoverEnd = end; break; }
       }
       await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
