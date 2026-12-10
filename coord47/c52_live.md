@@ -95,7 +95,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b139 | walk shard 2 | state/c52-cov-walk-s2 0daee4b | 06:1xZ | DONE P8 F1 NW50 |
 | b140 | rebuild fixture + BUILD rows | state/c52-cov-walk-build 2541ad6 | 06:0xZ | DONE P1 F1(+F1 publish) NW24 |
 | b152 | rebuild publish + REQ-062 | lane/c47_i46_rebuild | 06:06Z | running |
-| b153 | REQ-611 Start card wording | lane/c47_i46_req611 | 06:20Z | running |
+| b153 | REQ-611 wording | lane/c47_i46_req611 8ec0bba55 | 07:1xZ | READY46 |
 | b154 | PDF export speed | lane/c47_i46_pdfperf | 06:20Z | running |
 | b155 | fresh un-valued fixture c52fx_C | state/c52-cov-walk-fx2 | 06:20Z | running |
 | b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
