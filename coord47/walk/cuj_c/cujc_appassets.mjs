@@ -88,7 +88,7 @@ async function c12(ctx) {
   const { page } = ctx;
   let links = [];
   await row(ctx, 'C12a_cardassets', 'Build card: every built asset has a link (App, dashboard, Genie, alerts, notebooks)', async () => {
-    await pickUseCase(ctx);
+    if (!(await page.locator('[data-card-asset]').count())) await pickUseCase(ctx); // clicking the title leaves Build for Review (no asset links there)
     await dump(page, 'build_page');
     await page.locator('[data-card-asset]').first().waitFor({ timeout: 20000 }).catch(() => {}); // asset links render only on a card with a latest build asset_status (Open MVP), never on a Start/Monitor card
     links = await page.locator('[data-implement-actions]:has([data-card-asset]) [data-card-asset]').evaluateAll((l) => l.map((e) => ({ id: e.getAttribute('data-card-asset'), label: e.innerText.trim(), href: e.href })));
