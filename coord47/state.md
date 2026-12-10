@@ -446,3 +446,10 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - 14:08Z heartbeat: b181 harness_spawn_failed on nudge -> replaced by b202 1307837238675429 (integ46 verdict). b193 PARTIAL: lane/c47_integ47 20b6ed802 (wording + regen), CI 587135551497352 uncollected, fontretry not in -> b203 1307837238675472 (integ47b). Live 11: b177 b188 b196 b197 b198 b199 b200 b201 b202 b203 (+b181 dead). RC ETA 15:00-16:00Z.
 - SENT 14:08Z hourly to Amr.
 - 14:21Z: b201 PARTIAL (REQ-649 NOT-WALKABLE, Classify gate 0 in / 5806 out; harness fix state/c53-b201-req649 9887e1357d9c; follow-up walk 190627340273163). New b204 1307837238675522 reads it.
+
+## c53 ~14:55Z
+- Amr: INS-AMR-27/28/29 in the ledger. Answered: PDF 3.9 MB was an agent-invented margin, dropped (D-C53-02).
+- Finished: b188 guard fire-proven; b196 phone open_app = checker defect, fixed on state/c53-b196-c12b 976690f; b197 BUG-23 PASS; b198 bugs4 provisional READY47; b199 PDF dropped; b200/b202/b203/b204 PARTIAL.
+- Dispatched: b205 Opus integ47b CI verdict (1307837238676139), b206 RC install + CUJ walks (..140), b207 REQ-649 (..141), b208 F02/F07/F08 (..144), b209 page problems (..146), b210 Genie CI (..150), b211 errpage class (..154), b212 invented-rule audit (..156).
+- Mac cleanup asked by 72637003020970: answered (keep 3 backups + ui_audit if not on origin; deletion is Amr's call).
+- c52fx_C already valued before b188 walk (rows 1,2,4,8,9,10): needs re-seed decision, not CUJ, parked.

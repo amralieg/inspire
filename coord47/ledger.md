@@ -236,3 +236,18 @@ Integration branch `int/rc11`. Candidate `lane/c46_integ28`. Workspace: my-uae o
 - D-C52-38 (10:33Z): REQ-122 (table-click column grid) is SUPERSEDED by REQ-612/613. That redesign replaced it with column search, a Read checkbox and a Row filter button (b172 CONTRADICTION). Autonomy grant 9 Dec.
 - D-C52-39 (10:40Z): C47-CUJ-C-F09 is a shard-load flake on "Check again" (it passes alone and in its 7-file set on integ45, runs 830449767233619 and 980068509370409). If it recurs, rerun it; no test change. REQ-231 and REQ-512b are SUPERSEDED (REQ-280; the pencil is hidden by mayRename). REQ-361: keep the step name "Filters" (REQ-642 is newer, and its pinned tests win). This goes on Amr's RC review list.
 - C12a/C12c (b170, state/c52-cuj-c4 3bc95c9): FAIL in 6/6 cells. The card has no [data-card-asset] link and no asset filters. Triage is with b179.
+
+## 2026-12-10 ~14:20Z-14:50Z Amr (typed, verbatim)
+> I want you form now on, start reporting benchmarks progress, and business driven work, what you working on, what problems do you solve, how this will make semunity better, etc, and ETA done
+> you are wasting your time on things like this >PDF is 3.99 MB, over the 3.9 MB limit.< who gave you these requirements, and how many other none sensical requirements like this you wasting your time on it than focusing on getting the end to end CUJ working
+> why taking you so much time to response it i 30 minute since my last prompt and you have not answered, what is happening, and do not let me wait that long for answers
+Reading: "semunity" = Inspire here (DEFAULT; c53 is the Inspire coordinator).
+
+| REQID | Requirement | Success looks like | How to test (fail-first) | Owner | Status |
+|---|---|---|---|---|---|
+| INS-AMR-27 | Every report to Amr is business-driven: CUJ/benchmark progress, problem solved, user impact, ETA | Every heartbeat after 14:50Z has columns Feature, Problem solved, User impact, ETA | Read SENT heartbeats in state.md; the 13:08Z-14:10Z ones lack them (red) | c53 | OPEN |
+| INS-AMR-28 | Work only on Amr asks and the end-to-end CUJ; drop agent-invented requirements | 0 builders on rules without an Amr or CUJ source; audit table b212 lists every invented rule with keep/relax/drop | b199 (PDF 3.9 MB, agent margin on REQ-563 4 MB) was running (red); b212 report | c53, b212 | OPEN |
+| INS-AMR-29 | Answer Amr within minutes; answer first, investigate after | Reply to every Amr message within 5 min of seeing it | 14:20Z ask was answered ~14:50Z (red) | c53 | OPEN |
+
+D-C53-01: install integ47b on the RC App in parallel with the CI verdict; the walks are the real end-to-end gate (b206).
+D-C53-02: PDF 3.9 MB margin dropped (INS-AMR-28); REQ-563 "under 4 MB" stays (PDF is 3.99 MB, passes).
