@@ -73,7 +73,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b164 | integ46 PREP then GO | lane/c47_integ46 | 09:19Z | running |
 | b165 | walk retries (filters, docs, Genie, currency) | state/c52-cov-walk-retry | 09:25Z | running |
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
-| b157 | CUJ-C walk harness + re-walk C07/C08/C12 | state/c52-cuj-c4 | 06:55Z | running |
+| b157 | CUJ-C walk harness | state/c52-cuj-c4 5b3e326 | 09:3xZ | PARTIAL C07/C08 PASS |
+| b166 | C12 re-walk + phone landing | state/c52-cuj-c4 | 09:31Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
