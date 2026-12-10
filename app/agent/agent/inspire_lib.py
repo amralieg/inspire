@@ -26576,7 +26576,9 @@ def implement_page_seen(page, shell_sql=None) -> dict:
         shown = records.get("title") or "records"
         _implement_seen_put(seen, "records", f"{shown} table", shown, records, records.get("title"), records.get("hint"),
                             records.get("label_title"), _implement_seen_columns(records, shell_sql), kind="table")
-    genie = page.get("genie") if isinstance(page.get("genie"), dict) else None
+        if "records" in seen and implement_page_decides(page):
+            seen["records"]["aliases"].append("decision list")  # REQ-062: a vibe says "the decision list" whatever title the page gave it
+    genie =page.get("genie") if isinstance(page.get("genie"), dict) else None
     asked = [q for q in page.get("questions") or [] if isinstance(q, str)][:IMPLEMENT_APP_GENIE_SUGGESTIONS] if genie else []
     _implement_seen_put(seen, "genie", "Ask Genie panel", "Ask Genie", {"genie": genie, "genie_note": page.get("genie_note"),
                                                                         "questions": asked},
