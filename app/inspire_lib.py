@@ -37353,7 +37353,7 @@ class AtomicWriter:
             SELECT
                 {self.session_id} AS session_id,
                 {widget_col_select},
-                'done' AS processing_status,
+                'running' AS processing_status,
                 1.0 AS completed_percent,
                 TIMESTAMP('{ts}') AS create_at,
                 TIMESTAMP('{ts}') AS last_updated,
