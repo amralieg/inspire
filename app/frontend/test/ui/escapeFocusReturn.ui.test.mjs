@@ -14,14 +14,14 @@ test('Escape on the use case details panel returns focus to the Use case details
     const opener = page.locator('[data-use-case-details]').first();
     await opener.focus();
     await opener.press('Enter');
-    await page.locator('[role="dialog"]').first().waitFor();
+    await page.locator('[data-use-case-drawer]').waitFor();
     // What the poll does: a fresh node takes the opener's place.
     await page.evaluate(() => {
       const old = document.querySelector('[data-use-case-details]');
       old.replaceWith(old.cloneNode(true));
     });
     await page.keyboard.press('Escape');
-    await page.locator('[role="dialog"]').first().waitFor({ state: 'detached' });
+    await page.locator('[data-use-case-drawer]').waitFor({ state: 'detached' });
     const active = await page.evaluate(() => document.activeElement?.hasAttribute('data-use-case-details') ?? false);
     assert.ok(active, 'focus is back on the Use case details button');
   } finally {
