@@ -1,0 +1,28 @@
+// Offline test (no Databricks, no browser): node runs_helpers_test.mjs. Exit 1 on any failure.
+import { readDeleteDialog, closeDeleteDialog, splitRunning } from './runs_helpers.mjs';
+let fail = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fail = 1; };
+// fake dialog whose text turns from the loading note to the asset list after `ms`
+const fakeDlg = (ms) => { const t0 = Date.now(); return { innerText: async () => (Date.now() - t0 < ms ? 'Assets NOT removed: Reading its assets... Keep it Delete run' : 'Assets NOT removed: It made no apps, dashboards or Genie spaces. Keep it Delete run') }; };
+const t1 = await readDeleteDialog(fakeDlg(600), { timeout: 5000, step: 50 });
+ok(/no apps/.test(t1) && !/Reading its assets/.test(t1), 'RUN-2 read waits for the assets note to disappear');
+const t2 = await readDeleteDialog(fakeDlg(60000), { timeout: 300, step: 50 });
+ok(/Reading its assets/.test(t2), 'RUN-2 read gives up after the timeout (assertion then reports it)');
+// fake page with an open dialog: closes through Keep it; leaves nothing open
+const mkPage = (open) => { const s = { open, clicked: 0, esc: 0 }; const dlg = { isVisible: async () => s.open, waitFor: async () => {}, getByRole: () => ({ count: async () => 1, first() { return { click: async () => { s.clicked++; s.open = false; } }; } }) }; dlg.filter = () => dlg; return { s, locator: () => ({ filter: () => ({ first: () => dlg }) }), keyboard: { press: async () => { s.esc++; s.open = false; } } }; };
+const p1 = mkPage(true); const c1 = await closeDeleteDialog(p1);
+ok(c1 && p1.s.clicked === 1 && !p1.s.open, 'RUN-3 cascade: an open delete dialog is closed with Keep it');
+const p2 = mkPage(false); ok(!(await closeDeleteDialog(p2)) && p2.s.clicked === 0, 'no dialog open: nothing clicked');
+const s = splitRunning(['a', 'b', 'x1', 'x2', 'x3'], ['a', 'b']);
+ok(s.total === 5 && s.own === 2 && s.other === 3 && s.ownKnown, 'RUN-4 splits own fixtures from other sessions\' Running rows');
+ok(!splitRunning(['x'], []).ownKnown, 'RUN-4 without own ids says so');
+// the walk itself must use the helpers (not a copy of the old inline reads)
+import { readFileSync } from 'node:fs';
+const W = readFileSync(process.argv[2] || new URL('./runs_walk.mjs', import.meta.url), 'utf8');
+ok(/readDeleteDialog\(dlg\)/.test(W) && /finally \{ await closeDeleteDialog\(page\)/.test(W) && /splitRunning\(/.test(W), 'runs_walk.mjs uses the three helpers (RUN-2 wait, RUN-3 finally-close, RUN-4 own split)');
+// b265: an archived --run fixture is restored through the endpoint, even when the walk threw after Archive
+import { restoreRun } from './runs_helpers.mjs';
+const calls = []; const req = { post: async (u, o) => { calls.push([u, o.data.planId]); return { status: () => 200 }; } };
+ok((await restoreRun(req, 'http://a', { inspire_database: 'd', warehouse_id: 'w' }, 'P1')) === 200 && calls[0][0].endsWith('/runplans/restore') && calls[0][1] === 'P1', 'b265 restoreRun posts runplans/restore for the planId');
+ok(/error/.test(await restoreRun({ post: async () => { throw new Error('x'); } }, 'http://a', {}, 'P1')), 'b265 restoreRun never throws');
+ok(/finally \{ if \(archivedNow[^}]*restoreRun\(/.test(W), 'b265 runs_walk.mjs restores the archived fixture in a finally block');
+process.exit(fail);
