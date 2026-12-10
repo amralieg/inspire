@@ -88,16 +88,26 @@ async function c12(ctx) {
   const { page } = ctx;
   let links = [];
   await row(ctx, 'C12a_cardassets', 'Build card: every built asset has a link (App, dashboard, Genie, alerts, notebooks)', async () => {
-    if (!(await page.locator('[data-card-asset]').count())) await pickUseCase(ctx); // clicking the title leaves Build for Review (no asset links there)
+    // c52 b179: the Build card's asset links are the tiles' Open buttons ([data-asset-tile] [data-tile-open-button], ImplementControlTower.jsx);
+    // [data-card-asset] is the Review grid card (UseCaseCard), never on Build. Tiles say "Checking n of 6" until the live state loads.
+    if (!(await page.locator('[data-asset-tiles]').count())) await pickUseCase(ctx);
+    const t0 = Date.now();
+    await page.waitForFunction(() => document.querySelector('[data-asset-tile]') && ![...document.querySelectorAll('[data-asset-tile] [data-tile-state]')].some((e) => /^Checking/.test(e.innerText.trim())), null, { timeout: 90000 }).catch(() => {});
+    meta.tilesSettledMs = Date.now() - t0;
+    await settle(page, 2000);
     await dump(page, 'build_page');
-    await page.locator('[data-card-asset]').first().waitFor({ timeout: 20000 }).catch(() => {}); // asset links render only on a card with a latest build asset_status (Open MVP), never on a Start/Monitor card
-    links = await page.locator('[data-implement-actions]:has([data-card-asset]) [data-card-asset]').evaluateAll((l) => l.map((e) => ({ id: e.getAttribute('data-card-asset'), label: e.innerText.trim(), href: e.href })));
-    const nb = await page.locator('[data-implement-actions]:has([data-card-asset])').getByRole('link', { name: /Open notebook/ }).evaluateAll((l) => l.map((e) => ({ id: 'notebook', label: e.innerText.trim(), href: e.href })));
-    links = [...links, ...nb];
+    const tiles = await page.locator('[data-asset-tile]').evaluateAll((l) => l.map((e) => {
+      const b = e.querySelector('[data-tile-open-button]');
+      return { id: e.getAttribute('data-asset-tile'), kind: e.getAttribute('data-tile-kind'), label: (e.querySelector('[data-tile-label]')?.innerText || '').trim(), state: (e.querySelector('[data-tile-state]')?.innerText || '').trim(), href: b ? b.href : '' };
+    }));
+    meta.tiles = tiles.map(({ href, ...t }) => ({ ...t, link: Boolean(href) }));
+    links = tiles.filter((t) => t.href).map((t) => ({ id: t.id, label: t.label, href: t.href }));
+    const unlinked = tiles.filter((t) => t.kind !== 'off' && !t.href);
     meta.cardLinks = links.map((l) => ({ id: l.id, label: l.label, host: new URL(l.href).host, path: new URL(l.href).pathname.slice(0, 60) }));
     const app = links.find((l) => l.id === 'app');
     if (app) meta.apps.generated = app.href;
-    if (!links.length) throw new Error('no asset link on the card (no [data-card-asset]); card text: ' + (await text(page)).replace(/\n+/g, ' / ').slice(0, 300));
+    if (!links.length) throw new Error('no asset link on the Build card (no [data-tile-open-button]); card text: ' + (await text(page)).replace(/\n+/g, ' / ').slice(0, 300));
+    if (unlinked.length) throw new Error('built asset without a link: ' + unlinked.map((t) => `${t.id} (${t.state})`).join(', '));
     return { detail: links.map((l) => l.id).join(',') };
   });
   const opened = new Set();

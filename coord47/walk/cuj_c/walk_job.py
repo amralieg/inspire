@@ -33,8 +33,8 @@ try:  # record the App version served (agentVersion of /api/health) next to the 
     dr = urllib.request.Request(app.rstrip("/") + "/api/defaults", headers={"Authorization": "Bearer " + tok})
     bundle = (json.load(urllib.request.urlopen(dr, timeout=30)).get("frontendBuild") or {}).get("jsBundle")
 except Exception as exc:
-    ver = f"unreadable: {type(exc).__name__}"
-    bundle = None
+    # c52 b179: an APP_URL without /api/health is not the Inspire app (b170 passed the generated App here: 6 false reds)
+    raise SystemExit(f"APP_URL {app} is not an Inspire app (/api/health: {type(exc).__name__}); pass a generated App as a script arg after --")
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "app_version.json"), "w") as fh:
     json.dump({"agentVersion": ver, "jsBundle": bundle}, fh)
