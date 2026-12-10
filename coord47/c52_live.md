@@ -95,7 +95,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b161 | REQ-387 hide _inspire schema | lane/c47_i46_req387 | 08:27Z | running |
 | b139 | walk shard 2 | state/c52-cov-walk-s2 0daee4b | 06:1xZ | DONE P8 F1 NW50 |
 | b140 | rebuild fixture + BUILD rows | state/c52-cov-walk-build 2541ad6 | 06:0xZ | DONE P1 F1(+F1 publish) NW24 |
-| b152 | rebuild publish + REQ-062 | lane/c47_i46_rebuild | 06:06Z | running |
+| b152 | rebuild REQ-062 | lane/c47_i46_rebuild 3e2bc0f28 | 08:5xZ | READY46 (F1 not a bug) |
+| b162 | Lakebase warning + v2 side-App card wording | lane/c47_i46_wording | 09:00Z | running |
 | b153 | REQ-611 wording | lane/c47_i46_req611 8ec0bba55 | 07:1xZ | READY46 |
 | b154 | PDF speed r1 | lane/c47_i46_pdfperf 38f5f3849 | 07:4xZ | PARTIAL (RC7C 120.2 s) |
 | b160 | PDF speed r2 | lane/c47_i46_pdfperf | 08:11Z | running |
