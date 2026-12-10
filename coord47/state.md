@@ -426,3 +426,4 @@ QUEUE: when integ46 is INSTALL-OK: add the fontretry and genie_scope lanes if RE
 HEARTBEAT: successor c53 = session 1307837238674880 (same_host on this Arclet). omnigent timer, hourly to Amr in INS-AMR-26 tables, plus a state.md SENT line. The last one was SENT at 10:52Z, so the next is due about 11:50Z.
 NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the b164 integ46 verdict, then go through the QUEUE install path.
 - 11:32Z Amr: "you must create the sessions on arclets NOT anything else, the budget is available on arclets". The managed c53 (1307837238674844) died on a 403 from the sandbox budget. The new c53 is 1307837238674880, same_host on this Arclet.
+- 11:40Z c53 (1307837238674880) RECEIVED with HANDOFF OK 3/10/1/2/6. c52 sent GO with the final drain list.
