@@ -153,6 +153,8 @@ const localMoney = (language, unit, amount) => { const locale = LOCALES[language
 // A document is drawn synchronously with its language in force (as withLabels does for its labels), so every money text in it reads one rule.
 let DOC_LANGUAGE = '';
 export const withDocLanguage = (language, fn) => { const prev = DOC_LANGUAGE; DOC_LANGUAGE = language || ''; try { return fn(); } finally { DOC_LANGUAGE = prev; } };
+// BUG-15: the translate route keeps numbers as they are, so translated prose still holds "$200K"; rewrite those tokens in the document language.
+export const localizeMoneyIn = (text, language) => (typeof text === 'string' && LOCALES[language] && LOCALES[language] !== 'en' ? text.replace(/([$€£])\s?(\d[\d,]*(?:\.\d+)?)(?:\s?([KMB])\b)?/g, (m, c, n, k) => moneyText({ '$': 'USD', '€': 'EUR', '£': 'GBP' }[c], Number(n.replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[k] || 1), language) || m) : text);
 export const docLocalMoney = (unit, amount) => localMoney(DOC_LANGUAGE, unit, amount);
 export const moneyText = (unit, amount, language = DOC_LANGUAGE, exact) => (Number.isFinite(Number(amount)) ? localMoney(language, unit || DEFAULT_CURRENCY, amount) || valueChips([{ kind: 'money', unit: unit || DEFAULT_CURRENCY, amount: exact ? Number(amount) : threeDigits(Number(amount)) }], 1).shown[0]?.text || '' : '');
 // C52-I41 (BUG-15 leak, REQ-503, D-C51-19): a value story or formula is written in English notation ("$200K") when the ledger builds it; a translated document reads it in its language's notation.
