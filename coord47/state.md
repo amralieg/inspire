@@ -461,3 +461,5 @@ NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the
 - Running here (let finish): b205 Opus CI verdict, b207, b208, b209, b212.
 - ~16:45Z: b205 provisional NOT-READY integ47b: card wording test superseded by D-C52-33 (retarget), Runs pane "Reading…" no spinner (fix). Collector fix state/c53-b205-collect. Flake re-run 817303719872777. Lane specs sent: b213 RC walks, b214 F21 + no-accepted-model, b215 integ47c (genie + 2 fixes + regen + CI). b209: REQ-INS-AMR-04 8/8 cells PASS run 440665763916180.
 - ~17:00Z: b207 NOT-WALKABLE (harness). Lane b216 Opus walk, b217 D-C53-03 scope include fix.
+
+- 16:40Z heartbeat SENT to Amr: lane w4 running b213-b217 (load low), amr-arclets load 30 (b205 done provisional NOT-READY, fixes in b215; b208/b212 still running). ETAs unchanged: integ47c ~17:45Z, RC ~18:30Z.
