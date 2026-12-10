@@ -102,7 +102,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
 | b145 | aarch64 timing reds | - | 05:5xZ | PARTIAL (API err): C36 runner-fixed; PDF perf queued; v120 hang -> b151 |
 | b151 | python v120 shard hang | lane/c47_i46_v120 | 05:52Z | running |
-| b146 | Match job 419897328132141 + stuck A26 session triage | lane/c47_i46_match | 05:13Z | running |
+| b146 | Match failure triage | - | 06:5xZ | DONE ALREADY-FIXED 8d295c2cf |
+| b158 | stale running plan row (BUG-C52-MATCH-b) | lane/c47_i46_matchb | 07:01Z | running |
 | b147 | A32 states | state/c52-cuj-a32 1cc54c3 | 06:1xZ | DONE harness only |
 | b143 | CUJ-C fixes | lane/c47_i46_cujc a5d670111 | 06:1xZ | READY46 C06; others harness/fixed |
 | b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
