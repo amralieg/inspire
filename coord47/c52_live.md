@@ -70,7 +70,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b133 | integ45 RC | lane/c47_integ45 fd8623446 | 05:2xZ | NO-INSTALL D-C52-31 (zip budget, REQ-488, O06 test) |
 | b148 | zip fit | lane/c47_i46_zipfit abe0312a3 | 09:0xZ | READY46 (zip 8.62 MB) |
 | b163 | REQ-313 guarded font fetch | lane/c47_i46_zipfit2 | 09:19Z | running |
-| b164 | integ46 PREP | lane/c47_integ46 a889cc402 | 09:49Z | PREPPED, adding req387+untested5, waits GO |
+| b164 | integ46 PREP | lane/c47_integ46 571cd7e81 | 09:53Z | PREPPED2, waits GO (v120 + REQ-313) |
 | b165 | walk retries (filters, docs, Genie, currency) | state/c52-cov-walk-retry | 09:25Z | running |
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
 | b157 | CUJ-C walk harness | state/c52-cuj-c4 5b3e326 | 09:3xZ | PARTIAL C07/C08 PASS |
