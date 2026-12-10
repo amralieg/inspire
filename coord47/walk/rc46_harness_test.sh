@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# b221 harness tests (no Databricks needed): rc46_walks.sh exit code on a failed submit, no hang under a pipe, walk_suite.prove without installs.jsonl.
+set -u
+D=$(cd "$(dirname "$0")" && pwd); S="$D/../scripts/rc46_walks.sh"; T=$(mktemp -d /tmp/rc46_ht.XXXXXX); fail=0
+ok() { echo "PASS $1"; }; bad() { echo "FAIL $1"; fail=1; }
+# stub interpreter: walk_suite.py never prints SUBMITTED (fails), others print nothing
+printf '#!/bin/bash\nsleep 25\n' >"$T/py_slow"; chmod +x "$T/py_slow"
+# 1 a failed submit must give a non-zero exit
+SUBMIT_WAIT=2 ONLY=suite PY="$T/py_slow" RUNIDS="$T/ids1" timeout 100 bash "$S" >"$T/o1" 2>&1 </dev/null; rc=$?
+[[ $rc -eq 1 ]] && ok "failed submit exits non-zero (rc=$rc)" || bad "failed submit exits 0 ($(tail -1 "$T/o1"))"
+# 2 a successful suite submit must not hang a pipe reader while walk_suite.py keeps polling
+printf '#!/bin/bash\necho "SUBMITTED run 1 results /x"\nsleep 25\n' >"$T/py_ok"; chmod +x "$T/py_ok"
+s=$(date +%s); ONLY=suite PY="$T/py_ok" RUNIDS="$T/ids2" timeout 40 bash "$S" 2>&1 </dev/null | tail -1 >/dev/null; e=$(( $(date +%s) - s ))
+[[ $e -lt 15 ]] && ok "pipe to tail returns in ${e}s" || bad "pipe to tail hung ${e}s"
+# 3 prove() with no installs.jsonl returns RED, not FileNotFoundError
+mkdir -p "$T/w"; cp "$D"/walk_suite.py "$D"/install_sha.py "$T/w/" 2>/dev/null
+out=$(cd "$T/w" && /usr/bin/python3.12 -I -c "
+import sys;sys.path.insert(0,'.')
+import walk_suite,install_sha
+install_sha.walk_token=lambda:'t'; install_sha.served_state=lambda a,t:({'envSkipsSetupWizard':True,'frontendBuild':{'jsBundle':'x.js'}},['x.js'])
+print(walk_suite.prove('https://a','abc')[0])" 2>&1 | tail -1)
+[[ "$out" == "False" ]] && ok "prove without installs.jsonl is RED (False)" || bad "prove without installs.jsonl: $out"
+# 4 runs walk: RUN-3 waits for a finished row's saved cost; RUN-4 closes a leftover pane (static check; the live proof is the re-walk)
+R="$D/runs/runs_walk.mjs"
+grep -q 'const opener = await openFinishedPane' "$R" && grep -q 'data-run-saved-cost.*waitFor' "$R" && ok "RUN-3 opens a finished row and waits for the cost" || bad "RUN-3 races the saved-cost fetch"
+grep -A2 "'RUN-4'" "$R" | grep -q ensurePaneClosed && ok "RUN-4 closes a leftover pane first" || bad "RUN-4 can be blocked by an open pane"
+rm -f "$T"/py_* ; exit $fail
