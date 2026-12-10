@@ -4,7 +4,8 @@ from v142_look_test import DEPLOYED, NEW_APP, _user_context
 
 
 def test_REQ_C47_CUJ_C_O06_the_created_app_lists_a_serving_endpoint_resource(agent_ns, sdk_stub):  # REQ-C47-CUJ-C-O06
-    created = {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1"}
+    held = [{"name": "serving-endpoint-1", "serving_endpoint": {"name": "databricks-claude-sonnet-4", "permission": "CAN_QUERY"}}]  # what the created App reports back
+    created = {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1", "resources": held}
     read = dict(created, user_api_scopes=["sql:restricted-query", "genie"])
     inst, context, calls, _imported = _deploy_inspire(agent_ns, NEW_APP + [created, read, NO_AUDIENCE] + DEPLOYED, access=[])
     # O06: with settings.agent.models empty the App names no endpoint (it ranks what the workspace lists), so there is nothing to declare; a configured model must be declared. The shared fixture stubs implement_app_models to [].
