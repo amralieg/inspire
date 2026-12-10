@@ -404,3 +404,24 @@
 - 10:33Z b159 v120 b85f7cae5 accepted (D-C52-37); integ46 GO sent to b164 (v120, zipfit2, pdfperf, propose, plus the earlier lanes). b169 READY46 75ca2eef5. b172 done: 0 testable, 10 already tested, REQ-122 superseded (D-C52-38). b165 walk: REQ-638/625 PASS, REQ-400 Genie refusal FAIL, 7 harness gaps. b174 walkguard 1114370 DONE. Dispatched child sessions b175 fontretry, b176 walk pass 2, b177 Genie scope fix, b178 guard on value clicks. Live 10. Amr asked for the RC and done-done ETA: RC ~13:30-14:30Z, DONE-DONE ~11 Dec 18:00Z (unproven).
 - 10:41Z b170 C12 FAIL 6/6 (no card asset links) -> b179 triage. b167 done (F09 flake, 3 AMBERs superseded, D-C52-39). b180 is the live walk of 7 untested features. Live 10: b162 b171 b173 b164 b175-b180.
 - 10:52Z SENT hourly heartbeat + RC ETA answer to Amr (RC ~13:30-14:30Z, done-done ~11 Dec 18:00Z unproven).
+
+## inspire coordinator 52 HANDOFF to inspire coordinator 53
+GOAL: every ledger feature and bug is built, every test is green and every walk is green on App inspire-rc2g-uae. Merge each green integ to dev, install it as the RC, and send Amr the App link plus a review list. main only after Amr's RC review OK.
+AMR OPEN ASKS: "when are you going to hand. me final RC to test, and when is th final done done" (answered 10:52Z: RC about 13:30-14:30Z after integ46; done-done about 11 Dec 18:00Z, unproven). Standing asks: "at least 10 workers/builder working at any point... FULL STEAM ON" (INS-AMR-25), and "tell me what features in flight, what comes next, what failing, brefi words, very short, and make this a routine for you" (INS-AMR-26).
+AGENTS:
+1. b164 integ46: regen, full CI and verdict. In-process, draining. Brief: /tmp/c52_b164_brief.md, output /tmp/c52_b164_report.md. Lanes v120 b85f7cae5, zipfit2 cf75a9ca5, pdfperf 422706efd, propose 75ca2eef5, plus req387, rebuild, req611, matchb. Re-dispatch command: submit_ci.py --regen, then one full CI with --max-parallel 6, then the verdict. If its report has a CI run id, check that run first.
+2. b162 Lakebase warning and v2 card wording. In-process, draining (it was pushing regen notebooks). Output /tmp/c52_b162_report.md. Re-dispatch brief: /tmp/c52_b162_brief.md.
+3. b171 PDF size margin round 3. In-process, draining. Output /tmp/c52_b171_report.md. Brief: /tmp/c52_b171_brief.md.
+4. b173 untested bugs batch 4. In-process, draining. Output /tmp/c52_b173_report.md. Brief: /tmp/c52_b173_brief.md.
+5. b175 font retry. Child session, existence unverified (the create got a 409). Brief: /tmp/c52_b175_brief.md, output /tmp/c52_b175_report.md.
+6. b176 Filters/Find walk pass 2. Child 1307837238674750; its walk run started 10:51Z with a 25-minute cap. Output /tmp/c52_b176_report.md.
+7. b177 Genie in-scope statistics fix (REQ-400). Child 1307837238674755. Output /tmp/c52_b177_report.md.
+8. b178 walk guard on value clicks. Child 1307837238674767. Output /tmp/c52_b178_report.md.
+9. b179 card asset links triage (C12a/C12c). Child 1307837238674786. Output /tmp/c52_b179_report.md.
+10. b180 live walk of 7 untested features. Child 1307837238674802, branch state/c52-cov-live7. Output /tmp/c52_b180_report.md.
+Child sessions keep running and finish into c52's inbox. c53 reads their /tmp reports; if c53 cannot read them, it re-dispatches from the brief text in this state file and ledger.
+SHAS: ops 8644437 (state/coord47).
+RUN IDS: b176 walk run (id in /tmp/c52_b176_report.md). integ46 CI (id in /tmp/c52_b164_report.md). Fixture c52fx_C is session 179688467751026902 and plan 898140906151986; it must stay un-valued.
+QUEUE: when integ46 is INSTALL-OK: add the fontretry and genie_scope lanes if READY, then install_sha.py <sha> --app inspire-rc2g-uae --assets-tar build. Run the walks: suite, Runs six-cell, docs, C06, the A26 re-walk, Match and C12. Then touch coord47/scripts/a14_ready, merge to dev, and send Amr the RC link and review list (D-C52-32 wording, D-C52-35 Genie landing, v2 card, REQ-658, REQ-AUD-02, Q16, REQ-361 Filters naming). Also update c52_live.md. Ask before deleting the local branch lane/c47_i46_ambers in ~/workspace/inspire.
+HEARTBEAT: omnigent timer, hourly to Amr in INS-AMR-26 tables, plus a state.md SENT line. The last one was SENT at 10:52Z, so the next is due about 11:50Z.
+NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the b164 integ46 verdict, then go through the QUEUE install path.
