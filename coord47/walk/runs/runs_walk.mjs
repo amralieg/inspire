@@ -99,7 +99,8 @@ const WALK = {
       await settle(page, 2500);
       const arch = await page.locator('[data-run-section=archived] [data-run-row]').count();
       await showArchived(page).uncheck();
-      await settle(page, 1500);
+      // The list drops archived rows on its next refresh (about 2 s measured in b255): poll up to 8 s instead of one 1.5 s look.
+      for (let k = 0; k < 16 && (await has(page, '[data-run-section=archived] [data-run-row]')); k++) await page.waitForTimeout(500);
       expect(!(await has(page, '[data-run-section=archived] [data-run-row]')), 'archived rows stay visible after unchecking');
       const state = ['Failed', 'Cancelled', 'Deferred'].map((s) => [s, new RegExp(`\\b${s}\\b`).test(txt)]);
       const amber = [];
