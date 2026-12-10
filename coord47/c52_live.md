@@ -82,7 +82,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
 | b121 | walk fixtures (fresh test session, 1 test MVP, locked catalog) | state/c52-cov-walk | 00:51Z | running |
 | b122 | untested features batch 4 + REQ-501/593g-2 gaps | lane/c47_i45_untested4 | 00:51Z | running |
-| b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 | 00:51Z | running |
+| b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 010ff93fb | 00:5xZ | DONE 1 new, 13 covered, 0 reopen |
+| b127 | BUG-14b real Unicode font subset in PDF | lane/c47_i45_bug14b | 01:31Z | running |
 | b124 | runner3 | state/c52-runner3 dc6f191ba | 00:5xZ | PARTIAL: names + serial ok; RC7C-C-01 120 s -> b125 |
 | b125 | PDF slowdown | - | 01:0xZ | DONE not a regression (pod) |
 | b126 | bugs walk batch b | state/c52-cov-walk-bugs | 01:28Z | running |
