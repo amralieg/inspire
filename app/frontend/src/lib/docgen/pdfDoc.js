@@ -2,6 +2,7 @@
 // C28 (REQ-566): the pages are 16-colour indexed PNGs or JPEGs (pngIndexed.rasterPage). jsPDF re-filters every PNG it embeds and made the pages 25%
 // bigger, so those two kinds are written straight into the PDF (the PNG's own compressed rows, nothing re-encoded). Any other image goes through jsPDF.
 import { jsPDF } from 'jspdf';
+import { fontFileFor, loadFont, subsetFont } from './fontSubset.js';
 
 const enc = new TextEncoder();
 const fromUrl = (u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0));
@@ -39,41 +40,73 @@ function assemble(objs) {
 // DOC-01: each page's text as an invisible layer (render mode 3) over the picture, top to bottom in reading order, so it can be selected, searched and read aloud.
 const TEXT_X = 40; const TEXT_TOP = 50; const TEXT_MAX_STEP = 14;
 const textStep = (n, hPx) => Math.max(1, Math.min(TEXT_MAX_STEP, (hPx - 2 * TEXT_TOP) / Math.max(n, 1)));
-// A line the standard font can't spell is written as 2-byte glyph ids of the /U font (cids maps each letter to its id; the ToUnicode map gives the letter back).
-const wide = (l) => winAnsi(l).lost > 0;
-const textLayer = (lines, hPx, cids) => {
+// A letter the standard font can't spell is written as 2-byte glyph ids of a /U<k> font: a subset of a real Noto Sans (fontSubset.js) when one holds the letter,
+// else a stub with no glyphs; the ToUnicode map gives the letter back either way. The other letters of the line stay in /T.
+const wideCh = (c) => winAnsi(c).lost > 0;
+const hex4 = (n) => n.toString(16).padStart(4, '0');
+const textLayer = (lines, hPx, u) => {
   const step = textStep(lines.length, hPx);
-  const str = (l) => (wide(l) ? `/U 8 Tf <${[...l].filter((c) => cids.has(c)).map((c) => cids.get(c).toString(16).padStart(4, '0')).join('')}>` : `/T 8 Tf (${winAnsi(l).text})`);
-  return `BT 3 Tr ${num(step * 0.75)} TL 1 0 0 1 ${TEXT_X * 0.75} ${num((hPx - TEXT_TOP) * 0.75)} Tm\n${lines.map((l) => `${str(l)} Tj`).join(' T*\n')}\nET`; // one Tm, then T* steps down a line: the layer is half the bytes; the space after `3 Tr` is DOC-01's
+  const str = (l) => {
+    const runs = [];
+    for (const c of l) { const k = u.of.has(c) ? u.of.get(c) : -1; if (runs.length && runs.at(-1)[0] === k) runs.at(-1)[1] += c; else runs.push([k, c]); }
+    return `${runs.map(([k, t]) => (k < 0 ? `/T 8 Tf (${winAnsi(t).text})` : `/U${k} 8 Tf <${[...t].map((c) => hex4(u.fonts[k].cid.get(c))).join('')}>`)).join(' Tj ') || '/T 8 Tf ()'} Tj`;
+  };
+  return `BT 3 Tr ${num(step * 0.75)} TL 1 0 0 1 ${TEXT_X * 0.75} ${num((hPx - TEXT_TOP) * 0.75)} Tm\n${lines.map(str).join(' T*\n')}\nET`; // one Tm, then T* steps down a line: the layer is half the bytes; the space after `3 Tr` is DOC-01's
 };
+
+// The fonts the pages' lines need: each { cid: letter to id, sub? } (sub = the subset of a real font), and of: letter to font index.
+async function unicodeFonts(images) {
+  const byFile = new Map(); const stub = new Set(); const seen = new Set();
+  for (const img of images) for (const l of img.lines || []) for (const c of l) if (!seen.has(c) && wideCh(c)) {
+    seen.add(c); const f = fontFileFor(c.codePointAt(0));
+    if (f) byFile.set(f, [...(byFile.get(f) || []), c]); else stub.add(c);
+  }
+  const fonts = [];
+  for (const [file, cs] of byFile) {
+    const font = await loadFont(file); const got = [];
+    for (const c of cs) { const g = font.glyph(c.codePointAt(0)); if (g) got.push([c, g]); else stub.add(c); }
+    if (!got.length) continue;
+    const sub = subsetFont(font, got.map(([, g]) => g));
+    fonts.push({ sub, cid: new Map(got.map(([c, g]) => [c, sub.ids.get(g)])) });
+  }
+  if (stub.size) fonts.push({ cid: new Map([...stub].map((c, i) => [c, i + 1])) });
+  return { fonts, of: new Map(fonts.flatMap((f, k) => [...f.cid.keys()].map((c) => [c, k]))) };
+}
 
 // REQ-623: a page's link boxes (px, top-left origin) as PDF link annotations.
 const annots = (links, hPx) => (links?.length ? ` /Annots [${links.map((l) => `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${[l.x, hPx - l.y - l.h, l.x + l.w, hPx - l.y].map((v) => +(v * 0.75).toFixed(2)).join(' ')}] /A << /S /URI /URI (${winAnsi(l.url).text}) >> >>`).join(' ')}]` : '');
 
-function directPdf(images, rtl = false) {
+async function directPdf(images, rtl = false) {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = []; // each: array of Uint8Array pieces
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
-  const cids = new Map();
-  for (const img of images) for (const l of img.lines || []) if (wide(l)) for (const c of l) if (!cids.has(c)) cids.set(c, cids.size + 1);
-  const u = 4 + 3 * images.length; // the /U font objects follow the pages: ToUnicode, CIDFont, Type0 font
+  const u = await unicodeFonts(images);
   add(`<< /Type /Catalog /Pages 2 0 R${rtl ? ' /ViewerPreferences << /Direction R2L >>' : ''} >>`);
-  add(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${4 + 3 * i} 0 R`).join(' ')}] >>`);
+  add('');
   const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const uids = [];
+  for (const [k, f] of u.fonts.entries()) {
+    const cmap = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n${[...f.cid].map(([c, id]) => `<${hex4(id)}> <${Array.from({ length: c.length }, (_, j) => hex4(c.charCodeAt(j))).join('')}>`).reduce((a, e, i) => `${a}${i % 100 === 0 ? `${i ? 'endbfchar\n' : ''}${Math.min(100, f.cid.size - i)} beginbfchar\n` : ''}${e}\n`, '')}endbfchar endcmap CMapName currentdict /CMap defineresource pop end end`;
+    const tu = add(`<< /Length ${cmap.length} >>\nstream\n${cmap}\nendstream`);
+    const name = f.sub ? `AAAAA${String.fromCharCode(65 + k)}+NotoSans` : 'Helvetica';
+    let desc = `<< /Type /FontDescriptor /FontName /${name} /Flags 4 /FontBBox ${f.sub ? `[${f.sub.bbox.join(' ')}]` : '[0 0 1000 1000]'} /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80`;
+    if (f.sub) {
+      const z = await deflate(f.sub.bytes);
+      desc += ` /FontFile2 ${add(`<< /Length ${z.length} /Length1 ${f.sub.bytes.length} /Filter /FlateDecode >>\nstream\n`, z, '\nendstream')} 0 R`;
+    }
+    const cid = add(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW ${f.sub ? 1000 : 500} /CIDToGIDMap /Identity${f.sub ? ` /W [0 [${f.sub.widths.join(' ')}]]` : ''} /FontDescriptor ${desc} >> >>`);
+    uids.push(add(`<< /Type /Font /Subtype /Type0 /BaseFont /${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${tu} 0 R >>`));
+  }
+  const first = objs.length + 1; // the pages follow the fonts
+  objs[1] = [enc.encode(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${first + 3 * i} 0 R`).join(' ')}] >>`)];
   images.forEach((img, i) => {
-    const { w, h, kind } = img; const base = 4 + 3 * i;
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R${cids.size ? ` /U ${u + 2} 0 R` : ''} >> >> /Contents ${base + 1} 0 R${annots(img.links, h)} >>`);
-    const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h, cids)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    const { w, h, kind } = img; const base = first + 3 * i;
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(w)} ${pt(h)}] /Resources << /XObject << /I ${base + 2} 0 R >> /Font << /T ${font} 0 R${uids.map((id, k) => ` /U${k} ${id} 0 R`).join('')} >> >> /Contents ${base + 1} 0 R${annots(img.links, h)} >>`);
+    const content = `q ${pt(w)} 0 0 ${pt(h)} 0 0 cm /I Do Q\n${textLayer(img.lines || [], h, u)}`; add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const px = `<< /Type /XObject /Subtype /Image /Width ${img.px} /Height ${img.py}`;
     if (kind.jpeg) add(`${px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${kind.jpeg.length} >>\nstream\n`, kind.jpeg, '\nendstream');
     else add(`${px} /ColorSpace [/Indexed /DeviceRGB ${kind.plte.length / 3 - 1} <${hex(kind.plte)}>] /BitsPerComponent ${kind.bits} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${kind.bits} /Columns ${img.px} >> /Length ${kind.data.length} >>\nstream\n`, kind.data, '\nendstream');
   });
-  if (cids.size) {
-    const cmap = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n${[...cids].map(([c, id]) => `<${id.toString(16).padStart(4, '0')}> <${Array.from({ length: c.length }, (_, k) => c.charCodeAt(k).toString(16).padStart(4, '0')).join('')}>`).reduce((a, e, i) => `${a}${i % 100 === 0 ? `${i ? 'endbfchar\n' : ''}${Math.min(100, cids.size - i)} beginbfchar\n` : ''}${e}\n`, '')}endbfchar endcmap CMapName currentdict /CMap defineresource pop end end`;
-    add(`<< /Length ${cmap.length} >>\nstream\n${cmap}\nendstream`);
-    add('<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Helvetica /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 /FontDescriptor << /Type /FontDescriptor /FontName /Helvetica /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >> >>');
-    add(`<< /Type /Font /Subtype /Type0 /BaseFont /Helvetica /Encoding /Identity-H /DescendantFonts [${u + 1} 0 R] /ToUnicode ${u} 0 R >>`);
-  }
   return assemble(objs);
 }
 
@@ -134,7 +167,7 @@ function pathOf({ x, y, w, h, r }) {
     + `${num(x)} ${num(y + r)} l ${num(x)} ${num(y + r - k)} ${num(x + r - k)} ${num(y)} ${num(x + r)} ${num(y)} c h`;
 }
 const deflate = async (text) => {
-  const stream = new Blob([enc.encode(text)]).stream().pipeThrough(new CompressionStream('deflate'));
+  const stream = new Blob([typeof text === 'string' ? enc.encode(text) : text]).stream().pipeThrough(new CompressionStream('deflate'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 };
 
