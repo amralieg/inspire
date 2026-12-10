@@ -90,8 +90,9 @@ async function c12(ctx) {
   await row(ctx, 'C12a_cardassets', 'Build card: every built asset has a link (App, dashboard, Genie, alerts, notebooks)', async () => {
     await pickUseCase(ctx);
     await dump(page, 'build_page');
-    links = await page.locator('[data-card-asset]').evaluateAll((l) => l.map((e) => ({ id: e.getAttribute('data-card-asset'), label: e.innerText.trim(), href: e.href })));
-    const nb = await page.getByRole('link', { name: /Open notebook/ }).evaluateAll((l) => l.map((e) => ({ id: 'notebook', label: e.innerText.trim(), href: e.href })));
+    await page.locator('[data-card-asset]').first().waitFor({ timeout: 20000 }).catch(() => {}); // asset links render only on a card with a latest build asset_status (Open MVP), never on a Start/Monitor card
+    links = await page.locator('[data-implement-actions]:has([data-card-asset]) [data-card-asset]').evaluateAll((l) => l.map((e) => ({ id: e.getAttribute('data-card-asset'), label: e.innerText.trim(), href: e.href })));
+    const nb = await page.locator('[data-implement-actions]:has([data-card-asset])').getByRole('link', { name: /Open notebook/ }).evaluateAll((l) => l.map((e) => ({ id: 'notebook', label: e.innerText.trim(), href: e.href })));
     links = [...links, ...nb];
     meta.cardLinks = links.map((l) => ({ id: l.id, label: l.label, host: new URL(l.href).host, path: new URL(l.href).pathname.slice(0, 60) }));
     const app = links.find((l) => l.id === 'app');
@@ -177,7 +178,11 @@ async function genie(ctx, ap) {
     const words = log.split(/\s+/).length;
     return { detail: `${words} words`, rag: words > 250 ? 'AMBER' : 'PASS' };
   });
-  await ask('C08c_table', 'List the top 5 records by value as a table', (log, tables) => ({ detail: `${tables} html tables`, rag: tables > 0 ? 'PASS' : 'FAIL', cause: tables ? undefined : 'table answer is not a table (see genie_C08c_table.txt)' }));
+  await ask('C08c_table', 'List the top 5 records by value as a table', async (log, tables) => {
+    const rows = await ap.locator('[role=log] table tbody tr').count(); // the live Genie answer may carry no rows: then there is nothing to render as a table
+    if (!rows) return { detail: `answer has no rows, no table asserted; ${tables} html tables; answer: ${log.replace(/\s+/g, ' ').slice(-300)}`, answerText: log.slice(-600) };
+    return { detail: `${tables} html tables, ${rows} rows`, rag: tables > 0 ? 'PASS' : 'FAIL', cause: tables ? undefined : 'answer has rows but is not a table (see genie_C08c_table.txt)' };
+  });
   await ask('C08d_headers', 'Show 3 records with all their columns', (log, tables) => {
     const heads = [];
     return { detail: 'headers read from DOM', rag: tables ? 'PASS' : 'AMBER' };

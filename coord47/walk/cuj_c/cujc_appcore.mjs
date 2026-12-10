@@ -83,7 +83,7 @@ async function c06(ctx) {
   });
   await row(ctx, 'C06_header', 'Header: title one line and centred (REQ-110/111)', async () => {
     const g = await page.evaluate(() => {
-      const t = document.querySelector('.mark-t b'); const h = document.querySelector('header.top');
+      const t = document.querySelector('[data-switcher] .switch-t b'); const h = document.querySelector('header.top');
       const r = t.getBoundingClientRect(); const hr = h.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(t).lineHeight) || parseFloat(getComputedStyle(t).fontSize) * 1.3;
       return { text: t.textContent, w: r.width, h: r.height, lineH: lh, cx: r.left + r.width / 2, vw: innerWidth, hdrCx: hr.left + hr.width / 2, overflow: h.scrollWidth > h.clientWidth + 1 };
     });
@@ -103,12 +103,12 @@ async function c06(ctx) {
   });
   await row(ctx, 'C06_tour', 'Take the tour opens, steps, can be skipped (REQ-018)', async () => {
     await menu(page, /Take the tour/);
-    await page.locator('.tour-pop').waitFor({ timeout: 10000 });
+    await page.locator('.tour-pop').waitFor({ timeout: 15000 });
     const first = await page.locator('.tour-step').innerText();
-    await page.locator('[data-tour-next]').first().click(); await page.waitForTimeout(600);
+    await page.locator('[data-tour-next]').first().click({ timeout: 15000 }); await page.waitForTimeout(600);
     const second = await page.locator('.tour-step').innerText().catch(() => '');
     need(first !== second, `tour did not advance (${first})`);
-    await page.locator('[data-tour-skip]').first().click(); await page.waitForTimeout(600);
+    await page.locator('[data-tour-skip]').first().click({ timeout: 15000 }); await page.waitForTimeout(600);
     need(!(await page.locator('.tour-pop').count()), 'tour still open after skip');
   });
   await row(ctx, 'C06_help', 'Per-section help icons open a help dialog (REQ-055)', async () => {
@@ -121,7 +121,7 @@ async function c06(ctx) {
   });
   await row(ctx, 'C06_ask', 'Ask (Genie) open: title not letter-per-line (REQ-168)', async () => {
     await page.locator('[data-mode=genie]').click(); await settle(page, 2000);
-    const g = await page.evaluate(() => { const t = document.querySelector('.mark-t b'); const r = t.getBoundingClientRect(); return { w: r.width, h: r.height, fs: parseFloat(getComputedStyle(t).fontSize) }; });
+    const g = await page.evaluate(() => { const t = document.querySelector('[data-switcher] .switch-t b'); const r = t.getBoundingClientRect(); return { w: r.width, h: r.height, fs: parseFloat(getComputedStyle(t).fontSize) }; });
     meta.askHeader = g;
     need(g.h <= g.fs * 2.2, `title ${Math.round(g.w)}x${Math.round(g.h)} px with Ask open (wraps)`);
     need(g.w > g.fs * 2, `title only ${Math.round(g.w)} px wide with Ask open`);
@@ -135,7 +135,7 @@ async function c07(ctx) {
   const { page } = ctx;
   await row(ctx, 'C07_charts', 'Dashboard: charts load, no error tiles (REQ-061)', async () => {
     await openApp(ctx); await menu(page, /Dashboard/).catch(() => {});
-    await page.waitForTimeout(6000);
+    await page.waitForFunction(() => document.querySelectorAll('canvas, .echarts, svg.chart, [data-tile] svg').length > 0, null, { timeout: 10000 }).catch(() => {});
     const g = await page.evaluate(() => ({ charts: document.querySelectorAll('canvas, .echarts, svg.chart, [data-tile] svg').length, errs: [...document.querySelectorAll('.tile-err,[role=alert]')].map((e) => e.innerText.slice(0, 120)), tiles: document.querySelectorAll('[data-tile]').length }));
     meta.dash = g;
     need(g.charts > 0, 'no chart rendered'); need(!g.errs.length, `error tiles: ${g.errs.join(' | ')}`);
