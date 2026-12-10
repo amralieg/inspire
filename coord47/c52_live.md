@@ -84,7 +84,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b122 | untested features batch 4 + REQ-501/593g-2 gaps | lane/c47_i45_untested4 | 00:51Z | running |
 | b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 | 00:51Z | running |
 | b124 | runner3 | state/c52-runner3 dc6f191ba | 00:5xZ | PARTIAL: names + serial ok; RC7C-C-01 120 s -> b125 |
-| b125 | RC7C-C-01 strategy PDF slowdown | lane/c47_i45_pdfspeed | 01:16Z | running |
+| b125 | PDF slowdown | - | 01:0xZ | DONE not a regression (pod) |
+| b126 | bugs walk batch b | state/c52-cov-walk-bugs | 01:28Z | running |
 | b85 | BUILD integ42 | lane/c47_integ42 3da65aeae | 19:3xZ | DONE (targeted 5/5, goldens + F23 PASS) |
 | b56 | aud01d ValueGoldens | lane/c47_i40_aud01d 0643527d2 | 15:3xZ | DONE READY40 0643527d2 |
 | b57 | x86 runner | state/c52-runner-x86 ca62742 | - | stopped: merged in runner2 |
