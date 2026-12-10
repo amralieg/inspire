@@ -49,7 +49,7 @@ function RunRow({ run, value, mvpsLive, busy, onOpen, onPick, onStart, onCancel,
   const state = stateOf(run);
   const live = state === 'running' || state === 'queued' || state === 'deferred' || state === 'planned';
   return (
-    <li data-run-row={run.plan_id} onClick={(e) => onPick(run, !e.target.closest('button'))} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center max-md:grid-cols-3 gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
+    <li data-run-row={run.plan_id} tabIndex={0} onClick={(e) => onPick(run, !e.target.closest('button'))} className="cursor-pointer grid grid-cols-[minmax(0,1fr)_10rem_repeat(3,6rem)] items-center max-md:grid-cols-3 gap-3 rounded-lg border border-border px-3 py-2 text-[12px]">
       <span className="min-w-0 flex-1 max-md:col-span-3">
         <span className="block font-semibold text-text-primary">{run.domain || run.plan_id}{run.business_name ? <span data-run-business="" className="font-normal text-text-secondary"> · {run.business_name}</span> : null}</span>
         <span className={`block ${STATE_TONE[state] || 'text-text-secondary'}`}>{labelOf(run)}</span>

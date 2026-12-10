@@ -77,11 +77,14 @@ test('RUN-3: Escape and the Close button close the pane and return focus to the 
   const ui = await open();
   const { page } = ui;
   try {
+    const inRow = () => page.evaluate(() => !!document.activeElement?.closest('[data-run-row="p-done"]'));
     await page.keyboard.press('Escape');
     await page.locator('[data-side-pane]').waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await inRow(), true, 'Escape returns focus to the run row, not the page body');
     await page.locator('[data-run-row="p-done"]').click();
     await page.locator('[data-side-pane]').getByRole('button', { name: 'Close', exact: true }).click();
     await page.locator('[data-side-pane]').waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await inRow(), true, 'Close returns focus to the run row, not the page body');
     assert.equal(await page.evaluate(() => document.querySelector('[data-run-row="p-done"]').inert), false, 'the page is live again');
   } finally { await ui.close(); }
 });
