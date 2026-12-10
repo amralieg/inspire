@@ -13,6 +13,7 @@ import { buildXlsx } from '../src/lib/docgen/xlsxDoc.js';
 import { agentPdfSvgs } from '../src/lib/docgen/agentPdf.js';
 import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
 import { UCS, VALUED, mkValues, SUMMARY } from './req526c_fixture.mjs';
+import { moneyText, localizeMoneyIn } from '../src/lib/valueWizard.js';
 
 const PNG = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
 const chartPng = async () => PNG;
@@ -70,4 +71,31 @@ for (const language of ['Arabic', 'French', 'Japanese']) {
 test('control: the same prose in English keeps its notation (the test can see it)', async () => {
   const args = { ...agentArgs('English'), translated: proseOf('English') };
   assert.ok(leaks(agentPdfSvgs(args).join(' ') + await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/), 'English').length > 0);
+});
+
+// BUG-15c (REQ-503): prose may name the currency by its ISO code ("USD 40", "EUR 1,200", "SAR 5 million"); the localizer read only "$ € £", so those stayed in English notation.
+const ISO_MONEY = /\b(USD|EUR|SAR|GBP)\s?\d/g;
+const JA_ISO = /\b(USD|EUR|SAR|GBP)\s?[\d.,]+\s?[万億兆]/g; // Japanese compact form "SAR 500万" is its own notation
+const bare = (s) => s.replace(/[\u200e\u200f\u2066-\u2069]/g, '');
+const isoProseOf = (language) => {
+  const ids = docOf(language).useCases.slice(0, 3).map((u) => u.id);
+  const t = { 'summary|0': 'Gains of USD 40 a unit, EUR 1,200 a site and SAR 5 million a year; ISO 9001 stays.' };
+  for (const id of ids) { t[`${id}|story`] = 'It returns USD 2.1M in year one and EUR 350K later.'; t[`${id}|solution`] = 'Worth SAR 5 million under ISO 9001.'; }
+  return t;
+};
+for (const language of ['Arabic', 'French', 'Japanese']) {
+  test(`${language}: the agent PDF and deck print ISO-prefixed prose money ("USD 40") in the document language`, async () => {
+    const args = { ...agentArgs(language), translated: isoProseOf(language) };
+    const pdf = plain(agentPdfSvgs(args).join(' '));
+    const pptx = plain(await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/));
+    const found = {};
+    for (const [name, text] of [['pdf', pdf], ['pptx', pptx]]) { const l = [...new Set([...(language === 'Japanese' ? text.replace(JA_ISO, ' ') : text).matchAll(ISO_MONEY)].map((m) => m[0]))]; if (l.length) found[name] = l; }
+    assert.deepEqual(found, {});
+    assert.ok(bare(pdf).includes(bare(moneyText('EUR', 1200, language))) && bare(pdf).includes(bare(moneyText('SAR', 5e6, language))), 'each code keeps its own currency');
+    assert.ok(pdf.includes('ISO 9001'), 'a three-letter word that is not a currency is left alone');
+  });
+}
+test('control: ISO-prefixed prose in English keeps its notation, and ISO 9001 is never money', () => {
+  assert.equal(localizeMoneyIn('USD 40 and ISO 9001', 'English'), 'USD 40 and ISO 9001');
+  assert.equal(localizeMoneyIn('ISO 9001 and ABC 12', 'French'), 'ISO 9001 and ABC 12');
 });
