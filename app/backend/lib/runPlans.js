@@ -45,6 +45,8 @@ const endedOf = (state) => {
 // A launch answered with one of these is a busy platform, not a bad request: the run stays queued and the next tick launches it again.
 const TRANSIENT_LAUNCH = new Set([429, 502, 503, 504]);
 const MISSING_TTL_MS = 60 * 1000;
+// A running row has its job_run_id from the same write; one still without it after this long never got a run, so it is failed instead of shown running forever.
+const START_WINDOW_MS = 10 * 60 * 1000;
 // plan.advanced carries W8 values with the same keys as the notebook widgets. The run owns its session, database, operation and implement keys.
 const RUN_OWNED_KEYS = new Set(['14_session_id', '02_inspire_database', '15_operation', 'inspire_implement_use_case', 'inspire_implement_spec_version']);
 const ADVANCED_KEYS = new Set(INSPIRE_NOTEBOOK_WIDGET_KEYS.filter((k) => !RUN_OWNED_KEYS.has(k)));
@@ -232,6 +234,7 @@ function createRunPlans(deps) {
       const got = await deps.readRun(ctx.reqFor(lower(row.owner) || null), row.job_run_id).catch(() => null);
       await settle(ctx, row, got);
     }
+    for (const row of all.filter((r) => r.status === 'running' && r.job_run_id == null && now() - Date.parse(r.updated_at) > START_WINDOW_MS)) await setStatus(ctx, row, 'failed', null, 'The run never started: it has no job run id.').catch(() => {});
     const sessions = [...new Set(all.map((r) => r.session_id))];
     for (const session of sessions) {
       const mine = all.filter((r) => r.session_id === session);
