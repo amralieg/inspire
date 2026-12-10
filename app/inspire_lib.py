@@ -30814,6 +30814,8 @@ IMPLEMENT_LAKEBASE_QUOTA_STEP = ("The metastore already holds as many catalogs a
 
 def implement_lakebase_fallback(reason: str, statement: str = "") -> str:
     said = inspire_redact_text(" ".join(str(reason).split()), set(), "")[:600].rstrip(". ")
+    if all(re.search(rf"\b{field}\b\s*[=:]?\s*['\"]", said, re.IGNORECASE) for field in ("host", "user")):
+        said = "Lakebase could not be reached (host and user hidden)"  # D-C52-33: never show the redaction placeholder as a host or user value
     if statement:
         return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: {said}. "
                 f"Ask the Lakebase project owner to grant the access listed under Permission Required, then {inspire_rebuild_action('the App')} to switch it to Lakebase")
