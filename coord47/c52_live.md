@@ -87,7 +87,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b121 | walk fixtures | state/c52-cov-walk bd4b600 | 00:51Z | DONE fixtures.json |
 | b134 | build/App bug walks | state/c52-cov-walk-app 238acc0 | 03:1xZ | DONE P5 F2 NW32 |
 | b136 | REQ-285/057 Reopen | lane/c47_i46_reopen 0caa58e1a | 04:4xZ | PARTIAL: REQ-057 test proof in integ46 CI |
-| b137 | walk tested-only shard 0 | state/c52-cov-walk-s0 | 04:31Z | running |
+| b137 | walk shard 0 | state/c52-cov-walk-s0 22cdbf4 | 06:2xZ | PARTIAL P7 F1 NW37 |
+| b156 | shard-0 wizard + docs rows | state/c52-cov-walk-s0b | 06:30Z | running |
 | b138 | walk shard 1 | state/c52-cov-walk-s1 87785fe59 | 05:4xZ | PARTIAL P5 F0 NW53 (19 harness) |
 | b150 | rerun s1 wizard+value rows | state/c52-cov-walk-s1b | 05:44Z | running |
 | b139 | walk shard 2 | state/c52-cov-walk-s2 0daee4b | 06:1xZ | DONE P8 F1 NW50 |
