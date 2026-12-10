@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-09 (B16 dark tier badge contrast) is covered here.
 // C47-CUJ-B-BUG-09 (REQ-815): every tier badge (Invest, Plan, Explore, Investigate) has text contrast of at least 4.5:1 (WCAG AA, small text) in the light and the dark theme.
 import test from 'node:test';
 import assert from 'node:assert/strict';

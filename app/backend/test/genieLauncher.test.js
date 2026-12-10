@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-08 (B14 launcher may undo answers of an unbuilt use case) is covered by the BUG-08 tests below.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('./support/serverApp');

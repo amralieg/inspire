@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-02 (B12 Why? table never shows a bare $0 provisional row) is covered by the B12 test below.
 // REQ-609: the "Value by kind" breakdown behind Why? lists Reviewed calculation, Provisional estimate and Total per currency, and only after Why? is opened.
 import test from 'node:test';
 import assert from 'node:assert/strict';

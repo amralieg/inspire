@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-10 (B01 row/drawer and Terms show the same saved amount) is covered here.
 // C47-CUJ-B-BUG-10 (REQ-544): the wizard's Terms and accept page rounds a saved amount like the use case row and the drawer (three significant digits): $103,200 reads "$103K" everywhere.
 import test from 'node:test';
 import assert from 'node:assert/strict';
