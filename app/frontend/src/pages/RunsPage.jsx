@@ -227,7 +227,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
               </p>
             )}
           </section>
-          <label className="flex items-center gap-2 text-[12px] text-text-secondary"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Show archived</label>
+          <label className="flex items-center gap-2 text-[12px] text-text-secondary"><input type="checkbox" className="h-6 w-6 shrink-0" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Show archived</label>
           <div role="tablist" aria-label="Runs" className="flex gap-2 border-b border-border">
             {TABS.map((t) => {
               const n = runs.filter((r) => (r.status === 'deferred') === (t.id === 'deferred') && stateOf(r) !== 'archived').length;

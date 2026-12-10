@@ -271,11 +271,12 @@ test('runs#24 / #25 / #26: buttons run Open, Cancel, Start; Start is off with mi
   try {
     await row7(ui.page, 'r-fail').waitFor({ timeout: 15000 });
     const names = (id) => row7(ui.page, id).locator('button').allInnerTexts();
-    assert.deepEqual(await names('r-fail'), ['Open', 'Run again']);
-    assert.deepEqual(await names('r-done'), ['Open']);
+    // RUN-2 (Amr, 9 Dec): archive/delete added
+    assert.deepEqual(await names('r-fail'), ['Open', 'Run again', 'Archive', 'Delete']);
+    assert.deepEqual(await names('r-done'), ['Open', 'Archive', 'Delete']);
     await ui.page.locator('[data-runs-tab="deferred"]').click(); // REQ-648: the deferred runs sit on their own tab
     await row7(ui.page, 'r-def').waitFor({ timeout: 15000 });
-    assert.deepEqual(await names('r-ok'), ['Open', 'Cancel', 'Start']);
+    assert.deepEqual(await names('r-ok'), ['Open', 'Cancel', 'Start', 'Delete']);
     const start = row7(ui.page, 'r-def').getByRole('button', { name: 'Start' });
     assert.equal(await start.isDisabled(), true);
     assert.match(await row7(ui.page, 'r-def').innerText(), /Missing tables: main\.x\.gone/);
