@@ -91,7 +91,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b138 | walk shard 1 | state/c52-cov-walk-s1 87785fe59 | 05:4xZ | PARTIAL P5 F0 NW53 (19 harness) |
 | b150 | rerun s1 wizard+value rows | state/c52-cov-walk-s1b | 05:44Z | running |
 | b139 | walk tested-only shard 2 | state/c52-cov-walk-s2 | 04:31Z | running |
-| b140 | MVP rebuild fixture + 22 BUILD rows | state/c52-cov-walk-build | 04:31Z | running |
+| b140 | rebuild fixture + BUILD rows | state/c52-cov-walk-build 2541ad6 | 06:0xZ | DONE P1 F1(+F1 publish) NW24 |
+| b152 | rebuild publish + REQ-062 | lane/c47_i46_rebuild | 06:06Z | running |
 | b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
 | b145 | aarch64 timing reds | - | 05:5xZ | PARTIAL (API err): C36 runner-fixed; PDF perf queued; v120 hang -> b151 |
@@ -182,4 +183,4 @@ CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, 
 
 ## integ46 queue: base integ45 fd8623446 + zipfit (incl bug14b2) + fix45 ... (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + b143/b144/b145/b146/b147 READY46 lanes.
 
-## Queue next free slot: PDF export perf (pngIndexed.js decode+pako level 9; c28Crisp a1 80.6 s, RC7C-C-01 108.6 s vs 120 s on aarch64; profile on CI first, keep 4 MB cap). Fresh un-valued fixture (c52fx_B got calculated 16/16 by someone).
+## Queue next free slot: Lakebase warning placeholder 'a data value' (after b152 locates it); PDF export perf (pngIndexed.js decode+pako level 9; c28Crisp a1 80.6 s, RC7C-C-01 108.6 s vs 120 s on aarch64; profile on CI first, keep 4 MB cap). Fresh un-valued fixture (c52fx_B got calculated 16/16 by someone).
