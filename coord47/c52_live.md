@@ -67,7 +67,9 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b112 | REQ-594m + dark contrast | lane/c47_i44_594m 9904f99d6 | 23:1xZ | DONE READY44 |
 | b118 | integ44 RC | lane/c47_integ44 803d8b702 | 23:5xZ | DONE NO-INSTALL (4 lane-vs-test reds) -> D-C52-29 |
 | b132 | integ44 4 reds fix | lane/c47_i45_fix44 3a75456d1 | 02:14Z | DONE READY45 CI 512505879669454 |
-| b133 | integ45 RC + full CI | lane/c47_integ45 | 02:24Z | running |
+| b133 | integ45 RC | lane/c47_integ45 fd8623446 | 05:2xZ | NO-INSTALL D-C52-31 (zip budget, REQ-488, O06 test) |
+| b148 | zip budget fit (fonts) | lane/c47_i46_zipfit | 05:27Z | running |
+| b149 | integ45 REQ-488 + O06 reds | lane/c47_i46_fix45 | 05:27Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
@@ -176,4 +178,4 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
 
-## integ46 queue (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + b143/b144/b145/b146/b147 READY46 lanes.
+## integ46 queue: base integ45 fd8623446 + zipfit (incl bug14b2) + fix45 ... (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + b143/b144/b145/b146/b147 READY46 lanes.
