@@ -72,3 +72,16 @@ test('W92: a failed read and an expired entry are read again', async () => {
   await cache('a', 'q', async () => { runs += 1; });
   assert.equal(runs, 3);
 });
+
+test('REQ-649: schemas listed without their tables keep the catalog count, so including it brings its tables in', async () => {
+  const { evaluateTree, setNode, classifyReady } = await import('../../frontend/src/lib/classifyTree.js');
+  const w = world(13, 0, null); // the tables read answers no row, the counts say 295
+  const query = w.deps.query;
+  w.deps.query = async (sql) => (/GROUP BY table_catalog/i.test(sql) ? [{ table_catalog: 'big', n: 295 }] : query(sql));
+  const got = await classifyScope(w.deps, { budgetMs: 450 });
+  const cat = got.catalogs[0];
+  assert.equal(cat.tables, 295);
+  const { totals } = evaluateTree(got, setNode(got, {}, 'big', true));
+  assert.equal(totals.in, 295);
+  assert.equal(classifyReady(totals), true); // Next is enabled
+});

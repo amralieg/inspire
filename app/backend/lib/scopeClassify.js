@@ -195,7 +195,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
       children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
     }));
-    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: d.read || d.unreadable ? schemas.reduce((n, s) => n + s.tables, 0) : counted.get(c.name), children: schemas };
+    // REQ-649: schemas listed without a single table (a failed, late or empty tables read) would count the catalog as 0: it keeps its counted tables, listed without its schemas
+    const listed = schemas.reduce((n, s) => n + s.tables, 0); const full = d.unreadable || listed > 0 || !(counted.get(c.name) > 0);
+    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: full && (d.read || d.unreadable) ? listed : counted.get(c.name), children: full ? schemas : [] };
   });
   const clean = (n) => { delete n.comment; (n.children || []).forEach(clean); };
 
