@@ -176,7 +176,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
       read = true;
     } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; denied = isReadDenied(err.message); /* only a permission refusal makes the catalog unreadable; a slow or failed read keeps what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late, unreadable: denied };
+    const shown = schemas.filter((s) => s.name && !isInspireOwnSchema(s.name));
+    // REQ-649c: schemas visible but not one table readable (no BROWSE/SELECT) and none counted: the same "cannot read this catalog" as a refused read, never a bare "0 tables"
+    data[c.name] = { schemas: shown, tables, read, late, unreadable: denied || (read && shown.length > 0 && !Object.keys(tables).length && !(counted.get(c.name) > 0)) };
     step(0, 1);
   }, READ_AT_ONCE);
 
