@@ -68,6 +68,51 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W02_path', 'Wizard: Path step (Discover use cases from data)', async () => {
     await next(); await page.locator('[data-wiz-path=discover]').click(); await visible(page.locator('[data-wiz-step=path]'));
   });
+  if (a.kind === 'find') {
+    // b241: the Find path over the whole Unity Catalog (what b226 walked), then include one Excluded catalog's schema
+    await row(ctx, 'W03_data', 'Wizard: Data step, Find (the whole Unity Catalog)', async () => {
+      await next(); await page.locator('[data-wiz-kind=find]').click(); await settle(page, 3000);
+      const whole = page.getByText('The whole Unity Catalog', { exact: false }).first(); if (await whole.count()) await whole.click().catch(() => {});
+      await settle(page, 3000);
+    });
+    await row(ctx, 'W04_classify', 'Wizard: Classify step (Find): include a schema, Next must enable', async () => {
+      await next();
+      const cat = a.catalog || 'vibe_pc_insurance_v499'; const c = { cat }; const t0 = Date.now(); const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+      await page.getByText('Classify: what should', { exact: false }).first().waitFor({ state: 'visible', timeout: 180000 });
+      const tree = page.locator('[data-wiz-step=tree]'); await tree.waitFor({ state: 'visible', timeout: 60000 });
+      for (;;) {
+        const busy = await tree.getByText('Classifying your catalogs').count(), rest = await tree.locator('[data-tree-resting]').count(), tot = await tree.locator('[data-tree-totals]').count(), err = await tree.getByRole('alert').count();
+        if (err) { c.error = flat(await tree.getByRole('alert').first().innerText()); break; }
+        if (!busy && !rest && tot) break;
+        if (Date.now() - t0 > 900000) { c.timeout = true; break; }
+        await page.waitForTimeout(5000);
+      }
+      c.classifySeconds = Math.round((Date.now() - t0) / 1000); c.totals = flat(await tree.locator('[data-tree-totals]').first().innerText().catch(() => ''));
+      c.treeText = (await tree.innerText().catch(() => '')).slice(0, 3000);
+      meta.find = c; saveMeta();
+      const outL = page.locator('[data-tree-list=out]');
+      let ce = outL.locator(`[data-tree-expand="${cat}"]`); if (!(await ce.count())) { ce = outL.locator('li[data-level=catalog] [data-tree-expand]').first(); c.cat = (await ce.getAttribute('data-tree-expand').catch(() => '')) || ''; c.fallback = true; }
+      if ((await ce.getAttribute('aria-expanded')) !== 'true') await ce.click(); await page.waitForTimeout(1500);
+      const schemas = outL.locator(`li[data-level=schema][data-tree-item^="${c.cat}."]`); c.schemas = await schemas.count();
+      for (let i = 0; i < c.schemas && !c.schema; i++) {
+        const se = schemas.nth(i).locator('[data-tree-expand]'); if (!(await se.count())) continue;
+        const fq = await se.getAttribute('data-tree-expand'); if ((await se.getAttribute('aria-expanded')) !== 'true') await se.click(); await page.waitForTimeout(1500);
+        const tabs = outL.locator(`li[data-level=table][data-tree-item^="${fq}."] input[type=checkbox]`); const n = await tabs.count();
+        if (n >= 2) { c.schema = fq; for (let j = 0; j < 2; j++) await tabs.nth(j).check(); } else await se.click();
+      }
+      if (!c.schema) for (const nm of ['claims', 'policy', 'coverage']) {
+        const cb = outL.getByRole('checkbox', { name: `Select ${c.cat}.${nm}`, exact: true });
+        if (await cb.count()) { await cb.check(); c.schema = `${c.cat}.${nm}`; c.wholeSchema = true; break; }
+      }
+      if (!c.schema) throw new Error('nothing to include under ' + c.cat + ' ' + c.totals);
+      await outL.getByRole('button', { name: 'Include selected' }).click(); await settle(page, 2500);
+      c.totalsAfter = flat(await tree.locator('[data-tree-totals]').first().innerText().catch(() => ''));
+      c.gate = await page.getByText('Switch at least two tables in to go on').count();
+      c.nextDisabled = await page.getByRole('button', { name: 'Next', exact: true }).isDisabled();
+      meta.find = c; saveMeta();
+      if (c.nextDisabled) throw new Error('Next disabled after Include: ' + JSON.stringify({ totals: c.totals, totalsAfter: c.totalsAfter, gate: c.gate }));
+    });
+  } else {
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick the 3 scratch tables', async () => {
     await next(); await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByRole('button', { name: 'Expand inspire_kinds_rc7', exact: true }).click(); await settle(page, 3000);
@@ -77,6 +122,7 @@ async function wizard(ctx, launchRun) {
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
+  }
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => { await next(); await visible(page.locator('[data-wiz-step=filters]')); });
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
