@@ -19,11 +19,12 @@ test('Escape on the use case details panel returns focus to the Use case details
     await page.evaluate(() => {
       const old = document.querySelector('[data-use-case-details]');
       old.replaceWith(old.cloneNode(true));
+      window.__swapped = !old.isConnected;
     });
     await page.keyboard.press('Escape');
     await page.locator('[data-use-case-drawer]').waitFor({ state: 'detached' });
-    const active = await page.evaluate(() => document.activeElement?.hasAttribute('data-use-case-details') ?? false);
-    assert.ok(active, 'focus is back on the Use case details button');
+    const seen = await page.evaluate(() => ({ marked: document.activeElement?.hasAttribute('data-use-case-details') ?? false, at: document.activeElement?.outerHTML.slice(0, 120), swapped: window.__swapped }));
+    assert.ok(seen.marked, `focus is back on the Use case details button, was ${JSON.stringify(seen)}`);
   } finally {
     await ui.close();
   }
