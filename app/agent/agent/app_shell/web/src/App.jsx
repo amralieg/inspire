@@ -187,7 +187,7 @@ function Shell({ app, onRefreshSiblings }) {
     markTourSeen(tourAt);
     setTouring(page.id);
   }, [tourAt, onboarding]);
-  const takeTour = useCallback(() => { if (tourAt) { markTourSeen(tourAt); setHelping(null); setTouring(page.id); } }, [tourAt, page?.id]);
+  const takeTour = useCallback(() => { if (tourAt) { if (genieFull) window.location.hash = sectionHash(page.id, screenSection(app, page)); markTourSeen(tourAt); setHelping(null); setTouring(page.id); } }, [tourAt, page?.id, genieFull]);
   const startHelp = useCallback((help) => { setTouring(''); setHelping(help); }, []);
   const keepFacts = useCallback((id, facts) => setTourFacts((x) => (JSON.stringify(x[id]) === JSON.stringify(facts) ? x : { ...x, [id]: facts })), []);
   useEffect(() => {
