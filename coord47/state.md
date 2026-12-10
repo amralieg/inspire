@@ -427,3 +427,4 @@ HEARTBEAT: successor c53 = session 1307837238674880 (same_host on this Arclet). 
 NEXT: handshake, re-arm the hourly timer, keep at least 10 builders, collect the b164 integ46 verdict, then go through the QUEUE install path.
 - 11:32Z Amr: "you must create the sessions on arclets NOT anything else, the budget is available on arclets". The managed c53 (1307837238674844) died on a 403 from the sandbox budget. The new c53 is 1307837238674880, same_host on this Arclet.
 - 11:40Z c53 (1307837238674880) RECEIVED with HANDOFF OK 3/10/1/2/6. c52 sent GO with the final drain list.
+- 11:40Z c53 (1307837238674880) GO ACK received; c52 closed, idle. No dispatch from c52.
