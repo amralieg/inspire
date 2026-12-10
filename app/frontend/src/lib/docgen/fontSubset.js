@@ -1,6 +1,7 @@
 // REQ-503 (BUG-14b): a real Unicode font in the PDF. loadFonts() reads the Noto Sans woff files (fonts/index.js) the letters need; subsetFont() cuts one down
 // to the glyphs the document uses, as a TrueType file for a CIDFontType2 (CID = glyph id of the subset).
 import { FONT_FILES } from './fonts/index.js';
+import { responseError } from '../apiClient.js';
 
 const be16 = (b, o) => (b[o] << 8) | b[o + 1];
 const be32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
@@ -17,7 +18,9 @@ async function fileBytes(file) {
   const rel = `./fonts/${file}`;
   const url = import.meta.env?.PROD ? `/fonts/${file}` : new URL(rel, import.meta.url);
   if (typeof process !== 'undefined' && process.versions?.node) return new Uint8Array(await (await import(/* @vite-ignore */ 'node:fs/promises')).readFile(url));
-  return new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`The PDF export could not load the font ${file} (${(await responseError(resp, { raise: false })).message}).`);
+  return new Uint8Array(await resp.arrayBuffer());
 }
 
 // A woff file's tables by tag.
