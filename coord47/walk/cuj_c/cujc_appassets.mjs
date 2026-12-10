@@ -4,6 +4,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, own console/page/4xx-5xx slice, one RAG. Nothing is filtered out.
 import { writeFileSync, appendFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { looksLikeErrorPage } from './errpage.mjs';
 
 const a = args();
 const out = a.out;
@@ -121,7 +122,7 @@ async function c12(ctx) {
       const body = (await p.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 200);
       const st = resp ? resp.status() : 0;
       if (st >= 400) return { rag: 'FAIL', cause: `link opens HTTP ${st}`, detail: `HTTP ${st} ${body}` };
-      if (/not found|does not exist|no access|permission|sign in|log in/i.test(body)) return { rag: 'AMBER', detail: `HTTP ${st} body: ${body}` };
+      if (looksLikeErrorPage(body)) return { rag: 'AMBER', detail: `HTTP ${st} body: ${body}` };
       return { detail: `HTTP ${st} ${p.url().slice(0, 100)} :: ${body.slice(0, 100)}` };
     }, { page: () => p || page });
     if (p) await p.close().catch(() => {});
