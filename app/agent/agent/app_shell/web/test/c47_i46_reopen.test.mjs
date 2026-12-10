@@ -39,7 +39,7 @@ test('REQ-057: a status-only bulk-closed row on Work offers exactly one Reopen',
   try {
     const first = page.locator('.card--table tbody tr').first();
     await first.locator('[data-row-undo]').waitFor({ timeout: 20000 });
-    assert.equal(await first.getByRole('button', { name: 'Reopen', exact: true }).count(), 1);
+    assert.equal(await first.locator('[data-row-reopen]').count(), 1);
   } finally { await context.close(); }
 });
 
