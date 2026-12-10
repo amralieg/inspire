@@ -251,3 +251,4 @@ Reading: "semunity" = Inspire here (DEFAULT; c53 is the Inspire coordinator).
 
 D-C53-01: install integ47b on the RC App in parallel with the CI verdict; the walks are the real end-to-end gate (b206).
 D-C53-02: PDF 3.9 MB margin dropped (INS-AMR-28); REQ-563 "under 4 MB" stays (PDF is 3.99 MB, passes).
+| D-C53-03 | Decision (coordinator default, 17:00Z, Amr RC review list): on Classify, ticking a catalog/schema + Include selected includes all its tables (today 0, Next stays disabled with >100 tables, REQ-649). Lane b217 builds it fail-first; b216 (Opus) walks it. Revert if Amr picks otherwise. |
