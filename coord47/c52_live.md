@@ -90,16 +90,19 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b137 | walk tested-only shard 0 | state/c52-cov-walk-s0 | 04:31Z | running |
 | b138 | walk shard 1 | state/c52-cov-walk-s1 87785fe59 | 05:4xZ | PARTIAL P5 F0 NW53 (19 harness) |
 | b150 | rerun s1 wizard+value rows | state/c52-cov-walk-s1b | 05:44Z | running |
-| b139 | walk tested-only shard 2 | state/c52-cov-walk-s2 | 04:31Z | running |
+| b139 | walk shard 2 | state/c52-cov-walk-s2 0daee4b | 06:1xZ | DONE P8 F1 NW50 |
 | b140 | rebuild fixture + BUILD rows | state/c52-cov-walk-build 2541ad6 | 06:0xZ | DONE P1 F1(+F1 publish) NW24 |
 | b152 | rebuild publish + REQ-062 | lane/c47_i46_rebuild | 06:06Z | running |
+| b153 | REQ-611 Start card wording | lane/c47_i46_req611 | 06:20Z | running |
+| b154 | PDF export speed | lane/c47_i46_pdfperf | 06:20Z | running |
+| b155 | fresh un-valued fixture c52fx_C | state/c52-cov-walk-fx2 | 06:20Z | running |
 | b141 | Classify all-technical | lane/c47_i46_classify 961585583 | 05:0xZ | READY46 CI 397738740455836 |
 | b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
 | b145 | aarch64 timing reds | - | 05:5xZ | PARTIAL (API err): C36 runner-fixed; PDF perf queued; v120 hang -> b151 |
 | b151 | python v120 shard hang | lane/c47_i46_v120 | 05:52Z | running |
 | b146 | Match job 419897328132141 + stuck A26 session triage | lane/c47_i46_match | 05:13Z | running |
-| b147 | A32 deferral states | lane/c47_i46_defer | 05:21Z | running |
-| b143 | CUJ-C C06-C12 App shell fixes | lane/c47_i46_cujc | 04:31Z | running |
+| b147 | A32 states | state/c52-cuj-a32 1cc54c3 | 06:1xZ | DONE harness only |
+| b143 | CUJ-C fixes | lane/c47_i46_cujc a5d670111 | 06:1xZ | READY46 C06; others harness/fixed |
 | b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
 | b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
 | b122 | untested features batch 4 | lane/c47_i45_untested4 0cf3e2388 | 01:0xZ | DONE 3 new, 16 covered; O06 red on base (fixed by o06 lane) |
@@ -181,6 +184,6 @@ c51 final $59.8 (archived). c52 start $0 at 06:00Z. Daily budget $300 (INS-AMR-1
 ## Next wave (when slots free, then integ38 build)
 CUJ-A walk re-runs (A26, A34/A38 session 1796584222333405664, A21/A22, A31/A32, A37); merge state/c51-runner-fonts after integ37 proof; format.js:73-75 rounding waits Q12; integ38 build after b1 verdict.
 
-## integ46 queue: base integ45 fd8623446 + zipfit (incl bug14b2) + fix45 ... (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + b143/b144/b145/b146/b147 READY46 lanes.
+## integ46 queue: base integ45 fd8623446 + zipfit (incl bug14b2) + fix45 ... (05:09Z): reopen 0caa58e1a (prove 'REQ-057: a status-only'), bug14b2 e74859f50 if not in integ45, + classify 961585583 + cujc a5d670111 + b143/b144/b145/b146/b147 READY46 lanes.
 
 ## Queue next free slot: Lakebase warning placeholder 'a data value' (after b152 locates it); PDF export perf (pngIndexed.js decode+pako level 9; c28Crisp a1 80.6 s, RC7C-C-01 108.6 s vs 120 s on aarch64; profile on CI first, keep 4 MB cap). Fresh un-valued fixture (c52fx_B got calculated 16/16 by someone).
