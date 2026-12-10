@@ -4,7 +4,7 @@
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil } from './runs_helpers.mjs';
+import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -85,7 +85,12 @@ const WALK = {
       // b271: RUN-1 archives its own fixture (the --run plan) and restores it after its own check, so it never depends on RUN-2's order.
       let ownArchived = false;
       try {
-      if (!DRY && a.run && ctx.q) { ownArchived = (await archiveRun(page.request, APP, ctx.q, a.run)) === 200; if (ownArchived) await hash(page, '#/runs'); }
+      let archiveStatus = 'not-called';
+      if (!DRY && a.run && ctx.q) {
+        archiveStatus = await archiveRun(page.request, APP, ctx.q, a.run); ownArchived = archiveStatus === 200;
+        // b316: the list drops the archived row on its next refresh; reload until the fixture left the default view (walk 1 read it too early in 3 of 6 cells).
+        if (ownArchived) await pollUntil(async () => { await hash(page, '#/runs', 1500); return !(await has(page, `[data-run-row="${a.run}"]`)); }, { timeout: 20000, step: 500 });
+      }
       const p = await present(page, PAGE_SELECTORS);
       const txt = await body(page);
       const sections = await page.locator('[data-run-section]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-run-section'), title: (e.querySelector('h2,h3')?.textContent || '').trim(), rows: e.querySelectorAll('[data-run-row]').length })));
@@ -108,10 +113,10 @@ const WALK = {
       expect(!(await has(page, '[data-run-section=archived] [data-run-row]')), 'archived rows stay visible after unchecking');
       const state = ['Failed', 'Cancelled', 'Deferred'].map((s) => [s, new RegExp(`\\b${s}\\b`).test(txt)]);
       const amber = [];
-      if (!arch) amber.push('no archived run exists: Show archived reveal not proven');
+      if (!arch) amber.push(`no archived run exists: Show archived reveal not proven (archive call: ${archiveStatus})`);
       for (const [s, ok] of state) if (!ok) amber.push(`no ${s} run on the page to prove`);
       if (!sections.some((s) => s.id === 'running' && s.rows)) amber.push('no running run');
-      return { ...found, archivedRows: arch, rag: amber.length ? 'AMBER' : 'PASS', note: amber.join('; ') };
+      return { ...found, archiveStatus, archivedRows: arch, rag: amber.length ? 'AMBER' : 'PASS', note: amber.join('; ') };
       } finally { if (ownArchived) await restoreRun(page.request, APP, ctx.q, a.run); }
     });
   },
@@ -166,6 +171,7 @@ const WALK = {
       } else {
         await openPane(page, id);
         await page.getByRole('button', { name: 'Restore', exact: true }).click(); await settle(page, 2500);
+        await ensurePaneClosed(page); // b316: the open pane's scrim covers the checkbox (walk 1: uncheck timed out at 20 s)
         await showArchived(page).uncheck();
         expect(await pollUntil(() => has(page, `[data-run-row="${id}"]`)), 'restored run not back in the default view');
         archivedNow = false;
@@ -285,12 +291,14 @@ const WALK = {
 
 const browser = await launch();
 let firstCell = true;
+let lastQ = null;
+await withRestore(async () => {
 for (const [viewport, theme] of CELLS) {
   const ctx = await openContext(browser, { viewport, theme });
   ctx.bodies = [];
-  ctx.q = null;
+  ctx.q = lastQ;
   ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 400)}`); });
-  ctx.page.on('request', (rq) => { const u = new URL(rq.url()); if (!ctx.q && u.pathname === '/api/inspire/runplans') ctx.q = Object.fromEntries(u.searchParams); });
+  ctx.page.on('request', (rq) => { const u = new URL(rq.url()); if (!ctx.q && u.pathname === '/api/inspire/runplans') lastQ = ctx.q = Object.fromEntries(u.searchParams); });
   note(`cell ${viewport}/${theme}${DRY ? ' (dry)' : ''}`);
   try {
     await WALK.RUN1(ctx);
@@ -301,6 +309,7 @@ for (const [viewport, theme] of CELLS) {
   await ctx.context.close();
   firstCell = false;
 }
+}, async () => (await openContext(browser, { viewport: CELLS[0][0], theme: CELLS[0][1] })).page.request, APP, () => lastQ, DRY ? null : a.run);
 await browser.close();
 res.save();
 const by = {}; for (const r of res.rows) by[r.rag] = (by[r.rag] || 0) + 1;

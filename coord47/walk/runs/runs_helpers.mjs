@@ -53,3 +53,7 @@ export async function archiveRun(request, app, q, planId) {
 export function savedCostVerdict(savedCostParts, runId) {
   return savedCostParts ? null : { rag: 'FIXTURE-ERROR', note: `FIXTURE-ERROR: --run ${runId} has no saved cost ([data-run-saved-cost] absent). RUN-3 needs a Completed run that saved a discovery cost; none of the b255 plans (failed/cancelled) has one.` };
 }
+// b316: the --run fixture is restored at walk level whatever throws (a cell abort, a crash between rows); the per-row finally blocks stay for early restore. Never throws from the restore itself.
+export async function withRestore(fn, request, app, getQ, planId) {
+  try { return await fn(); } finally { if (planId) await restoreRun(typeof request === 'function' ? await request() : request, app, getQ() || {}, planId); }
+}
