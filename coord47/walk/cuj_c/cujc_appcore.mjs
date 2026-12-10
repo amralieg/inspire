@@ -135,6 +135,7 @@ async function c07(ctx) {
   const { page } = ctx;
   await row(ctx, 'C07_charts', 'Dashboard: charts load, no error tiles (REQ-061)', async () => {
     await openApp(ctx); await menu(page, /Dashboard/).catch(() => {});
+    meta.landedMode = page.url().split('/').pop(); if (/genie/.test(meta.landedMode)) await page.locator('[data-mode=screen]').click({ timeout: 5000 }).catch(() => {}); // phone can land with the Ask panel open over the dashboard
     await page.waitForFunction(() => document.querySelectorAll('canvas, .echarts, svg.chart, [data-tile] svg').length > 0, null, { timeout: 10000 }).catch(() => {});
     const g = await page.evaluate(() => ({ charts: document.querySelectorAll('canvas, .echarts, svg.chart, [data-tile] svg').length, errs: [...document.querySelectorAll('.tile-err,[role=alert]')].map((e) => e.innerText.slice(0, 120)), tiles: document.querySelectorAll('[data-tile]').length }));
     meta.dash = g;
