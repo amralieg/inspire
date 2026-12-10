@@ -90,7 +90,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b139 | walk tested-only shard 2 | state/c52-cov-walk-s2 | 04:31Z | running |
 | b140 | MVP rebuild fixture + 22 BUILD rows | state/c52-cov-walk-build | 04:31Z | running |
 | b141 | Classify whole-schema exclusion bug | lane/c47_i46_classify | 04:31Z | running |
-| b142 | REQ-765 Review score box | lane/c47_i46_req765 | 04:31Z | running |
+| b142 | REQ-765 | integ44 612238916 | 04:2xZ | DONE ALREADY-FIXED (A26 re-walk after install) |
+| b145 | aarch64 timing reds | lane/c47_i46_perf / state/c52-runner4 | 04:41Z | running |
 | b143 | CUJ-C C06-C12 App shell fixes | lane/c47_i46_cujc | 04:31Z | running |
 | b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
 | b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
