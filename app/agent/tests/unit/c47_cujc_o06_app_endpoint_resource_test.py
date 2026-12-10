@@ -7,7 +7,10 @@ def test_REQ_C47_CUJ_C_O06_the_created_app_lists_a_serving_endpoint_resource(age
     created = {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1"}
     read = dict(created, user_api_scopes=["sql:restricted-query", "genie"])
     inst, context, calls, _imported = _deploy_inspire(agent_ns, NEW_APP + [created, read, NO_AUDIENCE] + DEPLOYED, access=[])
+    # O06: with settings.agent.models empty the App names no endpoint (it ranks what the workspace lists), so there is nothing to declare; a configured model must be declared. The shared fixture stubs implement_app_models to [].
+    agent_ns["implement_app_models"] = lambda: ["databricks-claude-sonnet-4"]
     inst._implement_deploy_app(_user_context(agent_ns, context, decisions=False), "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
     create = next(c for c in calls if c[:2] == ("POST", "/api/2.0/apps"))
     kinds = {k for r in create[2]["resources"] for k in r if k != "name"}
+    assert any((r.get("serving_endpoint") or {}).get("name") == "databricks-claude-sonnet-4" for r in create[2]["resources"]), kinds
     assert "serving_endpoint" in kinds, f"the App resources are {sorted(kinds)}; none names the serving endpoint with CAN_QUERY"
