@@ -69,7 +69,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b132 | integ44 4 reds fix | lane/c47_i45_fix44 3a75456d1 | 02:14Z | DONE READY45 CI 512505879669454 |
 | b133 | integ45 RC | lane/c47_integ45 fd8623446 | 05:2xZ | NO-INSTALL D-C52-31 (zip budget, REQ-488, O06 test) |
 | b148 | zip budget fit (fonts) | lane/c47_i46_zipfit | 05:27Z | running |
-| b149 | integ45 REQ-488 + O06 reds | lane/c47_i46_fix45 | 05:27Z | running |
+| b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
+| b157 | CUJ-C walk harness + re-walk C07/C08/C12 | state/c52-cuj-c4 | 06:55Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
