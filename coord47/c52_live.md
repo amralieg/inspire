@@ -77,7 +77,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b105 | untested features batch 3 | lane/c47_i44_untested3 fc521ee4b | 22:0xZ | DONE 10 already covered (retagged) |
 | b114 | walk batch 2 | state/c52-cov-walk e0e2ae7 | 23:0xZ | DONE 33 PASS / 14 AMBER / 0 FAIL |
 | b115 | walk batch 3 | state/c52-cov-walk 8fa09d5 | 23:2xZ | DONE 33 PASS / 13 AMBER / 6 NR / 0 FAIL |
-| b117 | O06 | lane/c47_i44_o06 759d0c827 | 23:5xZ | DONE READY45 (python 16/16) |
+| b117 | O06 | lane/c47_i44_o06 | 23:5xZ | REWORK (00:56Z): declare the settings.agent.models endpoints |
 | b119 | walk batch 4 | state/c52-cov-walk 668dd85 | 00:0xZ | DONE 22 PASS / 27 AMBER / 1 NR / 0 FAIL |
 | b120 | walk bugs batch a | state/c52-cov-walk-bugs dda5f279f | 00:2xZ | DONE 18 PASS / 8 AMBER / 14 NR / 0 reopen |
 | b121 | walk fixtures (fresh test session, 1 test MVP, locked catalog) | state/c52-cov-walk | 00:51Z | running |
