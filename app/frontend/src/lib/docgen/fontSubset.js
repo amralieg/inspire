@@ -13,7 +13,9 @@ export const fontFileFor = (cp) => FILES.find((f) => f.ranges.some(([a, b]) => c
 
 const inflate = async (b) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 async function fileBytes(file) {
-  const url = new URL(`./fonts/${file}`, import.meta.url);
+  // A build ships no fonts (the App zip stays under 10 MB): the installer puts them in the assets folder and the App serves them at /api/pdf-fonts. The path is a variable so the bundler does not copy the files into dist.
+  const rel = `./fonts/${file}`;
+  const url = import.meta.env?.PROD ? `/api/pdf-fonts/${file}` : new URL(rel, import.meta.url);
   if (typeof process !== 'undefined' && process.versions?.node) return new Uint8Array(await (await import(/* @vite-ignore */ 'node:fs/promises')).readFile(url));
   return new Uint8Array(await (await fetch(url)).arrayBuffer());
 }

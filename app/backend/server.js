@@ -118,6 +118,7 @@ const L = require('./lib/launchLedger');
 const BP = require('./lib/businessProfiles');
 const { workspacePathProblem, rejectUnsafeQueryPath, fsApiPath, attachmentHeader } = require('./lib/workspacePaths');
 const { CACHE_REVALIDATE, compressedStatic, staticHeaders } = require('./lib/assetTypes');
+const { readPdfFont } = require('./lib/pdfFonts');
 const { grantJobViewer, rememberViewer, viewerNoteOf } = require('./lib/jobViewer');
 const { discoveryTypeOf } = require('../frontend/src/lib/discoveryType.js');
 const { generationFolder } = require('../frontend/src/lib/workspaceLinks.js');
@@ -1569,6 +1570,23 @@ app.get('/api/workspace/export', rejectUnsafeQueryPath, requireToken, async (req
 // ═══════════════════════════════════════════════════
 
 // SEC-14 (c23): inside a Databricks App the platform probe has no sign-in, so a request with no signed-in person gets a bare ok and no settings.
+// REQ-503 (BUG-14b): the PDF fonts the App zip does not carry (see lib/pdfFonts.js).
+app.get('/api/pdf-fonts/:file', appRequiresToken, async (req, res) => {
+  try {
+    let host = String(DATABRICKS_HOST || '').replace(/\/+$/, '');
+    if (host && !host.startsWith('http')) host = `https://${host}`;
+    const exportFile = async (wsPath) => {
+      const resp = await dbFetch(host, await appOwnToken(), `/api/2.0/workspace/export?path=${encodeURIComponent(wsPath)}&direct_download=true`);
+      return resp.ok ? Buffer.from(await resp.arrayBuffer()) : null;
+    };
+    const data = await readPdfFont(req.params.file, { assetsPath: process.env.INSPIRE_ASSETS_PATH, exportFile });
+    if (!data) return res.status(404).json({ error: 'no such PDF font' });
+    res.set('Content-Type', 'font/woff').set('Cache-Control', 'public, max-age=31536000, immutable').send(data);
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+});
+
 app.get('/api/health', async (req, res) => {
   if (policyEnforced() && !RP.forwardedPerson(req.headers)) return res.json({ ok: true, status: 'ok' });
   const managerCheckNow = await currentManagerCheck(req).catch((err) => ({ check: `go/inspire could not check who manages its ${IMPLEMENT_OUTPUT_LABELS.app}: ${err.message}`, manager: null }));

@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOTEBOOK = os.path.join(ROOT, "agent", "dbx_inspire_ai_agent.ipynb")
 RELEASE = os.path.join(os.path.dirname(ROOT), "installer", "release.py")
 LICENSE = os.path.join(os.path.dirname(os.path.dirname(ROOT)), "LICENSE")
+FONTS = os.path.join(os.path.dirname(ROOT), "frontend", "src", "lib", "docgen", "fonts")
 PYPI = os.environ.get("INSPIRE_ASSETS_PYPI", "https://pypi.org").rstrip("/")
 ATTEMPTS = 8
 CLI_LICENSE = "https://raw.githubusercontent.com/{repo}/v{version}/{name}"
@@ -201,6 +202,15 @@ def add_notebook(bundle: Bundle, pins: dict, root: str = ROOT) -> None:
         log(f"notebook {name} {version}: {len(data):,} bytes")
 
 
+def add_fonts(bundle: Bundle, pins: dict, folder: str = FONTS) -> None:
+    """The PDF fonts (REQ-503 BUG-14b) ride in the assets, not the App zip (10 MB limit); the App serves them at /api/pdf-fonts."""
+    with open(os.path.join(folder, "OFL.txt"), encoding="utf-8") as handle:
+        license_file = bundle.license("noto-sans", pins["__AGENT_VERSION__"], handle.read())
+    for name in sorted(n for n in os.listdir(folder) if n.endswith(".woff")):
+        with open(os.path.join(folder, name), "rb") as handle:
+            bundle.add("font", name, pins["__AGENT_VERSION__"], f"fonts/{name}", handle.read(), license_file)
+
+
 def release_sha256(pins: dict, name: str, version: str, asset: str) -> str:
     source = pins["INSPIRE_ASSET_CLI_SOURCES"][name]
     sums = source["sums"].format(asset=asset, version=version)
@@ -290,6 +300,7 @@ def main(argv=None) -> int:
     add_python(bundle, pins, pins["INSPIRE_ASSETS_PYTHON"], machines, agent)
     add_python(bundle, pins, pins["INSPIRE_APP_ASSETS_PYTHON"], app_machines, pins["INSPIRE_APP_ASSET_WHEELS"])
     add_notebook(bundle, pins)
+    add_fonts(bundle, pins)
     add_clis(bundle, pins, machines)
     sizes = write(bundle, pins, args.out, found, machines, app_machines)
     for entry in sorted(bundle.entries, key=lambda e: -e["size"]):
