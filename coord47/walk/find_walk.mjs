@@ -1,6 +1,7 @@
 // b237 Find walk (copy of journey.mjs, one --cell per job, always launches). Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { walkerGrants, DEFAULT_FIND_CATALOG } from './find_preflight.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
@@ -77,7 +78,7 @@ async function wizard(ctx, launchRun) {
     });
     await row(ctx, 'W04_classify', 'Wizard: Classify step (Find): include a schema, Next must enable', async () => {
       await next();
-      const cat = a.catalog || 'vibe_pc_insurance_v499'; const c = { cat }; const t0 = Date.now(); const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+      const cat = FIND_CAT; const c = { cat }; const t0 = Date.now(); const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
       await page.getByText('Classify: what should', { exact: false }).first().waitFor({ state: 'visible', timeout: 180000 });
       const tree = page.locator('[data-wiz-step=tree]'); await tree.waitFor({ state: 'visible', timeout: 60000 });
       for (;;) {
@@ -248,7 +249,16 @@ if (phase === 'review') {
   }
 }
 
-if (phase === 'start') {
+const FIND_CAT = a.catalog || DEFAULT_FIND_CATALOG;
+let fixtureError = '';
+if (phase === 'start' && a.kind === 'find' && !a['skip-preflight']) { // b256: the walker must be able to read the catalog, else FIXTURE-ERROR (not a product FAIL)
+  const g = await walkerGrants(process.env.WALK_HOST || '', process.env.WALK_TOKEN || '', FIND_CAT).catch((e) => ({ error: String(e.message) }));
+  meta.preflight = g; note(`preflight ${FIND_CAT}: ${JSON.stringify(g)}`);
+  if (g.error) fixtureError = `preflight could not read the walker's grants on ${FIND_CAT}: ${g.error}`;
+  else if (!g.ok) fixtureError = `FIXTURE-ERROR: walker ${g.principal} lacks ${g.missing.join(' or ')} on catalog ${FIND_CAT} (has: ${g.have.join(', ') || 'nothing'})`;
+}
+if (fixtureError) { meta.verdict = 'FIXTURE-ERROR'; meta.fixtureError = fixtureError; res.rows.push({ id: 'W00_preflight', title: 'Preflight: walker can read the catalog', rag: 'FIXTURE-ERROR', detail: fixtureError }); note(fixtureError); }
+else if (phase === 'start') {
   await cellLoop(async (ctx) => {
     await home(ctx);
     await wizard(ctx, true); // --no-launch: stop at Review, Cancel, no Discover run
@@ -266,4 +276,4 @@ if (phase === 'start') {
 saveMeta();
 console.log(`JOURNEY_SESSION=${meta.session}`);
 await browser.close();
-process.exit(res.rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
+process.exit(fixtureError ? 3 : res.rows.some((r) => r.rag === 'FAIL') ? 1 : 0);
