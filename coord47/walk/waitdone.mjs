@@ -6,3 +6,5 @@ export function discoverEnded(jobLine, row) {
   if (row && row.completed_on && Number(row.completed_percent) >= 100) return 'Succeeded (session finished)';
   return '';
 }
+// M02 passes when the job line ends well; the Monitor job line reads Succeeded, Finished or Terminated.
+export const discoverOk = (end) => /Succe|Terminated|Finished/i.test(end || '');

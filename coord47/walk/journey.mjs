@@ -2,7 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { WAIT_CAP_MIN, discoverEnded } from './waitdone.mjs';
+import { WAIT_CAP_MIN, discoverEnded, discoverOk } from './waitdone.mjs';
 
 const a = args();
 const out = a.out;
@@ -194,7 +194,7 @@ if (phase === 'review') {
         const st = await ctx0.context.request.get(APP + '/api/inspire/sessions').then((r) => r.json()).then((j) => (j.sessions || []).find((x) => String(x.session_id) === String(session))).catch(() => null);
         const end = discoverEnded(jl, st); if (end) { meta.discoverEnd = end; break; }
       }
-      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
+      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverOk(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
     await openReview(ctx0);
     const uc = await pickUc(ctx0);
