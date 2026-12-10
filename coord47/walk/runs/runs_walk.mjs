@@ -4,7 +4,7 @@
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, savedCostVerdict } from './runs_helpers.mjs';
+import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -64,7 +64,7 @@ const openPane = async (page, id) => {
 };
 // A finished run's pane shows the saved cost once its async fetch lands; a running row (first in the list) never has one. Open a finished row and wait for the cost before measuring.
 const openFinishedPane = async (page, id) => {
-  if (id) return openPane(page, id);
+  if (id) { const r = await openPane(page, id); await page.locator('[data-run-saved-cost]').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); return r; } // RUN-3 reads the pane only after the saved-cost fetch landed (b273)
   const r = page.locator('[data-run-section=finished] [data-run-row]').first();
   if (!(await r.count())) return openPane(page, id);
   await r.waitFor({ state: 'visible', timeout: 20000 });
@@ -182,6 +182,7 @@ const WALK = {
     const { page, viewport } = ctx;
     const id = a.run;
     await row(ctx, 'RUN-3', 'row click opens the pane; drag + ArrowLeft/Right resize; width persists after reload; Escape/Close close and focus returns; sheet on 390x844; graph, value, saved cost formula+inputs, summary', async () => {
+      await ensurePaneClosed(page); // RUN-2 leaves its pane open; a same-page goto keeps it and its scrim over the row (b273)
       await hash(page, '#/runs');
       const vp = page.viewportSize();
       if (DRY) {
@@ -191,10 +192,9 @@ const WALK = {
         const p = await present(page, PANE_SELECTORS);
         return { selectors: p, notInstalled: missing(p), detailOnly: await has(page, '[data-run-detail]') ? 'old [data-run-detail] panel is what a click opens' : undefined };
       }
+      await ensurePaneClosed(page);
       const opener = await openFinishedPane(page, id);
       const p = await present(page, PANE_SELECTORS);
-      const fx = savedCostVerdict(p['[data-run-saved-cost]'], id || 'first finished row');
-      if (fx) throw new Skip(fx.note, fx.rag);
       const gone = missing(p);
       expect(!gone.length, `pane parts missing: ${gone.join(', ')}`);
       const t = await pane(page).innerText();
