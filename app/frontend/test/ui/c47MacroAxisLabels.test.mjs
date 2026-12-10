@@ -9,7 +9,7 @@ test.after(closeBrowser);
 
 const RAW = { ...SERIES, unit: '%', points: SERIES.points.map((p, i) => ({ ...p, value: i === 0 ? -2.51842307487952 : i === 1 ? 8.79301544273407 : Math.min(p.value, 5) })) };
 
-test('C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font', async () => {
+test('C47-B07, C47-CUJ-B-BUG-07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font', async () => {
   const { ui, card, page } = await openCard(mountReq507({ plan: FACTOR_PLAN, series: RAW }));
   try {
     const dialog = await openWizard(page, card);

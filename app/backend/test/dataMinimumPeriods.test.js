@@ -33,7 +33,7 @@ test('the readiness statement reads the first and last day of the time column wh
   assert.deepEqual([counted.history_first, counted.history_last], ['2026-05-01', '2026-05-17']);
 });
 
-test('a one-month source against a six-month need is blocked with one sentence naming both; enough history, no need or no span is not', () => {
+test('REQ-C47-002: a one-month source against a six-month need is blocked with one sentence naming both; enough history, no need or no span is not', () => {
   const month = { history_first: '2026-05-01', history_last: '2026-05-31' };
   assert.equal(I.historyShortfall(month, { periods: 6, grain: 'month' }),
     'This use case needs 6 months of history, the data has 31 days. Build is blocked. To go on, use a source with more history.');

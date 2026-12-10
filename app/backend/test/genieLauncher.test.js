@@ -47,7 +47,7 @@ test('every named use case must be the person own: one unbuilt and one built by 
 // C47-CUJ-B-BUG-08: the launcher who may save answers of an unbuilt use case may also undo the latest version, like the save rule.
 const undo = (person) => S.request('POST', `/api/inspire/value/answers/undo?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}&session_id=1001&use_case_id=N01-U01`, { person });
 
-test('BUG-08: the launcher may undo answers of a use case nobody has built; someone else may not', async () => {
+test('C47-CUJ-B-BUG-08: the launcher may undo answers of a use case nobody has built; someone else may not', async () => {
   S.reset({ managers: [BOSS], sessionLaunchers: { 1001: ME }, history: [] });
   const mine = await undo(ME);
   assert.equal(refused(mine), false, mine.text.slice(0, 300));

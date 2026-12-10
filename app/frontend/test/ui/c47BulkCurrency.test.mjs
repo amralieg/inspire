@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runBulk, valueWorker } from '../../src/lib/valueBulk.js';
 
-test('bulk worker asks for the case plan and saves the answers in the run currency', async () => {
+test('C47-CUJ-B-BUG-03: bulk worker asks for the case plan and saves the answers in the run currency', async () => {
   const plan = { model: 'm', drivers: [{ id: 'revenue_uplift' }], review: null };
   const posts = []; const puts = [];
   const post = async (route, body) => { posts.push({ route, body }); return route.endsWith('/preview') ? { yearly: { total: { unit: 'AED', amount: 1 } } } : { plan }; };

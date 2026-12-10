@@ -42,7 +42,7 @@ test('the source refusal keeps the grant wording (the built-in samples copy word
 });
 
 // D-AMR-04 (C47-WALK-B1): short history blocks Build with the one sentence the readiness route returns.
-test('a readiness that carries a history reason blocks Build and shows that sentence; the need is read from the spec', () => {
+test('REQ-C47-002: a readiness that carries a history reason blocks Build and shows that sentence; the need is read from the spec', () => {
   const reason = 'This use case needs 6 months of history, the data has 17 days. Build is blocked. To go on, use a source with more history.';
   const short = { row_count: 3333, history_reason: reason, skipped: false };
   assert.equal(W.dataMinimumBlocks(short), true);

@@ -261,3 +261,21 @@ test('(x) C39: the "Open in" link is below the value chart, not over it', async 
   }
   assert.ok(checked >= 1, 'a valued use case slide has the link and the chart');
 });
+test('REQ-593g-2: the use case slide draws the Year 1-3 projection as a chart and bar labels on the slide itself, not only in the speaker notes', async () => {
+  const zip = await JSZip.loadAsync(bytes);
+  for (const uc of UCS.filter((u) => VALUES[u.No])) {
+    const s = ucOf(displayId(uc.No))[0];
+    const rels = await zip.file(`ppt/slides/_rels/slide${slides.indexOf(s) + 1}.xml.rels`).async('string');
+    const chart = /Target="(?:\.\.)?\/(?:ppt\/)?charts\/(chart\d+\.xml)"/.exec(rels)?.[1];
+    assert.ok(chart, `${uc.No} links a chart`);
+    const xml = await zip.file(`ppt/charts/${chart}`).async('string');
+    const part = (tag) => [...(new RegExp(`<c:${tag}>[\\s\\S]*?</c:${tag}>`).exec(xml)?.[0] || '').matchAll(/<c:v>([^<]*)<\/c:v>/g)].map((x) => unxml(x[1]));
+    assert.deepEqual(part('cat'), ['Year 1', 'Year 2', 'Year 3'], `${uc.No} chart years`);
+    const bars = part('val').map(Number);
+    assert.equal(bars.length, 3, `${uc.No} three bars`);
+    assert.ok(Math.abs(bars[1] / bars[0] - 2) < 0.02 && Math.abs(bars[2] / bars[0] - 3) < 0.02, `${uc.No} bars follow the Likely projection 1x, 2x, 3x: ${bars}`);
+    const labels = s.names.filter((n) => n.startsWith('bar-label:')).map((n) => n.slice('bar-label:'.length));
+    assert.equal(labels.length, 3, `${uc.No} one bar label per year on the slide`);
+    for (const l of labels) assert.ok(s.runs.includes(l), `${uc.No} the slide text shows ${l}`);
+  }
+});
