@@ -106,7 +106,7 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b151 | v120 shard | - | 07:0xZ | BLOCKED: test-helper quadratic, not a hang |
 | b159 | v120 test helper memoize | lane/c47_i46_v120 | 07:26Z | running |
 | b146 | Match failure triage | - | 06:5xZ | DONE ALREADY-FIXED 8d295c2cf |
-| b158 | stale running plan row (BUG-C52-MATCH-b) | lane/c47_i46_matchb | 07:01Z | running |
+| b158 | stale running plan row | lane/c47_i46_matchb 18bad9a58 | 08:2xZ | READY46 |
 | b147 | A32 states | state/c52-cuj-a32 1cc54c3 | 06:1xZ | DONE harness only |
 | b143 | CUJ-C fixes | lane/c47_i46_cujc a5d670111 | 06:1xZ | READY46 C06; others harness/fixed |
 | b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
