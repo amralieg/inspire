@@ -60,6 +60,19 @@ const openPane = async (page, id) => {
   await pane(page).waitFor({ state: 'visible', timeout: 8000 });
   return r;
 };
+// A finished run's pane shows the saved cost once its async fetch lands; a running row (first in the list) never has one. Open a finished row and wait for the cost before measuring.
+const openFinishedPane = async (page, id) => {
+  if (id) return openPane(page, id);
+  const r = page.locator('[data-run-section=finished] [data-run-row]').first();
+  if (!(await r.count())) return openPane(page, id);
+  await r.waitFor({ state: 'visible', timeout: 20000 });
+  await r.locator('span.font-semibold').first().click();
+  await pane(page).waitFor({ state: 'visible', timeout: 8000 });
+  await page.locator('[data-run-saved-cost]').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  return r;
+};
+// A pane left open by an earlier step overlays the list and hides the running row's Cancel button.
+const ensurePaneClosed = async (page) => { if (await pane(page).isVisible().catch(() => false)) { await page.keyboard.press('Escape'); await pane(page).waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); } };
 const closePane = async (page) => { await page.keyboard.press('Escape'); await pane(page).waitFor({ state: 'detached', timeout: 5000 }); };
 
 const WALK = {
@@ -165,7 +178,7 @@ const WALK = {
         const p = await present(page, PANE_SELECTORS);
         return { selectors: p, notInstalled: missing(p), detailOnly: await has(page, '[data-run-detail]') ? 'old [data-run-detail] panel is what a click opens' : undefined };
       }
-      const opener = await openPane(page, id);
+      const opener = await openFinishedPane(page, id);
       const p = await present(page, PANE_SELECTORS);
       const gone = missing(p);
       expect(!gone.length, `pane parts missing: ${gone.join(', ')}`);
@@ -226,6 +239,7 @@ const WALK = {
   async RUN4(ctx) {
     const { page } = ctx;
     await row(ctx, 'RUN-4', '2-running queue line, cancel button and 5 s polling (two polls observed)', async () => {
+      await ensurePaneClosed(page);
       const polls = [];
       const onReq = (rq) => { const u = new URL(rq.url()); if (u.host === new URL(APP).host && u.pathname === '/api/inspire/runplans' && rq.method() === 'GET') polls.push(Date.now()); };
       page.on('request', onReq);

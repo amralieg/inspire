@@ -36,7 +36,8 @@ def prove(app, sha):
     d, served = install_sha.served_state(app, tok)
     fb = (d.get("frontendBuild") or {}).get("jsBundle")
     rec = None
-    for line in open(os.path.join(HERE, "installs.jsonl")):
+    ip = os.path.join(HERE, "installs.jsonl")   # written by install_sha.py; absent = no install record = RED, not a crash
+    for line in (open(ip) if os.path.exists(ip) else []):
         j = json.loads(line)
         if j.get("result") == "GREEN" and j.get("sha", "").startswith(sha) and j.get("url", "").rstrip("/") == app:
             rec = j

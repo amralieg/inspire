@@ -18,7 +18,7 @@ C06_APP=${C06_APP-c52fx-a23-customer}   # generated App for the C06 walk (passed
 DOCS_SESSION=${DOCS_SESSION:-1796677605411996227}
 RUNIDS=${RUNIDS:-/tmp/c53_rc46_runids.txt}
 FX_SESSION=179688467751026902; FX_PLAN=898140906151986
-PY=/usr/bin/python3.12
+PY=${PY:-/usr/bin/python3.12}
 
 for kv in A26_SESSION C06_APP; do
   [[ -n "${!kv}" ]] || { echo "MISSING override: $kv is set but empty (needs a value; unset it to use the default)"; exit 5; }
@@ -50,8 +50,8 @@ sub() { # name dir script label [args...]   ($W/dir/submit_walk.py, --no-wait)
 
 # 1 suite: smoke, matrix, start, review (read-only), docs (read-only); no --write; one serverless run with one task per walk
 if want suite; then L=/tmp/c53_rc46_suite.log; : > "$L"   # walk_suite.py has no --no-wait: it submits, then polls; run it detached and take its SUBMITTED line
-  (cd "$W" && nohup $PY -I walk_suite.py --app "$APPURL" --session "$SUITE_SESSION" --sha "${RC_SHA:-}" --parallel 4 >"$L" 2>&1 &)
-  for _ in $(seq 60); do grep -q '^SUBMITTED' "$L" && break; grep -q 'INSTALL PROOF RED' "$L" && break; sleep 2; done
+  (cd "$W" && exec setsid $PY -I walk_suite.py --app "$APPURL" --session "$SUITE_SESSION" --sha "${RC_SHA:-}" --parallel 4 </dev/null >"$L" 2>&1 &) </dev/null >/dev/null 2>&1   # fully detached: no inherited stdout/stdin, so `| tail` returns
+  for _ in $(seq "${SUBMIT_WAIT:-60}"); do grep -q '^SUBMITTED' "$L" && break; grep -q 'INSTALL PROOF RED' "$L" && break; sleep 2; done
   { grep -m1 '^SUBMITTED' "$L" || echo "SUBMITTED FAILED see $L"; } | rec suite; fi
 # 2 runs six-cell: runs_walk.mjs staged with the cuj_a lib (as run_runs_walk.sh does); read-only (no --run, no --delete-run)
 if want runs; then S=$(mktemp -d /tmp/c53_runs_stage.XXXXXX); cp "$W"/cuj_a/{submit_walk.py,walk_job.py,walk_task.sh,walklib.mjs} "$W/runs/runs_walk.mjs" "$S/"
@@ -67,4 +67,5 @@ sub match cuj_a batch.mjs c53_match --plan '[{"id":"A25","script":"match.mjs","a
 # 7 C12 card asset links, six cells in one job (--matrix)
 sub c12 cuj_c cujc_appassets.mjs c53_c12 --cuj c12 --matrix --session "$C12_SESSION" --usecase "$C12_USECASE"
 
+if grep -q 'SUBMITTED FAILED' "$RUNIDS"; then echo "SUBMIT FAILED for: $(grep 'SUBMITTED FAILED' "$RUNIDS" | cut -d' ' -f1 | tr '\n' ' ')(see $RUNIDS)"; exit 1; fi
 echo "run ids in $RUNIDS; results under /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/<label>_<stamp>/; then run coord47/walk/notify_audit.py --fix"
