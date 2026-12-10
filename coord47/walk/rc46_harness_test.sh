@@ -24,4 +24,8 @@ print(walk_suite.prove('https://a','abc')[0])" 2>&1 | tail -1)
 R="$D/runs/runs_walk.mjs"
 grep -q 'const opener = await openFinishedPane' "$R" && grep -q 'data-run-saved-cost.*waitFor' "$R" && ok "RUN-3 opens a finished row and waits for the cost" || bad "RUN-3 races the saved-cost fetch"
 grep -A2 "'RUN-4'" "$R" | grep -q ensurePaneClosed && ok "RUN-4 closes a leftover pane first" || bad "RUN-4 can be blocked by an open pane"
+# 5 C06_APP must be a URL (a bare name crashed cujc_appcore.mjs with ERR_INVALID_URL, b227); the default must be a generated-App URL
+C06_APP=c52fx-a23-customer bash "$S" --check >"$T/o5" 2>&1 </dev/null; rc=$?
+[[ $rc -ne 0 ]] && ok "bare-name C06_APP is refused (rc=$rc)" || bad "bare-name C06_APP passes preflight"
+bash "$S" --check >"$T/o6" 2>&1 </dev/null; grep -q 'C06_APP https://inspire-c52fx-a23-customer-' "$T/o6" && ok "default C06_APP is a generated-App URL" || bad "default C06_APP is not a URL: $(tail -1 "$T/o6" | cut -c1-120)"
 rm -f "$T"/py_* ; exit $fail
