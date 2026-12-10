@@ -75,6 +75,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b149 | integ45 REQ-488 + O06 | lane/c47_i46_fix45 baf656c39 | 06:4xZ | READY46 |
 | b157 | CUJ-C walk harness | state/c52-cuj-c4 5b3e326 | 09:3xZ | PARTIAL C07/C08 PASS |
 | b166 | C12 re-walk + phone landing | state/c52-cuj-c4 | 09:31Z | running |
+| b167 | F09 red + REQ-231/512b/361 | lane/c47_i46_ambers | 09:39Z | running |
+| b168 | locked schema shows Accessible | lane/c47_i46_locked | 09:39Z | running |
 | b100 | untested features batch 2 | lane/c47_i44_untested2 54434b308 | 21:3xZ | DONE (1 new, 7 already covered, 2 skipped) |
 | b105 | untested features batch 3 | lane/c47_i44_untested3 | 22:18Z | running |
 | b104 | coverage map v2 | state/c52-coverage 8b1ff51ba | 22:0xZ | DONE F 141/305/8/33, B 71/98/3/58 |
@@ -114,8 +116,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b158 | stale running plan row | lane/c47_i46_matchb 18bad9a58 | 08:2xZ | READY46 |
 | b147 | A32 states | state/c52-cuj-a32 1cc54c3 | 06:1xZ | DONE harness only |
 | b143 | CUJ-C fixes | lane/c47_i46_cujc a5d670111 | 06:1xZ | READY46 C06; others harness/fixed |
-| b144 | untested batch 5 | lane/c47_i46_untested5 | 04:31Z | running |
-| b135 | cov AMBER re-walk (fixtures) | state/c52-cov-walk-amber | 03:14Z | running |
+| b144 | untested batch 5 | lane/c47_i46_untested5 cfa9651f5 | 09:3xZ | READY46 retags; F25/B38 left |
+| b135 | cov AMBER re-walk | state/c52-cov-walk-amber 05da765 | 09:3xZ | DONE ~P35 F1 |
 | b122 | untested features batch 4 | lane/c47_i45_untested4 0cf3e2388 | 01:0xZ | DONE 3 new, 16 covered; O06 red on base (fixed by o06 lane) |
 | b123 | untested bugs batch 3 | lane/c47_i45_untested_bugs3 010ff93fb | 00:5xZ | DONE 1 new, 13 covered, 0 reopen |
 | b127 | BUG-14b font subset | lane/c47_i45_bug14b 5046fdaf6 | 01:4xZ | READY45 partial (ar/he/ja; +1.8 MB; notices TODO) |
