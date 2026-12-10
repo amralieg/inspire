@@ -91,7 +91,8 @@ integration green + deployed on inspire-rc2g-uae, merged to main (PROMPT hard li
 | b137 | walk shard 0 | state/c52-cov-walk-s0 22cdbf4 | 06:2xZ | PARTIAL P7 F1 NW37 |
 | b156 | shard-0 wizard + docs rows | state/c52-cov-walk-s0b | 06:30Z | running |
 | b138 | walk shard 1 | state/c52-cov-walk-s1 87785fe59 | 05:4xZ | PARTIAL P5 F0 NW53 (19 harness) |
-| b150 | rerun s1 wizard+value rows | state/c52-cov-walk-s1b | 05:44Z | running |
+| b150 | s1 wizard+value re-walk | state/c52-cov-walk-s1b d373a3d | 08:1xZ | DONE P3 F1 NW15 |
+| b161 | REQ-387 hide _inspire schema | lane/c47_i46_req387 | 08:27Z | running |
 | b139 | walk shard 2 | state/c52-cov-walk-s2 0daee4b | 06:1xZ | DONE P8 F1 NW50 |
 | b140 | rebuild fixture + BUILD rows | state/c52-cov-walk-build 2541ad6 | 06:0xZ | DONE P1 F1(+F1 publish) NW24 |
 | b152 | rebuild publish + REQ-062 | lane/c47_i46_rebuild | 06:06Z | running |
