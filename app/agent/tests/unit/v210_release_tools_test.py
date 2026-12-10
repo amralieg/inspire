@@ -1,3 +1,4 @@
+# REQ-C47-008 (never install or deploy on a protected App) is covered by test_prep_never_touches_a_protected_or_foreign_app.
 import io
 import json
 import os

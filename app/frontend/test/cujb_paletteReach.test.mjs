@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-06 (D05 palette and brand colour apply with Bold data style) is covered here.
 // REQ-503 (C47-CUJ-B-BUG-06): every colour palette the Style and color page offers reaches the PDF pages and the deck colours, for every style and both modes.
 import test from 'node:test';
 import assert from 'node:assert/strict';

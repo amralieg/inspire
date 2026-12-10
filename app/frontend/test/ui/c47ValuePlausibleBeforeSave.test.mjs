@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-04 (B10 plausibility note before save) is covered here.
 // C47-CUJ-B-BUG-04 (REQ-544, REQ-448): a huge money input shows the usual-range note on the kind step and on Terms before anything is saved, and the wizard still goes on.
 // Browser test: runs on Databricks CI only, not on the Mac.
 import test from 'node:test';

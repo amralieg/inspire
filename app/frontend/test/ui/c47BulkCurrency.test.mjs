@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-03 (B07 Bulk Calculate saves in the run currency) is covered here.
 // C47-CUJ-B-BUG-03 (REQ-781, REQ-789): Bulk Calculate and auto-value save in the run's currency, not USD.
 import test from 'node:test';
 import assert from 'node:assert/strict';

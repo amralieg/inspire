@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-14 (D06 PDF brief drew "?" for letters outside WinAnsi) is covered here.
 // REQ-503 (C47-CUJ-B-BUG-14): a PDF in a language whose script the standard PDF fonts can't draw (Japanese, Russian, ...) never shows "?" for its letters:
 // its pages are pictures and its text layer holds the real letters (a ToUnicode map), not "?".
 import test from 'node:test';

@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-07 (B13 macro chart raw axis numbers) is covered here.
 // C47-CUJ-B-BUG-07 (REQ-544): the macro chart's axis labels and aria text are rounded to 1 decimal and sized like body text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
