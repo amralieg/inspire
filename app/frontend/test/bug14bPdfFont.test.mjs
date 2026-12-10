@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import { pdfFromImages } from '../src/lib/docgen/pdfDoc.js';
+import { loadFont } from '../src/lib/docgen/fontSubset.js';
 
 const LINES = ['Customer churn: مرحبا بالعالم', 'שלום עולם 2026', '顧客離反の予測 カタカナ。'];
 const img = { dataUrl: 'data:image/jpeg;base64,/9j/4AAQ', type: 'image/jpeg', width: 800, height: 1000 };
@@ -76,3 +77,12 @@ for (const [name, lines] of Object.entries(SCRIPTS)) {
     assert.deepEqual(missing, []);
   });
 }
+
+test('REQ-313: the PDF font fetch reports a failed font load', async () => {
+  const { fetch: realFetch, process: realProcess } = globalThis;
+  globalThis.fetch = async () => new Response('missing', { status: 404 });
+  globalThis.process = undefined; // the browser path: fetch the font from the App's static route
+  try {
+    await assert.rejects(loadFont('NotoMissing.woff'), /could not load the font NotoMissing\.woff/);
+  } finally { globalThis.fetch = realFetch; globalThis.process = realProcess; }
+});
