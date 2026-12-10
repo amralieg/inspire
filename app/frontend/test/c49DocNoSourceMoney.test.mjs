@@ -50,3 +50,24 @@ for (const language of ['Arabic', 'French', 'Japanese']) {
     assert.deepEqual(found, {});
   });
 }
+
+// C47-CUJ-B-BUG-15 (b244): the PPTX and the PDF are built from the agent model, which read the translated prose as the route returned it ("$200K").
+const proseOf = (language) => {
+  const ids = docOf(language).useCases.slice(0, 3).map((u) => u.id);
+  const t = { 'summary|0': 'Gains of $200K and $42.6M a year, plus $2.1M later.' };
+  for (const id of ids) { t[`${id}|story`] = 'It returns $200K in year one and $42.6M in three years.'; t[`${id}|statement`] = 'Saves $90K and $16.8M.'; t[`${id}|solution`] = 'Worth $4.7M or $103.2K.'; }
+  return t;
+};
+for (const language of ['Arabic', 'French', 'Japanese']) {
+  test(`${language}: the agent PDF and the agent deck print translated prose money in the document language`, async () => {
+    const args = { ...agentArgs(language), translated: proseOf(language) };
+    const found = {};
+    const pdf = leaks(agentPdfSvgs(args).join(' '), language); if (pdf.length) found.pdf = pdf;
+    const pptx = leaks(await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/), language); if (pptx.length) found.pptx = pptx;
+    assert.deepEqual(found, {});
+  });
+}
+test('control: the same prose in English keeps its notation (the test can see it)', async () => {
+  const args = { ...agentArgs('English'), translated: proseOf('English') };
+  assert.ok(leaks(agentPdfSvgs(args).join(' ') + await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/), 'English').length > 0);
+});
