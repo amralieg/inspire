@@ -254,6 +254,28 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     const { origin } = await sharedServers();
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, extraHTTPHeaders: { [UI_HEADER]: id } });
     record = { id, page, origin, opened: Date.now(), pageErrors: [], responses: [], firstPaintMs: undefined, networkChanged: 0 };
+    // UI flow audit (local only, never committed): UI_AUDIT_DIR set -> screenshot + probe every distinct screen this page shows.
+    if (process.env.UI_AUDIT_DIR) {
+      const dir = process.env.UI_AUDIT_DIR; fs.mkdirSync(dir, { recursive: true });
+      const PROBE = fs.readFileSync(`${process.env.HOME}/.claude/skills/ui-flow-review/probe.js`, 'utf8');
+      const file = (process.argv[1] || 'x').split('/').pop().replace(/\.ui\.test\.mjs$|\.test\.mjs$/, '');
+      const seen = new Set(); let n = 0; let busy = false;
+      const keyOf = () => page.evaluate(() => { const r = document.querySelector('[role=dialog]') || document.body; return [...r.querySelectorAll('h1,h2,h3,[aria-current=step],[role=tab][aria-selected=true]')].filter((e) => e.offsetParent).map((e) => e.innerText.trim().slice(0, 40)).join('|') + '#' + (document.querySelector('[role=dialog]') ? 'D' : 'P'); });
+      const tick = async () => {
+        if (busy || n >= 12 || page.isClosed()) return; busy = true;
+        try {
+          const key = await keyOf();
+          if (key.length > 3 && !seen.has(key)) {
+            seen.add(key); n += 1;
+            const name = `${file}__${id}_${String(n).padStart(2, '0')}`;
+            await page.screenshot({ path: `${dir}/${name}.png`, timeout: 4000 });
+            fs.appendFileSync(`${dir}/probe.jsonl`, JSON.stringify({ name, key, ...JSON.parse(await page.evaluate(PROBE)) }) + '\n');
+          }
+        } catch { /* page navigating or closed */ } finally { busy = false; }
+      };
+      const timer = setInterval(tick, 900);
+      opened.push(async () => { await tick(); clearInterval(timer); });
+    }
     // Optional CPU throttle for reproducing load-dependent timing (INSPIRE_UI_CPU_RATE=6). Unset in CI, so the default run is unchanged.
     if (process.env.INSPIRE_UI_CPU_RATE) {
       const cdp = await page.context().newCDPSession(page);
