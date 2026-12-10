@@ -396,6 +396,9 @@ button.hb:hover,button.hb.is-on{background:var(--well)}
   :is(.top,.ph-tools) :is(.top-ic,.top-ic2)>span{display:none}
   :is(.top,.ph-tools) .btn:is(.top-ic,.top-ic2){min-width:40px;padding:0 9px;justify-content:center}
   .top .av-n{display:none}
+  .top .switch-ic{display:none}
+  .top .mode-b{padding-inline:8px}
+  .top .value-chip{padding-inline:8px}
   .top .av-b{min-width:40px;min-height:40px;justify-content:center;padding:0}
   .page{padding:16px 14px 32px}
   .ph h1,.pg-h h1{font-size:22px}
