@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListChecks } from 'lucide-react';
+import BusyNote from '../components/BusyNote';
 import { archiveRun, cancelRun, deferRun, deleteRun, listRuns, moveRun, promptCacheText, restoreRun, runAssets, startRun } from '../lib/runPlanClient';
 import ModalDialog from '../components/ModalDialog';
 import Button from '../components/ui/Button';
@@ -133,7 +134,7 @@ function DeleteRunDialog({ run, assets, busy, onConfirm, onClose }) {
     <ModalDialog titleId="delete-run-title" title={`Delete ${run.domain || run.plan_id}?`} onClose={onClose}
       footer={<><Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button><Button variant="danger" size="sm" disabled={busy} onClick={onConfirm}>Delete</Button></>}>
       <p className="text-[12px] text-text-secondary">This removes the run and its use case rows. What the run built is NOT removed.</p>
-      {assets == null ? <p className="text-[12px] text-text-secondary">Reading what this run built...</p>
+      {assets == null ? <BusyNote inline className="text-[12px] text-text-secondary" text="Reading what this run built..." />
         : groups.length ? groups.map(([title, list]) => <List key={title} title={title} items={list} />)
           : <p className="text-[12px] text-text-secondary">This run built no apps, dashboards or Genie spaces.</p>}
     </ModalDialog>

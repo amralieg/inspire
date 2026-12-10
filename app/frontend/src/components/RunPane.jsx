@@ -5,6 +5,7 @@ import PriorityHeatmap from './PriorityHeatmap';
 import { PlainMessage } from './TechnicalDetails';
 import { RunValueLine } from './ValueTotalsPanel';
 import Button from './ui/Button';
+import BusyNote from './BusyNote';
 import { makeApiFetch } from '../lib/apiClient';
 import { archiveRun, cancelPlan, deleteRun, restoreRun, runAssets, runSavedCost } from '../lib/runPlanClient';
 
@@ -50,7 +51,7 @@ function DeleteDialog({ assets, busy, error, onConfirm, onClose }) {
     <ModalDialog titleId="run-delete-title" title="Delete this run?" onClose={onClose} dialogAttrs={{ 'data-run-delete': '' }}
       footer={<><Button variant="secondary" size="sm" onClick={onClose}>Keep it</Button><Button variant="danger" size="sm" disabled={busy || !assets} onClick={onConfirm}>Delete run</Button></>}>
       <p className="text-[12px] text-text-secondary">The run and its records are deleted. The assets it made are NOT removed:</p>
-      {!assets && !error && <p className="text-[12px] text-text-secondary">Reading its assets...</p>}
+      {!assets && !error && <BusyNote inline className="text-[12px] text-text-secondary" text="Reading its assets..." />}
       {listed.map(([title, names]) => (
         <div key={title} data-run-assets={title}><div className="text-caption font-semibold text-text-secondary">{title} ({names.length})</div><ul className="ps-4 text-[12px]">{names.map((n) => <li key={n} className="break-all">{n}</li>)}</ul></div>
       ))}
