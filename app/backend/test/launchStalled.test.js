@@ -26,12 +26,15 @@ test('a schema-scope launch whose table listing never answers ends with the reas
   assert.equal(S.state.launches.length, 0, 'no session or launch record is written');
 });
 
-test('the check the Launch button runs stalls the same way and names the reason, not a silent wait', async () => {
-  S.reset({ notebookPresent: true, ucSchemas: { inspire_kinds_rc7: ['_inspire'] }, ucTables: { [SCHEMA]: TABLES }, holdFetch: stalledListing });
+test('the check the Launch button runs answers 200 with its checks pending when they stall, never a 504 (REQ-C47-WALK-B4)', async () => {
+  S.reset({ notebookPresent: true, ucSchemas: { inspire_kinds_rc7: ['_inspire'] }, ucTables: { [SCHEMA]: TABLES }, holdFetch: (u) => stalledListing(u) || /^\/api\/2\.[01]\/(jobs|sql\/warehouses)/.test(u.pathname) });
   process.env.INSPIRE_LAUNCH_CHECK_MS = '300';
-  const got = await within(S.request('POST', '/api/run/check', { person: PERSON, body: { params: schemaLaunch().params } }));
-  assert.equal(got.status, 504, got.text.slice(0, 300));
-  assert.match(got.data.error, /did not finish checking/);
+  const got = await within(S.request('POST', '/api/run/check', { person: PERSON, body: { params: schemaLaunch().params } }), 3000);
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.deepEqual(got.data.pending, ['reads', 'capabilities']);
+  assert.match(got.data.warnings[0], /did not finish checking/);
+  assert.deepEqual(got.data.capabilities, []);
+  assert.deepEqual(jobsStarted(), []);
 });
 
 test('a backend refusal on a schema launch shows the workspace reason verbatim (backend error shows its reason)', async () => {

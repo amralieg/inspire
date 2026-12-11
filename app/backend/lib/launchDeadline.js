@@ -18,7 +18,7 @@ function spanText(ms) {
 
 function launchCheckStalled(ms) {
   return Object.assign(new Error(`go/inspire did not finish checking what it can read in the tables you picked within ${spanText(ms)}, so nothing was started. `
-    + 'The SQL warehouse may be busy or starting. Try again in a minute.'), { statusCode: 504 });
+    + 'The SQL warehouse may be busy or starting. Try again in a minute.'), { statusCode: 504, launchCheckStalled: true });
 }
 
 // Resolves with the work's value, or rejects with the stalled reason once `ms` passes. The work keeps running in the

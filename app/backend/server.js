@@ -2411,6 +2411,8 @@ app.post('/api/run/check', requireToken, async (req, res) => {
     }
     res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) });
   } catch (err) {
+    // REQ-C47-WALK-B4: a check that outlasts its bound under load answers 200 with the checks still pending, never a 504 (a launch still ends 504, nothing started).
+    if (err.launchCheckStalled) return res.json({ permissions: [], warnings: [err.message], capabilities: [], pending: ['reads', 'capabilities'] });
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     PM_ERROR.sendFailure(res, code, err.message);
   }
