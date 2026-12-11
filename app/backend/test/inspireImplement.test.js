@@ -1227,6 +1227,10 @@ test('a probe error counts as a lost table only when it says so and names that t
   assert.equal(I.tableAccessReason(t, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `main`.`s`.`returns` cannot be found.'), 'not found');
   assert.equal(I.tableAccessReason(t, '[SCHEMA_NOT_FOUND] The schema `main`.`s` cannot be found.'), 'not found');
   assert.equal(I.tableAccessReason(t, "[NO_SUCH_CATALOG_EXCEPTION] Catalog 'main' was not found."), 'not found');
+  // REQ-240: a catalog that does not exist is "not found" in every wording the workspace uses, so the preview offers the table picker.
+  assert.equal(I.tableAccessReason(t, '[CATALOG_DOES_NOT_EXIST] Catalog `main` does not exist.'), 'not found');
+  assert.equal(I.tableAccessReason(t, "Catalog 'main' does not exist"), 'not found');
+  assert.equal(I.tableAccessReason(t, "Catalog 'main' not found"), 'not found');
   assert.equal(I.tableAccessReason(t, "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'main.s.returns'."), 'no read access');
   assert.equal(I.tableAccessReason(t, "PERMISSION_DENIED: User does not have USE SCHEMA on Schema 'main.s'"), 'no read access');
   assert.equal(I.tableAccessReason(t, 'Statement timed out after 50 seconds'), '');
