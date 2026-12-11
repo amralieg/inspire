@@ -217,3 +217,10 @@ test('REQ-791: relationshipsAcross over 6,000 tables in 40 schemas returns in un
   assert.ok(got.suggestions.length > N / 2, `expected links, got ${got.suggestions.length}`);
   assert.ok(ms < 2000, `took ${ms} ms`);
 });
+
+test('unt50 REQ-362: a column name is matched whatever its case, and a table is never suggested a link to itself', () => {
+  const got = R.relationshipsOfTable(ORDERS, { columns: [col(ORDERS, 'Customer_ID'), col(CUSTOMERS, 'customer_id')] });
+  assert.deepEqual(got.suggestions.map((s) => [s.from.column, s.to.table, s.to.column]), [['Customer_ID', CUSTOMERS, 'customer_id']], 'Customer_ID meets customer_id');
+  const self = R.relationshipsOfTable(ORDERS, { columns: [col(ORDERS, 'parent_order_id'), col(ORDERS, 'order_id'), col(ORDERS, 'customer_id')] });
+  assert.deepEqual(self.suggestions, [], 'a table with no other picked table has no name match, not even with itself');
+});
