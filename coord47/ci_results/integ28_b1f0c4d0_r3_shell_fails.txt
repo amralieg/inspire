@@ -1,0 +1,9 @@
+shell_2of6	✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action
+shell_2of6	✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+shell_2of6	✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+shell_2of6	✖ every money amount is formatted the one way wholeMoney formats it, and sums keep every digit
+shell_4of6	✖ the page renders KPIs, four charts, the story and the decision list
+shell_4of6	✖ the dashboard tells the story of the numbers in one sentence
+shell_4of6	✖ every block renders role=img with an aria-label holding the formatted bound numbers
+shell_4of6	✖ a number that fits a browser keeps its usual shape, so only the whole numbers past 2^53 - 1 change
+shell_4of6	✖ a page whose rule finds nothing shows one plain panel in place of the flat charts,

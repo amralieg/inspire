@@ -1,0 +1,14 @@
+shell_9of12	✖ a new alert picks what to watch, its segments, a number or earlier runs, a schedule and emails, checks the value now, then saves
+shell_9of12	✖ the header carries the Databricks logo, the hub title and where the open use case sits
+shell_9of12	✖ the dashboard is read only: What to do now, a So what line and Ask Genie on every chart and table, and no decision list
+shell_9of12	✖ the page renders KPIs, four charts, the story and the decision list
+shell_9of12	✖ the dashboard tells the story of the numbers in one sentence
+shell_9of12	✖ every block renders role=img with an aria-label holding the formatted bound numbers
+shell_9of12	✖ a number that fits a browser keeps its usual shape, so only the whole numbers past 2^53 - 1 change
+shell_9of12	✖ a new alert picks what to watch, its segments, a number or earlier runs, a schedule and emails, checks the value now, then saves
+shell_9of12	✖ the header carries the Databricks logo, the hub title and where the open use case sits
+shell_9of12	✖ the dashboard is read only: What to do now, a So what line and Ask Genie on every chart and table, and no decision list
+shell_9of12	✖ the page renders KPIs, four charts, the story and the decision list
+shell_9of12	✖ the dashboard tells the story of the numbers in one sentence
+shell_9of12	✖ every block renders role=img with an aria-label holding the formatted bound numbers
+shell_9of12	✖ a number that fits a browser keeps its usual shape, so only the whole numbers past 2^53 - 1 change

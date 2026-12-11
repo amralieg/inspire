@@ -1,0 +1,442 @@
+frontend_6of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_6of32	✖ C49: reopening a calculated value uses the saved plan, not a new case plan
+frontend_6of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_6of32	✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+frontend_6of32	✖ R507-E1: the ramp defaults to 40/80/100; costs show net, payback and ROI from the server and are sent as answers.economics
+frontend_6of32	✖ R507-E2: the story draft is a headline and 5 labelled lines; the parameter table tags each source and takes an owner
+frontend_6of32	✖ R507-E3: Accept and save needs the terms; the PUT carries the story with include_in_docs and no browser-stamped who or when
+frontend_6of32	✖ R507-E4: a parameter changed after the approval clears it
+frontend_6of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_6of32	✖ C49: reopening a calculated value uses the saved plan, not a new case plan
+frontend_6of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_6of32	✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+frontend_6of32	✖ R507-E1: the ramp defaults to 40/80/100; costs show net, payback and ROI from the server and are sent as answers.economics
+frontend_6of32	✖ R507-E2: the story draft is a headline and 5 labelled lines; the parameter table tags each source and takes an owner
+frontend_6of32	✖ R507-E3: Accept and save needs the terms; the PUT carries the story with include_in_docs and no browser-stamped who or when
+frontend_6of32	✖ R507-E4: a parameter changed after the approval clears it
+frontend_8of32	✖ W4-13: Each kind page icon is an svg and the content leaves no gap over 48 px above the footer at 1440
+frontend_8of32	✖ C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font
+frontend_8of32	✖ N1: the approval step and the Save step have no vertical scroll in the dialog body at 1280x800, with the tick, Accept and save, and Close in view
+frontend_8of32	✖ N2: a value saved from a plan the model review did not approve reads Provisional estimate, on the Save step and on the card, and never (estimated)
+frontend_8of32	✖ N3: a value saved with Accept and save reads Reviewed calculation on the card and never (calculated)
+frontend_8of32	✖ W4-13: Each kind page icon is an svg and the content leaves no gap over 48 px above the footer at 1440
+frontend_8of32	✖ C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font
+frontend_8of32	✖ N1: the approval step and the Save step have no vertical scroll in the dialog body at 1280x800, with the tick, Accept and save, and Close in view
+frontend_8of32	✖ N2: a value saved from a plan the model review did not approve reads Provisional estimate, on the Save step and on the card, and never (estimated)
+frontend_8of32	✖ N3: a value saved with Accept and save reads Reviewed calculation on the card and never (calculated)
+frontend_7of32	✖ A1: before the tick Accept and save is disabled and a click sends nothing
+frontend_7of32	✖ A2: after the tick the button is enabled, one click sends one PUT with calculated true, and the Save step says Reviewed calculation
+frontend_7of32	✖ A3: the full disclaimer is in view at 1280x800 in the accept panel, and the Save step summary lists the total and each kind
+frontend_7of32	✖ A4: reopening the dialog starts unticked again
+frontend_7of32	✖ A5: a value saved without the accept (Calculate now) is a Provisional estimate, never a Reviewed calculation
+frontend_7of32	✖ A6: the full disclaimer is in view on the approval step at 1280x800 in a warning panel, and the Save step summary lists the total and each kind
+frontend_7of32	✖ A1: before the tick Accept and save is disabled and a click sends nothing
+frontend_7of32	✖ A2: after the tick the button is enabled, one click sends one PUT with calculated true, and the Save step says Reviewed calculation
+frontend_7of32	✖ A3: the full disclaimer is in view at 1280x800 in the accept panel, and the Save step summary lists the total and each kind
+frontend_7of32	✖ A4: reopening the dialog starts unticked again
+frontend_7of32	✖ A5: a value saved without the accept (Calculate now) is a Provisional estimate, never a Reviewed calculation
+frontend_7of32	✖ A6: the full disclaimer is in view on the approval step at 1280x800 in a warning panel, and the Save step summary lists the total and each kind
+frontend_10of32	✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+frontend_10of32	✖ C23 REQ-544: filter and data count, kinds, one page per kind with a big title at the top, value story, terms and accept
+frontend_10of32	✖ X1: the step shows for a revenue plan with a card, Include box, slider and bar per factor, and a slider changes the total
+frontend_10of32	✖ X2: a cost-only plan has no factors step even when the plan lists factors
+frontend_10of32	✖ X3: step 1 no longer carries the economic trend block, and an old stored trend shows as one factor on the new step
+frontend_10of32	✖ R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms and accept
+frontend_10of32	✖ RC11KF-K04-03: a kind name of over 60 characters is whole in the heading and the question
+frontend_10of32	✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+frontend_10of32	✖ C23 REQ-544: filter and data count, kinds, one page per kind with a big title at the top, value story, terms and accept
+frontend_10of32	✖ X1: the step shows for a revenue plan with a card, Include box, slider and bar per factor, and a slider changes the total
+frontend_10of32	✖ X2: a cost-only plan has no factors step even when the plan lists factors
+frontend_10of32	✖ X3: step 1 no longer carries the economic trend block, and an old stored trend shows as one factor on the new step
+frontend_10of32	✖ R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms and accept
+frontend_10of32	✖ RC11KF-K04-03: a kind name of over 60 characters is whole in the heading and the question
+frontend_1of32	✖ REQ-520 Review: Use cases @1280x800: centred 1440px column, aligned header, short lines, no stretched control
+frontend_1of32	✖ REQ-520 Review: Use cases @1280x800: centred 1440px column, aligned header, short lines, no stretched control
+frontend_3of32	✖ REQ-650 1440: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+frontend_3of32	✖ RC11K-K04-02 1440: the Data and Terms pages leave no empty band over 64px above the footer
+frontend_3of32	✖ RC7W-W4-02 1440: the Tune values option sits right under the scope cards (no band over 64px between them)
+frontend_3of32	✖ REQ-652/653 1440: every step asks one question (16px) with an explainer and an example, all text at least 14px
+frontend_3of32	✖ REQ-655 1440: on the last step Accept and save sits in the footer beside Back
+frontend_3of32	✖ REQ-650 1280: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+frontend_3of32	✖ RC11K-K04-02 1280: the Data and Terms pages leave no empty band over 64px above the footer
+frontend_3of32	✖ RC7W-W4-02 1280: the Tune values option sits right under the scope cards (no band over 64px between them)
+frontend_3of32	✖ REQ-652/653 1280: every step asks one question (16px) with an explainer and an example, all text at least 14px
+frontend_3of32	✖ REQ-655 1280: on the last step Accept and save sits in the footer beside Back
+frontend_3of32	✖ RC11K-K03-01: after Accept and save the dialog closes and the card reads Reviewed calculation
+frontend_3of32	✖ R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money
+frontend_3of32	✖ R507-F2: All data, then Next, asks the case plan once with the chosen scope and currency
+frontend_3of32	✖ R507-F3: "Share caused by this use case" replaces Credit, and confidence is a Low/Medium/High question that does not move the money
+frontend_3of32	✖ R507-F4: without economic factors the Public market data fold is absent, and the saved answers carry scope, economics and confidence
+frontend_3of32	✖ FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once
+frontend_3of32	✖ REQ-650 1440: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+frontend_3of32	✖ RC11K-K04-02 1440: the Data and Terms pages leave no empty band over 64px above the footer
+frontend_3of32	✖ RC7W-W4-02 1440: the Tune values option sits right under the scope cards (no band over 64px between them)
+frontend_3of32	✖ REQ-652/653 1440: every step asks one question (16px) with an explainer and an example, all text at least 14px
+frontend_3of32	✖ REQ-655 1440: on the last step Accept and save sits in the footer beside Back
+frontend_3of32	✖ REQ-650 1280: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+frontend_3of32	✖ RC11K-K04-02 1280: the Data and Terms pages leave no empty band over 64px above the footer
+frontend_3of32	✖ RC7W-W4-02 1280: the Tune values option sits right under the scope cards (no band over 64px between them)
+frontend_3of32	✖ REQ-652/653 1280: every step asks one question (16px) with an explainer and an example, all text at least 14px
+frontend_3of32	✖ REQ-655 1280: on the last step Accept and save sits in the footer beside Back
+frontend_3of32	✖ RC11K-K03-01: after Accept and save the dialog closes and the card reads Reviewed calculation
+frontend_3of32	✖ R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money
+frontend_3of32	✖ R507-F2: All data, then Next, asks the case plan once with the chosen scope and currency
+frontend_3of32	✖ R507-F3: "Share caused by this use case" replaces Credit, and confidence is a Low/Medium/High question that does not move the money
+frontend_3of32	✖ R507-F4: without economic factors the Public market data fold is absent, and the saved answers carry scope, economics and confidence
+frontend_3of32	✖ FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once
+frontend_2of32	✖ every wizard step at 1280x800 in the light theme names every control and rings every control the keyboard reaches at 3:1 or more
+frontend_2of32	✖ the Build footer swaps Checking access for Build without moving the dialog: no layout shift across the label change, light theme
+frontend_2of32	✖ T-DOC-12: a use case with documents shows "Re-generate docs", the switch is live, and a reload keeps it
+frontend_2of32	✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+frontend_2of32	✖ every wizard step at 1280x800 in the light theme names every control and rings every control the keyboard reaches at 3:1 or more
+frontend_2of32	✖ the Build footer swaps Checking access for Build without moving the dialog: no layout shift across the label change, light theme
+frontend_2of32	✖ T-DOC-12: a use case with documents shows "Re-generate docs", the switch is live, and a reload keeps it
+frontend_2of32	✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+frontend_5of32	✖ WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Next walks market, adjustments, economics, story, terms
+frontend_5of32	✖ WZ7-B: sliders and inputs show with no fold on the market and economics pages; the story has no Assumptions group
+frontend_5of32	✖ WZ7-C: Edit on a formula box lands on the step that made it with an input focused, Back returns, the bar is on every page and not in the footer
+frontend_5of32	✖ WZ7-D: a row added on Your adjustments reaches the preview, the story and the one save
+frontend_5of32	✖ WZ7-E: a record saved before the upgrade walks every page and saves with no adjustments key; a record with rows shows them and previews them
+frontend_5of32	✖ the wizard sends the go/inspire address for every App placement, so each App page can link its use case on Review
+frontend_5of32	✖ R507-S1: the date column can be changed, which asks the scope route again with it
+frontend_5of32	✖ R507-S2: three cards, Last 12 months recommended for 7 years of data; picking it posts a structured window, no phrase
+frontend_5of32	✖ R507-S3: an example fills the phrase; Check filter shows the server echo, one chip per predicate and the SQL collapsed
+frontend_5of32	✖ R507-S4: removing a chip recounts with the structured filters that are left, through the same route
+frontend_5of32	✖ R507-S5: an unmatched phrase names close columns; with the model down the structured builder shows
+frontend_5of32	✖ RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at 1280x800
+frontend_5of32	✖ RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at 1440x900
+frontend_5of32	✖ WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Next walks market, adjustments, economics, story, terms
+frontend_5of32	✖ WZ7-B: sliders and inputs show with no fold on the market and economics pages; the story has no Assumptions group
+frontend_5of32	✖ WZ7-C: Edit on a formula box lands on the step that made it with an input focused, Back returns, the bar is on every page and not in the footer
+frontend_5of32	✖ WZ7-D: a row added on Your adjustments reaches the preview, the story and the one save
+frontend_5of32	✖ WZ7-E: a record saved before the upgrade walks every page and saves with no adjustments key; a record with rows shows them and previews them
+frontend_5of32	✖ the wizard sends the go/inspire address for every App placement, so each App page can link its use case on Review
+frontend_5of32	✖ R507-S1: the date column can be changed, which asks the scope route again with it
+frontend_5of32	✖ R507-S2: three cards, Last 12 months recommended for 7 years of data; picking it posts a structured window, no phrase
+frontend_5of32	✖ R507-S3: an example fills the phrase; Check filter shows the server echo, one chip per predicate and the SQL collapsed
+frontend_5of32	✖ R507-S4: removing a chip recounts with the structured filters that are left, through the same route
+frontend_5of32	✖ R507-S5: an unmatched phrase names close columns; with the model down the structured builder shows
+frontend_5of32	✖ RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at 1280x800
+frontend_5of32	✖ RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at 1440x900
+frontend_4of32	✖ WZ6-G: adjustment rows on the story parameters page are signed text with an owner input, never a number input
+frontend_4of32	✖ WZ6-G: a record saved without adjustments shows no adjustment rows and no page error
+frontend_4of32	✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+frontend_4of32	✖ a use case with no MVP yet shows no note about an existing one (must-exclude)
+frontend_4of32	✖ RC11K5-K04-01: a refused Request Access opens the Permission Required dialog and the row line is plain and not clipped
+frontend_4of32	✖ R507-M1: the offer names the factors; source cards come Marketplace first, IMF says its data never trains a model
+frontend_4of32	✖ R507-M2: a picked series is fetched through the App, drawn with history and forecast apart, and cited
+frontend_4of32	✖ R507-M3: the elasticity slider asks the server again; the factor is saved with its source
+frontend_4of32	✖ R507-M4: a blocked host shows the plain message and lets the person keep their own estimates
+frontend_4of32	✖ W1: the wizard reads the records first, calls case-plan once after the Filter step, and the kind pages show the case noun and the records a year
+frontend_4of32	✖ T-VAL-04-a: Accept and save closes the dialog, and the card shows the saved value
+frontend_4of32	✖ W2: on a kind page a slider moves the number box, one preview follows the debounce, and the amount takes the reply; typing moves the slider
+frontend_4of32	✖ W3: unticking a kind on the Kinds page previews without it, and the Terms page lists the ticked kinds with the total above and no tiles or editor
+frontend_4of32	✖ RC7W-W4-20 (T-VAL-05): saving an already reviewed value keeps it reviewed when the fresh plan review failed
+frontend_4of32	✖ W4: Accept and save sends PUT shape 2 with calculated true and the box label changes from estimated to calculated
+frontend_4of32	✖ W5: a plan with no model shows the fallback notice, and a case-plan 500 shows Retry
+frontend_4of32	✖ W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with no scroll
+frontend_4of32	✖ REQ-781 (REQ-789): an EUR run shows on every wizard step, the saved box and the Edit panel, and no "$" appears
+frontend_4of32	✖ REQ-783 (REQ-789): a JPY run shows the label and ¥ on the story, with no picker on the Data step (the search tests moved to c36CurrencyPick.ui.test.mjs)
+frontend_4of32	✖ REQ-782: the formula bar names the stepper position for a step not reached yet, not the count of its own pages
+frontend_4of32	✖ WZ6-G: adjustment rows on the story parameters page are signed text with an owner input, never a number input
+frontend_4of32	✖ WZ6-G: a record saved without adjustments shows no adjustment rows and no page error
+frontend_4of32	✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+frontend_4of32	✖ a use case with no MVP yet shows no note about an existing one (must-exclude)
+frontend_4of32	✖ RC11K5-K04-01: a refused Request Access opens the Permission Required dialog and the row line is plain and not clipped
+frontend_4of32	✖ R507-M1: the offer names the factors; source cards come Marketplace first, IMF says its data never trains a model
+frontend_4of32	✖ R507-M2: a picked series is fetched through the App, drawn with history and forecast apart, and cited
+frontend_4of32	✖ R507-M3: the elasticity slider asks the server again; the factor is saved with its source
+frontend_4of32	✖ R507-M4: a blocked host shows the plain message and lets the person keep their own estimates
+frontend_4of32	✖ W1: the wizard reads the records first, calls case-plan once after the Filter step, and the kind pages show the case noun and the records a year
+frontend_4of32	✖ T-VAL-04-a: Accept and save closes the dialog, and the card shows the saved value
+frontend_4of32	✖ W2: on a kind page a slider moves the number box, one preview follows the debounce, and the amount takes the reply; typing moves the slider
+frontend_4of32	✖ W3: unticking a kind on the Kinds page previews without it, and the Terms page lists the ticked kinds with the total above and no tiles or editor
+frontend_4of32	✖ RC7W-W4-20 (T-VAL-05): saving an already reviewed value keeps it reviewed when the fresh plan review failed
+frontend_4of32	✖ W4: Accept and save sends PUT shape 2 with calculated true and the box label changes from estimated to calculated
+frontend_4of32	✖ W5: a plan with no model shows the fallback notice, and a case-plan 500 shows Retry
+frontend_4of32	✖ W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with no scroll
+frontend_4of32	✖ REQ-781 (REQ-789): an EUR run shows on every wizard step, the saved box and the Edit panel, and no "$" appears
+frontend_4of32	✖ REQ-783 (REQ-789): a JPY run shows the label and ¥ on the story, with no picker on the Data step (the search tests moved to c36CurrencyPick.ui.test.mjs)
+frontend_4of32	✖ REQ-782: the formula bar names the stepper position for a step not reached yet, not the count of its own pages
+frontend_9of32	✖ V1 (REQ-492): one box per input, signs between them, and a result box equal to the shown amount; moving an input moves the result
+frontend_9of32	✖ V2 (REQ-495): the chart has one bar per part of the yearly total, and the confidence is a Low/Medium/High question with no meter
+frontend_9of32	✖ V2b (REQ-495): the chosen confidence is drawn as a Low/Medium/High visual beside the value on the review step
+frontend_9of32	✖ V3: nothing overflows the dialog at 1280 px
+frontend_9of32	✖ V3: nothing overflows the dialog at 1440 px
+frontend_9of32	✖ V4 (REQ-594g): the total RAG dot reads the plausible range the AI review returned (plan.review.anchor)
+frontend_9of32	✖ REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones
+frontend_9of32	✖ V1 (REQ-492): one box per input, signs between them, and a result box equal to the shown amount; moving an input moves the result
+frontend_9of32	✖ V2 (REQ-495): the chart has one bar per part of the yearly total, and the confidence is a Low/Medium/High question with no meter
+frontend_9of32	✖ V2b (REQ-495): the chosen confidence is drawn as a Low/Medium/High visual beside the value on the review step
+frontend_9of32	✖ V3: nothing overflows the dialog at 1280 px
+frontend_9of32	✖ V3: nothing overflows the dialog at 1440 px
+frontend_9of32	✖ V4 (REQ-594g): the total RAG dot reads the plausible range the AI review returned (plan.review.anchor)
+frontend_9of32	✖ REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones
+frontend_18of32	✖ REQ-450: no preview request while the pointer is held on a slider; one after release
+frontend_18of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_18of32	✖ U1 (REQ-449, REQ-507): Accept and save finishes within 2 s, the Save page closes the dialog and the card shows the saved value; a 500 shows its error inside the dialog
+frontend_18of32	✖ U2 (REQ-450): the number follows the slider on input, before any change event
+frontend_18of32	✖ U2b (REQ-450): the amount refreshes while the slider is still moving, not only after it stops
+frontend_18of32	✖ U3 (REQ-451): every ask and the result lines show their unit
+frontend_18of32	✖ REQ-450: no preview request while the pointer is held on a slider; one after release
+frontend_18of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_18of32	✖ U1 (REQ-449, REQ-507): Accept and save finishes within 2 s, the Save page closes the dialog and the card shows the saved value; a 500 shows its error inside the dialog
+frontend_18of32	✖ U2 (REQ-450): the number follows the slider on input, before any change event
+frontend_18of32	✖ U2b (REQ-450): the amount refreshes while the slider is still moving, not only after it stops
+frontend_18of32	✖ U3 (REQ-451): every ask and the result lines show their unit
+frontend_14of32	✖ a warehouse too slow to answer shows its own message with Retry, and Retry brings the sessions back
+frontend_14of32	✖ C1: on the first page where Calculate now is enabled it sends one PUT with calculated false and the plan defaults, then shows the Save step with the total
+frontend_14of32	✖ C2: on a kind page the number changed so far is the one sent
+frontend_14of32	✖ C3: the Save step has no Calculate now button, and Accept and save sends calculated true shown as Reviewed calculation
+frontend_14of32	✖ C4: a PUT answered 500 shows the error and the wizard stays on the same page
+frontend_14of32	✖ C4b: Accept and save refused 403 (not an owner) keeps the dialog open and shows why and what to do (C38-C02r2r1-01)
+frontend_14of32	✖ C4c: a driver reason that echoes the raw range "100000-100000000" shows it as money (C38-C02r2r1-03)
+frontend_14of32	✖ C5: after a confirmed save, Back and Calculate now with no change saves them again with calculated false and the Save step says Provisional estimate
+frontend_14of32	✖ C6: on the ramp page Calculate now sends the economics in the PUT
+frontend_14of32	✖ C7: on the scope pages, before a plan exists, Calculate now is enabled, a press shows the waiting state and sends 0 PUTs, and when the plan arrives exactly 1 PUT is sent
+frontend_14of32	✖ C7b: when the plan request fails, Calculate now saves nothing, the button is idle again and the failure message is visible
+frontend_14of32	✖ a warehouse too slow to answer shows its own message with Retry, and Retry brings the sessions back
+frontend_14of32	✖ C1: on the first page where Calculate now is enabled it sends one PUT with calculated false and the plan defaults, then shows the Save step with the total
+frontend_14of32	✖ C2: on a kind page the number changed so far is the one sent
+frontend_14of32	✖ C3: the Save step has no Calculate now button, and Accept and save sends calculated true shown as Reviewed calculation
+frontend_14of32	✖ C4: a PUT answered 500 shows the error and the wizard stays on the same page
+frontend_14of32	✖ C4b: Accept and save refused 403 (not an owner) keeps the dialog open and shows why and what to do (C38-C02r2r1-01)
+frontend_14of32	✖ C4c: a driver reason that echoes the raw range "100000-100000000" shows it as money (C38-C02r2r1-03)
+frontend_14of32	✖ C5: after a confirmed save, Back and Calculate now with no change saves them again with calculated false and the Save step says Provisional estimate
+frontend_14of32	✖ C6: on the ramp page Calculate now sends the economics in the PUT
+frontend_14of32	✖ C7: on the scope pages, before a plan exists, Calculate now is enabled, a press shows the waiting state and sends 0 PUTs, and when the plan arrives exactly 1 PUT is sent
+frontend_14of32	✖ C7b: when the plan request fails, Calculate now saves nothing, the button is idle again and the failure message is visible
+frontend_16of32	✖ F1: the Value filter shows Calculated, Not calculated or All, and the active chip clears it
+frontend_16of32	✖ D21: a record count is a whole number
+frontend_16of32	✖ D21: the footer says Calculating until a value exists, never Up to date
+frontend_16of32	✖ D22: money is formatted, an implausible uplift is noted and the slider range stays stable
+frontend_16of32	✖ D23 (C23): the footer stays in view and does not overlap the body at every step, and the counts from your data are whole
+frontend_16of32	✖ D24: with no kind ticked Next is off, says what to tick and writes nothing; ticking one turns it on, unticking it turns it off again
+frontend_16of32	✖ F1: the Value filter shows Calculated, Not calculated or All, and the active chip clears it
+frontend_16of32	✖ D21: a record count is a whole number
+frontend_16of32	✖ D21: the footer says Calculating until a value exists, never Up to date
+frontend_16of32	✖ D22: money is formatted, an implausible uplift is noted and the slider range stays stable
+frontend_16of32	✖ D23 (C23): the footer stays in view and does not overlap the body at every step, and the counts from your data are whole
+frontend_16of32	✖ D24: with no kind ticked Next is off, says what to tick and writes nothing; ticking one turns it on, unticking it turns it off again
+frontend_29of32	✖ Let go/inspire read these tables runs the exact grants with the person sign-in, shows them, and clears the named reason
+frontend_29of32	✖ a person who cannot grant sees the named reason and the statements with no action, and a refusal after a click grants nothing
+frontend_29of32	✖ the access banner shows once, on the Data step, and no dialog opens without a click
+frontend_29of32	✖ after the owner grants outside Inspire, a fresh preflight clears the App refusal, the verdict reaches ok and Build shows (REQ-042)
+frontend_29of32	✖ Let go/inspire read these tables runs the exact grants with the person sign-in, shows them, and clears the named reason
+frontend_29of32	✖ a person who cannot grant sees the named reason and the statements with no action, and a refusal after a click grants nothing
+frontend_29of32	✖ the access banner shows once, on the Data step, and no dialog opens without a click
+frontend_29of32	✖ after the owner grants outside Inspire, a fresh preflight clears the App refusal, the verdict reaches ok and Build shows (REQ-042)
+frontend_17of32	✖ REQ-146 the Best-of-Best short-list label counts only the use cases that meet the quality bar, in both notebook copies
+frontend_17of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_17of32	✖ D1: the dialog title reads "Calculating Value at Stake for <the use case name>"
+frontend_17of32	✖ D2: the first page lists every factor with an Include checkbox; unticking one drops its page; no By group step
+frontend_17of32	✖ D3: case-plan is requested exactly once, with no group_by, and the page offers no grouping choice
+frontend_17of32	✖ D4: the old questions are gone from the dialog and from the Build wizard Measure section
+frontend_17of32	✖ D5: a plan review shows "Reviewed by Databricks AI: <reason>" or "Not approved by a model review" on the Kinds page and the Save page
+frontend_17of32	✖ D6: Likely value shows on the Kinds page; an old stored Economic trend reads as one factor, unticked, and ticking it sends it; null shows neither
+frontend_17of32	✖ REQ-146 the Best-of-Best short-list label counts only the use cases that meet the quality bar, in both notebook copies
+frontend_17of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_17of32	✖ D1: the dialog title reads "Calculating Value at Stake for <the use case name>"
+frontend_17of32	✖ D2: the first page lists every factor with an Include checkbox; unticking one drops its page; no By group step
+frontend_17of32	✖ D3: case-plan is requested exactly once, with no group_by, and the page offers no grouping choice
+frontend_17of32	✖ D4: the old questions are gone from the dialog and from the Build wizard Measure section
+frontend_17of32	✖ D5: a plan review shows "Reviewed by Databricks AI: <reason>" or "Not approved by a model review" on the Kinds page and the Save page
+frontend_17of32	✖ D6: Likely value shows on the Kinds page; an old stored Economic trend reads as one factor, unticked, and ticking it sends it; null shows neither
+frontend_13of32	✖ the Value at stake part shows the formula Genie proposed, its assumptions as they stand, the tiers and the last run, next to its vibes
+frontend_13of32	✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+frontend_13of32	✖ X2: each step of the Calculate value wizard enters with motion
+frontend_13of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_13of32	✖ the Value at stake part shows the formula Genie proposed, its assumptions as they stand, the tiers and the last run, next to its vibes
+frontend_13of32	✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+frontend_13of32	✖ X2: each step of the Calculate value wizard enters with motion
+frontend_13of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_20of32	✖ L1440: the live-size Save step does not scroll at 1440x900, with the tick and Accept and save in view
+frontend_20of32	✖ L1280: the live-size Save step does not scroll at 1280x800, with the tick and Accept and save in view
+frontend_20of32	✖ Try again shows its build as MVP queued on the card, not MVP running (REQ-355)
+frontend_20of32	✖ L1440: the live-size Save step does not scroll at 1440x900, with the tick and Accept and save in view
+frontend_20of32	✖ L1280: the live-size Save step does not scroll at 1280x800, with the tick and Accept and save in view
+frontend_20of32	✖ Try again shows its build as MVP queued on the card, not MVP running (REQ-355)
+frontend_15of32	✖ Check again on an unreadable build opens See the grant, with the full read set for each table and the copy
+frontend_15of32	✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+frontend_15of32	✖ RC7W-W4-03: the Data step shows the likely-value anchor and the plan request is sent before Next
+frontend_15of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_15of32	✖ Check again on an unreadable build opens See the grant, with the full read set for each table and the copy
+frontend_15of32	✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+frontend_15of32	✖ RC7W-W4-03: the Data step shows the likely-value anchor and the plan request is sent before Next
+frontend_15of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_11of32	✖ REQ-789 1: step 1 shows business name, then currency (USD), then the profile picker, and no path buttons; step 2 has the path buttons
+frontend_11of32	✖ REQ-790 5 and REQ-UPG-01 6: the value wizard and the Edit value form show the currency as a label, with no picker; an old value keeps its saved currency
+frontend_11of32	✖ REQ-UPG-01 6: a run with neither a run currency nor a saved value currency shows USD and does not crash
+frontend_11of32	✖ REQ-789 1: step 1 shows business name, then currency (USD), then the profile picker, and no path buttons; step 2 has the path buttons
+frontend_11of32	✖ REQ-790 5 and REQ-UPG-01 6: the value wizard and the Edit value form show the currency as a label, with no picker; an old value keeps its saved currency
+frontend_11of32	✖ REQ-UPG-01 6: a run with neither a run currency nor a saved value currency shows USD and does not crash
+frontend_12of32	✖ Build Now names the sibling App with the business prefix the wizard uses
+frontend_12of32	✖ REQ-450: slider number, kind amount and running total stay while dragging and change after release
+frontend_12of32	✖ D26: after Save no grey overlay stays on the card, focus is in the card, and the list stays where it was
+frontend_12of32	✖ D26: closing the dialog with X leaves the list where it was and focus on the card that was opened
+frontend_12of32	✖ REQ-550: the value dialog Over time and cost (ramp) page fills its body with no void and keeps the footer in view
+frontend_12of32	✖ Build Now names the sibling App with the business prefix the wizard uses
+frontend_12of32	✖ REQ-450: slider number, kind amount and running total stay while dragging and change after release
+frontend_12of32	✖ D26: after Save no grey overlay stays on the card, focus is in the card, and the list stays where it was
+frontend_12of32	✖ D26: closing the dialog with X leaves the list where it was and focus on the card that was opened
+frontend_12of32	✖ REQ-550: the value dialog Over time and cost (ramp) page fills its body with no void and keeps the footer in view
+frontend_30of32	✖ REQ-579: the Monitor of a Match run shows every input use case in a box with its match progress (must-fail on the base)
+frontend_30of32	✖ REQ-579: the Monitor of a Match run shows every input use case in a box with its match progress (must-fail on the base)
+frontend_21of32	✖ RC7W-W1b-07: Escape asks before closing a wizard with changes; staying keeps it open, leaving then reopening resumes the pick
+frontend_21of32	✖ RC6-B-03: after All data, the Filter step shows no "Describe the rows to keep" examples, only an optional note
+frontend_21of32	✖ RC6-B-04: the Story data line names records for a plain record count, never the case noun of the use case
+frontend_21of32	✖ RC6-B-05: Calculate now is enabled on the Data step while the case plan is still loading, waits for it, then calculates
+frontend_21of32	✖ landing dark: home#13 results#10 I1 text is 4.5:1 once settled
+frontend_21of32	✖ W84 risk_avoided: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 time_saved: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 revenue_uplift: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 cost_cut: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 productivity: every step shows the formula bar and a question with an example
+frontend_21of32	✖ RC7W-W1b-07: Escape asks before closing a wizard with changes; staying keeps it open, leaving then reopening resumes the pick
+frontend_21of32	✖ RC6-B-03: after All data, the Filter step shows no "Describe the rows to keep" examples, only an optional note
+frontend_21of32	✖ RC6-B-04: the Story data line names records for a plain record count, never the case noun of the use case
+frontend_21of32	✖ RC6-B-05: Calculate now is enabled on the Data step while the case plan is still loading, waits for it, then calculates
+frontend_21of32	✖ landing dark: home#13 results#10 I1 text is 4.5:1 once settled
+frontend_21of32	✖ W84 risk_avoided: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 time_saved: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 revenue_uplift: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 cost_cut: every step shows the formula bar and a question with an example
+frontend_21of32	✖ W84 productivity: every step shows the formula bar and a question with an example
+frontend_25of32	✖ the App read refusal shows one plain sentence; its grant SQL is in the Permission Required payload, never in the sentence or Details (REQ-041, REQ-131, REQ-260)
+frontend_25of32	✖ while the App cannot read a source the wizard shows no Build button (REQ-042, MVP-ADP-08)
+frontend_25of32	✖ the capability check is asked for only from What to deliver on, never while the wizard sits on step 1
+frontend_25of32	✖ F1: the time saved page shows the live formula line from its own inputs, with a money amount
+frontend_25of32	✖ F2: changing the cost of an hour changes the line and the amount together
+frontend_25of32	✖ F3: an invalid input shows "Not set" for the amount and the line, never the old amount, and names the input
+frontend_25of32	✖ F4: hours today below hours with the use case says "takes longer" in words, not a silent 0
+frontend_25of32	✖ F5: each input shows its business-words help, and a data input shows its help too
+frontend_25of32	✖ F6: the Each-kind page for time saved shows the formula line built from its inputs
+frontend_25of32	✖ the App read refusal shows one plain sentence; its grant SQL is in the Permission Required payload, never in the sentence or Details (REQ-041, REQ-131, REQ-260)
+frontend_25of32	✖ while the App cannot read a source the wizard shows no Build button (REQ-042, MVP-ADP-08)
+frontend_25of32	✖ the capability check is asked for only from What to deliver on, never while the wizard sits on step 1
+frontend_25of32	✖ F1: the time saved page shows the live formula line from its own inputs, with a money amount
+frontend_25of32	✖ F2: changing the cost of an hour changes the line and the amount together
+frontend_25of32	✖ F3: an invalid input shows "Not set" for the amount and the line, never the old amount, and names the input
+frontend_25of32	✖ F4: hours today below hours with the use case says "takes longer" in words, not a silent 0
+frontend_25of32	✖ F5: each input shows its business-words help, and a data input shows its help too
+frontend_25of32	✖ F6: the Each-kind page for time saved shows the formula line built from its inputs
+frontend_28of32	✖ the Calculate value dialog loading state spins in the body and the footer, and says still working after 8 s
+frontend_28of32	✖ W9: a download problem inside the Generate documents dialog shows above the dialog (REQ-664)
+frontend_28of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ the Calculate value dialog loading state spins in the body and the footer, and says still working after 8 s
+frontend_28of32	✖ W9: a download problem inside the Generate documents dialog shows above the dialog (REQ-664)
+frontend_28of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_28of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ REQ-448/544: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking
+frontend_22of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_22of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_22of32	✖ value#1 B5: the date column is 2 icon option cards, not a select
+frontend_22of32	✖ value#2 B5: each of the 3 scope cards has one icon
+frontend_22of32	✖ value#4 C1: the record count and date range are printed once; the All data card says All records
+frontend_22of32	✖ B6: History lists the versions and Undo restores the earlier one on the card
+frontend_22of32	✖ B8: a server 400 shows its one line in the box and keeps the typed numbers
+frontend_22of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_22of32	✖ REQ-448/544: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking
+frontend_22of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_22of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_22of32	✖ value#1 B5: the date column is 2 icon option cards, not a select
+frontend_22of32	✖ value#2 B5: each of the 3 scope cards has one icon
+frontend_22of32	✖ value#4 C1: the record count and date range are printed once; the All data card says All records
+frontend_22of32	✖ B6: History lists the versions and Undo restores the earlier one on the card
+frontend_22of32	✖ B8: a server 400 shows its one line in the box and keeps the typed numbers
+frontend_22of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_24of32	✖ W4-01: kind title is not in a fixed narrow column and uses no emoji
+frontend_24of32	✖ W4-04: total changes only on release
+frontend_24of32	✖ W4-08: history shows a name, never a UUID
+frontend_24of32	✖ a quick re-run of a job go/inspire may not move to the App environment version still runs, and the page says why it may fail offline
+frontend_24of32	✖ a use case with no MVP offers to start one, reads no result table, and the wizard shows its title and id on every step
+frontend_24of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_24of32	✖ the whole Implement page, the use case details and the wizard read at 4.5:1 or better in light and in dark
+frontend_24of32	✖ every asset drawer, Build progress and the Uninstall dialog read at 4.5:1 or better in light and in dark
+frontend_24of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_24of32	✖ App owners are typed under Advanced settings like alert recipients, checked as emails, and sent once each, only with an App
+frontend_24of32	✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+frontend_24of32	✖ W4-01: kind title is not in a fixed narrow column and uses no emoji
+frontend_24of32	✖ W4-04: total changes only on release
+frontend_24of32	✖ W4-08: history shows a name, never a UUID
+frontend_24of32	✖ a quick re-run of a job go/inspire may not move to the App environment version still runs, and the page says why it may fail offline
+frontend_24of32	✖ a use case with no MVP offers to start one, reads no result table, and the wizard shows its title and id on every step
+frontend_24of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_24of32	✖ the whole Implement page, the use case details and the wizard read at 4.5:1 or better in light and in dark
+frontend_24of32	✖ every asset drawer, Build progress and the Uninstall dialog read at 4.5:1 or better in light and in dark
+frontend_24of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_24of32	✖ App owners are typed under Advanced settings like alert recipients, checked as emails, and sent once each, only with an App
+frontend_24of32	✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+frontend_23of32	✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+frontend_23of32	✖ every scroll region of every one of the 10 Build wizard steps, with 120 data groups and 32 columns, takes the mouse wheel to its last item at 1280x800 and 1024x700
+frontend_23of32	✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+frontend_23of32	✖ every scroll region of every one of the 10 Build wizard steps, with 120 data groups and 32 columns, takes the mouse wheel to its last item at 1280x800 and 1024x700
+frontend_27of32	✖ App look has Style, Palette, Layout and Charts tabs over a sample page, App pages sit on Where it lives, that follows every pick, lists only the pages this App gets, and fits the step whole with every App option on
+frontend_27of32	✖ App look in the Sidebar layout cuts off no sample text at the bottom, in any style or page
+frontend_27of32	✖ App look in the Top tabs layout cuts off no sample text at the bottom, in any style or page
+frontend_27of32	✖ App look in the Home cards layout cuts off no sample text at the bottom, in any style or page
+frontend_27of32	✖ App look in Style A and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style A and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style B and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style B and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style C and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style C and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ REQ-528: go/inspire picks the App storage: Lakebase for a shared App, a per-user App when every filtered table enforces each person to their rows, and Delta otherwise, with the reason on Review & build (never a choice)
+frontend_27of32	✖ Where results live offers its own schema, falls back to the go/inspire database schema with the GRANT to ask for, picks a catalog and a schema, and Next checks the table live
+frontend_27of32	✖ fifteen Apps scroll inside a list of fixed height: the wizard keeps the height it has with two, the last App can be picked by scrolling or keys, and the chosen App is in view when the step opens again
+frontend_27of32	✖ the name and the tiles stay in view while the Genie feed scrolls inside Build progress, the use case list stays in view and resizes, and its width survives a reload
+frontend_27of32	✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step
+frontend_27of32	✖ recording the demo walks every Results and Build view through the read-only guard and changes nothing
+frontend_27of32	✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+frontend_27of32	✖ App look has Style, Palette, Layout and Charts tabs over a sample page, App pages sit on Where it lives, that follows every pick, lists only the pages this App gets, and fits the step whole with every App option on
+frontend_27of32	✖ App look in the Sidebar layout cuts off no sample text at the bottom, in any style or page
+frontend_27of32	✖ App look in the Top tabs layout cuts off no sample text at the bottom, in any style or page
+frontend_27of32	✖ App look in the Home cards layout cuts off no sample text at the bottom, in any style or page
+frontend_27of32	✖ App look in Style A and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style A and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style B and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style B and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style C and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ App look in Style C and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_27of32	✖ REQ-528: go/inspire picks the App storage: Lakebase for a shared App, a per-user App when every filtered table enforces each person to their rows, and Delta otherwise, with the reason on Review & build (never a choice)
+frontend_27of32	✖ Where results live offers its own schema, falls back to the go/inspire database schema with the GRANT to ask for, picks a catalog and a schema, and Next checks the table live
+frontend_27of32	✖ fifteen Apps scroll inside a list of fixed height: the wizard keeps the height it has with two, the last App can be picked by scrolling or keys, and the chosen App is in view when the step opens again
+frontend_27of32	✖ the name and the tiles stay in view while the Genie feed scrolls inside Build progress, the use case list stays in view and resizes, and its width survives a reload
+frontend_27of32	✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step
+frontend_27of32	✖ recording the demo walks every Results and Build view through the read-only guard and changes nothing
+frontend_27of32	✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_31of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_31of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_32of32	✖ REQ-451: every number input on the Value story parameters has a unit beside it
+frontend_32of32	✖ T1: unticked, the save button says "Tick accept to proceed"; ticked, the line goes and the button is enabled
+frontend_32of32	✖ AD-12: at 2560 the Start KPI tile numbers are at least 24 px
+frontend_32of32	✖ S1 (REQ-473): the Save page has no Groups block, no per-group checkboxes and no "N of M groups" note
+frontend_32of32	✖ S2 (REQ-472 c): a plan the model review did not approve is saved as an estimate (calculated false), as its line says
+frontend_32of32	✖ S2b: an approved plan, and a plan with no review (older server), are saved as calculated
+frontend_32of32	✖ REQ-451: every number input on the Value story parameters has a unit beside it
+frontend_32of32	✖ T1: unticked, the save button says "Tick accept to proceed"; ticked, the line goes and the button is enabled
+frontend_32of32	✖ AD-12: at 2560 the Start KPI tile numbers are at least 24 px
+frontend_32of32	✖ S1 (REQ-473): the Save page has no Groups block, no per-group checkboxes and no "N of M groups" note
+frontend_32of32	✖ S2 (REQ-472 c): a plan the model review did not approve is saved as an estimate (calculated false), as its line says
+frontend_32of32	✖ S2b: an approved plan, and a plan with no review (older server), are saved as calculated

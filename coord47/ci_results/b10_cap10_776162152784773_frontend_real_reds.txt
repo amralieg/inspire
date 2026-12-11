@@ -1,0 +1,14 @@
+✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+✖ RC6-W0-02: one source-check preflight per choice, even when its verdict blocks the App
+✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+✖ every Results scroll region, with the Genie notebook list open when the run has notebooks, takes the mouse wheel to their last item at 1280x800 and 1024x700
+✖ every scroll region of every one of the 10 Build wizard steps, with 120 data groups and 32 columns, takes the mouse wheel to its last item at 1280x800 and 1024x700
+✖ landing dark: home#13 results#10 I1 text is 4.5:1 once settled
+✖ the Landing slides move one by one to the last slide with mouse wheel notches of 100 pixels at 1280x800 and 1024x700
+✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+✖ the Launch chips of 80 chosen tables and the metadata preview take the mouse wheel to their last table at 1280x800 and 1024x700
+✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+✖ the steps list follows new steps only while the person is at its end; scrolled up, it keeps their place and offers New steps

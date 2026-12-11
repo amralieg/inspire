@@ -1,0 +1,202 @@
+frontend_4of32	✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+frontend_4of32	✖ similar tables come from the App’s own reads (D-SL-10B): a table only the person can see never shows, and with no App credential none shows and both pickers say why
+frontend_4of32	✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+frontend_4of32	✖ similar tables come from the App’s own reads (D-SL-10B): a table only the person can see never shows, and with no App credential none shows and both pickers say why
+frontend_16of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_16of32	✖ REQ-594 L7: the run line says Unchecked: no business size or Scaled to 10% of revenue from the review plausibility
+frontend_16of32	✖ REQ-103: a run total in two currencies reads as ONE figure in the chosen currency, converted at the saved average when no today rate came
+frontend_16of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_16of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_16of32	✖ REQ-594 L7: the run line says Unchecked: no business size or Scaled to 10% of revenue from the review plausibility
+frontend_16of32	✖ REQ-103: a run total in two currencies reads as ONE figure in the chosen currency, converted at the saved average when no today rate came
+frontend_16of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_9of32	✖ T-RES-11: the run header shows each currency total, not one converted figure
+frontend_9of32	✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+frontend_9of32	✖ T-RES-11: the run header shows each currency total, not one converted figure
+frontend_9of32	✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+frontend_20of32	✖ REQ-764: tiles are ordered matched, partly matched, matching, not matched and coloured green, blue, yellow, red
+frontend_20of32	✖ the Build page and the notebook panel show the target KPI measured: unit, baseline with its date, latest, target and direction
+frontend_20of32	✖ a baseline taken on another table than the one the KPI is measured on now is flagged on the card and on the notebook panel
+frontend_20of32	✖ REQ-764: tiles are ordered matched, partly matched, matching, not matched and coloured green, blue, yellow, red
+frontend_20of32	✖ the Build page and the notebook panel show the target KPI measured: unit, baseline with its date, latest, target and direction
+frontend_20of32	✖ a baseline taken on another table than the one the KPI is measured on now is flagged on the card and on the notebook panel
+frontend_15of32	✖ C47-B14: every value map circle has its UC id label, 12px+, no label overlap, at 390px
+frontend_15of32	✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+frontend_15of32	✖ REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones
+frontend_15of32	✖ W56 REQ-806: Review (use cases, Value story, Docs) fits 390 px
+frontend_15of32	✖ C47-B14: every value map circle has its UC id label, 12px+, no label overlap, at 390px
+frontend_15of32	✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+frontend_15of32	✖ REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones
+frontend_15of32	✖ W56 REQ-806: Review (use cases, Value story, Docs) fits 390 px
+frontend_29of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_29of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_29of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_29of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_22of32	✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+frontend_22of32	✖ every text box in the App sets dir, and no class aligns, indents or rounds text by a physical side
+frontend_22of32	✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+frontend_22of32	✖ every text box in the App sets dir, and no class aligns, indents or rounds text by a physical side
+frontend_23of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_23of32	✖ test/ui/req608Lane3.ui.test.mjs
+frontend_23of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_23of32	✖ test/ui/req608Lane3.ui.test.mjs
+frontend_27of32	✖ every wait-state text in app/frontend/src renders with motion
+frontend_27of32	✖ AX-1 start wizard tree: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard links: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard links: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard filters: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard domains: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+frontend_27of32	✖ every wait-state text in app/frontend/src renders with motion
+frontend_27of32	✖ AX-1 start wizard tree: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard links: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard links: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard filters: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard domains: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+frontend_25of32	✖ Monitor says it cannot read a run the person may not see, instead of waiting for it to start forever
+frontend_25of32	✖ Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Settings and Table Election, shows the notebook and warehouse without opening Advanced Settings, and never shows a notebook widget id
+frontend_25of32	✖ RC11-C-02: the reviewed share of the split is part of the total: it names the counted amount, never a raw sum above the total
+frontend_25of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_25of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_25of32	✖ Monitor says it cannot read a run the person may not see, instead of waiting for it to start forever
+frontend_25of32	✖ Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Settings and Table Election, shows the notebook and warehouse without opening Advanced Settings, and never shows a notebook widget id
+frontend_25of32	✖ RC11-C-02: the reviewed share of the split is part of the total: it names the counted amount, never a raw sum above the total
+frontend_25of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_25of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_19of32	✖ Load groups refused for the signed-in person opens Permission Required with the schema grants, Copy, Try again and Close
+frontend_19of32	✖ the Review step names the checks that run together while access is checked (REQ-324)
+frontend_19of32	✖ Load groups refused for the signed-in person opens Permission Required with the schema grants, Copy, Try again and Close
+frontend_19of32	✖ the Review step names the checks that run together while access is checked (REQ-324)
+frontend_28of32	✖ test/ui/req608Lane8.ui.test.mjs
+frontend_28of32	✖ F1: the time saved page shows the live formula line from its own inputs, with a money amount
+frontend_28of32	✖ F6: the Each-kind page for time saved shows the formula line built from its inputs
+frontend_28of32	✖ test/ui/req608Lane8.ui.test.mjs
+frontend_28of32	✖ F1: the time saved page shows the live formula line from its own inputs, with a money amount
+frontend_28of32	✖ F6: the Each-kind page for time saved shows the formula line built from its inputs
+frontend_26of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_26of32	✖ test/ui/req608Lane6.ui.test.mjs
+frontend_26of32	✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+frontend_26of32	✖ every scroll region of every one of the 10 Build wizard steps, with 120 data groups and 32 columns, takes the mouse wheel to its last item at 1280x800 and 1024x700
+frontend_26of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_26of32	✖ test/ui/req608Lane6.ui.test.mjs
+frontend_26of32	✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+frontend_26of32	✖ every scroll region of every one of the 10 Build wizard steps, with 120 data groups and 32 columns, takes the mouse wheel to its last item at 1280x800 and 1024x700
+frontend_32of32	✖ test/ui/relationshipsSection.ui.test.mjs
+frontend_32of32	✖ implement#12 A6: the loading dialog shows the same steps and the same height as the loaded wizard
+frontend_32of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 1 to 14 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 15 to 34 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 35 to 54 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 55 to 74 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 75 to 94 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 95 to 114 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 115 to 134 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 135 to 154 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 155 to 168 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ test/ui/relationshipsSection.ui.test.mjs
+frontend_32of32	✖ implement#12 A6: the loading dialog shows the same steps and the same height as the loaded wizard
+frontend_32of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 1 to 14 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 15 to 34 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 35 to 54 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 55 to 74 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 75 to 94 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 95 to 114 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 115 to 134 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 135 to 154 of 168 replay from the file, with no call to the workspace
+frontend_32of32	✖ See Demo opens tpcds-retail.json.br: Build use cases 155 to 168 of 168 replay from the file, with no call to the workspace
+frontend_18of32	✖ B-15: the range note says "outside" only for a value that is outside, and never prints a bare unscaled figure as the yearly one
+frontend_18of32	✖ test/ui/dataFilterColumnsOnly.ui.test.mjs
+frontend_18of32	✖ value tracking shows a KPI the agent did not measure as Not measured with its reason, and no baseline or change for it
+frontend_18of32	✖ 1: a calculated card shows two boxes of the same size, the score box solid red, the value box REDUCE COST / $2.39M / (calculated) / Per year / CHECKED
+frontend_18of32	✖ 5: the all-runs panel has no per-run table and shows a grand total equal to their sum, and two currencies give two totals
+frontend_18of32	✖ 6: after a PUT answers succeeds, the card amount and the run total change without a reload
+frontend_18of32	✖ B-15: the range note says "outside" only for a value that is outside, and never prints a bare unscaled figure as the yearly one
+frontend_18of32	✖ test/ui/dataFilterColumnsOnly.ui.test.mjs
+frontend_18of32	✖ value tracking shows a KPI the agent did not measure as Not measured with its reason, and no baseline or change for it
+frontend_18of32	✖ 1: a calculated card shows two boxes of the same size, the score box solid red, the value box REDUCE COST / $2.39M / (calculated) / Per year / CHECKED
+frontend_18of32	✖ 5: the all-runs panel has no per-run table and shows a grand total equal to their sum, and two currencies give two totals
+frontend_18of32	✖ 6: after a PUT answers succeeds, the card amount and the run total change without a reload
+frontend_30of32	✖ REQ-579: the Monitor of a Match run shows every input use case in a box with its match progress (must-fail on the base)
+frontend_30of32	✖ REQ-579: before any step row every box is Waiting; a run that is not a Match run shows no boxes (must-fail on the base)
+frontend_30of32	✖ RC7W-D2-02: a box reads the agent step row "Inspire is working on match <n>" by its result_json input_no (must-fail on the base)
+frontend_30of32	✖ REQ-579: the Monitor of a Match run shows every input use case in a box with its match progress (must-fail on the base)
+frontend_30of32	✖ REQ-579: before any step row every box is Waiting; a run that is not a Match run shows no boxes (must-fail on the base)
+frontend_30of32	✖ RC7W-D2-02: a box reads the agent step row "Inspire is working on match <n>" by its result_json input_no (must-fail on the base)
+frontend_17of32	✖ REQ-384: the matched part is highlighted inside the column name, and the search screenshots are saved at 1440x900 and 1280x800
+frontend_17of32	✖ REQ-384: the matched part is highlighted inside the column name, and the search screenshots are saved at 1440x900 and 1280x800
+frontend_10of32	✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+frontend_10of32	✖ REQ-575 a: each run card holds its average Inspire score and its value at stake in one right-hand column
+frontend_10of32	✖ RC5-G-01: the Start shell shows while the runs list is still loading
+frontend_10of32	✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+frontend_10of32	✖ REQ-575 a: each run card holds its average Inspire score and its value at stake in one right-hand column
+frontend_10of32	✖ RC5-G-01: the Start shell shows while the runs list is still loading
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_8of32	✖ REQ-520 Review: Use cases @1280x800: centred 1440px column, aligned header, short lines, no stretched control
+frontend_8of32	✖ G9' a filter brand is X prefills X (manual or automatic filter alike); the person can change it
+frontend_8of32	✖ G9' clearing the label sends none, even with a filter that would prefill it
+frontend_8of32	✖ REQ-520 Review: Use cases @1280x800: centred 1440px column, aligned header, short lines, no stretched control
+frontend_8of32	✖ G9' a filter brand is X prefills X (manual or automatic filter alike); the person can change it
+frontend_8of32	✖ G9' clearing the label sends none, even with a filter that would prefill it
+frontend_1of32	✖ Change run: every run row has a red value box and the all-runs number shows
+frontend_1of32	✖ Next on Data waits for a slow read and then opens the Data groups step with its pick made, and a first run the person picked stays picked after Back
+frontend_1of32	✖ Change run: every run row has a red value box and the all-runs number shows
+frontend_1of32	✖ Next on Data waits for a slow read and then opens the Data groups step with its pick made, and a first run the person picked stays picked after Back
+frontend_7of32	✖ a row filter found by search counts the rows and reaches the run with every column the table has
+frontend_7of32	✖ the label is filled in from the filter values (G9'): a row filter fills it, a picked group adds no second copy
+frontend_7of32	✖ a row filter found by search counts the rows and reaches the run with every column the table has
+frontend_7of32	✖ the label is filled in from the filter values (G9'): a row filter fills it, a picked group adds no second copy
+frontend_6of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_6of32	✖ W5: a second language is translated through the App once and adds a file set per language; a failed save names its file and the reason, the rest are saved
+frontend_6of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_6of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_6of32	✖ W5: a second language is translated through the App once and adds a file set per language; a failed save names its file and the reason, the rest are saved
+frontend_6of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_5of32	✖ T-592-UI-01: a run card says "60% cached" and "$0.42 saved" under Prompt cache (must-fail on the base)
+frontend_5of32	✖ T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail on the base)
+frontend_5of32	✖ T-592-UI-01: a run card says "60% cached" and "$0.42 saved" under Prompt cache (must-fail on the base)
+frontend_5of32	✖ T-592-UI-01: the Monitor header of a session shows the same Prompt cache line (must-fail on the base)
+frontend_2of32	✖ the Build footer swaps Checking access for Build without moving the dialog: no layout shift across the label change, light theme
+frontend_2of32	✖ the Build footer swaps Checking access for Build without moving the dialog: no layout shift across the label change, dark theme
+frontend_2of32	✖ T-606-19: the Links step has no own heading and one description line above the join list
+frontend_2of32	✖ the wizard opens on Use case with no MVP or notebook choice, Deliver ticks the App and Genie Agent, drops the App step while the App is unticked, and All Good, Build it Now launches one run
+frontend_2of32	✖ a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build
+frontend_2of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_2of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_2of32	✖ Start offers three unmistakable ways in: your own data, sample data go/inspire creates for you, or a finished demo, and each opens its page
+frontend_2of32	✖ the Build footer swaps Checking access for Build without moving the dialog: no layout shift across the label change, light theme
+frontend_2of32	✖ the Build footer swaps Checking access for Build without moving the dialog: no layout shift across the label change, dark theme
+frontend_2of32	✖ T-606-19: the Links step has no own heading and one description line above the join list
+frontend_2of32	✖ the wizard opens on Use case with no MVP or notebook choice, Deliver ticks the App and Genie Agent, drops the App step while the App is unticked, and All Good, Build it Now launches one run
+frontend_2of32	✖ a build that failed the same way twice lists what go/inspire tried, drops Try again, and offers choices that change the build
+frontend_2of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_2of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_2of32	✖ Start offers three unmistakable ways in: your own data, sample data go/inspire creates for you, or a finished demo, and each opens its page

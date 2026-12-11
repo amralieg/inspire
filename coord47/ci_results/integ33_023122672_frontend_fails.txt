@@ -1,0 +1,4 @@
+frontend_14of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_14of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_14of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_14of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px

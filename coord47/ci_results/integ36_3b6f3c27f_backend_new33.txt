@@ -1,0 +1,1 @@
+✖ history of 50 runs answers in under 2 s at 200 ms per call, with the same body (c25_history)

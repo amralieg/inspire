@@ -1,0 +1,1 @@
+{"run_id": 1005776488142717, "script": "batch.mjs", "label": "c53_a26", "out": "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/c53_a26_20261210T185616Z", "args": ["--plan", "[{\"id\":\"A26\",\"script\":\"match.mjs\",\"args\":[\"--cuj\",\"A26\",\"--session\",\"1796921644389885908\",\"--only\",\"score\"]}]"], "submitted": "20261210T185616Z"}

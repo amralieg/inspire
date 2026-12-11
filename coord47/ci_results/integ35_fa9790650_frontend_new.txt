@@ -1,0 +1,279 @@
+✖ #/build with a slow reply shows "Loading your builds" within 1 s
+✖ (1) Monitor right after a launch: the run answers 403 recorded and the session is not there yet, so it shows Starting with no access refusal; then progress once the session appears (fail-pre: showed Cannot read this run)
+✖ (1) a finished run with no strategy PDF listed: exactly one save, a strategy .pdf with every use case and the domain headings
+✖ 1: a calculated card shows two boxes of the same size, the score box solid red, the value box REDUCE COST / $2.4M / (calculated) / Per year / CHECKED
+✖ 2: estimated, out of date, GROW REVENUE, none and no data each read as the wireframe states
+✖ A1: before the tick Accept and save is disabled and a click sends nothing
+✖ A2: after the tick the button is enabled, one click sends one PUT with calculated true, and the Save step says Reviewed calculation
+✖ A3: the full disclaimer is in view at 1280x800 in the accept panel, and the Save step summary lists the total and each kind
+✖ A4: reopening the dialog starts unticked again
+✖ A5: a value saved without the accept (Calculate now) is a Provisional estimate, never a Reviewed calculation
+✖ A6: the full disclaimer is in view on the approval step at 1280x800 in a warning panel, and the Save step summary lists the total and each kind
+✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+✖ B-10: each Documents file shows its type and created date, and files are listed newest first (a file with no date goes last)
+✖ B6: History lists the versions and Undo restores the earlier one on the card
+✖ B8: a server 400 shows its one line in the box and keeps the typed numbers
+✖ BUG-20: at 390 px the wizard footer buttons are reachable on the Documents and Style and color pages
+✖ Build wizard: at most 100 words in the dialog and exactly one primary, Next
+✖ C-06: while the first build-status read is pending the Build page says loading, never "No MVP started yet"
+✖ C1: on the first page where Calculate now is enabled it sends one PUT with calculated false and the plan defaults, then shows the Save step with the total
+✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+✖ C23 REQ-544: filter and data count, kinds, one page per kind with a big title at the top, value story, terms and accept
+✖ C2: on a kind page the number changed so far is the one sent
+✖ C3: the Save step has no Calculate now button, and Accept and save sends calculated true shown as Reviewed calculation
+✖ C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font
+✖ C47-B12: value map tick labels are at least 10px on screen at 390px, no horizontal overflow
+✖ C49: reopening a calculated value uses the saved plan, not a new case plan
+✖ C4: a PUT answered 500 shows the error and the wizard stays on the same page
+✖ C4b: Accept and save refused 403 (not an owner) keeps the dialog open and shows why and what to do (C38-C02r2r1-01)
+✖ C4c: a driver reason that echoes the raw range "100000-100000000" shows it as money (C38-C02r2r1-03)
+✖ C5: after a confirmed save, Back and Calculate now with no change saves them again with calculated false and the Save step says Provisional estimate
+✖ C6: on the ramp page Calculate now sends the economics in the PUT
+✖ C7: on the scope pages, before a plan exists, Calculate now is enabled, a press shows the waiting state and sends 0 PUTs, and when the plan arrives exactly 1 PUT is sent
+✖ C7b: when the plan request fails, Calculate now saves nothing, the button is idle again and the failure message is visible
+✖ Copy puts only the GRANT statements on the clipboard, never the reason or the rebuild sentence
+✖ D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic with orientation; Vibe step takes text and logo
+✖ D1: the dialog title reads "Calculating Value at Stake for <the use case name>"
+✖ D21: a record count is a whole number
+✖ D21: the footer says Calculating until a value exists, never Up to date
+✖ D22: money is formatted, an implausible uplift is noted and the slider range stays stable
+✖ D23 (C23): the footer stays in view and does not overlap the body at every step, and the counts from your data are whole
+✖ D24: with no kind ticked Next is off, says what to tick and writes nothing; ticking one turns it on, unticking it turns it off again
+✖ D26: after Save no grey overlay stays on the card, focus is in the card, and the list stays where it was
+✖ D26: closing the dialog with X leaves the list where it was and focus on the card that was opened
+✖ D2: the first page lists every factor with an Include checkbox; unticking one drops its page; no By group step
+✖ D3: case-plan is requested exactly once, with no group_by, and the page offers no grouping choice
+✖ D4: the old questions are gone from the dialog and from the Build wizard Measure section
+✖ D5: a plan review shows "Reviewed by Databricks AI: <reason>" or "Not approved by a model review" on the Kinds page and the Save page
+✖ D6: Likely value shows on the Kinds page; an old stored Economic trend reads as one factor, unticked, and ticking it sends it; null shows neither
+✖ Escape closes Edit value and focus returns to its opener
+✖ F12: at 390x844 the scroll progress ring does not cover or intercept anything on the Review
+✖ FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once
+✖ G1: a generated PDF can be viewed in place, downloaded with its name, and found in Documents
+✖ GI-5 1a: every wizard step title and step pill has an svg icon, and every choice card has one
+✖ GR-4 1: every run on the Runs page offers Download with exactly Catalog Excel, Strategy PDF and Strategy PowerPoint
+✖ Home: must-keep functions stay visible (F012)
+✖ INS-AMR-03: Build card shows one value
+✖ L1280: the live-size Save step does not scroll at 1280x800, with the tick and Accept and save in view
+✖ L1440: the live-size Save step does not scroll at 1440x900, with the tick and Accept and save in view
+✖ Let go/inspire read these tables runs the exact grants with the person sign-in, shows them, and clears the named reason
+✖ Load groups refused for the signed-in person opens Permission Required with the schema grants, Copy, Try again and Close
+✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+✖ N1: files the wizard saved appear in Overview > Documents with a NEW tag and a Download button after the new-docs event; the old Discover PDF has no tag
+✖ N1: the approval step and the Save step have no vertical scroll in the dialog body at 1280x800, with the tick, Accept and save, and Close in view
+✖ N2: a value saved from a plan the model review did not approve reads Provisional estimate, on the Save step and on the card, and never (estimated)
+✖ N3: a value saved with Accept and save reads Reviewed calculation on the card and never (calculated)
+✖ Permission Required at 1280x800: Escape closes it, and its header with Close stays in the viewport while the body scrolls
+✖ R507-E1: the ramp defaults to 40/80/100; costs show net, payback and ROI from the server and are sent as answers.economics
+✖ R507-E2: the story draft is a headline and 5 labelled lines; the parameter table tags each source and takes an owner
+✖ R507-E3: Accept and save needs the terms; the PUT carries the story with include_in_docs and no browser-stamped who or when
+✖ R507-E4: a parameter changed after the approval clears it
+✖ R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money
+✖ R507-F2: All data, then Next, asks the case plan once with the chosen scope and currency
+✖ R507-F3: "Share caused by this use case" replaces Credit, and confidence is a Low/Medium/High question that does not move the money
+✖ R507-F4: without economic factors the Public market data fold is absent, and the saved answers carry scope, economics and confidence
+✖ R507-M1: the offer names the factors; source cards come Marketplace first, IMF says its data never trains a model
+✖ R507-M2: a picked series is fetched through the App, drawn with history and forecast apart, and cited
+✖ R507-M3: the elasticity slider asks the server again; the factor is saved with its source
+✖ R507-M4: a blocked host shows the plain message and lets the person keep their own estimates
+✖ R507-S1: the date column can be changed, which asks the scope route again with it
+✖ R507-S2: three cards, Last 12 months recommended for 7 years of data; picking it posts a structured window, no phrase
+✖ R507-S3: an example fills the phrase; Check filter shows the server echo, one chip per predicate and the SQL collapsed
+✖ R507-S4: removing a chip recounts with the structured filters that are left, through the same route
+✖ R507-S5: an unmatched phrase names close columns; with the model down the structured builder shows
+✖ R544: the dialog walks Data, Kinds, one page per kind, Value story, Terms and accept
+✖ RC11K-K03-01: after Accept and save the dialog closes and the card reads Reviewed calculation
+✖ RC11K-K04-02 1280: the Data and Terms pages leave no empty band over 64px above the footer
+✖ RC11K-K04-02 1440: the Data and Terms pages leave no empty band over 64px above the footer
+✖ RC11K5-K04-01: a refused Request Access opens the Permission Required dialog and the row line is plain and not clipped
+✖ RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at 1280x800
+✖ RC11KF-K04-01: Data step cards are short and the summary has no raw date column phrase at 1440x900
+✖ RC11KF-K04-03: a kind name of over 60 characters is whole in the heading and the question
+✖ RC5-BLD-04: the warning shows, no blocking section or GRANT box, and Build is on
+✖ RC6-B-03: after All data, the Filter step shows no "Describe the rows to keep" examples, only an optional note
+✖ RC6-B-04: the Story data line names records for a plain record count, never the case noun of the use case
+✖ RC6-B-05: Calculate now is enabled on the Data step while the case plan is still loading, waits for it, then calculates
+✖ RC6-B-10: the missing grant of one catalog lists that catalog only, one item per line
+✖ RC6B-1: Standard Look and Review never say Page storage, and a shown warehouse is never "not picked"
+✖ RC7W-W1a-09: a refused Discover start keeps the wizard on Review with the reason and the unreadable table (must-fail on the base)
+✖ RC7W-W4-02 1280: the Tune values option sits right under the scope cards (no band over 64px between them)
+✖ RC7W-W4-02 1440: the Tune values option sits right under the scope cards (no band over 64px between them)
+✖ RC7W-W4-03: the Data step shows the likely-value anchor and the plan request is sent before Next
+✖ RC7W-W4-20 (T-VAL-05): saving an already reviewed value keeps it reviewed when the fresh plan review failed
+✖ REQ-145 the selected use case header: title wraps to two lines with a tooltip, version stays on the domain line, action buttons do not overlap
+✖ REQ-146 the Best-of-Best short-list label counts only the use cases that meet the quality bar, in both notebook copies
+✖ REQ-266: Data groups for Segmentation says the whole data is one group, with no refusal or "nothing else to pick" (must-exclude)
+✖ REQ-365: the profile picker sits next to the business name; picking a profile restores every setting and Start run needs no other change
+✖ REQ-384: a search lists matching columns only, each row starts with its column name, and exact names come before starts-with and contains
+✖ REQ-448/544: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking
+✖ REQ-450: no preview request while the pointer is held on a slider; one after release
+✖ REQ-450: slider number, kind amount and running total stay while dragging and change after release
+✖ REQ-489/REQ-165: the Start run card value tile carries the Results header label, one shared constant, never a cost-like word
+✖ REQ-490: at 1440x900 the Review page has Use cases and Overview as tabs above the content
+✖ REQ-521: the picker has a "Show everything" box, unticked by default, and lists only readable objects until it is ticked
+✖ REQ-550: the value dialog Over time and cost (ramp) page fills its body with no void and keeps the footer in view
+✖ REQ-575 a: each run card holds its average Inspire score and its value at stake in one right-hand column
+✖ REQ-578: pasted use cases are numbered from 1, the text after a colon is the description, and Next needs a business and one use case (must-fail on the base)
+✖ REQ-581 U4: pending artifacts show as "pending, produced at Implement" per use case and session-wide (must-fail on the base)
+✖ REQ-584: three tables show suggested joins; one removed, one added; the Links step names them and the launch carries both
+✖ REQ-593 W5/W6: the choose flow Data step is the Object | Access grid and its ticks are the launch scope (must-fail on the base)
+✖ REQ-600: Standard Discovery is the default, AI Enhanced Discovery is a plain opt-in choice, both modes are explained, and the launch sends Standard
+✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+✖ REQ-650 1280: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+✖ REQ-650 1440: the revenue ramp card and the Y1-Y3 card are one height and the ramp line spans its card
+✖ REQ-652/653 1280: every step asks one question (16px) with an explainer and an example, all text at least 14px
+✖ REQ-652/653 1440: every step asks one question (16px) with an explainer and an example, all text at least 14px
+✖ REQ-655 1280: on the last step Accept and save sits in the footer beside Back
+✖ REQ-655 1440: on the last step Accept and save sits in the footer beside Back
+✖ REQ-670: the data step lists the columns go/inspire reads for each source table and offers no row filter by column
+✖ REQ-781 (REQ-789): an EUR run shows on every wizard step, the saved box and the Edit panel, and no "$" appears
+✖ REQ-782: the formula bar names the stepper position for a step not reached yet, not the count of its own pages
+✖ REQ-783 (REQ-789): a JPY run shows the label and ¥ on the story, with no picker on the Data step (the search tests moved to c36CurrencyPick.ui.test.mjs)
+✖ REQ-783 (moved): step 1 search "euro" + Enter picks EUR; Escape keeps the old value; arrows and Enter pick; a symbol searches
+✖ REQ-790 5 and REQ-UPG-01 6: the value wizard and the Edit value form show the currency as a label, with no picker; an old value keeps its saved currency
+✖ REQ-799: a no-access grid row gets Try again after Request, and a readable answer turns it Accessible
+✖ REQ-803: opening a catalog settles its row from the schemas (accessible one: Partly accessible; none: No access)
+✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+✖ REQ-UPG-01 6: a run with neither a run currency nor a saved value currency shows USD and does not crash
+✖ Results lands on Use cases: the nav lists Use cases and Overview in that order, the Domains tree sits under Use cases, and the summary, figures and files are not shown
+✖ Results: a run stopped for want of a model shows the reason, never "Every step of the run finished"
+✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+✖ S1 (REQ-473): the Save page has no Groups block, no per-group checkboxes and no "N of M groups" note
+✖ S1w: one fixed dialog; stepper and heading outside the scroll area; same steps; label = short heading; no stale side card
+✖ S2 (REQ-472 c): a plan the model review did not approve is saved as an estimate (calculated false), as its line says
+✖ S2b: an approved plan, and a plan with no review (older server), are saved as calculated
+✖ Start card and Review give the same three figures for one run
+✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+✖ T-587-UI-01: W1 asks one question with two options; Next waits for a pick; Cancel closes
+✖ T-587-UI-07: runs rank by business fit (REQ-648), all ticked (REQ-830), hubs as "+ N shared hubs", footer counts, drag and tick work
+✖ T-587-UI-10 d9-3: a Review row merged into another says so, its link opens the other card, and a cross-domain row is marked (must-fail on the base)
+✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+✖ T-DOC-12: a use case with documents shows "Re-generate docs", the switch is live, and a reload keeps it
+✖ T-VAL-04-a: Accept and save closes the dialog, and the card shows the saved value
+✖ Try again shows its build as MVP queued on the card, not MVP running (REQ-355)
+✖ U1 (REQ-449, REQ-507): Accept and save finishes within 2 s, the Save page closes the dialog and the card shows the saved value; a 500 shows its error inside the dialog
+✖ U2 (REQ-450): the number follows the slider on input, before any change event
+✖ U2b (REQ-450): the amount refreshes while the slider is still moving, not only after it stops
+✖ U3 (REQ-451): every ask and the result lines show their unit
+✖ V1 (REQ-492): one box per input, signs between them, and a result box equal to the shown amount; moving an input moves the result
+✖ V2 (REQ-495): the chart has one bar per part of the yearly total, and the confidence is a Low/Medium/High question with no meter
+✖ V2b (REQ-495): the chosen confidence is drawn as a Low/Medium/High visual beside the value on the review step
+✖ V3: nothing overflows the dialog at 1280 px
+✖ V3: nothing overflows the dialog at 1440 px
+✖ V4 (REQ-594g): the total RAG dot reads the plausible range the AI review returned (plan.review.anchor)
+✖ W1: Generate docs shows only while one or more use cases are selected
+✖ W1: the wizard reads the records first, calls case-plan once after the Filter step, and the kind pages show the case noun and the records a year
+✖ W2: at 1280x800 the wizard dialog is at least 1100px wide and the Business Name box at least 360px
+✖ W2: on a kind page a slider moves the number box, one preview follows the debounce, and the amount takes the reply; typing moves the slider
+✖ W3: unticking a kind on the Kinds page previews without it, and the Terms page lists the ticked kinds with the total above and no tiles or editor
+✖ W4-13: Each kind page icon is an svg and the content leaves no gap over 48 px above the footer at 1440
+✖ W4: Accept and save sends PUT shape 2 with calculated true and the box label changes from estimated to calculated
+✖ W5: a plan with no model shows the fallback notice, and a case-plan 500 shows Retry
+✖ W65 access grid: no unnamed control, no low contrast, in every access state
+✖ W66: one 401 after several polls does not stop the Build page polling or show the sign-in banner
+✖ W6: the Data, Kinds, Value story and Save steps fit a 1280x800 window with no scroll
+✖ W84 cost_cut: every step shows the formula bar and a question with an example
+✖ W84 productivity: every step shows the formula bar and a question with an example
+✖ W84 revenue_uplift: every step shows the formula bar and a question with an example
+✖ W84 risk_avoided: every step shows the formula bar and a question with an example
+✖ W84 time_saved: every step shows the formula bar and a question with an example
+✖ W9: a download problem inside the Generate documents dialog shows above the dialog (REQ-664)
+✖ WZ6-G: a record saved without adjustments shows no adjustment rows and no page error
+✖ WZ6-G: adjustment rows on the story parameters page are signed text with an owner input, never a number input
+✖ WZ7-A: the Steps list names the 8 v4 steps (7 without market data) and Next walks market, adjustments, economics, story, terms
+✖ WZ7-B: sliders and inputs show with no fold on the market and economics pages; the story has no Assumptions group
+✖ WZ7-C: Edit on a formula box lands on the step that made it with an input focused, Back returns, the bar is on every page and not in the footer
+✖ WZ7-D: a row added on Your adjustments reaches the preview, the story and the one save
+✖ WZ7-E: a record saved before the upgrade walks every page and saves with no adjustments key; a record with rows shows them and previews them
+✖ X0 (must-keep, proves the probe): opening the Generate docs dialog is seen as its dialog-enter animation
+✖ X1: the step shows for a revenue plan with a card, Include box, slider and bar per factor, and a slider changes the total
+✖ X2: a cost-only plan has no factors step even when the plan lists factors
+✖ X2: each step of the Calculate value wizard enters with motion
+✖ X3: step 1 no longer carries the economic trend block, and an old stored trend shows as one factor on the new step
+✖ a Discover run opened from Start with no run id shows Running and its percent after the App acknowledged it
+✖ a build whose App cannot read its data ends as action needed; a person who cannot grant gets copy and check, never a grant button
+✖ a build whose App was not published says MVP incomplete in one plain sentence, with the raw reason under Details
+✖ a button that changes the spec saves the draft: removing a filter left on a table that is no longer a source is kept after a reload
+✖ a calculated value in the MVP value panel does not repeat the full text (REQ-576)
+✖ a column rate is read from a rate column on each row, and the currency column is pre-filled from the table; the rule needs both columns before it saves (REQ-103)
+✖ a module request that makes no progress for 8 s on first load: the guard reloads once and the app renders
+✖ a new Launch page has no PDF, Presentation or Excel option and the run carries no 09 key (REQ-503 FX-116)
+✖ a person who cannot grant sees the named reason and the statements with no action, and a refusal after a click grants nothing
+✖ a reader (mayEdit false) sees Undo disabled with a plain reason
+✖ a reload keeps the build list
+✖ a run still starting shows on Start as Starting, and opening it follows that run on Monitor
+✖ a schema list Databricks refuses says so in one sentence with the code under Details, never "No schemas found"
+✖ a slow boot that keeps finishing resources every 2 s is not reloaded (must-exclude): the app renders on its first load
+✖ a source the App cannot read shows the plain refusal and the access action, and no Build button (fails before the fix)
+✖ a table the person picked stays picked when a later listing of its schema fails
+✖ a use case with no MVP yet shows no note about an existing one (must-exclude)
+✖ a version with unmet asks is published with warnings: the rail lists it under vibes not met and the sentence names each ask once
+✖ a warehouse too slow to answer shows its own message with Retry, and Retry brings the sessions back
+✖ after a rename, the live App offers one Update button; clicking it posts the built spec under the new name and the card reloads its progress (must-exclude)
+✖ after the owner grants outside Inspire, a fresh preflight clears the App refusal, the verdict reaches ok and Build shows (REQ-042)
+✖ an Arabic business on Start, Monitor and Build reads in its own direction, with every Arabic value isolated and nothing past the screen at 1280 and 640 px
+✖ an Arabic use case card reads right to left, isolates every value it joins, and an English card beside it stays left to right (must-exclude)
+✖ an MVP whose last run has nothing to act on says so in a plain card with the run reason, and one with records to act on shows no card
+✖ an owner sees the new issue count, closes one as Not a change, and turns another into a vibe that keeps its text
+✖ an unchanged edit still shows the source refusal and the access action, never only Nothing changed (regression guard for the edit path)
+✖ build wizard closes on the queued answer
+✖ choose catalogs starts with none ticked
+✖ d8b-b: Match calls assignUseCases before Runs, the footer counts placed use cases, no W4-W7 step is a placeholder
+✖ d8b-h: RC5-APX-05 + REQ-604 7000 tables go to domains/propose in batches of 300 that carry the earlier names, and the Runs step is reached
+✖ docs#4 the step strip is one fixed row at any width, docs#5 plain label, docs#7 three cards on one row, docs#8 plain infographic line
+✖ docs#4: the 9-step stepper is one row, every step is in it (REQ-608 docs#4, decided newer than RC11K3-K12-04 wrapping)
+✖ every Results scroll region, with the Genie notebook list open when the run has notebooks, takes the mouse wheel to their last item at 1280x800 and 1024x700
+✖ every money call from the Measure step names the session the profile reads, so the previews read through its Data Filters
+✖ every scroll region of every one of the 10 Build wizard steps, with 120 data groups and 32 columns, takes the mouse wheel to its last item at 1280x800 and 1024x700
+✖ filter journey: add a value filter, see it in Your filters, launch carries it, a reload keeps it, Remove clears it, and the launch then carries none
+✖ landing dark: home#13 results#10 I1 text is 4.5:1 once settled
+✖ landing light: home#13 results#10 I1 text is 4.5:1 once settled
+✖ lane 2 acceptance: the Get Started page with profiles and a catalog picked passes the probe
+✖ one module request aborted on first load: the page reloads once by itself and the app renders
+✖ proposal#22: 1-6 saved profiles show as cards with No profile first; 7+ fall back to a combobox
+✖ recording the demo walks every Results and Build view through the read-only guard and changes nothing
+✖ results: one discover row and no review row fire the run review exactly once, not again after re-renders
+✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+✖ similar tables come from the App’s own reads (D-SL-10B): a table only the person can see never shows, and with no App credential none shows and both pickers say why
+✖ the App read refusal shows one plain sentence; its grant SQL is in the Permission Required payload, never in the sentence or Details (REQ-041, REQ-131, REQ-260)
+✖ the App with its Genie is a fixed card with no input, saying it is always built
+✖ the Calculate value dialog loading state spins in the body and the footer, and says still working after 8 s
+✖ the Catalogs list is what the App can read now, whatever the installer picked; a partial catalog shows its missing GRANT; there is no Load all catalogs (REQ-420)
+✖ the Discover row filters show on the Data step as chips, and removing one leaves the rest for the build (REQ-389, must-fail before)
+✖ the Landing slides move one by one to the last slide with mouse wheel notches of 100 pixels at 1280x800 and 1024x700
+✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+✖ the Launch chips of 80 chosen tables and the metadata preview take the mouse wheel to their last table at 1280x800 and 1024x700
+✖ the MVP, App, dashboard, Genie Agent and alert cards open Build filtered to that kind, and a kind in several runs lists each run
+✖ the More button is a menu button; clicking it opens a menu of items with the first one focused
+✖ the Review list sorts, searches, clears and expands the way its labels say, and never counts what it does not show (must-exclude)
+✖ the Review step names the checks that run together while access is checked (REQ-324)
+✖ the Runs page: number-only all-runs panel, a red value box on every run, no cost-like label, a warning icon before every disclaimer
+✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+✖ the Strategy (optional) section renames a level, imports a pasted list through a preview, and sends the user level names with the launch
+✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+✖ the Value at stake part shows the formula Genie proposed, its assumptions as they stand, the tiers and the last run, next to its vibes
+✖ the access banner shows once, on the Data step, and no dialog opens without a click
+✖ the build sends the App and its Genie, plus only the extras ticked
+✖ the catalog list shows the value line on each card, bold when measured and plain when not measured yet
+✖ the counter falls from N to M to K as two answers are picked, matches the logic, and Done lists exactly K rows under a banner
+✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+✖ the failed card shows exactly one Report issue after Show progress and no download or copy button, left to right and right to left
+✖ the header fits a 390 px phone, 1280x800 at 200%, 150% and 125% zoom and a desk with the brand on one line and every tab on screen, and names the open page to screen readers (must-exclude: no other tab is current)
+✖ the nav has exactly Overview and Use cases, and no Assets
+✖ the person who launched a run opens its live log from the Monitor page, and Refresh reads it again
+✖ the person who launched a running Discover run stops it after one confirm that names the business, and the page shows it stopped
+✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step
+✖ the reporting currency is the data main currency, its rates show today’s source, and an edited rate is saved as typed
+✖ the search finds a use case by the business title its card shows under the name, and only that one
+✖ the uninstall dialog names the use case, and the card after the uninstall says which version was uninstalled
+✖ the walk route asks the App for its access verdict before the Summary shows anything
+✖ the wizard groups the rows by the use case's subject, asks no team capacity (the App's Settings holds it), and keeps the weekly email on until it is turned off
+✖ the wizard sends the go/inspire address for every App placement, so each App page can link its use case on Review
+✖ the wizard warns on Summary when Inspire cannot share a picked table with the App it will make, naming the table and owner
+✖ value#1 B5: the date column is 2 icon option cards, not a select
+✖ value#2 B5: each of the 3 scope cards has one icon
+✖ value#4 C1: the record count and date range are printed once; the All data card says All records
+✖ while the App cannot read a source the wizard shows no Build button (REQ-042, MVP-ADP-08)
+✖ with the App picked the wizard reads Data, Data groups, First run, Results, What to deliver, Where it lives, Who uses the App, SQL warehouse for the App, App look, Run it, Review and build, one decision a screen
