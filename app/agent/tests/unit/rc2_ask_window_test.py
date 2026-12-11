@@ -31,6 +31,16 @@ def test_a_stale_as_of_rewrites_the_window_into_explicit_dates_for_genie():
     assert shell_agent.genie_question(LIVE_QUESTION, "2024-05-17", TODAY) == "What is the total sales between 2024-04-18 and 2024-05-17?"
 
 
+def test_req_215_last_30_days_on_a_stale_app_counts_back_from_the_data_as_of_not_from_today():
+    # REQ-215: the chart's "last 30 days" is anchored to the data as-of (2024-05-17); Genie must be asked the same 30 days, not today's.
+    sent = shell_agent.genie_question(LIVE_QUESTION, "2024-05-17", TODAY)
+    first, last = shell_agent.window_span("last 30 days", datetime.date(2024, 5, 17))
+    assert (last - first).days + 1 == 30 and last.isoformat() == "2024-05-17"
+    assert sent == f"What is the total sales between {first.isoformat()} and {last.isoformat()}?"
+    assert "30 days" not in sent and TODAY[:4] not in sent, "no relative phrase or today's date reaches Genie"
+    assert shell_agent.window_note(LIVE_QUESTION, "2024-05-17", TODAY).endswith("to 2024-05-17.")
+
+
 def test_this_month_and_last_week_map_to_the_page_boundaries():
     assert shell_agent.explicit_question("Sales this month?", datetime.date(2024, 5, 17)) == "Sales between 2024-05-01 and 2024-05-17?"
     assert shell_agent.explicit_question("Sales last week?", datetime.date(2024, 5, 17)) == "Sales between 2024-05-06 and 2024-05-12?"
