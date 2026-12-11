@@ -2255,7 +2255,8 @@ function planSubmission(history, spec, stalled = null, { requester = null, table
   const everyRow = [...(history || [])].sort((a, b) => (b.spec_version || 0) - (a.spec_version || 0));
   const newest = everyRow[0] || null;
   if (newest && IMPLEMENT_ACTIVE_STATUSES.includes(newest.status) && !stalled) {
-    throw badRequest(`spec v${newest.spec_version} is still ${newest.status}; your edit applies after the current run`, 409);
+    throw Object.assign(badRequest(`spec v${newest.spec_version} is still ${newest.status}; your edit applies after the current run`, 409),
+      { running: { use_case_id: newest.use_case_id || null, status: newest.status, spec_version: newest.spec_version } });
   }
   const rows = everyRow.filter((r) => !implementNotebookOnlyRow(r));
   const latest = rows[0] || null;
