@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { DECIDE, PERSON, appInfo, openApp, serveDist, toastSays } from './harness.mjs';
 import { dashboardRoutes, evaluated, scenarioRoutes } from './exampleRoutes.mjs';
+import { MODE_CASES } from './modeCases.mjs';
 
 let served;
 let browser;
@@ -203,3 +204,19 @@ test('switching use case in a hub re-labels the avatar menu by the mode of the o
   assert.ok((await menuTitles(page)).includes('Usage'));
   await context.close();
 });
+
+// REQ-072: each of the 7 modes with no published App layout renders from its recorded example fixture: key controls in view, no console error.
+for (const c of MODE_CASES) {
+  test(`REQ-072 ${c.mode}: renders ${c.controls.length} key controls under ${c.section} with no console error`, async () => {
+    const info = asOwner(appInfo(DECIDE, 1, {}, c.example));
+    const seen_calls = [];
+    const { page, seen, context } = await openApp(browser, served.base, info, { routes: c.routes(seen_calls), ready: '[data-ready]' });
+    await page.locator('[data-mode-switch]').waitFor();
+    await go(page, info.pages[0].id, c.section);
+    await page.locator(c.root).waitFor();
+    for (const sel of c.controls) await page.locator(`${c.root} ${sel}`.trim()).first().waitFor();
+    if (c.act) await c.act(page, seen_calls, info);
+    assert.deepEqual(seen.errors, []);
+    await context.close();
+  });
+}
