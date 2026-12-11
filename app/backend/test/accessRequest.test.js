@@ -243,3 +243,23 @@ test('c36: readableNow says per object whether the person can read it now, and s
   ]);
   assert.deepEqual(calls.map((c) => c.method), ['GET', 'GET', 'GET']);
 });
+
+// c61 vb08d (REQ-315): the table's own destination is an id, not an email. Request access is still offered and sent, and names the id.
+test('REQ-315: a table whose owner destination is an id (not an email) still offers and sends Request access, naming that id', async () => {
+  const ID_DEST = { destinations: [{ destination_id: '7d1e2c3a-0000-4000-8000-0123456789ab', destination_type: 'NOTIFICATION_DESTINATION' }] };
+  const answers = {
+    'GET /api/3.0/rfa/destinations/catalog/main': { ok: true, status: 200, data: EMAIL_DEST },
+    'GET /api/3.0/rfa/destinations/schema/main.s': { ok: true, status: 200, data: EMAIL_DEST },
+    'GET /api/3.0/rfa/destinations/table/main.s.orders': { ok: true, status: 200, data: ID_DEST },
+    'POST /api/3.0/rfa/requests': { ok: true, status: 200, data: {} },
+  };
+  const table = [GRANTS[2]];
+  const check = await AR.checkAccessRequest({ call: fakeCall(answers).call, who: WHO, statements: table });
+  assert.equal(check.offered, true, 'the id destination does not hide Request access');
+  assert.deepEqual(check.destinations, ['7d1e2c3a-0000-4000-8000-0123456789ab']);
+  assert.equal(check.reason, '');
+  const { call, calls } = fakeCall(answers);
+  const got = await AR.sendAccessRequest({ call, who: WHO, statements: table });
+  assert.deepEqual(strip(got), { sent: true, destinations: ['7d1e2c3a-0000-4000-8000-0123456789ab'], reason: '' });
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1);
+});
