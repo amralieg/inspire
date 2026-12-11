@@ -33,6 +33,14 @@ test('a segmentation profile recommends no column, lists only the whole data, an
   assert.deepEqual(choices, ['all'], 'the Run page offers no column for a one-model kind, whatever the widget lists');
 });
 
+test('REQ-266: neither one-model kind carries refusal wording in its Data groups reason', () => {
+  for (const technique of ['Segmentation', 'Clustering']) {
+    const d = GP.profileView(base(technique));
+    assert.match(d.reason, /so the whole data is one group\.$/, technique);
+    assert.doesNotMatch(d.reason, /refus|choosing columns|nothing else to pick|not allowed/i, `${technique}: no refusal wording`);
+  }
+});
+
 test('an anomaly use case keeps its planned Grouping: the statistics recommendation and its per-group reason (must-exclude)', () => {
   const d = GP.profileView(base('Anomaly Detection'));
   assert.deepEqual([d.one_model, d.qualifies, d.recommended, d.recommended_by], [false, true, ['payment'], 'statistics']);

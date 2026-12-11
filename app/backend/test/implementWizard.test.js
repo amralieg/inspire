@@ -19,6 +19,14 @@ test('the wizard offers exactly the outputs, tiers and operators the backend val
   assert.deepEqual(w.ALERT_OPERATORS, backend.IMPLEMENT_ALERT_OPERATORS);
 });
 
+test('REQ-265: a Gains only rule with no sign takes the default movement; with a sign it is kept; other rules pass untouched', async () => {
+  const w = await load();
+  assert.deepEqual(w.withMoneyRule({ a: 1 }, { rule: 'gains' }), { a: 1, money: {} }, 'Gains only with no sign drops the rule, so no second question is needed');
+  assert.deepEqual(w.withMoneyRule({}, { rule: 'gains', sign: 'positive' }).money, { rule: 'gains', sign: 'positive' });
+  assert.deepEqual(w.withMoneyRule({}, { rule: 'losses' }).money, { rule: 'losses' }, 'must-exclude: other rules are untouched');
+  assert.equal('money' in w.withMoneyRule({ money: { rule: 'gains' } }, null), false, 'no money clears it');
+});
+
 test('the default spec carries every output option and validates clean once an owner and warehouse are set', async () => {
   const w = await load();
   const spec = w.defaultSpecFromUseCase(UC, { warehouseId: 'wh1', inspireDatabase: 'main.inspire', owner: 'amr@example.com' });

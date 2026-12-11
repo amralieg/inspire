@@ -104,3 +104,11 @@ def test_a_rebuild_in_the_same_session_names_the_same_views(agent_ns):
     first = _view_of(_scopes(agent_ns, FakeSpark(), FIRST_SESSION))
     again = _view_of(_scopes(agent_ns, FakeSpark(), FIRST_SESSION))
     assert first == again
+
+
+def test_req268_the_scope_tag_carries_the_session_and_a_missing_session_keeps_the_plain_number(agent_ns):
+    """REQ-268: the tag is the use case number plus its session; a use case with no session keeps the number alone (must-exclude)."""
+    tag = agent_ns["implement_scope_tag"]
+    assert tag({"No": "N04-U01", "_source_session_id": FIRST_SESSION}) == f"N04-U01_s{FIRST_SESSION}"
+    assert tag({"No": "N04-U01", "_source_session_id": OTHER_SESSION}) != tag({"No": "N04-U01", "_source_session_id": FIRST_SESSION})
+    assert tag({"No": "N04-U01"}) == "N04-U01" and tag({"No": "N04-U01", "_source_session_id": "  "}) == "N04-U01"
