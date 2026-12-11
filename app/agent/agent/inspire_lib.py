@@ -30220,8 +30220,9 @@ def implement_app_models() -> list:
 
 
 def implement_app_endpoints(context) -> list:
+    # Only serving endpoint names: a Unity Gateway model service (system.ai.<model>) is a Unity Catalog name, which the Apps API refuses.
     tagged = str(((context.get("spec") or {}).get("config") or {}).get("ai_endpoint") or "").strip()
-    return list(dict.fromkeys(([tagged] if tagged else []) + implement_app_models()))
+    return [e for e in dict.fromkeys(([tagged] if tagged else []) + implement_app_models()) if re.fullmatch(r"[\w-]+", e)]
 
 
 def implement_app_missing_endpoints(resources, endpoints) -> list:
