@@ -23,6 +23,8 @@ const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn', name_with_techniq
 async function dialogUndo(page) {
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
   await dialog.waitFor({ timeout: 20000 });
+  const recalc = page.getByRole('button', { name: 'Recalculate' });
+  if (await recalc.count()) await recalc.click(); // a saved value opens the summary first
   await goTo(dialog, 'terms');
   await calcNowFrom(dialog);
   await dialog.locator('[data-history-row]').first().waitFor({ timeout: 15000 });
@@ -62,7 +64,7 @@ async function panelUndo(mayEdit) {
   const mount = (app) => { app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(totals)); base(app); };
   const ui = await openUi('valuePanel', { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } }, mayEdit ? '' : '&mayEdit=0', { mount });
   const { page } = ui;
-  await page.locator('[data-mvp-value]').getByRole('button', { name: /Calculate/ }).first().click();
+  await page.locator('[data-mvp-value]').getByRole('button', { name: /^(Edit|Calculate)/ }).first().click();
   return { ui, button: await dialogUndo(page) };
 }
 
