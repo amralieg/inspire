@@ -64,9 +64,11 @@ test('the demo pipeline passes the assets path to its Inspire task', async () =>
   });
 });
 
-async function launchRun(folders, params = { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders' }) {
+async function launchRun(folders, params = { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': 'main.s.orders' }, override = null) {
   const person = 'person-token';
   const workspace = await fakeWorkspace((call) => {
+    const forced = override && override(call);
+    if (forced) return forced;
     const url = new URL(`http://x${call.path}`);
     if (call.path === '/oidc/v1/token') return [200, { access_token: 'sp-token', expires_in: 3600 }];
     if (call.path.startsWith('/api/2.0/preview/scim/v2/Me')) return [200, { userName: ['pat', 'example.com'].join('@') }];
@@ -154,4 +156,14 @@ test('a run whose parameters fit sends them as they are, with no reference and n
   const sent = run.created[0].body.tasks[0].notebook_task.base_parameters;
   assert.equal('inspire_params_ref' in sent, false);
   assert.equal(run.statements.some((s) => /__inspire_launch_params/.test(s.statement)), false);
+});
+
+// REQ-617 (c61 vb08f): a start Databricks refuses must reach the person as its own message, never an empty or generic answer.
+test('REQ-617: a run Databricks refuses to start answers with an error status and the Databricks message, and no run id', async () => {
+  const message = 'Total size of parameters exceeds the 10000 character limit';
+  const run = await launchRun(undefined, undefined, (call) => (/\/api\/2\.1\/jobs\/(run-now|runs\/submit)$/.test(call.path.split('?')[0])
+    ? [400, { error_code: 'INVALID_PARAMETER_VALUE', message }] : null));
+  assert.ok(run.status >= 400, `status ${run.status}: ${run.text}`);
+  assert.match(run.text, /10000 character limit/, run.text);
+  assert.doesNotMatch(run.text, /"run_id"\s*:\s*\d/);
 });
