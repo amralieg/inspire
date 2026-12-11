@@ -3126,7 +3126,8 @@ export function buildNowDefaultsText(labels) {
 
 export function accessVerdictOf({ preflight = null, error = '', busy = false, unread = null } = {}) {
   // REQ-042: an App that cannot read a source is refused first; a preflight that checked only the person's read never overrides it.
-  if (unread) return 'refused';
+  // REQ-256: a built-in samples.* table cannot be granted on, the build copies it, so only a real unreadable table refuses.
+  if (unread && !(unread.tables?.length && unread.tables.every((t) => (unread.builtin || []).includes(t)))) return 'refused';
   if (preflight && !busy) {
     const sources = preflight.checks?.sources;
     if (sources && typeof sources.ok === 'boolean') return sources.ok ? 'ok' : 'refused';

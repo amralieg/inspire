@@ -37,7 +37,12 @@ test('the wizard disables Build while the data minimum is not met', () => {
   assert.doesNotMatch(src, /you can still go on/i);
 });
 
-test('the source refusal keeps the grant wording (the built-in samples copy wording is gone, D-c23-01)', () => {
+test('REQ-256: a samples.* source never refuses the build (it cannot be granted on, the build copies it); a real unreadable table still does', () => {
+  const sample = { text: 'x', tables: ['samples.nyctaxi.trips'], builtin: ['samples.nyctaxi.trips'] };
+  assert.equal(W.accessVerdictOf({ preflight: { checks: { sources: { ok: true } } }, unread: sample }), 'ok');
+  assert.notEqual(W.accessVerdictOf({ unread: sample }), 'refused');
+  const mixed = { text: 'x', tables: ['samples.nyctaxi.trips', 'main.s.orders'], builtin: ['samples.nyctaxi.trips'] };
+  assert.equal(W.accessVerdictOf({ unread: mixed }), 'refused');
   assert.match(SOURCE_REFUSED_REASON, /Grant access first/);
 });
 
