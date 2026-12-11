@@ -66,3 +66,13 @@ test('RC11K5-K24b-02: the header MVPs count holds only built MVPs, never a faile
   assert.equal(summary.building.length, 1);
   assert.equal(summary.built, 1, 'one built MVP, not 4');
 });
+
+test('unt31 REQ-295: two published untrusted Apps and one unpublished one are counted apart in the header lines', () => {
+  const held = { ...latest, app_url: '', asset_status: { ...latest.asset_status, not_reliable: { ...latest.asset_status.not_reliable, app: 'held' } } };
+  const summary = buildSummary([item(latest), item(latest), item(held)]);
+  assert.equal(summary.untrustedPublished, 2);
+  assert.deepEqual(buildSummaryLines(summary), [
+    '2 published, with results not trusted yet. Open one to see why.',
+    '1 not published until a run passes, because its results are not trusted yet. Open one to see why.',
+  ]);
+});

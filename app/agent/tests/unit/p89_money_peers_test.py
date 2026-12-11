@@ -158,3 +158,11 @@ def test_the_fallback_takes_only_a_key_so_a_grouping_column_the_use_case_names_s
     found = agent_ns["deep_grouping_suggestion"](PEER, "main.sales.franchise_sales", _discovery_profiles(region_groups=4), (), None, (), (),
                                                  None, PEER_KIND, subject="Coach regions by region")
     assert found and "region" in found.get("group_by", []), found
+
+
+def test_unt31_the_entity_key_refusal_ignores_the_case_the_vibe_typed_the_column_in(agent_ns):
+    # unt31 REQ-293: a vibe typing the entity key in another case is still the entity key; a peer comparison with no entity key stays groupable
+    plan = agent_ns["implement_grouping_plan"](PEER, [ENTITY, PLANNED], ENTITY.upper(), kind=PEER_KIND, entity_key=ENTITY)
+    assert plan["applies"] is False and "no peers" in plan["problem"], plan
+    free = agent_ns["implement_grouping_plan"](PEER, [ENTITY, PLANNED], PLANNED, kind=PEER_KIND, entity_key="")
+    assert free["applies"] is True and free["default"] == PLANNED, free

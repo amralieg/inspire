@@ -55,3 +55,9 @@ def test_a_missing_count_in_the_summary_is_not_read_as_nothing_found():
 def test_a_kpi_with_rows_behind_it_is_a_measured_value_and_is_not_touched():
     shown = {"now": 0, "before": None}
     assert shell_sql.kpi_missing(PAGE, shown, 4, "", 583) == shown
+
+
+def test_unt31_a_summary_with_counts_stored_as_text_still_reads_as_a_zero_result():
+    # unt31 REQ-297: a summary row read back with string counts is the same run; the missing key is still not 'found nothing'
+    assert shell_sql.zero_run_checked({"records": "583", "act_now_records": "0", "review_records": "0"}) == 583
+    assert shell_sql.zero_run_checked({"records": 583}) is None

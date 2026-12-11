@@ -44,3 +44,14 @@ def test_exception_measure_reads_exception_counts_and_stake_but_not_tested_recor
     assert shell_sql.exception_measure(PLAIN_STAKE) is True
     assert shell_sql.exception_measure(TESTED) is False
     assert shell_sql.exception_measure({"label": "Exceptions tested", "format": "integer"}) is False
+
+
+def test_a_run_summary_missing_its_review_count_falls_back_to_the_exception_measures(tmp_path):
+    # unt31 REQ-290: half a summary (Act now read, Review missing) is not 'the run flagged nothing'; the chart measures decide
+    half = {"act_now_records": 0}
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    page = _page([EXCEPTIONS, TESTED])
+    assert _ranks_nothing(_problems(tmp_path / "a", page, _shape(page, unfiltered_money=0.0, summary=half))) == []
+    flat = _ranks_nothing(_problems(tmp_path / "b", page, _shape(page, unfiltered_money=7.0, summary=half)))
+    assert len(flat) == 3, flat
