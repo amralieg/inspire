@@ -214,6 +214,8 @@ export function footerText(state, runType) {
   return `${sel} Runs now, ${n - sel} Waits`;
 }
 
+const planSubdomains = (r) => uniq(r.subdomains.map((s) => s.replace(/^Part (\d+) of \d+$/, `${String(r.domain).replace(/[^A-Za-z0-9&]/g, '')} Part$1`).replace(/ \(part \d+ of \d+\)$/, '')));
+
 // G2 plan objects (plan_version 1), one per run, in run order. The caller supplies the clock and the session.
 export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
   const type = runType || state.runType || 'Discover';
@@ -225,7 +227,7 @@ export function toPlanObjects(state, { sessionId, runType, plannedAt }) {
     run_type: type,
     order: i + 1,
     domain: r.domain,
-    ...(r.subdomains.length ? { subdomains: r.subdomains } : {}),
+    ...(r.subdomains.length ? { subdomains: planSubdomains(r) } : {}), // REQ-C47-WALK-B2: the "(part n of m)" chunk label is for the screen; the schema wants the two word name
     core_tables: r.coreTables,
     context_tables: r.contextTables,
     ...(r.signalText ? { reason: r.signalText } : {}),
