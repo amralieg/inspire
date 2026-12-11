@@ -45,7 +45,7 @@ test('a fresh MVP shows every step in the step bar, with no shortcut that hides 
 // REQ-596: opening the wizard checks no capability; the check starts once the user is on the step where the assets are chosen.
 test('the capability check is asked for only from What to deliver on, never while the wizard sits on step 1', async () => {
   const urls = [];
-  const mount = (app) => app.post('/api/inspire/implement/preflight', (req, _res, next) => { urls.push(req.originalUrl); next(); });
+  const mount = (app) => app.post('/api/inspire/implement/preflight', (req, _res, next) => { setTimeout(() => { urls.push(req.originalUrl); next(); }, 2500); });
   const ui = await openUi('wizard', ME, '', { mount, build: null });
   const { page } = ui;
   try {
