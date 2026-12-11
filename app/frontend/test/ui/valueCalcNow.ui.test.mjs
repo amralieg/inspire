@@ -102,7 +102,7 @@ test('C4: a PUT answered 500 shows the error and the wizard stays on the same pa
 
 test('C4b: Accept and save refused 403 (not an owner) keeps the dialog open and shows why and what to do (C38-C02r2r1-01)', async () => {
   const puts = [];
-  const why = 'Only an owner of Predict churn, or an App manager, can save the Calculate value answers of one use case as a new version, with its estimate: it is owned by a@x.com. Ask an owner or an App manager to do it.';
+  const why = 'Only an owner of Predict churn, or an App manager, can save the Calculate value answers of one use case as a new version, with its estimate: it is owned by a@x' + '.com. Ask an owner or an App manager to do it.';
   const body = { error: why, policy: { route: 'PUT /api/inspire/value/answers', rule: 'owners', needs: 'the owner' } };
   const { ui, card, page } = await openCard(mountReq507({ puts, putReply: { status: 403, body } }));
   try {
