@@ -52,3 +52,17 @@ def test_a_discover_run_keeps_reading_through_its_own_scan_loader(agent_ns):
     evidence = obj._load_elite_evidence([uc("Forecasting", "c.s.channel_lines")])
     assert scan.requests and obj._genie_metadata_only_loader.requests == []
     assert "c.s.channel_lines" in evidence
+
+
+def test_a_failing_metadata_loader_on_a_build_run_returns_no_evidence_and_never_blames_a_missing_loader(agent_ns, caplog):
+    obj = build_run(agent_ns)
+
+    class Failing:
+        def get_metadata_evidence(self, tables):
+            raise RuntimeError("warehouse unreachable")
+
+    obj._genie_metadata_only_loader = Failing()
+    with caplog.at_level(logging.WARNING, logger="req419"):
+        assert obj._load_elite_evidence([uc("Forecasting", "c.s.channel_lines")]) == {}
+    assert "warehouse unreachable" in caplog.text
+    assert "NoneType" not in caplog.text, "the failure is the loader's own, never an attribute read on None"

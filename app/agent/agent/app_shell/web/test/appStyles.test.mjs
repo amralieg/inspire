@@ -89,3 +89,10 @@ test('the agent style is a console over the page; it names no Agent page and lea
   assert.ok(!agent.lead.includes('agent'), 'the lead does not point at the hidden Agent page');
   assert.equal(agent.needs, undefined, 'the agent style needs no data the page may lack');
 });
+
+test('every one of the 12 styles is chosen by at least one kind, and every family default is one of the 12', () => {
+  const used = new Set(REGISTRY.kinds.map((k) => styleOfKind(k).id));
+  assert.deepEqual([...used].sort(), [...STYLE_IDS].sort(), 'a style no kind uses would be a dead style');
+  for (const kind of REGISTRY.kinds) assert.ok(familyOf(kind.family).app_style && STYLE_IDS.includes(familyOf(kind.family).app_style), `${kind.family} has a valid default style`);
+  assert.ok(new Set(REGISTRY.kinds.map((k) => k.app_style)).size >= 12, 'the kinds are spread over all 12 styles, not one shared frame');
+});
