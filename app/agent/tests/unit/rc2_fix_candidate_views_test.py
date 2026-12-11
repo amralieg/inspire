@@ -1,4 +1,4 @@
-"""A build attempt checks candidate scope views; only publish puts the live views in place.
+"""REQ-202: a build attempt checks candidate scope views; only publish puts the live views in place.
 
 Before this change every attempt rewrote the App-owned scope views under their live names, so a published App read candidate
 definitions while a rebuild ran. Now an attempt creates each scope view under a candidate name (the live name plus
