@@ -366,3 +366,33 @@ test('W10: a View problem shows inside the Generate documents dialog, not as a s
     await ui.close();
   }
 });
+
+// w5r: the View modal opens over the Generate documents dialog; a Download problem raised from the viewer must be visible above both, not lost behind the viewer.
+test('W11: a Download problem raised from the View modal over the Generate documents dialog is visible, not hidden behind the viewer (C49-LF-01)', async () => {
+  const be = backend();
+  const ui = await openResults(be.mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    await dialog.locator('[data-doc-kind="pdf"]').click();
+    await dialog.locator('[data-doc-kind="xlsx"]').click();
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    await dialog.getByRole('button', { name: /Generate 1 file$/ }).click();
+    await poll(async () => (await dialog.innerText()).includes('1 file ready'), '1 file ready', 90000);
+    const file = await dialog.locator('[data-doc-file]').first().getAttribute('data-doc-file');
+    await dialog.getByRole('button', { name: `View ${file}`, exact: true }).click();
+    await page.locator('[data-doc-viewer]').waitFor({ timeout: 15000 });
+    be.calls.bytes = {}; // the saved copy is gone after the viewer opened
+    await page.getByRole('button', { name: `Download ${file} from the viewer`, exact: true }).click();
+    const alert = page.locator('[data-file-problem]');
+    await alert.first().waitFor({ timeout: 10000 });
+    const onTop = await alert.first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return r.width > 0 && Boolean(hit && el.contains(hit));
+    });
+    assert.ok(onTop, 'a Download problem from the viewer is above the viewer, not hidden behind it');
+  } finally {
+    await ui.close();
+  }
+});
