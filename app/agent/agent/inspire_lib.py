@@ -42197,6 +42197,20 @@ class DatabricksInspire:
         rows = deep.value_counts(spec["table"], column)
         return measurable_filter_variant(spec, [(row.get("v"), row.get("n")) for row in rows])
 
+    def _filter_matches_no_rows(self, spec: dict, deep) -> bool:
+        """True when the KPI's `=` value filter names a value no row of its column holds: the aggregate then reads 0 over a
+        table that has rows, which measure_kpi does not raise for. A value that has rows (a real zero) stays a measured zero."""
+        column, asked = str(spec.get("filter_column") or "").strip(), str(spec.get("filter_value") or "")
+        if not column or spec.get("metric_view") or str(spec.get("filter_op") or "=") != "=":
+            return False
+        try:
+            rows = deep.value_counts(spec["table"], column)
+        except SparkWorkCancelled:
+            raise
+        except Exception:
+            return False
+        return bool(rows) and not any(str(row.get("v")) == asked and int(row.get("n") or 0) > 0 for row in rows)
+
     def _key_measure_swap(self, spec: dict, deep) -> float | None:
         """A KPI whose value filter matches no rows is not a zero. Swap in the nearest value that has rows and measure it;
         when no value is close, mark the KPI unmeasurable with a reason, so the use case shows no measure for it."""
@@ -42245,6 +42259,8 @@ class DatabricksInspire:
                     spec["rate"] = rate
                 try:
                     value = deep.measure_kpi(spec)
+                    if not value and self._filter_matches_no_rows(spec, deep):
+                        raise DeepEvidenceNoRows(f"{spec.get('filter_column')} = {spec.get('filter_value')!r} matches no rows")
                 except DeepEvidenceBudgetSpent as spent:
                     self.logger.warning(f"[STRATEGY-ENRICH] {spent}; the remaining KPI baselines stay as queries")
                     break

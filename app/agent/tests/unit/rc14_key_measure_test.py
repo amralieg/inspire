@@ -63,3 +63,29 @@ def test_the_pure_variant_needs_a_value_filter_and_a_close_value(agent_ns):
     assert variant({"name": "total"}, [("a", 3)]) is None, "a KPI without a filter has no variant to swap"
     assert variant(_spec(), [("xyz", 5)]) is None, "a value that is not close to the asked one is not a variant"
     assert variant(_spec(), [("first time buyers", 7), ("first time buyers", 0)]) == {"filter_value": "first time buyers"}
+
+
+def _baselines(agent_ns, rows, measured, spec):
+    """Runs the baseline stage over one KPI; a filter value that matches nothing measures a zero (n counts the whole table)."""
+    inst = build_inspire(agent_ns)
+    deep = _Deep(agent_ns, rows, measured)
+    deep.max_kpi_baselines, deep.measure_kpi_guards = 10, lambda spec: {}
+    inst.deep_evidence, inst.logger = deep, MagicMock()
+    inst._ai_gate = lambda: MagicMock()
+    inst._kpi_withheld = lambda spec: ""
+    inst._measure_kpi_baselines([{"No": "N03-U03", "KPIs": [spec]}])
+    return spec
+
+
+def test_a_filter_value_that_measures_zero_because_no_row_holds_it_is_swapped_not_kept_as_zero(agent_ns):
+    spec = _baselines(agent_ns, [("new customers", 12), ("first time buyers", 7)],
+                      {"first-time buyers": 0.0, "first time buyers": 7.0}, _spec())
+    assert spec["filter_value"] == "first time buyers" and spec["swapped_from"] == "first-time buyers"
+    assert spec["baseline"]["value"] == 7.0
+    unmeasurable = _baselines(agent_ns, [("gift cards", 4)], {"first-time buyers": 0.0}, _spec())
+    assert unmeasurable["computable"] is False and "matches no rows" in unmeasurable["unmeasurable_reason"]
+
+
+def test_a_zero_over_a_value_that_has_rows_stays_a_measured_zero(agent_ns):
+    spec = _baselines(agent_ns, [("first-time buyers", 5)], {"first-time buyers": 0.0}, dict(_spec(), aggregation="SUM"))
+    assert spec["computable"] is True and "swapped_from" not in spec and spec["baseline"]["value"] == 0.0
