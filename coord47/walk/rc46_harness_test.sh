@@ -62,4 +62,8 @@ if (CENTRE_TOL_PX !== 40) { bad++; console.log('tolerance changed'); }
 process.exit(bad ? 1 : 0);
 EOF
 node "$T/hc.mjs" >"$T/o8" 2>&1 && ok "recorded C06_header cells PASS in the free region; off-centre stays AMBER; tolerance 40" || bad "C06_header cells: $(head -3 "$T/o8" | tr '\n' ' ' | cut -c1-200)"
+# 8 hc12 (INS-AMR-34): N02_openrun must reach the fixture session when it is not among the 5 listed runs (deep link #/build/<session>), and cujc_appassets must use that helper
+A="$D/cuj_c/cujc_appassets.mjs"; OT="${OPENRUN_TEST:-$D/cuj_c/openrun.test.mjs}"
+grep -q "openRunOfSession(page, session, APP, settle)" "$A" && ok "N02 uses openRunOfSession" || bad "N02 has its own 5-button loop (no deep link)"
+node "$OT" >"$T/o8" 2>&1; rc=$?; [[ $rc -eq 0 ]] && ok "N02 reaches a session outside the 5 listed runs ($(tail -1 "$T/o8" | cut -c1-90))" || bad "N02 cannot reach a session outside the 5 listed runs ($(tail -1 "$T/o8" | cut -c1-90))"
 rm -f "$T"/py_* ; exit $fail

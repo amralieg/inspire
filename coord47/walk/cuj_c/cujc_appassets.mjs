@@ -5,6 +5,7 @@
 import { writeFileSync, appendFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { looksLikeErrorPage } from './errpage.mjs';
+import { openRunOfSession } from './openrun.mjs';
 
 const a = args();
 const out = a.out;
@@ -60,14 +61,7 @@ async function toBuild(ctx) {
     await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(page, 3000);
   });
   await row(ctx, 'N02_openrun', 'Open the run of the session', async () => {
-    const btns = page.getByRole('button', { name: /^Open run / });
-    const n = await btns.count();
-    for (let i = 0; i < n; i++) {
-      await btns.nth(i).click(); await settle(page, 3000);
-      if (!session || page.url().includes(session)) return { detail: `opened #${i} of ${n}` };
-      await page.goBack(); await settle(page, 2000);
-    }
-    throw new Error(`no Open run button leads to session ${session} (${n} buttons)`);
+    return openRunOfSession(page, session, APP, settle);
   });
   await row(ctx, 'N03_build', 'Build tab', async () => {
     const t = page.getByRole('button', { name: /^04 Build$/ });
