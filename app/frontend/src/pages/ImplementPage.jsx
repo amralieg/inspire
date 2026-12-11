@@ -370,7 +370,7 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
   );
 }
 
-export default function ImplementPage({ settings, sessionId, focusId = null, focusStep = null, onStepOpened = null, onFocus, onOpenRun = null, demoMvps = null, filter = null, onPickRun, onClearFilter, mayEdit = true }) {
+export default function ImplementPage({ settings, sessionId, focusId = null, focusStep = null, onStepOpened = null, onFocus, onOpenRun = null, demoMvps = null, filter = null, onPickRun, onClearFilter }) {
   const { token, databricksHost, showcase = '' } = settings;
   const readOnly = Boolean(showcase);
   // FX-39b (W16 D37): the first 401 closes this gate; every later read fails at once without a request, so no poller keeps asking, and Reload shows.
@@ -658,13 +658,12 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       {calcFor && !readOnly && (
         <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={settings.inspireDatabase} warehouseId={settings.warehouseId}
           sessionId={sessionId} saved={calculated.byId[trackingIdOf(calcFor)]?.answers || null} version={calculated.byId[trackingIdOf(calcFor)]?.version || null}
-          values={valuesForDialog} mayEdit={mayEdit} onClose={() => { setCalcFor(null); setRefreshKey((n) => n + 1); }} />
+          values={valuesForDialog} onClose={() => { setCalcFor(null); setRefreshKey((n) => n + 1); }} />
       )}
       {wizard && !readOnly && (
         <ImplementWizard
           uc={wizard.uc}
           sessionId={sessionId}
-          mayEdit={mayEdit}
           settings={settings}
           discoveryType={discoveryType}
           apiFetch={apiFetch}
