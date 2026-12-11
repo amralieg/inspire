@@ -40,3 +40,11 @@ for (const world of WORLDS.worlds) {
     assert.equal(plan.permission !== null, world.expected.blocked, 'a blocked run carries a Permission Required entry, an unblocked one none');
   });
 }
+
+// REQ-423: a blocked run never names a model to call, and a run that names one is never blocked, in every setup.
+for (const world of WORLDS.worlds) {
+  test(`setup ${world.setup} (${world.id}): blocked and callable are never both set`, async () => {
+    const plan = await planModelAccess({ call: callFor(world), principal: PRINCIPAL });
+    assert.equal(plan.blocked && plan.callable !== null, false, JSON.stringify(plan));
+  });
+}
