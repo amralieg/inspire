@@ -187,3 +187,19 @@ test('bulk run: each done item is saved with its review stamped, and a reload re
   const reloaded = Object.fromEntries(puts.map((p) => [p.id, { yearly: { total: { unit: 'USD', amount: 25700 }, calculated: true }, answers: p.answers }]));
   assert.deepEqual(splitByValue([{ id: 'A', tracking_id: 'A' }, { id: 'B', tracking_id: 'B' }], reloaded).none, []);
 });
+
+// REQ-441 / REQ-443 (unt44): the progress bar counts only the use cases the person ticked; ones that join the run later (extra) and skipped ones run on outside its count.
+test('REQ-443: runProgress leaves extra (auto-queued) and skipped rows out of the count and out of the sum', () => {
+  const done = (id, amount, more = {}) => ({ id, state: 'done', yearly: { total: { unit: 'USD', amount } }, ...more });
+  const p = runProgress([done('U1', 100), done('U2', 250), { id: 'U3', state: 'waiting' }, done('U4', 9000, { extra: true }), { id: 'U5', state: 'skipped', reason: 'no table' }]);
+  assert.equal(p.total, 3);
+  assert.equal(p.done, 2);
+  assert.equal(p.label, '2 of 3 calculated');
+  assert.equal(p.totals.length, 1);
+  assert.equal(p.totals[0].amount, 350);
+});
+
+test('REQ-443: runProgress sums each currency apart', () => {
+  const p = runProgress([{ id: 'U1', state: 'done', yearly: { total: { unit: 'USD', amount: 100 } } }, { id: 'U2', state: 'done', yearly: { total: { unit: 'EUR', amount: 40 } } }]);
+  assert.deepEqual(p.totals.map((t) => [t.unit, t.amount]).sort(), [['EUR', 40], ['USD', 100]]);
+});

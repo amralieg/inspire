@@ -156,3 +156,22 @@ test('all runs: the number of SQL statements does not grow with the number of ru
   const many = await count(10);
   assert.equal(many, few, `statements for 2 runs: ${few}, for 10 runs: ${many}`);
 });
+
+// REQ-440 (unt44): which entry of the measured yearly is the amount. Pure unit tests on useCaseOf, no server.
+const { useCaseOf } = require('../lib/valueTotals');
+const savedCalc = { yearly: { total: { unit: 'USD', amount: 777 }, calculated: true }, answers: { shape: 2, calculated: true } };
+
+test('REQ-440: the measured amount is the first MONEY entry with a finite amount; a record-count entry before it is skipped', () => {
+  const measured = { verb: 'REDUCE COST', entries: [{ kind: 'records', unit: 'rows', amount: 99 }, { kind: 'money', unit: 'USD', amount: 'n/a' }, { kind: 'money', unit: 'EUR', amount: 4200 }] };
+  const got = useCaseOf({ id: 'A', saved: savedCalc, measured });
+  assert.equal(got.status, 'measured');
+  assert.equal(got.amount, 4200);
+  assert.equal(got.currency, 'EUR');
+  assert.equal(got.verb, 'REDUCE COST');
+});
+
+test('REQ-440: a measured yearly with no money entry does not displace the saved value', () => {
+  const got = useCaseOf({ id: 'A', saved: savedCalc, measured: { verb: 'X', entries: [{ kind: 'records', unit: 'rows', amount: 99 }] } });
+  assert.notEqual(got.status, 'measured');
+  assert.equal(got.amount, 777);
+});
