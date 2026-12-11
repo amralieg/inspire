@@ -17,7 +17,7 @@ import argparse, base64, json, os, re, subprocess, sys, time, urllib.parse, urll
 
 # Configuration comes from the environment (no workspace, user or path is committed).
 P = os.environ.get("DATABRICKS_PROFILE", "DEFAULT")
-REPO = os.path.expanduser(os.environ.get("INSPIRE_REPO", "~/inspire"))
+REPO = os.path.expanduser(os.environ.get("INSPIRE_REPO", ""))   # the inspire clone; required, no default
 HERE = os.path.dirname(os.path.abspath(__file__))
 INSTALLS = os.environ.get("INSTALLS_JSONL") or os.path.join(HERE, "installs.jsonl")   # one records file: walk_suite.py reads the same path
 
@@ -68,6 +68,12 @@ def get(url, tok, raw=False):
     return body if raw else json.loads(body)
 
 
+def backend_tied(dep, defaults, build, folder):
+    """Proof that the running backend is this build: the deployment's source lies under the install folder, or agentVersion equals the build's version."""
+    src = (dep.get("source_code_path") or "").removeprefix("/Workspace")
+    return bool(src) and src.startswith(folder.removeprefix("/Workspace") + "/") or (bool(build.get("version")) and defaults.get("agentVersion") == build["version"])
+
+
 def served_state(url, tok):
     """/api/defaults plus the index-*.js bundles the served index.html loads (shared by the install proof and walk_suite.py)."""
     d = get(url + "/api/defaults", tok)
@@ -87,8 +93,11 @@ def main():
     ap.add_argument("--may-read", default="")
     ap.add_argument("--no-wait", action="store_true")
     a = ap.parse_args()
+    if not REPO or not os.path.isdir(os.path.join(REPO, ".git")):
+        sys.exit(f"REFUSED: INSPIRE_REPO '{REPO}' is not a git clone (set INSPIRE_REPO)")
+    if not re.fullmatch(r"[0-9a-f]{40}", a.ref) and subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin"]).returncode:
+        sys.exit(f"REFUSED: git fetch failed in {REPO}; '{a.ref}' could resolve to a stale commit (pass a full 40-hex SHA or fix the fetch)")
     BASE = f"/Workspace/Users/{_me()}/inspire_install"
-    subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin"], check=False)
     sha = subprocess.check_output(["git", "-C", REPO, "rev-parse", a.ref + "^{commit}"], text=True).strip()
     app = db("apps", "get", a.app, "-o", "json")
     sp = app["service_principal_client_id"]
@@ -174,7 +183,8 @@ def main():
              "envSkipsSetupWizard": d.get("envSkipsSetupWizard"), "build_jsBundle": build["jsBundle"],
              "defaults_jsBundle": fb.get("jsBundle"), "served_index_js": served, "builtAt": fb.get("builtAt"),
              "run_id": run_id, "folder": folder, "manifest_sha256": build["files"]}
-    ok = proof["envSkipsSetupWizard"] is True and served == [build["jsBundle"]] and fb.get("jsBundle") == build["jsBundle"]
+    proof["backend_tied"] = backend_tied(dep, d, build, folder)
+    ok = proof["backend_tied"] and proof["envSkipsSetupWizard"] is True and served == [build["jsBundle"]] and fb.get("jsBundle") == build["jsBundle"]
     proof["result"] = "GREEN" if ok else "RED"
     with open(INSTALLS, "a") as fh:
         fh.write(json.dumps(proof) + "\n")

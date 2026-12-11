@@ -18,11 +18,12 @@ def rows_of(p, out):
             if o.get("object_type") == "DIRECTORY":
                 try:
                     rows += json.loads(db(p, "workspace", "export", o["path"] + "/results.json", "--format", "AUTO"))["rows"]
-                except Exception:
-                    pass
+                except Exception:   # a subfolder without readable results.json is a missing result = red
+                    rows.append({"id": "UNREADABLE:" + o["path"], "rag": "ERROR"})
         return rows
 
 def bad(r):
+    if str(r.get("id", "")).startswith("N02_openrun") and "deep-link" in str(r.get("detail", "")): return True   # N02 passed without the Open run UI path
     return str(r.get("rag", "")) != "PASS"   # AMBER, NOT-RUN, SKIP, ERROR and empty all fail
 
 def submit(script, label, args, d, p):
@@ -35,20 +36,13 @@ def submit(script, label, args, d, p):
         sys.exit("no SUBMITTED line from submit_walk.py: " + o.stderr[-200:])
     j = json.loads(m.group(1)); return str(j["run_id"]), j["out"]
 
-def find_key(o, k):
-    if isinstance(o, dict):
-        if k in o: return o[k]
-        o = list(o.values())
-    if isinstance(o, list):
-        for v in o:
-            r = find_key(v, k)
-            if r is not None: return r
-
 def wait(p, run):
+    end = time.time() + float(os.environ.get("GATE_WAIT_TIMEOUT", "5400"))
     while True:
+        if time.time() > end: sys.exit(f"TIMEOUT: run {run} still not terminated after GATE_WAIT_TIMEOUT s")
         s = json.loads(db(p, "jobs", "get-run", run, "-o", "json"))["state"]
         if s.get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"): return s
-        time.sleep(30)
+        time.sleep(float(os.environ.get("GATE_POLL", "30")))
 
 def main():
     p = sys.argv[sys.argv.index("--profile") + 1] if "--profile" in sys.argv else "my-uae"
@@ -56,8 +50,9 @@ def main():
         d = sys.argv[2]; run, out = submit("upg_seed.mjs", "gate_seed", ["--phase", "discover"], d, p)
         if wait(p, run).get("result_state") != "SUCCESS": sys.exit("seed submit run failed")
         res = json.loads(db(p, "workspace", "export", out + "/seed_discover.json", "--format", "AUTO"))
-        sess, drun = res.get("session"), find_key({k: v for k, v in res.items() if k != "session"}, "run_id")
-        if not sess or not drun: sys.exit("seed response has no session/run_id: " + json.dumps(res)[:200])
+        body = res.get("body") if isinstance(res.get("body"), dict) else {}   # the /api/run answer, as upgrade_test.py reads it
+        sess, drun = res.get("session"), body.get("run_id") or body.get("runId")
+        if res.get("status") != 200 or not sess or not drun: sys.exit("seed response is not a 200 with session and body.run_id: " + json.dumps(res)[:200])
         if wait(p, str(drun)).get("result_state") != "SUCCESS": sys.exit(f"seed Discover run {drun} did not succeed")
         open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={drun}\n")
         print("seed session", sess, "run", drun); return

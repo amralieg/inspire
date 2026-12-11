@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+coord47/walk/installs.jsonl
+tools/install/installs.jsonl

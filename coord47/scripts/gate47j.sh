@@ -7,8 +7,9 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W="$ROOT/coord47/walk"; SC="$ROOT/coord47/scripts"
 DRY=0; SHA=${GATE_SHA:-}
-while [[ $# -gt 0 ]]; do case "$1" in --dry-run) DRY=1;; --sha) SHA=${2:-}; shift;; *) echo "unknown arg $1" >&2;; esac; shift; done
+while [[ $# -gt 0 ]]; do case "$1" in --dry-run) DRY=1;; --sha) SHA=${2:-}; shift;; *) echo "unknown arg $1" >&2; exit 2;; esac; shift; done
 [[ -n "$SHA" ]] || { echo "usage: gate47j.sh (--sha <sha> | GATE_SHA=<sha>) [--dry-run]   (candidate SHA is required, no default)" >&2; exit 2; }
+[[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "usage: SHA must be 7-40 lowercase hex chars, got '$SHA'" >&2; exit 2; }
 APP=${GATE_APP:-inspire-rc2g-uae}; PROF=${DBX_PROFILE:-my-uae}; PY=${PY:-/usr/bin/python3.12}
 WH=${GATE_WAREHOUSE:-}; CAT=${GATE_CATALOG:-}; TAG=${GATE_TAG:-}
 for kv in WH:GATE_WAREHOUSE CAT:GATE_CATALOG TAG:GATE_TAG; do v=${kv%%:*}; [[ -n "${!v}" ]] || { echo "usage: ${kv#*:} is required (no default): the installer takes --warehouse --catalog --tag" >&2; exit 2; }; done

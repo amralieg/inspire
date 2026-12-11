@@ -80,4 +80,5 @@ sub match cuj_a batch.mjs c53_match --plan '[{"id":"A25","script":"match.mjs","a
 sub c12 cuj_c cujc_appassets.mjs c53_c12 --cuj c12 --matrix --session "$C12_SESSION" --usecase "$C12_USECASE"
 
 if grep -q 'SUBMITTED FAILED' "$RUNIDS"; then echo "SUBMIT FAILED for: $(grep 'SUBMITTED FAILED' "$RUNIDS" | cut -d' ' -f1 | tr '\n' ' ')(see $RUNIDS)"; exit 1; fi
-echo "run ids in $RUNIDS; results under /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/<label>_<stamp>/; then run coord47/walk/notify_audit.py --fix"
+RESULTS_BASE="/Workspace/Users/$(databricks current-user me -p "${DBX_PROFILE:-my-uae}" -o json 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["userName"])' 2>/dev/null || echo "<current-user>")/inspire_c47"
+echo "run ids in $RUNIDS; results under $RESULTS_BASE/walks/<label>_<stamp>/; then run coord47/walk/notify_audit.py --fix"

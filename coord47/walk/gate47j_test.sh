@@ -73,6 +73,59 @@ PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"a","rag":"PASS"}]}' python3 -I "$C
 [[ $rc -ne 0 ]] && grep -q 'walks mismatch' "$T/w5" && ok "5 of 6 walks (c12 missing) fails" || bad "missing walk passed (rc $rc)"
 PATH="$T/fb:$PATH" python3 -I "$C" walks "$T/d" "$T/r0" --profile p >/dev/null 2>&1 && bad "empty runids passed" || ok "empty runids fails"
 PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"a","rag":"PASS"}]}' python3 -I "$C" walks "$T/d" "$T/r6" --profile p >/dev/null 2>&1 && ok "control: all 6 walks PASS" || bad "control 6 walks failed"
+# ---- Y2 (b394 findings 6-11): fail-first fixtures ----
+I="$D/../../tools/install"
+# 6 install proof ties the backend to the install: source_code_path under the install folder, or agentVersion = build version
+r=$(cd "$I" && python3 -I -c '
+import sys; sys.path.insert(0, ".")
+import install_sha as m
+f="/Workspace/Users/u/inspire_install/abc_1"; b={"version":"1.2.3"}
+print(m.backend_tied({"source_code_path":"/Workspace/Users/u/other/x"},{"agentVersion":"9"},b,f),
+      m.backend_tied({"source_code_path":f+"/app"},{"agentVersion":"9"},b,f),
+      m.backend_tied({"source_code_path":"/x"},{"agentVersion":"1.2.3"},b,f),
+      m.backend_tied({},{},b,f))' 2>&1 | tail -1)
+[[ "$r" == "False True True False" ]] && ok "install proof: backend tied to the install folder or agentVersion" || bad "install proof does not tie the backend ($r)"
+# 9(ii) a failed git fetch refuses before any workspace call; 11 INSPIRE_REPO has no default
+mkdir -p "$T/gb" "$T/gr/.git"
+printf '#!/bin/sh\ncase "$3" in fetch) exit 1;; esac\ncase "$*" in *rev-parse*) echo 0123456789abcdef0123456789abcdef01234567;; esac\n' >"$T/gb/git"
+printf '#!/bin/sh\necho "$@" >>%s/dcalls\n' "$T" >"$T/gb/databricks"; chmod +x "$T/gb/git" "$T/gb/databricks"; : >"$T/dcalls"
+INSPIRE_REPO="$T/gr" PATH="$T/gb:$PATH" python3 -I "$I/install_sha.py" origin/x --app a --assets-tar build >"$T/if" 2>&1; rc=$?
+[[ $rc -ne 0 && ! -s "$T/dcalls" ]] && grep -q 'git fetch failed' "$T/if" && ok "failed git fetch refuses before any install step" || bad "failed fetch not refused (rc $rc)"
+env -u INSPIRE_REPO PATH="$T/gb:$PATH" python3 -I "$I/install_sha.py" 0123456789abcdef0123456789abcdef01234567 --app a --assets-tar build >"$T/ir" 2>&1; rc=$?
+[[ $rc -ne 0 && ! -s "$T/dcalls" ]] && grep -q 'INSPIRE_REPO' "$T/ir" && ok "install_sha.py: no INSPIRE_REPO default, refuses" || bad "install_sha.py accepted a missing INSPIRE_REPO (rc $rc)"
+# 9(i) a subfolder without a readable results.json is red
+cat >"$T/fb/databricks" <<'EOF'
+#!/bin/sh
+case "$1 $2" in
+  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"}}';;
+  "workspace list") echo '[{"object_type":"DIRECTORY","path":"/o/a"},{"object_type":"DIRECTORY","path":"/o/b"}]';;
+  "workspace export") case "$3" in /o/a/results.json) echo '{"rows":[{"id":"x","rag":"PASS"}]}';; *) exit 1;; esac;;
+esac
+EOF
+PATH="$T/fb:$PATH" python3 -I "$C" collect w9 1 /o "$T/d" --profile p >/dev/null 2>&1 && bad "unreadable results.json subfolder passed" || ok "unreadable results.json subfolder is red"
+# 9(iii) seed reads run_id from body, only on status 200; 9(iv) a run that never terminates times out
+cp "$T/bin/dbx" "$T/fb/databricks"; printf '#!/bin/sh\necho "SUBMITTED {\\"run_id\\": 1, \\"out\\": \\"/o\\"}"\n' >"$T/bin/submitpy"; chmod +x "$T/bin/submitpy"
+mkdir -p "$T/ds"
+GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" FAKE_ROWS='{"session":"S1","status":200,"other":{"run_id":9},"body":{"run_id":5}}' python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
+grep -q 'RUNS_RUN=5$' "$T/ds/seed.env" 2>/dev/null && ok "seed run id read from body.run_id, not the first run_id anywhere" || bad "seed run id wrong or missing"
+rm -f "$T/ds/seed.env"
+GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" FAKE_ROWS='{"session":"S1","status":500,"body":{"run_id":5}}' python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
+[[ ! -e "$T/ds/seed.env" ]] && ok "seed with a non-200 answer fails" || bad "seed non-200 wrote seed.env"
+printf '#!/bin/sh\ncase "$1 $2" in "jobs get-run") echo "{\\"state\\":{\\"life_cycle_state\\":\\"RUNNING\\"}}";; esac\n' >"$T/fb/databricks"
+GATE_POLL=1 GATE_WAIT_TIMEOUT=2 PATH="$T/fb:$PATH" timeout 20 python3 -I "$C" collect w9 1 /o "$T/d" --profile p >"$T/wt" 2>&1; rc=$?
+[[ $rc -ne 0 && $rc -ne 124 ]] && grep -q TIMEOUT "$T/wt" && ok "wait has a deadline (TIMEOUT)" || bad "wait has no deadline (rc $rc)"
+# 7 an N02_openrun that passed by deep link is not green
+cp "$T/bin/dbx" "$T/fb/databricks"
+PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"N02_openrun","rag":"PASS","detail":"deep-link #/build/1 (session not among 5 listed runs)"}]}' python3 -I "$C" collect w7 1 /o "$T/d" --profile p >/dev/null 2>&1 && bad "N02 deep-link PASS counted green" || ok "N02 deep-link PASS is not green"
+PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"N02_openrun","rag":"PASS","detail":"opened #0 of 5"}]}' python3 -I "$C" collect w7 1 /o "$T/d" --profile p >/dev/null 2>&1 && ok "control: N02 via the Open run button is green" || bad "control N02 failed"
+# 10 hygiene: no tracked pyc or installs.jsonl, no user address in rc46_walks.sh
+[[ -z "$(git -C "$D" ls-files | grep -E '\.pyc$|(^|/)installs\.jsonl$')" ]] && ok "no tracked pyc or installs.jsonl" || bad "pyc or installs.jsonl tracked"
+grep -q '@databricks.com' "$D/../scripts/rc46_walks.sh" && bad "user address in rc46_walks.sh" || ok "no user address in rc46_walks.sh"
+# 11 unknown arg and malformed SHA are refused
+GATE_SHA=03ab448f3e94 bash "$G" --dry-run --bogus >"$T/ua" 2>&1 </dev/null; rc=$?
+[[ $rc -eq 2 ]] && ! grep -q '^STEP ' "$T/ua" && ok "unknown arg refused (exit 2)" || bad "unknown arg not refused (rc $rc)"
+GATE_SHA='origin/main;x' bash "$G" --dry-run >"$T/bs" 2>&1 </dev/null; rc=$?
+[[ $rc -eq 2 ]] && ! grep -q '^STEP ' "$T/bs" && ok "malformed SHA refused (exit 2)" || bad "malformed SHA not refused (rc $rc)"
 # 3 no committed URL or workspace id
 grep -nE 'databricksapps\.com|\b[0-9]{16}\b' "$G" "$C" "$D/../scripts/rc46_walks.sh" | grep -vE 'SESSION=|FX_|fixture' >/dev/null && bad "hard-coded app URL or workspace id" || ok "no hard-coded app URL or workspace id in gate47j.sh, gate47j_collect.py, rc46_walks.sh"
 exit $fail
