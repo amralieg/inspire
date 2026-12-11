@@ -23,3 +23,14 @@ test('"starting figure" is absent from lib/', () => {
     assert.ok(!/starting figure/i.test(fs.readFileSync(path.join(dir, f), 'utf8')), f);
   }
 });
+
+// REQ-451 (c62 vb15a pin): every input of every driver names its unit kind ($, hours, count, %), so the dialog can show the unit beside it.
+test('REQ-451: every input has a unit kind, and the hours input of time_saved is "hours"', () => {
+  const KINDS = new Set(['money', 'pct', 'hours', 'count']);
+  for (const d of VDC.DEFINITION.drivers) {
+    for (const i of d.inputs) assert.ok(KINDS.has(i.kind), `${d.id}.${i.id} has no unit kind (got ${i.kind})`);
+  }
+  const ts = VDC.DEFINITION.drivers.find((d) => d.id === 'time_saved').inputs;
+  assert.equal(ts.find((i) => i.id === 'hours_saved').kind, 'hours');
+  assert.equal(ts.find((i) => i.id === 'cost_per_hour').kind, 'money');
+});
