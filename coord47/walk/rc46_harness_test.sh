@@ -48,4 +48,18 @@ ARGLOG="$T/a_fx" RUNS_RUN=111 RUNS_OWN=111,222 RUNS_DELETE_RUN=333 ONLY=runs PY=
 grep -q -- '-- --run 111 --own 111,222 --delete-run 333' "$T/a_fx" 2>/dev/null && ok "runs walk gets --run/--own/--delete-run from RUNS_* env" || bad "runs walk ignores the fixture env: $(cat "$T/a_fx" 2>&1 | cut -c1-160)"
 RUNS_RUN=898140906151986 bash "$S" --check >"$T/o10" 2>&1 </dev/null; rc=$?
 [[ $rc -eq 3 ]] && ok "fixture c52fx_C plan is refused as RUNS_RUN (rc=$rc)" || bad "c52fx_C plan accepted as RUNS_RUN (rc=$rc)"
+
+# 8 H2 (w3_hh2): C06_header measures title centring in the free region between logo and avatar (40 px tolerance unchanged). Cells = recorded p3 c06 AMBER rows (cx, vw); free-region edges are SYNTHETIC (not recorded) with centre = recorded cx.
+C="$D/cuj_c"
+grep -q "centreVerdict(g)" "$C/cujc_appcore.mjs" && ! grep -q "g.vw / 2);" "$C/cujc_appcore.mjs" && ok "C06_header uses the free-region verdict" || bad "C06_header still measures against the viewport centre"
+cat >"$T/hc.mjs" <<EOF
+import { centreVerdict, CENTRE_TOL_PX } from '$C/header_centre.mjs';
+const cells = [['desktop',594,1440,168,1020],['wide',1214,2560,200,2228],['laptop',594,1280,150,1038],['phone',58,390,0,116]];
+let bad = 0;
+for (const [n, cx, vw, l, r] of cells) { const v = centreVerdict({ cx, vw, freeL: l, freeR: r }); if (v.rag !== 'PASS') { bad++; console.log('not PASS', n, v.detail); } }
+const w = centreVerdict({ cx: 694, vw: 1440, freeL: 168, freeR: 1020 }); if (w.rag !== 'AMBER') { bad++; console.log('off-centre title in the free region must stay AMBER', w.detail); }
+if (CENTRE_TOL_PX !== 40) { bad++; console.log('tolerance changed'); }
+process.exit(bad ? 1 : 0);
+EOF
+node "$T/hc.mjs" >"$T/o8" 2>&1 && ok "recorded C06_header cells PASS in the free region; off-centre stays AMBER; tolerance 40" || bad "C06_header cells: $(head -3 "$T/o8" | tr '\n' ' ' | cut -c1-200)"
 rm -f "$T"/py_* ; exit $fail
