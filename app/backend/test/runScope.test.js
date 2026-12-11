@@ -843,6 +843,15 @@ test('a Data groups step with only one choice says why there is nothing to pick,
   assert.equal(R.groupingNothingText(null, one), '');
 });
 
+test('REQ-266: a one-model Data groups step says the whole data is one group and never "nothing else to pick" (must-exclude)', async () => {
+  const R = await lib('runScope.js');
+  const one = [{ value: R.GROUP_ALL, columns: [] }];
+  const reason = 'go/inspire fits one model across all of main.sales.orders for Segmentation, so the whole data is one group.';
+  const text = R.groupingNothingText({ ...PROFILE, one_model: true, reason }, one);
+  assert.equal(text, reason);
+  assert.doesNotMatch(text, /nothing else to pick|refus/i);
+});
+
 test('an empty or small table says its own count on the First run even when the whole data is one group', async () => {
   const R = await lib('runScope.js');
   const values = { [R.GROUP_BY]: R.GROUP_ALL };
