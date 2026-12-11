@@ -177,5 +177,12 @@ test('C6: 126 use cases, 3 ticked: Calculate value for 3 reads 0 of 3 calculated
     go();
     for (let i = 0; i < 100 && !/^1 of 3/.test(await label.innerText()); i += 1) await ui.page.waitForTimeout(100);
     assert.equal((await label.innerText()).trim(), '1 of 3 calculated', (await ui.page.locator('[data-use-case-row]').first().innerText()).slice(0, 400) + ' PUT:' + puts.join(',') + ' ERR:' + ui.pageErrors.join('|'));
+    // REQ-769: the box with the running total sits on the left of the bar, above the use case list, and has added the finished value.
+    const box = await ui.page.locator('[data-value-run-total]').boundingBox();
+    const progress = await ui.page.locator("[data-value-run-progress] progress").boundingBox();
+    const firstRow = await rows.first().boundingBox();
+    assert.ok(box.x + box.width <= progress.x + 1, `total box left of the bar (box ${box.x}+${box.width}, bar ${progress.x})`);
+    assert.ok(progress.y + progress.height <= firstRow.y, 'the bar is above the use case list');
+    assert.equal((await ui.page.locator('[data-value-run-total] [data-total-amount]').innerText()).trim(), '$100');
   } finally { go(); await ui.close(); }
 });
