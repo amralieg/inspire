@@ -75,10 +75,10 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
   }
   const ucTypes = new Map();
   const portfolioTypes = ['domain-value', 'matrix'];
-  for (const [i, t] of portfolioTypes.entries()) await addChart(`portfolio${i}`, portfolioChartSvg(t, views && views.length ? views : m.useCases, { w: 560, h: 290 }), { w: 560, h: 290 });
+  for (const [i, t] of portfolioTypes.entries()) await addChart(`portfolio${i}`, portfolioChartSvg(t, views && views.length ? views : m.useCases, { w: 560, h: 290, language: m.language }), { w: 560, h: 290 });
   for (const u of m.useCases) {
     const types = (chartTypesFor(u) || []).slice(0, 2); ucTypes.set(u.id, types);
-    for (const [i, t] of types.entries()) await addChart(`${u.id}|${i}`, ucChartSvg(t, u, { w: 560, h: chartH(u, i) }), { w: 560, h: chartH(u, i) }, UC_CHART_IN);
+    for (const [i, t] of types.entries()) await addChart(`${u.id}|${i}`, ucChartSvg(t, u, { w: 560, h: chartH(u, i), language: m.language }), { w: 560, h: chartH(u, i) }, UC_CHART_IN);
   }
 
   const body = [];
@@ -124,7 +124,7 @@ export async function buildDocx(m, theme = {}, { chartPng, views, consultant } =
   // Domains in the order they first appear, each with its use cases.
   const groups = [];
   m.useCases.forEach((u) => { const d = u.domain || 'Other'; let g = groups.find((x) => x.domain === d); if (!g) { g = { domain: d, ucs: [] }; groups.push(g); } g.ucs.push(u); });
-  const dl = domainsListOf(m.useCases);
+  const dl = domainsListOf(m.useCases, m.language);
   groups.sort((a, b) => dl.findIndex((d) => d.domain === a.domain) - dl.findIndex((d) => d.domain === b.domain));
   const fillOf = (d) => DOMAIN_FILLS[Math.max(0, groups.findIndex((g) => g.domain === d)) % DOMAIN_FILLS.length];
   const top = m.useCases.map((u) => u.score).filter((s) => Number.isFinite(s));

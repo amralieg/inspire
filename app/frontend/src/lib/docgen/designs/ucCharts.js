@@ -21,7 +21,7 @@ const ILLUSTRATIVE = 'Illustrative shape';
 
 // ---- the facts a chart reads from one use case: the docModel shape, an agent view (with .uc) or a raw record ----
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-export function ucFacts(u) {
+export function ucFacts(u, language) {
   const raw = u && typeof u.uc === 'object' && u.uc ? u.uc : u || {};
   const techFact = Array.isArray(u?.facts) ? (u.facts.find((f) => f[0] === 'analytics_technique') || [])[2] : '';
   const quality = String(u?.quality || fieldOf(raw, 'Quality', 'quality') || '').trim();
@@ -35,7 +35,7 @@ export function ucFacts(u) {
     score: num(u?.score) ?? inspireScoreFromUc(raw), priority: num(u?.priorityScore) ?? scoreOf(raw, 'Priority Score', 'priority_score', 'Priority'),
     feasibility: num(u?.feasibility) ?? scoreOf(raw, 'Feasibility', 'feasibility'), valueScore: num(u?.valueScore) ?? scoreOf(raw, 'Value', 'value_score'),
     qualityScore: scoreOf(raw, 'Quality Score', 'quality_score'), quality: QUALITY_ORDER.find((q) => q.toLowerCase() === quality.toLowerCase()) || '',
-    amount, currency: v?.currency || 'USD', valueText: amount !== null ? moneyText(v.currency || 'USD', amount, undefined, true) || v.text : '',
+    language, amount, currency: v?.currency || 'USD', valueText: amount !== null ? moneyText(v.currency || 'USD', amount, language, true) || v.text : '',
     yearly: yearly.map((y) => ({ year: y.year, low: num(y.low), likely: Number(y.likely), high: num(y.high) })),
     tables: Array.isArray(u?.tables) ? u.tables.length : String(fieldOf(raw, 'Tables Involved', 'tables_involved') ?? '').split(/[,;\n]+/).filter((t) => t.trim()).length || 1,
     kpis: (Array.isArray(u?.kpis) ? u.kpis : []).map(String).filter(Boolean),
@@ -277,14 +277,14 @@ const SCORE = {
     const ys = f.yearly; const top = Math.max(1, ...ys.map((y) => y.high ?? y.likely)); const gw = p.w / ys.length; const H = p.h - 40;
     return ys.map((y, i) => { const x = p.x + i * gw + gw * 0.2; const bw = gw * 0.6; const hl = (H * y.likely) / top; const hh = y.high !== null ? (H * y.high) / top : hl; const hlw = y.low !== null ? (H * y.low) / top : hl;
       return `${box(x, p.y + 20 + H - hh, bw, hh, P.cats[2], { rx: 4, op: 0.3 })}${box(x, p.y + 20 + H - hl, bw, hl, P.cats[i % 2 ? 3 : 0], { rx: 4 })}${seg(x, p.y + 20 + H - hlw, x + bw, p.y + 20 + H - hlw, P.cats[1], 2, '3 2')}`
-        + `${txt(x + bw / 2, p.y + 16 + H - hh, moneyText(f.currency, y.likely), { size: 10, fill: P.ink, weight: 700, anchor: 'middle' })}${txt(x + bw / 2, p.y + p.h, `Year ${y.year}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
+        + `${txt(x + bw / 2, p.y + 16 + H - hh, moneyText(f.currency, y.likely, f.language), { size: 10, fill: P.ink, weight: 700, anchor: 'middle' })}${txt(x + bw / 2, p.y + p.h, `Year ${y.year}`, { size: 10, fill: P.muted, anchor: 'middle' })}`; }).join('');
   } },
 };
 
 // One use case chart as a standalone SVG string.
-export function ucChartSvg(type, uc, { w = 320, h = 200, palette } = {}) {
+export function ucChartSvg(type, uc, { w = 320, h = 200, palette, language } = {}) {
   const P = { ...UC_PALETTE, ...(palette || {}) };
-  const f = ucFacts(uc);
+  const f = ucFacts(uc, language);
   const rnd = seeded(`${f.id}|${type}`);
   if (SCORE[type]) {
     const s = SCORE[type]; const note = type === 'value-years' ? `${LB('Likely value a year')}, ${f.valueText} ${LB('in total')}` : f.quality ? qualityNote(f) : '';
@@ -310,9 +310,9 @@ function byDomain(list) {
   for (const f of list) { const k = f.domain || 'Other'; if (!m.has(k)) m.set(k, { name: k, n: 0, amount: 0, best: null }); const d = m.get(k); d.n += 1; if (f.amount !== null && f.currency === list[0].currency) d.amount += f.amount; if (f.score !== null) d.best = Math.max(d.best ?? -Infinity, f.score); }
   return [...m.values()];
 }
-export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } = {}) {
+export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette, language } = {}) {
   const P = { ...UC_PALETTE, ...(palette || {}) };
-  const list = (useCases || []).map(ucFacts);
+  const list = (useCases || []).map((u) => ucFacts(u, language));
   const doms = byDomain(list);
   const withValue = doms.some((d) => d.amount > 0);
   const cur = list.find((f) => f.amount !== null)?.currency || 'USD';
@@ -324,7 +324,7 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
     const max = Math.max(1, ...rows.map((d) => (withValue ? d.amount : d.n))); const rh = p.h / Math.max(rows.length, 1); const lw = Math.min(170, p.w * 0.36);
     const body = rows.map((d, i) => { const v = withValue ? d.amount : d.n; const y = p.y + i * rh; const bw = (p.w - lw - 70) * (v / max);
       return `${txt(p.x, y + rh * 0.66, clip(d.name, Math.floor(lw / 6.6)), { size: 12, fill: P.ink })}${box(p.x + lw, y + rh * 0.18, p.w - lw - 70, rh * 0.64, P.track, { rx: 3 })}${box(p.x + lw, y + rh * 0.18, Math.max(3, bw), rh * 0.64, P.cats[i % P.cats.length], { rx: 3 })}`
-        + txt(p.x + p.w, y + rh * 0.66, withValue ? moneyText(cur, v) : String(v), { size: 12, fill: P.ink, weight: 700, anchor: 'end' }); }).join('');
+        + txt(p.x + p.w, y + rh * 0.66, withValue ? moneyText(cur, v, language) : String(v), { size: 12, fill: P.ink, weight: 700, anchor: 'end' }); }).join('');
     return frame('domain-value', { w, h, P, title: withValue ? 'Value at stake by business domain' : 'Use cases by business domain', note }, body);
   }
   if (type === 'domain-donut') {

@@ -18,7 +18,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const wordCount = (s) => s.split(/\s+/).filter((w) => /[A-Za-z]{2,}/.test(w)).length;
 
 // The business domains of the portfolio: domain, use case count, value, best score and one line built from its use cases.
-export function domainsListOf(useCases) {
+export function domainsListOf(useCases, language) {
   const rows = new Map();
   for (const u of useCases || []) {
     const f = ucFacts(u); const k = f.domain || 'Other';
@@ -34,7 +34,7 @@ export function domainsListOf(useCases) {
     const techniques = [...new Set(r.items.map((x) => x.f.technique).filter(Boolean))].slice(0, 2);
     const description = [subs.length ? `Covers ${joinWords(subs)}` : '', techniques.length ? `with ${joinWords(techniques.map((t) => t.toLowerCase()))}` : '']
       .filter(Boolean).join(' ') + (lead?.f.name ? `${subs.length || techniques.length ? '; ' : ''}leads with ${lead.f.name}.` : '.');
-    return { domain: r.domain, count: r.count, value: r.nWithValue ? { amount: r.amount, currency: r.currency, text: moneyText(r.currency, r.amount), n: r.nWithValue } : null,
+    return { domain: r.domain, count: r.count, value: r.nWithValue ? { amount: r.amount, currency: r.currency, text: moneyText(r.currency, r.amount, language), n: r.nWithValue } : null,
       bestScore: r.bestScore, description: description.replace(/^./, (c) => c.toUpperCase()) };
   }).sort((a, b) => (b.value?.amount || 0) - (a.value?.amount || 0) || b.count - a.count || (b.bestScore ?? 0) - (a.bestScore ?? 0) || a.domain.localeCompare(b.domain));
 }
@@ -46,7 +46,7 @@ export function execSummaryParas(model, { statements = true } = {}) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
   if (!n) return [`No use cases were found for ${name} in this run.`];
-  const domains = domainsListOf(list.map((x) => x.u));
+  const domains = domainsListOf(list.map((x) => x.u), model?.language);
   const summary = (Array.isArray(model?.summary) ? model.summary : []).map((p) => plainBusiness(String(p || '').trim())).filter(Boolean);
   const high = list.filter((x) => HIGH.includes(x.f.quality)).length;
   const valued = list.filter((x) => x.f.amount !== null); const cur = valued[0]?.f.currency; const same = valued.filter((x) => x.f.currency === cur);

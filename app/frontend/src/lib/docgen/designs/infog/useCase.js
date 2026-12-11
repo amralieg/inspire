@@ -21,7 +21,7 @@ function box(x, y, w, h, key, title, inner) {
   return `<g data-box="${key}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${P.white}" stroke="${P.panel2}" stroke-width="2"/>${txt(x + 18, y + 14, title.toUpperCase(), { w: w - 36, weight: 700, color: P.grey, spacing: 1 }).svg}${inner}</g>`;
 }
 
-function bodies(row, S, value, w, h) {
+function bodies(row, S, value, w, h, language) {
   const inW = w - 36; const top = 50; const room = h - top - 12; const lines = Math.max(1, Math.floor(room / 24.4));
   const out = [];
   if (S.statement) out.push(['problem', 'Problem/Opportunity', (x, y) => txt(x + 18, y + top, S.statement, { w: inW, maxLines: lines, color: P.body }).svg]);
@@ -30,11 +30,11 @@ function bodies(row, S, value, w, h) {
   const who = [['Sponsor', S.sponsor], ['Beneficiary', S.who]].filter(([, v]) => v);
   if (who.length) out.push(['who', 'Who', (x, y) => who.map(([k, v], i) => txt(x + 18, y + top + i * Math.min(60, room / who.length), `${k}: ${v}`, { w: inW, maxLines: 2, color: P.body }).svg).join('')]);
   const years = (value?.yearly || []).filter((r) => r && Number.isFinite(Number(r.likely))).slice(0, 3);
-  const amount = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount) : '';
+  const amount = value && Number.isFinite(Number(value.amount)) ? moneyText(value.currency || 'USD', value.amount, language) : '';
   if (amount || years.length || value?.text) {
     out.push(['value', 'Value', (x, y) => {
       if (!amount && !years.length) return txt(x + 18, y + top, value.text, { w: inW, maxLines: lines, color: P.body }).svg;
-      const left = txt(x + 18, y + top + 4, amount || moneyText(value.currency || 'USD', years[years.length - 1].likely), { w: 160, size: 36, weight: 800, color: METRIC_HEX.value, maxLines: 1 }).svg;
+      const left = txt(x + 18, y + top + 4, amount || moneyText(value.currency || 'USD', years[years.length - 1].likely, language), { w: 160, size: 36, weight: 800, color: METRIC_HEX.value, maxLines: 1 }).svg;
       if (!years.length) return left;
       const mx = Math.max(...years.map((r) => Number(r.likely))) || 1; const bh = Math.max(40, room - 40); const bw = 40;
       const bx0 = x + w - 18 - years.length * (bw + 16) + 16;
@@ -49,7 +49,7 @@ function bodies(row, S, value, w, h) {
 }
 
 // The story page of one use case: { svg, width, height }.
-export function storyPage(row, { orientation = 'landscape', value = null, appUrl = '', sessionId = '', business = '', date = '', accent = '' } = {}) {
+export function storyPage(row, { orientation = 'landscape', value = null, appUrl = '', sessionId = '', business = '', date = '', accent = '', language } = {}) {
   const land = orientation !== 'portrait'; const { w: W, h: H } = land ? LAND : PORT;
   const S = storyOf(row); const score = scoreOf(row); const band = bandOf(row);
   const ink = accent || P.lava; const id = String(row.No || ''); const url = useCaseUrl(appUrl, sessionId, id);
@@ -83,10 +83,10 @@ export function storyPage(row, { orientation = 'landscape', value = null, appUrl
     return `<g data-step="${i + 1}"><rect x="${x}" y="${fy}" width="${fw}" height="${fh}" rx="14" fill="${P.panel}"/>${iconDisc(ic, x + 40, fy + fh / 2, 28, P.blue)}${txt(x + 80, fy + 14, cap.toUpperCase(), { w: fw - 92, weight: 700, color: P.grey, spacing: 1 }).svg}${txt(x + 80, fy + 42, label, { w: fw - 92, weight: 700, color: P.ink, maxLines: 2 }).svg}</g>${i < 3 ? arrow(x + fw + 4, fy + fh / 2, x + fw + GAP - 4, fy + fh / 2, P.grey, 3, 8) : ''}`; }).join('')}</g>`;
   // boxes
   const by = fy + fh + GAP + 6; const bottom = H - 76; const cols = land ? 3 : 2;
-  const pre = bodies(row, S, value, 100, 100).map((b) => b[0]);
+  const pre = bodies(row, S, value, 100, 100, language).map((b) => b[0]);
   const n = pre.length; const rows = Math.ceil(n / cols) || 1; const bh = Math.min(land ? 400 : Infinity, (bottom - by - (rows - 1) * GAP) / rows);
   const bw = (W - 2 * M - (cols - 1) * GAP) / cols;
-  bodies(row, S, value, bw, bh).forEach(([key, title, draw], i) => { const x = M + (i % cols) * (bw + GAP); const y = by + Math.floor(i / cols) * (bh + GAP);
+  bodies(row, S, value, bw, bh, language).forEach(([key, title, draw], i) => { const x = M + (i % cols) * (bw + GAP); const y = by + Math.floor(i / cols) * (bh + GAP);
     g += box(x, y, bw, bh, key, title, draw(x, y)); });
   // footer
   const ty = H - 52; const inner = NOVA_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');

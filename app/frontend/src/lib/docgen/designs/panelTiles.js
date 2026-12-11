@@ -27,7 +27,7 @@ const PAD = 40; const GAP = 20; const IN = 18;
 const TITLE = 17; const HERO = 26; const SMALL = 12; const BODY = 13; const BLH = 18; const SLH = 16; const BLOCK = 12;
 
 // The tile of one use case: its height for a width, and a drawing function for a position and a row height.
-function tile(v, pal, cw, rtl, color) {
+function tile(v, pal, cw, rtl, color, language) {
   const inW = cw - 2 * IN; const ops = []; let y = IN + 6;
   const anchor = rtl ? 'end' : 'start';
   const tx = (x) => (rtl ? x + cw - IN : x + IN);
@@ -74,7 +74,7 @@ function tile(v, pal, cw, rtl, color) {
   // C27 (REQ-564): the use case's own chart (its lead type follows its analytics technique), in the deck palette.
   {
     const ch = 150; const cy0 = y + 12;
-    const svg = ucChartSvg(chartTypesFor(v)[0], v, { w: inW, h: ch, palette: { cats: [color, ...(pal.cats || []).filter((c) => c !== color)] } });
+    const svg = ucChartSvg(chartTypesFor(v)[0], v, { w: inW, h: ch, language, palette: { cats: [color, ...(pal.cats || []).filter((c) => c !== color)] } });
     ops.push((x, yt) => svg.replace(/^<svg /, `<svg x="${x + IN}" y="${yt + cy0}" `));
     y += ch + 12;
   }
@@ -110,7 +110,7 @@ export const MAX_PAGE_H = 3 * A4_H; // an infographic page is at most three A4 p
 
 // svg: a finished infographic; views: the agent card views (agentModel ranked); pal: { page, card, ink, body, muted, accent }.
 // Returns the svg grown by the tiles, one tall picture. It carries <!--cut:y--> marks where it may be cut into pages (splitInfographic).
-export function withPanelTiles(svg, views, pal, { rtl = false } = {}) {
+export function withPanelTiles(svg, views, pal, { rtl = false, language } = {}) {
   if (!Array.isArray(views) || !views.length) return svg;
   const head = /^<svg [^>]*>/.exec(svg)?.[0];
   const W = Number(/ width="(\d+)"/.exec(head || '')?.[1]); const H0 = Number(/ height="(\d+)"/.exec(head || '')?.[1]);
@@ -120,7 +120,7 @@ export function withPanelTiles(svg, views, pal, { rtl = false } = {}) {
   const cw = (W - 2 * PAD - (colN - 1) * GAP) / colN;
   const rows = [];
   for (let i = 0; i < views.length; i += colN) {
-    const row = views.slice(i, i + colN).map((v) => tile(v, pal, cw, rtl, colorOf.get(v.domain) || pal.accent));
+    const row = views.slice(i, i + colN).map((v) => tile(v, pal, cw, rtl, colorOf.get(v.domain) || pal.accent, language));
     rows.push({ tiles: row, h: Math.max(...row.map((t) => t.h)) });
   }
   let y = H0 + 10; let body = `<!--cut:${y}-->`;

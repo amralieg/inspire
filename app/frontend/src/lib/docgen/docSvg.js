@@ -166,7 +166,7 @@ const designRtl = (m, svg) => (m.rtl ? rtlSvg(svg) : svg);
 const panelPalette = (theme) => (theme.design ? paletteOf(theme.design, theme.tokens) : { page: theme.bg, card: theme.surface, ink: theme.ink, body: theme.ink, muted: theme.muted, accent: theme.accents[0], cats: theme.accents });
 export const infographicSvg = (m, theme, views = null) => withDocLanguage(m.language, () => withLabels(m.labels, () => {
   const svg = infographicSvgOf(m, theme, views);
-  return views ? withPanelTiles(svg, views, panelPalette(theme), { rtl: m.rtl }) : svg.replace(/<!--cut:\d+-->/g, '');
+  return views ? withPanelTiles(svg, views, panelPalette(theme), { rtl: m.rtl, language: m.language }) : svg.replace(/<!--cut:\d+-->/g, '');
 }));
 export const infographicPagesSvg = (m, theme, views = null) => splitInfographic(infographicSvg(m, theme, views));
 function infographicSvgOf(m, theme, views = null) {

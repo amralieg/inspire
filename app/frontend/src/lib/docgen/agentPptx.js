@@ -288,7 +288,7 @@ function portfolio(d, m) {
   if (m.domains.length > shown.length) d.text(s, 0.8, 2.45 + shown.length * step, 3.9, step, `+${m.domains.length - shown.length} ${T('doc_domains')}`, { size: 16, color: C.muted, anchor: 'middle' });
   // REQ-809/810: the priority graph of the App (priority against feasibility), every circle labelled with the UC part of its id.
   d.rect(s, 5.05, 1.8, 4.6, 4.95, C.page, { radius: 0.14, line: [C.line, 1] });
-  s.addImage({ data: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(portfolioChartSvg('matrix', m.ranked, { w: 460, h: 480 }))))}`, x: 5.1, y: 1.85, w: 4.5, h: 4.7, objectName: 'overview:priority_graph' });
+  s.addImage({ data: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(portfolioChartSvg('matrix', m.ranked, { w: 460, h: 480, language: m.language }))))}`, x: 5.1, y: 1.85, w: 4.5, h: 4.7, objectName: 'overview:priority_graph' });
   d.rect(s, 9.8, 1.8, 2.93, 4.95, C.sand, { radius: 0.14 });
   d.text(s, 10.0, 1.95, 2.55, 0.36, T('doc_quality_distribution'), { size: S.heading, color: C.ink, bold: true });
   const total = Math.max(1, m.qualityRows.reduce((a, r) => a + r[1], 0));

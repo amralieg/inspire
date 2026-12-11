@@ -14,7 +14,7 @@ function formulaLine(part, currency) {
 
 const finite = (v) => (v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
 
-function fromLedger(entry) {
+function fromLedger(entry, language) {
   const y = entry?.yearly;
   const amount = finite(y?.total?.amount);
   if (amount === null) return null;
@@ -23,7 +23,7 @@ function fromLedger(entry) {
   const sum = parts.reduce((s, p) => s + p.amount, 0);
   const factors = sum > 0 ? parts.map((p) => ({ name: p.name, share: p.amount / sum, formula: p.formula })) : [];
   const top = factors.length ? factors.reduce((a, b) => (b.share > a.share ? b : a)) : null;
-  const story = top ? `${moneyText(currency, amount)} a year, mostly from ${top.name} (${Math.round(top.share * 100)}%).` : '';
+  const story = top ? `${moneyText(currency, amount, language)} a year, mostly from ${top.name} (${Math.round(top.share * 100)}%).` : '';
   // REQ-507 L8: a saved story (approved or not; docModel shows only an approved one) and the saved projection win.
   const saved = valueFromSaved(entry);
   return { amount, currency, status: y.calculated === true ? 'calculated' : 'estimated', verb: y.verb || '', story: entry.answers?.story || story, yearly: saved?.yearly || [], factors };
@@ -36,10 +36,10 @@ function fromTotals(entry) {
 }
 
 // byId: calculated.byId (wins). totals: valueTotals, whose use_cases hold the run's estimates.
-export function docValuesOf({ byId, totals } = {}) {
+export function docValuesOf({ byId, totals, language } = {}) {
   const out = {};
   for (const [id, e] of Object.entries(totals?.use_cases || {})) { const v = fromTotals(e); if (v) out[id] = v; }
-  for (const [id, e] of Object.entries(byId || {})) { const v = fromLedger(e); if (v) out[id] = v; }
+  for (const [id, e] of Object.entries(byId || {})) { const v = fromLedger(e, language); if (v) out[id] = v; }
   return out;
 }
 

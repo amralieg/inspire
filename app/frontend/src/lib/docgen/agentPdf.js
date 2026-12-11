@@ -689,7 +689,7 @@ function cardPage(card, m, b, max = CARD_TEXT_MAX, drop = 0, cap = CARD_LIST_MAX
   const projHtml = proj.length || facs.length ? `<div class="pcard">${proj.length ? `<div class="pj"><h4>${esc(T('value_projection'))}</h4><table class="proj"><thead><tr><th>${esc(T('value_year'))}</th><th>${esc(T('value_low'))}</th><th>${esc(T('value_likely'))}</th><th>${esc(T('value_high'))}</th></tr></thead><tbody>`
     + `${proj.map((y) => `<tr><td>${esc(T('value_year_n', { n: y.year }))}</td><td dir="ltr">${b.html(y.low)}</td><td class="lk" dir="ltr">${b.html(y.likely)}</td><td dir="ltr">${b.html(y.high)}</td></tr>`).join('')}</tbody></table></div>` : ''}${facs.length ? `<div class="how"><h5>${esc(T('value_how'))}</h5>${facs.map((f) => `<div class="hf"><b${b.dir(f.name)}>${b.text(f.name)}</b> <span class="sh">${esc(f.share)}%</span>${f.formula ? `<div${b.dir(f.formula)}>${b.text(f.formula)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>` : '';
   const chH = [150, 100, 60, 60][Math.min(drop, 3)]; // REQ-593f: the charts shrink (150, 100, 60 px), then one chart stays, before they go
-  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH })).join('')}</div>`, h: chH + 14 };
+  const charts = { html: `<div class="ucharts">${chartTypesFor(v).slice(0, drop > 2 ? 1 : 2).map((t) => ucChartSvg(t, v, { w: chartW, h: chH, language: m.language })).join('')}</div>`, h: chH + 14 };
   const stacked = (l, r) => l.length > 0 && r.length > 0 && r.every((x) => !x.fact); // (+10: the stacked gap in the CSS) a continuation page: the Value block sits under the story at the left edge (CSS .cols:has)
   const segH = (seg) => (seg.render ? seg.pad + (seg.extra ? seg.extra(seg.right) : 0) + (seg === cols && stacked(seg.left, seg.right) ? (a, c) => a + c + 10 : Math.max)(seg.left.reduce((a, x) => a + x.h, 0), seg.right.reduce((a, x) => a + x.h, 0)) : seg.h);
   const segs = [top, ...(drop < 4 ? [charts] : []), cols, ...(val ? [val] : []), ...(drop < 5 ? [{ html: projHtml, h: projH }] : []), foot];
@@ -778,7 +778,7 @@ function sections(m) {
     blocks: short, extra: { section: 'executive', cls: 'exec' } });
   // REQ-667: the purpose and the two portfolio charts are their own page, so the executive summary stays one page.
   if (hasPurpose) flow(out, 'purpose', { head: hp, blocks: [...pp.map((p) => ({ html: `<div class="txt purp">${p.html}</div>`, h: p.h + 2 })),
-    { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2 })).join('')}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
+    { html: `<div class="pcharts">${['matrix', 'quality-mix'].map((t) => portfolioChartSvg(t, m.ranked, { w: pw, h: ph2, language: m.language })).join('')}</div>`, h: ph2 + 18 }], extra: { section: 'purpose' } });
   // How to read
   const half = CW / 2 - 6 - 28;
   const legend = DOC_QUALITY_ORDER.map((l) => `<span><i class="dot" style="background:#${qualityColor(l).toLowerCase()}"></i>${esc(l)} <b>${m.qualityCounts[l]}</b></span>`).join('');

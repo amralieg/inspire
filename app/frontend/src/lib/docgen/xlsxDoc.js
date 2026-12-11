@@ -116,7 +116,7 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
   [['Use cases', us.length], ['Domains', domains.length], ['Total value', model.total?.text || '']].forEach(([k, v], i) => { sum.getCell(`A${7 + i}`).value = k; sum.getCell(`A${7 + i}`).font = { bold: true }; sum.getCell(`B${7 + i}`).value = v; sum.getCell(`B${7 + i}`).alignment = { horizontal: 'left' }; if (k === 'Total value') sum.getCell(`B${7 + i}`).font = VALUE_FONT(); });
   sum.mergeCells('C7:E10'); Object.assign(sum.getCell('C7'), { value: VALUE_CAVEATS, font: { italic: true, size: 9 }, alignment: { wrapText: true, vertical: 'top', horizontal: 'left' } }); // REQ-594m: the three disclaimers beside the headline total
   if (chartPng) { // REQ-809/810: the priority graph on the Summary, every circle labelled with its UC part
-    const bytes = await chartPng(portfolioChartSvg('matrix', us, { w: 900, h: 400 })).catch(() => null);
+    const bytes = await chartPng(portfolioChartSvg('matrix', us, { w: 900, h: 400, language: model.language })).catch(() => null);
     if (bytes?.length) sum.addImage(wb.addImage({ base64: base64(bytes), extension: 'png' }), { tl: { col: 5.3, row: 1 }, ext: { width: 720, height: 320 } });
   }
   const got = model.consultant; // REQ-631: the discovery cost saved, the same figure the other exports show, in green

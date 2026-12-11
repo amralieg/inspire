@@ -14,7 +14,7 @@ export { SCENARIO_IDS };
 export const DIMS = { landscape: { W: SIZE.landscape.w, H: SIZE.landscape.h }, portrait: { W: SIZE.portrait.w, H: SIZE.portrait.h } };
 
 // The infographic of one use case: { svg, scenario, width, height }.
-export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null, value = null, appUrl = '', sessionId = '', business = '', date = '' } = {}) {
+export function renderInfographic(useCase, { orientation = 'landscape', scenario = '', content = null, theme = null, logo = '', rtl = false, labels = null, value = null, appUrl = '', sessionId = '', business = '', date = '', language } = {}) {
   const row = useCase && typeof useCase === 'object' ? useCase : {};
   const orient = orientation === 'portrait' ? 'portrait' : 'landscape';
   const dark = theme?.mode === 'dark'; const keep0 = { ...P }; const keepT = { ...TINT }; // T-DOC-03: Dark paints the page and the neutral inks from the theme (the color roles stay)
@@ -22,7 +22,7 @@ export function renderInfographic(useCase, { orientation = 'landscape', scenario
   if (dark) for (const k of Object.keys(TINT)) TINT[k] = '#' + [1, 3, 5].map((i) => Math.round(parseInt(theme.surface.slice(i, i + 2), 16) * 0.8 + parseInt(k.slice(i, i + 2), 16) * 0.2).toString(16).padStart(2, '0')).join('');
   try { const r = drawOne(); return dark ? { ...r, svg: r.svg.replace(/(<rect width="\d+" height="\d+" fill=")#FBF9F6"/, `$1${theme.bg}"`) } : r; } finally { Object.assign(P, keep0); Object.assign(TINT, keepT); }
   function drawOne() {
-  if (scenario === 'story') { const accent = theme?.accents?.[0] || ''; const s = storyPage(row, { orientation: orient, accent: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '', value, appUrl, sessionId, business, date }); return { svg: s.svg, scenario: 'story', width: s.width, height: s.height }; }
+  if (scenario === 'story') { const accent = theme?.accents?.[0] || ''; const s = storyPage(row, { orientation: orient, accent: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '', value, appUrl, sessionId, business, date, language }); return { svg: s.svg, scenario: 'story', width: s.width, height: s.height }; }
   const pick = content && typeof content === 'object' ? content : null;
   const want = SCENARIO_IDS.includes(scenario) ? scenario : pick && SCENARIO_IDS.includes(pick.scenario) ? pick.scenario : fallbackPick(row).scenario;
   let id = want;
