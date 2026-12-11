@@ -40,3 +40,16 @@ for (const language of ['Arabic', 'Japanese', 'French']) {
     assert.deepEqual(found, {});
   });
 }
+
+// REQ-C47-CUJ-B-BUG-15: a language given as an ISO code ('he', 'ar') reads money in its notation, as its name does; the dialog preview draws in the chosen language.
+for (const language of ['he', 'ar']) {
+  test(`BUG-15: infographic of language code ${language} carries no English compact money`, () => {
+    const m = buildDocModel({ businessName: 'Acme Bakes', useCases: UCS, values: mkValues(), summary: SUMMARY, options: defaultDocOptions(language), language });
+    assert.deepEqual([...new Set(plain(infographicSvg(m, themes[0])).match(EN) || [])], []);
+  });
+}
+test('BUG-15: the dialog preview passes the document language to infographicFor', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/components/GenerateDocsDialog.jsx', import.meta.url), 'utf8');
+  assert.match(src.match(/infographicFor\([^\n]*/)[0], /language/);
+});
