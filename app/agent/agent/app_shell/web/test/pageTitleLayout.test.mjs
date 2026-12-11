@@ -70,3 +70,25 @@ test('the longest title the App accepts (80 characters) keeps a readable width a
     await context.close();
   }
 });
+
+// REQ-168 (c61 vb09e): at 1440 wide, after the Ask (Genie) panel was opened and closed, the page title keeps a readable width and
+// at most two lines. The original failure was "Suspicious Card Reuse Monitor" wrapping one letter per line beside the open Ask panel.
+test('REQ-168 at 1440px with Ask (Genie) opened and closed the page title is not squeezed to one letter per line', async () => {
+  const name = 'Suspicious Card Reuse Monitor';
+  const { page, context } = await openApp(browser, served.base, appInfo({ title: BRAND }, 1, { title: name }), { width: 1440, height: 900, hash: '#/n01_u05/dashboard' });
+  try {
+    await page.locator('.pg-h h1').waitFor({ timeout: 20000 });
+    for (const mode of ['genie', 'screen']) {
+      await page.locator(`[data-mode=${mode}]`).click();
+      await page.waitForTimeout(800);
+    }
+    await page.locator('.pg-h h1').waitFor({ timeout: 20000 });
+    await resizeTo(page, 1440, 900);
+    const m = await page.evaluate(measure);
+    assert.equal(m.sideGenie, 0, 'there is no side Ask panel beside the title');
+    assert.ok(m.titleWidth >= 260, `the title is ${m.titleWidth}px wide, it is squeezed into a narrow column`);
+    assert.ok(m.titleLines <= 2, `the title wraps to ${m.titleLines} lines, one letter per line is the failure`);
+  } finally {
+    await context.close();
+  }
+});
