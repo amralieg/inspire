@@ -23,3 +23,16 @@ test('REQ-451: every number input on the Value story parameters has a unit besid
     assert.match(unitOf.build_cost, /^[A-Z]{3}$/);
   } finally { await ui.close(); }
 });
+
+test('REQ-451: the build cost and run cost boxes show their currency beside the number', async () => {
+  const { ui, card, page } = await openCard(mountReq507({ plan: FACTOR_PLAN }));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo507(dialog, 'economics:cost');
+    const units = await dialog.locator('[data-wizard-page="economics:cost"] label').evaluateAll((ls) => ls
+      .filter((l) => l.querySelector('input[type=number]'))
+      .map((l) => (l.querySelector('[data-cost-unit]')?.textContent || '').trim()));
+    assert.equal(units.length, 2);
+    for (const u of units) assert.match(u, /^[A-Z]{3}$/, 'each cost box names its currency');
+  } finally { await ui.close(); }
+});

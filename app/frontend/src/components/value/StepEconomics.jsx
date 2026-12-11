@@ -11,13 +11,13 @@ const INPUT = 'w-28 rounded-md border border-border px-2 py-1 text-end text-sm t
 export { paybackText };
 
 // A cost box keeps its own typing; an empty box takes the cost away. economics is the answers.economics object, sent whole to onEconomics.
-function CostBox({ label, value, onChange }) {
+function CostBox({ label, value, currency, onChange }) {
   const [draft, setDraft] = useState(value ? String(value) : '');
   return (
     <label className="flex items-center justify-between gap-3 text-sm font-semibold text-text-primary">
       {label}
       <input type="number" min={0} step="any" aria-label={label} value={draft} className={INPUT}
-        onChange={(e) => { setDraft(e.target.value); onChange(e.target.value === '' || Number(e.target.value) < 0 ? null : Number(e.target.value)); }} />
+        onChange={(e) => { setDraft(e.target.value); onChange(e.target.value === '' || Number(e.target.value) < 0 ? null : Number(e.target.value)); }} /><span data-cost-unit="" className="w-10 shrink-0 text-xs text-text-tertiary">{currency}</span>
     </label>
   );
 }
@@ -56,8 +56,8 @@ export default function StepEconomics({ page, answers, currency, projection, onE
   return (
     <div data-wizard-page="economics:cost" className="space-y-3">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-6 gap-y-1.5">
-        <CostBox label="Build cost (one-off)" value={economics.build_cost} onChange={(v) => set({ build_cost: v })} />
-        <CostBox label="Run cost per year" value={economics.run_cost_per_year} onChange={(v) => set({ run_cost_per_year: v })} />
+        <CostBox label="Build cost (one-off)" currency={currency} value={economics.build_cost} onChange={(v) => set({ build_cost: v })} />
+        <CostBox label="Run cost per year" currency={currency} value={economics.run_cost_per_year} onChange={(v) => set({ run_cost_per_year: v })} />
       </div>
       {projection && (gross ? (
         <p data-gross-3y="" className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary">
