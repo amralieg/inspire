@@ -142,6 +142,7 @@ import ResultsOverview from '../components/results/ResultsOverview';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
+import BodyPortal from '../components/BodyPortal';
 import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
 import { useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
@@ -2432,7 +2433,11 @@ export default function ResultsPage({
         </>
       )}
 
-      {fileProblem && !docsPanelOpen && <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />}
+      {fileProblem && !docsPanelOpen && (
+        <BodyPortal>
+          <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />
+        </BodyPortal>
+      )}
 
         {calcFor && (
           <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDb} warehouseId={warehouseId}
