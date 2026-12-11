@@ -1398,6 +1398,7 @@ test('a build whose job ended before go/inspire picked the version up says so in
   assert.equal(choices[0].label, 'Build it without the App');
   assert.equal(choices[0].url, '', 'without a notebook link the choice writes one');
   assert.equal(w.stoppedChoices({ notebookUrl: 'https://x/nb' })[0].url, 'https://x/nb');
+  assert.deepEqual(w.stoppedChoices().map((c) => c.id), ['notebook'], 'REQ-595c: no argument still offers the one choice');
   const filling = { ...queued, reason: 'the run building v2 ended (CANCELED) while v2 was still filling' };
   assert.equal(w.stoppedWords(filling), 'the run building v2 ended (CANCELED) while v2 was still filling', 'a run that stopped while filling keeps its own words');
   assert.equal(w.stoppedWords({ reason: 'the run building v2 ended (Finished) while v3 was still queued' }), 'the run building v2 ended (Finished) while v3 was still queued', 'the version in the reason must match');
