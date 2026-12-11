@@ -451,7 +451,7 @@ function ValuePanelHarness({ step }) {
   };
   return (
     <ThemeProvider>
-      <MvpValuePanel uc={HARNESS_USE_CASE} sessionId={HARNESS_SESSION_ID} settings={SETTINGS} apiFetch={apiFetch} apiPostJson={apiPostJson} measure={measure} />
+      <MvpValuePanel uc={HARNESS_USE_CASE} sessionId={HARNESS_SESSION_ID} settings={SETTINGS} apiFetch={apiFetch} apiPostJson={apiPostJson} measure={measure} mayEdit={new URLSearchParams(window.location.search).get('mayEdit') !== '0'} />
     </ThemeProvider>
   );
 }
