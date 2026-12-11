@@ -17,3 +17,10 @@ def test_the_audience_entry_is_built_with_that_copy_and_the_audience_principal(a
                                                    agent_ns["implement_audience_grant_why"]("admins"), exact=True)
     assert entry["principal"] == "admins" and entry["statements"] == ["GRANT SELECT ON TABLE `c`.`s`.`t` TO `admins`"]
     assert entry["why"].endswith("with each person's own access.")
+
+
+def test_the_audience_copy_names_the_grantee_verbatim_for_any_group_name(agent_ns):
+    for group in ("account users", "sales-emea", "All Workspace Users"):
+        why = agent_ns["implement_audience_grant_why"](group)
+        assert why.startswith(f"These commands give {group} read access"), why
+        assert "admin" not in why.lower() and "Ask your" not in why, why

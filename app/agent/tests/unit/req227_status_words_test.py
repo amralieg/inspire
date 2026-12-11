@@ -104,3 +104,10 @@ def test_a_bare_internal_token_is_still_rewritten_to_plain_words(agent_ns):
     assert agent_ns["implement_plain_change_text"]("Skip __constraints") == "Skip constraints"
     assert agent_ns["implement_plain_change_text"]("read main.inspire.demand_out__series and __constraints") == (
         "read main.inspire.demand_out__series and constraints")
+
+
+def test_a_versioned_view_name_in_a_genie_change_line_reads_plainly(agent_ns):
+    change = {"method_was": "read the __v6 view", "method_now": "read the __candidate view", "why": "", "cause": "other"}
+    notes = agent_ns["implement_genie_change_notes"](_fill(change))
+    assert notes and [term for note in notes for term in internal_hits(note)] == [], notes
+    assert not any("__" in note for note in notes), notes
