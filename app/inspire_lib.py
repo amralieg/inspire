@@ -67691,7 +67691,8 @@ class JobLauncher:
                   f"WHERE {INSPIRE_CURRENT_ROWS}: the latest run with people's changes. Never take the newest as_of_date for the "
                   f"latest run. To count a run's records or compare runs, read `{inspire_run_log_table(context['result_table'])}`, "
                   f"one row per record of each run with its run_id, as_of_date, ran_at, record_key, rank and tier, never the "
-                  f"result table's rows. When runs keep people's changes, edited_by_person is true on a record a person changed "
+                  f"result table's rows. The App's Run date is as_of_date: for a question about a run date, filter as_of_date, "
+                  f"never ran_at, the time the run finished, which is not the date its result applies to. When runs keep people's changes, edited_by_person is true on a record a person changed "
                   f"or added, and not_listed_since is when the runs stopped listing such a record, which the App tags "
                   f"'{INSPIRE_NOT_IN_RUN}'."
                 + (f"\nSection 7, Business Output, of the notebook's instruction:\n{output.group(1).strip()}" if output else "")

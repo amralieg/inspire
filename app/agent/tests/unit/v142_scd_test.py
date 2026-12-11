@@ -746,6 +746,7 @@ def test_the_output_prompts_name_the_change_history(agent_ns, tmp_path):
             "change_source, changed_by") in brief
     assert f"The current rows, which people act on, are WHERE {CURRENT}" in brief
     assert "Never take the newest as_of_date for the latest run." in brief
+    assert "The App's Run date is as_of_date: for a question about a run date, filter as_of_date, never ran_at" in brief
 
 
 HISTORY_OBJECTS = {"{inspire_table_name(table)}", "{inspire_table_name(inspire_run_log_table(table))}", "{log}", "{inspire_table_name(stage)}",
