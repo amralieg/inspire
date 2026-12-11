@@ -14,8 +14,8 @@ printf '#!/bin/bash\necho "SUBMITTED run 1 results /x"\nsleep 25\n' >"$T/py_ok";
 s=$(date +%s); ONLY=suite PY="$T/py_ok" RUNIDS="$T/ids2" timeout 40 bash "$S" 2>&1 </dev/null | tail -1 >/dev/null; e=$(( $(date +%s) - s ))
 [[ $e -lt 15 ]] && ok "pipe to tail returns in ${e}s" || bad "pipe to tail hung ${e}s"
 # 3 prove() with no installs.jsonl returns RED, not FileNotFoundError
-mkdir -p "$T/w"; cp "$D"/walk_suite.py "$D"/install_sha.py "$T/w/" 2>/dev/null
-out=$(cd "$T/w" && /usr/bin/python3.12 -I -c "
+mkdir -p "$T/w"; cp "$D"/walk_suite.py "$D"/../../tools/install/install_sha.py "$T/w/" 2>/dev/null
+out=$(cd "$T/w" && WALK_WS=/tmp/walk_ws_unused /usr/bin/python3.12 -I -c "
 import sys;sys.path.insert(0,'.')
 import walk_suite,install_sha
 install_sha.walk_token=lambda:'t'; install_sha.served_state=lambda a,t:({'envSkipsSetupWizard':True,'frontendBuild':{'jsBundle':'x.js'}},['x.js'])
