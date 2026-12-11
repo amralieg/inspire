@@ -63,3 +63,15 @@ def test_the_weather_must_exclude_still_refuses_and_never_answers(tmp_path, ques
     turn = ask(s, question, page=forecast_page()["id"])
     assert turn["refused"] is True and turn["answer"].startswith(shell_agent.OFF_TOPIC)
     assert llm.main_calls() == []
+
+
+def test_req_212_the_count_note_is_plain_and_the_refusal_names_the_scope_not_the_terse_line(tmp_path):
+    """REQ-212: no 'counted ... for every row of every run' note, and the off-scope refusal is more than 'This is not related to this use case.'"""
+    result = {"sql": "SELECT COUNT(*) AS transactions FROM inspire_kinds_rc7._inspire.sales_transactions", "rows": [{"transactions": 3333}]}
+    assert "every row of every run" not in shell_agent.genie_note("There are 3,333 sales transactions in total.", result)
+    llm = FakeLLM([said("ok")], related=lambda body: False)
+    s = forecast_shell(tmp_path, llm, SCOPE_SOURCES)
+    turn = ask(s, "What is the weather in Paris?", page=forecast_page()["id"])
+    assert turn["refused"] is True
+    assert "This is not related to this use case." not in turn["answer"]
+    assert turn["answer"].startswith(shell_agent.OFF_TOPIC) and "- " in turn["answer"], turn["answer"]

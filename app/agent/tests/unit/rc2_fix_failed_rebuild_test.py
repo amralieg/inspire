@@ -147,3 +147,17 @@ def test_a_saved_definition_is_put_back_under_the_owned_view_name_and_a_non_view
     assert restore(VIEW, LIVE_V6) == LIVE_V6_REPLACE, "the statement keeps the saved column list and query, under the owned view name"
     with pytest.raises(ValueError, match="is not a view"):
         restore(VIEW, "CREATE TABLE `inspire_kinds_rc7`.`_inspire`.`x` (a INT)")
+
+
+def test_req_197_a_failed_rebuild_leaves_the_published_app_reading_its_v6_view_with_its_audience_granted(agent_ns):
+    """REQ-197: after a rebuild that fails to publish, the App still reads the definition it published and its audience can read it."""
+    spark = FakeSpark({VIEW: LIVE_V6})
+    obj = _obj(agent_ns, spark)
+    context = _context()
+    context["live_views"] = {}
+    agent_ns["create_scope_views"](spark, _scopes(), live=context["live_views"])
+    assert spark.live[VIEW] == CANDIDATE_V7_SQL
+    obj._implement_restore_live_views(context, "app")
+    assert spark.live[VIEW] == LIVE_V6_REPLACE, "the view the published App reads is the v6 definition again, not the failed v7 candidate"
+    assert any(s.startswith("GRANT SELECT ON TABLE") and f"TO `{AMR}`" in s for s in spark.statements), "the audience can read it again"
+    assert context["permissions"] == [], "the App is not left waiting for access"
