@@ -30219,6 +30219,11 @@ def implement_app_models() -> list:
                               if m.get("llm_endpoint_name") and _model_is_selectable(m)))[:3]
 
 
+def implement_app_endpoints(context) -> list:
+    tagged = str(((context.get("spec") or {}).get("config") or {}).get("ai_endpoint") or "").strip()
+    return list(dict.fromkeys(([tagged] if tagged else []) + implement_app_models()))
+
+
 def implement_app_missing_endpoints(resources, endpoints) -> list:
     held = {(r.get("serving_endpoint") or {}).get("name") for r in resources or [] if isinstance(r, dict)}
     return [e for e in endpoints or [] if e not in held]
@@ -71871,7 +71876,7 @@ class JobLauncher:
                     app = self._implement_api("POST", "/api/2.0/apps", {
                         "name": app_name, "description": f"{self._implement_app_owner_tag(context['uc_id'])}: {context['use_case'].get('Name')}"[:250],
                         "resources": implement_app_resources([], jobs, on_lakebase, self._implement_app_warehouse(context),
-                                                                implement_app_models()),
+                                                                implement_app_endpoints(context)),
                         **({"user_api_scopes": scopes} if scopes else {})})
                 except Exception as create_error:
                     raise ImplementBlocked(f"the App {app_name} could not be created: {redact_error(create_error)[:500]}")
@@ -71881,7 +71886,7 @@ class JobLauncher:
             app = self._implement_app_scopes(app_name, app, scopes, warnings, poll_s)
             app, resourced = self._implement_app_job_resources(app_name, app, jobs, warnings, on_lakebase, poll_s,
                                                                "" if merged else self._implement_app_warehouse(context),
-                                                               implement_app_models())
+                                                               implement_app_endpoints(context))
             if on_lakebase and not implement_app_holds_postgres(app.get("resources") or []):
                 to_delta("go/inspire could not give the App its Lakebase database as a resource")
             if not merged:

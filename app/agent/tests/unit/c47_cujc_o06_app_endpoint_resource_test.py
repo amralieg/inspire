@@ -15,3 +15,16 @@ def test_REQ_C47_CUJ_C_O06_the_created_app_lists_a_serving_endpoint_resource(age
     kinds = {k for r in create[2]["resources"] for k in r if k != "name"}
     assert any((r.get("serving_endpoint") or {}).get("name") == "databricks-claude-sonnet-4" for r in create[2]["resources"]), kinds
     assert "serving_endpoint" in kinds, f"the App resources are {sorted(kinds)}; none names the serving endpoint with CAN_QUERY"
+
+
+def test_REQ_C47_CUJ_C_O06_the_created_app_declares_the_job_tag_endpoint_even_with_no_configured_models(agent_ns, sdk_stub):  # REQ-C47-CUJ-C-O06
+    held = [{"name": "serving-endpoint-1", "serving_endpoint": {"name": "databricks-claude-sonnet-4", "permission": "CAN_QUERY"}}]  # what the created App reports back
+    created = {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1", "resources": held}
+    read = dict(created, user_api_scopes=["sql:restricted-query", "genie"])
+    inst, context, calls, _imported = _deploy_inspire(agent_ns, NEW_APP + [created, read, NO_AUDIENCE] + DEPLOYED, access=[])
+    agent_ns["implement_app_models"] = lambda: []  # settings.agent.models empty: the only endpoint is the one the job tag names (config.ai_endpoint)
+    context = _user_context(agent_ns, context, decisions=False)
+    context["spec"].setdefault("config", {})["ai_endpoint"] = "databricks-claude-sonnet-4"
+    inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
+    create = next(c for c in calls if c[:2] == ("POST", "/api/2.0/apps"))
+    assert {"name": "serving-endpoint-1", "serving_endpoint": {"name": "databricks-claude-sonnet-4", "permission": "CAN_QUERY"}} in create[2]["resources"]
