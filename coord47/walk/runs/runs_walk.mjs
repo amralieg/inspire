@@ -6,7 +6,7 @@
 //   --delete-run  a run the walk itself created; only this one is ever deleted (first cell only).
 //   --fixture     JSON file {biz, rows:[{plan,status}]} from the fixture job (runs it created); the first finished row that is not --run becomes the throwaway when --delete-run is absent. Neither: delete-confirm is NOT-RUN and the dialog is cancelled.
 import { readFileSync } from 'node:fs';
-import { pickThrowaway, throwawayVerdict, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk } from './runs_helpers.mjs';
+import { pickThrowaway, createThrowaway, throwawayVerdict, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -173,8 +173,9 @@ const WALK = {
       archivedNow = false;
       parts.push('archived then restored');
       // k3: delete-confirm on the throwaway run the fixture made (never the --run fixture, never a run the walk did not create).
-      if (!DELETE_RUN) { parts.push('delete-confirm NOT-RUN: no --delete-run / --fixture throwaway'); return { note: parts.join(' | '), rag: 'AMBER' }; }
-      const tid = DELETE_RUN;
+      const made = DELETE_RUN || DRY ? null : await createThrowaway(page.request, APP, ctx.q); const seeded = made?.id || null; if (made) { parts.push(made.note); res.throwaway = made; }
+      if (!DELETE_RUN && !seeded) { parts.push('delete-confirm NOT-RUN: no --delete-run / --fixture throwaway and none could be created'); return { note: parts.join(' | '), rag: 'AMBER' }; }
+      const tid = DELETE_RUN || seeded;
       const fe = throwawayVerdict(await archiveRun(page.request, APP, ctx.q, tid), tid); // 409 = already archived: the row is looked up in the Archived section below
       if (fe) { parts.push(fe.note); return { note: parts.join(' | '), rag: fe.rag }; }
       await hash(page, '#/runs');

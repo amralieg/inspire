@@ -81,10 +81,10 @@ def main():
     sys.exit(collect(*sys.argv[2:6], p))
 
 def collect(name, run, out, d, p):
-    s = wait(p, run)
+    s = wait(p, run); tries = [str(t.get("run_id")) for t in json.loads(db(p, "jobs", "get-run", run, "-o", "json")).get("tasks", [])]
     rows = rows_of(p, out); json.dump(rows, open(f"{d}/{name}.rows.json", "w"))
-    nb = [r.get("id") for r in rows if bad(r)]
-    print(f"{name} run {run} {s.get('result_state')} rows {len(rows)} red {len(nb)} {nb[:5]}")
-    return 0 if s.get("result_state") == "SUCCESS" and rows and not nb else 1
+    nb = [r.get("id") for r in rows if bad(r)]   # REQ-668: a retry overwrites results.json and hides the first attempt's reds; max_retries 0 means exactly one attempt
+    print(f"{name} run {run} {s.get('result_state')} rows {len(rows)} red {len(nb)} {nb[:5]} attempts {len(tries)} {tries if len(tries) != 1 else ''}")
+    return 0 if s.get("result_state") == "SUCCESS" and rows and not nb and len(tries) == 1 else 1
 
 main()

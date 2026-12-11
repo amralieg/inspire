@@ -70,6 +70,17 @@ export function pollGapsOk(gaps) {
 }
 
 // k3 (RUN-2): delete-confirm needs a run the walk made itself. The fixture JSON ({biz, rows:[{plan,status}]}, printed by the fixture job) lists only runs it created; take one that is finished and is not the --run fixture. An explicit --delete-run wins. Never a Running/Enqueued run.
+// REQ-668 gateopus: the walk seeds its own throwaway (a deferred plan, then cancelled, so it is finished); the launch makes the plan id unique to a new session, and only that recorded id is ever deleted.
+export async function createThrowaway(request, app, q, now = new Date()) {
+  const plan = { plan_version: 1, plan_id: 'pending-throwaway', session_id: 'pending', run_type: 'Discover', order: 1, domain: 'Throwaway', core_tables: ['main.default.throwaway'], planned_at: now.toISOString() };
+  try {
+    const r = await request.post(`${app}/api/inspire/runplans/launch`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, runs: [{ selected: false, plan }] } });
+    const b = await r.json().catch(() => ({})); const id = b?.runs?.[0]?.plan_id;
+    if (r.status() !== 200 || !id || !String(id).startsWith(`${b.session_id}-`)) return { id: null, note: `throwaway launch ${r.status()} gave no unique plan id` };
+    const c = await request.post(`${app}/api/inspire/runplans/cancel`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, planId: id } });
+    return { id, session: b.session_id, note: `throwaway ${id} created (session ${b.session_id}), cancel ${c.status()}` };
+  } catch (e) { return { id: null, note: `throwaway error ${String(e).slice(0, 80)}` }; }
+}
 export function pickThrowaway(fixture, { run = null, explicit = null } = {}) {
   if (explicit) return explicit;
   const done = /^(Failed|Cancelled|Canceled|Completed|Done)$/i;

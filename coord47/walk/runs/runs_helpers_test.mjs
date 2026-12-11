@@ -78,4 +78,13 @@ ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 late
   ok(typeof H2.throwawayVerdict === 'function' && H2.throwawayVerdict(200, 'T1') === null && H2.throwawayVerdict(409, 'T1') === null, 'gateopus RUN-2 throwaway archive 200/409 goes on to the Archived check');
   ok(/throwawayVerdict\(await archiveRun\(page\.request, APP, ctx\.q, tid\), tid\)/.test(W), 'gateopus runs_walk.mjs judges the throwaway archive status');
 }
+{ // REQ-668 gateopus: the walk creates its own throwaway; the recorded id is the launch's unique one, and the walk deletes only it
+  const H3 = await import('./runs_helpers.mjs'); const calls = [];
+  const req = { post: async (u, o) => { calls.push([u.replace(/.*runplans/, ''), o.data]); const sess = '17650001'; return { status: () => 200, json: async () => ({ session_id: sess, runs: [{ plan_id: `${sess}-throwaway`, status: 'deferred' }] }) }; } };
+  const t = typeof H3.createThrowaway === 'function' ? await H3.createThrowaway(req, 'A', { inspire_database: 'c.s', warehouse_id: 'w' }) : { id: null };
+  ok(t.id === '17650001-throwaway' && calls[0]?.[0] === '/launch' && calls[0][1].runs[0].selected === false && calls[1]?.[0] === '/cancel' && calls[1][1].planId === t.id, 'gateopus throwaway: a deferred plan is launched, its unique id recorded and cancelled');
+  const bad = typeof H3.createThrowaway === 'function' ? await H3.createThrowaway({ post: async () => ({ status: () => 200, json: async () => ({ session_id: 's', runs: [{ plan_id: 'pending-throwaway' }] }) }) }, 'A', {}) : { id: 'x' };
+  ok(bad.id === null, 'gateopus throwaway: a non-unique plan id is never recorded (so never deleted)');
+  ok(/createThrowaway\(page\.request, APP, ctx\.q\)/.test(W) && /tid = DELETE_RUN \|\| seeded/.test(W), 'gateopus runs_walk.mjs deletes only --delete-run or the throwaway it created');
+}
 process.exit(fail);

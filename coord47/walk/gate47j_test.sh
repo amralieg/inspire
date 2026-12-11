@@ -39,9 +39,10 @@ GATE_SHA=03ab448f3e94 C06_APP=https://caller-set.example GATE_LOG="$T/lc" bash "
 cat >"$T/bin/dbx" <<'EOF'
 #!/bin/sh
 echo "$@" >>"$FAKE_CALLS"
+[ -n "$FAKE_TASKS" ] || FAKE_TASKS='[{"run_id":11,"attempt_number":0}]'
 case "$1 $2" in
   "apps get") echo "${FAKE_APP_JSON:-{}}";;
-  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"}}';;
+  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"},"tasks":'"$FAKE_TASKS"'}';;
   "workspace export") echo "$FAKE_ROWS";;
 esac
 EOF
@@ -67,6 +68,8 @@ GATE_APPURL=https://x.example PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"a","
 [[ $rc -ne 0 ]] && ok "AMBER row fails the gate collector (exit $rc)" || bad "AMBER row passed"
 for r in NOT-RUN SKIP ERROR ""; do PATH="$T/fb:$PATH" FAKE_ROWS="{\"rows\":[{\"id\":\"a\",\"rag\":\"$r\"}]}" python3 -I "$C" collect w1 1 /o "$T/d" --profile p >/dev/null 2>&1 && bad "rag '$r' passed" || ok "rag '$r' fails"; done
 PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"a","rag":"PASS"}]}' python3 -I "$C" collect w1 1 /o "$T/d" --profile p >/dev/null 2>&1 && ok "control: all-PASS rows pass" || bad "control all-PASS failed"
+# REQ-668 gateopus: a retried walk (2 attempts) fails and names both task runs; the all-PASS control above is 1 attempt
+PATH="$T/fb:$PATH" FAKE_TASKS='[{"run_id":11,"attempt_number":0},{"run_id":12,"attempt_number":1}]' FAKE_ROWS='{"rows":[{"id":"a","rag":"PASS"}]}' python3 -I "$C" collect w1 1 /o "$T/d" --profile p >"$T/att" 2>&1 && bad "a retried walk passed the collector" || { grep -q "attempts 2 \['11', '12'\]" "$T/att" && ok "retried walk fails and names both attempts" || bad "retry not named: $(cat "$T/att")"; }
 mk() { : >"$1"; for n in "$@"; do [[ $n == "$1" ]] && continue; echo "$n run 7 results /Workspace/x/$n" >>"$1"; done; }
 mk "$T/r5" suite runs docs c06 match; mk "$T/r6" suite runs docs c06 match c12; mk "$T/r0"
 PATH="$T/fb:$PATH" FAKE_ROWS='{"rows":[{"id":"a","rag":"PASS"}]}' python3 -I "$C" walks "$T/d" "$T/r5" --profile p >"$T/w5" 2>&1; rc=$?
@@ -96,8 +99,9 @@ env -u INSPIRE_REPO PATH="$T/gb:$PATH" python3 -I "$I/install_sha.py" 0123456789
 # 9(i) a subfolder without a readable results.json is red
 cat >"$T/fb/databricks" <<'EOF'
 #!/bin/sh
+[ -n "$FAKE_TASKS" ] || FAKE_TASKS='[{"run_id":11,"attempt_number":0}]'
 case "$1 $2" in
-  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"}}';;
+  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"},"tasks":'"$FAKE_TASKS"'}';;
   "workspace list") echo '[{"object_type":"DIRECTORY","path":"/o/a"},{"object_type":"DIRECTORY","path":"/o/b"}]';;
   "workspace export") case "$3" in /o/a/results.json) echo '{"rows":[{"id":"x","rag":"PASS"}]}';; *) exit 1;; esac;;
 esac
@@ -106,8 +110,9 @@ PATH="$T/fb:$PATH" python3 -I "$C" collect w9 1 /o "$T/d" --profile p >/dev/null
 # y29: the walk's own _scripts folder (per-run script copy, never has results.json) is not a result folder; a real unreadable sibling stays red
 cat >"$T/fb/databricks" <<'EOF'
 #!/bin/sh
+[ -n "$FAKE_TASKS" ] || FAKE_TASKS='[{"run_id":11,"attempt_number":0}]'
 case "$1 $2" in
-  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"}}';;
+  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"},"tasks":'"$FAKE_TASKS"'}';;
   "workspace list") echo '[{"object_type":"DIRECTORY","path":"/o/_scripts"},{"object_type":"DIRECTORY","path":"/o/a"}]';;
   "workspace export") case "$3" in /o/a/results.json) echo '{"rows":[{"id":"x","rag":"PASS"}]}';; *) exit 1;; esac;;
 esac
