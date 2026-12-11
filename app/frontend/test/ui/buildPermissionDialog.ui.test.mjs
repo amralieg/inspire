@@ -112,7 +112,7 @@ test('REQ-137: the Permission Required dialog shows the exact GRANT SQL, a Copy 
     const text = await dialog.textContent();
     assert.match(text, /GRANT USE CATALOG ON CATALOG `main` TO `app-sp-2`/, 'the exact GRANT SQL is in the dialog');
     assert.match(text, /pass it on to your Databricks admin/, 'the dialog asks the person to pass the SQL on to the admin');
-    assert.equal(await dialog.getByRole('button', { name: 'Copy', exact: true }).count(), 1, 'one Copy button for the SQL');
+    assert.equal(await dialog.locator('button', { hasText: /^Copy$/ }).count(), 1, 'one Copy button for the SQL (inside Advanced, so matched by text, not role)');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();
