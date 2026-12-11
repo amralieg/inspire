@@ -103,3 +103,17 @@ test('feeding the overlaid list back in keeps the queued overlay, and a landed b
   assert.deepEqual(mine(withPendingBuilds([landedRow, ...twice.filter((r) => r.pending)], click + 3000)).map((r) => [r.spec_version, r.status, r.pending]),
     [[4, 'ready', undefined]], 'a landed build shows its server row, not the overlay');
 });
+
+// REQ-386 (unt36b): the queued overlay over a failed v1 drops the failure text and the stall (Job chip) of the superseded run.
+test('a queued build over a failed v1 carries no failure message and no stall from the superseded run (REQ-386)', async () => {
+  const click = 900000;
+  const failed = () => row({ use_case_id: 'uc-r', created_at: iso(click - 15 * 3600000), status: 'failed', status_message: 'Job failed', stalled: { since: iso(click - 3600000) } });
+  withPendingBuilds([failed()], click - 1);
+  let release = () => {};
+  const held = new Promise((resolve) => { release = resolve; });
+  const pending = trackBuildSubmit({ use_case_id: 'uc-r', use_case_name: 'Rebuild' }, async () => { await held; return { session_id: '42', use_case_id: 'uc-r' }; }, null, click);
+  const [queued] = mine(withPendingBuilds([failed()], click + 1000));
+  assert.deepEqual([queued.status, queued.status_message, queued.stalled], ['queued', '', null], 'no red failure line, no Job chip on the queued build');
+  release();
+  await pending;
+});

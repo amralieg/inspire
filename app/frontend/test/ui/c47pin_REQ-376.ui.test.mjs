@@ -67,3 +67,37 @@ test('REQ-376: several links across tables are made with one click on Link each,
     await ui.close();
   }
 });
+
+// REQ-376 (unt36b): links made on different pairs of tables all stay. Linking orders to items after orders to customers adds a second link, it does not replace the first.
+test('REQ-376: a link on a second pair of tables is added beside the first, nothing is replaced and Links counts both', async () => {
+  const items = 'main.s.items';
+  const ui = await openUi('launch', { ...STATE, tables: { 'main.s': ['orders', 'customers', 'items'] }, columnsByTable: { ...STATE.columnsByTable,
+    [items]: [{ column_name: 'sku', data_type: 'STRING', ordinal_position: 1 }, { column_name: 'order_id', data_type: 'BIGINT', ordinal_position: 2 }] } });
+  const { page } = ui;
+  try {
+    await openRelationships(page, ['items']);
+    await source(page, 'orders').click();
+    await target(page, 'customers').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    const dialog = page.locator('[data-link-dialog]');
+    await dialog.getByRole('list', { name: 'Columns of orders' }).waitFor({ timeout: 15000 });
+    await dialog.getByRole('list', { name: 'Columns of orders' }).getByRole('button', { name: 'amount', exact: true }).click();
+    await dialog.getByRole('list', { name: 'Columns of customers' }).getByRole('button', { name: 'name', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Link', exact: true }).click();
+    assert.equal(await page.locator('[data-relationship]').count(), 1, 'the first link is listed');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await target(page, 'items').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).first().click();
+    const second = page.locator('[data-link-dialog]');
+    await second.getByRole('list', { name: 'Columns of items' }).waitFor({ timeout: 15000 });
+    await second.getByRole('list', { name: 'Columns of orders' }).getByRole('button', { name: 'order_id', exact: true }).click();
+    await second.getByRole('list', { name: 'Columns of items' }).getByRole('button', { name: 'order_id', exact: true }).click();
+    await second.getByRole('button', { name: 'Link', exact: true }).click();
+    assert.equal(await page.locator('[data-relationship]').count(), 2, 'the second pair of tables adds a link, the first stays');
+    assert.equal(await page.locator('[data-relationship="orders.amount → customers.name"]').count(), 1, 'the first link is still listed');
+    assert.equal(await page.locator('[data-relationship="orders.order_id → items.order_id"]').count(), 1, 'the second link is listed');
+    assert.equal(await page.locator('[data-links]').getByText('Links (2)', { exact: true }).count(), 1);
+  } finally {
+    await ui.close();
+  }
+});
