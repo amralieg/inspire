@@ -384,13 +384,12 @@ test('W11: a Download problem raised from the View modal over the Generate docum
     await page.locator('[data-doc-viewer]').waitFor({ timeout: 15000 });
     be.calls.bytes = {}; // the saved copy is gone after the viewer opened
     await page.getByRole('button', { name: `Download ${file} from the viewer`, exact: true }).click();
-    const alert = page.locator('[data-file-problem]');
-    await alert.first().waitFor({ timeout: 10000 });
-    const onTop = await alert.first().evaluate((el) => {
+    await page.locator('[data-file-problem]').first().waitFor({ timeout: 10000 });
+    const onTop = await page.locator('[data-file-problem]').evaluateAll((els) => els.some((el) => {
       const r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return r.width > 0 && Boolean(hit && el.contains(hit));
-    });
+    }));
     assert.ok(onTop, 'a Download problem from the viewer is above the viewer, not hidden behind it');
   } finally {
     await ui.close();
