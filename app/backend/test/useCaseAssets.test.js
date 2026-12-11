@@ -79,3 +79,14 @@ test('REQ-459: no source file of the App names system.billing or the DBU read', 
   const hits = files.filter((f) => /system\.billing|usecase-dbus|\bBILLING_TABLE\b/.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(hits.map((f) => path.relative(path.join(__dirname, '..', '..'), f)), []);
 });
+
+// REQ-459 (unt46): nothing in the App's server code reads billing or serves a per-use-case DBU route any more.
+test('REQ-459: no server source reads system.billing or names the usecase-dbus route', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const files = [...fs.readdirSync(root).filter((f) => f.endsWith('.js')).map((f) => path.join(root, f)),
+    ...fs.readdirSync(path.join(root, 'lib')).filter((f) => f.endsWith('.js')).map((f) => path.join(root, 'lib', f))];
+  const hits = files.filter((f) => /system\.billing|usecase-dbus/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f));
+  assert.deepEqual(hits, [], `billing/DBU code is gone: ${hits.join()}`);
+});

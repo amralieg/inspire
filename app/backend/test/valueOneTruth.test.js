@@ -86,3 +86,33 @@ test('1c: runValueOf is the one run value: totals and counts, the same for one r
   assert.deepEqual(value, { totals: got.run.totals, n: 3, n_calculated: 1, n_estimated: 1, n_measured: 0, n_none: 1, n_shared: 0, excluded: [], saved: [], kinds: [], n_mvps: 0 });
   assert.deepEqual(VT.mergedRunValueOf([got.use_cases]), value, 'one run merged is the same run value');
 });
+
+// REQ-454 (unt46): two use cases at risk of the same 10M count 10M once, not 20M; the winner is measured, then the larger amount, then the lower id.
+const VO = require('../lib/valueOverlap');
+const item = (id, status, amount, keys) => ({ id, status, amount, keys });
+test('REQ-454: two use cases on the same key count that money once, not twice', () => {
+  const a = item('UC1', 'estimated', 10000000, [{ key: 'USD|t|risk', amount: 10000000 }]);
+  const b = item('UC2', 'estimated', 10000000, [{ key: 'USD|t|risk', amount: 10000000 }]);
+  const out = VO.dedupe([a, b]);
+  assert.equal(out.get(a).counted + out.get(b).counted, 10000000, 'the shared 10M is counted once');
+  assert.equal(out.get(a).counted, 10000000, 'equal amounts: the lower id wins');
+  assert.equal(out.get(b).counted, 0);
+  assert.deepEqual(out.get(a).shared, ['UC2']);
+  assert.equal(out.get(b).with, 'UC1');
+});
+test('REQ-454: a measured value beats a larger estimate on the same key; unkeyed values are counted whole', () => {
+  const est = item('E', 'estimated', 12000000, [{ key: 'k', amount: 12000000 }]);
+  const meas = item('M', 'measured', 9000000, [{ key: 'k', amount: 9000000 }]);
+  const bare = item('B', 'estimated', 500, null);
+  const out = VO.dedupe([est, meas, bare]);
+  assert.equal(out.get(meas).counted, 9000000);
+  assert.equal(out.get(est).counted, 0);
+  assert.equal(out.get(bare).counted, 500);
+  assert.equal(out.get(bare).keyed, false);
+});
+test('REQ-454: the same rule over the same baseline is one key; a different baseline is a different pool', () => {
+  const k = (b) => VO.estimateKeys({ app: 1, per_record: 3, baseline: b }, 'USD', 100)[0].key;
+  assert.equal(k(50), k(50));
+  assert.notEqual(k(50), k(60));
+  assert.equal(VO.estimateKeys({ app: 1 }, 'USD', 100), null);
+});
