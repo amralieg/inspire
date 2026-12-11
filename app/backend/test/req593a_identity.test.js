@@ -100,6 +100,14 @@ const SP_KNOWN_READS = [
 const SP_TOKEN = /\b(appOwnToken|appTokenOf|appToken|appWriteTokenOf|spTokenCache|SERVICE_TOKEN)\b/g;
 const MIDDLEWARE = new Set(['requireToken', 'rejectUnsafeQueryPath']);
 
+// A '/' starts a regex literal (not division) when the previous significant char cannot end an operand.
+function regexAllowed(t, k) {
+  let j = k - 1;
+  while (j >= 0 && /\s/.test(t[j])) j -= 1;
+  if (j < 0 || /[(,=:[!&|?{};+\-*%<>~^]/.test(t[j])) return true;
+  return /\b(?:return|typeof|case|in|of|delete|void|throw)$/.test(t.slice(Math.max(0, j - 7), j + 1));
+}
+
 function closeOf(t, i) {
   const open = t[i];
   const close = open === '(' ? ')' : '}';
@@ -108,6 +116,7 @@ function closeOf(t, i) {
     const c = t[k];
     if (c === "'" || c === '"' || c === '`') { for (k += 1; k < t.length && t[k] !== c; k += 1) if (t[k] === '\\') k += 1; continue; }
     if (c === '/' && t[k + 1] === '/') { while (k < t.length && t[k] !== '\n') k += 1; continue; }
+    if (c === '/' && regexAllowed(t, k)) { for (k += 1; k < t.length && t[k] !== '/' && t[k] !== '\n'; k += 1) { if (t[k] === '\\') k += 1; else if (t[k] === '[') { while (k < t.length && t[k] !== ']' && t[k] !== '\n') { if (t[k] === '\\') k += 1; k += 1; } } } continue; }
     if (c === open) depth += 1;
     else if (c === close) { depth -= 1; if (depth === 0) return k; }
   }
@@ -156,4 +165,14 @@ test('must-fail: a person-token route switched to the SP token is caught, and a 
   assert.deepEqual(offenders(spUses(sample.replace('personTokenOf(req)', 'await appOwnToken()'))), ['GET /api/brand-new-read']);
   assert.deepEqual(offenders(spUses(`${sample}\nasync function viaHelper(req) { return appTokenOf(req); }\napp.post('/api/x', requireToken, viaHelper);`)), ['POST /api/x']);
   assert.ok(src.length > 0);
+});
+
+test('REQ-593a scanner: a quote or backtick inside a regex literal does not end the route handler early or run past it', () => {
+  const later = 'async function later() { return appOwnToken(); }';
+  for (const re of ["/`/g", "/'/g", '/"/g', "/[`']/g"]) {
+    const sample = `app.get('/api/regex-read', requireToken, async (req, res) => { const s = String(req.query.s).replace(${re}, ''); res.json(await readTables(personTokenOf(req), s)); });\n${later}\nconst q = \`x\`;`;
+    assert.deepEqual(spUses(sample), { 'GET /api/regex-read': [] }, re);
+  }
+  const hidden = "app.get('/api/regex-sp', requireToken, async (req, res) => { const s = req.query.s.replace(/`/g, ''); const t = await appOwnToken(); res.json({ s, t, half: 4 / 2 / 1 }); });\nconst x = `later`;";
+  assert.deepEqual(spUses(hidden), { 'GET /api/regex-sp': ['appOwnToken'] });
 });

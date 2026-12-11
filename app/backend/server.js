@@ -1999,7 +1999,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     }
     // A use case's own result schema (`_inspire_<business>_<use case>`) is not the person's data (REQ-387): the one rule, inspireOwnObjects.js.
     // The state schema (INSPIRE_DATABASE: __inspire_session, __inspire_step, __inspire_run_plans) is Inspire's own too, by the configured name.
-    const stateSchema = String(DEFAULT_INSPIRE_DB || '').trim().replace(/\x60/g, '').toLowerCase();
+    const stateSchema = String(DEFAULT_INSPIRE_DB || '').trim().replace(/`/g, '').toLowerCase();
     const schemas = [...byKey.values()].filter((s) => !isInspireOwnSchema(s.full_name) && String(s.full_name).toLowerCase() !== stateSchema).sort((a, b) => a.full_name.localeCompare(b.full_name));
     console.log(`   📂 schemas ${catalog}: REST=${raw.length} merged=${schemas.length}`);
     if (raw.length === 0 && schemas.length === 0 && restErr) {
