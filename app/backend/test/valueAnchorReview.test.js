@@ -156,3 +156,18 @@ test('T9: an anchor that marks the use case not macro-sensitive: plan.economic_t
   const some = await run(modelWith({ anchor: { ...ANCHOR, economic_trend: trend }, plan: [600000], review: { approved: true, amount: 600000, reason: 'ok' } }));
   assert.equal(some.data.plan.economic_trend.options[0].pct, -50);
 });
+
+test('T10 (REQ-474): the anchor model fails: the plan still comes back with a likely value that is the plan\'s own yearly, on the generic range', async () => {
+  const model = modelWith({ plan: [600000], review: { approved: true, amount: 600000, reason: 'ok' } });
+  const got = await run(model);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.match(model.calls.plan[0], /100000-100000000/);
+  assert.equal(got.data.plan.likely_value.amount, yearlyOf(got.data.plan));
+});
+
+test('T11 (REQ-472): the anchor and review calls carry the use case information, not only the table', async () => {
+  const model = modelWith({ anchor: ANCHOR, plan: [600000], review: { approved: true, amount: 600000, reason: 'ok' } });
+  const got = await run(model, undefined, { use_case: { name: 'Predict churn', statement: 'Find customers who will leave', business_value: 'Keep revenue' } });
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  for (const kind of ['anchor', 'review']) assert.match(model.calls[kind][0], /Predict churn/, `${kind} prompt names the use case`);
+});

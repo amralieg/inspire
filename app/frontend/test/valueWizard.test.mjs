@@ -69,3 +69,10 @@ test('RC11K5-K03b-01: the opening spinner says what it reads for, and the likely
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 60), 'Likely value (AI): $450K; this use case earns 60% of it');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 100), 'Likely value (AI): $450K');
 });
+
+test('REQ-473: the answers a person starts with and the body sent to the server carry no grouping, movement or sign choice', async () => {
+  const { initialAnswers, bodyOf } = await import('../src/lib/valueWizard.js');
+  const plan = { drivers: [{ id: 'revenue_uplift', on: true, asks: [] }], groups: [{ g: 'north', records_per_year: 10 }] };
+  const sent = bodyOf(plan, initialAnswers(plan));
+  assert.deepEqual(Object.keys({ ...sent, ...sent.answers }).filter((k) => /group_by|by_group|movement|sign|direction/i.test(k)), []);
+});
