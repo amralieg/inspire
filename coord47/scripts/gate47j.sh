@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# gate47j.sh (INS-AMR-34): the 47j gate in order: install -> seed -> 7 rc46 walks -> Find + Q-B checks -> PASS/FAIL summary. Exit non-zero if any step fails.
+# usage: gate47j.sh [--dry-run]   (--dry-run prints each step command; performs NO install, NO submit, NO databricks call)
+# env: GATE_SHA (d1b79978b5d7) GATE_APP (inspire-rc2g-uae) GATE_ASSETS_TAR (build) DBX_PROFILE (my-uae) INSTALL_PY (install_sha.py from state/c56-install-tool@42177cd467f2, tools/install/) PY GATE_LOG (per-run mktemp dir)
+#      GATE_STUB_FAIL=<step,...> makes those steps fail (dry-run test hook; steps: install seed walks find qb)
+# Q-B = the q5_B groups (reports/q5_B.md): c12 N02_openrun + C12a_cardassets, docs REQ-C47-CUJ-B-BUG-15, match A26_REQ-765_score must all be PASS in the walks' results. Find = find_walk.mjs --phase start --kind find (desktop:light), no FAIL rows.
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd); W="$ROOT/coord47/walk"; SC="$ROOT/coord47/scripts"
+DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
+SHA=${GATE_SHA:-d1b79978b5d7}; APP=${GATE_APP:-inspire-rc2g-uae}; PROF=${DBX_PROFILE:-my-uae}; PY=${PY:-/usr/bin/python3.12}
+APPURL="https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
+INSTALL_PY=${INSTALL_PY:-$ROOT/tools/install/install_sha.py}
+L=${GATE_LOG:-$(mktemp -d /tmp/gate47j.XXXXXX)}; RES=(); FAILS=0
+step() { # name, command string run by bash -c (dry-run: only printed)
+  local n=$1 c=$2 rc=0
+  echo "STEP $n: $c"
+  if [[ $DRY -eq 1 ]]; then [[ ",${GATE_STUB_FAIL:-}," == *",$n,"* ]] && rc=1
+  else bash -c "$c" >"$L/$n.log" 2>&1 || rc=1; [[ ",${GATE_STUB_FAIL:-}," == *",$n,"* ]] && rc=1; fi
+  [[ $rc -eq 0 ]] && RES+=("PASS $n") || { RES+=("FAIL $n (log $L/$n.log)"); FAILS=$((FAILS+1)); }
+}
+export DATABRICKS_PROFILE=$PROF
+step install "$PY -I $INSTALL_PY $SHA --app $APP --assets-tar ${GATE_ASSETS_TAR:-build}"
+# seed: the harness seed path (upg_seed.mjs --phase discover as the walk SP); the finished Discover session/run go to $L/seed.env for the walks
+step seed "$PY -I $W/gate47j_collect.py seed $L --profile $PROF"
+step walks "set -a; . $L/seed.env; set +a; RUNIDS=$L/runids.txt bash $SC/rc46_walks.sh && $PY -I $W/gate47j_collect.py walks $L $L/runids.txt --profile $PROF"
+step find "$PY -I $W/gate47j_collect.py find $L --profile $PROF"
+step qb "$PY -I $W/gate47j_collect.py require $L c12:N02_openrun c12:C12a_cardassets docs:REQ-C47-CUJ-B-BUG-15 match:A26_REQ-765_score"
+echo "== gate47j summary (sha $SHA app $APP logs $L) =="; printf '%s\n' "${RES[@]}"
+[[ $FAILS -eq 0 ]] && { echo "GATE PASS"; exit 0; } || { echo "GATE FAIL ($FAILS step(s))"; exit 1; }

@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""gate47j helper. modes: seed <dir> | walks <dir> <runids> | find <dir> | require ... | collect <name> <run_id> <out> <dir> [--profile P]: wait for the run, write <dir>/<name>.rows.json (all rows of out/results.json or out/*/results.json); exit 1 if the run is not SUCCESS, no rows, or any row is not PASS-green (FAIL/RED).
+require <dir> <name>:<id-prefix>...: every prefix must match at least one row of <name> and all matches must be PASS. Thresholds are never relaxed here."""
+import json, os, re, subprocess, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); PY = os.environ.get("PY", "/usr/bin/python3.12")
+APPURL = "https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
+
+def db(p, *a):
+    return subprocess.check_output(["databricks", *a, "-p", p], text=True)
+
+def rows_of(p, out):
+    try:
+        return json.loads(db(p, "workspace", "export", out + "/results.json", "--format", "AUTO"))["rows"]
+    except Exception:
+        rows = []
+        for o in json.loads(db(p, "workspace", "list", out, "-o", "json") or "[]"):
+            if o.get("object_type") == "DIRECTORY":
+                try:
+                    rows += json.loads(db(p, "workspace", "export", o["path"] + "/results.json", "--format", "AUTO"))["rows"]
+                except Exception:
+                    pass
+        return rows
+
+def bad(r):
+    return str(r.get("rag", "")).upper() in ("FAIL", "RED")
+
+def submit(script, label, args, d, p):
+    """submit_walk.py --no-wait; returns (run_id, out)."""
+    o = subprocess.run([PY, "-I", "submit_walk.py", script, "--app", APPURL, "--label", label, "--no-wait", "--", *args], cwd=HERE, capture_output=True, text=True)
+    open(f"{d}/{label}.submit", "w").write(o.stdout + o.stderr)
+    m = re.search(r"SUBMITTED (\{.*\})", o.stdout)
+    if not m:
+        sys.exit("no SUBMITTED line from submit_walk.py: " + o.stderr[-200:])
+    j = json.loads(m.group(1)); return str(j["run_id"]), j["out"]
+
+def find_key(o, k):
+    if isinstance(o, dict):
+        if k in o: return o[k]
+        o = list(o.values())
+    if isinstance(o, list):
+        for v in o:
+            r = find_key(v, k)
+            if r is not None: return r
+
+def wait(p, run):
+    while True:
+        s = json.loads(db(p, "jobs", "get-run", run, "-o", "json"))["state"]
+        if s.get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"): return s
+        time.sleep(30)
+
+def main():
+    p = sys.argv[sys.argv.index("--profile") + 1] if "--profile" in sys.argv else "my-uae"
+    if sys.argv[1] == "seed":  # seed <dir>: Discover run via upg_seed.mjs, wait for the run to finish, write <dir>/seed.env
+        d = sys.argv[2]; run, out = submit("upg_seed.mjs", "gate_seed", ["--phase", "discover"], d, p)
+        if wait(p, run).get("result_state") != "SUCCESS": sys.exit("seed submit run failed")
+        res = json.loads(db(p, "workspace", "export", out + "/seed_discover.json", "--format", "AUTO"))
+        sess, drun = res.get("session"), find_key({k: v for k, v in res.items() if k != "session"}, "run_id")
+        if not sess or not drun: sys.exit("seed response has no session/run_id: " + json.dumps(res)[:200])
+        if wait(p, str(drun)).get("result_state") != "SUCCESS": sys.exit(f"seed Discover run {drun} did not succeed")
+        open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={drun}\n")
+        print("seed session", sess, "run", drun); return
+    if sys.argv[1] == "walks":  # walks <dir> <runids file>: collect every walk of rc46_walks.sh (all must be green)
+        d, rc = sys.argv[2], 0
+        for line in open(sys.argv[3]):
+            n, _, rest = line.strip().partition(" ")
+            m = re.search(r'"run_id": (\d+)', rest) or re.search(r"run (\d+)", rest); o = re.search(r'"out": "([^"]+)"', rest) or re.search(r"results (/Workspace/\S+)", rest)
+            if not (n and m and o): print("unparsable runids line:", line.strip()[:120]); rc = 1; continue
+            rc |= collect(n, m.group(1), o.group(1), d, p)
+        sys.exit(rc)
+    if sys.argv[1] == "find":  # find <dir>: the Find walk (find_walk.mjs --phase start --kind find --cell desktop:light)
+        run, out = submit("find_walk.mjs", "gate_find", ["--phase", "start", "--kind", "find", "--cell", "desktop:light"], sys.argv[2], p)
+        sys.exit(collect("find", run, out, sys.argv[2], p))
+    if sys.argv[1] == "require":
+        d, rc = sys.argv[2], 0
+        for spec in sys.argv[3:]:
+            n, pre = spec.split(":", 1)
+            rows = [r for r in json.load(open(f"{d}/{n}.rows.json")) if str(r.get("id", "")).startswith(pre)]
+            ok = bool(rows) and not any(str(r.get("rag", "")).upper() != "PASS" for r in rows)
+            print(("PASS" if ok else "FAIL"), spec, f"{len(rows)} rows", [r.get("id") for r in rows if str(r.get("rag", "")).upper() != "PASS"][:5])
+            rc |= (not ok)
+        sys.exit(rc)
+    sys.exit(collect(*sys.argv[2:6], p))
+
+def collect(name, run, out, d, p):
+    s = wait(p, run)
+    rows = rows_of(p, out); json.dump(rows, open(f"{d}/{name}.rows.json", "w"))
+    nb = [r.get("id") for r in rows if bad(r)]
+    print(f"{name} run {run} {s.get('result_state')} rows {len(rows)} red {len(nb)} {nb[:5]}")
+    return 0 if s.get("result_state") == "SUCCESS" and rows and not nb else 1
+
+main()
