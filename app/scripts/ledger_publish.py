@@ -180,9 +180,11 @@ def parse_row(line):
 
 
 # REQ-829, REQ-671: a live walk is recorded in the evidence cell as "Walk AMBER w12 2026-12-02"; a re-queue as "Re-queue: <brief>".
-# Rows without a Walk tag stay valid. --check fails while an RC2 row is walked AMBER or RED without an owner and a re-queue brief.
+# Rows without a Walk tag stay valid. --check fails while an RC2 row or an Amr ask (any release) is walked AMBER or RED
+# without an owner and a re-queue brief.
 WALK = re.compile(r"\bWalk (GREEN|AMBER|RED) (\S+) (\d{4}-\d{2}-\d{2})")
 REQUEUE = re.compile(r"\bRe-queue: *(\S+)")
+AMR_ASK = re.compile(r"^\(Amr\b")
 
 
 def walk_of(evidence):
@@ -192,11 +194,11 @@ def walk_of(evidence):
 
 
 def walk_gate_failures(ledger_text):
-    """One message per RC2 row whose walk verdict is AMBER or RED and that lacks a lane owner or a re-queue brief reference."""
+    """One message per RC2 row or Amr ask whose walk verdict is AMBER or RED and that lacks a lane owner or a re-queue brief."""
     bad = []
     for line in ledger_text.splitlines():
         cells = line[2:-2].split(" | ") if re.match(r"^\| (REQ|D)-", line) else []
-        if len(cells) not in (8, 9) or cells[7] != RELEASE_RC2:
+        if len(cells) not in (8, 9) or (cells[7] != RELEASE_RC2 and not AMR_ASK.match(cells[2])):
             continue
         walk = walk_of(cells[5])
         if walk and walk[0] != "GREEN" and not (cells[4].strip(" -\u2014") and REQUEUE.search(cells[5])):

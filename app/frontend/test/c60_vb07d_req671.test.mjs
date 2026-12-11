@@ -23,8 +23,8 @@ test('REQ-671: the published ledger keeps the ask and the walk gate flags an RC2
 });
 
 // The row's own failing case: REQ-604 and REQ-600 were Amr asks walked AMBER and left OPEN with no re-queue while the row said "not in RC2 scope".
-// The gate skips every row whose release cell is not RC2 (scripts/ledger_publish.py:199-200), so such an ask is still lost.
-test('REQ-671: an Amr ask walked AMBER with no owner and no re-queue brief is flagged even when its release cell says "not in RC2 scope"', { todo: 'FINDING REQ-671: app/scripts/ledger_publish.py:199-200 skips rows outside RC2, so an AMBER Amr ask outside RC2 is never re-queued' }, () => {
+// The gate used to skip every row whose release cell is not RC2 (scripts/ledger_publish.py:199-200); it now also gates Amr asks.
+test('REQ-671: an Amr ask walked AMBER with no owner and no re-queue brief is flagged even when its release cell says "not in RC2 scope"', () => {
   const n = Number(py(`print(len(lp.walk_gate_failures(${JSON.stringify(row('not in RC2 scope', 'Walk AMBER w1 2026-12-02', ''))})))`));
   assert.equal(n, 1, 'REQ-671: an AMBER walk on an Amr ask with no owner and no Re-queue is not flagged outside RC2');
 });
