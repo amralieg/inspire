@@ -148,3 +148,19 @@ test('D6: Likely value shows on the Kinds page; an old stored Economic trend rea
     } finally { await one.ui.close(); }
   }
 });
+
+test('REQ-265: the Build wizard Measure step never shows two radio groups at once, and no "Which movement counts?" or "Which records are gains?" question', async () => {
+  const wiz = await openUi('wizard', { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } }, '', { init: (p) => stubMoney('value-preview', () => ({ rows: [{ stake: 1, rows: 1 }] })) });
+  try {
+    await goToStep(wiz.page, 'Measure');
+    for (let i = 0; i < 8; i += 1) {
+      const body = await wiz.page.locator('body').innerText();
+      assert.doesNotMatch(body, /Which movement counts\?/);
+      assert.doesNotMatch(body, /Which records are gains\?/);
+      const groups = await wiz.page.locator('[role="radiogroup"]:visible').count();
+      assert.ok(groups <= 1, `Measure shows ${groups} radio groups at once (REQ-265 allows at most one)`);
+      if (!await wiz.page.locator('[data-money-next]').count()) break;
+      await wiz.page.locator('[data-money-next]').click();
+    }
+  } finally { await wiz.close(); }
+});
