@@ -39244,9 +39244,28 @@ class DatabricksInspire:
         except Exception as _ailog_err:
             self.logger.warning(f"[AILOGS CHECK] could not run: {redact_error(_ailog_err)}")
 
+    def _ai_fix_attempt(self, error_message: str, failure_kind: str):
+        """REQ-AUD-10: a run that failed with an error (not a cancel or a named stop) is shown to the model once, with the error; its advice is logged and kept on run_failure. Never raises."""
+        agent = getattr(self, "ai_agent", None)
+        if getattr(self, "_ai_fix_tried", None) is not None:
+            self.run_failure["ai_fix"] = self._ai_fix_tried
+            return
+        if failure_kind != "error" or not hasattr(agent, "_call_ai_query"):
+            return
+        self._ai_fix_tried = ""
+        try:
+            said = " ".join(str(agent._call_ai_query(
+                f"A data-discovery run failed with this error:\n{error_message}\nIn two sentences, say the cause and the one change or retry that fixes it.",
+                "RUN_FAILURE_FIX", display_name="Run failure fix", max_retries=1)).split())[:600]
+            self.run_failure["ai_fix"] = self._ai_fix_tried = said
+            self.logger.warning(f"[AI FIX] {said}")
+        except Exception as fix_err:
+            self.logger.warning(f"[AI FIX] no advice: {redact_error(fix_err)}")
+
     def finalize_atomic_writer(self, success: bool = True, error_message: str = "", failure_kind: str = "error"):
         if not success:
             self.run_failure = {"message": error_message or "Pipeline failed", "kind": failure_kind or "error"}
+            self._ai_fix_attempt(error_message, failure_kind)
         self._close_ailogs_safely()
         if not getattr(self, "atomic_writer", None):
             return
