@@ -27,7 +27,7 @@ def install160():
     db("workspace", "import", f"{folder}/inspire_installer_test.json", "--file", sf, "--format", "RAW", "--overwrite", parse=False)
     body = {"run_name": f"inspire c47 install v1.6.0 -> {APP}", "email_notifications": {}, "webhook_notifications": {},
             "notification_settings": {"no_alert_for_skipped_runs": True, "no_alert_for_canceled_runs": True}, "timeout_seconds": 3600,
-            "tasks": [{"task_key": "install", "environment_key": "i", "timeout_seconds": 3600, "max_retries": 0,
+            "tasks": [{"task_key": "install", "environment_key": "i", "timeout_seconds": 3600, "max_retries": 0, "disable_auto_optimization": True,
                        "notebook_task": {"notebook_path": f"{folder}/inspire_installer".removeprefix("/Workspace"), "source": "WORKSPACE", "base_parameters": {"02_data_catalogs_inspire_may_read": "inspire_kinds_rc7"}}}],
             "environments": [{"environment_key": "i", "spec": {"client": "2"}}]}
     rid = db("jobs", "submit", "--no-wait", "--json", json.dumps(body))["run_id"]

@@ -42,7 +42,8 @@ for suite, n in SHARDS.items():
                       "spark_python_task": {"python_file": f"{cid}/ci_task.py", "parameters": [sha, suite, str(i), str(n), out, cid]}})
 body = {"run_name": f"inspire c47 CI {sha[:10]} {a.label}".strip(), "email_notifications": {}, "webhook_notifications": {},
         "notification_settings": {"no_alert_for_skipped_runs": True, "no_alert_for_canceled_runs": True},
-        "timeout_seconds": 7200, "tasks": tasks, "environments": [{"environment_key": "e", "spec": {"client": "4"}}]}
+        "timeout_seconds": 7200, "tasks": [{**t, "max_retries": 0, "disable_auto_optimization": True} for t in tasks], "environments": [{"environment_key": "e", "spec": {"client": "4"}}]}
+# max_retries 0 + disable_auto_optimization: serverless retries a failed task unless both are set, and a retried shard hides its first red
 r = json.loads(subprocess.check_output(["databricks", "jobs", "submit", "--no-wait", "-p", P, "--json", json.dumps(body)], text=True))
 rec = {"run_id": r["run_id"], "sha": sha, "ref": a.ref, "label": a.label, "tasks": len(tasks), "results": out, "submitted": stamp}
 print(json.dumps(rec))

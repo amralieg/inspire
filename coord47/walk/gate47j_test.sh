@@ -143,4 +143,13 @@ grep -nE 'databricksapps\.com|\b[0-9]{16}\b' "$G" "$C" "$D/../scripts/rc46_walks
 grep -q 'sys.path.insert.*tools.*install' "$D/walk_suite.py" && ok "walk_suite.py imports the installer from tools/install" || bad "walk_suite.py does not point at tools/install"
 GF="$G $C $D/../scripts/rc46_walks.sh $D/walk_suite.py $D/submit_walk.py $D/cuj_a/submit_walk.py $D/cuj_c/submit_walk.py $D/cov_docs/submit_walk.py $D/../../tools/install/*.py $D/../../tools/install/*.sh"
 grep -nE '[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.(com|net|org|io)' $GF >"$T/em" && bad "hard-coded e-mail in gate files: $(head -1 "$T/em")" || ok "no hard-coded e-mail address in the gate files"
+# gateopus (REQ-668): a serverless one-time run with no max_retries is retried by Jobs (runs walk 577540716683833 had task attempts 0 and 1 into one out dir: the retry re-archived the throwaway attempt 0 deleted and hid attempt 0's rows). Serverless retries unless the task sets max_retries 0 AND disable_auto_optimization (app/agent/tests/unit/v130_run_once_jobs_test.py); every walk submit sends both and the preflight demands both.
+mkdir -p "$T/rb"; printf '#!/bin/sh\ncase "$1 $2" in "current-user me") echo "{\\"userName\\":\\"u\\"}";; "jobs submit") shift 4; echo "$1" >>%s/sub.json; echo "{\\"run_id\\":1}";; esac\n' "$T" >"$T/rb/databricks"; chmod +x "$T/rb/databricks"
+for f in "$D/submit_walk.py" "$D/cuj_a/submit_walk.py" "$D/cuj_c/submit_walk.py" "$D/cov_docs/submit_walk.py"; do
+  rm -f "$T/sub.json"; mkdir -p "$T/sw"; cp "$f" "$T/sw/submit_walk.py"; : >"$T/sw/x.mjs"
+  PATH="$T/rb:$PATH" python3 -I "$T/sw/submit_walk.py" x.mjs --no-wait >/dev/null 2>&1 </dev/null
+  python3 -c 'import json,sys; b=json.loads(open(sys.argv[1]).read()); sys.exit(0 if b["tasks"] and all(t.get("max_retries")==0 and t.get("disable_auto_optimization") is True for t in b["tasks"]) else 1)' "$T/sub.json" 2>/dev/null && ok "${f#$D/} submits max_retries 0 and disable_auto_optimization on every task" || bad "${f#$D/} submit has no max_retries 0 (Jobs retries the walk)"
+done
+grep -q '"max_retries": 0, "disable_auto_optimization": True' "$D/walk_suite.py" && ok "walk_suite.py tasks set max_retries 0 and disable_auto_optimization" || bad "walk_suite.py tasks lack max_retries 0"
+grep -q "grep -q '\"max_retries\": 0, \"disable_auto_optimization\": True'" "$D/../scripts/rc46_walks.sh" && ok "rc46 preflight demands max_retries 0" || bad "rc46 preflight does not demand max_retries 0"
 exit $fail

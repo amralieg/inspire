@@ -36,7 +36,7 @@ for f in sorted(os.listdir(HERE)):
 body = {"run_name": f"inspire c47 walk {label}", "email_notifications": {}, "webhook_notifications": {},
         "notification_settings": {"no_alert_for_skipped_runs": True, "no_alert_for_canceled_runs": True},
         "timeout_seconds": a.timeout,
-        "tasks": [{"task_key": "walk", "environment_key": "e", "timeout_seconds": a.timeout,
+        "tasks": [{"task_key": "walk", "environment_key": "e", "timeout_seconds": a.timeout, "max_retries": 0, "disable_auto_optimization": True,
                    "spark_python_task": {"python_file": f"{sd}/walk_job.py", "parameters": [sd, a.script, out, a.app, *rest]}}],
         "environments": [{"environment_key": "e", "spec": {"client": "4"}}]}
 run_id = db("jobs", "submit", "--no-wait", "--json", json.dumps(body))["run_id"]

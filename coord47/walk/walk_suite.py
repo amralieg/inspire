@@ -97,7 +97,7 @@ def main():
             if f.endswith((".mjs", ".sh")) or f == "walk_job.py":
                 db("workspace", "import", f"{sd}/{f}", "--file", os.path.join(HERE, f), "--format", "RAW", "--overwrite", parse=False)
         keys = list(todo)
-        tasks = [{"task_key": k, "environment_key": "e", "timeout_seconds": a.timeout,
+        tasks = [{"task_key": k, "environment_key": "e", "timeout_seconds": a.timeout, "max_retries": 0, "disable_auto_optimization": True,
                   **({"depends_on": [{"task_key": keys[i - par]}]} if i >= par else {}),  # at most `par` tasks at once
                   "spark_python_task": {"python_file": f"{sd}/walk_job.py", "parameters": [sd, todo[k][0], f"{out}/{k}", app, *todo[k][1]]}}
                  for i, k in enumerate(keys)]

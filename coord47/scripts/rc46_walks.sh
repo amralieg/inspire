@@ -3,7 +3,7 @@
 # Run only after integ46 is INSTALL-OK and live. Writes "<walk> <run_id> <results folder>" lines to $RUNIDS (default a per-run mktemp /tmp/c53_rc46_runids.XXXXXX.txt).
 # usage: coord47/scripts/rc46_walks.sh [--check]    (--check: preflight only, submits nothing)
 # Overridable env: SUITE_SESSION (finished Discover session), C06_APP (generated App, default inspire-c52fx-a23-customer URL), C12_SESSION, C12_USECASE, RUNS_RUN (finished own fixture plan id for RUN-1/2), RUNS_OWN (comma plan ids for RUN-4), RUNS_DELETE_RUN (own throwaway for RUN-2 delete-confirm), C06_SESSION, DOCS_SESSION, RUNIDS, ONLY (comma list of walk names)
-# Guards: every submit_walk.py is checked for APP = inspire-rc2g-uae, email_notifications {}, webhook {} and no max_retries (one-time runs/submit never retry = 0);
+# Guards: every submit_walk.py is checked for APP = inspire-rc2g-uae, email_notifications {}, webhook {} and max_retries 0 (absent, Jobs retried the serverless runs walk: 577540716683833 attempts 0 and 1);
 # no arg may contain fixture c52fx_C (session 179688467751026902, plan 898140906151986), which must stay un-valued.
 # Read-only except: match (A25 creates its own run and A26 accepts it, never c52fx_C). Suite runs WITHOUT --write. Runs walk WITHOUT --run/--own/--delete-run unless RUNS_RUN/RUNS_OWN/RUNS_DELETE_RUN are set (own fixture plan ids only; DECISION D-runs-fixture: archive/restore of that finished fixture run).
 set -euo pipefail
@@ -41,11 +41,11 @@ for d in "" cuj_a cuj_c cov_docs; do
   f="$W/${d:+$d/}submit_walk.py"; [[ -f "$f" ]] || { echo "MISSING $f"; exit 4; }
   grep -q '^APP = ' "$f" || { echo "no APP default line in $f"; exit 4; }   # every submit passes --app "$APPURL" explicitly
   grep -q '"email_notifications": {}' "$f" && grep -q '"webhook_notifications": {}' "$f" || { echo "$f lacks empty email/webhook notifications"; exit 4; }
-  grep -q 'max_retries' "$f" && { echo "$f sets max_retries (must be absent = 0)"; exit 4; }
+  grep -q '"max_retries": 0, "disable_auto_optimization": True' "$f" || { echo "$f lacks max_retries 0 + disable_auto_optimization (either absent = Jobs retries a serverless walk)"; exit 4; }
 done
-grep -q '"email_notifications": {}' "$W/walk_suite.py" && ! grep -q max_retries "$W/walk_suite.py" || { echo "walk_suite.py notification/retry check failed"; exit 4; }
+grep -q '"email_notifications": {}' "$W/walk_suite.py" && grep -q '"max_retries": 0, "disable_auto_optimization": True' "$W/walk_suite.py" || { echo "walk_suite.py notification/retry check failed"; exit 4; }
 [[ "$C06_APP" == https://* ]] || { echo "C06_APP must be a generated-App URL, got: $C06_APP"; exit 6; }
-echo "PREFLIGHT OK: app $APPURL, C06_APP $C06_APP, email {}, webhook {}, max_retries absent (0), fixture c52fx_C not used"
+echo "PREFLIGHT OK: app $APPURL, C06_APP $C06_APP, email {}, webhook {}, max_retries 0 + disable_auto_optimization, fixture c52fx_C not used"
 [[ "${1:-}" == "--check" ]] && exit 0
 
 : > "$RUNIDS"
