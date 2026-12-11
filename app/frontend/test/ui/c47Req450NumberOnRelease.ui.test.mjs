@@ -11,10 +11,11 @@ test('REQ-450 (D-C62-3): slider number, kind amount and running total change liv
   const { ui, card, page } = await openCard(mountWizard({ previews: [] }));
   try {
     const dialog = await openWizard(page, card);
-    await goTo(dialog, 'driver:risk_avoided');
+    await goTo(dialog, 'driver:revenue_uplift');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-    const ask = dialog.locator('[data-ask="reduction_pct"]');
+    const ask = dialog.locator('[data-ask="base_revenue_per_year"]');
     const read = async () => ({ live: await ask.locator('[data-live-value]').innerText(), box: await ask.locator('input[type=number]').inputValue(), amount: await dialog.locator('[data-kind-amount]').innerText(), total: await dialog.locator('[data-run-total]').innerText() });
+    // The fixture's total is rounded to 3 digits, so drag the large money slider: a percent slider moves it too little to show.
     const slider = ask.locator('input[type=range]');
     const box = await slider.boundingBox();
     await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);

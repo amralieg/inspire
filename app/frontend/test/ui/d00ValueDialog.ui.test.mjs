@@ -30,16 +30,17 @@ test('W4-04 (REQ-450, D-C62-3): total changes live while dragging', async () => 
   const { ui, card, page } = await openCard(mountWizard());
   try {
     const dialog = await openWizard(page, card);
-    await goTo(dialog, 'driver:time_saved');
+    await goTo(dialog, 'driver:revenue_uplift');
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     const total = dialog.locator('[data-run-total]');
     const before = await text(total);
-    // The fixture's amounts are huge, so a small slider step does not show in the rounded total; a big typed value does.
-    await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').evaluate((el) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '90000000');
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    // A real drag with the mouse held down. The fixture's total is rounded to 3 digits, so drag the large money slider (a percent slider moves it too little to show).
+    const box = await dialog.locator('[data-ask="base_revenue_per_year"] input[type=range]').boundingBox();
+    await page.mouse.move(box.x + box.width * 0.33, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2, { steps: 10 });
     await page.waitForFunction((b) => document.querySelector('[data-run-total]').innerText.replace(/\s+/g, ' ').trim() !== b, before, { timeout: 5000 });
+    await page.mouse.up();
   } finally { await ui.close(); }
 });
 
