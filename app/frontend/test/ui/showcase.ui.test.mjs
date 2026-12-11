@@ -465,7 +465,8 @@ test('the demo replays every view from the bundle with no workspace call, refuse
 
     await tabButton(page, 'results').click();
     await page.getByRole('button', { name: /^Refresh/ }).click(); // sync REQ-609 edb926ed9: Change run is the header Refresh button
-    const runCards = page.getByRole('group', { name: 'Runs' }).locator('button[data-run]');
+    // fx08d: REQ-594m (b313a90b2) made the run card a div that holds its button, so the card is [data-run], not button[data-run].
+    const runCards = page.getByRole('group', { name: 'Runs' }).locator('[data-run]');
     await runCards.first().waitFor();
     assert.deepEqual(await runCards.evaluateAll((els) => els.map((el) => el.getAttribute('data-run'))), ['42'], 'Review lists the demo run alone');
     assert.equal(await runCards.first().locator('[data-latest-run]').count(), 1, 'the run card shows the Latest Run badge');
