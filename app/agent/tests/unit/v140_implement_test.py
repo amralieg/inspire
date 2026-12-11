@@ -2013,14 +2013,14 @@ def test_schedule_sets_failure_emails_and_pause_state(agent_ns, sdk_stub):
     updates = []
     inst.w_client = types.SimpleNamespace(jobs=types.SimpleNamespace(
         get=lambda job_id: types.SimpleNamespace(settings=types.SimpleNamespace(schedule=None)),
-        update=lambda job_id, new_settings: updates.append(new_settings)))
+        update=lambda job_id, new_settings, fields_to_remove=None: updates.append(new_settings)))
     inst._implement_schedule("N01-U01", 7, {"enabled": True, "cron": "0 0 6 ? * MON", "timezone": "Asia/Dubai",
                                             "failure_emails": ["ops@example.com"]})
     settings = updates[0]
     assert settings.schedule.quartz_cron_expression == "0 0 6 ? * MON" and settings.schedule.pause_status.value == "UNPAUSED"
     assert settings.email_notifications.on_failure == ["ops@example.com"]
     inst._implement_schedule("N01-U01", 7, {"enabled": False, "cron": "0 0 6 ? * MON", "timezone": "UTC", "failure_emails": []})
-    assert updates[1].schedule.pause_status.value == "PAUSED" and updates[1].email_notifications is None
+    assert updates[1].schedule is None and updates[1].email_notifications is None  # REQ-INS-AMR-02: No schedule removes it (was: paused)
 
 
 def test_req_c47_001_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):

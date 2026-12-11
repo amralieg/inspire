@@ -158,7 +158,7 @@ const COMBOS = [
   ['per-user-edit', { 'Who uses the App and storage': both(radio(/^Sensitive data/), async (page) => { await goToStep(page, 'App features'); await check(/^Let people edit data/)(page); }) }],
   ['one-app-per-use-case', { 'Where it lives': radio(/^One App per use case/) }],
   ['inside-inspire', { 'Where it lives': radio(/^Inside go\/inspire/) }],
-  ['schedule-off-holdout-off', { 'First run': freshPress('Run once now'), Measure: impactUncheck(/^Hold back/) }],
+  ['schedule-off-holdout-off', { 'First run': freshPress('No schedule'), Measure: impactUncheck(/^Hold back/) }],
   ['schedule-weekly', { 'First run': freshPress('Weekly') }],
   ['first-run-everything', { 'First run': radio(/^Everything/) }],
   ['first-run-recent', { 'First run': radio(/^The last 30 days/) }],
@@ -429,12 +429,12 @@ test('Change on a Summary row opens that step, keeps every earlier answer and Ba
     assert.equal(await current(page), 'First run');
     await openRow(page, 'Keep it fresh');
     assert.equal(await page.getByRole('radio', { name: /^Weekly/ }).getAttribute('aria-checked'), 'true');
-    await page.getByRole('radio', { name: /^Run once now/ }).click(); // implement#11 B5
+    await page.getByRole('radio', { name: /^No schedule/ }).click(); // implement#11 B5
     await page.getByRole('button', { name: 'Back to Summary' }).click();
     await settle(page);
     assert.equal(await current(page), 'Review & build');
     const text = await page.locator('[role="dialog"]').innerText();
-    assert.match(text, /Keep it fresh\nRun once now/);
+    assert.match(text, /Keep it fresh\nNo schedule/);
     assert.match(text, /Data groups\nstore · 31 groups/);
     assert.deepEqual(ui.pageErrors, []);
   } finally {
