@@ -82,4 +82,10 @@ ARGLOG="$T/a_pickfx" RUNS_LIST_JSON="$T/fx_runs.json" ONLY=runs PY="$T/py_rec" R
 grep -q -- "--run $NEWEST" "$T/a_pickfx" 2>/dev/null && ! grep -q 898140906151986 "$T/a_pickfx" && ok "auto-pick skips the c52fx_C plan even when it is the newest SUCCESS run" || bad "auto-pick took the c52fx_C plan: $(cut -c1-160 "$T/a_pickfx" 2>&1)"
 ARGLOG="$T/a_keep" RUNS_RUN=111 RUNS_LIST_JSON="$RL" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids13" bash "$S" >/dev/null 2>&1 </dev/null
 grep -q -- '-- --run 111' "$T/a_keep" 2>/dev/null && ! grep -q "$NEWEST" "$T/a_keep" && ok "an explicit RUNS_RUN is never overridden by the pick" || bad "explicit RUNS_RUN overridden: $(cut -c1-160 "$T/a_keep" 2>&1)"
+# 10 V5 (INS-AMR-34): no fixed shared /tmp path: a concurrent writer on the old shared suite log must not turn a failed submit into rc=0, and the default RUNIDS is per run
+( for _ in $(seq 30); do echo "SUBMITTED run 1 concurrent writer" >>/tmp/c53_rc46_suite.log; sleep 0.2; done ) >/dev/null 2>&1 </dev/null & WP=$!
+SUBMIT_WAIT=2 ONLY=suite PY="$T/py_slow" RUNIDS="$T/ids14" timeout 100 bash "$S" >"$T/o14" 2>&1 </dev/null; rc=$?; wait $WP 2>/dev/null
+[[ $rc -eq 1 ]] && ok "failed submit exits non-zero under a concurrent writer on the old shared log (rc=$rc)" || bad "concurrent writer on /tmp/c53_rc46_suite.log made a failed submit exit $rc"
+r1=$(SUBMIT_WAIT=1 ONLY=suite PY="$T/py_slow" bash "$S" 2>&1 </dev/null | grep -oE 'run ids in [^ ]*|\(see [^)]*\)'); r2=$(SUBMIT_WAIT=1 ONLY=suite PY="$T/py_slow" bash "$S" 2>&1 </dev/null | grep -oE 'run ids in [^ ]*|\(see [^)]*\)')
+[[ -n "$r1" && "$r1" != "$r2" && "$r1" != *c53_rc46_runids.txt* ]] && ok "default RUNIDS is per run (mktemp)" || bad "default RUNIDS is a shared fixed path ($r1 / $r2)"
 rm -f "$T"/py_* ; exit $fail

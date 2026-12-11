@@ -27,11 +27,12 @@ fi; echo
 echo "== 3/8 C47-WALK-B4 / L-504: let warehouse 'Amr Warehouse' (0ece1cdc84e98661, X-Small serverless, used by App inspire-rc2g-uae) scale out to 3 clusters under load (today max 1; walkers hit the App's 50 s deadline when it queues). Costs only while busy; auto-stop unchanged"
 cur=$(databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("max_num_clusters"))')
 if [ "${cur:-1}" -ge 3 ]; then echo "already max_num_clusters=$cur, skipped"; else
+  WHJ=$(mktemp /tmp/amr_wh_edit.XXXXXX.json)
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c '
 import json,sys; d=json.load(sys.stdin)
 keep=["name","cluster_size","min_num_clusters","auto_stop_mins","enable_serverless_compute","warehouse_type","spot_instance_policy","enable_photon","channel","tags"]
-e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e))' > /tmp/amr_wh_edit.json
-  databricks warehouses edit 0ece1cdc84e98661 -p $P --no-wait --json @/tmp/amr_wh_edit.json && sleep 3
+e={k:d[k] for k in keep if k in d}; e["max_num_clusters"]=3; print(json.dumps(e))' > "$WHJ"
+  databricks warehouses edit 0ece1cdc84e98661 -p $P --no-wait --json @"$WHJ" && sleep 3
   databricks warehouses get 0ece1cdc84e98661 -p $P -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("now:", d["name"], d["cluster_size"], "clusters", d["min_num_clusters"], "-", d["max_num_clusters"])'
 fi; echo
 
@@ -40,8 +41,8 @@ if [ -f ~/.c51/a14_dry_ok ]; then echo "already passed $(cat ~/.c51/a14_dry_ok),
   git -C ~/workspace/inspire-ops fetch -q origin state/c52-cuj-a14
   W=$(mktemp -d /tmp/amr_a14d.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c52-cuj-a14
   trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
-  WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" --dry 2>&1 | tee /tmp/amr_a14_dry.log
-  if grep -q '^A14_DRY_OK' /tmp/amr_a14_dry.log; then mkdir -p ~/.c51; date -u +%FT%TZ > ~/.c51/a14_dry_ok; echo "   dry passed: tell coordinator 52"; else echo "   dry did not pass: nothing was sent; tell coordinator 52"; fi
+  WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" --dry 2>&1 | tee "$W/dry.log"
+  if grep -q '^A14_DRY_OK' "$W/dry.log"; then mkdir -p ~/.c51; date -u +%FT%TZ > ~/.c51/a14_dry_ok; echo "   dry passed: tell coordinator 52"; else echo "   dry did not pass: nothing was sent; tell coordinator 52"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 
@@ -52,9 +53,9 @@ elif [ ! -f ~/.c51/a14_dry_ok ]; then echo "not yet: step 4a (dry) has not passe
   git -C ~/workspace/inspire-ops fetch -q origin state/c52-cuj-a14
   W=$(mktemp -d /tmp/amr_a14.XXXX); git -C ~/workspace/inspire-ops worktree add -q --detach "$W" origin/state/c52-cuj-a14
   trap 'git -C ~/workspace/inspire-ops worktree remove --force "$W" 2>/dev/null' EXIT
-  WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" 2>&1 | tee /tmp/amr_a14.log
+  WALK="$W/coord47/walk/cuj_a" bash "$D/a14_c51.sh" 2>&1 | tee "$W/run.log"
   # done only when the walk itself passed (the script exits 0 even when the walk fails)
-  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' /tmp/amr_a14.log && ! grep -q '^FAIL ' /tmp/amr_a14.log; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 52 will tell you when to run it again"; fi
+  if grep -q '^walk [0-9]*: TERMINATED SUCCESS' "$W/run.log" && ! grep -q '^FAIL ' "$W/run.log"; then mkdir -p ~/.c49; date -u +%FT%TZ > ~/.c49/a14_done; else echo "   A14 walk did not pass: not marked done; coordinator 52 will tell you when to run it again"; fi
   git -C ~/workspace/inspire-ops worktree remove --force "$W"; trap - EXIT
 fi; echo
 

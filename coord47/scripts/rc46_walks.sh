@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rc46_walks.sh: submit the 6 RC walks for integ46 on App inspire-rc2g-uae (serverless on my-uae). NOT run by b187.
-# Run only after integ46 is INSTALL-OK and live. Writes "<walk> <run_id> <results folder>" lines to $RUNIDS (default /tmp/c53_rc46_runids.txt).
+# Run only after integ46 is INSTALL-OK and live. Writes "<walk> <run_id> <results folder>" lines to $RUNIDS (default a per-run mktemp /tmp/c53_rc46_runids.XXXXXX.txt).
 # usage: coord47/scripts/rc46_walks.sh [--check]    (--check: preflight only, submits nothing)
 # Overridable env: SUITE_SESSION (finished Discover session), C06_APP (generated App, default inspire-c52fx-a23-customer URL), C12_SESSION, C12_USECASE, RUNS_RUN (finished own fixture plan id for RUN-1/2), RUNS_OWN (comma plan ids for RUN-4), RUNS_DELETE_RUN (own throwaway for RUN-2 delete-confirm), C06_SESSION, DOCS_SESSION, RUNIDS, ONLY (comma list of walk names)
 # Guards: every submit_walk.py is checked for APP = inspire-rc2g-uae, email_notifications {}, webhook {} and no max_retries (one-time runs/submit never retry = 0);
@@ -15,7 +15,7 @@ C12_USECASE=${C12_USECASE:-Merge Duplicate Customer Records}
 C06_SESSION=${C06_SESSION:-1796864061800335154}
 C06_APP=${C06_APP-https://inspire-c52fx-a23-customer-3642885996758754.14.azure.databricksapps.com}   # generated App URL for the C06 walk (--app must be a URL); set empty = error
 DOCS_SESSION=${DOCS_SESSION:-1796677605411996227}
-RUNIDS=${RUNIDS:-/tmp/c53_rc46_runids.txt}
+RUNIDS=${RUNIDS:-$(mktemp /tmp/c53_rc46_runids.XXXXXX.txt)}
 FX_SESSION=179688467751026902; FX_PLAN=898140906151986
 PY=${PY:-/usr/bin/python3.12}
 
@@ -60,7 +60,7 @@ sub() { # name dir script label [args...]   ($W/dir/submit_walk.py, --no-wait)
 }
 
 # 1 suite: smoke, matrix, start, review (read-only), docs (read-only); no --write; one serverless run with one task per walk
-if want suite; then L=/tmp/c53_rc46_suite.log; : > "$L"   # walk_suite.py has no --no-wait: it submits, then polls; run it detached and take its SUBMITTED line
+if want suite; then L=$(mktemp /tmp/c53_rc46_suite.XXXXXX.log)   # walk_suite.py has no --no-wait: it submits, then polls; run it detached and take its SUBMITTED line
   (cd "$W" && exec setsid $PY -I walk_suite.py --app "$APPURL" --session "$SUITE_SESSION" --sha "${RC_SHA:-}" --parallel 4 </dev/null >"$L" 2>&1 &) </dev/null >/dev/null 2>&1   # fully detached: no inherited stdout/stdin, so `| tail` returns
   for _ in $(seq "${SUBMIT_WAIT:-60}"); do grep -q '^SUBMITTED' "$L" && break; grep -q 'INSTALL PROOF RED' "$L" && break; sleep 2; done
   { grep -m1 '^SUBMITTED' "$L" || echo "SUBMITTED FAILED see $L"; } | rec suite; fi

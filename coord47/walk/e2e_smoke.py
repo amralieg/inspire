@@ -19,7 +19,7 @@ FX = ("179688467751026902", "898140906151986")  # fixture c52fx_C, never used
 ap = argparse.ArgumentParser()
 ap.add_argument("--app", default="https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com")
 ap.add_argument("--session", default=""); ap.add_argument("--title", default="")
-ap.add_argument("--out", default="/tmp/e2e_smoke_report.md"); ap.add_argument("--skip", default="")
+ap.add_argument("--out", default=f"/tmp/e2e_smoke_report_{os.getpid()}.md"); ap.add_argument("--skip", default="")
 ap.add_argument("--lang2", default="ja", help="second document language label for the docs step note")
 A = ap.parse_args()
 if A.session in FX:
