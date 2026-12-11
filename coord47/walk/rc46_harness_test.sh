@@ -66,4 +66,11 @@ node "$T/hc.mjs" >"$T/o8" 2>&1 && ok "recorded C06_header cells PASS in the free
 A="$D/cuj_c/cujc_appassets.mjs"; OT="${OPENRUN_TEST:-$D/cuj_c/openrun.test.mjs}"
 grep -q "openRunOfSession(page, session, APP, settle)" "$A" && ok "N02 uses openRunOfSession" || bad "N02 has its own 5-button loop (no deep link)"
 node "$OT" >"$T/o8" 2>&1; rc=$?; [[ $rc -eq 0 ]] && ok "N02 reaches a session outside the 5 listed runs ($(tail -1 "$T/o8" | cut -c1-90))" || bad "N02 cannot reach a session outside the 5 listed runs ($(tail -1 "$T/o8" | cut -c1-90))"
+# 8 w3_ha26 (INS-AMR-34, REQ-765): no standalone `--only score` A26 plan on the fixture session 1796784887482771462 (matchResult.state=failed, 0 score boxes, p3_logs/a26.json 6/6 FAIL);
+#    the match walk's A26 (accepts its own A25 run, asserts A26_REQ-765_score) is the score check, so ONLY=a26 submits nothing and ONLY=match still carries A26 without --only
+printf '#!/bin/bash\necho "SUBMITTED run 1 args: $*"\n' >"$T/py_rec26"; chmod +x "$T/py_rec26"
+ONLY=a26 PY="$T/py_rec26" RUNIDS="$T/ids_a26" timeout 40 bash "$S" >"$T/o_a26" 2>&1 </dev/null
+! grep -q 'only' "$T/ids_a26" && ! grep -q '1796784887482771462' "$T/ids_a26" "$T/o_a26" && ok "no standalone score plan on the failed fixture session" || bad "standalone a26 --only score plan still submitted on the failed fixture: $(cut -c1-160 "$T/ids_a26" | head -1)"
+ONLY=match PY="$T/py_rec26" RUNIDS="$T/ids_m26" timeout 40 bash "$S" >"$T/o_m26" 2>&1 </dev/null
+grep -q '"id":"A26"' "$T/ids_m26" && ! grep -q '"only"\|--only' "$T/ids_m26" && ok "match walk still runs the full A26 (score assertion intact)" || bad "match walk lost the full A26 flow"
 rm -f "$T"/py_* ; exit $fail
