@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, totalsQueryMissing } from './uiSupport.mjs';
-import { calcNowFrom, goTo, mountWizard } from './valueWizardSupport.mjs';
+import { DEFAULTS, calcNowFrom, goTo, mountWizard } from './valueWizardSupport.mjs';
 import { REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
 import { built } from './implementFixtures.js';
 
@@ -18,8 +18,9 @@ const HISTORY = [
 ];
 const WHY = /owner of the use case, or an App manager/;
 const NOTMEASURED = JSON.stringify({ status: 'not measured yet', text: 'Value not measured yet: measure Weekly sales with its KPI query.' });
-const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn', name_with_technique: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.2' },
-  { id: 'N01-U02', use_case: 'Score upsell', name_with_technique: 'Score upsell', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.0' }];
+const EVIDENCE = (...tables) => JSON.stringify({ tables: Object.fromEntries(tables.map((t) => [t, { columns: [] }])) });
+const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn', name_with_technique: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.2', data_evidence: EVIDENCE('main.s.orders') },
+  { id: 'N01-U02', use_case: 'Score upsell', name_with_technique: 'Score upsell', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.0', data_evidence: EVIDENCE('main.s.orders') }];
 
 async function dialogUndo(page) {
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
@@ -36,9 +37,14 @@ async function dialogUndo(page) {
 }
 
 // The Build page: the Calculate value dialog the use case's value line opens.
+const buildMount = (app) => {
+  app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
+  app.get('/api/showcase', (_req, res) => res.json({}));
+  mountWizard({ saved: SAVED, history: HISTORY })(app);
+};
 async function buildPageUndo(mayEdit) {
   const sessions = REVIEW_SESSIONS.map((s, i) => (i === 0 ? { ...s, mayEdit } : s));
-  const ui = await openUi('app', { ...REVIEW_STATE, sessions, useCases: USE_CASES, history: [built({ use_case_id: 'N01-U01' })] }, '', { mount: mountWizard({ saved: SAVED, history: HISTORY }) });
+  const ui = await openUi('app', { ...REVIEW_STATE, sessions, useCases: USE_CASES, history: [built({ use_case_id: 'N01-U01' })] }, '', { mount: buildMount });
   const { page } = ui;
   await page.waitForLoadState('networkidle');
   await page.waitForFunction(() => !document.body.innerText.includes('Connecting to workspace'), null, { timeout: 20000 });
@@ -66,7 +72,7 @@ test('INS-AMR-34: the launcher (mayEdit true) on the Build page still has an ena
 
 // The MVP wizard's value panel: its Calculate button opens the same dialog.
 async function panelUndo(mayEdit) {
-  const totals = { run: { totals: [], n: 1, n_calculated: 0, n_estimated: 0, n_none: 0, n_measured: 0, by_verb: [] }, use_cases: { 'N01-U01': { status: 'none', verb: '', amount: null, currency: '' } } };
+  const totals = { run: { totals: [], n: 1, n_calculated: 0, n_estimated: 0, n_none: 0, n_measured: 0, by_verb: [] }, use_cases: { 'N01-U01': { status: 'calculated', verb: 'REDUCE COST', amount: 120000, currency: 'USD' } } };
   const base = mountWizard({ saved: SAVED, history: HISTORY });
   const mount = (app) => { app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(totals)); base(app); };
   const ui = await openUi('valuePanel', { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } }, mayEdit ? '' : '&mayEdit=0', { mount });
