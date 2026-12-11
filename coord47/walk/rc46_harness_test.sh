@@ -40,4 +40,11 @@ grep -q "waitForFunction(() => /Your filters" "$J" && ok "journey waits for the 
 G="$D/gateway_mode.py"; mkdir -p "$T/fakebin"; printf '#!/bin/sh\necho "{\\"effective_boolean_val\\":{\\"value\\":$FAKE_ENFORCED}}"\n' >"$T/fakebin/databricks"; chmod +x "$T/fakebin/databricks"
 PATH="$T/fakebin:$PATH" FAKE_ENFORCED=true python3 "$G" x >/dev/null 2>&1; r1=$?; PATH="$T/fakebin:$PATH" FAKE_ENFORCED=false python3 "$G" x >/dev/null 2>&1; r2=$?
 [[ -f "$G" && $r1 -eq 0 && $r2 -eq 10 ]] && ok "gateway_mode.py: enforced=0, legacy=10" || bad "gateway_mode.py exits $r1/$r2 (want 0/10)"
+# 8 w3_ha26 (INS-AMR-34, REQ-765): no standalone `--only score` A26 plan on the fixture session 1796784887482771462 (matchResult.state=failed, 0 score boxes, p3_logs/a26.json 6/6 FAIL);
+#    the match walk's A26 (accepts its own A25 run, asserts A26_REQ-765_score) is the score check, so ONLY=a26 submits nothing and ONLY=match still carries A26 without --only
+printf '#!/bin/bash\necho "SUBMITTED run 1 args: $*"\n' >"$T/py_rec"; chmod +x "$T/py_rec"
+ONLY=a26 PY="$T/py_rec" RUNIDS="$T/ids8" timeout 40 bash "$S" >"$T/o8" 2>&1 </dev/null
+! grep -q 'only' "$T/ids8" && ! grep -q '1796784887482771462' "$T/ids8" "$T/o8" && ok "no standalone score plan on the failed fixture session" || bad "standalone a26 --only score plan still submitted on the failed fixture: $(cut -c1-160 "$T/ids8" | head -1)"
+ONLY=match PY="$T/py_rec" RUNIDS="$T/ids9" timeout 40 bash "$S" >"$T/o9" 2>&1 </dev/null
+grep -q '"id":"A26"' "$T/ids9" && ! grep -q '"only"\|--only' "$T/ids9" && ok "match walk still runs the full A26 (score assertion intact)" || bad "match walk lost the full A26 flow"
 rm -f "$T"/py_* ; exit $fail
