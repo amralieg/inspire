@@ -78,7 +78,7 @@ function answerWith({ rfa = () => [200, { responses: [] }], spResolved = true, p
     if (eff) {
       const name = decodeURIComponent(eff[2]);
       const held = HELD[eff[1]][name];
-      if (call.token !== SP_TOKEN || !held) return [403, { error_code: 'PERMISSION_DENIED', message: 'no' }];
+      if (!(call.token === SP_TOKEN || call.token === PERSON) || !held) return [403, { error_code: 'PERMISSION_DENIED', message: 'no' }];
       return [200, { privilege_assignments: [{ principal: SP_ID, privileges: held.map((privilege) => ({ privilege })) }] }];
     }
     if (url.pathname === '/api/2.0/sql/statements') {
@@ -168,7 +168,7 @@ test('REQ-522: every schema row says whether Inspire can read it, from the App e
     const every = states(main.data.schemas);
     assert.ok(main.data.schemas.every((s) => 'inspire_readable' in s), `REQ-522: Not implemented: schema rows carry no inspire_readable: ${JSON.stringify(main.data.schemas[0])}`);
     assert.deepEqual(every, { 'main.locked': [false, false], 'main.noapp': [true, false], 'main.s': [true, true], 'main.secret': [false, true] });
-    assert.ok(effCalls(workspace, 'schema').every((c) => c.token === SP_TOKEN), 'App token only');
+    assert.ok(effCalls(workspace, 'schema').every((c) => c.token === PERSON), 'REQ-593a: the schema probe reads with the person token');
     const big = await getJson(`${url}/api/catalogs/big/schemas`);
     assert.equal(big.data.schemas.length, 105, 'nothing is hidden past the cap');
     assert.equal(effCalls(workspace, 'schema').filter((c) => c.path.includes('/schema/big.')).length <= 100, true, 'at most 100 schema checks per listing');

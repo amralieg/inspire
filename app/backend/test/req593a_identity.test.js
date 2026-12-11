@@ -36,7 +36,6 @@ const SP_KNOWN_READS = [
   'POST /api/notebook/republish',
   'GET /api/me',
   'GET /api/catalogs',
-  'GET /api/catalogs/:catalog/schemas',
   'GET /api/tables/:catalog/:schema',
   'GET /api/warehouses',
   'POST /api/publish',

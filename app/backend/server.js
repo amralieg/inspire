@@ -1964,7 +1964,7 @@ const restFailureStatus = (err) => ([401, 403, 404, 429].includes(Number(err && 
 app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
   try {
     const { catalog } = req.params;
-    const token = req.dbToken;
+    const person = personTokenOf(req);
     const warehouseId = String(req.query.warehouse_id || '').trim();
     const showUnreadable = wantsUnreadable(req);
     let raw = [];
@@ -1972,7 +1972,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     let restErr = null;
     let restStatus = 502;
     try {
-      ({ items: raw, truncated: restCut } = await listSchemas(dbFetch, req.dbHost, token, catalog, { browse: showUnreadable }));
+      ({ items: raw, truncated: restCut } = await listSchemas(dbFetch, req.dbHost, person, catalog, { browse: showUnreadable }));
     } catch (e) {
       restErr = e.message || String(e);
       restStatus = restFailureStatus(e);
@@ -1991,7 +1991,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     }
     const countAfterRest = byKey.size;
     if (warehouseId) {
-      const sqlRows = await listSchemasSql(req.dbHost, token, warehouseId, catalog);
+      const sqlRows = await listSchemasSql(req.dbHost, person, warehouseId, catalog);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
@@ -1999,13 +1999,13 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     }
     // A use case's own result schema (`_inspire_<business>_<use case>`) is not the person's data (REQ-387): the one rule, inspireOwnObjects.js.
     // The state schema (INSPIRE_DATABASE: __inspire_session, __inspire_step, __inspire_run_plans) is Inspire's own too, by the configured name.
-    const stateSchema = String(DEFAULT_INSPIRE_DB || '').trim().replace(/`/g, '').toLowerCase();
+    const stateSchema = String(DEFAULT_INSPIRE_DB || '').trim().replace(/\x60/g, '').toLowerCase();
     const schemas = [...byKey.values()].filter((s) => !isInspireOwnSchema(s.full_name) && String(s.full_name).toLowerCase() !== stateSchema).sort((a, b) => a.full_name.localeCompare(b.full_name));
     console.log(`   📂 schemas ${catalog}: REST=${raw.length} merged=${schemas.length}`);
     if (raw.length === 0 && schemas.length === 0 && restErr) {
       return PM_ERROR.sendFailure(res, restStatus, restErr);
     }
-    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), pickerBudgetMs(), null);
+    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, person, SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), pickerBudgetMs(), null);
     const states = read || new Map();
     const withState = schemas.map((s) => ({ ...s, inspire_readable: states.has(s.full_name) ? states.get(s.full_name) : null }));
     res.json({ schemas: withState, count: withState.length, truncated: restCut && byKey.size === countAfterRest, ...(read ? {} : PICKER_PARTIAL) });
