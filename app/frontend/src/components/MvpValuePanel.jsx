@@ -14,7 +14,7 @@ import { makeApiPutJson } from '../lib/apiClient';
 // the same value box, the same Calculate value dialog, the same reads (answers and totals). No formula here; the numbers are the server's.
 const btn = 'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-bg-subtle';
 
-export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPostJson, measure, mayEdit = true }) {
+export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPostJson, measure }) {
   const id = trackingIdOf(uc);
   const { inspireDatabase, warehouseId } = settings;
   const apiPutJson = useMemo(() => makeApiPutJson({ token: settings.token, databricksHost: settings.databricksHost }), [settings.token, settings.databricksHost]);
@@ -50,7 +50,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
       {status === 'measured' && measure && <div className="mt-3"><MeasureSettings measure={measure} /></div>}
       {calc && (
         <CalculateValueDialog uc={uc} table={tableOfUseCase(uc)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDatabase} warehouseId={warehouseId}
-          sessionId={sessionId} saved={saved?.answers || null} version={saved?.version || null} values={values} measure={measure} mayEdit={mayEdit} onClose={() => setCalc(false)} />
+          sessionId={sessionId} saved={saved?.answers || null} version={saved?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
       )}
     </section>
   );
