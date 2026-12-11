@@ -41,3 +41,30 @@ def test_shortlist_leaves_discovery_with_deep_value(agent_ns):
         assert deep["formula"] and deep["inputs"] and deep["ramp"] and deep["cost"] is not None
         assert all(item["source"] or item.get("assumption") for item in deep["inputs"])
         assert deep["low"] <= deep["expected"] <= deep["high"]
+
+
+def _docs_ok(agent_ns):
+    about = agent_ns["inspire_kind_about"](dict(ODD, **{"Deep Value": DEEP}))
+    assert about and any("tickets_per_year" in line for line in about), about
+    for line in about:
+        body = line.partition(": ")[2]
+        assert body.strip() and not any(p in body.lower() for p in ("not available", "n/a", "tbd", "placeholder")), line
+
+
+def test_unknown_kind_docs_have_the_value_line_and_no_placeholder(agent_ns):
+    """REQ-753: the docs 'about' lines of a use case with no kind carry its formula and never a blank or placeholder line."""
+    _docs_ok(agent_ns)
+    assert agent_ns["inspire_kind_about"](dict(ODD)) == [], "no deep value and no kind: no line at all, not a placeholder"
+
+
+def test_unknown_kind_docs_guard_catches_a_placeholder(agent_ns):
+    real = agent_ns["inspire_deep_value_line"]
+    agent_ns["inspire_deep_value_line"] = lambda uc: "not available"
+    try:
+        try:
+            _docs_ok(agent_ns)
+        except AssertionError:
+            return
+        raise AssertionError("a placeholder value line went unnoticed")
+    finally:
+        agent_ns["inspire_deep_value_line"] = real
