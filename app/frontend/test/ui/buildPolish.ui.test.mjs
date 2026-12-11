@@ -73,9 +73,10 @@ test('REQ-146 the Best-of-Best short-list label counts only the use cases that m
   const copy = await readFile(new URL('dbx_inspire_ai_agent.ipynb', ROOT), 'utf8');
   assert.equal(agent, copy, 'the bundled notebook is byte-identical to the agent notebook');
   assert.equal(agent.includes('the catalog holds'), false, 'no label says the catalog holds the subset');
-  assert.ok(agent.includes("'meets' if len(use_cases) == 1 else 'meet'} the quality bar, not more than"), 'the short-list label says the quality bar');
+  assert.ok(agent.includes('_quality_bar_count_text(len(use_cases), len(use_cases)'), 'the short-list label counts use cases against the quality bar');
+  assert.ok(agent.includes('not more than {implement_number_text(count)}'), 'the short-list label names the Best-of-Best limit');
   const nb = JSON.parse(readFileSync(new URL('dbx_inspire_ai_agent.ipynb', ROOT), 'utf8'));
-  assert.ok(nb.cells.some((c) => c.cell_type === 'code' && c.source.join('').includes("'meet'} the quality bar, not more than")), 'the label is in a code cell');
+  assert.ok(nb.cells.some((c) => c.cell_type === 'code' && c.source.join('').includes('not more than {implement_number_text(count)}')), 'the label is in a code cell');
 });
 
 // REQ-143 (Amr, verbatim: "Genie progress overlay the page not push it to the side"): the Build progress drawer overlays the page at
