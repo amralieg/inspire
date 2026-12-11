@@ -12,7 +12,9 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
 // Resolve CSS colours of any syntax to rgb through a canvas pixel.
 async function readTheme(page, dark) {
   await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-  await page.waitForTimeout(500); // body background-color transitions 0.25s
+  // Wait for the body background/color transition to finish: one frame so the transition starts, then every running animation.
+  await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   return page.evaluate((isDark) => {
     document.documentElement.classList.toggle('dark', isDark);
     const cs = getComputedStyle(document.documentElement);
