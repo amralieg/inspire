@@ -8,7 +8,7 @@ import { domainColors, qualityTone, readiness } from './panelTiles.js';
 import { paletteOf } from './palette.js';
 import { NOT_YET } from './ucPage.js';
 import { LB } from '../docLabels.js';
-import { METRIC_HEX, SAVED_INK } from '../../metricStyle.js';
+import { METRIC_HEX, SAVED_INK, METRIC_ON_DARK } from '../../metricStyle.js';
 
 const PAD = 40;
 const MAX_ROWS = 12; const MAX_SLICES = 6;
@@ -234,12 +234,13 @@ export function posterInfographic(m, th, { W = 794 } = {}, { id, fonts }, views 
   const kpis = [[String(m.total.n), 'Use cases', 'layers'], [String(domainsN), 'Domains', 'compass']];
   if (techniques.length) kpis.push([String(techniques.length), 'Analytics techniques', 'sparkles']);
   if (m.total.nWithValue) kpis.push([m.total.text, 'Total value', 'wallet']); else if (showScore && scored.length) kpis.push([scored[0].score.toFixed(1), 'Top go/inspire score', 'star']);
+  if (m.saved) kpis.push([m.saved.text, 'Discovery cost saved', 'wallet', true]); // REQ-631: green on every tile colour
   const gap = 12; const kw = (CW - (kpis.length - 1) * gap) / kpis.length; const kh = 96;
-  kpis.forEach(([v, l, ic], i) => {
+  kpis.forEach(([v, l, ic, saved], i) => {
     const x = PAD + i * (kw + gap); const c = P.cats[i % P.cats.length]; const ink = bestInk(c);
     s += rect(x, y, kw, kh, c, { rx: 14 }) + circle(x + kw - 18, y + 4, 38, ink, { op: 0.12 });
     s += icon(ic, x + 14, y + 12, 22, ink, 2);
-    s += t(x + 14, y + 66, v, { size: Math.max(16, Math.min(30, Math.floor((kw - 28) / (String(v).length * 0.62)))), weight: 700, fill: ink, bg: c, font: display, kind: kindHead, ctx: 'kpi' });
+    s += t(x + 14, y + 66, v, { size: Math.max(16, Math.min(30, Math.floor((kw - 28) / (String(v).length * 0.62)))), weight: 700, fill: saved ? bestInk(c, SAVED_INK, METRIC_ON_DARK.saved) : ink, bg: c, font: display, kind: kindHead, ctx: 'kpi' });
     s += t(x + 14, y + 86, l, { size: 12, fill: ink, bg: c, font: body, ctx: 'kpi label' });
   });
   y += kh + 22;

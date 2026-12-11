@@ -6,10 +6,12 @@ import ExcelJS from 'exceljs';
 import { agentPdfPages } from '../src/lib/docgen/agentPdf.js';
 import { buildAgentPptx, agentPptxSlides } from '../src/lib/docgen/agentPptx.js';
 import { buildXlsx } from '../src/lib/docgen/xlsxDoc.js';
+import { infographicSvg } from '../src/lib/docgen/docSvg.js';
+import { buildAgentModel } from '../src/lib/docgen/agentModel.js';
 import { buildDocModel } from '../src/lib/docgen/docModel.js';
 import { DEFAULT_EXCEL_COLUMNS } from '../src/lib/docgen/docOptions.js';
 import { resolveTheme } from '../src/lib/docgen/docStyles.js';
-import { METRIC_HEX, SAVED_INK } from '../src/lib/metricStyle.js';
+import { METRIC_HEX, SAVED_INK, METRIC_ON_DARK } from '../src/lib/metricStyle.js';
 import { ARGS, ROWS } from './c27x_fixture.mjs';
 
 const VALUES = Object.fromEntries(ROWS.slice(0, 4).map((r, i) => [r.No, { amount: 103200 * (i + 1), currency: 'USD', status: 'estimated', verb: 'CUT COST', story: '', factors: [] }]));
@@ -39,4 +41,18 @@ test('Excel: the Summary Discovery cost saved amount is green', async () => {
   const s = wb.getWorksheet('Summary');
   assert.equal(s.getCell('A10').value, 'Discovery cost saved');
   assert.equal(s.getCell('B10').font?.color?.argb, `FF${GREEN.slice(1)}`);
+});
+
+test('Infographic: the Discovery cost saved tile is drawn green in every design', () => {
+  const m = buildDocModel({ businessName: 'B', useCases: ROWS.slice(0, 4), values: VALUES, options: { languages: ['English'] }, summary: ARGS.summary });
+  m.consultant = { amount: 24000, hours: 96, currency: 'USD' };
+  for (const style of ['original', 'editorial_ink', 'bold', 'consulting']) {
+    for (const views of [null, buildAgentModel(IN).ranked]) { // views = the download path (the original design then draws the poster)
+      const svg = infographicSvg(m, resolveTheme(style, 'databricks', '', 'light'), views);
+      const tag = `${style}${views ? ' (download)' : ''}`;
+      const tile = svg.match(/<text[^>]*\bfill="(#\w{6})"[^>]*>\s*<tspan[^>]*>\$24K</); // the saved figure itself ($24K, set above)
+      assert.ok(tile, `${tag}: the saved tile is drawn`);
+      assert.ok([GREEN, SAVED_INK.toUpperCase(), METRIC_ON_DARK.saved.toUpperCase()].includes(tile[1].toUpperCase()), `${tag}: the saved figure is green, got ${tile[1]}`);
+    }
+  }
 });
