@@ -2,6 +2,7 @@ import { Check, CircleAlert, Download, Eye, FolderOpen, Loader2 } from 'lucide-r
 import BackgroundRunBar from './BackgroundRunBar';
 import ModalDialog from './ModalDialog';
 import { PlainMessage } from './TechnicalDetails';
+import FileProblem from './FileProblem';
 import { DocsHeader } from './GenerateDocsPages.jsx';
 import { docsCounts, useDocsRun } from '../lib/docsRun.jsx';
 import { sessionDocsFolder } from '../lib/artifactFiles.js';
@@ -16,7 +17,7 @@ const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from
 const link = 'inline-flex items-center gap-1 text-xs font-medium text-info-fg hover:underline';
 
 // C25 (REQ-559): each saved file has View (in place), Download and Go to asset; the pages hand in how a path is viewed, downloaded and found in Assets.
-export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) {
+export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload, problem, onDismissProblem }) {
   const { run, stop, hide, dismiss } = useDocsRun();
   if (!run) return null;
   const { plan, files, running, stopping } = run;
@@ -37,6 +38,7 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) 
           {done > 0 && <button type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Documents</button>}
         </>
       )}>
+      {problem && <FileProblem text={problem} onDismiss={onDismissProblem} />}
       <DocsHeader names={run.names} pages={run.pages} pageId="progress" made />
       <section data-docs-page="progress" aria-label="Progress" className="space-y-3">
         <p aria-live="polite" className="text-sm font-bold text-text-primary">
