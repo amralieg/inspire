@@ -589,7 +589,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         </span>
                         {session.profile_id && (
                           <span data-run-profile="" className="text-xs px-1.5 py-0.5 rounded bg-bg-subtle text-text-secondary">
-                            Profile: {session.profile_name || 'saved profile'}
+                            Profile: {session.profile_name || ''}
                           </span>
                         )}
                       </div>
