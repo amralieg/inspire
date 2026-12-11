@@ -102,3 +102,20 @@ def test_other_languages_get_catalog_names_without_english_sentence_checks(docs)
     text = "<p>Prevoir La Demande to Cut Waste réduit le gaspillage. Autre Cas to Protect Revenue aussi.</p>"
     _, summary, _ = _summary(docs, _row(text), [shown], language="French")
     assert summary["Executive"] == "<p>Prévoir la demande réduit le gaspillage. Autre Cas to Protect Revenue aussi.</p>"
+
+
+def test_req_811_every_sentence_that_names_only_catalog_use_cases_is_kept(docs):
+    first = make_uc("N01-U01", "Sales", Name="Forecast Store Demand to Reduce Stockouts")
+    second = make_uc("N01-U02", "Sales", Name="Score Supplier Risk to Protect Margin")
+    sentences = [
+        "Acme Retail has a $4.2M opportunity across 3 domains and 12 tables.",
+        "The Forecast Store Demand to Reduce Stockouts use case alone is worth $1.2M a year.",
+        "Our first move is Forecast Store Demand to Reduce Stockouts, live in 90 days on the sales.orders table.",
+        "Then Score Supplier Risk to Protect Margin adds $0.8M by flagging late U.S. suppliers early.",
+        "Together they take Acme Retail from Raw Data to Revenue in two quarters.",
+        "The CFO and the VP of Supply Chain own the next step.",
+    ]
+    text = f"<p>{' '.join(sentences[:3])}</p><p>{' '.join(sentences[3:])}</p>"
+    obj, summary, _ = _summary(docs, _row(text), [first, second])
+    assert summary["Executive"] == text
+    assert not obj.logger.matching("[SUMMARY-NAMES FIRED]", level="WARNING")
