@@ -200,7 +200,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
     setDeleting(run); setAssets(null);
     try { setAssets(await runAssets(run.plan_id, ctx)); } catch { setAssets({}); }
   };
-  const openRun = runs.find((r) => r.plan_id === paneId);
+  const openRun = runs.find((r) => `${r.session_id}/${r.plan_id}` === paneId);
   const byOrder = (a, b) => (a.order ?? Infinity) - (b.order ?? Infinity);
   const upNext = runs.filter((r) => r.status === 'queued' || r.status === 'planned').sort(byOrder).slice(0, 3);
   // REQ-648: the next best run is the first queued run in plan order (the plan ranks by business fit), else the best deferred one; its benefit is the plan's reason.
@@ -243,7 +243,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(r.plan_id); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
+              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );

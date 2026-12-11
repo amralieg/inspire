@@ -62,8 +62,8 @@ function DeleteDialog({ assets, busy, error, onConfirm, onClose }) {
 }
 
 export default function RunPane({ run, settings, value, userKey = '', onClose, onOpen, onChanged }) {
-  const ctx = useMemo(() => ({ token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId }),
-    [settings?.token, settings?.databricksHost, settings?.inspireDatabase, settings?.warehouseId]);
+  const ctx = useMemo(() => ({ token: settings?.token, databricksHost: settings?.databricksHost, inspireDatabase: settings?.inspireDatabase, warehouseId: settings?.warehouseId, sessionId: run.session_id }),
+    [settings?.token, settings?.databricksHost, settings?.inspireDatabase, settings?.warehouseId, run.session_id]);
   const [cost, setCost] = useState(null);
   const [results, setResults] = useState(null);
   const [assets, setAssets] = useState(null);
