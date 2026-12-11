@@ -25,4 +25,27 @@ const calls = []; const req = { post: async (u, o) => { calls.push([u, o.data.pl
 ok((await restoreRun(req, 'http://a', { inspire_database: 'd', warehouse_id: 'w' }, 'P1')) === 200 && calls[0][0].endsWith('/runplans/restore') && calls[0][1] === 'P1', 'b265 restoreRun posts runplans/restore for the planId');
 ok(/error/.test(await restoreRun({ post: async () => { throw new Error('x'); } }, 'http://a', {}, 'P1')), 'b265 restoreRun never throws');
 ok(/finally \{ if \(archivedNow[^}]*restoreRun\(/.test(W), 'b265 runs_walk.mjs restores the archived fixture in a finally block');
+// b271: poll helpers (RUN-1 and RUN-2 share one), archived fixture for RUN-1, RUN-3 FIXTURE-ERROR, RUN-4 request wait
+import { pollUntil, archiveRun } from './runs_helpers.mjs';
+let n = 0; const t0 = Date.now();
+ok(await pollUntil(async () => ++n >= 4, { timeout: 5000, step: 20 }) && n === 4, 'b271 pollUntil keeps looking until the condition holds');
+ok(!(await pollUntil(async () => false, { timeout: 150, step: 20 })) && Date.now() - t0 < 2000, 'b271 pollUntil gives up after the timeout');
+const ac = []; ok((await archiveRun({ post: async (u, o) => { ac.push([u, o.data.planId]); return { status: () => 200 }; } }, 'http://a', { inspire_database: 'd', warehouse_id: 'w' }, 'P2')) === 200 && ac[0][0].endsWith('/runplans/archive') && ac[0][1] === 'P2', 'b271 archiveRun posts runplans/archive');
+ok(/pollUntil\(async \(\) => !\(await has\(page, '\[data-run-section=archived\]/.test(W) && /pollUntil\(async \(\) => !\(await has\(page, `\[data-run-row="\$\{id\}"\]`\)\)/.test(W), 'b271 RUN-1 and RUN-2 both poll for archived rows to drop (same helper)');
+ok(/archiveRun\(/.test(W) && /restoreRun\(page\.request, APP, ctx\.q, a\.run\)/.test(W.split('async RUN2')[0]), 'b271 RUN-1 archives its own fixture and restores it in its finally');
+ok(/RUN-3 reads the pane only after the saved-cost fetch landed/.test(W) && /RUN3\(ctx\)[\s\S]*?await ensurePaneClosed\(page\);\s*const opener = await openFinishedPane/.test(W) && /pollUntil\(async \(\) => polls\.length >= 3/.test(W), 'b271 RUN-3 closes the pane first and waits for the saved cost (b273), RUN-4 waits for requests with the helper');
+// b316: the --run fixture is restored at walk level, whatever throws (before or after RUN-2), and RUN-2 closes its pane before un-checking Show archived
+import { withRestore } from './runs_helpers.mjs';
+{
+  const rc = []; const rq = { post: async (u, o) => { rc.push([u, o.data.planId]); return { status: () => 200 }; } };
+  let thrown = null;
+  try { await withRestore(async () => { throw new Error('walk threw before RUN-2 restore'); }, rq, 'http://a', () => ({ inspire_database: 'd', warehouse_id: 'w' }), 'P3'); } catch (e) { thrown = e; }
+  ok(thrown && rc.length === 1 && rc[0][0].endsWith('/runplans/restore') && rc[0][1] === 'P3', 'b316 withRestore restores the fixture when the walk throws, and rethrows');
+  const rc2 = rc.length; await withRestore(async () => 1, rq, 'http://a', () => null, 'P3');
+  ok(rc.length === rc2 + 1, 'b316 withRestore restores on a clean walk too, and never throws on a missing query (no q)');
+  const rc3 = rc.length; await withRestore(async () => 1, rq, 'http://a', () => ({}), null);
+  ok(rc.length === rc3, 'b316 withRestore does nothing without --run');
+}
+ok(/await withRestore\(/.test(W) && /ensurePaneClosed\(page\);[^\n]*\s*await showArchived\(page\)\.uncheck\(\);\s*expect\(await pollUntil\(\(\) => has\(page, `\[data-run-row="\$\{id\}"\]`\)\)/.test(W), 'b316 runs_walk.mjs wraps the cells in withRestore and RUN-2 closes the pane before un-checking Show archived');
+ok(/archiveStatus/.test(W) && /pollUntil\(async \(\) => \{[^}]*data-run-row="\$\{a\.run\}"/.test(W), 'b316 RUN-1 records the archive status and waits for the fixture row to leave the default view');
 process.exit(fail);

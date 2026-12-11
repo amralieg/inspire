@@ -4,7 +4,7 @@
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun } from './runs_helpers.mjs';
+import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -64,7 +64,7 @@ const openPane = async (page, id) => {
 };
 // A finished run's pane shows the saved cost once its async fetch lands; a running row (first in the list) never has one. Open a finished row and wait for the cost before measuring.
 const openFinishedPane = async (page, id) => {
-  if (id) return openPane(page, id);
+  if (id) { const r = await openPane(page, id); await page.locator('[data-run-saved-cost]').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); return r; } // RUN-3 reads the pane only after the saved-cost fetch landed (b273)
   const r = page.locator('[data-run-section=finished] [data-run-row]').first();
   if (!(await r.count())) return openPane(page, id);
   await r.waitFor({ state: 'visible', timeout: 20000 });
@@ -82,6 +82,15 @@ const WALK = {
     const { page } = ctx;
     await row(ctx, 'RUN-1', 'sections and labels: Running, Enqueued, Completed; Failed/Cancelled/Deferred visible; Archived hidden until Show archived', async () => {
       await hash(page, '#/runs');
+      // b271: RUN-1 archives its own fixture (the --run plan) and restores it after its own check, so it never depends on RUN-2's order.
+      let ownArchived = false;
+      try {
+      let archiveStatus = 'not-called';
+      if (!DRY && a.run && ctx.q) {
+        archiveStatus = await archiveRun(page.request, APP, ctx.q, a.run); ownArchived = archiveStatus === 200;
+        // b316: the list drops the archived row on its next refresh; reload until the fixture left the default view (walk 1 read it too early in 3 of 6 cells).
+        if (ownArchived) await pollUntil(async () => { await hash(page, '#/runs', 1500); return !(await has(page, `[data-run-row="${a.run}"]`)); }, { timeout: 20000, step: 500 });
+      }
       const p = await present(page, PAGE_SELECTORS);
       const txt = await body(page);
       const sections = await page.locator('[data-run-section]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-run-section'), title: (e.querySelector('h2,h3')?.textContent || '').trim(), rows: e.querySelectorAll('[data-run-row]').length })));
@@ -100,14 +109,15 @@ const WALK = {
       const arch = await page.locator('[data-run-section=archived] [data-run-row]').count();
       await showArchived(page).uncheck();
       // The list drops archived rows on its next refresh (about 2 s measured in b255): poll up to 8 s instead of one 1.5 s look.
-      for (let k = 0; k < 16 && (await has(page, '[data-run-section=archived] [data-run-row]')); k++) await page.waitForTimeout(500);
+      await pollUntil(async () => !(await has(page, '[data-run-section=archived] [data-run-row]')));
       expect(!(await has(page, '[data-run-section=archived] [data-run-row]')), 'archived rows stay visible after unchecking');
       const state = ['Failed', 'Cancelled', 'Deferred'].map((s) => [s, new RegExp(`\\b${s}\\b`).test(txt)]);
       const amber = [];
-      if (!arch) amber.push('no archived run exists: Show archived reveal not proven');
+      if (!arch) amber.push(`no archived run exists: Show archived reveal not proven (archive call: ${archiveStatus})`);
       for (const [s, ok] of state) if (!ok) amber.push(`no ${s} run on the page to prove`);
       if (!sections.some((s) => s.id === 'running' && s.rows)) amber.push('no running run');
-      return { ...found, archivedRows: arch, rag: amber.length ? 'AMBER' : 'PASS', note: amber.join('; ') };
+      return { ...found, archiveStatus, archivedRows: arch, rag: amber.length ? 'AMBER' : 'PASS', note: amber.join('; ') };
+      } finally { if (ownArchived) await restoreRun(page.request, APP, ctx.q, a.run); }
     });
   },
 
@@ -149,8 +159,7 @@ const WALK = {
       let archivedNow = true;
       try {
       await page.getByRole('button', { name: 'Archive', exact: true }).click();
-      await settle(page, 2500);
-      expect(!(await has(page, `[data-run-row="${id}"]`)), 'archived run still in the default view');
+      expect(await pollUntil(async () => !(await has(page, `[data-run-row="${id}"]`))), 'archived run still in the default view');
       await showArchived(page).check(); await settle(page, 2500);
       expect(await has(page, `[data-run-section=archived] [data-run-row="${id}"]`), 'archived run not in the Archived section');
       if (a['delete-run'] === id) {
@@ -162,8 +171,9 @@ const WALK = {
       } else {
         await openPane(page, id);
         await page.getByRole('button', { name: 'Restore', exact: true }).click(); await settle(page, 2500);
-        await showArchived(page).uncheck(); await settle(page, 2000);
-        expect(await has(page, `[data-run-row="${id}"]`), 'restored run not back in the default view');
+        await ensurePaneClosed(page); // b316: the open pane's scrim covers the checkbox (walk 1: uncheck timed out at 20 s)
+        await showArchived(page).uncheck();
+        expect(await pollUntil(() => has(page, `[data-run-row="${id}"]`)), 'restored run not back in the default view');
         archivedNow = false;
         parts.push('archived then restored');
         if (!a['delete-run']) parts.push('delete-confirm NOT-RUN: no --delete-run throwaway');
@@ -178,6 +188,7 @@ const WALK = {
     const { page, viewport } = ctx;
     const id = a.run;
     await row(ctx, 'RUN-3', 'row click opens the pane; drag + ArrowLeft/Right resize; width persists after reload; Escape/Close close and focus returns; sheet on 390x844; graph, value, saved cost formula+inputs, summary', async () => {
+      await ensurePaneClosed(page); // RUN-2 leaves its pane open; a same-page goto keeps it and its scrim over the row (b273)
       await hash(page, '#/runs');
       const vp = page.viewportSize();
       if (DRY) {
@@ -187,6 +198,7 @@ const WALK = {
         const p = await present(page, PANE_SELECTORS);
         return { selectors: p, notInstalled: missing(p), detailOnly: await has(page, '[data-run-detail]') ? 'old [data-run-detail] panel is what a click opens' : undefined };
       }
+      await ensurePaneClosed(page);
       const opener = await openFinishedPane(page, id);
       const p = await present(page, PANE_SELECTORS);
       const gone = missing(p);
@@ -254,7 +266,7 @@ const WALK = {
       page.on('request', onReq);
       await hash(page, '#/runs', 1000);
       const t0 = polls.length;
-      await page.waitForTimeout(13000);
+      await pollUntil(async () => polls.length >= 3, { timeout: 25000, step: 250 });
       page.off('request', onReq);
       const txt = await body(page);
       const runIds = await page.locator('[data-run-section=running] [data-run-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-run-row')));
@@ -267,7 +279,7 @@ const WALK = {
       expect(o.queueLine, 'queue line "Up to 2 runs run at a time" missing');
       // The limit applies to this walk's own fixtures; other sessions' Running rows on the shared app are reported, never failed. Without own ids the total is checked as before.
       expect((split.ownKnown ? split.own : running) <= 2, `${split.ownKnown ? split.own + ' of this walk\'s own' : running} runs running (limit 2)`);
-      expect(polls.length >= 3, `only ${polls.length} runs requests in 13 s (need the load plus two polls)`);
+      expect(polls.length >= 3, `only ${polls.length} runs requests in 25 s (need the load plus two polls)`);
       expect(gaps.slice(1).every((g) => g >= 3.5 && g <= 7.5), `poll gaps ${gaps} not about 5 s`);
       // Cancel is only observed, never pressed: pressing it would end a real run.
       if (running && !cancel) throw new Error('running row has no Cancel button');
@@ -279,12 +291,14 @@ const WALK = {
 
 const browser = await launch();
 let firstCell = true;
+let lastQ = null;
+await withRestore(async () => {
 for (const [viewport, theme] of CELLS) {
   const ctx = await openContext(browser, { viewport, theme });
   ctx.bodies = [];
-  ctx.q = null;
+  ctx.q = lastQ;
   ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 400)}`); });
-  ctx.page.on('request', (rq) => { const u = new URL(rq.url()); if (!ctx.q && u.pathname === '/api/inspire/runplans') ctx.q = Object.fromEntries(u.searchParams); });
+  ctx.page.on('request', (rq) => { const u = new URL(rq.url()); if (!ctx.q && u.pathname === '/api/inspire/runplans') lastQ = ctx.q = Object.fromEntries(u.searchParams); });
   note(`cell ${viewport}/${theme}${DRY ? ' (dry)' : ''}`);
   try {
     await WALK.RUN1(ctx);
@@ -295,6 +309,7 @@ for (const [viewport, theme] of CELLS) {
   await ctx.context.close();
   firstCell = false;
 }
+}, async () => (await openContext(browser, { viewport: CELLS[0][0], theme: CELLS[0][1] })).page.request, APP, () => lastQ, DRY ? null : a.run);
 await browser.close();
 res.save();
 const by = {}; for (const r of res.rows) by[r.rag] = (by[r.rag] || 0) + 1;
