@@ -80,3 +80,15 @@ def test_the_unversioned_view_name_helper_strips_only_a_trailing_suffix(agent_ns
     assert root("main.sales.orders__v7") == "main.sales.orders"
     assert root("main.sales.orders__candidate") == "main.sales.orders"
     assert root("main.sales.orders__v7__v8") == "main.sales.orders__v7"
+
+
+def test_a_versioned_scope_view_is_part_of_the_use_case_when_the_allowed_list_holds_the_live_scope_view(agent_ns):
+    """REQ-238 as seen on the side App: the Genie Agent reads <table>__implement_scope__v7 while the allowed list holds the live scope view."""
+    assert agent_ns["implement_use_case_table"](VIEW + "__v7", [VIEW]) is True
+    assert agent_ns["implement_use_case_table"](VIEW + "__candidate", [VIEW]) is True
+    assert agent_ns["implement_use_case_table"](OTHER + "__implement_scope__v7", [VIEW]) is False
+    space = {"title": "Orders", "data_sources": {"tables": [{"identifier": VIEW + "__v7", "column_configs": []}]},
+             "config": {"sample_questions": [{"id": "a" * 32, "question": ["How many orders?"]}]}, "instructions": {},
+             "benchmarks": {"questions": []}}
+    errors = agent_ns["normalize_genie_space"](json.dumps(space), [VIEW])[3]
+    assert not [e for e in errors if "outside this use case" in e], errors
