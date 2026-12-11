@@ -65,3 +65,13 @@ test('only the stop actions write a record before the cancel', () => {
   assert.equal(C.isRunStop('app', 'stop'), false, 'an App stop is not a run');
   assert.equal(C.isRunStop('dashboard', 'publish'), false);
 });
+
+test('REQ-231: a cancelled session run never reads "cancelled by user"; it says nobody is recorded as the actor', () => {
+  const { killedRunOutcome } = require('../lib/runPlans');
+  const got = killedRunOutcome({ state: { life_cycle_state: 'TERMINATED', result_state: 'CANCELED', state_message: 'Run cancelled by user' } }, 'running');
+  assert.equal(got.canceled, true);
+  assert.doesNotMatch(got.message, /by user/i);
+  assert.match(got.message, /who stopped it is unknown|not recorded/i);
+  const failed = killedRunOutcome({ state: { life_cycle_state: 'INTERNAL_ERROR', result_state: 'FAILED', state_message: 'Workload failed' } }, 'running');
+  assert.equal(failed.message, 'Workload failed', 'a run that failed on its own keeps the platform words');
+});

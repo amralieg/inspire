@@ -564,4 +564,18 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   return { plans, startTimer, ctxOf };
 }
 
-module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };
+// REQ-231: Databricks words every cancel "Run cancelled by user", which names no person. A cancelled run says so plainly: the actor is unknown here.
+const CANCELLED_ACTOR_UNKNOWN = 'The run was cancelled; who stopped it is not recorded';
+function killedRunOutcome(run, status) {
+  const life = String(run?.state?.life_cycle_state || '');
+  const result = String(run?.state?.result_state || '');
+  // A run that ended well but left the row mid-run (not 'ready') never wrote its end either.
+  const unwritten = life === 'TERMINATED' && /^SUCCESS/.test(result) && String(status || '').trim().toLowerCase() !== 'ready';
+  const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result)) || unwritten;
+  if (!ended) return null;
+  const canceled = result === 'CANCELED';
+  const message = canceled ? CANCELLED_ACTOR_UNKNOWN : String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
+  return { message, canceled };
+}
+
+module.exports = { killedRunOutcome, createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };

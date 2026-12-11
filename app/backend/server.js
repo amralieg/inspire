@@ -79,7 +79,7 @@ const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
 const { registerScopeCountsRoutes } = require('./lib/scopeCounts');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
-const { registerRunPlanRoutes } = require('./lib/runPlans');
+const { registerRunPlanRoutes, killedRunOutcome } = require('./lib/runPlans');
 const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
 const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
@@ -3457,16 +3457,6 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
 const SESSION_RUN_TTL_MS = 30000;
 const sessionRuns = new Map();
 const endedRuns = new Map();
-function killedRunOutcome(run, status) {
-  const life = String(run?.state?.life_cycle_state || '');
-  const result = String(run?.state?.result_state || '');
-  // A run that ended well but left the row mid-run (not 'ready') never wrote its end either.
-  const unwritten = life === 'TERMINATED' && /^SUCCESS/.test(result) && String(status || '').trim().toLowerCase() !== 'ready';
-  const ended = life === 'INTERNAL_ERROR' || life === 'SKIPPED' || (life === 'TERMINATED' && !/^SUCCESS/.test(result)) || unwritten;
-  if (!ended) return null;
-  const message = String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
-  return { message, canceled: result === 'CANCELED' };
-}
 async function overlayKilledRun(req, session) {
   if (['done', 'failed'].includes(String(session.processing_status || '').trim().toLowerCase())) return;
   try {
