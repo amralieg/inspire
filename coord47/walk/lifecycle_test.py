@@ -36,7 +36,8 @@ def install(sha=SHA):
     guard(APP)
     if not any(a["name"] == APP for a in db("apps", "list", "-o", "json")):
         db("apps", "create", APP, parse=False)  # install_sha refuses a missing App; this is the only addition to G3
-    upg().upgrade(sha)  # G3 install phase (install_sha.py), unchanged
+    # G3 install phase = upgrade_test.upgrade -> install_sha.py; same args, plus --assets-tar build (the default tar predates this SHA's app_shell pin)
+    subprocess.check_call([sys.executable, os.path.join(HARNESS, "install_sha.py"), sha, "--app", APP, "--schema", SCHEMA, "--may-read", CATALOG, "--assets-tar", "build"])
 
 
 def run():
