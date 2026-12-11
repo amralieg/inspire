@@ -5,6 +5,7 @@ import { wholeText, stakeAmount, kpiValue, compactNumber } from '../src/lib/targ
 import { amountText as wizardAmount, countText, figureText } from '../src/lib/valueWizard.js';
 import { amountText as reviewAmount } from '../src/lib/moneyReview.js';
 import { matchRateText, formatBaseline } from '../src/lib/v130UseCase.js';
+import { moneyText } from '../src/lib/valueWizard.js';
 import { promptCacheText } from '../src/lib/runPlanClient.js';
 import * as shell from '../../agent/agent/app_shell/web/src/format.js';
 import * as shellMoney from '../../agent/agent/app_shell/web/src/money.js';
@@ -48,4 +49,16 @@ test('the generated App (app shell) prints no decimals', () => {
   assert.equal(shell.compact(2_500_000), '2.5M');
   assert.equal(shellMoney.amountText(0.256, 'percent'), '26%');
   assert.equal(shellMoney.amountText(1234.5, 'money', 'USD'), '1,235 USD');
+});
+
+test('REQ-821 generated documents: English money has no decimals below 1K, and a value under 1 reads <$1', () => {
+  assert.equal(moneyText('USD', 104.6, 'English'), '$105');
+  assert.equal(moneyText('USD', 0.4, 'English'), '<$1');
+  assert.match(moneyText('USD', 23456.78, 'English'), /^\$23\.5K$/); // REQ-821b: K/M keep one decimal
+});
+
+// REQ-821 says money stays en-US in every language; documents in another language still write money in that language's notation
+// (c52i41PptxMoney.test.mjs, D-C51-19). Tracked as todo until Amr picks one; it does not fail the run.
+test('REQ-821 generated documents: a German or Arabic document writes money en-US', { todo: 'REQ-821 vs D-C51-19: localized document money' }, () => {
+  for (const language of ['German', 'Arabic']) assert.equal(moneyText('USD', 2_500_000, language), '$2.5M', language);
 });
