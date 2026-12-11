@@ -2428,7 +2428,7 @@ export default function ResultsPage({
         </>
       )}
 
-      {fileProblem && (!docsPanelOpen || docView) && (
+      {fileProblem && !docsPanelOpen && (
         <div role="alert" data-file-problem="" className="fixed bottom-4 inset-x-4 z-toast mx-auto flex max-w-xl items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg shadow-elevated">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={fileProblem} as="span" /></div>
