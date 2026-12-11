@@ -2,10 +2,10 @@
 # rc46_walks.sh: submit the 7 RC walks for integ46 on App inspire-rc2g-uae (serverless on my-uae). NOT run by b187.
 # Run only after integ46 is INSTALL-OK and live. Writes "<walk> <run_id> <results folder>" lines to $RUNIDS (default /tmp/c53_rc46_runids.txt).
 # usage: coord47/scripts/rc46_walks.sh [--check]    (--check: preflight only, submits nothing)
-# Overridable env: SUITE_SESSION (finished Discover session), A26_SESSION, C06_APP (generated App, default inspire-c52fx-a23-customer URL), C12_SESSION, C12_USECASE, C06_SESSION, DOCS_SESSION, RUNIDS, ONLY (comma list of walk names)
+# Overridable env: SUITE_SESSION (finished Discover session), A26_SESSION, C06_APP (generated App, default inspire-c52fx-a23-customer URL), C12_SESSION, C12_USECASE, RUNS_RUN (finished own fixture plan id for RUN-1/2), RUNS_OWN (comma plan ids for RUN-4), RUNS_DELETE_RUN (own throwaway for RUN-2 delete-confirm), C06_SESSION, DOCS_SESSION, RUNIDS, ONLY (comma list of walk names)
 # Guards: every submit_walk.py is checked for APP = inspire-rc2g-uae, email_notifications {}, webhook {} and no max_retries (one-time runs/submit never retry = 0);
 # no arg may contain fixture c52fx_C (session 179688467751026902, plan 898140906151986), which must stay un-valued.
-# Read-only except: match (A25 creates its own run and A26 accepts it, never c52fx_C). Suite runs WITHOUT --write. Runs walk WITHOUT --run/--delete-run.
+# Read-only except: match (A25 creates its own run and A26 accepts it, never c52fx_C). Suite runs WITHOUT --write. Runs walk WITHOUT --run/--own/--delete-run unless RUNS_RUN/RUNS_OWN/RUNS_DELETE_RUN are set (own fixture plan ids only; DECISION D-runs-fixture: archive/restore of that finished fixture run).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W="$ROOT/coord47/walk"
 APPURL="https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
@@ -23,7 +23,8 @@ PY=${PY:-/usr/bin/python3.12}
 for kv in A26_SESSION C06_APP; do
   [[ -n "${!kv}" ]] || { echo "MISSING override: $kv is set but empty (needs a value; unset it to use the default)"; exit 5; }
 done
-for v in "$SUITE_SESSION" "$A26_SESSION" "$C12_SESSION" "$C06_SESSION" "$DOCS_SESSION"; do
+RUNS_RUN=${RUNS_RUN:-}; RUNS_OWN=${RUNS_OWN:-}; RUNS_DELETE_RUN=${RUNS_DELETE_RUN:-}
+for v in "$SUITE_SESSION" "$A26_SESSION" "$C12_SESSION" "$C06_SESSION" "$DOCS_SESSION" "$RUNS_RUN" "$RUNS_DELETE_RUN" ${RUNS_OWN//,/ }; do
   [[ "$v" == "$FX_SESSION" || "$v" == "$FX_PLAN" ]] && { echo "REFUSE: fixture c52fx_C id $v passed as a session"; exit 3; }
 done
 for d in "" cuj_a cuj_c cov_docs; do
@@ -54,9 +55,10 @@ if want suite; then L=/tmp/c53_rc46_suite.log; : > "$L"   # walk_suite.py has no
   (cd "$W" && exec setsid $PY -I walk_suite.py --app "$APPURL" --session "$SUITE_SESSION" --sha "${RC_SHA:-}" --parallel 4 </dev/null >"$L" 2>&1 &) </dev/null >/dev/null 2>&1   # fully detached: no inherited stdout/stdin, so `| tail` returns
   for _ in $(seq "${SUBMIT_WAIT:-60}"); do grep -q '^SUBMITTED' "$L" && break; grep -q 'INSTALL PROOF RED' "$L" && break; sleep 2; done
   { grep -m1 '^SUBMITTED' "$L" || echo "SUBMITTED FAILED see $L"; } | rec suite; fi
-# 2 runs six-cell: runs_walk.mjs staged with the cuj_a lib (as run_runs_walk.sh does); read-only (no --run, no --delete-run)
+# 2 runs six-cell: runs_walk.mjs staged with the cuj_a lib (as run_runs_walk.sh does); read-only unless RUNS_* set
 if want runs; then S=$(mktemp -d /tmp/c53_runs_stage.XXXXXX); cp "$W"/cuj_a/{submit_walk.py,walk_job.py,walk_task.sh,walklib.mjs} "$W/runs/runs_walk.mjs" "$W/runs/runs_helpers.mjs" "$S/"
-  (cd "$S" && $PY -I submit_walk.py runs_walk.mjs --app "$APPURL" --label c53runs --no-wait --) | rec runs; fi
+  RA=(); [[ -n "$RUNS_RUN" ]] && RA+=(--run "$RUNS_RUN"); [[ -n "$RUNS_OWN" ]] && RA+=(--own "$RUNS_OWN"); [[ -n "$RUNS_DELETE_RUN" ]] && RA+=(--delete-run "$RUNS_DELETE_RUN")
+  (cd "$S" && $PY -I submit_walk.py runs_walk.mjs --app "$APPURL" --label c53runs --no-wait -- "${RA[@]}") | rec runs; fi
 # 3 docs: generated-document bug rows (REQ-593f, 668, 664, BUG-05, BUG-15) on CUJ-B session
 sub docs cov_docs cov_walk_docs.mjs c53_docs --session "$DOCS_SESSION"
 # 4 C06 header/nav/tour/help on the generated App reached from the card (read-only, no --ours), six cells
