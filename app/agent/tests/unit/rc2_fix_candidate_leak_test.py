@@ -93,3 +93,13 @@ def test_keeping_the_previous_version_builds_the_app_under_a_side_name_and_remov
     remove = agent_ns["implement_side_outputs"]({"vibe_previous": "remove", "outputs": {"app_name": "sales-desk"}}, routes, {}, assets)
     assert keep[0] == ["app"] and remove[0] == [], "keep builds the App beside the previous one, remove builds it in place"
     assert agent_ns["implement_side_names"]({"app_name": "sales-desk"}, "app", 2, "")["app_name"] == "sales-desk-v2"
+
+
+def test_the_kpi_sync_never_reads_a_page_spec_that_the_build_did_not_publish(agent_ns):
+    """REQ-202: the in-flight page (which still names the candidate view) is read only when the App was published at this build's
+    version. A failed App, or an App published at an earlier version with no snapshot, gives no page at all."""
+    obj = _obj(agent_ns, _scopes(agent_ns))
+    for status in ({"state": "failed", "spec_version": 2}, {"state": "ready", "spec_version": 1}, {"state": "ready"}):
+        context = _context(_candidate_page(agent_ns))
+        context["asset_status"] = {"app": status}
+        assert obj._implement_genie_kpi_page(context) is None, status
