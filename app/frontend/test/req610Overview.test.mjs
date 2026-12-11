@@ -93,3 +93,11 @@ test('C38-C03br3-05: the best-of-best reason column equals the Review text, in E
   assert.ok(csv[1].includes('Highest value with ready data') && csv[2].includes('Lower value than the picks'));
   assert.equal(csv[3].split(',').length, csv[0].split(',').length, 'the old row still has every column');
 });
+
+// REQ-076: the Excel has a column for every strategy level the customer declared, even one no use case reaches yet.
+test('REQ-076: a declared strategy level no use case reaches still gets its named column', async () => {
+  const ucs = [{ No: 'AI1-UC1', Name: 'First', 'Business Domain': 'Ops', strategy_path: 'Grow > Retail' }];
+  const model = buildDocModel({ businessName: 'B', useCases: ucs, values: {}, options: { languages: ['English'] } });
+  const h = await (await book(await buildXlsx(model, ['id', 'name'], null, ucs, ['Pillar', 'Goal', 'Objective']))).header('Use cases');
+  for (const k of ['Pillar', 'Goal', 'Objective']) assert.ok(h.includes(k), `${k} column in ${h.join(' | ')}`);
+});

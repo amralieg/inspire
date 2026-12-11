@@ -20,3 +20,19 @@ test('top bar choice shows in the Work column filter, and the Work column choice
   const cleared = clearColumnValuesIn(fromColumn, null, aliases);
   assert.deepEqual(columnValuesIn(cleared, null, aliases).region, [], 'clearing the Work column clears the top bar');
 });
+
+// REQ-064: the same label on two Work tables (no top bar filter) is also one state, whatever the case or spacing of the label.
+test('two Work tables with the same label share one choice, and clearing one clears the other', () => {
+  const meta = {
+    filters: [],
+    columns: { list: [], tables: {
+      orders: [{ column: 'region', label: 'Region', type: 'multi_select', options: ['North', 'South'] }],
+      stores: [{ column: 'area', label: ' region ', type: 'multi_select', options: ['North', 'South'] }],
+    } },
+  };
+  const aliases = groupAliases(meta);
+  assert.equal(Object.keys(aliases).length, 2, 'both columns join one group');
+  const next = setColumnValueIn(EMPTY, 'orders', 'region', ['North'], aliases);
+  assert.deepEqual(columnValuesIn(next, 'stores', aliases).area, ['North'], 'the other table reads the same choice');
+  assert.deepEqual(columnValuesIn(clearColumnValuesIn(next, 'stores', aliases), 'orders', aliases).region, [], 'clearing one clears both');
+});
