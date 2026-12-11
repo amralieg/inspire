@@ -577,5 +577,13 @@ function killedRunOutcome(run, status) {
   const message = canceled ? CANCELLED_ACTOR_UNKNOWN : String(run.state.state_message || '').trim() || (unwritten ? 'The run ended without saving its results.' : `The run ended: ${result || life}`);
   return { message, canceled };
 }
+// REQ-231: the one place a killed run is written onto a session row: a CANCELED run reads 'cancelled' in both statuses, any other ended run 'failed'.
+function applyKilledRun(session, ended) {
+  const status = ended.canceled ? 'cancelled' : 'failed';
+  session.processing_status = status;
+  const results = session.results_json || {};
+  if (!results.run_status) session.results_json = { ...results, run_status: status, run_message: ended.message, run_failure_kind: ended.canceled ? 'cancelled' : 'error' };
+  return session;
+}
 
-module.exports = { killedRunOutcome, createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };
+module.exports = { killedRunOutcome, applyKilledRun, createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };

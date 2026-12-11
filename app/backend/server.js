@@ -79,7 +79,7 @@ const { registerMacroRoutes } = require('./macroRoutes');
 const { registerWizPlanRoutes } = require('./lib/wizPlanRoutes');
 const { registerScopeCountsRoutes } = require('./lib/scopeCounts');
 const { registerMatchRoutes } = require('./lib/matchRoutes');
-const { registerRunPlanRoutes, killedRunOutcome } = require('./lib/runPlans');
+const { registerRunPlanRoutes, killedRunOutcome, applyKilledRun } = require('./lib/runPlans');
 const { registerScopeDomainsRoute } = require('./lib/scopeDomains');
 const { registerScopeAssignRoute } = require('./lib/scopeAssign');
 const { registerScopeClassifyRoute } = require('./lib/scopeClassify');
@@ -3458,7 +3458,7 @@ const SESSION_RUN_TTL_MS = 30000;
 const sessionRuns = new Map();
 const endedRuns = new Map();
 async function overlayKilledRun(req, session) {
-  if (['done', 'failed'].includes(String(session.processing_status || '').trim().toLowerCase())) return;
+  if (['done', 'failed', 'cancelled'].includes(String(session.processing_status || '').trim().toLowerCase())) return;
   try {
     const sid = String(session.session_id);
     let known = sessionRuns.get(sid);
@@ -3478,11 +3478,7 @@ async function overlayKilledRun(req, session) {
       if (!ended) return;
       endedRuns.set(known.runId, ended);
     }
-    session.processing_status = 'failed';
-    const results = session.results_json || {};
-    if (!results.run_status) {
-      session.results_json = { ...results, run_status: 'failed', run_message: ended.message, run_failure_kind: ended.canceled ? 'cancelled' : 'error' };
-    }
+    applyKilledRun(session, ended);
   } catch (err) {
     // The overlay is a courtesy: a lookup that fails leaves the row as it was written.
   }

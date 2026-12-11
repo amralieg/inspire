@@ -74,4 +74,12 @@ test('REQ-231: a cancelled session run never reads "cancelled by user"; it says 
   assert.match(got.message, /who stopped it is unknown|not recorded/i);
   const failed = killedRunOutcome({ state: { life_cycle_state: 'INTERNAL_ERROR', result_state: 'FAILED', state_message: 'Workload failed' } }, 'running');
   assert.equal(failed.message, 'Workload failed', 'a run that failed on its own keeps the platform words');
+  // The monitor reads both statuses: a CANCELED run is 'cancelled' in each, a run that failed on its own stays 'failed'.
+  const { applyKilledRun } = require('../lib/runPlans');
+  const cancelledRow = applyKilledRun({ processing_status: 'running', results_json: {} }, got);
+  assert.equal(cancelledRow.processing_status, 'cancelled');
+  assert.equal(cancelledRow.results_json.run_status, 'cancelled');
+  const failedRow = applyKilledRun({ processing_status: 'running', results_json: {} }, failed);
+  assert.equal(failedRow.processing_status, 'failed');
+  assert.equal(failedRow.results_json.run_status, 'failed');
 });
