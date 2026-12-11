@@ -12,7 +12,7 @@ for (let n = 0; n < 12; n += 1) {
     const t0 = Date.now();
     const at = () => Date.now() - t0;
     page.on('request', (r) => { if (r.url().includes('/api/')) log.push(`${at()} REQ ${r.method()} ${r.url().slice(-70)}`); });
-    page.on('response', (r) => { if (r.url().includes('/api/')) log.push(`${at()} RES ${r.status()} ${r.url().slice(-70)}`); });
+    page.on('response', async (r) => { if (r.url().includes('/api/')) { const b = /grouping\/profile|answers\?/.test(r.url()) ? await r.text().catch(() => '?') : ''; log.push(`${at()} RES ${r.status()} ${r.url().slice(-40)} POST=${(r.request().postData() || '').slice(0, 200)} BODY=${b.slice(0, 300)}`); } });
     page.on('requestfailed', (r) => log.push(`${at()} FAIL ${r.url().slice(-70)}`));
     try {
       await goToStep(page, 'Measure');
