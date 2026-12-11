@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # b221 harness tests (no Databricks needed): rc46_walks.sh exit code on a failed submit, no hang under a pipe, walk_suite.prove without installs.jsonl.
 set -u
+export GATE_APPURL=${GATE_APPURL:-https://inspire-harness-test.example.invalid}
 D=$(cd "$(dirname "$0")" && pwd); S="$D/../scripts/rc46_walks.sh"; T=$(mktemp -d /tmp/rc46_ht.XXXXXX); fail=0
 ok() { echo "PASS $1"; }; bad() { echo "FAIL $1"; fail=1; }
 # stub interpreter: walk_suite.py never prints SUBMITTED (fails), others print nothing
@@ -29,7 +30,7 @@ for imp in $(grep -o "from '\./[^']*'" "$D/runs/runs_walk.mjs" | sed "s/from '\.
 # 5 C06_APP must be a URL (a bare name crashed cujc_appcore.mjs with ERR_INVALID_URL, b227); the default must be a generated-App URL
 C06_APP=c52fx-a23-customer bash "$S" --check >"$T/o5" 2>&1 </dev/null; rc=$?
 [[ $rc -ne 0 ]] && ok "bare-name C06_APP is refused (rc=$rc)" || bad "bare-name C06_APP passes preflight"
-bash "$S" --check >"$T/o6" 2>&1 </dev/null; grep -q 'C06_APP https://inspire-c52fx-a23-customer-' "$T/o6" && ok "default C06_APP is a generated-App URL" || bad "default C06_APP is not a URL: $(tail -1 "$T/o6" | cut -c1-120)"
+bash "$S" --check >"$T/o6" 2>&1 </dev/null; grep -q "C06_APP $GATE_APPURL" "$T/o6" && ok "default C06_APP is the gate app URL" || bad "default C06_APP is not a URL: $(tail -1 "$T/o6" | cut -c1-120)"
 # 6 REQ-130/REQ-425 (b234): the start walk can add a row filter and a use-case label; the gateway mode is read from the workspace setting
 J="$D/journey.mjs"
 grep -q "a.filters" "$J" && grep -q "data-use-case-label-text" "$J" && grep -q "Review does not show the row filter" "$J" && ok "journey start walk fills a row filter and label and checks Review" || bad "journey start walk cannot add filters/label (REQ-130)"
@@ -49,19 +50,21 @@ grep -q -- '-- --run 111 --own 111,222 --delete-run 333' "$T/a_fx" 2>/dev/null &
 RUNS_RUN=898140906151986 bash "$S" --check >"$T/o10" 2>&1 </dev/null; rc=$?
 [[ $rc -eq 3 ]] && ok "fixture c52fx_C plan is refused as RUNS_RUN (rc=$rc)" || bad "c52fx_C plan accepted as RUNS_RUN (rc=$rc)"
 
-# 8 H2 (w3_hh2): C06_header measures title centring in the free region between logo and avatar (40 px tolerance unchanged). Cells = recorded p3 c06 AMBER rows (cx, vw); free-region edges are SYNTHETIC (not recorded) with centre = recorded cx.
+# 8 H2 (D-C57-04, b394 finding 8): C06_header centres in the free region between logo and avatar ONLY with edges measured in the live walk (cujc_appcore). No walk has recorded edges, so the recorded p3 c06 cells (cx, vw) keep the viewport verdict (AMBER, basis viewport); synthetic edges are never evidence. Tolerance 40 px.
 C="$D/cuj_c"
-grep -q "centreVerdict(g)" "$C/cujc_appcore.mjs" && ! grep -q "g.vw / 2);" "$C/cujc_appcore.mjs" && ok "C06_header uses the free-region verdict" || bad "C06_header still measures against the viewport centre"
+grep -q "centreVerdict(g)" "$C/cujc_appcore.mjs" && ! grep -q "g.vw / 2);" "$C/cujc_appcore.mjs" && ok "C06_header uses centreVerdict" || bad "C06_header still measures against the viewport centre"
 cat >"$T/hc.mjs" <<EOF
 import { centreVerdict, CENTRE_TOL_PX } from '$C/header_centre.mjs';
-const cells = [['desktop',594,1440,168,1020],['wide',1214,2560,200,2228],['laptop',594,1280,150,1038],['phone',58,390,0,116]];
+const cells = [['desktop',594,1440],['wide',1214,2560],['laptop',594,1280],['phone',58,390]];
 let bad = 0;
-for (const [n, cx, vw, l, r] of cells) { const v = centreVerdict({ cx, vw, freeL: l, freeR: r }); if (v.rag !== 'PASS') { bad++; console.log('not PASS', n, v.detail); } }
-const w = centreVerdict({ cx: 694, vw: 1440, freeL: 168, freeR: 1020 }); if (w.rag !== 'AMBER') { bad++; console.log('off-centre title in the free region must stay AMBER', w.detail); }
+for (const [n, cx, vw] of cells) { const v = centreVerdict({ cx, vw }); if (v.rag !== 'AMBER' || v.basis !== 'viewport') { bad++; console.log('recorded cell without measured edges must stay AMBER on the viewport', n, v.rag, v.basis); } }
+const m = centreVerdict({ cx: 594, vw: 1440, freeL: 168, freeR: 1020, measured: true }); if (m.rag !== 'PASS' || m.basis !== 'free-region') { bad++; console.log('measured edges: centred title must PASS on the free region', m.rag, m.basis); }
+const w = centreVerdict({ cx: 694, vw: 1440, freeL: 168, freeR: 1020, measured: true }); if (w.rag !== 'AMBER') { bad++; console.log('off-centre title in the free region must stay AMBER', w.detail); }
+const u = centreVerdict({ cx: 594, vw: 1440, freeL: 168, freeR: 1020 }); if (u.basis !== 'viewport') { bad++; console.log('edges not flagged measured must be ignored', u.basis); }
 if (CENTRE_TOL_PX !== 40) { bad++; console.log('tolerance changed'); }
 process.exit(bad ? 1 : 0);
 EOF
-node "$T/hc.mjs" >"$T/o8" 2>&1 && ok "recorded C06_header cells PASS in the free region; off-centre stays AMBER; tolerance 40" || bad "C06_header cells: $(head -3 "$T/o8" | tr '\n' ' ' | cut -c1-200)"
+node "$T/hc.mjs" >"$T/o8" 2>&1 && ok "unmeasured cells keep the viewport verdict; measured edges use the free region; tolerance 40" || bad "C06_header cells: $(head -3 "$T/o8" | tr '\n' ' ' | cut -c1-200)"
 # 8 hc12 (INS-AMR-34): N02_openrun must reach the fixture session when it is not among the 5 listed runs (deep link #/build/<session>), and cujc_appassets must use that helper
 A="$D/cuj_c/cujc_appassets.mjs"; OT="${OPENRUN_TEST:-$D/cuj_c/openrun.test.mjs}"
 grep -q "openRunOfSession(page, session, APP, settle)" "$A" && ok "N02 uses openRunOfSession" || bad "N02 has its own 5-button loop (no deep link)"

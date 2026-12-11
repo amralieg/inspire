@@ -89,7 +89,7 @@ async function c06(ctx) {
       // free middle region: right edge of the header children left of the title (logo) to the left edge of those right of it (avatar)
       let freeL = hr.left, freeR = hr.right;
       for (const c of h.children) { if (c.contains(t)) continue; const b = c.getBoundingClientRect(); if (!b.width) continue; if (b.left + b.width / 2 < r.left + r.width / 2) freeL = Math.max(freeL, b.right); else freeR = Math.min(freeR, b.left); }
-      return { text: t.textContent, w: r.width, h: r.height, lineH: lh, cx: r.left + r.width / 2, vw: innerWidth, hdrCx: hr.left + hr.width / 2, freeL, freeR, overflow: h.scrollWidth > h.clientWidth + 1 };
+      return { text: t.textContent, w: r.width, h: r.height, lineH: lh, cx: r.left + r.width / 2, vw: innerWidth, hdrCx: hr.left + hr.width / 2, freeL, freeR, measured: true, overflow: h.scrollWidth > h.clientWidth + 1 };
     });
     meta.header = g;
     const lines = Math.round(g.h / g.lineH);
