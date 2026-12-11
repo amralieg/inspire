@@ -154,3 +154,14 @@ test('the demo says why Genie has no answer, and only a refused change reads as 
     globalThis.fetch = real;
   }
 });
+
+test('REQ-257: a record clears its owner one row at a time (Unassign, empty owner) and a merge kind names its undo Unmerge', async () => {
+  const rec = await import('../src/records.js');
+  assert.equal(rec.UNASSIGN, 'Unassign');
+  assert.deepEqual(rec.UNASSIGN_VALUES, { action_owner: '' }, 'clearing an owner writes an empty owner, not a bulk Mark done');
+  const jsx = src('Records.jsx');
+  assert.match(jsx, /data-row-unassign/, 'every owned row carries its own Unassign button');
+  assert.match(jsx, /data-unassign/, 'the drawer carries Unassign too');
+  const kinds = readFileSync(new URL('../../kinds.json', import.meta.url), 'utf8');
+  assert.match(kinds, /"undo":\s*"Unmerge group"/, 'a duplicate-merge kind names its undo Unmerge');
+});
