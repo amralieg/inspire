@@ -1229,7 +1229,7 @@ function registerImplementRoutes(app, deps) {
       res.json(await DF.proposeFocus({
         description,
         tables,
-        readColumns: (table) => sqlRows(req.dbHost, token, warehouseId, DF.commentedColumnsStatement(table)),
+        readColumns: (table) => I.readPickedTable(table, () => sqlRows(req.dbHost, token, warehouseId, DF.commentedColumnsStatement(table))),
         readValues: async (table, column) => (await sqlRows(req.dbHost, token, warehouseId, I.columnValuesStatement(table, column, DF.TOP_VALUES))).map((r) => r.value).filter((v) => v != null && v !== ''),
         ask: (messages) => askChatModel(req, messages, FB.JSON_ANSWER_MAX_TOKENS),
       }));
