@@ -258,7 +258,7 @@ function noteQueuedStart(useCaseId, version, at) {
 export function carriedStart(row, useCaseId = row?.use_case_id) {
   const queued = QUEUED_STARTS.get(String(useCaseId ?? ''));
   const started = Date.parse(row?.created_at || '');
-  if (!queued || !row || Number(row.spec_version) !== queued.version || !(started > queued.at)) return row;
+  if (!queued || !row || Number(row.spec_version) !== queued.version || started === queued.at) return row;
   return { ...row, created_at: new Date(queued.at).toISOString() };
 }
 
