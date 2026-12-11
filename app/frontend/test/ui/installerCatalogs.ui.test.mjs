@@ -100,6 +100,7 @@ test('the Discover launch page no longer offers "I don\'t have data" (REQ-360); 
   const ui = await openLaunch(['sales', 'hr']);
   try {
     assert.equal(await ui.page.getByRole('button', { name: NO_DATA }).count(), 0, 'no demo-table button on the launch page (must-exclude)');
+    assert.equal(await ui.page.getByText(NO_DATA).count(), 0, 'the words "I don\'t have data" appear nowhere on the launch page, as a button, heading or link');
     await ui.page.goBack();
     await ui.page.waitForFunction(() => window.location.hash === '#/start', null, { timeout: 20000 });
     await ui.page.locator('[data-start-new]').first().click(); // REQ-577: the sample-table way in now lives in the wizard

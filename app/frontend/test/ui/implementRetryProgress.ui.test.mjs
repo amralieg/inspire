@@ -83,3 +83,29 @@ test('Try again on the detail closes the Start Use Case MVP dialog open over it,
     await ui.close();
   }
 });
+
+// REQ-375: a build started from the detail opens the progress panel with its Close reachable: nothing sits over it and Close hides it.
+test('after Try again from the detail the progress panel Close is the top element at its centre and closes the panel (REQ-375)', async () => {
+  const mount = (app) => {
+    app.post('/api/inspire/implement/submit', (req, res) => res.json({ session_id: '42', use_case_id: req.body.spec.use_case_id, spec_version: 3, summary: {}, warnings: [] }));
+  };
+  const failed = built({ spec_version: 2, status: 'failed', status_message: 'App not published: Inspire tried 2 times and could not build it', created_at: FIFTEEN_HOURS_AGO, ...NOTHING_BUILT });
+  const ui = await openUi('implement', { ...STUDIO_STATE, history: [failed, built()] }, '', { mount });
+  const { page } = ui;
+  const panel = page.locator('[data-mvp-progress]');
+  try {
+    await page.getByRole('button', { name: 'Change choices and build again', exact: true }).click();
+    await page.getByRole('dialog', { name: /^Start Use Case MVP with Genie/ }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Try again', exact: true, includeHidden: true }).first().dispatchEvent('click');
+    await panel.locator('[aria-label="Build stages"] [data-stage="Job"]').waitFor({ timeout: 15000 });
+    const close = panel.getByRole('button', { name: 'Close', exact: true });
+    assert.equal(await close.count(), 1, 'the progress panel has one Close');
+    const reachable = await close.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && el.contains(top); });
+    assert.equal(reachable, true, 'Close is the top element at its centre, so no drawer or dialog covers it (must-fail while a drawer stays over the panel)');
+    await close.click();
+    await panel.waitFor({ state: 'detached', timeout: 10000 });
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
