@@ -47,3 +47,14 @@ def test_a_per_user_app_whose_result_table_has_no_settings_gets_no_companion_gra
     assert not any("_assumptions" in s for s in spark.statements if s.startswith("GRANT")), \
         "without Settings and without value_at_stake there is no companion table to grant"
     assert _modify_grants(agent_ns, spark.statements) == []
+
+
+def test_req_232_settings_save_on_a_published_mvp_app_is_not_403_the_apps_own_identity_holds_modify_on_its_assumptions_table(agent_ns, sdk_stub):
+    """REQ-232 (FW4): a Settings save on a published MVP App returned 403 because the App's identity lacked MODIFY on its own
+    assumptions table. After publish the App identity (sp-1) must hold MODIFY there, and nowhere else on the result."""
+    spark = Catalog()
+    _inst, fields = _per_user_deploy(agent_ns, spark)
+    assert fields["app_url"] == "https://churn-desk.example"
+    assert any(p == "MODIFY" and t.endswith("churn_out_assumptions") for p, t in spark.held), \
+        "REQ-232: without MODIFY on the companion table the Settings save is refused with 403"
+    assert not any(p == "MODIFY" and t.endswith("churn_out") for p, t in spark.held), "REQ-232: no MODIFY on the result table"
