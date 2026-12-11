@@ -47,3 +47,12 @@ test('REQ-765: a Discover run on the same page keeps go/inspire and shows no Mat
     texts.forEach((t) => { assert.match(t, /go\/inspire/i); assert.doesNotMatch(t, /Match/i); });
   } finally { await ui.close(); }
 });
+
+test('REQ-765: a use case whose inspire_match_score is null shows go/inspire, never a Match Score box', async () => {
+  const { ui, list } = await rows(mapUcs((u, i) => ({ ...u, inspire_match_score: null, inspire_score: 5 + i / 2 })));
+  try {
+    const texts = await list.locator('[data-score-box]').allInnerTexts();
+    assert.ok(texts.length > 0);
+    texts.forEach((t) => { assert.match(t, /go\/inspire/i); assert.doesNotMatch(t, /Match/i); });
+  } finally { await ui.close(); }
+});

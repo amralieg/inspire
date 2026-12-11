@@ -300,3 +300,19 @@ test('(k) a forecast-contract page that carries a focus spec offers One by one o
   assert.equal(await wizard(page).count(), 1, 'the wizard opens at item 1');
   await context.close();
 });
+
+// REQ-537: after Skip item, Mark done on item 2 carries item 2's own record_key and version, not the skipped item's.
+test('REQ-537: Mark done on item 2 after Skip item sends seen for item 2 only', async () => {
+  const { page, calls, context } = await openFocus();
+  await at(page, 'Item 1 of 3');
+  await button(page, 'Skip item').click();
+  await at(page, 'Item 2 of 3');
+  await button(page, 'Next').click();
+  await button(page, 'Next').click();
+  await button(page, 'Mark done').click();
+  await page.waitForFunction(() => document.querySelector('[data-focus-count]')?.textContent.includes('Item 3 of 3') || document.querySelector('[data-focus-summary]'));
+  assert.equal(calls.acts.length, 1);
+  assert.deepEqual(calls.acts[0].record_keys, [THREE[1].record_key]);
+  assert.deepEqual(calls.acts[0].seen, { [THREE[1].record_key]: String(THREE[1]._inspire_version) });
+  await context.close();
+});
