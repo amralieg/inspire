@@ -1,4 +1,4 @@
-// REQ-408b (owner decision): a run that needs most tables of a schema asks at the schema; a minority stays table-level (SEC-01),
+// REQ-408b, superseded by REQ-408 (D-C62-13): a run that needs any table of a schema asks at the schema, whatever the share,
 // kept in the one batched Request for Access POST.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,15 +33,15 @@ test('REQ-408b: 10 of 12 tables of a schema make ONE POST holding the SCHEMA obj
   assert.ok(got.results.every((r) => r.sent && r.type === 'TABLE'));
 });
 
-test('REQ-408b: 2 of 12 tables stay table requests, in one POST', async () => {
+test('REQ-408: 2 of 12 tables are one SCHEMA request, in one POST', async () => {
   const { call, posts } = workspace();
   await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(['t1', 't2']) });
   assert.equal(posts.length, 1);
-  assert.deepEqual(asked(posts[0]), ['TABLE:main.s.t1', 'TABLE:main.s.t2']);
+  assert.deepEqual(asked(posts[0]), ['SCHEMA:main.s']);
 });
 
-test('REQ-408b: exactly half is not a majority', async () => {
+test('REQ-408: exactly half of a schema is also one SCHEMA request', async () => {
   const { call, posts } = workspace();
   await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(TABLES.slice(0, 6)) });
-  assert.deepEqual(asked(posts[0]), TABLES.slice(0, 6).map((n) => `TABLE:main.s.${n}`));
+  assert.deepEqual(asked(posts[0]), ['SCHEMA:main.s']);
 });

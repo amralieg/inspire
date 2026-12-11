@@ -51,9 +51,9 @@ test('AT5c: a SELECT refusal on a schema maps to USE grants and a table-level as
   assert.ok(statements.includes(`GRANT USE SCHEMA ON SCHEMA \`main\`.\`s\` TO \`${WHO}\``), `AT5c: the USE grants stay: ${JSON.stringify(p)}`);
 });
 
-test('AT5c control: a table refusal still maps to GRANT SELECT ON TABLE; a warehouse refusal names the warehouse and no GRANT', () => {
+test('AT5c control (REQ-408): a table refusal maps to GRANT SELECT ON SCHEMA; a warehouse refusal names the warehouse and no GRANT', () => {
   const t = PM.permissionFor("[INSUFFICIENT_PERMISSIONS] User does not have SELECT on Table 'main.s.orders'.", WHO);
-  assert.ok(t.statements.includes(`GRANT SELECT ON TABLE \`main\`.\`s\`.\`orders\` TO \`${WHO}\``), JSON.stringify(t));
+  assert.ok(t.statements.includes(`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${WHO}\``), JSON.stringify(t));
   const w = PM.permissionFor('no CAN_USE on warehouse wh1', WHO);
   assert.deepEqual(w.statements, []);
   assert.match(w.why, /warehouse wh1/);

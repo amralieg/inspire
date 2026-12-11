@@ -1,11 +1,12 @@
+const { coarseGrants } = require('./grantScope');
 const { IMPLEMENT_READ_NEEDS, IMPLEMENT_SOURCE_NEEDS } = require('./implementNeeds');
 
 // AUTO-4: `steps` are the commands and Share steps an admin copies on their own (Copy steps); `instructions` are plain notes, shown once.
-// SEC-01 (W3): every dialog payload passes here and keeps its statements as given: read grants stay table-level, never widened to the schema
-// or catalog (this reverses REQ-408). `wholeCatalogs` and `exact` are kept as accepted, ignored options for existing callers.
+// REQ-408 (D-C62-13): every dialog payload passes here and its read grants are asked at schema level (grantScope), never one line per table.
+// `wholeCatalogs` asks a picked catalog whole; `exact` keeps the statements as given (a viewer of a user-authorization App gets its views only).
 function permissionRequired({ statements, instructions, steps, principal = '', why = '', wholeCatalogs = [], exact = false } = {}) {
   const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
-  const list = [...new Set(named)];
+  const list = exact ? [...new Set(named)] : coarseGrants(named, { wholeCatalogs });
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;

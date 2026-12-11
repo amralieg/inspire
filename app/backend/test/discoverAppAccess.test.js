@@ -141,13 +141,13 @@ const LIVE_APP_HOLDS = [
   { level: 'catalog', privilege: 'BROWSE', principal: 'sp-app-id', mine: 'false', me: PERSON_EMAIL },
 ];
 
-test('RC5-597-05: SELECT works but the ABAC policy read, made with the App bearer the job runs as, is refused: Permission Required names the App, asks it for READ METADATA at table level and never says as you (must fail before the fix)', async () => {
+test('RC5-597-05: SELECT works but the ABAC policy read, made with the App bearer the job runs as, is refused: Permission Required names the App, asks it for READ METADATA at schema level and never says as you (must fail before the fix)', async () => {
   const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.live.grants, [], 'the person cannot grant here, so nothing runs with the sign-in');
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
-  assert.deepEqual(permissions[0].statements, ['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`'], JSON.stringify(permissions[0]));
+  assert.deepEqual(permissions[0].statements, ['GRANT READ METADATA ON SCHEMA `main`.`s` TO `sp-app-id`'], JSON.stringify(permissions[0]));
   assert.equal(permissions[0].principal, 'inspire-app');
   assert.doesNotMatch(permissions[0].why + JSON.stringify(got.data.warnings || []), /as you\b/);
   assert.equal(got.data.request, undefined, 'the person is named by the permission principal, no extra field');
@@ -161,7 +161,7 @@ test('REQ-138: a missing App READ METADATA puts the GRANT only in Permission Req
   assert.equal(got.status, 200, JSON.stringify(got.data));
   const permissions = got.data.permissions || [];
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
-  assert.match(permissions[0].statements.join('\n'), /^GRANT READ METADATA ON TABLE /, 'the statement is offered in the dialog');
+  assert.match(permissions[0].statements.join('\n'), /^GRANT READ METADATA ON SCHEMA /, 'the statement is offered in the dialog');
   const { permissions: _dialog, ...rest } = got.data;
   assert.doesNotMatch(JSON.stringify(rest), /GRANT |READ METADATA ON/, `raw SQL outside the dialog: ${JSON.stringify(rest).slice(0, 300)}`);
 });
@@ -171,7 +171,7 @@ test('SEC-01 (W1, REQ-418): the READ METADATA grant is printed for the App, neve
   assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual(got.live.grants, [], 'no grant runs with the sign-in');
   assert.equal(got.live.readMetadata, false);
-  assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `sp-app-id`']], JSON.stringify(got.data));
+  assert.deepEqual((got.data.permissions || []).map((p) => p.statements), [['GRANT READ METADATA ON SCHEMA `main`.`s` TO `sp-app-id`']], JSON.stringify(got.data));
   assert.ok(policyReadsAsApp(got), 'the policy read carries the App bearer');
 });
 

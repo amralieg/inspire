@@ -17,10 +17,10 @@ test('a schema refusal maps to USE CATALOG and USE SCHEMA for the named principa
   assert.equal(p.why, 'go/inspire reads this with your own access.');
 });
 
-test('a table refusal maps to USE CATALOG, USE SCHEMA and a table-level SELECT (SEC-01 W3)', () => {
+test('a table refusal maps to USE CATALOG, USE SCHEMA and a schema-level SELECT (REQ-408)', () => {
   const p = permissionFor(TABLE_DENIED, PERSON);
-  assert.ok(p.statements.some((s) => /^GRANT SELECT ON TABLE `adb_fe_uae_01`\.`demo_telco`\.`[^`]+` TO /.test(s)), p.statements.join('\n'));
-  assert.ok(!p.statements.some((s) => /^GRANT SELECT ON SCHEMA/.test(s)));
+  assert.ok(p.statements.some((s) => /^GRANT SELECT ON SCHEMA `adb_fe_uae_01`\.`demo_telco` TO /.test(s)), p.statements.join('\n'));
+  assert.ok(!p.statements.some((s) => /^GRANT SELECT ON TABLE/.test(s)));
   assert.ok(p.statements.some((s) => s.startsWith('GRANT USE SCHEMA ON SCHEMA')));
 });
 

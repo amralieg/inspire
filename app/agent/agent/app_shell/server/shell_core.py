@@ -532,8 +532,8 @@ RFA_NO_GRANT = "none of these grants can be requested through Request for Access
 RFA_NO_PERSON = "go/inspire cannot tell who is signed in, so it cannot send the request as you"
 
 
-# REQ-518 (F9): read grants stay on the table (SELECT ON TABLE per table); REQ-408's collapse to the schema over-granted every other table.
-# USE CATALOG and USE SCHEMA are named once. Write grants, schema level reads and non-UC steps stay exact; only an explicit whole-catalog pick asks at catalog level.
+# REQ-408 (D-C62-13, owner ask): a read on tables asks SELECT on the schema, never one line per table (the same rule as backend/lib/grantScope.js).
+# USE CATALOG and USE SCHEMA are named once. Write grants and non-UC steps stay exact; an explicit whole-catalog pick asks at catalog level.
 GRANT_LINE = re.compile(r"^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE)\s+(.+?)\s+TO\s+(.+?);?$", re.I)
 UC_NAME_PART = re.compile(r"^(?:`[^`.]+`|[A-Za-z0-9_-]+)$")
 UC_NAME_SHAPE = {"CATALOG": 1, "SCHEMA": 2, "TABLE": 3}
@@ -556,7 +556,7 @@ def coarse_grants(statements, whole_catalogs=()) -> list:
             if len(words) == UC_NAME_SHAPE[level] and all(UC_NAME_PART.match(w) for w in words):
                 parts = [w.replace("`", "") for w in words]
         is_read = ((privilege in READ_PRIVILEGES and level == "TABLE") or (privilege == "USE_SCHEMA" and level == "SCHEMA")
-                   or (privilege in READ_PRIVILEGES and level == "SCHEMA" and parts is not None and parts[0].lower() in whole)
+                   or (privilege in READ_PRIVILEGES and level == "SCHEMA")
                    or (privilege == "USE_CATALOG" and level == "CATALOG"))
         if not hit or not parts or not is_read:
             out.setdefault(f"raw|{statement}", statement)
@@ -578,7 +578,7 @@ def coarse_grants(statements, whole_catalogs=()) -> list:
         if privilege == "USE_SCHEMA":
             out.setdefault(f"{who}|USE_SCHEMA|{catalog.lower()}.{schema.lower()}", grant_text("USE SCHEMA", "SCHEMA", f"`{catalog}`.`{schema}`", principal))
             continue
-        out.setdefault(f"{who}|{privilege}|table|{'.'.join(p.lower() for p in parts)}", grant_text(label, "TABLE", f"`{'`.`'.join(parts)}`", principal))
+        out.setdefault(f"{who}|{privilege}|schema|{catalog.lower()}.{schema.lower()}", grant_text(label, "SCHEMA", f"`{catalog}`.`{schema}`", principal))
     return list(out.values())
 
 
@@ -2876,7 +2876,7 @@ class Shell:
         body = waiting_for_access_body(text, self.access_owners([text]))
         body["error"] = shell_sql.error_text(text)
         person = str((headers or {}).get("x-forwarded-email") or "").strip()
-        # REQ-518: the dialog asks SELECT on each table (with USE CATALOG and USE SCHEMA); Grant (access_grant) runs the exact statements of access_found.
+        # REQ-408: the dialog asks SELECT on the schema (with USE CATALOG and USE SCHEMA); Grant (access_grant) runs the exact statements of access_found.
         grants = coarse_grants([g for table in body["tables"] for g in access_grants(table, person)])
         if grants:
             body["permissions"] = [{"statements": grants, "instructions": [], "steps": [], "principal": person,
@@ -3287,7 +3287,7 @@ class Shell:
                            "you_can_grant": ws is not None and self.person_can_grant(ws, table)})
         statements = [g for t in tables for g in t["grants"]]
         return {"tables": tables, "can_grant": bool(statements), "you_can_grant": bool(statements) and all(t["you_can_grant"] for t in tables),
-                # REQ-518: the copy text is table level. Grant runs the exact per-table statements in `tables`, never this text.
+                # REQ-408: the copy text is schema level. Grant runs the exact per-table statements in `tables`, never this text.
                 "sql": "\n".join(f"{g};" for g in coarse_grants(statements)),
                 "seen": hashlib.sha256("\n".join(statements).encode("utf-8")).hexdigest()}
 
