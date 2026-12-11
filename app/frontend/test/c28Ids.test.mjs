@@ -26,3 +26,13 @@ test('the helper reads both forms the same way', () => {
   assert.equal(displayId('N01-U02'), 'AI01-UC02');
   assert.equal(sameUseCaseId('AI01-UC02', 'N01-U02'), true);
 });
+
+// REQ-811: a run's ids are AIxxxUCyyy (run number, use case number in the run); every document model prints them as they are.
+test('REQ-811: AI001UC025 and AI1000UC001 ids pass through the doc and agent models unchanged, beside an old row', () => {
+  const rows = [row('AI001UC025', 'Plan the week'), row('AI1000UC001', 'Cut the waste'), row('N01-U02', 'Old row')];
+  const m = buildDocModel({ businessName: 'Acme', useCases: rows, values: {}, options: {} });
+  assert.deepEqual(m.useCases.map((u) => u.id).sort(), ['AI001UC025', 'AI01-UC02', 'AI1000UC001']);
+  const a = buildAgentModel({ businessName: 'Acme', useCases: rows, values: {}, language: 'English' });
+  for (const id of ['AI001UC025', 'AI1000UC001']) assert.ok(a.ranked.some((v) => v.id === id), `${id} is in the agent model`);
+  assert.doesNotMatch(JSON.stringify([m, a.ranked]), OLD);
+});
