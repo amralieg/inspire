@@ -16,10 +16,10 @@ import support
 import test_setup as ts
 
 setup = support.load_setup()
-READ = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `{0}` TO `SP`"
+READ = "GRANT USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG `{0}` TO `SP`"
 DATA_KEY = "99_advanced_data_catalogs_inspire_may_read"
 ALL = "All catalogs you can use (default)"
-CONSENT = "Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: {0}\n"
+CONSENT = "Inspire's App will get read access (USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA) on: {0}\n"
 
 
 def cat(name, kind="MANAGED_CATALOG"):
@@ -152,7 +152,7 @@ class ConsentAndGrantTest(unittest.TestCase):
 
     def test_each_picked_catalog_gets_one_read_grant_to_the_app_and_the_inspire_catalog_is_not_granted_twice(self):
         grants, _, _, _ = self.grant_read(["main", "ops", "sales"], listed=("ops", "main", "sales"))
-        read = [g for g in grants if g.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG ")]
+        read = [g for g in grants if g.startswith("GRANT USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG ")]
         self.assertEqual(read, [READ.format("main"), READ.format("sales")])
 
     def test_the_consent_line_names_the_catalogs_and_the_read_privileges_in_one_line(self):
@@ -219,7 +219,7 @@ class UnmanagedCatalogGrantsTest(unittest.TestCase):
         rights = {"ops": ("MANAGE",), "sales": ("MANAGE",), "finance": ("MANAGE",), "a": ("USE_CATALOG", "SELECT"), "b": ("USE_CATALOG",)}
         grants, _, executed, said = ConsentAndGrantTest.grant_read(
             self, ["a", "b", "finance", "ops", "sales"], listed=("ops", "sales", "finance", "a", "b"), rights=rights, fail=refuse, data_all=True)
-        read = [g for g in grants if g.startswith("GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG ")]
+        read = [g for g in grants if g.startswith("GRANT USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG ")]
         self.assertEqual(read, [READ.format("finance"), READ.format("sales")], "the managed catalogs are granted")
         self.assertEqual(self.ctx["DATA_CATALOGS"], ["finance", "ops", "sales"], "the App is offered only what it can read")
         self.assertFalse([sql for sql, _ in executed if "`a`" in sql or "`b`" in sql], "nothing is attempted on a catalog the person cannot grant on")
@@ -296,7 +296,7 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
     def test_a_rerun_with_a_and_b_after_a_b_and_c_revokes_only_the_inspire_read_grants_on_c(self):
         ctx, ran, _out = self.run_grants(["a", "b"], ["a", "b", "c"])
         revokes = [sql for sql in ran if sql.startswith("REVOKE")]
-        self.assertEqual(revokes, ["REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `c` FROM `SP`"])
+        self.assertEqual(revokes, ["REVOKE USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG `c` FROM `SP`"])
         self.assertEqual([sql for sql in ran if sql.startswith("GRANT")], [READ.format("a"), READ.format("b")], "the picked catalogs are granted again (must-keep)")
         self.assertEqual(ctx["READ_REVOKED"], ["c"])
 
@@ -315,7 +315,7 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         ctx, _ran, out = self.run_grants(["a"], ["a", "c"], refuse=("REVOKE",))
         self.assertEqual(ctx["READ_REVOKED"], [])
         self.assertIn("Permission Required", out)
-        self.assertIn("REVOKE USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `c` FROM `SP`", out)
+        self.assertIn("REVOKE USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG `c` FROM `SP`", out)
 
     def test_many_refused_revokes_print_one_summary_and_a_short_list_not_every_statement(self):
         cats = [f"c{i}" for i in range(216)]
