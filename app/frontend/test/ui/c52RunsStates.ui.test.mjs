@@ -26,8 +26,10 @@ function mountRuns(state) {
       app.post(`/api/inspire/runplans/${verb}`, (req, res) => {
         const id = req.body?.planId || req.body?.plan_id;
         state.calls.push(`${verb}:${id}`);
+        state.sessions.push(String(req.body?.session_id ?? req.body?.sessionId ?? ''));
         if (state.refuse) return res.status(409).json({ error: state.refuse });
-        const r = state.runs.find((x) => x.plan_id === id);
+        const sid = req.body?.session_id ?? req.body?.sessionId;
+        const r = state.runs.find((x) => x.plan_id === id && (sid == null || String(x.session_id) === String(sid)));
         if (verb === 'archive') Object.assign(r, { status: 'archived', label: 'Archived' });
         if (verb === 'restore') Object.assign(r, { status: 'done', label: 'Completed' });
         if (verb === 'delete') state.runs = state.runs.filter((x) => x.plan_id !== id);
@@ -36,7 +38,7 @@ function mountRuns(state) {
     }
   };
 }
-const fresh = () => ({ runs: ROWS.map((r) => ({ ...r })), calls: [], includes: [], assetsFor: [], refuse: '' });
+const fresh = () => ({ runs: ROWS.map((r) => ({ ...r })), calls: [], sessions: [], includes: [], assetsFor: [], refuse: '' });
 const row = (page, id) => page.locator(`[data-run-row="${id}"]`);
 
 test('RUN-1: a run in each state is grouped and labelled; Archived is hidden until Show archived', async () => {
@@ -125,5 +127,21 @@ test('RUN-2: a 409 refusal shows its message; a row click calls onOpenRun', asyn
     await row(page, 'p-3').locator('b, span').first().click();
     await until(async () => (await page.getByLabel('Opened').innerText()) === 'pane:p-3');
     assert.deepEqual(ui.pageErrors.filter((e) => !/409/.test(String(e))), []); // the browser logs the refused request itself
+  } finally { await ui.close(); }
+});
+
+test('RUN-2: a plan id shared by two sessions: the pane Archive sends the opened row\'s session and that row leaves the default view', async () => {
+  const state = fresh();
+  state.runs = [{ plan_id: 'dup', session_id: '5001', domain: 'Dom-A', status: 'done', label: 'Completed' }, { plan_id: 'dup', session_id: '5002', domain: 'Dom-B', status: 'done', label: 'Completed' }];
+  const ui = await openUi('runs', {}, '', { mount: mountRuns(state) });
+  const { page } = ui;
+  try {
+    await row(page, 'dup').first().waitFor({ timeout: 15000 });
+    await page.getByText('Dom-B').first().click();
+    await page.locator('[data-run-pane]').getByRole('button', { name: 'Archive' }).click();
+    await until(async () => state.calls.includes('archive:dup'));
+    assert.deepEqual(state.sessions, ['5002'], 'the pane archives the session of the row that was opened');
+    await until(async () => (await page.getByText('Dom-B').count()) === 0);
+    assert.equal(await page.getByText('Dom-A').count(), 1, 'the other session\'s run stays');
   } finally { await ui.close(); }
 });
