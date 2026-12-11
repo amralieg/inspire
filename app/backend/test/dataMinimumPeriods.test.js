@@ -48,3 +48,9 @@ test('quarter and year needs, the grains the agent emits as period_grain, are me
   assert.match(I.historyShortfall({ history_first: '2026-01-01', history_last: '2026-03-31' }, { periods: 4, grain: 'quarter' }), /needs 4 quarters of history, the data has 90 days/);
   assert.equal(I.historyShortfall({ history_first: '2020-01-01', history_last: '2026-03-31' }, { periods: 2, grain: 'year' }), '');
 });
+
+test('REQ-255: a period count of 0 or sent as text is kept as a number, so a build below the minimum is judged on it, not on raw rows', () => {
+  assert.equal(I.readinessFromRow({ row_count: 3333, period_count: 0 }, []).period_count, 0);
+  assert.strictEqual(I.readinessFromRow({ row_count: 3333, period_count: '17' }, []).period_count, 17);
+  assert.doesNotMatch(I.readinessStatement('main.s.sales', { columns: ['qty'], window: { column: 'sold_at' }, periodColumn: '  ' }).sql, /period_count/);
+});
