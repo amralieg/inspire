@@ -13,6 +13,7 @@ import ShowcaseBar from './components/ShowcaseBar';
 import { FRAME, RESULTS_FRAME } from './lib/layout';
 import { BOOT_TIMEOUT_TEXT, bootRead, makeApiFetch } from './lib/apiClient';
 import { sessionSucceeded } from './lib/monitorState';
+import { sessionMayEdit } from './lib/calculatedValue';
 import { runBusiness } from './lib/reviewFigures';
 import { PlainMessage } from './components/TechnicalDetails';
 import { showcaseSettings, showcasesFrom, staysInShowcase } from './lib/showcase';
@@ -691,6 +692,7 @@ export default function App() {
               filter={inDemo ? null : implement.filter || null}
               onPickRun={pickBuildRun}
               onClearFilter={clearBuildFilter}
+              mayEdit={sessionMayEdit(runs, implementSessionId)}
             />
           </ErrorBoundary>
         )}

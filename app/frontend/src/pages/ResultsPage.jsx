@@ -121,7 +121,7 @@ import { valueShortlist } from '../lib/valueShortlist';
 import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
 import { builtOnly } from '../lib/uninstallMany';
-import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
+import { sessionMayEdit, tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, mvpsLiveCount, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -715,7 +715,7 @@ export default function ResultsPage({
   const bulkWhy = useMemo(() => failedReasons(bulkHere?.rows || []), [bulkHere]);
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
-  const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
+  const mayEdit = sessionMayEdit(sessions, selectedSessionId);
   useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
   const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   const scrollToCard = useCallback((id) => {
@@ -2470,7 +2470,7 @@ export default function ResultsPage({
           discoveryType={resultsDiscoveryType}
           apiFetch={apiFetch}
           apiPostJson={apiPostJson}
-          focus={implementFocus}
+          focus={implementFocus} mayEdit={mayEdit}
           onClose={() => { setImplementUc(null); setImplementFocus(null); setBuildQueue({ left: [], total: 0 }); }}
           onImplemented={(data) => {
             setImplementUc(null);

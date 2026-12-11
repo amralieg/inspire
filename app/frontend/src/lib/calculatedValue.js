@@ -42,6 +42,9 @@ export async function saveAnswers(apiPutJson, where, useCaseId, table, answers) 
 
 // The per-year values a person calculated, by use case id, read from the server: { status: 'ready', yearly, version, answers }.
 // run saves new answers (a new version) and returns { version, yearly }; it throws the server's one line of why when the save fails.
+// BUG-16: a session row says whether the person may edit it; a row not yet read counts as editable (the server still refuses).
+export const sessionMayEdit = (sessions, id) => (sessions || []).find((s) => String(s.session_id) === String(id))?.mayEdit !== false;
+
 export function useCalculatedValues({ apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId }) {
   const [byId, setById] = useState({});
   const [loaded, setLoaded] = useState(false);

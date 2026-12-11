@@ -468,6 +468,7 @@ export default function ImplementWizard({
   onImplemented,
   onOpenBuild = null,
   focus = null,
+  mayEdit = true,
   live = null,
 }) {
   const warehouseId = settings.warehouseId;
@@ -2273,7 +2274,7 @@ export default function ImplementWizard({
               <p className="text-xs text-text-secondary">{readinessText(readiness, readiness.scope)}</p>
             )}
             <p data-built-sentence="" className="text-sm font-semibold text-text-primary">{builtSentence(spec)}</p>
-            <MvpValuePanel key={measureKey} uc={uc} sessionId={sessionId} settings={settings} apiFetch={apiFetch} apiPostJson={apiPostJson}
+            <MvpValuePanel key={measureKey} uc={uc} sessionId={sessionId} mayEdit={mayEdit} settings={settings} apiFetch={apiFetch} apiPostJson={apiPostJson}
               measure={{ rows: measureRows(spec), values: measureAnswersOf(spec), open: measureOpen,
                 onKeep: (snapshot) => setSpec((prev) => specWithMeasure(prev, snapshot)),
                 editor: <><Spent onMount={() => setMeasureOpen('')} /><StakeQuestions spec={spec} setSpec={setSpec} moneyParts={moneyParts} moneyActive={moneyActive} setMoneyPart={setMoneyPart}
