@@ -3,6 +3,7 @@ const P = require('./requestPerson');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
 const { permissionRequired } = require('./permissions');
+const { coarseGrants } = require('./grantScope');
 
 // REQ-418: the ABAC policy read (the same read REQ-417 checks READ METADATA with) says whether a table has a row filter or a column mask.
 // Documented shape (Unity Catalog, "List policies"): { policies: [{ policy_type, row_filter, column_mask, ... }], next_page_token }, with
@@ -191,7 +192,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
     // A table the App cannot read that a grant can cover is an offer, not a missing table (REQ-418: the App's own read decides).
-    return { missing: lost.filter((m) => !shareable.includes(m.table) && unlisted(m)), policied, sample_copies: copies, app_unreadable: { ...offer, permissions, builtin: builtIn, text } };
+    return { missing: lost.filter((m) => !shareable.includes(m.table) && unlisted(m)), policied, sample_copies: copies, app_unreadable: { ...offer, grants: permissions.length ? permissions[0].statements : offer.grants, permissions, builtin: builtIn, text } };
   }
 
   // REQ-669: the build copies each picked sample the App cannot read into the schema it writes to, as the person who can read it, grants the
@@ -256,7 +257,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     // A person who cannot grant runs no grant: the offer names the owner (can_grant false), and so does the ABAC plan.
     const mayGrant = !offer || offer.can_grant;
     const readGrants = offer && mayGrant ? offer.grants : [];
-    const statements = [...new Set([...readGrants, ...(mayGrant ? abac.grants : [])])];
+    const statements = coarseGrants([...new Set([...readGrants, ...(mayGrant ? abac.grants : [])])], { wholeCatalogs: scope.wholeCatalogs || [] });
     if (!statements.length) {
       if (offer && !offer.can_grant) {
         const err = I.badRequest(offer.text, 403);
@@ -344,7 +345,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const before = await appReadsLeftOf(req, reader, warehouseId, record, principals, who);
     if (!grant) return { left: before, ran: [], failed: [], principals, app: who };
     if (!person) throw I.badRequest(I.IMPLEMENT_GRANT_NO_SIGN_IN, 401);
-    const statements = grantable(before);
+    const statements = coarseGrants(grantable(before));
     const { ran, failed } = await runPersonGrants(req, person, warehouseId, statements);
     return { left: ran.length ? await appReadsLeftOf(req, reader, warehouseId, record, principals, who) : before, ran, failed, principals, app: who };
   }

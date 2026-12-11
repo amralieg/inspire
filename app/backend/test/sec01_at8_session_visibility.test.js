@@ -95,8 +95,8 @@ test('AT8: opening that session returns 403 with a table-level RfA payload for t
   assert.ok(!/SecretCo|Secret margin plan/.test(got.text), 'AT8: the 403 carries no session content');
   assert.equal(got.data.request, 'person', `AT8: the RfA is for the person: ${got.text.slice(0, 300)}`);
   const statements = (got.data.permissions || []).flatMap((p) => p.statements || []);
-  assert.ok(statements.some((s) => /^GRANT SELECT ON TABLE `main`\.`s`\.`orders` TO `reader@example\.com`$/.test(s)), `AT8: table-level grant naming the table: ${JSON.stringify(got.data)}`);
-  assert.deepEqual(statements.filter((s) => /ON (SCHEMA|CATALOG) /.test(s) && /SELECT/.test(s)), [], 'AT8: no schema- or catalog-level SELECT');
+  assert.ok(statements.some((s) => /^GRANT SELECT ON SCHEMA `main`\.`s` TO `reader@example\.com`$/.test(s)), `AT8: schema-level grant naming the schema: ${JSON.stringify(got.data)}`);
+  assert.deepEqual(statements.filter((s) => /ON (TABLE|CATALOG) /.test(s) && /SELECT/.test(s)), [], 'AT8: no table- or catalog-level SELECT');
 });
 
 test('AT8 control: the launcher and a person who can read the scope both see and open the session', async () => {

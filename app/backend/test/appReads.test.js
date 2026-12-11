@@ -89,10 +89,10 @@ test('Grant access with my permissions runs exactly the grants still missing on 
   await withApp(w.overrides, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'grant', grants: ['DROP TABLE main.s.orders'], sql: 'GRANT ALL PRIVILEGES ON CATALOG `main` TO `x`' });
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.deepEqual(w.grants, [[CATALOG, PERSON_TOKEN], [SCHEMA, PERSON_TOKEN], [SELECT, PERSON_TOKEN], [METADATA, PERSON_TOKEN]]);
+    assert.deepEqual(w.grants, [[CATALOG, PERSON_TOKEN], [SCHEMA, PERSON_TOKEN], [SELECT_S, PERSON_TOKEN], [METADATA_S, PERSON_TOKEN]]);
     assert.ok(!made.sqlCalls.some((c) => /DROP|ALL PRIVILEGES|`x`/.test(String(c.sql))), 'the request body never reaches SQL (must-exclude)');
     assert.ok(!made.sqlCalls.some((c) => String(c.sql).startsWith('GRANT') && c.token === APP_TOKEN), 'no grant runs as the go/inspire App');
-    assert.deepEqual(got.data.ran, [SCHEMA, SELECT, METADATA]);
+    assert.deepEqual(got.data.ran, [SCHEMA, SELECT_S, METADATA_S]);
     assert.equal(got.data.refused, true, 'the USE CATALOG the person cannot grant is refused and said so');
     assert.match(got.data.failed[0], /^GRANT USE CATALOG ON CATALOG `main` TO `app-sp-2`: \[PERMISSION_DENIED\]/);
     const [update] = updates(made);
@@ -114,7 +114,7 @@ test('when the person can grant everything the App reads again and the build rec
   await withApp(w.overrides, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'grant' });
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.deepEqual(w.grants.map(([sql]) => sql), [SCHEMA, SELECT, METADATA], 'a grant the App already holds is not run again');
+    assert.deepEqual(w.grants.map(([sql]) => sql), [SCHEMA, SELECT_S, METADATA_S], 'a grant the App already holds is not run again');
     assert.equal(got.data.refused, false);
     assert.equal(got.data.state, 'readable');
     assert.deepEqual(got.data.tables, []);
@@ -162,8 +162,8 @@ test('only read grants to the App itself are ever run, whatever the build record
   const w = workspace({ history: [built(tampered)] });
   await withApp(w.overrides, async (url) => {
     await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'grant' });
-    assert.deepEqual(w.grants.map(([sql]) => sql), PLAN, 'the live plan decides what runs, the tampered record does not');
-    assert.ok(w.grants.every(([sql]) => I.appReadGrantFor(sql, SP)), 'each statement is a read grant to the App');
+    assert.deepEqual(w.grants.map(([sql]) => sql), PLAN_S, 'the live plan decides what runs, the tampered record does not');
+    assert.ok(w.grants.every(([sql]) => I.appReadGrantFor(sql, SP) || /^GRANT (SELECT|READ METADATA) ON SCHEMA `main`\.`s` TO `app-sp-2`$/.test(sql)), 'each statement is a read grant to the App (REQ-408: reads at schema level)');
   });
   for (const history of [[built(RECORD, 'building_outputs')], [built(null)], []]) {
     const n = workspace({ history });
@@ -309,9 +309,10 @@ test('the on-load card, Check again and Grant name the same statements, READ MET
     const context = await fetch(`${url}/api/inspire/implement/context?${Q}`).then((r) => r.json());
     const onLoad = context.app_unreadable.grants;
     const check = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
-    // SEC-01 (W3): the card, the dialog and Grant are all table level and identical.
+    // SEC-01 (W3): the card, the dialog and Grant are all schema level and identical.
     assert.deepEqual([...check.data.permissions[0].statements].sort(), [...onLoad].sort(), 'the card and Check again show the same statements');
-    assert.ok(onLoad.includes(METADATA), 'READ METADATA is in the card (table level), so it is in the dialog and the Grant');
+    assert.ok(onLoad.includes('GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-2`'), 'READ METADATA is in the card (schema level), so it is in the dialog and the Grant');
+    assert.deepEqual(onLoad.filter((sql) => /ON TABLE /.test(sql)), [], 'no table-level statement (REQ-408)');
     await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'grant' });
     assert.deepEqual(w.grants.map(([sql]) => sql).sort(), [...onLoad].sort(), 'Grant runs every statement the dialog shows');
   });

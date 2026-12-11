@@ -25,7 +25,8 @@ OPEN = "main.pricing.loss_desk_out"
 VIEWER = "ana@example.com"
 HEADERS = {"x-forwarded-access-token": "tok-viewer", "x-forwarded-email": VIEWER}
 ENV = {"DATABRICKS_WAREHOUSE_ID": "wh1", "DATABRICKS_HOST": "dbc-1.example.com", "DATABRICKS_CLIENT_ID": "sp-1"}
-GRANT = f"GRANT SELECT ON TABLE `main`.`pricing`.`loss_trend` TO `{VIEWER}`"
+# REQ-408 (Amr): the read is asked on the schema, not on each table.
+GRANT = f"GRANT SELECT ON SCHEMA `main`.`pricing` TO `{VIEWER}`"
 PAGE_ID = PAGE["id"]
 DATA_ENDPOINTS = [
     ("POST", "page", None, {"page": PAGE_ID, "filters": {}}),
@@ -78,8 +79,8 @@ def test_AT9_a_viewer_without_select_on_one_source_gets_403_with_a_table_level_r
                                f"(no viewer read check before data endpoints): {str(out)[:300]}")
         assert out.get("request") == "person", f"AT9: {path}: the RfA is for the viewer: {out}"
         statements = statements_of(out)
-        assert GRANT in statements, f"AT9: {path}: a table-level grant naming {LOCKED} for the viewer: {statements}"
-        assert not [x for x in statements if "SELECT ON SCHEMA" in x or "SELECT ON CATALOG" in x], f"AT9: {path}: table level only: {statements}"
+        assert GRANT in statements, f"AT9: {path}: a schema-level grant covering {LOCKED} for the viewer: {statements}"
+        assert not [x for x in statements if "SELECT ON CATALOG" in x or "SELECT ON TABLE" in x or ("SELECT ON SCHEMA" in x and "`main`.`pricing`" not in x)], f"AT9: {path}: one schema SELECT, nothing broader: {statements}"
         assert not [x for x in statements if "loss_desk_out" in x], f"AT9: {path}: only the table the viewer cannot read is named: {statements}"
         assert not any(out.get(k) for k in ("rows", "kpis", "charts", "options", "values")), f"AT9: {path}: no data is served: {out}"
         assert all("LIMIT 0" in sql for sql, _p, _l in sp.sql), f"AT9: {path}: the App ran data SQL before the check passed: {sp.sql}"

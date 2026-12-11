@@ -80,7 +80,7 @@ async function launchWith(personRows, scope = 'main.s.orders', { policy = '', de
   }
 }
 
-const PERSON_GRANT = 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `pat.lee@example.com`';
+const PERSON_GRANT = 'GRANT SELECT ON SCHEMA `main`.`s` TO `pat.lee@example.com`';
 const policyReadsAsApp = (got) => {
   const reads = got.calls.filter((c) => /^\/api\/2\.1\/unity-catalog\/policies\//.test(c.path));
   return reads.length > 0 && reads.every((c) => c.token === SP_TOKEN);

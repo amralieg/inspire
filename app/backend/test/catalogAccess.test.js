@@ -132,7 +132,7 @@ test('context splits a table only the App cannot read from a missing table and n
     assert.deepEqual(offer.tables, ['main.s.orders']);
     assert.deepEqual(offer.app, { name: 'inspire-manual', id: 'app-sp-id' });
     // SEC-01 (W3): the offer's copy is table level, the same statements Grant runs.
-    assert.deepEqual(offer.grants, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`']);
+    assert.deepEqual(offer.grants, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-id`']);
     assert.equal(offer.can_grant, true);
     assert.match(offer.text, /go\/inspire needs read access to this table/);
     assert.doesNotMatch(offer.text, /swap/i);
@@ -162,7 +162,7 @@ test('a rerun the App cannot read refuses with the named App reason, never the s
     assert.match(got.data.error, /Ask your data owner to give the App access: the details for your admin are in Permission Required$/);
     assert.doesNotMatch(got.data.error, /GRANT /, 'no GRANT in the refusal prose (REQ-260)');
     assert.deepEqual(got.data.app_unreadable.permissions[0].statements, [
-      'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`'], 'the dialog payload asks at table level (SEC-01 W3)');
+      'GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-id`'], 'the dialog payload asks at schema level (REQ-408)');
     assert.doesNotMatch(got.data.error, /swap/i);
     assert.deepEqual(got.data.missing_tables, []);
     assert.equal(got.data.app_unreadable.can_grant, false);
@@ -200,10 +200,10 @@ test('Let go/inspire read these tables grants with the person token only, re-pro
   await withApp(overrides, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/grant-access?${Q}&kind=source_tables`, { method: 'POST', body: { tables: ['main.s.orders'] } });
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    const metadata = 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`';
-    assert.deepEqual(grants, [['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN], ['GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', PERSON_TOKEN], [metadata, PERSON_TOKEN]]);
+    const metadata = 'GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-id`';
+    assert.deepEqual(grants, [['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN], ['GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN], [metadata, PERSON_TOKEN]]);
     assert.equal(got.data.granted, 3);
-    assert.deepEqual(got.data.ran, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', metadata]);
+    assert.deepEqual(got.data.ran, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-id`', metadata]);
     assert.deepEqual(got.data.abac_gaps, []);
     assert.deepEqual(got.data.failed, []);
     assert.equal(got.data.app_unreadable, null);
@@ -219,7 +219,7 @@ test('on a route that runs as the person, Let go/inspire read these tables probe
   await withApp(asPerson, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/grant-access?${Q}&kind=source_tables`, { method: 'POST', body: { tables: ['main.s.orders'] } });
     assert.equal(got.status, 200, JSON.stringify(got.data));
-    assert.deepEqual(grants, [['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN], ['GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', PERSON_TOKEN], ['GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`', PERSON_TOKEN]]);
+    assert.deepEqual(grants, [['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN], ['GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN], ['GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-id`', PERSON_TOKEN]]);
     assert.equal(got.data.granted, 3);
     assert.equal(got.data.app_unreadable, null);
     assert.ok(made.sqlCalls.some((c) => c.sql.includes('LIMIT 0') && c.token === APP_TOKEN), 'the read probe runs as the App');
@@ -430,7 +430,7 @@ test('the preflight context offers the App read grants when only the policy read
     assert.deepEqual(before.data.app_unreadable.tables, ['main.s.orders']);
     assert.equal(before.data.app_unreadable.can_grant, true);
     assert.deepEqual(before.data.app_unreadable.grants, ['GRANT USE SCHEMA ON SCHEMA `main`.`s` TO `app-sp-id`',
-      'GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp-id`', 'GRANT READ METADATA ON TABLE `main`.`s`.`orders` TO `app-sp-id`']);  // SEC-01 (W3): table level
+      'GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-id`', 'GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-id`']);  // SEC-01 (W3): table level
   });
 });
 

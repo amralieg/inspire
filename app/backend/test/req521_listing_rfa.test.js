@@ -152,7 +152,7 @@ test('REQ-521: Request Access sends one batched request for the picked objects a
     assert.deepEqual(asked, {
       'CATALOG:hr': ['SELECT', 'USE_CATALOG', 'USE_SCHEMA'],
       'SCHEMA:main.secret': ['SELECT', 'USE_SCHEMA'],
-      'TABLE:main.s.salaries': ['SELECT'],
+      'SCHEMA:main.s': ['SELECT', 'USE_SCHEMA'],
     }, 'read access only; the object with no destination is not sent');
     const lookups = workspace.calls.filter((c) => c.path.startsWith('/api/2.0/preview/scim/v2/Users')).map((c) => decodeURIComponent(c.path.split('filter=')[1]));
     assert.ok(lookups.length > 0 && lookups.every((f) => f === `userName eq "${PERSON_EMAIL}"`), 'only the signed-in person is looked up: the body grantee is ignored');

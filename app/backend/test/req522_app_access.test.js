@@ -214,7 +214,7 @@ test('REQ-522: Request Access asks for the person and for the App (behalf_of) in
     assert.deepEqual(mine && mine.behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'the person is named by her own SCIM id (REQ-645)');
     assert.deepEqual(app.behalf_of, { id: SP_SCIM, principal_type: 'SERVICE_PRINCIPAL' }, 'the App is named by its own SCIM id, never by anything in the body');
     assert.deepEqual(asked(mine), { 'CATALOG:hr': CAT, 'CATALOG:vault': CAT });
-    assert.deepEqual(asked(app), { 'CATALOG:ops': CAT, 'CATALOG:vault': CAT, 'TABLE:main.s.noapp': ['SELECT'] });
+    assert.deepEqual(asked(app), { 'CATALOG:ops': CAT, 'CATALOG:vault': CAT, 'SCHEMA:main.s': ['SELECT', 'USE_SCHEMA'] });
     const scim = workspace.calls.filter((c) => c.path.startsWith('/api/2.0/preview/scim/v2/') && !c.path.startsWith('/api/2.0/preview/scim/v2/Me'));
     assert.ok(scim.every((c) => [`applicationId eq "${SP_ID}"`, `userName eq "${PERSON_EMAIL}"`].some((f) => decodeURIComponent(c.path).includes(f))),
       `only the App and the signed-in person are ever looked up, never a name from the body: ${scim.map((c) => c.path)}`);

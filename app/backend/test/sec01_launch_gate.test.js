@@ -90,8 +90,9 @@ test('AT3: Discover launch where the launcher owns a table the SP cannot read ru
   const permissions = got.data.permissions || [];
   assert.ok(permissions.length >= 1, `AT3: the response must carry a permissions payload: ${text(got.data)}`);
   const statements = permissions.flatMap((p) => p.statements || []);
-  assert.ok(statements.includes('GRANT SELECT ON TABLE `main`.`s`.`orders` TO `sp-app-id`'), `AT3: a table-level SELECT for Inspire's SP: ${text(statements)}`);
+  assert.ok(statements.includes('GRANT SELECT ON SCHEMA `main`.`s` TO `sp-app-id`'), `AT3: a schema-level SELECT for Inspire's SP: ${text(statements)}`);
   assert.deepEqual(statements.filter((s) => /MANAGE|MODIFY|ALL PRIVILEGES/i.test(s)), [], 'AT3: read privileges only');
+  assert.deepEqual(statements.filter((s) => /SELECT ON (TABLE|CATALOG) /.test(s)), [], 'AT3: schema level, nothing broader');
 });
 
 test('AT6: a read revoked between pick and launch returns 403 with the dialog payload, and no job is triggered', async () => {
@@ -100,8 +101,8 @@ test('AT6: a read revoked between pick and launch returns 403 with the dialog pa
   assert.equal(got.status, 403, `AT6: launch must be refused with 403: ${text(got.data)}`);
   const permissions = got.data.permissions || [];
   assert.ok(permissions.length >= 1, `AT6: the 403 carries the permissions dialog payload: ${text(got.data)}`);
-  assert.ok(permissions.some((p) => (p.statements || []).some((s) => /^GRANT SELECT ON TABLE `main`\.`s`\.`orders` TO /.test(s))),
-    `AT6: the dialog names the table, table-level: ${text(permissions)}`);
+  assert.ok(permissions.some((p) => (p.statements || []).some((s) => /^GRANT SELECT ON SCHEMA `main`\.`s` TO /.test(s))),
+    `AT6: the dialog names the schema, schema-level: ${text(permissions)}`);
   assert.equal(got.data.request, 'person', `AT6: the RfA is for the launcher (request: 'person'): ${text(got.data)}`);
   assert.deepEqual(got.live.grants, [], 'AT6: no grant runs');
 });
