@@ -40,4 +40,12 @@ grep -q "waitForFunction(() => /Your filters" "$J" && ok "journey waits for the 
 G="$D/gateway_mode.py"; mkdir -p "$T/fakebin"; printf '#!/bin/sh\necho "{\\"effective_boolean_val\\":{\\"value\\":$FAKE_ENFORCED}}"\n' >"$T/fakebin/databricks"; chmod +x "$T/fakebin/databricks"
 PATH="$T/fakebin:$PATH" FAKE_ENFORCED=true python3 "$G" x >/dev/null 2>&1; r1=$?; PATH="$T/fakebin:$PATH" FAKE_ENFORCED=false python3 "$G" x >/dev/null 2>&1; r2=$?
 [[ -f "$G" && $r1 -eq 0 && $r2 -eq 10 ]] && ok "gateway_mode.py: enforced=0, legacy=10" || bad "gateway_mode.py exits $r1/$r2 (want 0/10)"
+# 8 H1 (hh1): the runs walk gets its own finished fixture (--run/--own/--delete-run) from RUNS_RUN/RUNS_OWN/RUNS_DELETE_RUN; without them it stays read-only (recorded p3 cell: run=null gave RUN-1 AMBER, RUN-2 NOT-RUN, RUN-4 AMBER)
+printf '#!/bin/bash\necho "$@" >"$ARGLOG"\necho "SUBMITTED run 1 results /x"\n' >"$T/py_rec"; chmod +x "$T/py_rec"
+ARGLOG="$T/a_ro" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids8" bash "$S" >/dev/null 2>&1 </dev/null
+! grep -qE -- '--(run|own|delete-run)' "$T/a_ro" 2>/dev/null && grep -q runs_walk.mjs "$T/a_ro" && ok "runs walk without fixture env stays read-only (no --run/--own/--delete-run)" || bad "runs walk read-only default broken: $(cat "$T/a_ro" 2>&1 | cut -c1-160)"
+ARGLOG="$T/a_fx" RUNS_RUN=111 RUNS_OWN=111,222 RUNS_DELETE_RUN=333 ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids9" bash "$S" >/dev/null 2>&1 </dev/null
+grep -q -- '-- --run 111 --own 111,222 --delete-run 333' "$T/a_fx" 2>/dev/null && ok "runs walk gets --run/--own/--delete-run from RUNS_* env" || bad "runs walk ignores the fixture env: $(cat "$T/a_fx" 2>&1 | cut -c1-160)"
+RUNS_RUN=898140906151986 bash "$S" --check >"$T/o10" 2>&1 </dev/null; rc=$?
+[[ $rc -eq 3 ]] && ok "fixture c52fx_C plan is refused as RUNS_RUN (rc=$rc)" || bad "c52fx_C plan accepted as RUNS_RUN (rc=$rc)"
 rm -f "$T"/py_* ; exit $fail
