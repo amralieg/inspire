@@ -175,7 +175,7 @@ test('SEC-01 (W1, REQ-418): the READ METADATA grant is printed for the App, neve
   assert.ok(policyReadsAsApp(got), 'the policy read carries the App bearer');
 });
 
-// REQ-138: the installer granted the App catalog-level read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA). The tables
+// REQ-138: the installer granted the App catalog-level read (USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA). The tables
 // inherit it, so the App's policy read succeeds: Discover starts with no grant run, no Permission Required, and no warning or raw SQL.
 const INSTALLER_CATALOG_READ = ['USE_CATALOG', 'USE_SCHEMA', 'SELECT', 'BROWSE', 'READ_METADATA']
   .map((privilege) => ({ level: 'catalog', privilege, principal: 'sp-app-id', mine: 'false', me: PERSON_EMAIL }));
