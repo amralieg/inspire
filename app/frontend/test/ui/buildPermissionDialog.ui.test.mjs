@@ -92,3 +92,29 @@ test('Check again on an unreadable build opens See the grant, with the full read
     await ui.close();
   }
 });
+
+test('REQ-137: the Permission Required dialog shows the exact GRANT SQL, a Copy button, and tells the person to pass it on to the Databricks admin', async () => {
+  const w = grantsWorkspace(false);
+  const ui = await openUi('implement', w.state);
+  const { page } = ui;
+  try {
+    await page.getByRole('heading', { name: 'Build', exact: true }).waitFor();
+    await expandBuild(page);
+    const card = page.getByRole('region', { name: 'The App cannot read part of its data' });
+    await card.waitFor();
+    await card.getByRole('button', { name: 'Check again' }).click();
+    await card.locator('[data-app-reads-result="check"]').waitFor();
+    const see = card.locator('[data-app-reads-primary="copy"]');
+    await see.waitFor({ timeout: 15000 });
+    await see.click();
+    const dialog = page.locator('[data-permission-dialog=""]');
+    await dialog.waitFor({ timeout: 15000 });
+    const text = await dialog.textContent();
+    assert.match(text, /GRANT USE CATALOG ON CATALOG `main` TO `app-sp-2`/, 'the exact GRANT SQL is in the dialog');
+    assert.match(text, /pass it on to your Databricks admin/, 'the dialog asks the person to pass the SQL on to the admin');
+    assert.equal(await dialog.getByRole('button', { name: 'Copy', exact: true }).count(), 1, 'one Copy button for the SQL');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
