@@ -93,3 +93,23 @@ test('REQ-383: Your filters lists each row filter as one flat row with its table
     await ui.close();
   }
 });
+
+// REQ-383 (unt36b): the search reads column names only. A table, schema or catalog name lists nothing, however exact the text.
+test('REQ-383: a search for a table, schema or catalog name lists no row, only column names are searched', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page } = ui;
+  try {
+    await openFilter(page);
+    const box = page.getByRole('searchbox', { name: 'Search column names' });
+    for (const text of ['orders', 'customers', 'main']) {
+      await box.fill(text);
+      await idle(page);
+      assert.equal(await page.locator('[data-section="data-filter"] [data-column-hit]').count(), 0, `"${text}" names a table or catalog, not a column: no row`);
+    }
+    await box.fill('brand');
+    await page.locator('[data-column-hit="brand"]').first().waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('[data-section="data-filter"] [data-column-hit]').count(), 2, 'a column name still lists its rows');
+  } finally {
+    await ui.close();
+  }
+});

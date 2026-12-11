@@ -278,3 +278,12 @@ test('POST /api/data-management/columns honours the wildcards: seg* answers name
     srv.close?.();
   }
 });
+
+// REQ-383 (unt36b): the column search matches column names only. The one bound pattern is tested against column_name, and no table or schema name is matched against it.
+test('REQ-383: the column search SQL matches the pattern against column_name only, never a table or schema name', () => {
+  const [one] = DM.columnSearchStatements({ catalogs: ['main'], schemas: ['main.s'], tables: ['main.s.orders'] }, 'orders');
+  const sql = one.statement.sql;
+  assert.match(sql, /c\.column_name ILIKE :q/, 'the pattern is matched against the column name');
+  assert.equal((sql.match(/:q\b/g) || []).length, 1, 'the pattern is used once');
+  assert.doesNotMatch(sql, /(table_name|table_schema|table_catalog)\s+(I?LIKE|RLIKE)\s+:q|:q\s+(I?LIKE)/i, 'no table, schema or catalog name is matched against the text');
+});

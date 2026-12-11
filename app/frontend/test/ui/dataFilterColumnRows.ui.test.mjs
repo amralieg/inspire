@@ -192,3 +192,35 @@ test('REQ-385: unticked, a click on <..> collapses that one row, and ticking aga
     await ui.close();
   }
 });
+
+// REQ-384 (unt36b): the search ignores letter case and keeps the same rows and order.
+test('REQ-384: the search ignores letter case, SEGMENT lists the same rows in the same order as segment', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page } = ui;
+  try {
+    await openSearch(page);
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill('SEGMENT');
+    await page.locator('[data-column-hit="segment"]').first().waitFor({ timeout: 10000 });
+    assert.deepEqual(await rowNames(page), ['segment', 'segment', 'segment_id', 'customer_segment'], 'upper case finds the same columns, ranked the same');
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-385 (unt36b): an expanded row (<..> clicked) still marks the match inside the column, the last part of the name.
+test('REQ-385: an expanded row keeps the match marked in its column and the name ends with the column', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page } = ui;
+  try {
+    await openSearch(page);
+    await page.getByRole('searchbox', { name: 'Search column names' }).fill('segment');
+    await page.locator('[data-column-hit="segment_id"]').waitFor({ timeout: 10000 });
+    await rowOf(page, 'segment_id', SEGMENT).getByRole('button', { name: 'Show the catalog and schema of segment_id in segment_rollup' }).click();
+    const name = rowOf(page, 'segment_id', SEGMENT).locator('[data-dotted-name]');
+    assert.equal(await name.textContent(), 'main.s.segment_rollup.segment_id', 'expanded in place');
+    assert.equal(await name.locator('mark').innerText(), 'segment', 'the match stays marked');
+    assert.equal(await name.locator('mark').count(), 1, 'one mark, inside the column part only');
+  } finally {
+    await ui.close();
+  }
+});
