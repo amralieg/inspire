@@ -140,7 +140,7 @@ test('GET /api/inspire/results says whether the Inspire Database has the run, ke
   reset(null, null);
   const latest = await app.get('/api/inspire/results?inspire_database=c.s&warehouse_id=w1');
   // SEC-02: the newest finished runs are listed first and the newest one the person may see is read (was: LIMIT 1).
-  assert.ok(statements()[0].includes("WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') <> 'failed' ORDER BY completed_on DESC LIMIT 20"),
+  assert.ok(statements()[0].includes("WHERE results_json IS NOT NULL AND completed_on IS NOT NULL AND COALESCE(LOWER(processing_status), '') NOT IN ('failed', 'cancelled') ORDER BY completed_on DESC LIMIT 20"),
     'with no run named, the newest run that finished without failing');
   assert.equal(latest.body.results, null);
 });

@@ -29,3 +29,10 @@ test("a 'cancelled' run failure is titled Run cancelled, not Run failed", () => 
   assert.equal(o.failureTitle, 'Run cancelled');
   assert.equal(runOutcomeOf({ run_status: 'failed', run_failure_kind: 'weird' }).failureTitle, 'Run failed');
 });
+
+test("REQ-231: run_status 'cancelled' is an ended run titled Run cancelled", () => {
+  const o = runOutcomeOf({ run_status: 'cancelled' });
+  assert.equal(o.failed, true);
+  assert.equal(o.failureTitle, 'Run cancelled');
+  assert.equal(runOutcomeOf({ run_status: 'warning' }).failed, false);
+});
