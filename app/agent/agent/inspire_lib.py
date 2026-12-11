@@ -12488,7 +12488,7 @@ GENIE_FRAME_NAMES_RULE = ("Name pandas DataFrames `*_pdf` and Spark DataFrames `
                           "with an underscore or is not a valid identifier to its position (`_1`, `_2`), so give such columns plain names "
                           "first, and its rows are named tuples: read a field as `row.name`, never `row['name']`, which raises TypeError. "
                           "Read and assign pandas columns as `x_pdf['name']`, never `x_pdf.name`: a column named like a DataFrame "
-                          "method, such as rank, count, tail or size, returns the method instead. `toPandas()` turns each value of an "
+                          "method, such as rank, count, tail or size, returns the method instead, and so does `row.prod` on a row Series from `.apply(axis=1)` or `.iloc[i]`: read `row['prod']`, or the row text carries the method's repr. `toPandas()` turns each value of an "
                           "ARRAY or MAP column into a numpy array or a dict, and NULL into None: read one as "
                           "`np.asarray(x if x is not None else [], dtype=float)` and count it with `len()`, never test it as a condition "
                           "such as `if x` or `x or []`, which fails on an array of two or more elements. Serverless environment "
