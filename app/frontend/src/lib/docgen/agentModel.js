@@ -405,7 +405,7 @@ const byDomain = (list) => {
 
 // _document_model + _doc_presentation for the App: the run's use cases (raw records) and their values (docValues contract).
 // translated: the translate route's answer for a second language (labels under agent|<key>, data under <id>|name and so on).
-// F18: the live MVPs of the run: Results marks each use case row mvp_live (its latest MVP build is live); rows without the mark (no MVP history to hand) fall back to those carrying a notebook.
+// F18: the live MVPs of the run: Results marks each use case row mvp_live (its latest MVP build is live); rows without the mark are not live (K21).
 
 export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic', theme = null, runUseCases = null }) {
   // The translate route keeps numbers as written, so prose holds "$200K": print it in the document language here, for the deck and the PDF.

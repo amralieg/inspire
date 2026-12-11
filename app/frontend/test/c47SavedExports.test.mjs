@@ -20,3 +20,16 @@ test('C47-CUJ-C-F18: the docs model, the PDF/PPTX design model and the Excel Sum
   const excel = Number(sheet.match(/<c r="B10"[^>]*>(?:<f>[^<]*<\/f>)?<v>([^<]*)<\/v>/)[1]);
   assert.deepEqual([m.value.consultant.amount, toDesignModel(buildDocModel({ businessName: 'Acme', useCases: rows, values: {}, options: defaultDocOptions('English') })).saved.amount, excel], [COST, COST, COST]);
 });
+
+// K21: a use case with a notebook but no mvp_live flag is not a live MVP; only mvp_live === true counts. 30 use cases, none flagged, no documents: 30 x 6 h + 0 MVPs + 1 doc x 16 h = 196 h = 49000.
+test('K21: runConsultantSaved counts MVP hours only when mvp_live is true (a missing flag is not live)', async () => {
+  const { runConsultantSaved } = await import('../src/lib/consultantSaved.js');
+  const noFlag = Array.from({ length: 30 }, (_, i) => ({ Name: `Case ${i}`, notebook_path: `/Workspace/d${i}.ipynb` }));
+  const prefs = { enabled: true, overrides: {} };
+  const s = runConsultantSaved(noFlag, noFlag, prefs);
+  assert.deepEqual([s.hours, s.amount], [196, 49000]);
+  const live = runConsultantSaved(noFlag, noFlag.map((u, i) => ({ ...u, mvp_live: i < 2 })), prefs);
+  assert.equal(live.hours, 196, 'rows without the flag stay not live');
+  const flagged = noFlag.map((u, i) => ({ ...u, mvp_live: i < 2 }));
+  assert.equal(runConsultantSaved(flagged, flagged, prefs).hours, 196 + 160);
+});
