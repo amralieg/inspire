@@ -237,3 +237,13 @@ def test_tpcds_join_mode_keeps_every_fact_primary_once_and_carries_each_master_o
     carried = {c for g in groups for c in g["context"]}
     assert carried | set(out["join_plan"]["unattached"]) == master_set
     assert carried, "dimensions must ride along with the facts"
+
+
+def test_join_mode_batch_carries_the_columns_of_every_context_master_beside_the_primaries(agent_ns):
+    """REQ-413: masters ride along as FK context, so the generation batch holds their columns, not only the transactional tables'."""
+    obj, details, _tx, _m, names, tx_set, master_set = _scope("bakehouse", _load("bakehouse_schema.json"), BAKE_TX,
+                                                             "Let go/inspire decide", agent_ns)
+    out = _new(obj, details, names, tx_set, master_set, 1000, 10 ** 9)
+    in_batches = {f"{d[0]}.{d[1]}.{d[2]}" for _num, batch in out["batches"] for d in batch}
+    assert {_fqtn("bakehouse", t) for t in BAKE_MASTERS} <= in_batches, "every context master's columns reach the batch"
+    assert {_fqtn("bakehouse", t) for t in BAKE_TX} <= in_batches

@@ -198,3 +198,15 @@ def test_the_vector_search_probe_targets_a_constant_index_name_that_cannot_exist
 def test_an_index_that_does_not_exist_is_available_only_when_the_message_says_so(fresh):
     """Must-fail: a not-found routine stays unavailable even when the word 'not found' appears in it."""
     assert fresh["classify_ai_function_result"]("[ROUTINE_NOT_FOUND] The routine `vector_search` cannot be found.") == "unavailable"
+
+
+def test_the_probe_result_drives_the_ai_query_fallback_sentence_per_function(fresh):
+    """REQ-415: what the probe records is what the kind prompt reads. An unavailable or unknown function is named in the ai_query
+    instruction; an available one is not; a kind whose functions are all available gets no instruction."""
+    spark = FakeSpark(calls={"ai_decide": UNRESOLVED.format(name="ai_decide"), "ai_enrich": TIMEOUT.format(name="ai_enrich")})
+    fresh["probe_ai_functions"](spark, Log(), workspace_key="ws-fallback")
+    sentence = fresh["ai_function_fallback_sentence"](["ai_decide", "ai_enrich", "ai_similarity"])
+    assert "ai_decide" in sentence and "ai_enrich" in sentence, "unavailable and unknown both fall back"
+    assert "ai_similarity" not in sentence, "an available function is never told to fall back"
+    assert "ai_query" in sentence
+    assert fresh["ai_function_fallback_sentence"](["ai_similarity", "ai_forecast"]) == ""
