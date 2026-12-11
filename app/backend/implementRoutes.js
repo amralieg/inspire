@@ -1953,6 +1953,8 @@ function registerImplementRoutes(app, deps) {
       res.json({ use_case_id: useCaseId, spec_version: plan.nextVersion, based_on_version: plan.built ? plan.built.spec_version : null,
         summary: plan.summary, unchanged: plan.unchanged, warnings, ...sharing });
     } catch (err) {
+      // REQ-C47-CUJ-C-F13: a plan asked while a build of this use case runs answers that run's status; only submit refuses.
+      if (err && err.running) return res.json({ ...err.running, running: true, message: err.message });
       sendError(res, err);
     }
   });
