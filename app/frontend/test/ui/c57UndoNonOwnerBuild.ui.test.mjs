@@ -18,17 +18,21 @@ const HISTORY = [
 ];
 const WHY = /owner of the use case, or an App manager/;
 const NOTMEASURED = JSON.stringify({ status: 'not measured yet', text: 'Value not measured yet: measure Weekly sales with its KPI query.' });
-const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn', name_with_technique: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.2' }];
+const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn', name_with_technique: 'Predict churn', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.2' },
+  { id: 'N01-U02', use_case: 'Score upsell', name_with_technique: 'Score upsell', primary_table: 'main.s.orders', tables_involved: 'main.s.orders', value_estimate: NOTMEASURED, inspire_score: '4.0' }];
 
 async function dialogUndo(page) {
   const dialog = page.getByRole('dialog', { name: /^Calculating Value at Stake for / });
   await dialog.waitFor({ timeout: 20000 });
-  const recalc = page.getByRole('button', { name: 'Recalculate' });
+  await dialog.locator('[data-wizard-page], [role="alert"]').or(dialog.getByRole('button', { name: 'Recalculate' })).first().waitFor({ timeout: 20000 }); // settle: the summary or a page
+  const recalc = dialog.getByRole('button', { name: 'Recalculate' });
   if (await recalc.count()) await recalc.click(); // a saved value opens the summary first
   await goTo(dialog, 'terms');
   await calcNowFrom(dialog);
   await dialog.locator('[data-history-row]').first().waitFor({ timeout: 15000 });
-  return dialog.getByRole('button', { name: 'Undo' });
+  const undo = dialog.getByRole('button', { name: 'Undo' });
+  await undo.first().waitFor({ state: 'visible', timeout: 15000 }); // the Undo control is reached before any assertion on it
+  return undo;
 }
 
 // The Build page: the Calculate value dialog the use case's value line opens.
@@ -40,7 +44,10 @@ async function buildPageUndo(mayEdit) {
   await page.waitForFunction(() => !document.body.innerText.includes('Connecting to workspace'), null, { timeout: 20000 });
   await page.evaluate(() => { window.location.hash = '#/build/42/N01-U01'; });
   await page.locator('[aria-label="Use case"]').waitFor({ timeout: 20000 });
-  await page.locator('[data-measure-value="N01-U01"]').first().click();
+  // The live use case N01-U01 is the open one; its unmeasured sibling N01-U02 shows the trigger that opens the value dialog.
+  const row = page.locator('[data-next-step-row="N01-U02"]');
+  await row.waitFor({ state: 'visible', timeout: 20000 });
+  await row.locator('[data-value-set-rule], [data-measure-value]').first().click();
   return { ui, button: await dialogUndo(page) };
 }
 
@@ -64,7 +71,9 @@ async function panelUndo(mayEdit) {
   const mount = (app) => { app.get('/api/inspire/value/totals', (req, res) => totalsQueryMissing(req, res) || res.json(totals)); base(app); };
   const ui = await openUi('valuePanel', { me: { userName: ['owner', 'example.com'].join('@'), displayName: 'Owner' } }, mayEdit ? '' : '&mayEdit=0', { mount });
   const { page } = ui;
-  await page.locator('[data-mvp-value]').getByRole('button', { name: /^(Edit|Calculate)/ }).first().click();
+  const trigger = page.locator('[data-mvp-value]').getByRole('button', { name: /^(Edit|Calculate)/ }).first();
+  await trigger.waitFor({ state: 'visible', timeout: 20000 });
+  await trigger.click();
   return { ui, button: await dialogUndo(page) };
 }
 
