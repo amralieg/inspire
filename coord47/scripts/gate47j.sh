@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # gate47j.sh (INS-AMR-34): the 47j gate in order: install -> seed -> 6 rc46 walks (suite runs docs c06 match c12) -> Find + Q-B checks -> PASS/FAIL summary. Exit non-zero at the first failing step; later steps are SKIPped.
-# usage: gate47j.sh [--dry-run]   (--dry-run prints each step command; performs NO install, NO submit, NO databricks call)
-# env: GATE_SHA (d1b79978b5d7) GATE_APP (inspire-rc2g-uae) GATE_ASSETS_TAR (build) DBX_PROFILE (my-uae) INSTALL_PY (install_sha.py from state/c56-install-tool@42177cd467f2, tools/install/) PY GATE_LOG (per-run mktemp dir)
+# usage: gate47j.sh (--sha <sha> | GATE_SHA=<sha>) [--dry-run]   (--dry-run prints each step command; performs NO install, NO submit, NO databricks call)
+# env: GATE_SHA (REQUIRED: candidate SHA to install, the integ47k head; or --sha <sha>) GATE_APP (inspire-rc2g-uae) GATE_ASSETS_TAR (build) DBX_PROFILE (my-uae) INSTALL_PY (install_sha.py from state/c56-install-tool@42177cd467f2, tools/install/) PY GATE_LOG (per-run mktemp dir)
 #      GATE_STUB_FAIL=<step,...> makes those steps fail (dry-run test hook; steps: install seed walks find qb)
 # Q-B = the q5_B groups (reports/q5_B.md): c12 N02_openrun + C12a_cardassets, docs REQ-C47-CUJ-B-BUG-15, match A26_REQ-765_score must all be PASS in the walks' results. Find = find_walk.mjs --phase start --kind find (desktop:light), no FAIL rows.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W="$ROOT/coord47/walk"; SC="$ROOT/coord47/scripts"
-DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
-SHA=${GATE_SHA:-d1b79978b5d7}; APP=${GATE_APP:-inspire-rc2g-uae}; PROF=${DBX_PROFILE:-my-uae}; PY=${PY:-/usr/bin/python3.12}
+DRY=0; SHA=${GATE_SHA:-}
+while [[ $# -gt 0 ]]; do case "$1" in --dry-run) DRY=1;; --sha) SHA=${2:-}; shift;; *) echo "unknown arg $1" >&2;; esac; shift; done
+[[ -n "$SHA" ]] || { echo "usage: gate47j.sh (--sha <sha> | GATE_SHA=<sha>) [--dry-run]   (candidate SHA is required, no default)" >&2; exit 2; }
+APP=${GATE_APP:-inspire-rc2g-uae}; PROF=${DBX_PROFILE:-my-uae}; PY=${PY:-/usr/bin/python3.12}
 APPURL="https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
 INSTALL_PY=${INSTALL_PY:-$ROOT/tools/install/install_sha.py}
 L=${GATE_LOG:-$(mktemp -d /tmp/gate47j.XXXXXX)}; RES=(); FAILS=0
