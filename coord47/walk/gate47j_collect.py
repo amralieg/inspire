@@ -15,7 +15,7 @@ def rows_of(p, out):
     except Exception:
         rows = []
         for o in json.loads(db(p, "workspace", "list", out, "-o", "json") or "[]"):
-            if o.get("object_type") == "DIRECTORY":
+            if o.get("object_type") == "DIRECTORY" and os.path.basename(o["path"]) != "_scripts":   # _scripts = the walk's per-run script copy, not a result folder
                 try:
                     rows += json.loads(db(p, "workspace", "export", o["path"] + "/results.json", "--format", "AUTO"))["rows"]
                 except Exception:   # a subfolder without readable results.json is a missing result = red

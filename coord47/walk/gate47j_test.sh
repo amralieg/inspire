@@ -103,6 +103,16 @@ case "$1 $2" in
 esac
 EOF
 PATH="$T/fb:$PATH" python3 -I "$C" collect w9 1 /o "$T/d" --profile p >/dev/null 2>&1 && bad "unreadable results.json subfolder passed" || ok "unreadable results.json subfolder is red"
+# y29: the walk's own _scripts folder (per-run script copy, never has results.json) is not a result folder; a real unreadable sibling stays red
+cat >"$T/fb/databricks" <<'EOF'
+#!/bin/sh
+case "$1 $2" in
+  "jobs get-run") echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"}}';;
+  "workspace list") echo '[{"object_type":"DIRECTORY","path":"/o/_scripts"},{"object_type":"DIRECTORY","path":"/o/a"}]';;
+  "workspace export") case "$3" in /o/a/results.json) echo '{"rows":[{"id":"x","rag":"PASS"}]}';; *) exit 1;; esac;;
+esac
+EOF
+PATH="$T/fb:$PATH" python3 -I "$C" collect w9s 1 /o "$T/d" --profile p >/dev/null 2>&1 && ok "_scripts subfolder without results.json is not red" || bad "_scripts subfolder reported UNREADABLE (y29)"
 # 9(iii) seed reads run_id from body, only on status 200; 9(iv) a run that never terminates times out
 cp "$T/bin/dbx" "$T/fb/databricks"; printf '#!/bin/sh\necho "SUBMITTED {\\"run_id\\": 1, \\"out\\": \\"/o\\"}"\n' >"$T/bin/submitpy"; chmod +x "$T/bin/submitpy"
 mkdir -p "$T/ds"
