@@ -73,3 +73,16 @@ def test_a_failed_versioned_drop_is_a_note_not_an_exception(agent_ns):
     obj._implement_publish_views(context, _scopes(agent_ns), "app")
     notes = obj._implement_drop_versioned(context, "app")
     assert len(notes) == 1 and "did not publish" in notes[0]
+
+
+def test_a_failed_side_publish_never_drops_the_live_or_candidate_view(agent_ns):
+    """REQ-210: the cleanup of a failed side build drops the versioned view only; the previous App's live view and its definition stay."""
+    spark = FakeSpark(_live(agent_ns))
+    context = _context()
+    obj = _obj(agent_ns, spark, _scopes(agent_ns))
+    obj._implement_publish_views(context, _scopes(agent_ns), "app")
+    live_before = spark.views[VIEW]
+    obj._implement_restore_live_views(context, "app")
+    dropped = " ".join(_drops(spark)).replace("`", "")
+    assert dropped.endswith(VERSIONED.split(".")[-1]) and VIEW + " " not in dropped + " " and "__candidate" not in dropped, dropped
+    assert spark.views[VIEW] == live_before
