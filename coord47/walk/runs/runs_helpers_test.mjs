@@ -48,4 +48,14 @@ import { withRestore } from './runs_helpers.mjs';
 }
 ok(/await withRestore\(/.test(W) && /ensurePaneClosed\(page\);[^\n]*\s*await showArchived\(page\)\.uncheck\(\);\s*expect\(await pollUntil\(\(\) => has\(page, `\[data-run-row="\$\{id\}"\]`\)\)/.test(W), 'b316 runs_walk.mjs wraps the cells in withRestore and RUN-2 closes the pane before un-checking Show archived');
 ok(/archiveStatus/.test(W) && /pollUntil\(async \(\) => \{[^}]*data-run-row="\$\{a\.run\}"/.test(W), 'b316 RUN-1 records the archive status and waits for the fixture row to leave the default view');
+
+// k2 RUN-4 replay of walk 2 (job run 253993665889892), first cell: polls at +5 s and +10 s gaps, not about 5 s
+import { pollGapsOk } from './runs_helpers.mjs';
+ok(pollGapsOk([5, 10]), 'k2 RUN-4 replay: gaps 5,10 (one skipped tick on the first cell) are accepted');
+ok(pollGapsOk([5.1, 5, 5]), 'k2 RUN-4: steady 5 s cadence accepted');
+ok(!pollGapsOk([10, 10]), 'k2 RUN-4: no gap near 5 s (cadence not shown) rejected');
+ok(!pollGapsOk([5, 15]), 'k2 RUN-4: a gap of 15 s (three ticks lost) rejected');
+ok(!pollGapsOk([5, 1]), 'k2 RUN-4: a gap of 1 s (polling too fast) rejected');
+ok(!pollGapsOk([5]), 'k2 RUN-4: one gap proves nothing: need at least two');
+ok(/pollGapsOk\(gaps\)/.test(W), 'k2 RUN-4 runs_walk.mjs judges the gaps with pollGapsOk');
 process.exit(fail);

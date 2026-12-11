@@ -57,3 +57,10 @@ export function savedCostVerdict(savedCostParts, runId) {
 export async function withRestore(fn, request, app, getQ, planId) {
   try { return await fn(); } finally { if (planId) await restoreRun(typeof request === 'function' ? await request() : request, app, getQ() || {}, planId); }
 }
+
+// k2 RUN-4: poll cadence. gaps = seconds between consecutive runplans GETs (the first gap, load to first poll, is not judged).
+// A tick skipped while a request was in flight shows as a 10 s gap; accept it when some gap proves the 5 s cadence.
+export function pollGapsOk(gaps) {
+  const near = (g, k) => g >= 5 * k - 1.5 && g <= 5 * k + 2.5;
+  return gaps.length >= 2 && gaps.some((g) => near(g, 1)) && gaps.slice(1).every((g) => near(g, 1) || near(g, 2));
+}
