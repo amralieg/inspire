@@ -139,8 +139,15 @@ def test_REQ315_a_table_with_no_destination_of_its_own_falls_back_to_its_schema_
     ws = FakeWs({("GET", f"/api/3.0/rfa/destinations/table/{quote('main.s.orders', safe='')}"): empty,
                  ("GET", f"/api/3.0/rfa/destinations/schema/{quote('main.s', safe='')}"): empty,
                  ("GET", "/api/3.0/rfa/destinations/catalog/main"): OWNER})
+    # A table write grant still asks on the table (REQ-408 coarsens reads only), so its chain is table, schema, catalog.
+    got = shell_core.rfa_check(ws, WHO, [f"GRANT MODIFY ON TABLE `main`.`s`.`orders` TO `{WHO}`"])
+    assert got["offered"] is True and got["destinations"] == ["owner@example.com"]
+    assert [c["path"] for c in ws.calls] == [f"/api/3.0/rfa/destinations/table/{quote('main.s.orders', safe='')}",
+                                             f"/api/3.0/rfa/destinations/schema/{quote('main.s', safe='')}",
+                                             "/api/3.0/rfa/destinations/catalog/main"]
+    # REQ-408: a table read asks on the schema, so its chain starts at the schema, then the catalog.
+    ws.calls.clear()
     got = shell_core.rfa_check(ws, WHO, [GRANTS[2]])
     assert got["offered"] is True and got["destinations"] == ["owner@example.com"]
-    # REQ-408: the read asks on the schema, so the chain starts at the schema, then the catalog.
     assert [c["path"] for c in ws.calls] == [f"/api/3.0/rfa/destinations/schema/{quote('main.s', safe='')}",
                                              "/api/3.0/rfa/destinations/catalog/main"]
