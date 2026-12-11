@@ -53,3 +53,38 @@ test('BUG-15: the dialog preview passes the document language to infographicFor'
   const src = readFileSync(new URL('../src/components/GenerateDocsDialog.jsx', import.meta.url), 'utf8');
   assert.match(src.match(/infographicFor\([^\n]*/)[0], /language/);
 });
+
+// REQ-C47-CUJ-B-BUG-15 (b15): every chart/story site takes the document language as an argument; the ambient withDocLanguage must not decide.
+{
+  const { withDocLanguage } = await import('../src/lib/valueWizard.js');
+  const { ucFacts, ucChartSvg, portfolioChartSvg } = await import('../src/lib/docgen/designs/ucCharts.js');
+  const { domainsListOf } = await import('../src/lib/docgen/storyParts.js');
+  const { docValuesOf } = await import('../src/lib/docgen/docValues.js');
+  const { renderInfographic } = await import('../src/lib/docgen/designs/infographic.js');
+  const UC = { id: 'u1', name: 'Churn', domain: 'Sales', score: 7, value: { amount: 25.4e6, currency: 'USD', yearly: [{ year: 1, likely: 12.5e6 }, { year: 2, likely: 25.4e6 }] } };
+  const EN_MONEY = /\$\s?\d[\d.,]*\s?[KMB]\b/;
+  const ambientEnglish = (fn) => withDocLanguage('English', fn);
+  const FR = 'French';
+  test('BUG-15 b15: ucCharts.js:38 ucFacts valueText follows the explicit language', () => {
+    assert.doesNotMatch(ambientEnglish(() => ucFacts(UC, FR)).valueText, EN_MONEY);
+  });
+  test('BUG-15 b15: ucCharts.js:280 value-years bars follow the explicit language', () => {
+    assert.doesNotMatch(plain(ambientEnglish(() => ucChartSvg('value-years', UC, { language: FR }))), EN_MONEY);
+  });
+  test('BUG-15 b15: ucCharts.js:327 domain-value rows follow the explicit language', () => {
+    assert.doesNotMatch(plain(ambientEnglish(() => portfolioChartSvg('domain-value', [UC], { language: FR }))), EN_MONEY);
+  });
+  test('BUG-15 b15: storyParts.js:37 domain value text follows the explicit language', () => {
+    assert.doesNotMatch(ambientEnglish(() => domainsListOf([UC], FR))[0].value.text, EN_MONEY);
+  });
+  test('BUG-15 b15: infog/useCase.js:33,37 story infographic value follows the explicit language', () => {
+    const svg = ambientEnglish(() => renderInfographic({ No: 'u1', Name: 'Churn' }, { scenario: 'story', value: UC.value, language: FR }).svg);
+    assert.doesNotMatch(plain(svg), EN_MONEY);
+    const yearsOnly = ambientEnglish(() => renderInfographic({ No: 'u1', Name: 'Churn' }, { scenario: 'story', value: { currency: 'USD', yearly: UC.value.yearly }, language: FR }).svg);
+    assert.doesNotMatch(plain(yearsOnly), EN_MONEY);
+  });
+  test('BUG-15 b15: docValues.js:26 ledger story follows the explicit language', () => {
+    const byId = { u1: { yearly: { currency: 'USD', total: { amount: 25.4e6, unit: 'USD' }, parts: [{ id: 'a', label: 'Savings', amount: 25.4e6 }] } } };
+    assert.doesNotMatch(ambientEnglish(() => docValuesOf({ byId, language: FR })).u1.story, EN_MONEY);
+  });
+}
