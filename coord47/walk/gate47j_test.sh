@@ -122,10 +122,33 @@ PATH="$T/fb:$PATH" python3 -I "$C" collect w9s 1 /o "$T/d" --profile p >/dev/nul
 cp "$T/bin/dbx" "$T/fb/databricks"; printf '#!/bin/sh\necho "SUBMITTED {\\"run_id\\": 1, \\"out\\": \\"/o\\"}"\n' >"$T/bin/submitpy"; chmod +x "$T/bin/submitpy"
 mkdir -p "$T/ds"
 GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" FAKE_ROWS='{"session":"S1","status":200,"other":{"run_id":9},"body":{"run_id":5}}' python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
-grep -q 'RUNS_RUN=5$' "$T/ds/seed.env" 2>/dev/null && ok "seed run id read from body.run_id, not the first run_id anywhere" || bad "seed run id wrong or missing"
+grep -q 'RUNS_RUN=5$' "$T/ds/seed.env" 2>/dev/null && bad "seed RUNS_RUN is a job run id, not an own plan id" || ok "seed RUNS_RUN is not the Discover job run id"
 rm -f "$T/ds/seed.env"
 GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" FAKE_ROWS='{"session":"S1","status":500,"body":{"run_id":5}}' python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
 [[ ! -e "$T/ds/seed.env" ]] && ok "seed with a non-200 answer fails" || bad "seed non-200 wrote seed.env"
+# gaterc (REQ-668): the seed launches two run plans as the walk SP: a finished one (RUNS_RUN) and one held running through the runs walk (RUNS_OWN); `walks` cancels the held one after
+cat >"$T/bin/submitpy" <<'EOF2'
+#!/bin/sh
+a="$*"; l=; while [ $# -gt 0 ]; do [ "$1" = --label ] && l=$2; shift; done; echo "$l ${a#* -- }" >>"$SUBS"; echo "SUBMITTED {\"run_id\": 1, \"out\": \"/o/$l\"}"
+EOF2
+cat >"$T/fb/databricks" <<'EOF2'
+#!/bin/sh
+case "$1 $2" in
+  "jobs get-run") echo "$3" >>"$GETS"; echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"},"tasks":[{"run_id":11}]}';;
+  "workspace export") case "$3" in /o/gate_seed/seed_discover.json) echo '{"session":"S1","status":200,"body":{"run_id":5}}';; /o/gate_seed_done/seed_plan.json) echo '{"id":"S2-done","session":"S2","job":"77"}';;
+    /o/gate_seed_held/seed_plan.json) echo "${HELD:-{\"id\":\"S3-held\",\"session\":\"S3\",\"job\":\"88\"}}";; /o/*/results.json) echo '{"rows":[{"id":"x","rag":"PASS"}]}';; *) exit 1;; esac;;
+esac
+EOF2
+chmod +x "$T/bin/submitpy" "$T/fb/databricks"; : >"$T/subs"; : >"$T/gets"
+SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
+grep -q 'RUNS_RUN=S2-done$' "$T/ds/seed.env" 2>/dev/null && grep -q 'RUNS_OWN=S3-held$' "$T/ds/seed.env" && ok "gaterc seed: RUNS_RUN is a finished own plan, RUNS_OWN a launched held plan" || bad "gaterc seed plans missing: $(cat "$T/ds/seed.env" 2>/dev/null | tr '\n' ' ')"
+grep -qx 5 "$T/gets" && grep -qx 77 "$T/gets" && ! grep -qx 88 "$T/gets" && grep -q '^gate_seed_held --phase plan --name held' "$T/subs" && ok "gaterc seed: Discover and done-plan jobs waited, held plan not waited" || bad "gaterc seed waits: $(tr '\n' ' ' <"$T/gets")"
+rm -f "$T/ds/seed.env"; HELD='{"id":null,"note":"launch 200 queued"}' SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
+[[ ! -e "$T/ds/seed.env" ]] && ok "gaterc seed: a held plan with no submitted job fails the seed" || bad "gaterc seed accepted an unlaunched held plan"
+printf 'export RUNS_OWN=S3-held\n' >"$T/ds/seed.env"; : >"$T/subs"; printf 'runs SUBMITTED {"run_id": 3, "out": "/o/r"}\n' >"$T/ri"
+SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" walks "$T/ds" "$T/ri" --profile p >/dev/null 2>&1
+grep -q '^gate_release --phase cancel --plan S3-held' "$T/subs" && ok "gaterc walks: the held plan is cancelled after the walks end" || bad "gaterc walks did not release the held plan"
+rm -f "$T/ds/seed.env"
 printf '#!/bin/sh\ncase "$1 $2" in "jobs get-run") echo "{\\"state\\":{\\"life_cycle_state\\":\\"RUNNING\\"}}";; esac\n' >"$T/fb/databricks"
 GATE_POLL=1 GATE_WAIT_TIMEOUT=2 PATH="$T/fb:$PATH" timeout 20 python3 -I "$C" collect w9 1 /o "$T/d" --profile p >"$T/wt" 2>&1; rc=$?
 [[ $rc -ne 0 && $rc -ne 124 ]] && grep -q TIMEOUT "$T/wt" && ok "wait has a deadline (TIMEOUT)" || bad "wait has no deadline (rc $rc)"

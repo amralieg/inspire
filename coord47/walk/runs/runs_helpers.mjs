@@ -71,14 +71,27 @@ export function pollGapsOk(gaps) {
 
 // k3 (RUN-2): delete-confirm needs a run the walk made itself. The fixture JSON ({biz, rows:[{plan,status}]}, printed by the fixture job) lists only runs it created; take one that is finished and is not the --run fixture. An explicit --delete-run wins. Never a Running/Enqueued run.
 // REQ-668 gateopus: the walk seeds its own throwaway (a deferred plan, then cancelled, so it is finished); the launch makes the plan id unique to a new session, and only that recorded id is ever deleted.
+// gaterc (REQ-668): one Discover param set for the seed (upg_seed.mjs) and every plan the harness launches.
+export const SAMPLE_TABLES = ['samples.bakehouse.sales_transactions', 'samples.bakehouse.sales_franchises', 'samples.bakehouse.sales_customers'];
+export const discoverParams = (db, tables, name, session = '') => ({ '15_operation': 'Discover Use Cases', '00_business_name': name, '01_uc_metadata': tables.join(','),
+  '02_inspire_database': db, '03_discovery_type': 'AI Enhanced Discovery', '04_table_election': 'All Tables', '05_use_cases_quality': 'Good',
+  '06_business_domains': '', '07_business_priorities': 'Increase Revenue', '08_generation_instructions': '', '09_generation_options': 'PDF Catalog,Excel',
+  '10_strategic_context': '', '11_generation_path': '', '12_documents_languages': 'English', '13_generate_genie_code_for': '0', '14_session_id': session, '16_best_of_best_count': '' });
+// A really launched plan in a fresh session: the id counts only when the launch answer is running with a job_run_id (the job was submitted, so recordLaunch ran).
+export async function launchPlan(request, app, q, { name, notebook, tables = SAMPLE_TABLES, now = new Date() }) {
+  const plan = { plan_version: 1, plan_id: `pending-${name}`, session_id: 'pending', run_type: 'Discover', order: 1, domain: name, core_tables: tables, planned_at: now.toISOString() };
+  const r = await request.post(`${app}/api/inspire/runplans/launch`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, notebook_path: notebook, params: discoverParams(q.inspire_database, tables, `Gate ${name}`), runs: [{ selected: true, plan }] } });
+  const b = await r.json().catch(() => ({})); const run = b?.runs?.[0] || {};
+  if (r.status() === 200 && String(run.plan_id || '').startsWith(`${b.session_id}-`) && run.status === 'running' && run.job_run_id) return { id: run.plan_id, session: b.session_id, job: String(run.job_run_id) };
+  return { id: null, note: `launch ${r.status()} plan ${run.plan_id || '-'} ${run.status || '-'} job ${run.job_run_id || '-'} ${String(run.reason || b.error || '').slice(0, 80)}` };
+}
 export async function createThrowaway(request, app, q, now = new Date()) {
-  const plan = { plan_version: 1, plan_id: 'pending-throwaway', session_id: 'pending', run_type: 'Discover', order: 1, domain: 'Throwaway', core_tables: ['main.default.throwaway'], planned_at: now.toISOString() };
   try {
-    const r = await request.post(`${app}/api/inspire/runplans/launch`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, runs: [{ selected: false, plan }] } });
-    const b = await r.json().catch(() => ({})); const id = b?.runs?.[0]?.plan_id;
-    if (r.status() !== 200 || !id || !String(id).startsWith(`${b.session_id}-`)) return { id: null, note: `throwaway launch ${r.status()} gave no unique plan id` };
-    const c = await request.post(`${app}/api/inspire/runplans/cancel`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, planId: id } });
-    return { id, session: b.session_id, note: `throwaway ${id} created (session ${b.session_id}), cancel ${c.status()}` };
+    const d = await (await request.get(`${app}/api/defaults`)).json().catch(() => ({}));
+    const t = await launchPlan(request, app, q, { name: 'throwaway', notebook: d?.notebookPath, now });
+    if (!t.id) return { id: null, note: `throwaway not launched: ${t.note}` };
+    const c = await request.post(`${app}/api/inspire/runplans/cancel`, { data: { inspire_database: q.inspire_database, warehouse_id: q.warehouse_id, planId: t.id } });
+    return { id: t.id, session: t.session, note: `throwaway ${t.id} launched (session ${t.session}, job ${t.job}), cancel ${c.status()}` };
   } catch (e) { return { id: null, note: `throwaway error ${String(e).slice(0, 80)}` }; }
 }
 export function pickThrowaway(fixture, { run = null, explicit = null } = {}) {

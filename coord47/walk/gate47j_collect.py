@@ -46,16 +46,18 @@ def wait(p, run):
 
 def main():
     p = sys.argv[sys.argv.index("--profile") + 1] if "--profile" in sys.argv else "my-uae"
-    if sys.argv[1] == "seed":  # seed <dir>: Discover run via upg_seed.mjs, wait for the run to finish, write <dir>/seed.env
-        d = sys.argv[2]; run, out = submit("upg_seed.mjs", "gate_seed", ["--phase", "discover"], d, p)
+    if sys.argv[1] == "seed":  # seed <dir>: Discover run + a finished own run plan via upg_seed.mjs, then a held running plan; write <dir>/seed.env
+        d = sys.argv[2]; run, out = submit("upg_seed.mjs", "gate_seed", ["--phase", "discover"], d, p); done = submit("upg_seed.mjs", "gate_seed_done", ["--phase", "plan", "--name", "done"], d, p)
         if wait(p, run).get("result_state") != "SUCCESS": sys.exit("seed submit run failed")
         res = json.loads(db(p, "workspace", "export", out + "/seed_discover.json", "--format", "AUTO"))
         body = res.get("body") if isinstance(res.get("body"), dict) else {}   # the /api/run answer, as upgrade_test.py reads it
         sess, drun = res.get("session"), body.get("run_id") or body.get("runId")
         if res.get("status") != 200 or not sess or not drun: sys.exit("seed response is not a 200 with session and body.run_id: " + json.dumps(res)[:200])
         if wait(p, str(drun)).get("result_state") != "SUCCESS": sys.exit(f"seed Discover run {drun} did not succeed")
-        open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={drun}\n")
-        print("seed session", sess, "run", drun); return
+        pid = plan_of(p, done)   # REQ-668 gaterc: the Runs page lists only the walk SP's own plans, so RUNS_RUN is a finished plan it launched, not a job run id
+        held = plan_of(p, submit("upg_seed.mjs", "gate_seed_held", ["--phase", "plan", "--name", "held"], d, p), finish=False)   # launched last, still running in the runs walk (RUN-1, RUN-2 409, RUN-4); `walks` cancels it
+        open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={pid}\nexport RUNS_OWN={held}\n")
+        print("seed session", sess, "run", drun, "plans", pid, held); return
     if sys.argv[1] == "walks":  # walks <dir> <runids file>: collect every walk of rc46_walks.sh (all must be green)
         d, rc, seen = sys.argv[2], 0, []
         for line in open(sys.argv[3]):
@@ -65,6 +67,8 @@ def main():
             seen.append(n); rc |= collect(n, m.group(1), o.group(1), d, p)
         if sorted(seen) != sorted(WALKS):  # exactly the six walks, each once
             print("walks mismatch: got", sorted(seen), "need", sorted(WALKS)); rc = 1
+        held = re.search(r"RUNS_OWN=(\S+)", open(f"{d}/seed.env").read()) if os.path.exists(f"{d}/seed.env") else None
+        if held: r, _ = submit("upg_seed.mjs", "gate_release", ["--phase", "cancel", "--plan", held.group(1)], d, p); print("released held plan", held.group(1), "cancel job", r, wait(p, r).get("result_state"))
         sys.exit(rc)
     if sys.argv[1] == "find":  # find <dir>: the Find walk (find_walk.mjs --phase start --kind find --cell desktop:light)
         run, out = submit("find_walk.mjs", "gate_find", ["--phase", "start", "--kind", "find", "--cell", "desktop:light"], sys.argv[2], p)
@@ -79,6 +83,14 @@ def main():
             rc |= (not ok)
         sys.exit(rc)
     sys.exit(collect(*sys.argv[2:6], p))
+
+def plan_of(p, sub, finish=True):
+    """seed_plan.json of an upg_seed.mjs --phase plan job; the plan counts only with a submitted job (launchPlan); finish=True also waits that job."""
+    if wait(p, sub[0]).get("result_state") != "SUCCESS": sys.exit(f"seed plan submit run {sub[0]} failed")
+    r = json.loads(db(p, "workspace", "export", sub[1] + "/seed_plan.json", "--format", "AUTO"))
+    if not (r.get("id") and r.get("job")): sys.exit("seed plan not launched (no submitted job): " + json.dumps(r)[:200])
+    if finish and wait(p, r["job"]).get("result_state") != "SUCCESS": sys.exit(f"seed plan job {r['job']} did not succeed")
+    return r["id"]
 
 def collect(name, run, out, d, p):
     s = wait(p, run); tries = [str(t.get("run_id")) for t in json.loads(db(p, "jobs", "get-run", run, "-o", "json")).get("tasks", [])]
