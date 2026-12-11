@@ -30,4 +30,7 @@ env -u GATE_SHA bash "$G" --dry-run >"$T/n1" 2>&1 </dev/null; rc=$?
 env -u GATE_SHA bash "$G" --dry-run --sha abc123def456 >"$T/n2" 2>&1 </dev/null
 grep -q 'install_sha.py abc123def456 ' "$T/n2" && ok "--sha reaches the install step" || bad "--sha not used"
 grep -nE '\b[0-9a-f]{12}\b' "$G" "$D/gate47j_collect.py" | grep -v 'install-tool@' >/dev/null && bad "hardcoded 12-hex SHA in gate files" || ok "no hardcoded SHA in gate47j.sh / gate47j_collect.py"
+# C06_APP (v12 finding): the walks step exports the gate app URL unless the caller set it
+grep '^STEP walks: ' "$T/o1" | grep -q 'export C06_APP=https://inspire-rc2g-uae-[0-9]*\.[0-9]*\.azure\.databricksapps\.com;' && ok "walks step exports C06_APP = gate app URL" || bad "walks step does not export C06_APP=gate app"
+GATE_SHA=03ab448f3e94 C06_APP=https://caller-set.example GATE_LOG="$T/lc" bash "$G" --dry-run 2>&1 </dev/null | grep '^STEP walks: ' | grep -q 'export C06_APP=https://caller-set.example;' && ok "caller-set C06_APP wins" || bad "caller-set C06_APP overridden"
 exit $fail

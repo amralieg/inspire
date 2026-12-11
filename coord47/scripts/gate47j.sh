@@ -23,9 +23,10 @@ step() { # name, command string run by bash -c (dry-run: only printed)
 }
 export DATABRICKS_PROFILE=$PROF DBX_PROFILE=$PROF   # install_sha.py reads DATABRICKS_PROFILE, rc46_walks.sh reads DBX_PROFILE
 step install "$PY -I $INSTALL_PY $SHA --app $APP --assets-tar ${GATE_ASSETS_TAR:-build}"
+# walks: C06_APP defaults to the gate app URL (rc46_walks.sh default is the c52fx customer app, so the C06 phone flips never showed); a caller-set C06_APP wins
 # seed: the harness seed path (upg_seed.mjs --phase discover as the walk SP); the finished Discover session/run go to $L/seed.env for the walks
 step seed "$PY -I $W/gate47j_collect.py seed $L --profile $PROF"
-step walks "set -a; . $L/seed.env; set +a; RUNIDS=$L/runids.txt bash $SC/rc46_walks.sh && $PY -I $W/gate47j_collect.py walks $L $L/runids.txt --profile $PROF"
+step walks "export C06_APP=${C06_APP:-$APPURL}; set -a; . $L/seed.env; set +a; RUNIDS=$L/runids.txt bash $SC/rc46_walks.sh && $PY -I $W/gate47j_collect.py walks $L $L/runids.txt --profile $PROF"
 step find "$PY -I $W/gate47j_collect.py find $L --profile $PROF"
 step qb "$PY -I $W/gate47j_collect.py require $L c12:N02_openrun c12:C12a_cardassets docs:REQ-C47-CUJ-B-BUG-15 match:A26_REQ-765_score"
 echo "== gate47j summary (sha $SHA app $APP logs $L) =="; printf '%s\n' "${RES[@]}"
