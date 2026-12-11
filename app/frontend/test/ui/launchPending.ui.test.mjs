@@ -59,6 +59,25 @@ test('the wizard shows still checking and keeps Next off while the Data step che
   } finally { await ui.close(); }
 });
 
+test('the Runs step treats a pending check as not ready, says still checking, and Check again with a complete answer makes it ready', async () => {
+  let pending = true;
+  const draft = { path: 'discover', domains: [{ name: 'Sales', tables: ['main.s.a1', 'main.s.a2'] }, { name: 'Ops', tables: ['main.s.b1'] }], hubs: [], tables: ['main.s.a1', 'main.s.a2', 'main.s.b1'] };
+  const ui = await openUi('wizStep', {}, '&step=runsPlan', { init: async (page) => {
+    await page.addInitScript((d) => { window.__WIZ_DRAFT__ = d; }, draft);
+    await page.route('**/api/run/check', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(pending ? PENDING : READY) }));
+  } });
+  const ready = () => ui.page.locator('output[aria-label="Step ready"]').innerText();
+  try {
+    const reason = ui.page.locator('[data-wiz-step="runsPlan"] [data-runs-blocked]');
+    await reason.waitFor({ timeout: 15000 });
+    assert.match(await reason.innerText(), STILL);
+    assert.equal(await ready(), 'no', 'a pending check is not ready');
+    pending = false;
+    await ui.page.locator('[data-runs-check-again]').click();
+    await until(async () => (await ready()) === 'yes');
+  } finally { await ui.close(); }
+});
+
 async function until(fn) {
   const end = Date.now() + 15000;
   while (Date.now() < end) { if (fn()) return; await new Promise((r) => setTimeout(r, 100)); }
