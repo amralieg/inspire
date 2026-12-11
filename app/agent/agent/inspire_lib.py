@@ -20955,6 +20955,8 @@ def validate_implement_spec(spec, impact=None) -> tuple:
                      "warehouse_id": _implement_text(config.get("warehouse_id"), "config.warehouse_id", errors), "profiles": profiles}
     schedule = _implement_mapping(spec.get("schedule"), "schedule", errors)
     cron = _implement_text(schedule.get("cron"), "schedule.cron", errors)
+    if schedule.get("cron") is None and schedule.get("enabled") is not False:  # REQ-INS-AMR-02: no schedule given = daily 06:00 UTC
+        cron = IMPLEMENT_DEFAULT_CRON
     enabled = _implement_flag(schedule.get("enabled"), "schedule.enabled", errors, default=True)
     cron_problem = implement_cron_problem(cron) if cron else ""
     if cron_problem:
@@ -33811,11 +33813,14 @@ def implement_alert_previous_text(baseline: dict, shell_sql) -> str:
             else f"{_genie_number_text(baseline['previous'])} in the previous run")
 
 
+IMPLEMENT_DEFAULT_CRON = "0 0 6 * * ?"  # REQ-INS-AMR-02: a built MVP job runs daily at 06:00 UTC unless the person picks another time or no schedule
+
+
 def implement_schedule_cron(schedule, cadence_cron) -> str:
     if isinstance(schedule, dict) and schedule.get("enabled") is False:
         return ""
     chosen = str((schedule or {}).get("cron") or "").strip()
-    return chosen or str(cadence_cron or "")
+    return chosen or str(cadence_cron or "") or IMPLEMENT_DEFAULT_CRON
 
 
 def implement_job_cadence(schedule: dict, current=None) -> dict:
@@ -72287,12 +72292,13 @@ class JobLauncher:
 
     def _implement_schedule(self, uc_id: str, job_id: int, schedule: dict):
         from databricks.sdk.service import jobs as _jobs
+        if schedule.get("enabled") is False:  # REQ-INS-AMR-02: "No schedule" leaves the job with none
+            self.w_client.jobs.update(job_id=job_id, new_settings=_jobs.JobSettings(), fields_to_remove=["schedule"])
+            self._implement_emit(uc_id, "Schedule", f"job {job_id}: no schedule", "ended_success", {"cron": "", "enabled": False})
+            return
         job = self.w_client.jobs.get(job_id=job_id)
         cadence = implement_job_cadence(schedule, getattr(getattr(job, "settings", None), "schedule", None))
-        cron = cadence["cron"]
-        if not cron:
-            self._implement_emit(uc_id, "Schedule", "no schedule: the use case has no cadence and none was chosen", "ended_success")
-            return
+        cron = cadence["cron"] or IMPLEMENT_DEFAULT_CRON
         state = _jobs.PauseStatus.UNPAUSED if cadence["enabled"] else _jobs.PauseStatus.PAUSED
         settings = _jobs.JobSettings(schedule=_jobs.CronSchedule(
             quartz_cron_expression=cron, timezone_id=cadence["timezone"], pause_status=state))

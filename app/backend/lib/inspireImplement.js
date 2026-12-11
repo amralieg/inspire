@@ -528,7 +528,8 @@ function validateImplementSpec(input, { shell = null, legacyAccess = '', impact 
   };
 
   const schedule = objectField(spec.schedule, 'schedule', errors);
-  const cron = textField(schedule.cron, 'schedule.cron', errors);
+  let cron = textField(schedule.cron, 'schedule.cron', errors);
+  if (schedule.cron == null && schedule.enabled !== false) cron = '0 0 6 * * ?'; // REQ-INS-AMR-02: no schedule given = daily 06:00 UTC
   const enabled = flagField(schedule.enabled, 'schedule.enabled', errors, true);
   const cronIssue = cron ? cronProblem(cron) : '';
   if (cronIssue) errors.push(`schedule cron ${shownValue(cron)} is not a valid Quartz cron: ${cronIssue}`);

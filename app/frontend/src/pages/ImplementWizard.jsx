@@ -1862,7 +1862,7 @@ export default function ImplementWizard({
           </Advanced>
         )}
 
-        {foldLine('fresh', FRESH_LABEL, freshness === 'off' ? 'Run once now' : freshLabel)}
+        {foldLine('fresh', FRESH_LABEL, freshness === 'off' ? 'No schedule' : freshLabel)}
         {shows('fresh') && isOpenSection('fresh') && (
           <section className="space-y-2" aria-label={FRESH_LABEL}>
             <Advanced open={advanced.fresh || sectionErrors('schedule', spec, extras).length > 0} onToggle={() => toggleAdvanced('fresh')} what={FRESH_LABEL}
