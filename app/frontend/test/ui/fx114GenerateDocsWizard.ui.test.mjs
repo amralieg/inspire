@@ -366,3 +366,29 @@ test('W10: a View problem shows inside the Generate documents dialog, not as a s
     await ui.close();
   }
 });
+
+// w5u: the dialog and the page toast are the same FileProblem alert (same markup), differing only in where it sits.
+test('W11: the in-dialog problem and the page toast render the same FileProblem markup (w5u)', async () => {
+  const be = backend();
+  const ui = await openResults(be.mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    await dialog.locator('[data-doc-kind="pdf"]').click();
+    await dialog.locator('[data-doc-kind="xlsx"]').click();
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    await dialog.getByRole('button', { name: /Generate 1 file$/ }).click();
+    await poll(async () => (await dialog.innerText()).includes('1 file ready'), '1 file ready', 90000);
+    be.calls.bytes = {};
+    await dialog.getByRole('button', { name: `View ${(await dialog.locator('[data-doc-file]').first().getAttribute('data-doc-file'))}`, exact: true }).click();
+    const alert = dialog.locator('[data-file-problem]');
+    await alert.waitFor({ timeout: 10000 });
+    const inner = await alert.innerHTML();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    const toast = page.locator('[data-file-problem]');
+    await toast.waitFor({ timeout: 10000 });
+    assert.equal(await toast.innerHTML(), inner, 'w5u: one FileProblem component at both sites');
+  } finally {
+    await ui.close();
+  }
+});
