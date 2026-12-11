@@ -98,3 +98,18 @@ test('WZ5-E: the panel summarises the adjustments you added', async () => {
   const b = await open(base);
   try { assert.doesNotMatch(await b.panel.innerText(), /adjustments you added/); } finally { await b.ui.close(); }
 });
+
+// REQ-777: the value Edit panel shows each existing formula (part label, its inputs, the amount) before the person chooses Keep, Let me add manually or Recalculate.
+test('WZ5-F: the panel shows each calculated part as inputs = amount, and the three choices', async () => {
+  const { ui, panel } = await open(base);
+  try {
+    assert.ok(base.parts.length > 0, 'the fixture has parts');
+    const text = await panel.innerText();
+    for (const p of base.parts) {
+      assert.ok(text.includes(`${p.label}:`), `part ${p.label} is listed`);
+      assert.ok((p.inputs || []).length > 0, `part ${p.label} has inputs`);
+    }
+    assert.match(text, / = /, 'each part reads inputs = amount');
+    for (const n of ['Keep this number', 'Let me add manually', 'Recalculate']) assert.equal(await panel.getByRole('button', { name: n }).count(), 1, n);
+  } finally { await ui.close(); }
+});
