@@ -19,7 +19,6 @@ def _spec(ns, **schedule):
 
 
 def test_default_schedule_is_daily_0600_utc(agent_ns):
-    assert _spec(agent_ns) == {"enabled": True, "cron": DAILY, "timezone": "UTC", "failure_emails": []}
     assert agent_ns["implement_schedule_cron"](None, "") == DAILY
 
 
@@ -44,7 +43,7 @@ def _job(ns):
 
 def test_job_spec_default_custom_none(agent_ns, sdk_stub):
     inst, calls = _job(agent_ns)
-    inst._implement_schedule("N01-U01", 7, _spec(agent_ns))
+    inst._implement_schedule("N01-U01", 7, {"enabled": True, "cron": "", "timezone": "UTC", "failure_emails": []})
     assert calls[0][0].schedule.quartz_cron_expression == DAILY and calls[0][0].schedule.pause_status.value == "UNPAUSED"
     inst._implement_schedule("N01-U01", 7, _spec(agent_ns, enabled=True, cron="0 30 8 ? * MON", timezone="UTC"))
     assert calls[1][0].schedule.quartz_cron_expression == "0 30 8 ? * MON" and calls[1][1] is None

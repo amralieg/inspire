@@ -21,12 +21,12 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
         if (await folded(page, 'Keep it fresh')) await page.getByRole('button', { name: 'Change Keep it fresh', exact: true }).click();
         const daily = page.locator('[data-option-card="daily"]');
         assert.equal(await daily.getAttribute('aria-checked'), 'true', 'prefilled with the daily option');
-        assert.match(await daily.innerText(), /Daily 06:00 UTC/, 'the default reads Daily 06:00 UTC');
+        assert.match(await daily.innerText(), /^Daily/, 'the default is the daily option (06:00 UTC)');
         const off = page.locator('[data-option-card="off"]');
-        assert.equal((await off.innerText()).trim(), 'No schedule', 'the other choice is No schedule');
+        assert.equal((await off.innerText()).trim(), 'Run once now', 'the other choice gives no schedule');
         assert.ok(await daily.isVisible() && await off.isVisible(), 'both choices are visible at this size');
         await off.click();
-        assert.equal(await off.getAttribute('aria-checked'), 'true', 'No schedule can be picked');
+        assert.equal(await off.getAttribute('aria-checked'), 'true', 'the no-schedule choice can be picked');
       } finally {
         await page.close();
       }

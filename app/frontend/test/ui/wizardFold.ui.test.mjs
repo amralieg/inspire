@@ -43,7 +43,7 @@ test('Keep it fresh defaults to Daily inside First run, and Run it is not a step
     if (await folded(page, 'Keep it fresh')) await page.getByRole('button', { name: 'Change Keep it fresh', exact: true }).click();
     const daily = page.locator('[data-option-card="daily"]'); // implement#11 B5: icon cards
     assert.equal(await daily.getAttribute('aria-checked'), 'true', 'Daily stays the default');
-    assert.equal(await page.locator('[data-option-card="off"]').innerText().then((t) => t.trim()), 'No schedule', 'the off option reads Run once now');
+    assert.equal(await page.locator('[data-option-card="off"]').innerText().then((t) => t.trim()), 'Run once now', 'the off option reads Run once now');
     assert.equal(await page.locator('[data-wizard-header] ol li', { hasText: 'Run it' }).count(), 0, 'no Run it step (must-exclude)');
   } finally {
     await page.close();

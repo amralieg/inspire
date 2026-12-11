@@ -532,8 +532,8 @@ export const FRESH_DEFAULT = 'daily';
 export const FRESH_HELP = 'Runs the MVP again each day or week, so the results stay current.';
 
 export const FRESHNESS_OPTIONS = [
-  { id: 'off', label: 'No schedule' },
-  { id: 'daily', label: 'Daily 06:00 UTC', cron: '0 0 6 * * ?' },
+  { id: 'off', label: 'Run once now' },
+  { id: 'daily', label: 'Daily', cron: '0 0 6 * * ?' },
   { id: 'weekly', label: 'Weekly', cron: '0 0 6 ? * MON' },
 ];
 
@@ -2762,7 +2762,7 @@ export function pickedSummary(spec, sourceTables = [], more = {}) {
     row('result', 'data', 'Result table', String(spec?.config?.result_table || '') || 'not named yet'),
     impactRow('kpi', 'kpi', 'Target KPI', impactPartSummary(spec, 'kpi')),
     impactRow('holdout', 'holdout', HOLDOUT_LABEL, impactPartSummary(spec, 'holdout')),
-    row('schedule', FIRST_RUN_STEP.id, FRESH_LABEL, freshness === 'off' ? 'No schedule'
+    row('schedule', FIRST_RUN_STEP.id, FRESH_LABEL, freshness === 'off' ? 'Run once now'
       : `${freshness === 'custom' ? 'Custom' : FRESHNESS_OPTIONS.find((o) => o.id === freshness).label}, runs ${cronInWords(spec.schedule.cron, spec.schedule.timezone)}`),
     ...(principals.length ? [row('sharing', 'delivery', 'Shared with', principals.join(', '))] : []),
     ...(app ? [row('app', 'where', OUTPUT_LABELS.app, joined ? `Joins ${outputs.merge.app}`

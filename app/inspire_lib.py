@@ -20955,8 +20955,6 @@ def validate_implement_spec(spec, impact=None) -> tuple:
                      "warehouse_id": _implement_text(config.get("warehouse_id"), "config.warehouse_id", errors), "profiles": profiles}
     schedule = _implement_mapping(spec.get("schedule"), "schedule", errors)
     cron = _implement_text(schedule.get("cron"), "schedule.cron", errors)
-    if schedule.get("cron") is None and schedule.get("enabled") is not False:  # REQ-INS-AMR-02: no schedule given = daily 06:00 UTC
-        cron = IMPLEMENT_DEFAULT_CRON
     enabled = _implement_flag(schedule.get("enabled"), "schedule.enabled", errors, default=True)
     cron_problem = implement_cron_problem(cron) if cron else ""
     if cron_problem:
@@ -72292,7 +72290,7 @@ class JobLauncher:
 
     def _implement_schedule(self, uc_id: str, job_id: int, schedule: dict):
         from databricks.sdk.service import jobs as _jobs
-        if schedule.get("enabled") is False:  # REQ-INS-AMR-02: "No schedule" leaves the job with none
+        if schedule.get("enabled") is False and not schedule.get("cron"):  # REQ-INS-AMR-02: no schedule and no cron leaves the job with none (a cron kept while off stays paused)
             self.w_client.jobs.update(job_id=job_id, new_settings=_jobs.JobSettings(), fields_to_remove=["schedule"])
             self._implement_emit(uc_id, "Schedule", f"job {job_id}: no schedule", "ended_success", {"cron": "", "enabled": False})
             return
