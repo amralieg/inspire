@@ -42,3 +42,11 @@ def test_the_default_list_selects_the_snooze_date_too():
 
 def test_a_table_without_a_snooze_column_selects_no_snooze_date():
     assert "_inspire_snooze" not in _plan(sort_key="rank", with_snooze=False)["rows"][0]
+
+
+def test_the_snooze_date_is_joined_onto_the_page_of_rows_not_the_whole_list():
+    """REQ-229: the snooze date read is scoped to the keys of the page (k, built from the LIMITed s), never to every current row (c)."""
+    for sort_key in (None, "rank"):
+        sql = _plan(sort_key=sort_key)["rows"][0]
+        assert " LIMIT 25 OFFSET 0)" in sql
+        assert "AS `_inspire_snooze` FROM `c`.`s`.`t` AS u JOIN k AS p ON p.`_inspire_key` = u.`record_key`" in sql, sql
