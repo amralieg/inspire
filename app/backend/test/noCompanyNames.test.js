@@ -299,3 +299,14 @@ test('the scan covers every tracked file, demo fixtures and tests included, and 
     'the scan must read the demo fixtures, and must leave out this file');
   assert.deepEqual(offenders(files), []);
 });
+
+test('a hit is reported by line number only and never repeats the name, in a prose line or a ledger table row (REQ-335)', () => {
+  const prose = ['first line', 'second line', `the ${PLANTED} line`].join('\n');
+  const ledger = ['| id | text |', '| --- | --- |', '| REQ-1 | Zqx Plant is named here |'].join('\n');
+  assert.deepEqual(hitsIn('doc.md', prose, PLANTED_NAMES), [3]);
+  assert.deepEqual(hitsIn('ledger.md', ledger, PLANTED_NAMES), [3]);
+  for (const text of [prose, ledger]) {
+    assert.ok(hitsIn('x.md', text, PLANTED_NAMES).every((line) => Number.isInteger(line)), 'a hit must be a bare line number');
+  }
+  assert.deepEqual(hitsIn('doc.md', 'no company here\nneutral text', PLANTED_NAMES), []);
+});

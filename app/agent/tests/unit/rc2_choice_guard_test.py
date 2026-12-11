@@ -85,3 +85,20 @@ def test_a_fill_that_keeps_every_pinned_choice_is_not_refused(agent_ns):
     pinned = agent_ns["implement_choice_pinned"](CORE_GROUPED + [{"name": "currency", "default": "USD"}], {"chosen": {"scope": "all"}})
     kept = fill([RECORDED_METHOD_ONLY], [("group_by", "transaction_type"), ("currency", "usd"), ("run_scope", "ALL")])
     assert agent_ns["implement_choice_changes"]([kept], pinned) == [], "the same values, in any case, are not a change (must-exclude)"
+
+
+def test_a_repair_that_swaps_the_chosen_grouping_for_global_grouping_is_refused_whatever_the_value_is_called(agent_ns):
+    # REQ-331: the rehearsal repair swapped transaction_type for Global grouping; the guard compares values, so no spelling slips through.
+    pinned = agent_ns["implement_choice_pinned"](CORE_GROUPED, None)
+    for swapped in ("all", "Global grouping", "none"):
+        moved = agent_ns["implement_choice_changes"]([fill(widgets=[("group_by", swapped)])], pinned)
+        assert len(moved) == 1 and "grouping" in moved[0] and "transaction_type" in moved[0], (swapped, moved)
+
+
+def test_the_grouping_refusal_names_every_chosen_column_and_falls_back_to_the_records(agent_ns):
+    # REQ-331: the person sees the grouping they chose, shown back, so they can change it on the Run page.
+    moved = ["the grouping from a to all"]
+    two = agent_ns["implement_choice_refusal"]({"columns": ["region", "transaction_type"]}, moved)
+    assert two.startswith("could not group by region, transaction_type: "), two
+    assert agent_ns["implement_choice_refusal"]({"columns": []}, moved).startswith("could not group by the records: ")
+    assert agent_ns["implement_choice_refusal"](None, moved).startswith("could not group by the records: ")

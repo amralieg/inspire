@@ -91,3 +91,18 @@ test('the early Build button names the steps it keeps as defaults (REQ-344)', ()
 test('the data check names what it reads and the seconds so far (REQ-345)', () => {
   assert.equal(dataCheckingText(3), 'Counting the rows the use case reads and checking its columns and filters, 3 s so far');
 });
+
+// REQ-344: one skipped step reads as one name, and blank or non-list input gives no line, so the button never shows a dangling "Uses the defaults for".
+test('the early Build line names one skipped step alone and ignores blanks and non-lists (REQ-344)', () => {
+  assert.equal(buildNowDefaultsText(['Measure']), 'Uses the defaults for Measure');
+  assert.equal(buildNowDefaultsText(['First run', 'Measure']), 'Uses the defaults for First run and Measure');
+  assert.equal(buildNowDefaultsText(['', null, 'Measure']), 'Uses the defaults for Measure');
+  assert.equal(buildNowDefaultsText(['', null]), '');
+  assert.equal(buildNowDefaultsText(undefined), '');
+});
+
+// REQ-345: the progress text counts from zero before the first tick and always carries the unit, so the line is never blank or "NaN s".
+test('the data check text starts at 0 s and carries the seconds each time (REQ-345)', () => {
+  assert.equal(dataCheckingText(), 'Counting the rows the use case reads and checking its columns and filters, 0 s so far');
+  assert.match(dataCheckingText(42), /, 42 s so far$/);
+});

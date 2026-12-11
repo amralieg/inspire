@@ -70,3 +70,13 @@ def test_b2_a_many_value_grouping_keeps_its_column(agent_ns):
     frame = pd.DataFrame({"region": ["a", "b", "b", "a"] * 10, "v": range(40)})
     notebook["inspire_group_records"](frame, group_by="region", out=lambda *_: None)
     assert notebook["INSPIRE_RUN_GROUPING"]["group_by"] == ["region"]
+
+
+def test_b3_a_twelve_group_grouping_is_kept_as_twelve_groups_not_collapsed_to_all(agent_ns):
+    # REQ-329: the build asked for transaction_type (12 groups) but the run grouped by "all" into one group.
+    pd = pytest.importorskip("pandas")
+    notebook = _generated(agent_ns)
+    kinds = [f"t{i:02d}" for i in range(12)]
+    frame = pd.DataFrame({"transaction_type": kinds * 10, "v": range(120)})
+    notebook["inspire_group_records"](frame, group_by="transaction_type", out=lambda *_: None)
+    assert notebook["INSPIRE_RUN_GROUPING"]["group_by"] == ["transaction_type"], notebook["INSPIRE_RUN_GROUPING"]
