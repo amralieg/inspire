@@ -56,3 +56,9 @@ test('a record whose typed name and generated name disagree shows the typed name
   const legacy = { id: 'N01-U02', Name: 'Correct Charging Errors to Protect Revenue', name_with_technique: 'Stop Duplicate and Mispriced Charges' };
   assert.equal(nameOfUseCase(legacy), 'Correct Charging Errors to Protect Revenue');
 });
+
+test('REQ-155: the title order is user name, Name, original_name, and the user name is trimmed and collapsed', () => {
+  assert.equal(nameOfUseCase({ user_use_case_name: null, Name: CLEAN, original_name: 'Other' }), CLEAN);
+  assert.equal(nameOfUseCase({ user_use_case_name: null, original_name: 'Other', name_with_technique: JOINED }), 'Other');
+  assert.equal(nameOfUseCase({ user_use_case_name: ' Card  guard ', Name: CLEAN }), 'Card guard');
+});

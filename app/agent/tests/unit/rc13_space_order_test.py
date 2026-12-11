@@ -130,3 +130,17 @@ def test_every_genie_space_send_site_sends_the_space_in_api_order(agent_ns, sent
 def test_a_send_that_carries_no_genie_space_is_not_touched(agent_ns, sent):
     sent._implement_api("PATCH", "/api/2.0/alerts/a1", {"custom_description": "x"})
     assert sent.calls[0][2] == {"custom_description": "x"}
+
+
+def test_metric_view_column_configs_are_sorted_by_name_too_REQ148(agent_ns):
+    space = {"data_sources": {"metric_views": [{"identifier": "main.m.v", "column_configs": [{"column_name": "z"}, {"column_name": "a"}]}]}}
+    agent_ns["genie_sorted_tables"](space)
+    assert [c["column_name"] for c in space["data_sources"]["metric_views"][0]["column_configs"]] == ["a", "z"]
+
+
+def test_a_space_missing_sections_or_not_json_is_sent_without_crashing_REQ152(agent_ns):
+    sort = agent_ns["genie_sorted_tables"]
+    assert sort({}) == {} and sort({"data_sources": {"tables": None}}) == {"data_sources": {"tables": None}}
+    assert sort("not a space") == "not a space"
+    assert agent_ns["implement_sorted_serialized_space"]("{not json") == "{not json"
+    assert json.loads(agent_ns["implement_sorted_serialized_space"](json.dumps(_unsorted_space()))) == _sorted_space()

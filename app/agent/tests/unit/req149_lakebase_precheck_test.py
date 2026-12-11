@@ -47,3 +47,16 @@ def test_a_builder_who_can_create_or_whose_schema_exists_passes(agent_ns):
     precheck = agent_ns["implement_lakebase_create_precheck"]
     assert precheck(Cursor(can_create=True, schema_exists=False), "inspire_app", BUILDER) is None
     assert precheck(Cursor(can_create=False, schema_exists=True), "inspire_app", BUILDER) is None, "an existing schema needs no CREATE"
+
+
+def test_without_a_builder_the_refusal_names_no_grant_and_an_existing_schema_skips_the_privilege_read(agent_ns):
+    precheck = agent_ns["implement_lakebase_create_precheck"]
+    refusal = precheck(Cursor(can_create=False, schema_exists=False), "inspire_app")
+    assert isinstance(refusal, agent_ns["ImplementLakebasePermission"]) and refusal.statement == ""
+
+    class Spy(Cursor):
+        def execute(self, sql, params=None):
+            assert "has_database_privilege" not in sql, "an existing schema must not trigger the CREATE privilege read"
+            super().execute(sql, params)
+
+    assert precheck(Spy(can_create=False, schema_exists=True), "inspire_app", BUILDER) is None
