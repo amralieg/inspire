@@ -1,7 +1,7 @@
 // Option A "Original": the agent's own document system (teal + sand + gold, Fraunces display over Inter body, coral eyebrows, gold rule,
 // rings art on a teal gradient cover), rendered as a graphic-led infographic. Fixes: coral and gold text darkened or lightened to 4.5:1,
 // no 8.6pt micro text, real charts (bars, donut, quadrant) instead of chips only, value and score on every card.
-import { t, T, rect, line, circle, icon, svgDoc, textW, runW, money, VERB_ICON, DISCLAIMER, wrap, nLines, fitSummary, fitRows, has, verbColors, iconName } from '../core.js';
+import { t, T, rect, line, circle, icon, svgDoc, textW, runW, money, VERB_ICON, DISCLAIMER, wrap, nLines, fitSize, fitSummary, fitRows, has, verbColors, iconName } from '../core.js';
 import { ucPage, factCols, NOT_YET } from '../ucPage.js';
 import { hbars, donut, legend, quadrant, meter } from '../charts.js';
 import { METRIC_HEX, metricInk } from '../../../metricStyle.js';
@@ -73,7 +73,7 @@ function infographic(m, th, { W, H }) {
   kpis.forEach(([l, v, ic, gold, tone], i) => {
     const x = P + i * (kw + 12);
     s += rect(x, ky, kw, kh, '#FFFFFF', { rx: 14, op: 0.1, stroke: '#FFFFFF', sw: 1 }).replace('stroke="#FFFFFF"', 'stroke="#FFFFFF" stroke-opacity=".26"');
-    s += t(x + 14, ky + (small ? 30 : 36), v, { size: small ? 22 : 28, weight: 700, fill: tone || (gold ? th.goldText : '#FFFFFF'), bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'kpi value' });
+    s += t(x + 14, ky + (small ? 30 : 36), v, { size: fitSize(v, kw - 44, small ? 22 : 28, 'serif', 700), weight: 700, fill: tone || (gold ? th.goldText : '#FFFFFF'), bg: '#0F5E5A', font: DISPLAY, kind: 'serif', ctx: 'kpi value' });
     s += t(x + 14, ky + kh - 10, l, { size: 12, fill: th.heroMuted, bg: '#0F5E5A', font: BODY, ctx: 'kpi label' });
     s += icon(ic, x + kw - 30, ky + 12, 16, th.heroMuted, 1.8);
   });
