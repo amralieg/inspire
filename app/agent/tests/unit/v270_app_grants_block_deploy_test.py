@@ -49,3 +49,15 @@ def test_a_blocked_app_keeps_its_unread_sources_on_the_context_so_the_build_save
         inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
     assert context["app_unread"] == {"app": "sp-1", "tables": [{
         "table": "main.s.orders", "owner": "your data owner", "grants": ["GRANT SELECT ON TABLE `main`.`s`.`orders` TO `sp-1`"]}]}
+
+
+def test_every_unread_source_is_listed_and_counted_in_the_block_so_no_source_is_left_for_a_502(agent_ns, sdk_stub):
+    inst, context, calls, _imported = _deploy_inspire(agent_ns, NEW_APP + [CREATED] + DEPLOYED)
+    two = dict(UNREAD, **{"main.s.items": {"grants": ["GRANT SELECT ON TABLE `main`.`s`.`items` TO `sp-1`"], "refused": "", "owner": ""}})
+    inst._implement_app_read_grants = lambda tables, access, client_id, ran, sources=(): two
+    with pytest.raises(agent_ns["ImplementBlocked"]) as blocked:
+        inst._implement_deploy_app(context, "churn-desk", SHELL_FILES, READS, "g1", poll_s=0)
+    text = str(blocked.value)
+    assert text.startswith("the App could not be given read access to 2 source tables")
+    assert "`orders` TO `sp-1`" in text and "`items` TO `sp-1`" in text
+    assert [t["table"] for t in context["app_unread"]["tables"]] == ["main.s.orders", "main.s.items"]

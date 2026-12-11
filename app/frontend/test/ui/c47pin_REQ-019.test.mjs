@@ -26,3 +26,10 @@ test('REQ-019: the card actions render Open MVP for a built MVP and one anchor p
   const row = src('../../src/components/results/UseCaseRow.jsx');
   assert.match(row, /if \(kind === 'mvp'\) return \{ label: 'Open MVP', run: onOpenMvp \|\| onImplement \|\| null, primary: true \}/, 'the row cell of a built MVP says Open MVP');
 });
+
+test('REQ-019: an asset URL that is not https, or an asset that was not delivered, gets no link', () => {
+  const latest = { ...built(), asset_status: JSON.parse(built().asset_status) };
+  const unsafe = { ...latest, app_url: 'javascript:alert(1)', dashboard_url: 'http://workspace.example.com/d1' };
+  assert.deepEqual(cardAssetLinks(unsafe).map((l) => l.id), ['genie_space', 'alert'], 'only https links reach the card');
+  assert.equal(cardAssetLinks(null).length, 0, 'a card with no build has no links');
+});

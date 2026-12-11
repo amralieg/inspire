@@ -237,3 +237,14 @@ def test_a_long_request_to_act_on_the_records_is_on_topic_by_rule(question):
                                       "Close the loop with marketing about the new logo colours and fonts"])
 def test_an_action_word_with_another_subject_is_never_on_topic_by_rule(question):
     assert shell_agent.topic_by_rule(question, set(), False) != "RELATED"
+
+
+def test_req028_answer_problems_flag_more_than_the_bullet_and_word_limits_and_a_row_list_not_written_as_a_table():
+    many = "Top item is A.\n\n" + "\n".join(f"- Item {n}." for n in range(shell_agent.ANSWER_BULLETS + 1))
+    assert any("bullets (at most" in p for p in shell_agent.answer_problems(many)[0])
+    wordy = "Top item is A.\n\n- " + " ".join(["word"] * (shell_agent.BULLET_WORDS + 1))
+    assert any("longer than" in p for p in shell_agent.answer_problems(wordy)[0])
+    rows = shell_agent.ROW_TABLE_MIN
+    assert any("written as bullets" in p for p in shell_agent.answer_problems("Top items.\n\n- A.\n- B.", rows=rows)[0])
+    table = "Top items.\n\n| Name | Value |\n| --- | --- |\n| A | 1 |\n| B | 2 |"
+    assert not any("written as bullets" in p for p in shell_agent.answer_problems(table, rows=rows)[0]), "the same rows as a table are fine"
