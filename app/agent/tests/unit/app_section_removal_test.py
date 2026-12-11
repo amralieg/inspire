@@ -147,3 +147,15 @@ def test_a_scope_phrase_after_the_nav_name_is_read_as_part_of_the_remove_ask(age
     assert _resolve(agent_ns, "Remove Runs from this App", "decision_queue") == (["runs"], ["Runs"], [], [])
     assert _resolve(agent_ns, "Remove the Runs tab in the App", "decision_queue") == (["runs"], ["Runs"], [], [])
     assert _resolve(agent_ns, "Remove the small multiples from the App", FORECAST) == ([], [], ["small_multiples"], [])
+
+
+def test_req246_remove_the_performance_page_never_leaves_a_performance_nav_item(agent_ns):
+    """REQ-246: on every layout, "Remove the Performance page" either turns the screen off (its nav label is Performance) or names the label the nav
+    really shows; no layout is left with a Performance item that the ask did not remove."""
+    for layout in ("decision_queue", "forecast_cockpit", "dashboard", "agent_chat"):
+        work, performance = agent_ns["IMPLEMENT_NAV_LABELS"][agent_ns["implement_app_mode"](layout)]
+        ids, labels, sections, notes = _resolve(agent_ns, "Remove the Performance page", layout)
+        if performance == "Performance":
+            assert (ids, labels) == (["performance"], ["Performance"]), layout
+        else:
+            assert (ids, labels, sections) == ([], [], []) and len(notes) == 1 and performance in notes[0], (layout, notes)

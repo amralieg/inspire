@@ -47,3 +47,9 @@ test('the use-case list route attaches the Data Filters of each session and says
   assert.match(server, /row\.data_filters = scopes === undefined \? null : dataFiltersOf\(row, scopes\)/);
   assert.match(server, /could not be read, so their use cases say so/);
 });
+
+test('REQ-244: a numeric row filter (franchiseID >= 3000001) is kept in the Data Filters with its column and number', () => {
+  const numeric = parseTableScopeText(JSON.stringify({ 'main.s.stores': { columns: ['franchiseID'], rows: [{ column: 'franchiseID', op: '>=', values: ['3000001'] }] } })).scopes;
+  const got = dataFiltersOf({ primary_table: 'main.s.stores', tables_involved: '' }, numeric);
+  assert.deepEqual(got, [{ column: 'franchiseID', text: '≥ 3000001' }]);
+});
