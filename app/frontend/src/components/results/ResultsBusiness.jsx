@@ -5,6 +5,7 @@ import { RunValuePanel } from '../../components/ValueTotalsPanel';
 import { displayCleanText, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 import { mvpCounts } from '../../lib/implementWizard';
 import ValueMap from './ValueMap';
+import { EXEC_LABEL } from '../../lib/docgen/storyParts';
 
 const MVP_TILES = [
   { id: 'has', label: 'MVPs started', icon: Layers },
@@ -62,9 +63,9 @@ export default function ResultsBusiness({
                 </h2>
               </div>
               <div className="px-4 py-4 sm:px-6 sm:py-4 space-y-3">
-                {summaryParagraphs.map((text, i) => (
-                  <p key={i} className="text-sm leading-relaxed text-text-secondary sm:text-base">{text}</p>
-                ))}
+                {summaryParagraphs.map((text, i) => { const label = EXEC_LABEL.exec(text)?.[0]; return (
+                  <p key={i} className="text-sm leading-relaxed text-text-secondary sm:text-base">{label ? <><strong className="font-semibold text-text-primary">{label}</strong>{text.slice(label.length)}</> : text}</p>
+                ); })}
                 {(() => {
                   const domRaw = domainsSummary;
                   if (!domRaw) return null;
