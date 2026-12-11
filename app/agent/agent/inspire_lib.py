@@ -19623,6 +19623,8 @@ GENIE_SAME_FAILURE_NOTE = (" This is the same failure, word for word, as your pr
                            "change the part the failure names, not a field the brief says go/inspire sets itself, and run the check "
                            "again before you finish.")
 GENIE_CODE_TIMEOUT_S = 45 * 60
+IMPLEMENT_STAGE_BUDGET_S = 40 * 60  # REQ-120: all Genie rounds of one build stage share this; round 2+ get only the time left
+IMPLEMENT_STAGE_MIN_ROUND_S = 120
 GENIE_CODE_REQUEST_RETRIES = 10
 GENIE_CODE_TRANSPORT_RETRIES = 3
 GENIE_CODE_TRANSPORT_BACKOFF_S = (20, 60, 120)
@@ -66406,7 +66408,12 @@ class JobLauncher:
         base = (context.get("bases") or {}).get(name) or {}
         context.setdefault("round_vibes", {}).pop(name, None)
         round_no, resumed, busy_rounds = 0, 0, 0
+        stage_started, round_cap = time.time(), getattr(runner, "timeout_s", None)
         while round_no < rounds:
+            left = IMPLEMENT_STAGE_BUDGET_S - (time.time() - stage_started)
+            if round_no and left < IMPLEMENT_STAGE_MIN_ROUND_S:
+                self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} {label}: {IMPLEMENT_STAGE_BUDGET_S / 60:.0f} min stage budget used after round {round_no}")
+                break
             round_no += 1
             work = self._implement_work_dir(uc_id, f"{label.lower().replace(' ', '_')}_{round_no}")
             shutil.rmtree(work, ignore_errors=True)
@@ -66420,6 +66427,8 @@ class JobLauncher:
                                         "started", {"spec_version": key[2], "round": round_no, "rounds": most}, step_id=step)
             held = implement_work_state(work)
             round_started = time.time()
+            if round_cap:
+                runner.timeout_s = min(round_cap, max(int(left), IMPLEMENT_STAGE_MIN_ROUND_S))
             result = runner.run(prompt + feedback, work, GENIE_ARTIFACT_RESULT_SCHEMA, label=label)
             round_min = (time.time() - round_started) / 60
             self.logger.info(f"[GENIE-ROUND] {uc_id} {label} round {round_no} of up to {most}: {round_min:.1f} min, "
