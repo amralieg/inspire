@@ -60804,6 +60804,13 @@ class JobLauncher:
         assessment = use_case.get('elite_assessment') if isinstance(use_case.get('elite_assessment'), dict) else {}
         runtime_assumptions = [{key: item.get(key) for key in ("kind", "table", "column", "statement")}
                                for item in assessment.get('runtime_assumptions') or [] if isinstance(item, dict)]
+        # REQ-357: a verified signal column with no declared distinct-value assumption is checked like one (Discover's rule), so the App names the data fact
+        for ref in assessment.get('signal_columns') or []:
+            table, _sep, column = str(ref or "").strip().rpartition(".")
+            if (table and column and not _is_key_like_column(column) and not self._column_is_personal(table.split("."), column)
+                    and not any(str(a.get("column") or "").split(".")[-1] == column and a.get("table") == table for a in runtime_assumptions)):
+                runtime_assumptions.append({"kind": "COLUMN_HAS_TWO_VALUES", "table": table, "column": column,
+                                            "statement": f"`{column}` takes at least 2 distinct values, so its effect can be measured"})
         target_kpi = use_case.get("_implement_target_kpi") or implement_inspire_target_kpi(use_case)
         impact = implement_use_case_impact(use_case, target_kpi)
         return {

@@ -24,6 +24,22 @@ def test_the_generator_asks_for_the_value_fact_only_when_a_distinct_value_assump
     assert ("purpose='training')" in text) is expected
 
 
+def test_the_generator_asks_for_the_value_fact_of_a_signal_column_the_judge_named_without_an_assumption(agent_ns):
+    """The W7 shape: the verified signal column is the price and no distinct-value assumption is declared. Discover drops this
+    shape now, but a use case selected earlier still builds, and its App must name the data fact and not the First run. A key-like
+    column is never counted."""
+    inst = build_inspire(agent_ns)
+    columns = [ORDERS + ".price", ORDERS + ".order_id"]
+    spec = inst._genie_notebook_spec(make_uc(**{"Analytics Technique": "Regression Analysis",
+                                                 "elite_assessment": {"signal_columns": columns, "runtime_assumptions": []}}))
+    text = inst._genie_threshold_text(spec)
+    assert "inspire_note_value_fact('price', scoped, whole" in text, text
+    assert "inspire_note_value_fact('order_id'" not in text, text
+    declared = make_uc(**{"Analytics Technique": "Regression Analysis", "elite_assessment": {
+        "signal_columns": [ORDERS + ".price"], "runtime_assumptions": [PRICE_CHECK]}})
+    assert inst._genie_threshold_text(inst._genie_notebook_spec(declared)).count("inspire_note_value_fact('price'") == 1
+
+
 # --- training read: a model-fitting technique must read its training rows ------------------------------------------------
 # One representative technique per family of the generator's catalog. A to E fit or train a model on their read, and so do the
 # two F techniques that fit a slope or trend line, and family I, whose causal, uplift and mix models fit a control or pre-period model;
