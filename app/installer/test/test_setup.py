@@ -797,6 +797,27 @@ class GrantPlanTest(unittest.TestCase):
             self.grant([], listed=("main",), fresh={"SP": ("USE_CATALOG",)})
         self.assertIn("CREATE SCHEMA", str(raised.exception))
 
+    def test_the_inspire_principal_without_use_catalog_stops_the_install_and_names_its_grant(self):
+        """REQ-456 (unt10): the probe checks the Inspire principal's USE CATALOG too, not only account users and CREATE SCHEMA."""
+        with self.assertRaises(RuntimeError) as raised:
+            self.grant([], listed=("main",), fresh={"SP": ("CREATE_SCHEMA",)})
+        self.assertIn("SP holds no USE CATALOG", str(raised.exception))
+        self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `SP`", str(raised.exception))
+        self.assertIn("before it deploys", str(raised.exception))
+
+    def test_all_privileges_on_the_catalog_counts_as_use_catalog_and_the_install_goes_on(self):
+        """REQ-458 (unt10): account users or the Inspire principal holding ALL_PRIVILEGES already hold USE CATALOG, so nothing stops."""
+        _, _, _, said = self.grant([], listed=("main",), fresh={"account users": ("ALL_PRIVILEGES",), "SP": ("ALL_PRIVILEGES",)})
+        line = next(l for l in said.splitlines() if "New Apps can read Build results in `main`" in l)
+        self.assertTrue(line.endswith("\u2705"), line)
+
+    def test_a_data_catalog_equal_to_the_inspire_catalog_is_not_granted_to_account_users_twice(self):
+        """REQ-458 (unt10): picking the Inspire catalog as a data catalog adds no second USE CATALOG or catalog-level USE SCHEMA grant."""
+        _, _, executed, _ = self.grant(["main"], listed=("main",))
+        sql = [text for text, _ in executed]
+        self.assertEqual(sql.count("GRANT USE CATALOG ON CATALOG `main` TO `account users`"), 1, sql)
+        self.assertNotIn("GRANT USE SCHEMA ON CATALOG `main` TO `account users`", sql)
+
     def test_the_probe_passes_when_account_users_hold_use_catalog_and_stops_with_the_exact_grant_for_any_setting(self):
         _, _, _, said = self.grant([], listed=("main",))
         line = next(l for l in said.splitlines() if "New Apps can read Build results in `main`" in l)
