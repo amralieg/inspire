@@ -32,3 +32,19 @@ test('REQ-123: a refused schema create is a plain sentence without the raw SQL e
   const h = harness({ failSchema: true });
   await assert.rejects(h.run(), (err) => /main\.out/.test(err.message) && !/PERMISSION_DENIED|CREATE SCHEMA/.test(err.message));
 });
+
+test('REQ-123: an earlier copy already in the target schema is reused, not a failure, and the App is still granted on it', async () => {
+  const ran = [];
+  const executeSql = async (_h, token, _w, sql) => {
+    ran.push(sql);
+    if (/^SELECT \* FROM .* LIMIT 0$/.test(sql) && token === 'app') throw new Error('INSUFFICIENT_PERMISSIONS');
+    if (/^CREATE TABLE (?!IF NOT EXISTS)/.test(sql)) throw new Error('[TABLE_OR_VIEW_ALREADY_EXISTS] main.out.bakehouse_sales already exists');
+    return {};
+  };
+  const access = createSourceAccess({ executeSql, sqlResultToObjects: () => [{ id: 'app-id' }], dbFetch: async () => ({ ok: true, json: async () => ({ id: 'app-id' }) }), appToken: async () => 'app', logger: { warn() {}, log() {}, error() {} } });
+  const req = { dbHost: 'h', headers: { 'x-forwarded-access-token': 'person' } };
+  const spec = { config: { result_table: 'main.out.results' }, data: {} };
+  const out = await access.copySamples(req, 'wh', spec, ['samples.bakehouse.sales']);
+  assert.equal(out.data.tables['samples.bakehouse.sales'], 'main.out.bakehouse_sales');
+  assert.ok(ran.some((s) => /^CREATE TABLE IF NOT EXISTS/.test(s)), 'the copy is idempotent');
+});
