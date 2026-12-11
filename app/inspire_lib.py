@@ -39244,6 +39244,23 @@ class DatabricksInspire:
         except Exception as _ailog_err:
             self.logger.warning(f"[AILOGS CHECK] could not run: {redact_error(_ailog_err)}")
 
+    def ai_fix_failed_run(self, error) -> bool:
+        """REQ-AUD-10: a run that failed asks the model once what to do with its error; True only when it answers retry."""
+        if getattr(self, "_run_ai_fix_asked", False) or inspire_failure_kind(error) != "error":
+            return False
+        self._run_ai_fix_asked = True
+        message = redact_error(error)
+        try:
+            picked = self._implement_vibes_llm("repair", implement_repair_prompt("run", message, 1, [], IMPLEMENT_PART_REPAIRS),
+                                               implement_repair_schema(IMPLEMENT_PART_REPAIRS))
+        except Exception as llm_error:
+            self.logger.warning(f"[RUN-AI-FIX] the model could not answer, so the run stays failed: {redact_error(llm_error)[:300]}")
+            return False
+        kind = str((picked or {}).get("repair") or "").strip()
+        self.logger.warning(f"[RUN-AI-FIX] the run failed with {message[:300]}; the model picked {kind or 'stop'}: "
+                            f"{' '.join(str((picked or {}).get('why') or '').split())[:300]}")
+        return kind == "retry"
+
     def finalize_atomic_writer(self, success: bool = True, error_message: str = "", failure_kind: str = "error"):
         if not success:
             self.run_failure = {"message": error_message or "Pipeline failed", "kind": failure_kind or "error"}
@@ -76350,57 +76367,63 @@ def main():
     widget_values["_running_in_job_context"] = _is_job_context
 
     inspirer = None
-    try:
-        inspirer = DatabricksInspire(**widget_values)
-        inspirer.run()
-        inspirer.raise_if_empty_discovery()
-        inspirer.finalize_atomic_writer(success=True)
+    _ai_fixed = False
+    while True:
+        try:
+            inspirer = DatabricksInspire(**widget_values)
+            inspirer.run()
+            inspirer.raise_if_empty_discovery()
+            inspirer.finalize_atomic_writer(success=True)
 
-        if widget_values.get("_running_in_job_context"):
-            try:
-                _fin_results = getattr(inspirer, "final_inspire_results_json", {})
-                _fin_domains = _fin_results.get("domains", [])
-                _fin_uc_count = sum(
-                    len(d.get("use_cases", []))
-                    for d in _fin_domains
-                )
-                _fin_domain_count = len(_fin_domains)
-                _fin_subdomain_set = set()
-                for _d in _fin_domains:
-                    for _uc in _d.get("use_cases", []):
-                        _sd = _uc.get("subdomain", "")
-                        if _sd:
-                            _fin_subdomain_set.add((_d.get("domain_name", ""), _sd))
-                _final_counts = {
-                    "dbx_inspire_ai_usecases": str(_fin_uc_count),
-                    "dbx_inspire_ai_domains": str(_fin_domain_count),
-                    "dbx_inspire_ai_subdomains": str(len(_fin_subdomain_set)),
-                }
-                _logger = logging.getLogger("main")
-                _logger.info(f"[JobTags] Final generation counts (informational only -- Databricks run tags are IMMUTABLE mid-run; these do NOT retag the current run): {_final_counts}")
-            except Exception as _tag_update_err:
-                logging.getLogger("main").warning(f"[JobTags] Final-count emit failed: {redact_error(_tag_update_err)}")
+            if widget_values.get("_running_in_job_context"):
+                try:
+                    _fin_results = getattr(inspirer, "final_inspire_results_json", {})
+                    _fin_domains = _fin_results.get("domains", [])
+                    _fin_uc_count = sum(
+                        len(d.get("use_cases", []))
+                        for d in _fin_domains
+                    )
+                    _fin_domain_count = len(_fin_domains)
+                    _fin_subdomain_set = set()
+                    for _d in _fin_domains:
+                        for _uc in _d.get("use_cases", []):
+                            _sd = _uc.get("subdomain", "")
+                            if _sd:
+                                _fin_subdomain_set.add((_d.get("domain_name", ""), _sd))
+                    _final_counts = {
+                        "dbx_inspire_ai_usecases": str(_fin_uc_count),
+                        "dbx_inspire_ai_domains": str(_fin_domain_count),
+                        "dbx_inspire_ai_subdomains": str(len(_fin_subdomain_set)),
+                    }
+                    _logger = logging.getLogger("main")
+                    _logger.info(f"[JobTags] Final generation counts (informational only -- Databricks run tags are IMMUTABLE mid-run; these do NOT retag the current run): {_final_counts}")
+                except Exception as _tag_update_err:
+                    logging.getLogger("main").warning(f"[JobTags] Final-count emit failed: {redact_error(_tag_update_err)}")
 
-    except NameError as ne:
-        if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne), failure_kind=inspire_failure_kind(ne))
-        if ('DataLoader' in str(ne) or 'AIAgent' in str(ne) or
-            'PROMPT_TEMPLATES' in str(ne) or 'DatabricksInspire' in str(ne) or
-            'setup_logging' in str(ne) or 'TranslationService' in str(ne)):
+        except NameError as ne:
+            if inspirer:
+                inspirer.finalize_atomic_writer(success=False, error_message=redact_error(ne), failure_kind=inspire_failure_kind(ne))
+            if ('DataLoader' in str(ne) or 'AIAgent' in str(ne) or
+                'PROMPT_TEMPLATES' in str(ne) or 'DatabricksInspire' in str(ne) or
+                'setup_logging' in str(ne) or 'TranslationService' in str(ne)):
 
-            print(f"ERROR: A required class, function, or variable is missing: {redact_error(ne)}", file=sys.stderr)
-            print("Please ensure `setup_logging`, `DataLoader`, `AIAgent`, `PROMPT_TEMPLATES`, `TranslationService`, and `DatabricksInspire` are defined in preceding cells.", file=sys.stderr)
-        else:
+                print(f"ERROR: A required class, function, or variable is missing: {redact_error(ne)}", file=sys.stderr)
+                print("Please ensure `setup_logging`, `DataLoader`, `AIAgent`, `PROMPT_TEMPLATES`, `TranslationService`, and `DatabricksInspire` are defined in preceding cells.", file=sys.stderr)
+            else:
+                raise
+        except Exception as e:
+            if inspirer and not _ai_fixed and inspirer.ai_fix_failed_run(e):
+                _ai_fixed, inspirer = True, None
+                continue
+            if inspirer:
+                inspirer.finalize_atomic_writer(success=False, error_message=redact_error(e), failure_kind=inspire_failure_kind(e))
+            logging.getLogger("main").critical(f"Main execution failed: {redact_error(e)}")
             raise
-    except Exception as e:
-        if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=redact_error(e), failure_kind=inspire_failure_kind(e))
-        logging.getLogger("main").critical(f"Main execution failed: {redact_error(e)}")
-        raise
-    except KeyboardInterrupt:
-        if inspirer:
-            inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED, failure_kind="cancelled")
-        raise
+        except KeyboardInterrupt:
+            if inspirer:
+                inspirer.finalize_atomic_writer(success=False, error_message=INSPIRE_RUN_CANCELLED, failure_kind="cancelled")
+            raise
+        break
 
     run_outcome = inspirer.run_exit_value() if inspirer is not None else ""
     if run_outcome:
