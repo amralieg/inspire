@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { appInfo } from './harness.mjs';
 import { DIST_OUTPUTS, WEB, WEB_INPUTS, deadLockOwner, ensureDist, lockPathOf, staleReason, takeLock } from './freshDist.mjs';
 
 const at = (file, seconds) => utimesSync(file, seconds, seconds);
@@ -163,4 +164,18 @@ test('a shared input changed after the build makes the dist stale, and a shared 
     rmSync(web, { recursive: true, force: true });
     rmSync(shared, { recursive: true, force: true });
   }
+});
+
+
+// REQ-R5: a test file that opens the same page again must not start Python again (7 cases x 2 s of SDK import made one test run 135 s on CI).
+test('the same app info asked twice starts Python once and each caller gets its own copy', () => {
+  const first = appInfo({ title: 'Kept desk' });
+  const t0 = Date.now();
+  const second = appInfo({ title: 'Kept desk' });
+  assert.ok(Date.now() - t0 < 300, `the second ask took ${Date.now() - t0} ms`);
+  assert.deepEqual(second, first);
+  assert.notEqual(second, first);
+  second.title = 'changed by the caller';
+  assert.equal(appInfo({ title: 'Kept desk' }).title, first.title);
+  assert.notDeepEqual(appInfo({ title: 'Other desk' }), first);
 });
