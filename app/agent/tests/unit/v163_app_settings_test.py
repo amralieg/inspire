@@ -233,3 +233,14 @@ def test_a_page_setting_that_repeats_an_earlier_name_is_named_as_a_repeat():
     first = dict(DECLARED[0])
     assert shell_sql.page_settings_problems([first, dict(first, label="Maximum Act now records")]) == [
         f"page setting 2 repeats the name {first['name']} of an earlier setting; each setting needs a name of its own"]
+
+
+def test_req013_the_target_is_set_in_settings_and_its_help_says_how_the_gap_is_calculated(tmp_path):
+    """REQ-013: where the KPI is measured against a target, how to set it and how the gap is calculated are all read in Settings."""
+    s, _ws, _made = _shell(tmp_path)
+    out = call(s, "GET", "settings", query={"page": "n01_u05"}, headers={"x-forwarded-email": OWNER})[1]
+    target = {x["name"]: x for x in out["settings"]}["kpi_target_value"]
+    assert (target["group"], target["editable"]) == ("measurement", True), "the owner sets the target in Settings"
+    help_text = target["help"].lower()
+    assert "gap" in help_text and "target" in help_text and "latest measured value" in help_text, "the help says how the gap is calculated"
+    assert "empty" in target["allowed"] and target["allowed"].startswith("a number"), "the allowed values say how to set or clear it"
