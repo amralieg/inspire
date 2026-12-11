@@ -15,3 +15,12 @@ test('the published ledger carries the latest asks and the release flow republis
   const s4 = claude.split(/^## 4\. /m)[1].split(/^## /m)[0];
   assert.match(s4, /ledger_publish\.py/);
 });
+
+// REQ-701: the repo CLAUDE.md says how the work is done: it points at the ledger and names the test catalog and the command that runs each suite.
+test('REQ-701: the root CLAUDE.md points to the ledger and says how each test suite runs', () => {
+  const claude = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  assert.match(claude, /app\/docs\/requirements\/ledger\.md/, 'CLAUDE.md names the ledger path');
+  for (const cmd of ['python -m pytest', 'node --test backend/test/', 'node --test --test-global-setup=test/ui/prebundle.mjs']) {
+    assert.ok(claude.includes(cmd), `CLAUDE.md says how tests run: ${cmd}`);
+  }
+});
