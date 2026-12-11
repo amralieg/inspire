@@ -359,3 +359,20 @@ test('REQ-394: an unrelated pair shows no line and Link stays enabled', async ()
     await ui.close();
   }
 });
+
+// REQ-371: both lists are the tables picked in the Unity Catalog step, no more: a table of the same schema that was not picked is in neither list.
+test('REQ-371: Source and Target list exactly the picked tables; an unpicked table of the same schema is in neither (unt35)', async () => {
+  const state = { ...STATE, tables: { 'main.s': ['orders', 'customers', 'refunds'] },
+    columnsByTable: { ...STATE.columnsByTable, [REFUNDS]: [{ column_name: 'refund_id', data_type: 'BIGINT', ordinal_position: 1 }] } };
+  const ui = await openUi('launch', state);
+  const { page } = ui;
+  try {
+    await openRelationships(page);
+    const names = async (side) => (await page.locator(`[data-list="${side}"] button`).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    const [src, tgt] = [await names('source'), await names('target')];
+    assert.deepEqual([...src].sort(), ['customers', 'orders'], `Source lists the two picked tables only, got ${JSON.stringify(src)}`);
+    assert.deepEqual([...tgt].sort(), ['customers', 'orders'], `Target lists the two picked tables only, got ${JSON.stringify(tgt)}`);
+  } finally {
+    await ui.close();
+  }
+});
