@@ -42,7 +42,7 @@ PATH="$T/fakebin:$PATH" FAKE_ENFORCED=true python3 "$G" x >/dev/null 2>&1; r1=$?
 [[ -f "$G" && $r1 -eq 0 && $r2 -eq 10 ]] && ok "gateway_mode.py: enforced=0, legacy=10" || bad "gateway_mode.py exits $r1/$r2 (want 0/10)"
 # 8 H1 (hh1): the runs walk gets its own finished fixture (--run/--own/--delete-run) from RUNS_RUN/RUNS_OWN/RUNS_DELETE_RUN; without them it stays read-only (recorded p3 cell: run=null gave RUN-1 AMBER, RUN-2 NOT-RUN, RUN-4 AMBER)
 printf '#!/bin/bash\necho "$@" >"$ARGLOG"\necho "SUBMITTED run 1 results /x"\n' >"$T/py_rec"; chmod +x "$T/py_rec"
-ARGLOG="$T/a_ro" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids8" bash "$S" >/dev/null 2>&1 </dev/null
+echo '{"runs":[]}' >"$T/empty_runs.json"; ARGLOG="$T/a_ro" RUNS_LIST_JSON="$T/empty_runs.json" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids8" bash "$S" >/dev/null 2>&1 </dev/null
 ! grep -qE -- '--(run|own|delete-run)' "$T/a_ro" 2>/dev/null && grep -q runs_walk.mjs "$T/a_ro" && ok "runs walk without fixture env stays read-only (no --run/--own/--delete-run)" || bad "runs walk read-only default broken: $(cat "$T/a_ro" 2>&1 | cut -c1-160)"
 ARGLOG="$T/a_fx" RUNS_RUN=111 RUNS_OWN=111,222 RUNS_DELETE_RUN=333 ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids9" bash "$S" >/dev/null 2>&1 </dev/null
 grep -q -- '-- --run 111 --own 111,222 --delete-run 333' "$T/a_fx" 2>/dev/null && ok "runs walk gets --run/--own/--delete-run from RUNS_* env" || bad "runs walk ignores the fixture env: $(cat "$T/a_fx" 2>&1 | cut -c1-160)"
@@ -73,4 +73,13 @@ ONLY=a26 PY="$T/py_rec26" RUNIDS="$T/ids_a26" timeout 40 bash "$S" >"$T/o_a26" 2
 ! grep -q 'only' "$T/ids_a26" && ! grep -q '1796784887482771462' "$T/ids_a26" "$T/o_a26" && ok "no standalone score plan on the failed fixture session" || bad "standalone a26 --only score plan still submitted on the failed fixture: $(cut -c1-160 "$T/ids_a26" | head -1)"
 ONLY=match PY="$T/py_rec26" RUNIDS="$T/ids_m26" timeout 40 bash "$S" >"$T/o_m26" 2>&1 </dev/null
 grep -q '"id":"A26"' "$T/ids_m26" && ! grep -q '"only"\|--only' "$T/ids_m26" && ok "match walk still runs the full A26 (score assertion intact)" || bad "match walk lost the full A26 flow"
+# 9 V2 (D-C56-03): RUNS_RUN unset = newest SUCCESS Inspire run (JOB_RUN "go/inspire - ...") from the recorded jobs list-runs; the c52fx_C plan is never picked
+RL="$D/runs/runs_list_recorded.json"; NEWEST=$(python3 -I -c 'import json,sys;r=[x for x in json.load(open(sys.argv[1]))["runs"] if x["state"]["result_state"]=="SUCCESS" and x["run_name"].startswith("go/inspire - ")];print(max(r,key=lambda x:x["start_time"])["run_id"])' "$RL")
+ARGLOG="$T/a_pick" RUNS_LIST_JSON="$RL" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids11" bash "$S" >"$T/o11" 2>&1 </dev/null
+grep -q -- "-- --run $NEWEST --own $NEWEST" "$T/a_pick" 2>/dev/null && grep -q "auto-picked.* $NEWEST" "$T/o11" && ok "runs walk auto-picks the newest SUCCESS Inspire run ($NEWEST) when RUNS_RUN is unset" || bad "runs walk did not pick the newest SUCCESS Inspire run: $(cat "$T/a_pick" 2>&1 | cut -c1-160)"
+python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d["runs"].insert(0,{"run_id":898140906151986,"run_name":"go/inspire - synthetic fixture plan","run_type":"JOB_RUN","start_time":9999999999999,"state":{"result_state":"SUCCESS"}});json.dump(d,open(sys.argv[2],"w"))' "$RL" "$T/fx_runs.json"
+ARGLOG="$T/a_pickfx" RUNS_LIST_JSON="$T/fx_runs.json" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids12" bash "$S" >/dev/null 2>&1 </dev/null
+grep -q -- "--run $NEWEST" "$T/a_pickfx" 2>/dev/null && ! grep -q 898140906151986 "$T/a_pickfx" && ok "auto-pick skips the c52fx_C plan even when it is the newest SUCCESS run" || bad "auto-pick took the c52fx_C plan: $(cut -c1-160 "$T/a_pickfx" 2>&1)"
+ARGLOG="$T/a_keep" RUNS_RUN=111 RUNS_LIST_JSON="$RL" ONLY=runs PY="$T/py_rec" RUNIDS="$T/ids13" bash "$S" >/dev/null 2>&1 </dev/null
+grep -q -- '-- --run 111' "$T/a_keep" 2>/dev/null && ! grep -q "$NEWEST" "$T/a_keep" && ok "an explicit RUNS_RUN is never overridden by the pick" || bad "explicit RUNS_RUN overridden: $(cut -c1-160 "$T/a_keep" 2>&1)"
 rm -f "$T"/py_* ; exit $fail

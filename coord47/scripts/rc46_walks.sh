@@ -23,6 +23,16 @@ for kv in C06_APP; do
   [[ -n "${!kv}" ]] || { echo "MISSING override: $kv is set but empty (needs a value; unset it to use the default)"; exit 5; }
 done
 RUNS_RUN=${RUNS_RUN:-}; RUNS_OWN=${RUNS_OWN:-}; RUNS_DELETE_RUN=${RUNS_DELETE_RUN:-}
+# V2 (D-C56-03): RUNS_RUN unset = the newest SUCCESS Inspire run (app JOB_RUN named "go/inspire - ...") of the workspace, never the c52fx_C plan; RUNS_LIST_JSON = a recorded list-runs file (test hook)
+pick_run() { if [[ -n "${RUNS_LIST_JSON:-}" ]]; then cat "$RUNS_LIST_JSON"; else databricks jobs list-runs -p "${DBX_PROFILE:-my-uae}" --run-type JOB_RUN --completed-only --limit 50 -o json 2>/dev/null; fi | python3 -I -c '
+import json,sys
+d=json.load(sys.stdin); rs=d if isinstance(d,list) else d.get("runs",[])
+ok=[r for r in rs if (r.get("state") or {}).get("result_state")=="SUCCESS" and str(r.get("run_name","")).startswith("go/inspire - ") and str(r["run_id"])!=sys.argv[1]]
+ok.sort(key=lambda r:r.get("start_time",0),reverse=True)
+print(ok[0]["run_id"] if ok else "")' "$FX_PLAN" 2>/dev/null || true; }
+if [[ -z "$RUNS_RUN" && "${1:-}" != "--check" ]] && [[ -z "${ONLY:-}" || ",$ONLY," == *",runs,"* ]]; then
+  RUNS_RUN=$(pick_run); [[ -n "$RUNS_RUN" ]] && { RUNS_OWN=${RUNS_OWN:-$RUNS_RUN}; echo "RUNS_RUN auto-picked: newest SUCCESS Inspire run $RUNS_RUN"; }
+fi
 for v in "$SUITE_SESSION" "$C12_SESSION" "$C06_SESSION" "$DOCS_SESSION" "$RUNS_RUN" "$RUNS_DELETE_RUN" ${RUNS_OWN//,/ }; do
   [[ "$v" == "$FX_SESSION" || "$v" == "$FX_PLAN" ]] && { echo "REFUSE: fixture c52fx_C id $v passed as a session"; exit 3; }
 done
