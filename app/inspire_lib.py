@@ -30226,7 +30226,7 @@ def implement_app_endpoints(context) -> list:
 
 def implement_app_missing_endpoints(resources, endpoints) -> list:
     held = {(r.get("serving_endpoint") or {}).get("name") for r in resources or [] if isinstance(r, dict)}
-    return [e for e in endpoints or [] if e not in held]
+    return [e for e in endpoints or [] if e not in held and re.fullmatch(r"[A-Za-z0-9_-]+", str(e))]  # REQ-422: a system.ai. model service or free text is no serving endpoint
 
 
 def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "", endpoints=()) -> list:
