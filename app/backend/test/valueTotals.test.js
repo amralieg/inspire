@@ -68,6 +68,9 @@ function fakeWarehouse(state) {
       if (state.missing && /__inspire_session\b/.test(String(sent.statement || ''))) {
         return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: { message: '[TABLE_OR_VIEW_NOT_FOUND] The table or view c.s.__inspire_session cannot be found.' } } }));
       }
+      if (state.missingLedger && /__inspire_value_ledger\b/.test(String(sent.statement || ''))) {
+        return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: { message: '[TABLE_OR_VIEW_NOT_FOUND] The table or view c.s.__inspire_value_ledger cannot be found.' } } }));
+      }
       const { columns, rows } = answer(String(sent.statement || ''), parameters);
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
@@ -90,7 +93,7 @@ const get = async (route) => {
   const resp = await fetch(`${inspire.url}${route}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
   return { status: resp.status, body: await resp.json() };
 };
-const set = (patch) => Object.assign(state, { answersBySession: {}, sessions: [], useCases: [], noTable: [], missing: false }, patch);
+const set = (patch) => Object.assign(state, { answersBySession: {}, sessions: [], useCases: [], noTable: [], missing: false, missingLedger: false }, patch);
 const usd = (totals) => totals.find((t) => t.currency === 'USD');
 
 test('a run of 4 use cases: calculated, saved-not-calculated, rule estimate, nothing', async () => {
@@ -276,4 +279,22 @@ test('RC11K5-K03b-06: runValueOf carries what the total leaves out, so the Revie
   const cases = { a: { status: 'estimated', currency: 'USD', verb: 'Save', amount: 50, check: { outside: 'low' } }, b: { status: 'estimated', currency: 'USD', verb: 'Save', amount: 5e6 } };
   const v = VT.runValueOf(cases);
   assert.ok(Array.isArray(v.excluded) && v.excluded.reduce((s, e) => s + e.n, 0) === 1, JSON.stringify(v.excluded));
+});
+
+// C47-CUJ-C-F06: a run with no value ledger table yet (nothing saved) reads as no use cases, never a 500 when Start opens it.
+test('F06: GET /api/inspire/value answers 200 with no use cases when the value ledger table does not exist', async () => {
+  set({ missingLedger: true });
+  const { status, body } = await get(`/api/inspire/value?${QUERY}&session_id=42`);
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(Object.keys(body.use_cases || {}), []);
+});
+
+// C47-CUJ-B-BUG-24: a run past the list cap with nothing saved still has its own run_value entry (zero use cases, not absent), so Start/Results never fall back to a bare $0.
+test('BUG-24: every run past the cap has a run_value entry even with nothing saved', async () => {
+  const sessions = Array.from({ length: CAP + 2 }, (_, i) => [String(300 + i), `R${i}`, '2026-11-01', 1]);
+  set({ useCases: ['A'], sessions, answersBySession: {} });
+  const { body } = await get(`/api/inspire/value/totals?${QUERY}`);
+  const past = body.more_runs || [];
+  assert.equal(past.length, 2);
+  assert.ok(past.every((r) => r.run_value && Array.isArray(r.run_value.totals)));
 });

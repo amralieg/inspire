@@ -26,3 +26,10 @@ test('D-C51-19: a half-way amount rounds up to the same digits in English and Ar
     assert.equal(digits(moneyText('USD', n, 'Arabic')), d);
   }
 });
+
+// C47-CUJ-B-BUG-22: the formula line keeps full precision, so a $50-to-$104 cost of an hour still moves it ($751,680 reads $751.7K, not the 3-digit $752K).
+test('BUG-22: moneyText exact keeps one more digit than the 3-digit amount box', async () => {
+  const { moneyText } = await import('../src/lib/valueWizard.js');
+  assert.match(moneyText('USD', 751680, 'English', true), /751\.7K/);
+  assert.match(moneyText('USD', 751680, 'English'), /752K/);
+});
