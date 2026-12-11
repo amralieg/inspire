@@ -19,6 +19,7 @@ import argparse, base64, json, os, re, subprocess, sys, time, urllib.parse, urll
 P = os.environ.get("DATABRICKS_PROFILE", "DEFAULT")
 REPO = os.path.expanduser(os.environ.get("INSPIRE_REPO", "~/inspire"))
 HERE = os.path.dirname(os.path.abspath(__file__))
+INSTALLS = os.environ.get("INSTALLS_JSONL") or os.path.join(HERE, "installs.jsonl")   # one records file: walk_suite.py reads the same path
 
 
 def _host():
@@ -130,7 +131,7 @@ def main():
             "environments": [{"environment_key": "b", "spec": {"client": "4"}}, {"environment_key": "i", "spec": {"client": "2"}}]}
     run_id = db("jobs", "submit", "--no-wait", "--json", json.dumps(body))["run_id"]
     rec = {"run_id": run_id, "sha": sha, "app": a.app, "folder": folder, "submitted": stamp}
-    with open(os.path.join(HERE, "installs.jsonl"), "a") as fh:
+    with open(INSTALLS, "a") as fh:
         fh.write(json.dumps(rec) + "\n")
     log("SUBMITTED " + json.dumps(rec))
     if a.no_wait:
@@ -175,7 +176,7 @@ def main():
              "run_id": run_id, "folder": folder, "manifest_sha256": build["files"]}
     ok = proof["envSkipsSetupWizard"] is True and served == [build["jsBundle"]] and fb.get("jsBundle") == build["jsBundle"]
     proof["result"] = "GREEN" if ok else "RED"
-    with open(os.path.join(HERE, "installs.jsonl"), "a") as fh:
+    with open(INSTALLS, "a") as fh:
         fh.write(json.dumps(proof) + "\n")
     log("PROOF " + json.dumps(proof, indent=1))
     return 0 if ok else 1

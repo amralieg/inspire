@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""gate47j helper. modes: seed <dir> | walks <dir> <runids> | find <dir> | require ... | collect <name> <run_id> <out> <dir> [--profile P]: wait for the run, write <dir>/<name>.rows.json (all rows of out/results.json or out/*/results.json); exit 1 if the run is not SUCCESS, no rows, or any row is not PASS-green (FAIL/RED).
+"""gate47j helper. modes: seed <dir> | walks <dir> <runids> | find <dir> | require ... | collect <name> <run_id> <out> <dir> [--profile P]: wait for the run, write <dir>/<name>.rows.json (all rows of out/results.json or out/*/results.json); exit 1 if the run is not SUCCESS, no rows, or any row has rag other than PASS.
 require <dir> <name>:<id-prefix>...: every prefix must match at least one row of <name> and all matches must be PASS. Thresholds are never relaxed here."""
 import json, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); PY = os.environ.get("PY", "/usr/bin/python3.12")
-APPURL = "https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
+APPURL = os.environ.get("GATE_APPURL", "")   # derived by gate47j.sh from `databricks apps get`; empty = refuse
+WALKS = {"suite", "runs", "docs", "c06", "match", "c12"}
 
 def db(p, *a):
     return subprocess.check_output(["databricks", *a, "-p", p], text=True)
@@ -22,10 +23,11 @@ def rows_of(p, out):
         return rows
 
 def bad(r):
-    return str(r.get("rag", "")).upper() in ("FAIL", "RED")
+    return str(r.get("rag", "")) != "PASS"   # AMBER, NOT-RUN, SKIP, ERROR and empty all fail
 
 def submit(script, label, args, d, p):
     """submit_walk.py --no-wait; returns (run_id, out)."""
+    if not APPURL.startswith("https://"): sys.exit("REFUSE: GATE_APPURL is empty")
     o = subprocess.run([PY, "-I", "submit_walk.py", script, "--app", APPURL, "--label", label, "--no-wait", "--", *args], cwd=HERE, capture_output=True, text=True)
     open(f"{d}/{label}.submit", "w").write(o.stdout + o.stderr)
     m = re.search(r"SUBMITTED (\{.*\})", o.stdout)
@@ -60,12 +62,14 @@ def main():
         open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={drun}\n")
         print("seed session", sess, "run", drun); return
     if sys.argv[1] == "walks":  # walks <dir> <runids file>: collect every walk of rc46_walks.sh (all must be green)
-        d, rc = sys.argv[2], 0
+        d, rc, seen = sys.argv[2], 0, []
         for line in open(sys.argv[3]):
             n, _, rest = line.strip().partition(" ")
             m = re.search(r'"run_id": (\d+)', rest) or re.search(r"run (\d+)", rest); o = re.search(r'"out": "([^"]+)"', rest) or re.search(r"results (/Workspace/\S+)", rest)
             if not (n and m and o): print("unparsable runids line:", line.strip()[:120]); rc = 1; continue
-            rc |= collect(n, m.group(1), o.group(1), d, p)
+            seen.append(n); rc |= collect(n, m.group(1), o.group(1), d, p)
+        if sorted(seen) != sorted(WALKS):  # exactly the six walks, each once
+            print("walks mismatch: got", sorted(seen), "need", sorted(WALKS)); rc = 1
         sys.exit(rc)
     if sys.argv[1] == "find":  # find <dir>: the Find walk (find_walk.mjs --phase start --kind find --cell desktop:light)
         run, out = submit("find_walk.mjs", "gate_find", ["--phase", "start", "--kind", "find", "--cell", "desktop:light"], sys.argv[2], p)

@@ -8,12 +8,13 @@
 # Read-only except: match (A25 creates its own run and A26 accepts it, never c52fx_C). Suite runs WITHOUT --write. Runs walk WITHOUT --run/--own/--delete-run unless RUNS_RUN/RUNS_OWN/RUNS_DELETE_RUN are set (own fixture plan ids only; DECISION D-runs-fixture: archive/restore of that finished fixture run).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W="$ROOT/coord47/walk"
-APPURL="https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
+APPURL=${GATE_APPURL:-}   # the gate derives it from `databricks apps get`; nothing is hard-coded
+[[ "$APPURL" == https://* ]] || { echo "REFUSE: GATE_APPURL is empty (set it to the app URL)"; exit 5; }
 SUITE_SESSION=${SUITE_SESSION:-179667240474257831}
 C12_SESSION=${C12_SESSION:-1796864061800335154}
 C12_USECASE=${C12_USECASE:-Merge Duplicate Customer Records}
 C06_SESSION=${C06_SESSION:-1796864061800335154}
-C06_APP=${C06_APP-https://inspire-c52fx-a23-customer-3642885996758754.14.azure.databricksapps.com}   # generated App URL for the C06 walk (--app must be a URL); set empty = error
+C06_APP=${C06_APP-$APPURL}   # generated App URL for the C06 walk (--app must be a URL); defaults to the gate app; set empty = error
 DOCS_SESSION=${DOCS_SESSION:-1796677605411996227}
 RUNIDS=${RUNIDS:-$(mktemp /tmp/c53_rc46_runids.XXXXXX.txt)}
 FX_SESSION=179688467751026902; FX_PLAN=898140906151986
@@ -38,13 +39,13 @@ for v in "$SUITE_SESSION" "$C12_SESSION" "$C06_SESSION" "$DOCS_SESSION" "$RUNS_R
 done
 for d in "" cuj_a cuj_c cov_docs; do
   f="$W/${d:+$d/}submit_walk.py"; [[ -f "$f" ]] || { echo "MISSING $f"; exit 4; }
-  grep -q "^APP = \"$APPURL\"" "$f" || { echo "APP default in $f is not inspire-rc2g-uae"; exit 4; }
+  grep -q '^APP = ' "$f" || { echo "no APP default line in $f"; exit 4; }   # every submit passes --app "$APPURL" explicitly
   grep -q '"email_notifications": {}' "$f" && grep -q '"webhook_notifications": {}' "$f" || { echo "$f lacks empty email/webhook notifications"; exit 4; }
   grep -q 'max_retries' "$f" && { echo "$f sets max_retries (must be absent = 0)"; exit 4; }
 done
 grep -q '"email_notifications": {}' "$W/walk_suite.py" && ! grep -q max_retries "$W/walk_suite.py" || { echo "walk_suite.py notification/retry check failed"; exit 4; }
 [[ "$C06_APP" == https://* ]] || { echo "C06_APP must be a generated-App URL, got: $C06_APP"; exit 6; }
-echo "PREFLIGHT OK: app inspire-rc2g-uae, C06_APP $C06_APP, email {}, webhook {}, max_retries absent (0), fixture c52fx_C not used"
+echo "PREFLIGHT OK: app $APPURL, C06_APP $C06_APP, email {}, webhook {}, max_retries absent (0), fixture c52fx_C not used"
 [[ "${1:-}" == "--check" ]] && exit 0
 
 : > "$RUNIDS"
