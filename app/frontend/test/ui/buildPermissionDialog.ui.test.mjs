@@ -85,8 +85,8 @@ test('Check again on an unreadable build opens See the grant, with the full read
     await dialog.waitFor({ timeout: 15000 });
     assert.match(await dialog.locator('#permission-required-title').innerText(), /^Permission Required$/);
     const statements = sqlStatementsOf(await dialog.locator('[data-permission-statements=""]').textContent());
-    assert.deepEqual(statements, [CATALOG, SCHEMA, SELECT, METADATA, SELECT_RETURNS, METADATA_RETURNS],
-      'the App needs USE CATALOG, USE SCHEMA, then SELECT and READ METADATA on each table, once each (SEC-01 W3, 64d31b7a6; the same list the card shows)');
+    assert.deepEqual(statements, [CATALOG, SCHEMA, 'GRANT SELECT ON SCHEMA `main`.`s` TO `app-sp-2`', 'GRANT READ METADATA ON SCHEMA `main`.`s` TO `app-sp-2`'],
+      'the App needs USE CATALOG, USE SCHEMA, then SELECT and READ METADATA once on the schema of both tables (REQ-408; SEC-01 W3; the same list the card shows)');
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

@@ -1,5 +1,5 @@
-// REQ-408 at the route: the build's App read offer (sourceVerdict behind the context route) asks at catalog level when the run picked the
-// whole catalog, and at schema level when the run has no whole-catalog pick.
+// REQ-408 at the route: the build's App read offer (sourceVerdict behind the context route) asks at schema level, and a run that picked
+// the whole catalog still asks per schema, never a read on the catalog (SEC-01 W3).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makeApp, listen } = require('./support/implementApp');
@@ -32,12 +32,12 @@ async function contextOf(tables) {
   }
 }
 
-test('REQ-408 route: a build whose run picked the whole catalog still asks the App read once on the catalog', async () => {
+test('SEC-01 (W3) route: a build whose run picked the whole catalog still asks the App read at schema level', async () => {
   const got = await contextOf('main');
   assert.equal(got.status, 200, JSON.stringify(got.data));
   const statements = got.data.app_unreadable.permissions[0].statements;
-  assert.ok(statements.includes(`GRANT SELECT ON CATALOG \`main\` TO \`${APP}\``), JSON.stringify(statements));
-  assert.equal(statements.filter((sql) => /^GRANT SELECT ON TABLE /.test(sql)).length, 0, JSON.stringify(statements));
+  assert.ok(statements.includes(`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${APP}\``), JSON.stringify(statements));
+  assert.equal(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON (CATALOG|TABLE) /.test(sql)).length, 0, JSON.stringify(statements));
 });
 
 test('REQ-408 route: a build without a whole-catalog pick asks at schema level', async () => {
@@ -47,7 +47,7 @@ test('REQ-408 route: a build without a whole-catalog pick asks at schema level',
   assert.ok(statements.includes(`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${APP}\``), JSON.stringify(statements));
 });
 
-// REQ-408 at the preflight route (sourceCheckOf behind the submit's pre-check): the App read offer names the catalog for a whole-catalog pick.
+// REQ-408 at the preflight route (sourceCheckOf behind the submit's pre-check): a whole-catalog pick asks per schema too.
 const PREFLIGHT_Q = `${Q}&result_table=main.inspire.churn_out`;
 async function preflightOf(ucMetadata) {
   const made = makeApp({
@@ -64,12 +64,12 @@ async function preflightOf(ucMetadata) {
   }
 }
 
-test('REQ-408 preflight (submit path): a whole-catalog pick still asks the App read once on the catalog', async () => {
+test('SEC-01 (W3) preflight (submit path): a whole-catalog pick still asks the App read at schema level', async () => {
   const got = await preflightOf('main');
   assert.equal(got.status, 200, JSON.stringify(got.data));
   const statements = got.data.checks.sources.permission.statements;
-  assert.ok(statements.includes(`GRANT SELECT ON CATALOG \`main\` TO \`${APP}\``), JSON.stringify(statements));
-  assert.equal(statements.filter((sql) => /^GRANT SELECT ON TABLE /.test(sql)).length, 0, JSON.stringify(statements));
+  assert.ok(statements.includes(`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${APP}\``), JSON.stringify(statements));
+  assert.equal(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON (CATALOG|TABLE) /.test(sql)).length, 0, JSON.stringify(statements));
 });
 
 test('REQ-408 preflight (submit path): without a whole-catalog pick the App read asks at schema level', async () => {
