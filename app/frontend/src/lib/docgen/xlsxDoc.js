@@ -5,7 +5,6 @@ import { buildDocModel } from './docModel.js';
 import { BRAND_NAME, novaPng, runUrl, useCaseUrl as caseLink } from '../brand.js';
 import { portfolioChartSvg } from './designs/ucCharts.js';
 import { METRIC_HEX } from '../metricStyle.js';
-import { consultantSaved, consultantPrefs } from '../consultantSaved.js';
 import { PRIORITY_BANDS } from '../useCaseFields.js';
 import { moneyText } from '../valueWizard.js';
 import { VALUE_CAVEATS } from '../valueLabels.js';
@@ -120,9 +119,8 @@ export async function buildXlsx(model, columnIds, theme = null, rawUseCases = nu
     const bytes = await chartPng(portfolioChartSvg('matrix', us, { w: 900, h: 400 })).catch(() => null);
     if (bytes?.length) sum.addImage(wb.addImage({ base64: base64(bytes), extension: 'png' }), { tl: { col: 5.3, row: 1 }, ext: { width: 720, height: 320 } });
   }
-  const prefs = consultantPrefs(); // REQ-631: the discovery cost saved, the same figure the other exports show, in green
-  if (prefs.enabled) {
-    const got = consultantSaved({ use_cases: us.length, docs: 1 }, prefs.overrides);
+  const got = model.consultant; // REQ-631: the discovery cost saved, the same figure the other exports show, in green
+  if (got) {
     Object.assign(sum.getCell('A10'), { value: 'Discovery cost saved', font: { bold: true } });
     Object.assign(sum.getCell('B10'), { value: got.amount, numFmt: MONEY, font: { bold: true, color: { argb: `FF${tone('saved')}` } }, alignment: { horizontal: 'left' } });
   }

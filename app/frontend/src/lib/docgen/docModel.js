@@ -1,5 +1,6 @@
 // FX-113 (REQ-503): the one plain model every document (SVG, PowerPoint, Excel) is drawn from.
 import { aiWording, fieldOf, inspireScoreFromUc, trackingIdOf, scoreOf, belowBarLabelFromUseCase } from '../useCaseFields.js';
+import { runConsultantSaved } from '../consultantSaved.js';
 import { localMoneyIn, moneyText } from '../valueWizard.js';
 import { v130View, kpiText, bestOfBestReasonOf } from '../v130UseCase.js';
 import { displayId } from '../../../../shared/useCaseId.mjs';
@@ -85,6 +86,7 @@ export function buildDocModel({ businessName, useCases, values, options, summary
   const amount = same.reduce((sum, u) => sum + u.value.amount, 0);
   return {
     businessName: clean(businessName), language, rtl: isRtl(language), blocks: [...(opts.blocks || [])], summary: summaryOf(summary), useCases: list, outside: outsideNames(runUseCases, list),
+    consultant: runConsultantSaved(runUseCases || useCases || [], useCases || []),
     total: { amount, currency, n: list.length, nWithValue: withValue.length, text: moneyText(currency, amount, language) },
   };
 }
