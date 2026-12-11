@@ -27,7 +27,7 @@ async function shape(results) {
   return out;
 }
 
-test('REQ-765: Match Results is the same page and CUJ as Discover, with the exact passed use cases and "Inspire match score" 0-10', { todo: 'FINDING REQ-765: the Match score box reads "go/inspire Match Score" but the ledger says "Inspire match score": app/frontend/src/components/InspireScoreBadge.jsx:19 (title line 17)' }, async () => {
+test('REQ-765: Match Results is the same page and CUJ as Discover, with the exact passed use cases and "Inspire match score" 0-10', async () => {
   const match = await shape(mapUcs((u, i) => ({ ...u, inspire_match_score: [7, 0, 10, 3, 5, 9][i % 6] })));
   const discover = await shape(mapUcs((u, i) => ({ ...u, inspire_score: 5 + i / 2 })));
   assert.equal(match.rows, discover.rows, 'exactly the passed use cases, as many rows as the same list under Discover');
