@@ -1,5 +1,7 @@
 // N02 helper: open the run of `session` from the Get Started list. The list shows only the 5 newest runs, so when no button leads to the session, deep-link #/build/<session> (as cujc_appcore does with #/review/).
 export async function openRunOfSession(page, session, app, settle) {
+  // gateopus (REQ-668): the list renders [data-runs-loading] skeletons first; counting then saw "0 listed runs". One bounded wait, no retry.
+  await page.locator('[data-runs-loading]').waitFor({ state: 'detached', timeout: 30000 }).catch(() => { throw new Error('Get Started run list still loading after 30 s'); });
   const btns = page.getByRole('button', { name: /^Open run / });
   const n = await btns.count();
   for (let i = 0; i < n; i++) {

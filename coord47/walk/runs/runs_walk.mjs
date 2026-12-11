@@ -6,7 +6,7 @@
 //   --delete-run  a run the walk itself created; only this one is ever deleted (first cell only).
 //   --fixture     JSON file {biz, rows:[{plan,status}]} from the fixture job (runs it created); the first finished row that is not --run becomes the throwaway when --delete-run is absent. Neither: delete-confirm is NOT-RUN and the dialog is cancelled.
 import { readFileSync } from 'node:fs';
-import { pickThrowaway, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk } from './runs_helpers.mjs';
+import { pickThrowaway, throwawayVerdict, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -175,7 +175,8 @@ const WALK = {
       // k3: delete-confirm on the throwaway run the fixture made (never the --run fixture, never a run the walk did not create).
       if (!DELETE_RUN) { parts.push('delete-confirm NOT-RUN: no --delete-run / --fixture throwaway'); return { note: parts.join(' | '), rag: 'AMBER' }; }
       const tid = DELETE_RUN;
-      await archiveRun(page.request, APP, ctx.q, tid); // 409/already archived is fine: the row is looked up in the Archived section below
+      const fe = throwawayVerdict(await archiveRun(page.request, APP, ctx.q, tid), tid); // 409 = already archived: the row is looked up in the Archived section below
+      if (fe) { parts.push(fe.note); return { note: parts.join(' | '), rag: fe.rag }; }
       await hash(page, '#/runs');
       await showArchived(page).check(); await settle(page, 2500);
       expect(await has(page, `[data-run-section=archived] [data-run-row="${tid}"]`), `throwaway ${tid} not in the Archived section`);

@@ -53,6 +53,10 @@ export async function archiveRun(request, app, q, planId) {
 export function savedCostVerdict(savedCostParts, runId) {
   return savedCostParts ? null : { rag: 'FIXTURE-ERROR', note: `FIXTURE-ERROR: --run ${runId} has no saved cost ([data-run-saved-cost] absent). RUN-3 needs a Completed run that saved a discovery cost; none of the b255 plans (failed/cancelled) has one.` };
 }
+// gateopus (REQ-668): RUN-2 archives the --delete-run throwaway through the endpoint first. 200, or 409 (already archived), lets the walk look for it in the Archived section; any other answer (404: deleted by an earlier attempt, or not the walk's run) is a consumed fixture, reported as FIXTURE-ERROR (still red) instead of a product "not in the Archived section" FAIL.
+export function throwawayVerdict(status, id) {
+  return status === 200 || status === 409 ? null : { rag: 'FIXTURE-ERROR', note: `FIXTURE-ERROR: --delete-run ${id} archive answered ${status} (deleted earlier or not the walk's run): seed a fresh throwaway` };
+}
 // b316: the --run fixture is restored at walk level whatever throws (a cell abort, a crash between rows); the per-row finally blocks stay for early restore. Never throws from the restore itself.
 export async function withRestore(fn, request, app, getQ, planId) {
   try { return await fn(); } finally { if (planId) await restoreRun(typeof request === 'function' ? await request() : request, app, getQ() || {}, planId); }

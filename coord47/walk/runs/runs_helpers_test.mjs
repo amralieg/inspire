@@ -70,4 +70,12 @@ const H = await import('./runs_helpers.mjs');
 ok(/pickThrowaway\(/.test(W) && /DELETE_RUN/.test(W) && /--fixture/.test(W), 'k3 runs_walk.mjs resolves DELETE_RUN from the --fixture file');
 ok(/DELETE_RUN/.test(W) && !/a\['delete-run'\] === id/.test(W), 'k3 delete-confirm runs on the throwaway, not only when it equals --run');
 ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 later cells are PASS (not AMBER) once a throwaway exists');
+// gateopus (REQ-668): a consumed throwaway (archive 404) is FIXTURE-ERROR naming the status, not a product FAIL; 200 and 409 go on to the Archived check
+{
+  const H2 = await import('./runs_helpers.mjs');
+  const v = typeof H2.throwawayVerdict === 'function' ? H2.throwawayVerdict(404, 'T1') : { rag: 'missing' };
+  ok(v && v.rag === 'FIXTURE-ERROR' && /404/.test(v.note) && /T1/.test(v.note), 'gateopus RUN-2 throwaway archive 404 is FIXTURE-ERROR naming the status');
+  ok(typeof H2.throwawayVerdict === 'function' && H2.throwawayVerdict(200, 'T1') === null && H2.throwawayVerdict(409, 'T1') === null, 'gateopus RUN-2 throwaway archive 200/409 goes on to the Archived check');
+  ok(/throwawayVerdict\(await archiveRun\(page\.request, APP, ctx\.q, tid\), tid\)/.test(W), 'gateopus runs_walk.mjs judges the throwaway archive status');
+}
 process.exit(fail);
