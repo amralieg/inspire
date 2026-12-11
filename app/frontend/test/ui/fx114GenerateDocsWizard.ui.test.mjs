@@ -384,7 +384,7 @@ test('W11: the in-dialog problem and the page toast render the same FileProblem 
     const alert = dialog.locator('[data-file-problem]');
     await alert.waitFor({ timeout: 10000 });
     const inner = await alert.innerHTML();
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click({ timeout: 10000 });
     const toast = page.locator('[data-file-problem]');
     await toast.waitFor({ timeout: 10000 });
     assert.equal(await toast.innerHTML(), inner, 'w5u: one FileProblem component at both sites');
