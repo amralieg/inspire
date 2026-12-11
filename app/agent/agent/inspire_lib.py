@@ -33716,10 +33716,10 @@ IMPLEMENT_STATUS_PAGE_RE = re.compile(r"\bpage [a-z]\w*\d\w*(?![\w-])")  # REQ-2
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
 
 
-def implement_status_error(message) -> str:
+def implement_status_error(message, pages=()) -> str:
     # REQ-260: the person-facing text of a build error. Reuses the table-gone and no-access patterns of implement_table_access_reason;
     # no error code, table name or GRANT statement reaches the status line. The raw text stays in the log.
-    text = " ".join(str(message or "").split())
+    text = implement_person_text(" ".join(str(message or "").split()), pages)  # REQ-237: a page is named by its title; the id stays in the log
     unread = IMPLEMENT_APP_UNREAD_RE.search(text)
     if unread:
         # The grants are the Permission Required dialog's payload; the status line only points to them.
@@ -64740,19 +64740,19 @@ class JobLauncher:
                     return build_output(name)
                 stays = ([f"{IMPLEMENT_OUTPUT_LABELS[name]}: the version you have now stays as it is, because the new one did not build"]
                          if name in side else [])
-                warnings.extend(turned + stays + [f"{IMPLEMENT_OUTPUT_LABELS[name]}: {implement_status_error(message)}"])
+                warnings.extend(turned + stays + [f"{IMPLEMENT_OUTPUT_LABELS[name]}: {implement_status_error(message, self._implement_app_page_list())}"])
                 if publish is not None:
-                    implement_publish_missed(asset_status, name, key[2], implement_unbuilt_reason(error)[:500])
+                    implement_publish_missed(asset_status, name, key[2], self._implement_person(implement_unbuilt_reason(error))[:500])
                     context["publish_missed"] = True
                 asset_status["permissions"] = list(context.get("permissions") or [])
-                asset_status[name] = dict(implement_kept_asset(asset_status.get(name)), state="failed", error=implement_status_error(message)[:2000],
+                asset_status[name] = dict(implement_kept_asset(asset_status.get(name)), state="failed", error=implement_status_error(message, self._implement_app_page_list())[:2000],
                                           spec_version=key[2],
                                           **({k: (asset_status.get(name) or {})[k] for k in ("vibes_checks", "vibes_split")
                                               if k in (asset_status.get(name) or {})} if publish is not None else {}))
                 if name == "app" and context.get("app_unread"):
                     asset_status[name]["unread"] = context.pop("app_unread")
                 if vibed:
-                    self._implement_check_output_vibes(context, name, vibed, None, failure=implement_status_error(implement_unbuilt_reason(error))[:500],
+                    self._implement_check_output_vibes(context, name, vibed, None, failure=implement_status_error(implement_unbuilt_reason(error), self._implement_app_page_list())[:500],
                                                        before=before)
                     context["checking"] = True
                 self._implement_emit(uc_id, IMPLEMENT_OUTPUT_LABELS[name], message[:1500], "ended_error", {"spec_version": key[2]})
@@ -70389,8 +70389,8 @@ class JobLauncher:
                 self._implement_lakebase_masked = []
                 copies = self._implement_lakebase_views(pages, pg.ROW_COLUMN, schema, modules["shell_sql"], plans)
                 for copy in self._implement_lakebase_masked or []:
-                    out["notes"].append(f"{IMPLEMENT_OUTPUT_LABELS['app']}: the dataset {copy['dataset']} of page {copy['page']} uses Standard pages, because it reads "
-                                        f"the masked column {', '.join(copy['reads_masked'])}")
+                    out["notes"].append(self._implement_person(f"{IMPLEMENT_OUTPUT_LABELS['app']}: the dataset {copy['dataset']} of page {copy['page']} uses Standard pages, because it reads "
+                                        f"the masked column {', '.join(copy['reads_masked'])}"))
                 pipeline_id = self._implement_lakebase_synced(copies, inspire_table_parts(context["result_table"])[:2],
                                                               str(held.get("pipeline_id") or ""), pg.ROW_COLUMN, deadline)
                 backend = implement_lakebase_backend(pipeline_id, copies)
