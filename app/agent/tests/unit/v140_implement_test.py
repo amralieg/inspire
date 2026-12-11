@@ -5862,3 +5862,17 @@ def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_st
         update=lambda job_id, new_settings: updates.append(new_settings)))
     inst._implement_schedule("N01-U01", 7, schedule)
     assert updates[0].schedule.pause_status.value == "UNPAUSED"
+
+
+def test_REQ_347_the_feedback_refused_helper_matches_the_label_prefixed_warning_the_build_really_emits(agent_ns):
+    """REQ-347 (D-LABEL209): `_feedback_refused` keys on the real output label, not the literal "App:"; it finds the one warning
+    a feedback table Inspire cannot create produces, and no hard-coded App-prefixed literal of that warning survives in this file."""
+    from v150_app_owners_access_test import Catalog
+    table = "main.inspire.churn_out"
+    spark = Catalog(schema=[("entity_id", "string")], fail={f"CREATE TABLE IF NOT EXISTS {FEEDBACK_SQL}": RuntimeError("PERMISSION_DENIED: no CREATE TABLE")})
+    inst = _inspire(agent_ns, spark)
+    warnings = inst._implement_app_write_grants(table, "sp-7", {}, [], [], feedback=True)
+    assert len(warnings) == 1 and len(_feedback_refused(warnings)) == 1, warnings
+    assert warnings[0].startswith(f"{APP_LABEL}: people cannot report issues about this use case from the App")
+    assert _feedback_refused(["unrelated warning"]) == [] and _feedback_refused(None) == []
+    assert ("\"App" + ": people cannot report") not in open(__file__, encoding="utf-8").read()
