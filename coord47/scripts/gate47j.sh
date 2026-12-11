@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate47j.sh (INS-AMR-34): the 47j gate in order: install -> seed -> 7 rc46 walks -> Find + Q-B checks -> PASS/FAIL summary. Exit non-zero if any step fails.
+# gate47j.sh (INS-AMR-34): the 47j gate in order: install -> seed -> 6 rc46 walks (suite runs docs c06 match c12) -> Find + Q-B checks -> PASS/FAIL summary. Exit non-zero at the first failing step; later steps are SKIPped.
 # usage: gate47j.sh [--dry-run]   (--dry-run prints each step command; performs NO install, NO submit, NO databricks call)
 # env: GATE_SHA (d1b79978b5d7) GATE_APP (inspire-rc2g-uae) GATE_ASSETS_TAR (build) DBX_PROFILE (my-uae) INSTALL_PY (install_sha.py from state/c56-install-tool@42177cd467f2, tools/install/) PY GATE_LOG (per-run mktemp dir)
 #      GATE_STUB_FAIL=<step,...> makes those steps fail (dry-run test hook; steps: install seed walks find qb)
@@ -13,12 +13,13 @@ INSTALL_PY=${INSTALL_PY:-$ROOT/tools/install/install_sha.py}
 L=${GATE_LOG:-$(mktemp -d /tmp/gate47j.XXXXXX)}; RES=(); FAILS=0
 step() { # name, command string run by bash -c (dry-run: only printed)
   local n=$1 c=$2 rc=0
+  [[ $FAILS -gt 0 ]] && { RES+=("SKIP $n (an earlier step failed)"); return 0; }   # abort on the FIRST failing step: later steps never run
   echo "STEP $n: $c"
   if [[ $DRY -eq 1 ]]; then [[ ",${GATE_STUB_FAIL:-}," == *",$n,"* ]] && rc=1
   else bash -c "$c" >"$L/$n.log" 2>&1 || rc=1; [[ ",${GATE_STUB_FAIL:-}," == *",$n,"* ]] && rc=1; fi
   [[ $rc -eq 0 ]] && RES+=("PASS $n") || { RES+=("FAIL $n (log $L/$n.log)"); FAILS=$((FAILS+1)); }
 }
-export DATABRICKS_PROFILE=$PROF
+export DATABRICKS_PROFILE=$PROF DBX_PROFILE=$PROF   # install_sha.py reads DATABRICKS_PROFILE, rc46_walks.sh reads DBX_PROFILE
 step install "$PY -I $INSTALL_PY $SHA --app $APP --assets-tar ${GATE_ASSETS_TAR:-build}"
 # seed: the harness seed path (upg_seed.mjs --phase discover as the walk SP); the finished Discover session/run go to $L/seed.env for the walks
 step seed "$PY -I $W/gate47j_collect.py seed $L --profile $PROF"

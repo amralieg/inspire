@@ -16,7 +16,10 @@ grep -q '^STEP install: .*install_sha.py d1b79978b5d7 --app inspire-rc2g-uae' "$
 grep -q 'rc46_walks.sh' "$T/o1" && grep -q 'upg_seed\|gate47j_collect.py seed' "$T/o1" && ok "seed and rc46 walks steps present" || bad "seed/walks step missing"
 for s in install seed walks find qb; do
   GATE_STUB_FAIL=$s GATE_LOG="$T/l_$s" bash "$G" --dry-run >"$T/o_$s" 2>&1 </dev/null; rc=$?
-  [[ $rc -ne 0 ]] && grep -q "^FAIL $s" "$T/o_$s" && grep -q '^PASS' "$T/o_$s" && ok "stubbed $s fails: exit $rc, summary FAIL $s, other steps PASS" || bad "stubbed $s: exit $rc"
+  # abort on first failure: steps before $s are PASS, steps after $s are SKIP and never printed as STEP; install (first) has no earlier PASS
+  [[ $rc -ne 0 ]] && grep -q "^FAIL $s" "$T/o_$s" && { [[ $s == install ]] || grep -q '^PASS' "$T/o_$s"; } && ok "stubbed $s fails: exit $rc, summary FAIL $s, earlier steps PASS" || bad "stubbed $s: exit $rc"
+  after=0; seen=0; for x in install seed walks find qb; do [[ $seen -eq 1 ]] && { grep -q "^STEP $x: " "$T/o_$s" && after=1; grep -q "^SKIP $x" "$T/o_$s" || after=1; }; [[ $x == $s ]] && seen=1; done
+  [[ $after -eq 0 ]] && ok "stubbed $s: every later step SKIPped, none run" || bad "stubbed $s: a later step ran or is not SKIP"
 done
 a=$(GATE_LOG="$T/la" bash "$G" --dry-run 2>&1 </dev/null | grep -o 'logs /tmp/[^)]*'); b=$(bash "$G" --dry-run 2>&1 </dev/null | grep -o 'logs /tmp/[^)]*')
 [[ -n "$a$b" && "$a" != "$b" ]] && ok "default log dir is per run (mktemp)" || bad "log dir not per run ($a / $b)"
