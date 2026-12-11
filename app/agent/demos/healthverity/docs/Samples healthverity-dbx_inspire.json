@@ -1,7 +1,7 @@
 {
   "business_name": "Samples healthverity",
   "title": "Samples healthverity Use Cases Catalog",
-  "executive_summary": "<p>Samples healthverity operates at the intersection of real-world healthcare data and commercial opportunity, where the ability to translate claims, cohorts, and provider networks into trusted, licensable products defines competitive advantage. The use cases in this catalog position the organization to convert its vast patient and claims assets into revenue-generating offerings with the precision and speed the market now demands.</p><p>Concrete impact is already within reach. Reveal Emerging Condition Trends to Grow Revenue lets commercial teams refresh and promote rising-condition cohorts ahead of demand, while Segment Patient Utilization to Grow Revenue sharpens which cohorts to package and license. On the integrity side, Detect Billing Anomalies to Prevent Revenue Loss protects the value of the underlying data by surfacing a ranked provider investigation queue before quality issues reach customers.</p><p>Databricks AI is the accelerant for this transformation, enabling analysts, curators, and partnership leads to interrogate complex healthcare data in natural language and move from question to insight without friction. For Samples healthverity, this means faster dataset launches, tighter data quality, and smarter sourcing decisions, all compounding into durable revenue growth.</p>",
+  "executive_summary": "<p>Samples healthverity operates at the intersection of real-world healthcare data and commercial opportunity, where the ability to translate claims, cohorts, and provider networks into trusted, licensable products defines competitive advantage. The use cases in this catalog position the organization to convert its vast patient and claims assets into revenue-generating offerings with the precision and speed the market now demands.</p><p>Concrete impact is already within reach. Reveal Condition Trends to Grow Revenue lets commercial teams refresh and promote rising-condition cohorts ahead of demand, while Segment Patient Utilization to Grow Revenue sharpens which cohorts to package and license. On the integrity side, Detect Billing Anomalies to Prevent Loss protects the value of the underlying data by surfacing a ranked provider investigation queue before quality issues reach customers.</p><p>Databricks AI is the accelerant for this transformation, enabling analysts, curators, and partnership leads to interrogate complex healthcare data in natural language and move from question to insight without friction. For Samples healthverity, this means faster dataset launches, tighter data quality, and smarter sourcing decisions, all compounding into durable revenue growth.</p>",
   "domains_summary": "Commercial: 6 use cases, Cohorts: 4 use cases, Quality: 7 use cases, Partnerships: 4 use cases",
   "column_registry": {
     "1": "samples.healthverity.claims_sample_synthetic.hvid, STRING - The HealthVerity universal identifier for the patient, as determined by the HealthVerity matching engine.",
@@ -53,12 +53,12 @@
   "domains": [
     {
       "domain_name": "Commercial",
-      "summary": "<p>The Commercial domain is where Samples healthverity turns healthcare data assets into monetizable products, aligning dataset roadmaps and pricing with genuine market demand. Its core responsibility is to ensure that the right cohorts reach the right buyers at the right moment, maximizing licensing revenue while keeping offerings fresh and defensible.</p><p>Several opportunities make this tangible. Reveal Emerging Condition Trends to Grow Revenue allows the Commercial Data Product Manager to prioritize refreshing and promoting rising-condition cohorts, increasing timely licensing. Anticipate Specialty Demand to Grow Revenue helps the Product Roadmap Owner sequence specialty dataset builds against forecast demand, lifting the count of datasets launched into receptive markets. Quantify Cohort Longevity to Grow Revenue equips the Pricing Analyst with observation-window survival estimates to set longitudinal pricing tiers.</p><p>With Databricks AI, these teams can explore demand signals and cohort characteristics conversationally, compressing the cycle from market insight to launched, priced product and strengthening Samples healthverity's commercial engine.</p>",
+      "summary": "<p>The Commercial domain is where Samples healthverity turns healthcare data assets into monetizable products, aligning dataset roadmaps and pricing with genuine market demand. Its core responsibility is to ensure that the right cohorts reach the right buyers at the right moment, maximizing licensing revenue while keeping offerings fresh and defensible.</p><p>Several opportunities make this tangible. Reveal Condition Trends to Grow Revenue allows the Commercial Data Product Manager to prioritize refreshing and promoting rising-condition cohorts, increasing timely licensing. Anticipate Specialty Demand to Grow Revenue helps the Product Roadmap Owner sequence specialty dataset builds against forecast demand, lifting the count of datasets launched into receptive markets. Quantify Cohort Longevity to Grow Revenue equips the Pricing Analyst with observation-window survival estimates to set longitudinal pricing tiers.</p><p>With Databricks AI, these teams can explore demand signals and cohort characteristics conversationally, compressing the cycle from market insight to launched, priced product and strengthening Samples healthverity's commercial engine.</p>",
       "use_cases": [
         {
           "No": "N01-U01",
           "Name": "Reveal Shifting Diagnosis Trends with Dataset Refresh Prioritization",
-          "usecase": "Reveal Emerging Condition Trends to Grow Revenue",
+          "usecase": "Reveal Condition Trends to Grow Revenue",
           "Business Domain": "Commercial",
           "Subdomain": "Market Targeting",
           "type": "Opportunity",
@@ -331,7 +331,7 @@
         {
           "No": "N01-U04",
           "Name": "Reveal Service Site Shift Patterns with Site-of-Care Steering Recommendations",
-          "usecase": "Identify Care Setting Trends to Reduce Cost",
+          "usecase": "Identify Care Trends to Reduce Cost",
           "Business Domain": "Commercial",
           "Subdomain": "Market Targeting",
           "type": "Opportunity",
@@ -501,7 +501,7 @@
         {
           "No": "N01-U06",
           "Name": "Identify Geographic Claim Concentration with Market Expansion Targeting",
-          "usecase": "Identify Regional Claim Concentration to Grow Revenue",
+          "usecase": "Identify Claim Concentration to Grow Revenue",
           "Business Domain": "Commercial",
           "Subdomain": "Market Targeting",
           "type": "Opportunity",
@@ -587,7 +587,7 @@
     },
     {
       "domain_name": "Cohorts",
-      "summary": "<p>The Cohorts domain is the heart of Samples healthverity's product value, where raw patient and claims data is shaped into well-defined, representative, and licensable populations. Its strategic importance lies in designing cohorts that are both commercially attractive and clinically credible.</p><p>Opportunities here are compelling. Segment Patient Utilization to Grow Revenue enables the Commercial Data Product Manager to prioritize which patient cohorts to package and license, expanding the addressable cohort base. Reveal Clinical Pathway Patterns to Grow Revenue supports designing condition-based cohort offerings from detected pathway communities, while Close Demographic Gaps to Grow Revenue lets the Cohort Design Lead apply representativeness labels to decide which cohorts need sampling correction.</p><p>Databricks AI empowers cohort designers to query utilization, pathways, and demographic coverage in natural language, accelerating the creation of differentiated cohort products that command premium value for Samples healthverity.</p>",
+      "summary": "<p>The Cohorts domain is the heart of Samples healthverity's product value, where raw patient and claims data is shaped into well-defined, representative, and licensable populations. Its strategic importance lies in designing cohorts that are both commercially attractive and clinically credible.</p><p>Opportunities here are compelling. Segment Patient Utilization to Grow Revenue enables the Commercial Data Product Manager to prioritize which patient cohorts to package and license, expanding the addressable cohort base. Reveal Pathway Patterns to Grow Revenue supports designing condition-based cohort offerings from detected pathway communities, while Close Demographic Gaps to Grow Revenue lets the Cohort Design Lead apply representativeness labels to decide which cohorts need sampling correction.</p><p>Databricks AI empowers cohort designers to query utilization, pathways, and demographic coverage in natural language, accelerating the creation of differentiated cohort products that command premium value for Samples healthverity.</p>",
       "use_cases": [
         {
           "No": "N02-U01",
@@ -683,7 +683,7 @@
         {
           "No": "N02-U02",
           "Name": "Reveal Diagnosis-Procedure Co-Occurrence with Cohort Packaging Recommendations",
-          "usecase": "Reveal Clinical Pathway Patterns to Grow Revenue",
+          "usecase": "Reveal Pathway Patterns to Grow Revenue",
           "Business Domain": "Cohorts",
           "Subdomain": "Cohort Commercialization",
           "type": "Opportunity",
@@ -945,12 +945,12 @@
     },
     {
       "domain_name": "Quality",
-      "summary": "<p>The Quality domain safeguards the trust that underpins every Samples healthverity data product. By ensuring claims are accurate, complete, and free of duplication, this domain protects both revenue and the organization's reputation as a reliable data partner.</p><p>Its impact is direct and measurable. Detect Billing Anomalies to Prevent Revenue Loss gives the Data Quality Lead a ranked provider investigation queue, increasing the share of flagged anomalies caught early. Classify Coding Completeness to Improve Data Quality lets the Data Curation Lead work a pre-release correction list to raise the share of fully-coded claims. Prevent Duplicate Billing to Protect Revenue provides a weekly review queue of suspected duplicate clusters to lift the share of de-duplicated records.</p><p>With Databricks AI, quality teams can triage, investigate, and validate data issues conversationally, turning data integrity from a cost center into a competitive differentiator for Samples healthverity.</p>",
+      "summary": "<p>The Quality domain safeguards the trust that underpins every Samples healthverity data product. By ensuring claims are accurate, complete, and free of duplication, this domain protects both revenue and the organization's reputation as a reliable data partner.</p><p>Its impact is direct and measurable. Detect Billing Anomalies to Prevent Loss gives the Data Quality Lead a ranked provider investigation queue, increasing the share of flagged anomalies caught early. Classify Coding Completeness for Data Quality lets the Data Curation Lead work a pre-release correction list to raise the share of fully-coded claims. Prevent Duplicate Billing to Protect Revenue provides a weekly review queue of suspected duplicate clusters to lift the share of de-duplicated records.</p><p>With Databricks AI, quality teams can triage, investigate, and validate data issues conversationally, turning data integrity from a cost center into a competitive differentiator for Samples healthverity.</p>",
       "use_cases": [
         {
           "No": "N03-U01",
           "Name": "Detect Abnormal Provider Billing Patterns with Investigation Queue",
-          "usecase": "Detect Billing Anomalies to Prevent Revenue Loss",
+          "usecase": "Detect Billing Anomalies to Prevent Loss",
           "Business Domain": "Quality",
           "Subdomain": "Billing Integrity",
           "type": "Risk",
@@ -1035,7 +1035,7 @@
         {
           "No": "N03-U02",
           "Name": "Classify Claim Coding Completeness with Pre-Release Correction Actions",
-          "usecase": "Classify Coding Completeness to Improve Data Quality",
+          "usecase": "Classify Coding Completeness for Data Quality",
           "Business Domain": "Quality",
           "Subdomain": "Coding Completeness",
           "type": "Improvement",
@@ -1290,7 +1290,7 @@
         {
           "No": "N03-U05",
           "Name": "Detect Discharge Status Anomalies with Institutional Data Audit Queue",
-          "usecase": "Flag Discharge Coding Errors to Ensure Compliance",
+          "usecase": "Flag Discharge Coding Errors for Compliance",
           "Business Domain": "Quality",
           "Subdomain": "Coding Completeness",
           "type": "Risk",
@@ -1375,7 +1375,7 @@
         {
           "No": "N03-U06",
           "Name": "Predict Patient Longitudinal Continuity with Data Gap Remediation Actions",
-          "usecase": "Predict Record Continuity to Improve Data Quality",
+          "usecase": "Predict Record Continuity for Data Quality",
           "Business Domain": "Quality",
           "Subdomain": "Coding Completeness",
           "type": "Improvement",
@@ -1546,12 +1546,12 @@
     },
     {
       "domain_name": "Partnerships",
-      "summary": "<p>The Partnerships domain determines the breadth and depth of Samples healthverity's data footprint, directing sourcing toward the specialties, hubs, and providers that most expand coverage and value. Strong partnerships translate directly into richer cohorts and more complete offerings.</p><p>The opportunities are strategic. Fill Specialty Coverage Gaps to Grow Revenue allows the Data Acquisition Manager to prioritize which specialty data to source next, increasing complete specialty cohorts. Prioritize Referral Hubs to Grow Revenue helps the Partnerships Lead target outreach to high-centrality provider hubs, while Prioritize Provider Networks to Grow Revenue focuses sourcing on top-contributing providers to raise high-value claim coverage.</p><p>Databricks AI lets partnership teams interrogate network centrality, coverage gaps, and provider contribution in plain language, sharpening outreach decisions and accelerating the growth of Samples healthverity's data supply.</p>",
+      "summary": "<p>The Partnerships domain determines the breadth and depth of Samples healthverity's data footprint, directing sourcing toward the specialties, hubs, and providers that most expand coverage and value. Strong partnerships translate directly into richer cohorts and more complete offerings.</p><p>The opportunities are strategic. Fill Specialty Gaps to Grow Revenue allows the Data Acquisition Manager to prioritize which specialty data to source next, increasing complete specialty cohorts. Prioritize Referral Hubs to Grow Revenue helps the Partnerships Lead target outreach to high-centrality provider hubs, while Prioritize Provider Networks to Grow Revenue focuses sourcing on top-contributing providers to raise high-value claim coverage.</p><p>Databricks AI lets partnership teams interrogate network centrality, coverage gaps, and provider contribution in plain language, sharpening outreach decisions and accelerating the growth of Samples healthverity's data supply.</p>",
       "use_cases": [
         {
           "No": "N04-U01",
           "Name": "Predict Provider Taxonomy Specialty Gaps with Sourcing Prioritization List",
-          "usecase": "Fill Specialty Coverage Gaps to Grow Revenue",
+          "usecase": "Fill Specialty Gaps to Grow Revenue",
           "Business Domain": "Partnerships",
           "Subdomain": "Partnership Sourcing",
           "type": "Opportunity",
@@ -1806,7 +1806,7 @@
         {
           "No": "N04-U04",
           "Name": "Forecast Monthly Claim Volume with Capacity Planning Recommendations",
-          "usecase": "Forecast Claim Volume to Reduce Operational Cost",
+          "usecase": "Forecast Claim Volume to Reduce Cost",
           "Business Domain": "Partnerships",
           "Subdomain": "Partnership Sourcing",
           "type": "Opportunity",

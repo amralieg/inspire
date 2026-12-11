@@ -1,7 +1,7 @@
 {
   "business_name": "Samples bakehouse",
   "title": "Samples bakehouse Use Cases Catalog",
-  "executive_summary": "<p>Samples bakehouse operates in a business where margins are shaped daily by what comes out of the oven, what sells before close, and how customers feel about every visit. This catalog positions Samples bakehouse to turn its operational, sales, and customer-voice data into a durable competitive advantage, moving from intuition-led decisions to evidence-led ones across production, pricing, and franchise execution.</p><p>Concrete opportunities make this tangible. Forecast Product Demand to Reduce Waste lets production planners right-size next-day batches so unsold quantity waste shrinks while recovering lost sales. Reduce Customer Attrition to Protect Revenue gives retention teams a ranked queue of at-risk customers to defend spend before it lapses. Detect Shifting Customer Concerns to Lower Risk surfaces emerging themes across review periods before they harden into reputation damage.</p><p>With Databricks AI, Samples bakehouse can unlock these outcomes without heavy engineering overhead, letting business owners query data in plain language, operationalize forecasts, and act on customer sentiment at the pace a bakery and franchise network demands. The result is a measurable lift in revenue protection, margin recovery, and brand strength.</p>",
+  "executive_summary": "<p>Samples bakehouse operates in a business where margins are shaped daily by what comes out of the oven, what sells before close, and how customers feel about every visit. This catalog positions Samples bakehouse to turn its operational, sales, and customer-voice data into a durable competitive advantage, moving from intuition-led decisions to evidence-led ones across production, pricing, and franchise execution.</p><p>Concrete opportunities make this tangible. Forecast Product Demand to Reduce Waste lets production planners right-size next-day batches so unsold quantity waste shrinks while recovering lost sales. Reduce Customer Attrition to Protect Revenue gives retention teams a ranked queue of at-risk customers to defend spend before it lapses. Detect Shifting Concerns to Lower Risk surfaces emerging themes across review periods before they harden into reputation damage.</p><p>With Databricks AI, Samples bakehouse can unlock these outcomes without heavy engineering overhead, letting business owners query data in plain language, operationalize forecasts, and act on customer sentiment at the pace a bakery and franchise network demands. The result is a measurable lift in revenue protection, margin recovery, and brand strength.</p>",
   "domains_summary": "Menu: 5 use cases, Customers: 6 use cases, Sales: 5 use cases, Franchise: 5 use cases, Complaints: 2 use cases, Sentiment: 1 use cases, Advocacy: 3 use cases, Trends: 2 use cases, Moderation: 1 use cases",
   "column_registry": {
     "1": "samples.bakehouse.media_gold_reviews_chunked.franchiseID, INT",
@@ -39,7 +39,7 @@
   "domains": [
     {
       "domain_name": "Menu",
-      "summary": "<p>The Menu domain is where Samples bakehouse converts baking craft into profitable, waste-aware assortment decisions. It governs what is produced, how it is bundled, and how local tastes shape each counter, making it central to both margin and customer satisfaction.</p><p>Forecast Product Demand to Reduce Waste equips production planners to adjust next-day batch sizes per product, cutting unsold quantity waste while recovering lost sales. Increase Basket Size to Grow Revenue arms merchandising managers with bundle and counter-prompt offers that lift average totalPrice and quantity per transaction. Optimize Local Product Mix to Grow Revenue tailors assortment plans per location to match regional demand.</p><p>With Databricks AI, these decisions become fast and repeatable, letting teams forecast, test bundles, and refine local mix directly from their data to grow revenue and shrink waste at the same time.</p>",
+      "summary": "<p>The Menu domain is where Samples bakehouse converts baking craft into profitable, waste-aware assortment decisions. It governs what is produced, how it is bundled, and how local tastes shape each counter, making it central to both margin and customer satisfaction.</p><p>Forecast Product Demand to Reduce Waste equips production planners to adjust next-day batch sizes per product, cutting unsold quantity waste while recovering lost sales. Increase Basket Size to Grow Revenue arms merchandising managers with bundle and counter-prompt offers that lift average totalPrice and quantity per transaction. Optimize Local Product Mix for Revenue tailors assortment plans per location to match regional demand.</p><p>With Databricks AI, these decisions become fast and repeatable, letting teams forecast, test bundles, and refine local mix directly from their data to grow revenue and shrink waste at the same time.</p>",
       "use_cases": [
         {
           "No": "N01-U01",
@@ -228,7 +228,7 @@
         {
           "No": "N01-U03",
           "Name": "Optimize Product Mix by Franchise with Localized Menu Assortment Plan",
-          "usecase": "Optimize Local Product Mix to Grow Revenue",
+          "usecase": "Optimize Local Product Mix for Revenue",
           "Business Domain": "Menu",
           "Subdomain": "Menu Strategy",
           "type": "Opportunity",
@@ -1013,12 +1013,12 @@
     },
     {
       "domain_name": "Sales",
-      "summary": "<p>The Sales domain safeguards the integrity of every transaction at Samples bakehouse, ensuring pricing is correct, scenarios are informed, and anomalies are caught early. It is a frontline defender of margin and revenue.</p><p>Recover Margin Leakage from Pricing Gaps to Protect Revenue delivers the pricing manager a product-level correction list that closes the gap between expected and realized value. Simulate Pricing Scenarios to Grow Revenue helps choose price points that maximize expected totalPrice while balancing volume, and Detect Sales Anomalies to Protect Revenue flags abnormal product-day sales for rapid correction.</p><p>With Databricks AI, pricing and operations teams can run corrections, scenarios, and anomaly reviews on demand, converting pricing discipline into recovered and protected revenue.</p>",
+      "summary": "<p>The Sales domain safeguards the integrity of every transaction at Samples bakehouse, ensuring pricing is correct, scenarios are informed, and anomalies are caught early. It is a frontline defender of margin and revenue.</p><p>Recover Margin Lost to Pricing Gaps delivers the pricing manager a product-level correction list that closes the gap between expected and realized value. Simulate Pricing Scenarios to Grow Revenue helps choose price points that maximize expected totalPrice while balancing volume, and Detect Sales Anomalies to Protect Revenue flags abnormal product-day sales for rapid correction.</p><p>With Databricks AI, pricing and operations teams can run corrections, scenarios, and anomaly reviews on demand, converting pricing discipline into recovered and protected revenue.</p>",
       "use_cases": [
         {
           "No": "N03-U01",
           "Name": "Identify Underpriced Products from Price Realization Gaps with Pricing Correction List",
-          "usecase": "Recover Margin Leakage from Pricing Gaps to Protect Revenue",
+          "usecase": "Recover Margin Lost to Pricing Gaps",
           "Business Domain": "Sales",
           "Subdomain": "Pricing Optimization",
           "type": "Opportunity",
@@ -1279,7 +1279,7 @@
         {
           "No": "N03-U04",
           "Name": "Detect Payment Method Shift Toward Cash with Reconciliation Audit Queue",
-          "usecase": "Detect Payment Mix Shifts to Lower Risk",
+          "usecase": "Detect Payment Mix Shifts Early",
           "Business Domain": "Sales",
           "Subdomain": "Revenue Protection",
           "type": "Risk",
@@ -1450,7 +1450,7 @@
     },
     {
       "domain_name": "Franchise",
-      "summary": "<p>The Franchise domain is the backbone of consistent, scalable growth for Samples bakehouse, aligning each location's planning, staffing, and performance to a shared standard. Strong franchise execution directly shapes profitability and brand trust.</p><p>Forecast Franchise Revenue to Improve Planning gives operations directors per-franchise forecasts to set purchasing and cash-flow commitments. Optimize Staffing to Reduce Labor Cost aligns shift coverage to forecasted peaks, cutting idle labor and understaffed rushes, while Close Franchise Performance Gaps to Improve Consistency targets coaching by peer group to raise consistency.</p><p>Databricks AI makes these forecasts and coaching priorities accessible to franchise leaders, enabling tighter planning, leaner labor cost, and a more uniform guest experience across the network.</p>",
+      "summary": "<p>The Franchise domain is the backbone of consistent, scalable growth for Samples bakehouse, aligning each location's planning, staffing, and performance to a shared standard. Strong franchise execution directly shapes profitability and brand trust.</p><p>Forecast Franchise Revenue to Improve Planning gives operations directors per-franchise forecasts to set purchasing and cash-flow commitments. Optimize Staffing to Reduce Labor Cost aligns shift coverage to forecasted peaks, cutting idle labor and understaffed rushes, while Close Franchise Gaps for Consistency targets coaching by peer group to raise consistency.</p><p>Databricks AI makes these forecasts and coaching priorities accessible to franchise leaders, enabling tighter planning, leaner labor cost, and a more uniform guest experience across the network.</p>",
       "use_cases": [
         {
           "No": "N04-U01",
@@ -1625,7 +1625,7 @@
         {
           "No": "N04-U03",
           "Name": "Segment Franchises by Review Topic Fingerprint with Peer Benchmark Coaching",
-          "usecase": "Close Franchise Performance Gaps to Improve Consistency",
+          "usecase": "Close Franchise Gaps for Consistency",
           "Business Domain": "Franchise",
           "Subdomain": "Franchise Performance",
           "type": "Improvement",
@@ -1881,12 +1881,12 @@
     },
     {
       "domain_name": "Complaints",
-      "summary": "<p>The Complaints domain turns customer frustration into a structured roadmap for improvement at Samples bakehouse. It is responsible for detecting recurring issues and directing field attention where it matters most to customer experience.</p><p>Identify Product Quality Issues to Improve Customer Experience lets the product quality lead reprioritize fixes based on extracted theme frequency across customer feedback. Close Service Gaps to Improve Customer Experience provides regional managers a coaching priority list focused on statistically confirmed service shortfalls.</p><p>With Databricks AI, complaint text becomes an organized, ranked signal, allowing leaders to fix root causes faster and measurably improve the guest experience.</p>",
+      "summary": "<p>The Complaints domain turns customer frustration into a structured roadmap for improvement at Samples bakehouse. It is responsible for detecting recurring issues and directing field attention where it matters most to customer experience.</p><p>Identify Product Issues Hurting Customers lets the product quality lead reprioritize fixes based on extracted theme frequency across customer feedback. Close Service Gaps for Customers provides regional managers a coaching priority list focused on statistically confirmed service shortfalls.</p><p>With Databricks AI, complaint text becomes an organized, ranked signal, allowing leaders to fix root causes faster and measurably improve the guest experience.</p>",
       "use_cases": [
         {
           "No": "N05-U01",
           "Name": "Extract Recurring Complaint Themes from Reviews with Product Fix Action List",
-          "usecase": "Identify Product Quality Issues to Improve Customer Experience",
+          "usecase": "Identify Product Issues Hurting Customers",
           "Business Domain": "Complaints",
           "Subdomain": "Complaint Analysis",
           "type": "Improvement",
@@ -1971,7 +1971,7 @@
         {
           "No": "N05-U02",
           "Name": "Detect Franchises Lagging the Network Sentiment Average with Coaching Priority List",
-          "usecase": "Close Service Gaps to Improve Customer Experience",
+          "usecase": "Close Service Gaps for Customers",
           "Business Domain": "Complaints",
           "Subdomain": "Complaint Analysis",
           "type": "Problem",
@@ -2148,12 +2148,12 @@
     },
     {
       "domain_name": "Advocacy",
-      "summary": "<p>The Advocacy domain amplifies what customers already love about Samples bakehouse, turning authentic praise into growth. It is responsible for identifying strengths and channeling them into marketing and franchise learning.</p><p>Identify Customer Praise Drivers to Grow Revenue helps the marketing manager prioritize which proven strengths to feature per franchise. Extract Winning Themes to Grow Revenue delivers a ranked list of customer-authentic praise themes to seed campaigns, and Identify Top Franchises to Grow Revenue provides an advocacy scorecard that highlights which locations to study and replicate.</p><p>With Databricks AI, these praise signals are surfaced and ranked automatically, letting marketing and operations scale what works and grow positively-driven revenue.</p>",
+      "summary": "<p>The Advocacy domain amplifies what customers already love about Samples bakehouse, turning authentic praise into growth. It is responsible for identifying strengths and channeling them into marketing and franchise learning.</p><p>Identify Praise Drivers to Grow Revenue helps the marketing manager prioritize which proven strengths to feature per franchise. Extract Winning Themes to Grow Revenue delivers a ranked list of customer-authentic praise themes to seed campaigns, and Identify Top Franchises to Grow Revenue provides an advocacy scorecard that highlights which locations to study and replicate.</p><p>With Databricks AI, these praise signals are surfaced and ranked automatically, letting marketing and operations scale what works and grow positively-driven revenue.</p>",
       "use_cases": [
         {
           "No": "N07-U01",
           "Name": "Classify Review Chunks by Praise Drivers with Marketing Message Playbook",
-          "usecase": "Identify Customer Praise Drivers to Grow Revenue",
+          "usecase": "Identify Praise Drivers to Grow Revenue",
           "Business Domain": "Advocacy",
           "Subdomain": "Advocacy Insights",
           "type": "Opportunity",
@@ -2409,12 +2409,12 @@
     },
     {
       "domain_name": "Trends",
-      "summary": "<p>The Trends domain gives Samples bakehouse foresight, detecting how customer concerns and satisfaction evolve over time. It is essential for staying ahead of risk rather than reacting to it.</p><p>Detect Shifting Customer Concerns to Lower Risk lets the customer experience director act on emerging topic shifts across review_date periods, changing focus before issues escalate. Anticipate Satisfaction Decline to Protect Revenue uses forecasts to decide which franchises receive preemptive coaching or resource support.</p><p>Databricks AI turns time-based signals into early warnings, enabling leaders to intervene proactively and protect both reputation and revenue.</p>",
+      "summary": "<p>The Trends domain gives Samples bakehouse foresight, detecting how customer concerns and satisfaction evolve over time. It is essential for staying ahead of risk rather than reacting to it.</p><p>Detect Shifting Concerns to Lower Risk lets the customer experience director act on emerging topic shifts across review_date periods, changing focus before issues escalate. Anticipate Satisfaction Decline to Protect Revenue uses forecasts to decide which franchises receive preemptive coaching or resource support.</p><p>Databricks AI turns time-based signals into early warnings, enabling leaders to intervene proactively and protect both reputation and revenue.</p>",
       "use_cases": [
         {
           "No": "N08-U01",
           "Name": "Detect Emerging Review Topic Shifts with Early Warning Briefing",
-          "usecase": "Detect Shifting Customer Concerns to Lower Risk",
+          "usecase": "Detect Shifting Concerns to Lower Risk",
           "Business Domain": "Trends",
           "Subdomain": "Review Trends",
           "type": "Risk",
@@ -2585,12 +2585,12 @@
     },
     {
       "domain_name": "Moderation",
-      "summary": "<p>The Moderation domain defends the credibility of the customer voice that Samples bakehouse increasingly relies on for decisions. Protecting review integrity protects the brand's reputation and the trust behind every data-driven choice.</p><p>Prevent Fake Review Manipulation to Protect Reputation lets the trust and safety lead triage suspected manipulation faster, reducing the count of near-duplicate chunks and keeping authentic feedback trustworthy.</p><p>With Databricks AI, suspicious patterns are surfaced quickly, allowing the team to safeguard review integrity and ensure every downstream insight rests on honest customer signal.</p>",
+      "summary": "<p>The Moderation domain defends the credibility of the customer voice that Samples bakehouse increasingly relies on for decisions. Protecting review integrity protects the brand's reputation and the trust behind every data-driven choice.</p><p>Prevent Fake Reviews to Protect Reputation lets the trust and safety lead triage suspected manipulation faster, reducing the count of near-duplicate chunks and keeping authentic feedback trustworthy.</p><p>With Databricks AI, suspicious patterns are surfaced quickly, allowing the team to safeguard review integrity and ensure every downstream insight rests on honest customer signal.</p>",
       "use_cases": [
         {
           "No": "N09-U01",
           "Name": "Detect Duplicate or Fake Review Clusters with Moderation Investigation Queue",
-          "usecase": "Prevent Fake Review Manipulation to Protect Reputation",
+          "usecase": "Prevent Fake Reviews to Protect Reputation",
           "Business Domain": "Moderation",
           "Subdomain": "Review Integrity",
           "type": "Risk",

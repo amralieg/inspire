@@ -3,7 +3,7 @@
 **Business Name:** Samples nyctaxi
 
 ## Executive Summary
-Samples nyctaxi operates in one of the most data-rich environments in urban mobility, where every trip generates signals about fares, demand, duration, and revenue that can be turned into decisive commercial advantage. This catalog charts a clear path for Samples nyctaxi to convert that raw trip-level data into margin, service quality, and growth through the strategic use of AI and Databricks AI. Concrete opportunities already stand out. Predict Trip Fares to Grow Revenue enables upfront fare quotes grounded in predicted fare_amount to lift booked-trip conversion, while Forecast Trip Demand to Reduce Idle Cost repositions vehicles each shift to raise served-trip volume and cut idle time. On the integrity side, Detect Fare Irregularities to Protect Revenue gives revenue assurance teams a daily queue of flagged trips to recover under-billed fares. Together these show how predictive and generative AI move Samples nyctaxi from reactive reporting to proactive, revenue-shaping decisions. Databricks AI is the accelerant that makes this practical, letting analysts and operators interrogate trip data in natural language, build models faster, and operationalize insights without heavy engineering overhead. The result is a durable competitive edge: smarter pricing, leaner fleet operations, protected revenue, and sustained top-line growth.
+Samples nyctaxi operates in one of the most data-rich environments in urban mobility, where every trip generates signals about fares, demand, duration, and revenue that can be turned into decisive commercial advantage. This catalog charts a clear path for Samples nyctaxi to convert that raw trip-level data into margin, service quality, and growth through the strategic use of AI and Databricks AI. Concrete opportunities already stand out. Predict Trip Fares to Grow Revenue enables upfront fare quotes grounded in predicted fare_amount to lift booked-trip conversion, while Forecast Demand to Reduce Idle Cost repositions vehicles each shift to raise served-trip volume and cut idle time. On the integrity side, Detect Fare Irregularities to Protect Revenue gives revenue assurance teams a daily queue of flagged trips to recover under-billed fares. Together these show how predictive and generative AI move Samples nyctaxi from reactive reporting to proactive, revenue-shaping decisions. Databricks AI is the accelerant that makes this practical, letting analysts and operators interrogate trip data in natural language, build models faster, and operationalize insights without heavy engineering overhead. The result is a durable competitive edge: smarter pricing, leaner fleet operations, protected revenue, and sustained top-line growth.
 
 ## Overview
 - **Total Use Cases:** 12
@@ -147,9 +147,9 @@ The Pricing Manager selects zone-hour pricing scenarios, aiming to increase tota
 ### Fleet
 *3 use cases*
 
-The Fleet domain determines how efficiently Samples nyctaxi matches supply to demand, directly shaping both cost and service availability. Its core responsibility is to ensure the right vehicles are in the right places at the right times, minimizing idle hours while maximizing served trips. Forecast Trip Demand to Reduce Idle Cost allows the Fleet Operations Manager to re-position vehicles each shift, increasing served-trip volume and cutting costly idle time. Detect Demand Shifts to Reduce Cost helps the Workforce Planning Lead rebalance shift coverage against emerging demand trends, while Classify Trip Profiles to Improve Efficiency enables the Fleet Planning Manager to tune vehicle allocation by profile mix per zone to improve revenue-per-mile in fare terms. Databricks AI accelerates these forecasts and classifications, giving fleet planners responsive, explainable tools to run leaner, more profitable operations.
+The Fleet domain determines how efficiently Samples nyctaxi matches supply to demand, directly shaping both cost and service availability. Its core responsibility is to ensure the right vehicles are in the right places at the right times, minimizing idle hours while maximizing served trips. Forecast Demand to Reduce Idle Cost allows the Fleet Operations Manager to re-position vehicles each shift, increasing served-trip volume and cutting costly idle time. Detect Demand Shifts to Reduce Cost helps the Workforce Planning Lead rebalance shift coverage against emerging demand trends, while Classify Trip Profiles to Improve Efficiency enables the Fleet Planning Manager to tune vehicle allocation by profile mix per zone to improve revenue-per-mile in fare terms. Databricks AI accelerates these forecasts and classifications, giving fleet planners responsive, explainable tools to run leaner, more profitable operations.
 
-#### #3 [N02-U01](https://<workspace-host>/editor/notebooks/1123456789000005): Forecast Trip Demand to Reduce Idle Cost
+#### #3 [N02-U01](https://<workspace-host>/editor/notebooks/1123456789000005): Forecast Demand to Reduce Idle Cost
 
 *Forecast Trip Demand by Pickup Zone with Fleet Positioning Recommendations*
 
@@ -317,7 +317,7 @@ The Service Quality Lead works a ranked alert queue of abnormally slow trips, ta
 ### Revenue
 *3 use cases*
 
-The Revenue domain focuses on growing and stabilizing Samples nyctaxi's top line by aligning incentives, expectations, and commercial focus with real demand patterns. It translates predictive insight into coordinated actions that drive measurable financial outcomes. Forecast Revenue Peaks to Grow Revenue enables the Driver Incentives Manager to schedule bonus windows around forecast revenue peaks to lift total fare_amount, while Forecast Trip Duration to Improve Satisfaction helps the Customer Experience Manager set corridor-level arrival estimates that reduce the gap between promised and actual times. Identify Top Trip Corridors to Grow Revenue lets the Commercial Strategy Lead concentrate supply and promotional spend on the vital-few corridors to grow total fare revenue. Databricks AI empowers these teams to forecast, test, and act with speed, turning revenue strategy into a continuous, insight-led practice.
+The Revenue domain focuses on growing and stabilizing Samples nyctaxi's top line by aligning incentives, expectations, and commercial focus with real demand patterns. It translates predictive insight into coordinated actions that drive measurable financial outcomes. Forecast Revenue Peaks to Grow Revenue enables the Driver Incentives Manager to schedule bonus windows around forecast revenue peaks to lift total fare_amount, while Forecast Trip Duration to Improve Satisfaction helps the Customer Experience Manager set corridor-level arrival estimates that reduce the gap between promised and actual times. Identify Top Corridors to Grow Revenue lets the Commercial Strategy Lead concentrate supply and promotional spend on the vital-few corridors to grow total fare revenue. Databricks AI empowers these teams to forecast, test, and act with speed, turning revenue strategy into a continuous, insight-led practice.
 
 #### #6 [N04-U01](https://<workspace-host>/editor/notebooks/1123456789000008): Forecast Revenue Peaks to Grow Revenue
 
@@ -383,7 +383,7 @@ The Customer Experience Manager sets corridor-level arrival estimates, aiming to
 
 ---
 
-#### #9 [N04-U03](https://<workspace-host>/editor/notebooks/1123456789000010): Identify Top Trip Corridors to Grow Revenue
+#### #9 [N04-U03](https://<workspace-host>/editor/notebooks/1123456789000010): Identify Top Corridors to Grow Revenue
 
 *Reveal Revenue Concentration Across Trip Corridors with Corridor Investment Plan*
 
