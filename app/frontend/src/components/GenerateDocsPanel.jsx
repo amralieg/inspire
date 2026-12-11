@@ -2,6 +2,7 @@ import { Check, CircleAlert, Download, Eye, FolderOpen, Loader2 } from 'lucide-r
 import BackgroundRunBar from './BackgroundRunBar';
 import ModalDialog from './ModalDialog';
 import { PlainMessage } from './TechnicalDetails';
+import FileProblem from './FileProblem';
 import { DocsHeader } from './GenerateDocsPages.jsx';
 import { docsCounts, useDocsRun } from '../lib/docsRun.jsx';
 import { sessionDocsFolder } from '../lib/artifactFiles.js';
@@ -37,13 +38,7 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload, pr
           {done > 0 && <button type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Documents</button>}
         </>
       )}>
-      {problem && (
-        <div role="alert" data-file-problem="" className="flex items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg">
-          <CircleAlert size={14} className="mt-0.5 shrink-0" aria-hidden />
-          <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={problem} as="span" /></div>
-          <button type="button" aria-label="Dismiss" onClick={onDismissProblem} className="shrink-0 font-bold hover:opacity-80">&times;</button>
-        </div>
-      )}
+      {problem && <FileProblem text={problem} onDismiss={onDismissProblem} />}
       <DocsHeader names={run.names} pages={run.pages} pageId="progress" made />
       <section data-docs-page="progress" aria-label="Progress" className="space-y-3">
         <p aria-live="polite" className="text-sm font-bold text-text-primary">

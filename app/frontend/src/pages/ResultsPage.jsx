@@ -33,7 +33,6 @@ import {
   Star,
   ShieldAlert,
   Boxes,
-  AlertTriangle,
   XCircle,
   Archive,
 } from 'lucide-react';
@@ -146,6 +145,7 @@ import { useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
 import { PlainMessage } from '../components/TechnicalDetails';
+import FileProblem from '../components/FileProblem';
 import WaitingForAccess from '../components/WaitingForAccess';
 
 /* ── Date formatter for session display ── */
@@ -2428,13 +2428,7 @@ export default function ResultsPage({
         </>
       )}
 
-      {fileProblem && !docsPanelOpen && (
-        <div role="alert" data-file-problem="" className="fixed bottom-4 inset-x-4 z-toast mx-auto flex max-w-xl items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg shadow-elevated">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-          <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={fileProblem} as="span" /></div>
-          <button type="button" aria-label="Dismiss" onClick={() => setFileProblem('')} className="shrink-0 font-bold hover:opacity-80">&times;</button>
-        </div>
-      )}
+      {fileProblem && !docsPanelOpen && <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />}
 
         {calcFor && (
           <CalculateValueDialog key={trackingIdOf(calcFor)} uc={calcFor} table={tableOfUseCase(calcFor)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDb} warehouseId={warehouseId}
