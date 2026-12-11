@@ -39,3 +39,14 @@ test('xlsxDoc uses the shared use case link, not a local copy', () => {
   assert.doesNotMatch(x, /const useCaseLink/);
   assert.match(x, /from '\.\.\/brand\.js'/);
 });
+
+const PNG1 = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')); // node has no canvas: the app passes the rendered Nova, so the test does too
+// REQ-624: the Excel Summary wears the go/inspire name and the Nova logo (rendered, not grep'd).
+test('Excel Summary: B1 says go/inspire and the Nova logo is embedded', async () => {
+  const [{ buildXlsx }, { buildDocModel }, { default: JSZip }] = await Promise.all([import('../src/lib/docgen/xlsxDoc.js'), import('../src/lib/docgen/docModel.js'), import('jszip')]);
+  const model = buildDocModel({ businessName: 'B', useCases: [{ No: 'AI1-UC1', Name: 'First', 'Business Domain': 'Ops', 'Inspire Score': 8.6 }], values: {}, options: { languages: ['English'] } });
+  const zip = await JSZip.loadAsync(await (await buildXlsx({ ...model, nova: { bytes: PNG1 } }, ['name'], null, [])).arrayBuffer());
+  const strings = await zip.file('xl/sharedStrings.xml').async('string');
+  assert.ok(strings.includes(`>${B.BRAND_NAME}<`), 'the Summary names the product');
+  assert.ok(Object.keys(zip.files).some((f) => /^xl\/media\/.+\.png$/.test(f)), 'the Nova logo image is in the workbook');
+});
