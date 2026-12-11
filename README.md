@@ -31,3 +31,6 @@ A commit hook on Amr's Mac blocks real emails, workspace hosts and Mac paths, so
 | `<MAC_HOME>` | Amr's Mac home folder; Mac-only paths, not available to you |
 
 The inbox (`ledger/inbox.jsonl`) holds only what Amr typed in Inspire sessions; agent reports, notifications and other projects were removed.
+
+## tools/install
+`install_sha.py <sha> --app <scratch-app> --assets-tar build` installs an Inspire SHA on a scratch app (scratch apps only; needs build_release.*, install_guard.py alongside).
