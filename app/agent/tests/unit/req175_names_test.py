@@ -155,3 +155,33 @@ def test_a_person_typed_name_is_always_the_title(agent_ns):
     obj = make(agent_ns)
     uc = {"Name": "Predict Customer Churn", "usecase": "Stop Customer Losses", "user_use_case_name": "My own words"}
     assert obj._doc_use_case_title(uc, "English") == "My own words"
+
+
+def _shipped_demo_names():
+    import glob, json, os
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "demos")
+    names = []
+
+    def walk(o, src):
+        if isinstance(o, dict):
+            if "No" in o and "usecase" in o:
+                names.append((os.path.basename(src), o["No"], o["usecase"]))
+            for v in o.values():
+                walk(v, src)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, src)
+    for path in sorted(glob.glob(os.path.join(root, "*", "docs", "Samples *-dbx_inspire.json"))):
+        with open(path, encoding="utf-8") as handle:
+            walk(json.load(handle), path)
+    return names
+
+
+def test_every_shipped_demo_name_is_at_most_six_words(agent_ns):
+    """REQ-175: the sample demo catalogs ship names of 2 to 6 words. 63 names; 21 were 7 to 9 words."""
+    names = _shipped_demo_names()
+    assert len(names) == 63
+    obj = make(agent_ns)
+    bad = [(src, no, name) for src, no, name in names
+           if any(i.startswith("words:") for i in obj._use_case_name_issues({"Name": name}))]
+    assert not bad, f"{len(bad)} of {len(names)} demo names break the word count: {bad[:3]}"
