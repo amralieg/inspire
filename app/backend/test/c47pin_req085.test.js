@@ -15,3 +15,20 @@ for (const id of ['nyctaxi', 'tpcds-retail']) {
     }
   });
 }
+
+// REQ-085 (r085): the recorded My work of each demo lists that demo's MVP activity with a status and a record to open; an empty recording (total 0) hides the route's point.
+for (const id of ['nyctaxi', 'tpcds-retail']) {
+  test(`REQ-085: the ${id} showcase records a My work answer that lists the demo MVP activity with status and a record link`, () => {
+    for (const [mvp, bundle] of Object.entries(ALL[id].mvps)) {
+      const key = Object.keys(bundle.api).find((k) => k.startsWith('POST /api/my_work') && k.includes('"window":"all"'));
+      assert.ok(key, `${id}/${mvp} records the all-time My work answer`);
+      const { status, body } = bundle.api[key];
+      assert.equal(status, 200, `${id}/${mvp} My work answers 200`);
+      assert.ok(body.total > 0 && body.activity.length > 0, `${id}/${mvp} My work lists activity (recorded total ${body.total})`);
+      for (const a of body.activity) {
+        assert.ok(a.status, `${id}/${mvp} activity row ${a.key} has a status`);
+        assert.ok(a.key && a.page === Object.keys(body.pages)[0], `${id}/${mvp} activity row links to a record of the MVP page`);
+      }
+    }
+  });
+}
