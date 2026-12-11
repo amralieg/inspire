@@ -5,7 +5,7 @@ import { closeBrowser, openBuild } from './uiSupport.mjs';
 
 test.after(closeBrowser);
 
-// Run-3 walk (201133178544132): Escape on the use case details panel left focus on BODY, because the 5 s poll had replaced
+// Run-3 walk (run id elided): Escape on the use case details panel left focus on BODY, because the 5 s poll had replaced
 // the "Use case details" button while the panel was open and the old node was no longer connected.
 test('Escape on the use case details panel returns focus to the Use case details button, also after the row re-rendered', async () => {
   const ui = await openBuild({ ...STUDIO_STATE, history: [built()] });

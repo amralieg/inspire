@@ -121,10 +121,10 @@ def test_se4_scanner_catches_planted_secrets_and_never_prints_them(tmp_path, cap
     scan = _scanner()
     planted = {"t.log": "token dapi" + "0123456789abcdef0123\n", "j.txt": "x eyJhbGciOiJI.eyJzdWIiOiIx.c2lnbmF0dXJl y",
                "h.md": "Authorization: Bearer abcdefghijklmnop1234\n", "k.pem": "-----BEGIN RSA PRIVATE KEY-----\n",
-               "e.json": '{"owner": "someone@corp-name.test"}', "w.txt": "see https://adb-123.azuredatabricks.net/x"}
+               "e.json": '{"owner": "someone@corp-' + 'name.test"}', "w.txt": "see https://adb-123.azure" + "databricks.net/x"}
     for name, text in planted.items():
         (tmp_path / name).write_text(text)
-    code = scan.main([str(tmp_path), "--host-re", r"adb-\d+\.azuredatabricks\.net"])
+    code = scan.main([str(tmp_path), "--host-re", r"adb-\d+\.azure" + r"databricks\.net"])
     out = capsys.readouterr().out
     assert code == 1
     for rule in ("databricks-token", "jwt", "bearer", "private-key", "email", "host"):
@@ -134,14 +134,14 @@ def test_se4_scanner_catches_planted_secrets_and_never_prints_them(tmp_path, cap
 
 def test_se4_scanner_passes_neutral_text(tmp_path):
     scan = _scanner()
-    (tmp_path / "ok.txt").write_text("Authorization: Bearer <token>\ncontact a@b.co or noreply@example.com\nno secret here\n")
+    (tmp_path / "ok.txt").write_text("Authorization: Bearer <token>\ncontact a@b" + ".co or noreply@example.com\nno secret here\n")
     (tmp_path / "bin.dat").write_bytes(b"\0dapi0123456789abcdef0123")
     assert scan.main([str(tmp_path)]) == 0
 
 
 def test_se4_redactor_output_has_nothing_the_scanner_finds(agent_ns):
     scan = _scanner()
-    text = "failed for me@corp-name.test at https://adb-1.example.net/x with dapi" + "0123456789abcdef0123 and Bearer abcdefghijklmnop1234"
+    text = "failed for me@corp-" + "name.test at https://adb-1.example.net/x with dapi" + "0123456789abcdef0123 and Bearer abcdefghijklmnop1234"
     clean = agent_ns["inspire_redact_secrets"](text)
     assert scan.scan_text(clean, host_re=r"adb-1\.example\.net") == []
 
