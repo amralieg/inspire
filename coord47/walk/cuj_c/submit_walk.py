@@ -2,13 +2,12 @@
 """Submit one serverless walk on my-uae and (by default) wait and print its results.
 
 usage: submit_walk.py <script.mjs> [--app URL] [--label text] [--no-wait] [-- script args...]
-Results: /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/<label>_<stamp>/ (results.json, shots/, walk.log).
+Results: $WALK_WS (default /Workspace/Users/<current user>/inspire_c47/walks)/<label>_<stamp>/ (results.json, shots/, walk.log).
 No notifications: email_notifications {} and no webhooks. The walk SP token is minted inside the job.
 """
 import argparse, json, os, subprocess, sys, time
 
 P = "my-uae"
-WS = "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks"
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = "https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
 
@@ -18,6 +17,7 @@ def db(*a, parse=True):
     return json.loads(o) if parse and o.strip() else o
 
 
+WS = os.environ.get("WALK_WS") or f"/Workspace/Users/{db('current-user', 'me')['userName']}/inspire_c47/walks"   # WALK_WS overrides; default is the current user
 argv = sys.argv[1:]
 rest = []
 if "--" in argv:

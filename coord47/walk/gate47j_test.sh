@@ -128,4 +128,9 @@ GATE_SHA='origin/main;x' bash "$G" --dry-run >"$T/bs" 2>&1 </dev/null; rc=$?
 [[ $rc -eq 2 ]] && ! grep -q '^STEP ' "$T/bs" && ok "malformed SHA refused (exit 2)" || bad "malformed SHA not refused (rc $rc)"
 # 3 no committed URL or workspace id
 grep -nE 'databricksapps\.com|\b[0-9]{16}\b' "$G" "$C" "$D/../scripts/rc46_walks.sh" | grep -vE 'SESSION=|FX_|fixture' >/dev/null && bad "hard-coded app URL or workspace id" || ok "no hard-coded app URL or workspace id in gate47j.sh, gate47j_collect.py, rc46_walks.sh"
+# y2c finding 10: one installer (tools/install), no committed e-mail address in the files the gate runs
+[[ ! -e "$D/install_sha.py" ]] && ok "no duplicate coord47/walk/install_sha.py" || bad "duplicate coord47/walk/install_sha.py still tracked"
+grep -q 'sys.path.insert.*tools.*install' "$D/walk_suite.py" && ok "walk_suite.py imports the installer from tools/install" || bad "walk_suite.py does not point at tools/install"
+GF="$G $C $D/../scripts/rc46_walks.sh $D/walk_suite.py $D/submit_walk.py $D/cuj_a/submit_walk.py $D/cuj_c/submit_walk.py $D/cov_docs/submit_walk.py $D/../../tools/install/*.py $D/../../tools/install/*.sh"
+grep -nE '[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.(com|net|org|io)' $GF >"$T/em" && bad "hard-coded e-mail in gate files: $(head -1 "$T/em")" || ok "no hard-coded e-mail address in the gate files"
 exit $fail

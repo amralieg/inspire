@@ -12,10 +12,10 @@ No notifications: email_notifications {} and no webhooks. Walks needing --sessio
 import argparse, json, os, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)  # python -I drops the script dir
+sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "install"))  # python -I drops the script dir; the one installer lives in tools/install
 import install_sha  # noqa: E402  shared: db(), walk_token(), served_state()
 
-WS = "/Workspace/Users/amr.ali@databricks.com/inspire_c47/walks"
+WS = os.environ.get("WALK_WS") or f"/Workspace/Users/{install_sha._me()}/inspire_c47/walks"   # WALK_WS overrides; default is the current user
 DEFAULT_APP = "https://inspire-rc2g-uae-3642885996758754.14.azure.databricksapps.com"
 db = install_sha.db
 
