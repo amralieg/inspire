@@ -40,4 +40,8 @@ grep -q "waitForFunction(() => /Your filters" "$J" && ok "journey waits for the 
 G="$D/gateway_mode.py"; mkdir -p "$T/fakebin"; printf '#!/bin/sh\necho "{\\"effective_boolean_val\\":{\\"value\\":$FAKE_ENFORCED}}"\n' >"$T/fakebin/databricks"; chmod +x "$T/fakebin/databricks"
 PATH="$T/fakebin:$PATH" FAKE_ENFORCED=true python3 "$G" x >/dev/null 2>&1; r1=$?; PATH="$T/fakebin:$PATH" FAKE_ENFORCED=false python3 "$G" x >/dev/null 2>&1; r2=$?
 [[ -f "$G" && $r1 -eq 0 && $r2 -eq 10 ]] && ok "gateway_mode.py: enforced=0, legacy=10" || bad "gateway_mode.py exits $r1/$r2 (want 0/10)"
+# 8 hc12 (INS-AMR-34): N02_openrun must reach the fixture session when it is not among the 5 listed runs (deep link #/build/<session>), and cujc_appassets must use that helper
+A="$D/cuj_c/cujc_appassets.mjs"; OT="${OPENRUN_TEST:-$D/cuj_c/openrun.test.mjs}"
+grep -q "openRunOfSession(page, session, APP, settle)" "$A" && ok "N02 uses openRunOfSession" || bad "N02 has its own 5-button loop (no deep link)"
+node "$OT" >"$T/o8" 2>&1; rc=$?; [[ $rc -eq 0 ]] && ok "N02 reaches a session outside the 5 listed runs ($(tail -1 "$T/o8" | cut -c1-90))" || bad "N02 cannot reach a session outside the 5 listed runs ($(tail -1 "$T/o8" | cut -c1-90))"
 rm -f "$T"/py_* ; exit $fail
