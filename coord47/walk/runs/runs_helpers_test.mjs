@@ -48,4 +48,15 @@ import { withRestore } from './runs_helpers.mjs';
 }
 ok(/await withRestore\(/.test(W) && /ensurePaneClosed\(page\);[^\n]*\s*await showArchived\(page\)\.uncheck\(\);\s*expect\(await pollUntil\(\(\) => has\(page, `\[data-run-row="\$\{id\}"\]`\)\)/.test(W), 'b316 runs_walk.mjs wraps the cells in withRestore and RUN-2 closes the pane before un-checking Show archived');
 ok(/archiveStatus/.test(W) && /pollUntil\(async \(\) => \{[^}]*data-run-row="\$\{a\.run\}"/.test(W), 'b316 RUN-1 records the archive status and waits for the fixture row to leave the default view');
+// k3 (RUN-2): delete-confirm needs a throwaway run the walk made itself; the fixture supplies it, the walk uses it without --delete-run
+const H = await import('./runs_helpers.mjs');
+{
+  const fx = { biz: 'c54k3', rows: [{ plan: 'R1', status: 'Running' }, { plan: 'E1', status: 'Enqueued' }, { plan: 'F1', status: 'Cancelled' }, { plan: 'F2', status: 'Failed' }] };
+  ok(typeof H.pickThrowaway === 'function' && H.pickThrowaway(fx, { run: 'F1' }) === 'F2', 'k3 pickThrowaway takes a finished fixture run that is not --run');
+  ok(typeof H.pickThrowaway === 'function' && H.pickThrowaway({ rows: [{ plan: 'R1', status: 'Running' }] }, {}) === null && H.pickThrowaway(null, {}) === null, 'k3 pickThrowaway never picks a Running/Enqueued run, and returns null with no fixture');
+  ok(typeof H.pickThrowaway === 'function' && H.pickThrowaway(fx, { run: 'F1', explicit: 'X9' }) === 'X9', 'k3 an explicit --delete-run wins');
+}
+ok(/pickThrowaway\(/.test(W) && /DELETE_RUN/.test(W) && /--fixture/.test(W), 'k3 runs_walk.mjs resolves DELETE_RUN from the --fixture file');
+ok(/DELETE_RUN/.test(W) && !/a\['delete-run'\] === id/.test(W), 'k3 delete-confirm runs on the throwaway, not only when it equals --run');
+ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 later cells are PASS (not AMBER) once a throwaway exists');
 process.exit(fail);

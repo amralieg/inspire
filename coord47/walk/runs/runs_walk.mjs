@@ -3,15 +3,18 @@
 //   --dry         read-only: open #/runs, click nothing that changes state, report which selectors exist (none of the rows mutate).
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
-//   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore } from './runs_helpers.mjs';
+//   --delete-run  a run the walk itself created; only this one is ever deleted (first cell only).
+//   --fixture     JSON file {biz, rows:[{plan,status}]} from the fixture job (runs it created); the first finished row that is not --run becomes the throwaway when --delete-run is absent. Neither: delete-confirm is NOT-RUN and the dialog is cancelled.
+import { readFileSync } from 'node:fs';
+import { pickThrowaway, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
 const a = args();
 const out = a.out || `/tmp/c52_runs_walk_${Date.now()}`;
 const DRY = !!a.dry;
-const res = results(out, { walk: 'runs-RUN-1-4', dry: DRY, run: a.run || null, deleteRun: a['delete-run'] || null });
+const DELETE_RUN = pickThrowaway(a.fixture ? JSON.parse(readFileSync(a.fixture, 'utf8')) : null, { run: a.run, explicit: a['delete-run'] });
+const res = results(out, { walk: 'runs-RUN-1-4', dry: DRY, run: a.run || null, deleteRun: DELETE_RUN });
 const CELLS = (a.cells ? a.cells.split(',').map((c) => c.split(':')) : ['desktop', 'wide', 'phone'].flatMap((v) => THEMES.map((t) => [v, t])));
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const expect = (c, msg) => { if (!c) throw new Error(msg); };
@@ -154,7 +157,7 @@ const WALK = {
       await page.waitForTimeout(500);
       expect(await has(page, `[data-run-row="${id}"]`), 'run vanished after Cancel in the delete dialog');
       parts.push(`delete dialog: ${dtxt.replace(/\s+/g, ' ').slice(0, 200)}`);
-      if (!first) return { note: parts.join(' | ') + ' | archive/restore only in the first cell', rag: 'AMBER' };
+      if (!first) return { note: parts.join(' | ') + ' | archive/restore/delete-confirm run once, in the first cell (they change state)', rag: DELETE_RUN || DRY ? 'PASS' : 'AMBER' };
       // Archive (pane closes on archive), reveal with Show archived, restore.
       let archivedNow = true;
       try {
@@ -162,25 +165,28 @@ const WALK = {
       expect(await pollUntil(async () => !(await has(page, `[data-run-row="${id}"]`))), 'archived run still in the default view');
       await showArchived(page).check(); await settle(page, 2500);
       expect(await has(page, `[data-run-section=archived] [data-run-row="${id}"]`), 'archived run not in the Archived section');
-      if (a['delete-run'] === id) {
-        await openPane(page, id); await page.getByRole('button', { name: 'Delete', exact: true }).click();
-        const d2 = page.locator('[data-run-delete], [role=dialog]').filter({ hasText: /not removed/i }).first();
-        await d2.getByRole('button', { name: /^Delete( run)?$/ }).click(); await settle(page, 2500);
-        expect(!(await has(page, `[data-run-row="${id}"]`)), 'deleted run still listed');
-        parts.push('archived then deleted the throwaway run');
-      } else {
-        await openPane(page, id);
-        await page.getByRole('button', { name: 'Restore', exact: true }).click(); await settle(page, 2500);
-        await ensurePaneClosed(page); // b316: the open pane's scrim covers the checkbox (walk 1: uncheck timed out at 20 s)
-        await showArchived(page).uncheck();
-        expect(await pollUntil(() => has(page, `[data-run-row="${id}"]`)), 'restored run not back in the default view');
-        archivedNow = false;
-        parts.push('archived then restored');
-        if (!a['delete-run']) parts.push('delete-confirm NOT-RUN: no --delete-run throwaway');
-        return { note: parts.join(' | '), rag: a['delete-run'] ? 'PASS' : 'AMBER' };
-      }
-      return { note: parts.join(' | ') };
-      } finally { if (archivedNow && a['delete-run'] !== id && ctx.q) await restoreRun(page.request, APP, ctx.q, id); }
+      await openPane(page, id);
+      await page.getByRole('button', { name: 'Restore', exact: true }).click(); await settle(page, 2500);
+      await ensurePaneClosed(page); // b316: the open pane's scrim covers the checkbox (walk 1: uncheck timed out at 20 s)
+      await showArchived(page).uncheck();
+      expect(await pollUntil(() => has(page, `[data-run-row="${id}"]`)), 'restored run not back in the default view');
+      archivedNow = false;
+      parts.push('archived then restored');
+      // k3: delete-confirm on the throwaway run the fixture made (never the --run fixture, never a run the walk did not create).
+      if (!DELETE_RUN) { parts.push('delete-confirm NOT-RUN: no --delete-run / --fixture throwaway'); return { note: parts.join(' | '), rag: 'AMBER' }; }
+      const tid = DELETE_RUN;
+      await archiveRun(page.request, APP, ctx.q, tid); // 409/already archived is fine: the row is looked up in the Archived section below
+      await hash(page, '#/runs');
+      await showArchived(page).check(); await settle(page, 2500);
+      expect(await has(page, `[data-run-section=archived] [data-run-row="${tid}"]`), `throwaway ${tid} not in the Archived section`);
+      await openPane(page, tid); await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      const d2 = page.locator('[data-run-delete], [role=dialog]').filter({ hasText: /not removed/i }).first();
+      await d2.getByRole('button', { name: /^Delete( run)?$/ }).click();
+      expect(await pollUntil(async () => !(await has(page, `[data-run-row="${tid}"]`))), 'deleted throwaway still listed');
+      parts.push(`archived then deleted the throwaway run ${tid}`);
+      await ensurePaneClosed(page); await showArchived(page).uncheck();
+      return { note: parts.join(' | '), rag: 'PASS' };
+      } finally { if (archivedNow && ctx.q) await restoreRun(page.request, APP, ctx.q, id); }
     });
   },
 

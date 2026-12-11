@@ -57,3 +57,9 @@ export function savedCostVerdict(savedCostParts, runId) {
 export async function withRestore(fn, request, app, getQ, planId) {
   try { return await fn(); } finally { if (planId) await restoreRun(typeof request === 'function' ? await request() : request, app, getQ() || {}, planId); }
 }
+// k3 (RUN-2): delete-confirm needs a run the walk made itself. The fixture JSON ({biz, rows:[{plan,status}]}, printed by the fixture job) lists only runs it created; take one that is finished and is not the --run fixture. An explicit --delete-run wins. Never a Running/Enqueued run.
+export function pickThrowaway(fixture, { run = null, explicit = null } = {}) {
+  if (explicit) return explicit;
+  const done = /^(Failed|Cancelled|Canceled|Completed|Done)$/i;
+  return (fixture?.rows || []).find((r) => r.plan && r.plan !== run && done.test(r.status || ''))?.plan || null;
+}
