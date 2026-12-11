@@ -106,6 +106,8 @@ import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, csvPreview, fileExtension, fileProb
 import FilePreview from '../components/FilePreview';
 import GenerateDocsDialog from '../components/GenerateDocsDialog';
 import { docLanguageOf, docValuesOf } from '../lib/docgen/docValues';
+import { buildDocModel } from '../lib/docgen/docModel';
+import { execSummaryParas } from '../lib/docgen/storyParts';
 import { defaultDocOptions, planFiles } from '../lib/docgen/docOptions';
 import { generationFolder, workspaceNotebookUrl } from '../lib/workspaceLinks';
 import ImplementWizard from './ImplementWizard';
@@ -1240,6 +1242,8 @@ export default function ResultsPage({
     return 'Use Cases Catalog';
   })();
   const summaryParagraphs = executiveSummaryOf(results);
+  // REQ-811: the Overview tells the labelled story the documents tell (REQ-808), from the use cases, their values and the agent's summary.
+  const execParas = useMemo(() => (summaryParagraphs.length && builtUseCases.length ? execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs })) : summaryParagraphs), [results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const domainsSummary = typeof results?.domains_summary === 'string' ? results.domains_summary.trim() : '';
 
   // Auto-load artifacts to discover notebook paths and document previews (server PAT counts as auth)
@@ -2414,7 +2418,7 @@ export default function ResultsPage({
                   setFilterMvp={setFilterMvp}
                   showRunValue={!embedded}
                   starredCount={starredCount}
-                  summaryParagraphs={summaryParagraphs}
+                  summaryParagraphs={execParas}
                   techniqueCount={techniqueCount}
                   uniqueSubdomainCount={uniqueSubdomainCount}
                   v130Session={v130Session}
