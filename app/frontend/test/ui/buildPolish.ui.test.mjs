@@ -67,7 +67,7 @@ test('REQ-145 the selected use case header at 390px: Add or change features, Uni
 });
 
 // REQ-146: the Best-of-Best reason names the use cases that meet the quality bar, not the whole catalog.
-test('REQ-146 the Best-of-Best short-list label counts only the use cases that meet the quality bar, in both notebook copies', async () => {
+test('REQ-146 the Best-of-Best short-list label counts only the use cases that meet the quality bar, in both notebook copies', { skip: 'FINDING REQ-146 (c61 vb09e): stale literal, the label is now built by _quality_bar_count_text (app/agent/agent/inspire_lib.py:45001-45004, used at :47105 and :47155); strict replacement test follows' }, async () => {
   const { readFile } = await import('node:fs/promises');
   const agent = await readFile(new URL('agent/agent/dbx_inspire_ai_agent.ipynb', ROOT), 'utf8');
   const copy = await readFile(new URL('dbx_inspire_ai_agent.ipynb', ROOT), 'utf8');
@@ -76,6 +76,17 @@ test('REQ-146 the Best-of-Best short-list label counts only the use cases that m
   assert.ok(agent.includes("'meets' if len(use_cases) == 1 else 'meet'} the quality bar, not more than"), 'the short-list label says the quality bar');
   const nb = JSON.parse(readFileSync(new URL('dbx_inspire_ai_agent.ipynb', ROOT), 'utf8'));
   assert.ok(nb.cells.some((c) => c.cell_type === 'code' && c.source.join('').includes("'meet'} the quality bar, not more than")), 'the label is in a code cell');
+});
+
+// REQ-146 (c61 vb09e): strict replacement for the stale literal above. The short-list label comes from the one quality-bar wording and never says the catalog holds the subset.
+test('REQ-146 c61 vb09e the Best-of-Best short-list reason counts use cases against the quality bar through the one helper, in both notebook copies', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const agent = await readFile(new URL('agent/agent/dbx_inspire_ai_agent.ipynb', ROOT), 'utf8');
+  const copy = await readFile(new URL('dbx_inspire_ai_agent.ipynb', ROOT), 'utf8');
+  assert.equal(agent, copy, 'the bundled notebook is byte-identical to the agent notebook');
+  assert.equal(agent.includes('the catalog holds'), false, 'no label says the catalog holds the subset');
+  assert.ok(agent.includes("'use case meets' if found == 1 else 'use cases meet'"), 'the one wording counts use cases that meet the bar');
+  assert.ok(agent.includes('self._quality_bar_count_text(len(use_cases), len(use_cases), self.use_cases_quality)}, not more than'), 'the short-list label uses that wording');
 });
 
 // REQ-143 (Amr, verbatim: "Genie progress overlay the page not push it to the side"): the Build progress drawer overlays the page at
