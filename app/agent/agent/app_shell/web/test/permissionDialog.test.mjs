@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { appInfo, openApp, serveDist, until } from './harness.mjs';
+import { appInfo, clipboardIfMissing, openApp, serveDist, until } from './harness.mjs';
 
 const TABLE = 'main.pricing.items';
 const GRANTS = ['GRANT USE SCHEMA ON SCHEMA `main`.`pricing` TO `viewer@example.com`', 'GRANT SELECT ON TABLE `main`.`pricing`.`items` TO `viewer@example.com`'];
@@ -157,6 +157,25 @@ test('REQ-797/798: a request Databricks would not take shows the steps and opens
     assert.match(text, /Try again/);
     await dialog.getByRole('button', { name: 'Open the Permissions page' }).click();
     assert.deepEqual(await page.evaluate(() => window.__opened), [`${LINK.url}?activeTab=permissions`]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('REQ-300: Copy puts only the GRANT statements on the clipboard, never the dialog prose', async () => {
+  const { routes } = waitingRoutes();
+  const { page, context } = await openApp(browser, served.base, appInfo({ unread: { [TABLE]: GRANTS }, unread_owners: { [TABLE]: 'data-eng' } }), { routes, ready: '[data-permission-dialog]' });
+  try {
+    const dialog = page.locator('[data-permission-dialog]');
+    await dialog.waitFor({ timeout: 15000 });
+    await clipboardIfMissing(page);
+    await page.evaluate(() => { const real = navigator.clipboard; window.__copied = []; const write = real.writeText.bind(real); real.writeText = async (t) => { window.__copied.push(String(t)); return write(t); }; });
+    await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
+    await until(() => page.evaluate(() => window.__copied.length > 0), 10000);
+    const copied = await page.evaluate(() => window.__copied);
+    const expected = GRANTS.map((g) => `${g};`).join('\n');
+    assert.equal(copied.at(-1).trim(), expected, 'the clipboard holds exactly the GRANT statements, each ending with a semicolon');
+    assert.doesNotMatch(copied.at(-1), /user-authorization|directly|does not give its viewers access|Try again|Rebu/i, 'no explanatory prose is copied');
   } finally {
     await context.close();
   }
