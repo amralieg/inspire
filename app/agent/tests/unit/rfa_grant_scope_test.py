@@ -20,9 +20,9 @@ TEN_TABLES = [f"GRANT SELECT ON TABLE `main`.`s`.`t{i}` TO {P}" for i in range(1
 def test_the_shared_fixture_matches_the_python_normaliser_for_every_case():
     # REQ-408 (corrects REQ-518 F9): the shell asks at the schema exactly as the fixture does, so the comparison is whole.
     for case in CASES:
-        assert shell_core.coarse_grants(case["input"], case["wholeCatalogs"]) == case["expected"], case["name"]
+        assert shell_core.coarse_grants(case["input"]) == case["expected"], case["name"]
         if case.get("idempotent"):
-            assert shell_core.coarse_grants(case["expected"], case["wholeCatalogs"]) == case["expected"], case["name"] + " (idempotent)"
+            assert shell_core.coarse_grants(case["expected"]) == case["expected"], case["name"] + " (idempotent)"
 
 
 def test_ten_tables_in_one_schema_ask_for_one_select_on_the_schema_and_the_use_lines_once():

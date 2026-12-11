@@ -35,12 +35,13 @@ function sourceAccessFor() {
 const APP_TOKEN = 'app-token';
 const REQ = { dbHost: 'h.example.com', dbToken: PERSON, dbTokenKind: 'person', headers: { 'x-forwarded-access-token': PERSON } };
 
-test('REQ-408: a whole-catalog pick asks the App read once on the catalog in the offer dialog', async () => {
+test('REQ-408: a whole-catalog pick asks the App read on its schema in the offer dialog, never on the catalog or a table', async () => {
   const sa = sourceAccessFor();
   const got = await sa.sourceAccess(REQ, 'wh', [TABLE], 'discover', { wholeCatalogs: ['main'] });
   const statements = got.app_unreadable.permissions[0].statements;
-  assert.ok(statements.includes(`GRANT SELECT ON CATALOG \`main\` TO \`${APP}\``), JSON.stringify(statements));
-  assert.equal(statements.filter((sql) => /^GRANT SELECT ON TABLE /.test(sql)).length, 0, `no catalog or schema read: ${JSON.stringify(statements)}`);
+  assert.ok(statements.includes(`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${APP}\``), JSON.stringify(statements));
+  assert.equal(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON (CATALOG|TABLE) /.test(sql)).length, 0, `no catalog or table read: ${JSON.stringify(statements)}`);
+  assert.deepEqual(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON SCHEMA /.test(sql) && !sql.includes('`main`.`s`')), [], 'no other schema');
 });
 
 test('REQ-408: without a picked whole catalog the offer asks at schema level too', async () => {

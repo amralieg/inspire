@@ -13285,7 +13285,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "817938227a6d6cae9e99c23d1b931ebc3b2af9b451164b1c1959ab939067f172", "size": 2047232}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "dd34c711edb9861e7104d7369b3b49a247d2159206b643acb8942f758392c509", "size": 2047108}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -30365,16 +30365,15 @@ def implement_audience_grant_why(name: str) -> str:
 
 
 # REQ-408: the one rule for the read grants a Permission Required dialog names (the Python mirror of backend/lib/grantScope.js, the same
-# fixture). A read grant on a table collapses to its schema; USE CATALOG and USE SCHEMA are named once; a whole-catalog pick asks at catalog
-# level. Write grants, warehouse steps and Lakebase (double-quoted Postgres) statements pass through exactly.
+# fixture). A read grant on a table collapses to its schema; USE CATALOG and USE SCHEMA are named once; a whole-catalog pick expands per
+# schema, never a catalog read. Write grants, warehouse steps and Lakebase (double-quoted Postgres) statements pass through exactly.
 INSPIRE_GRANT_LINE = re.compile(r"^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE)\s+(.+?)\s+TO\s+(.+?);?$", re.I)
 INSPIRE_UC_NAME_PART = re.compile(r"^(?:`[^`.]+`|[A-Za-z0-9_-]+)$")
 INSPIRE_UC_NAME_SHAPE = {"CATALOG": 1, "SCHEMA": 2, "TABLE": 3}
 INSPIRE_READ_PRIVILEGES = ("SELECT", "READ_METADATA")
 
 
-def inspire_coarse_grants(statements, whole_catalogs=()) -> list:
-    whole = {str(c or "").replace("`", "").strip().lower() for c in whole_catalogs or () if str(c or "").replace("`", "").strip()}
+def inspire_coarse_grants(statements) -> list:
     out = {}
     for raw in statements or []:
         statement = str(raw or "").strip()
@@ -30399,11 +30398,6 @@ def inspire_coarse_grants(statements, whole_catalogs=()) -> list:
         use_catalog = f"{who}|USE_CATALOG|{catalog.lower()}"
         if privilege == "USE_CATALOG":
             out.setdefault(use_catalog, f"GRANT USE CATALOG ON CATALOG `{catalog}` TO {principal}")
-            continue
-        if catalog.lower() in whole:
-            out.setdefault(use_catalog, f"GRANT USE CATALOG ON CATALOG `{catalog}` TO {principal}")
-            if privilege in INSPIRE_READ_PRIVILEGES:
-                out.setdefault(f"{who}|{privilege}|catalog|{catalog.lower()}", f"GRANT {privilege.replace('_', ' ')} ON CATALOG `{catalog}` TO {principal}")
             continue
         if privilege == "USE_SCHEMA":
             out.setdefault(f"{who}|USE_SCHEMA|{catalog.lower()}.{schema.lower()}", f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO {principal}")

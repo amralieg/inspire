@@ -148,7 +148,6 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
 
   // REQ-418: what the App's service principal can read of the tables, and which of them carry a row filter or column mask. Every read is the
   // App's own; a person's grants are never asked. The person's sign-in is used only to run a grant (grantSourceAccess, appReads).
-  // REQ-408: `scope.wholeCatalogs` are the catalogs the run picked whole; the offer's dialog asks at catalog level for them.
   async function sourceAccess(req, warehouseId, tables, job = 'build', scope = {}) {
     const app = await appTokenOf(req);
     const reader = app;
@@ -187,7 +186,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
       refused: policyLost.includes(t) ? I.IMPLEMENT_ABAC_READ_NEEDS.map(([privilege]) => privilege) : [] })), who);
     const message = I.appUnreadableMessage(offer, job);
     // REQ-131, REQ-260: the exact GRANT statements travel as the Permission Required entry the App raises; the prose names the dialog
-    const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id, wholeCatalogs: scope.wholeCatalogs || [],
+    const permissions = offer.grants.length ? [permissionRequired({ statements: offer.grants, principal: who.id,
       why: 'go/inspire reads these source tables as the go/inspire App, the same for every person.' })] : [];
     const opener = policyLost.length ? `${I.abacUnreadableSentence(who.name || who.id, { app: true })}. ${message.charAt(0).toUpperCase()}${message.slice(1)}` : message;
     const text = opener + (builtIn.length ? `. ${I.builtInSampleMessage(builtIn)}` : '');
@@ -257,7 +256,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     // A person who cannot grant runs no grant: the offer names the owner (can_grant false), and so does the ABAC plan.
     const mayGrant = !offer || offer.can_grant;
     const readGrants = offer && mayGrant ? offer.grants : [];
-    const statements = coarseGrants([...new Set([...readGrants, ...(mayGrant ? abac.grants : [])])], { wholeCatalogs: scope.wholeCatalogs || [] });
+    const statements = coarseGrants([...new Set([...readGrants, ...(mayGrant ? abac.grants : [])])]);
     if (!statements.length) {
       if (offer && !offer.can_grant) {
         const err = I.badRequest(offer.text, 403);
@@ -345,7 +344,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     const before = await appReadsLeftOf(req, reader, warehouseId, record, principals, who);
     if (!grant) return { left: before, ran: [], failed: [], principals, app: who };
     if (!person) throw I.badRequest(I.IMPLEMENT_GRANT_NO_SIGN_IN, 401);
-    const statements = coarseGrants(grantable(before));
+    const statements = user ? grantable(before) : coarseGrants(grantable(before)); // 9A: viewers get the App views exactly
     const { ran, failed } = await runPersonGrants(req, person, warehouseId, statements);
     return { left: ran.length ? await appReadsLeftOf(req, reader, warehouseId, record, principals, who) : before, ran, failed, principals, app: who };
   }

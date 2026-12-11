@@ -533,15 +533,14 @@ RFA_NO_PERSON = "go/inspire cannot tell who is signed in, so it cannot send the 
 
 
 # REQ-408 (D-C62-13, owner ask): a read on tables asks SELECT on the schema, never one line per table (the same rule as backend/lib/grantScope.js).
-# USE CATALOG and USE SCHEMA are named once. Write grants and non-UC steps stay exact; an explicit whole-catalog pick asks at catalog level.
+# USE CATALOG and USE SCHEMA are named once. Write grants and non-UC steps stay exact; a whole-catalog pick expands per schema, never a catalog read.
 GRANT_LINE = re.compile(r"^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE)\s+(.+?)\s+TO\s+(.+?);?$", re.I)
 UC_NAME_PART = re.compile(r"^(?:`[^`.]+`|[A-Za-z0-9_-]+)$")
 UC_NAME_SHAPE = {"CATALOG": 1, "SCHEMA": 2, "TABLE": 3}
 READ_PRIVILEGES = ("SELECT", "READ_METADATA")
 
 
-def coarse_grants(statements, whole_catalogs=()) -> list:
-    whole = {str(c or "").replace("`", "").strip().lower() for c in whole_catalogs or () if str(c or "").replace("`", "").strip()}
+def coarse_grants(statements) -> list:
     out = {}
     for raw in statements or []:
         statement = str(raw or "").strip()
@@ -568,12 +567,6 @@ def coarse_grants(statements, whole_catalogs=()) -> list:
         label = privilege.replace("_", " ")
         if privilege == "USE_CATALOG":
             out.setdefault(use_catalog, grant_text("USE CATALOG", "CATALOG", f"`{catalog}`", principal))
-            continue
-        if catalog.lower() in whole:
-            # an explicit whole-catalog pick (no read refusal asks for it) is the one case that asks at catalog level
-            out.setdefault(use_catalog, grant_text("USE CATALOG", "CATALOG", f"`{catalog}`", principal))
-            if privilege in READ_PRIVILEGES:
-                out.setdefault(f"{who}|{privilege}|catalog|{catalog.lower()}", grant_text(label, "CATALOG", f"`{catalog}`", principal))
             continue
         if privilege == "USE_SCHEMA":
             out.setdefault(f"{who}|USE_SCHEMA|{catalog.lower()}.{schema.lower()}", grant_text("USE SCHEMA", "SCHEMA", f"`{catalog}`.`{schema}`", principal))

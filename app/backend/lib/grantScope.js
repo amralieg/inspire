@@ -1,6 +1,6 @@
 // REQ-408: one rule for the read grants a Permission Required dialog names. A read grant on a table collapses to the schema
 // (GRANT SELECT ON SCHEMA c.s, GRANT READ METADATA ON SCHEMA c.s), and USE CATALOG / USE SCHEMA are named once per catalog and schema.
-// A whole-catalog pick asks at catalog level instead, and drops the schema and table lines under that catalog. Write privileges
+// A whole-catalog pick expands to these per-schema lines, never a read on the catalog. Write privileges
 // (MODIFY, CREATE TABLE, CREATE SCHEMA, MANAGE, ...) and every non-UC step pass through exactly. Only Unity Catalog names are read:
 // a name in double quotes (a Lakebase Postgres statement) passes through untouched.
 const GRANT_RE = /^GRANT\s+(.+?)\s+ON\s+(CATALOG|SCHEMA|TABLE)\s+(.+?)\s+TO\s+(.+?);?$/i;
@@ -17,9 +17,8 @@ function namePartsOf(text, level) {
 
 const quoted = (parts) => parts.map((p) => `\`${p}\``).join('.');
 
-// Returns the statements with read grants coarsened. `wholeCatalogs` lists the catalogs the person picked whole (case-insensitive).
-function coarseGrants(statements, { wholeCatalogs = [] } = {}) {
-  const whole = new Set((wholeCatalogs || []).map((c) => String(c || '').replace(/`/g, '').trim().toLowerCase()).filter(Boolean));
+// Returns the statements with read grants coarsened.
+function coarseGrants(statements) {
   const out = new Map();
   const put = (key, text) => { if (!out.has(key)) out.set(key, text); };
   for (const raw of Array.isArray(statements) ? statements : []) {
@@ -41,12 +40,6 @@ function coarseGrants(statements, { wholeCatalogs = [] } = {}) {
     const who = principal.replace(/`/g, '').trim().toLowerCase();
     if (privilege === 'USE_CATALOG') {
       put(`${who}|USE_CATALOG|${catalog.toLowerCase()}`, `GRANT USE CATALOG ON CATALOG ${quoted([catalog])} TO ${principal}`); // PERMISSION_DIALOG
-      continue;
-    }
-    if (whole.has(catalog.toLowerCase())) {
-      // A whole-catalog pick: the catalog gets USE CATALOG and the data grants, and nothing under it stays at schema or table level.
-      put(`${who}|USE_CATALOG|${catalog.toLowerCase()}`, `GRANT USE CATALOG ON CATALOG ${quoted([catalog])} TO ${principal}`); // PERMISSION_DIALOG
-      if (READ.has(privilege)) put(`${who}|${privilege}|catalog|${catalog.toLowerCase()}`, `GRANT ${privilege.replace('_', ' ')} ON CATALOG ${quoted([catalog])} TO ${principal}`); // PERMISSION_DIALOG
       continue;
     }
     if (privilege === 'USE_SCHEMA') {

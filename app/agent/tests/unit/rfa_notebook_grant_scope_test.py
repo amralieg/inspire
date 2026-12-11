@@ -27,7 +27,7 @@ def notebook_helpers():
 def test_the_notebook_normaliser_matches_the_shared_fixture_for_every_case():
     ns = notebook_helpers()
     for case in json.loads(FIXTURE.read_text()):
-        assert ns["inspire_coarse_grants"](case["input"], case["wholeCatalogs"]) == case["expected"], case["name"]
+        assert ns["inspire_coarse_grants"](case["input"]) == case["expected"], case["name"]
 
 
 def test_a_notebook_dialog_entry_asks_for_the_schema_and_keeps_write_grants_exact():

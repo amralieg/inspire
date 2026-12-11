@@ -24,17 +24,18 @@ test('READ METADATA on tables collapses to one READ METADATA on the schema', () 
   assert.deepEqual(out, [USE_CAT, USE_SCH, `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`, `GRANT READ METADATA ON SCHEMA \`main\`.\`s\` TO ${P}`]);
 });
 
-test('a whole-catalog pick asks at catalog level and drops the schema and table lines under it', () => {
-  const out = coarseGrants([USE_CAT, USE_SCH, T(1), M(1), `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`], { wholeCatalogs: ['main'] });
-  assert.deepEqual(out, [USE_CAT, `GRANT SELECT ON CATALOG \`main\` TO ${P}`, `GRANT READ METADATA ON CATALOG \`main\` TO ${P}`]);
+// Ruling (fx408c): a whole-catalog pick expands to per-schema grants, never a read on the catalog.
+test('a whole-catalog pick expands per schema: one SELECT and one READ METADATA per schema, never a catalog read', () => {
+  const out = coarseGrants([USE_CAT, USE_SCH, T(1), M(1), `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`]);
+  assert.deepEqual(out, [USE_CAT, USE_SCH, `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`, `GRANT READ METADATA ON SCHEMA \`main\`.\`s\` TO ${P}`]);
 });
 
-test('a whole-catalog pick adds USE CATALOG when only table reads were named', () => {
-  assert.deepEqual(coarseGrants([T(1)], { wholeCatalogs: ['main'] }), [`GRANT USE CATALOG ON CATALOG \`main\` TO ${P}`, `GRANT SELECT ON CATALOG \`main\` TO ${P}`]);
+test('a whole-catalog pick of one table asks its schema only, never adds a catalog read', () => {
+  assert.deepEqual(coarseGrants([T(1)]), [`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`]);
 });
 
-test('a catalog that is not picked whole stays at schema level', () => {
-  assert.deepEqual(coarseGrants([USE_CAT, USE_SCH, T(1)], { wholeCatalogs: ['other'] }), [USE_CAT, USE_SCH, `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`]);
+test('USE grants and a table read stay at schema level', () => {
+  assert.deepEqual(coarseGrants([USE_CAT, USE_SCH, T(1)]), [USE_CAT, USE_SCH, `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO ${P}`]);
 });
 
 test('write privileges stay exact at table level (must-keep)', () => {
@@ -60,7 +61,7 @@ test('each principal gets its own coarse lines', () => {
 });
 
 test('the normaliser is idempotent: coarse input comes back unchanged', () => {
-  const once = coarseGrants([USE_CAT, USE_SCH, T(1), T(2), M(1)], { wholeCatalogs: [] });
+  const once = coarseGrants([USE_CAT, USE_SCH, T(1), T(2), M(1)]);
   assert.deepEqual(coarseGrants(once), once);
 });
 
@@ -68,7 +69,7 @@ test('the normaliser is idempotent: coarse input comes back unchanged', () => {
 test('the shared fixture: every case returns its expected statements, and coarse input is returned unchanged', () => {
   const cases = require('./support/grantScopeCases.json');
   for (const c of cases) {
-    assert.deepEqual(coarseGrants(c.input, { wholeCatalogs: c.wholeCatalogs }), c.expected, c.name);
-    if (c.idempotent) assert.deepEqual(coarseGrants(c.expected, { wholeCatalogs: c.wholeCatalogs }), c.expected, `${c.name} (idempotent)`);
+    assert.deepEqual(coarseGrants(c.input), c.expected, c.name);
+    if (c.idempotent) assert.deepEqual(coarseGrants(c.expected), c.expected, `${c.name} (idempotent)`);
   }
 });

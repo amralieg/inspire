@@ -119,8 +119,8 @@ test('Discover refuses with a Request Access for the person, grants nothing and 
   assert.ok(probeRanAsPerson(got), 'the read probe runs as the person');
 });
 
-// SEC-01 (W3): a whole-catalog pick no longer widens the read to the catalog; the dialog stays table level.
-test('SEC-01 (W3): Discover of a whole-catalog pick asks the person for table-level reads, never a SELECT on the catalog or a schema', async () => {
+// SEC-01 (W3) under REQ-408: a whole-catalog pick never widens the read to the catalog; the dialog asks per schema.
+test('SEC-01 (W3): Discover of a whole-catalog pick asks the person for per-schema reads, never a read on the catalog or a table', async () => {
   const got = await launchWith(READS, 'main', { denied: true });
   assert.equal(got.status, 403, JSON.stringify(got.data));
   assert.equal(got.data.request, 'person');
@@ -128,7 +128,8 @@ test('SEC-01 (W3): Discover of a whole-catalog pick asks the person for table-le
   assert.equal(permissions.length, 1, JSON.stringify(got.data));
   const statements = permissions[0].statements;
   assert.ok(statements.includes(PERSON_GRANT), JSON.stringify(statements));
-  assert.equal(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON (CATALOG|SCHEMA) /.test(sql)).length, 0, `no catalog or schema read: ${JSON.stringify(statements)}`);
+  assert.equal(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON (CATALOG|TABLE) /.test(sql)).length, 0, `no catalog or table read: ${JSON.stringify(statements)}`);
+  assert.deepEqual(statements.filter((sql) => /^GRANT (SELECT|READ METADATA) ON SCHEMA /.test(sql)), [PERSON_GRANT], 'only the schema of the read table');
   assert.ok(probeRanAsPerson(got), 'the read probe runs as the person');
 });
 

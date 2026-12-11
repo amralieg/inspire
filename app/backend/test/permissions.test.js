@@ -114,9 +114,9 @@ test('REQ-408: ten tables in one schema are one schema-level SELECT, with USE CA
   assert.deepEqual(p.statements, [...head, `GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${APP}\``]);
 });
 
-test('REQ-408: a whole-catalog pick asks one catalog-level SELECT', () => {
-  const p = PM.permissionRequired({ statements: readStatementsFor(['main.s.a', 'main.s.b'], APP), principal: APP, wholeCatalogs: ['main'] });
-  assert.deepEqual(p.statements.filter((s) => /^GRANT SELECT ON /.test(s)), [`GRANT SELECT ON CATALOG \`main\` TO \`${APP}\``]);
+test('REQ-408: a whole-catalog pick asks one schema-level SELECT, never a catalog or table SELECT', () => {
+  const p = PM.permissionRequired({ statements: readStatementsFor(['main.s.a', 'main.s.b'], APP), principal: APP });
+  assert.deepEqual(p.statements.filter((s) => /^GRANT SELECT ON /.test(s)), [`GRANT SELECT ON SCHEMA \`main\`.\`s\` TO \`${APP}\``]);
 });
 
 test('REQ-408: a MODIFY on a table stays exact at table level', () => {

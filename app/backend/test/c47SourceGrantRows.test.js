@@ -45,12 +45,13 @@ function harness({ personRows = [], appRows = APP_ROWS, forwarded = true } = {})
   return { SA, req, grantReads };
 }
 
-test('C47-CUJ-C-F03: a person who cannot see the App grants is offered only the READ METADATA the App lacks', async () => {
+// REQ-408: the one missing READ METADATA is asked on the table's schema.
+test('C47-CUJ-C-F03: a person who cannot see the App grants is offered only the READ METADATA the App lacks, on its schema', async () => {
   const { SA, req } = harness();
   const out = await SA.sourceAccess(req, 'wh1', [TABLE]);
   assert.ok(out.app_unreadable, 'the denied policy read still refuses (REQ-037, REQ-418)');
   const grants = out.app_unreadable.grants;
-  assert.deepEqual(grants, [`GRANT READ METADATA ON TABLE \`cat_a\`.\`sch_b\`.\`tbl_c\` TO \`${APP_ID}\``], grants.join(' | '));
+  assert.deepEqual(grants, [`GRANT READ METADATA ON SCHEMA \`cat_a\`.\`sch_b\` TO \`${APP_ID}\``], grants.join(' | '));
 });
 
 test('C47-CUJ-C-F03: whether the person may grant still comes from the person, never from the App rows', async () => {

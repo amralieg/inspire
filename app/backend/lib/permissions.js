@@ -3,10 +3,10 @@ const { IMPLEMENT_READ_NEEDS, IMPLEMENT_SOURCE_NEEDS } = require('./implementNee
 
 // AUTO-4: `steps` are the commands and Share steps an admin copies on their own (Copy steps); `instructions` are plain notes, shown once.
 // REQ-408 (D-C62-13): every dialog payload passes here and its read grants are asked at schema level (grantScope), never one line per table.
-// `wholeCatalogs` asks a picked catalog whole; `exact` keeps the statements as given (a viewer of a user-authorization App gets its views only).
-function permissionRequired({ statements, instructions, steps, principal = '', why = '', wholeCatalogs = [], exact = false } = {}) {
+// A whole-catalog pick asks per schema too; `exact` keeps the statements as given (a viewer of a user-authorization App gets its views only).
+function permissionRequired({ statements, instructions, steps, principal = '', why = '', exact = false } = {}) {
   const named = (Array.isArray(statements) ? statements : []).map((s) => String(s || '').trim()).filter(Boolean);
-  const list = exact ? [...new Set(named)] : coarseGrants(named, { wholeCatalogs });
+  const list = exact ? [...new Set(named)] : coarseGrants(named);
   const lines = [...new Set((Array.isArray(instructions) ? instructions : []).map((s) => String(s || '').trim()).filter(Boolean))];
   const copy = [...new Set((Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean))];
   if (!list.length && !lines.length && !copy.length) return null;
@@ -52,7 +52,7 @@ function appReadStatements(table, appId) {
   return readStatements(table, appId, IMPLEMENT_SOURCE_NEEDS);
 }
 
-function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
+function appReadPermissions(found, appId) {
   const warnings = [];
   const permissions = [];
   if (found.app_unreadable) {
@@ -61,7 +61,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const principal = offer.app.id || appId;
     // The grants the App's plan still lacks (the same plan its check and the Grant button run on), refusal included: one list, no second one.
     const permission = permissionRequired({ statements: offer.grants, principal: offer.app.name || principal,
-      why: `Discover reads ${names} as the go/inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
+      why: `Discover reads ${names} as the go/inspire App${offer.app.name ? ` (${offer.app.name})` : ''}, which cannot read ${offer.tables.length === 1 ? 'it' : 'them'} yet.` });
     if (permission) permissions.push(permission);
     else warnings.push(require('./inspireImplement').discoverUnreadText(offer)); // lazy: inspireImplement requires this module at load
   }
@@ -69,7 +69,7 @@ function appReadPermissions(found, appId, { wholeCatalogs = [] } = {}) {
     const names = found.missing.map((m) => m.table).join(', ');
     const statements = found.missing.flatMap((m) => appReadStatements(m.table, appId));
     const permission = permissionRequired({ statements, principal: appId,
-      why: `Discover reads ${names} as the go/inspire App, which cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.`, wholeCatalogs });
+      why: `Discover reads ${names} as the go/inspire App, which cannot read ${found.missing.length === 1 ? 'it' : 'them'} yet.` });
     if (permission) permissions.push(permission);
     else warnings.push(`Discover reads as the go/inspire App, which cannot read ${found.missing.map((m) => `${m.table} (${m.reason})`).join(', ')}`);
   }
