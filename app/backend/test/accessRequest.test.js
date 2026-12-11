@@ -243,3 +243,24 @@ test('c36: readableNow says per object whether the person can read it now, and s
   ]);
   assert.deepEqual(calls.map((c) => c.method), ['GET', 'GET', 'GET']);
 });
+
+// REQ-315 (unt30): a table whose owner destination is an id (a notification destination or a special owner with no address) is still
+// offered, never hidden because the id is not an email; the dialog names the owner, and the catalog and schema are not asked.
+test('REQ-315: a table destination that is an id, not an email, still offers the request and names that id', async () => {
+  const { call, calls } = fakeCall({
+    'GET /api/3.0/rfa/destinations/table/main.s.orders': { ok: true, status: 200, data: { destinations: [{ destination_id: 'dest-0123', destination_type: 'NOTIFICATION_DESTINATION' }] } },
+    'POST /api/3.0/rfa/requests': { ok: true, status: 200, data: {} },
+  });
+  const got = await AR.sendAccessRequest({ call, who: WHO, statements: [GRANTS[2]] });
+  assert.deepEqual(strip(got), { sent: true, destinations: ['dest-0123'], reason: '' });
+  assert.deepEqual(calls.filter((c) => c.method === 'GET').map((c) => c.path), ['/api/3.0/rfa/destinations/table/main.s.orders']);
+});
+
+test('REQ-315: a table owner that is a special destination with no address is offered as the owner of the table', async () => {
+  const { call } = fakeCall({
+    'GET /api/3.0/rfa/destinations/table/main.s.orders': { ok: true, status: 200, data: { destinations: [{ special_destination: 'SPECIAL_DESTINATION_TABLE_OWNER' }] } },
+    'POST /api/3.0/rfa/requests': { ok: true, status: 200, data: {} },
+  });
+  const got = await AR.sendAccessRequest({ call, who: WHO, statements: [GRANTS[2]] });
+  assert.deepEqual(strip(got), { sent: true, destinations: ['the owner of table main.s.orders'], reason: '' });
+});
