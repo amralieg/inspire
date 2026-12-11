@@ -59,6 +59,18 @@ test('the App zip carries the App shell the notebook pins, and every pinned asse
   assert.equal(APP_FILES.some((file) => file.endsWith('prompts.json')), false, 'prompts.json reaches the workspace through the release assets, not the App zip');
 });
 
+test('REQ-312: the notebook prompts asset is pinned to a real repo file by sha256 and size, and the App zip does not carry it', () => {
+  const crypto = require('crypto');
+  const cells = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'dbx_inspire_ai_agent.ipynb'), 'utf8')).cells;
+  const line = cells[1].source.find((item) => item.startsWith('INSPIRE_NOTEBOOK_ASSETS = '));
+  const pin = JSON.parse(line.slice('INSPIRE_NOTEBOOK_ASSETS = '.length)).prompts;
+  assert.ok(pin, 'prompts is a pinned asset');
+  const bytes = fs.readFileSync(path.join(APP_DIR, 'agent', pin.repo));
+  assert.equal(bytes.length, pin.size, 'the pinned size is the size of the repo file');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), pin.sha256, 'the pinned sha256 is the hash of the repo file');
+  assert.equal(APP_FILES.some((file) => file.includes('prompts')), false, 'prompts reach the workspace through the release assets tarball only');
+});
+
 test('every file the backend reads from the App folder ships in the App zip, from the one list package-for-workspace.sh stages', () => {
   const shipped = [...APP_FILES, ...APP_FILES_WHEN_PRESENT];
   assert.ok(APP_FILES_WHEN_PRESENT.includes('backend/showcase'), 'demo recordings ship when present');
