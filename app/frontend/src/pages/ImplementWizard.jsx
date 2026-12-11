@@ -679,7 +679,7 @@ export default function ImplementWizard({
       // REQ-457: the saved hold-back lands in the build spec the same way, when the spec has none.
       return !withKpi.holdout && answers?.holdout ? { ...withKpi, holdout: answers.holdout } : withKpi;
     });
-  }, [mode, spec.money, scopeProfile.state, scopeProfile.profile, saved, uc]);
+  }, [mode, spec, scopeProfile.state, scopeProfile.profile, saved, uc]);
   // The part a link opens the value dialog on: the money decision to show first (the dialog's editor clears the link once it has mounted).
   useEffect(() => {
     if (!measureOpen) return;
