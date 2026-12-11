@@ -136,3 +136,17 @@ def test_the_writer_keeps_an_acronym_name_exact_in_every_field(agent_ns):
     src = obj._tracking_row_source(uc)
     row = agent_ns["DatabricksInspire"]._uc_to_row(src, 1, obj._normalize_usecase)
     assert uc["Name"] == uc["usecase"] == row[4] == row[5] == src["name_with_technique"] == "Reduce KPI Drift in UAE Stores"
+
+
+def test_req175_a_name_is_two_to_six_words_and_the_edges_are_exact(agent_ns):
+    # REQ-175 (D-C1): plain short names. 2 and 6 words fit; 1 and 7 do not, with no label in play
+    fits = agent_ns["name_fits_rule"]
+    assert [fits(" ".join(["Word"] * n), "") for n in (1, 2, 6, 7)] == [False, True, True, False]
+
+
+def test_req175_a_six_word_name_is_kept_and_a_seven_word_name_is_cut_to_six_or_fewer(agent_ns):
+    six = {"No": "N01-U01", "Name": "Predict Customer Churn For Each Region", "Primary Table": "main.s.orders"}
+    seven = {"No": "N01-U02", "Name": "Predict Customer Churn For Each Region Monthly", "Primary Table": "main.s.orders"}
+    agent_ns["ensure_name_lengths"]([six, seven], reask=None)
+    assert six["Name"] == "Predict Customer Churn For Each Region"
+    assert 2 <= len(seven["Name"].split()) <= 6 and seven["Name"] == seven["usecase"]

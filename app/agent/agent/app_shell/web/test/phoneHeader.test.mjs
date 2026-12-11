@@ -26,3 +26,19 @@ test('at 390 px the header fits, the avatar is tappable and its menu is inside t
   assert.deepEqual(seen.errors, []);
   await context.close();
 });
+
+test('REQ-111: at 1280 px the use case title sits between the app name and the Genie switch, on one line', async () => {
+  const info = appInfo();
+  const { page, seen, context } = await openApp(browser, served.base, info, { width: 1280, height: 800, hash: `#/${info.pages[0].id}/dashboard` });
+  await page.locator('.top .switch').waitFor({ state: 'visible', timeout: 20000 });
+  const box = (sel) => page.locator(sel).first().boundingBox();
+  const mark = await box('.top .mark');
+  const title = await box('.top .switch');
+  const genie = await box('.top .mode-b[data-mode="genie"]');
+  assert.ok(mark.x + mark.width <= title.x + 1, `app name ${JSON.stringify(mark)} overlaps the use case title ${JSON.stringify(title)}`);
+  assert.ok(title.x + title.width <= genie.x + 1, `use case title ${JSON.stringify(title)} overlaps the Genie switch ${JSON.stringify(genie)}`);
+  const lines = await page.evaluate(() => { const b = document.querySelector('.top .switch-t b'); return Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight)); });
+  assert.equal(lines, 1, 'the use case title is one line');
+  assert.deepEqual(seen.errors, []);
+  await context.close();
+});
