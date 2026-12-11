@@ -154,6 +154,18 @@ test('RC5-597-05: SELECT works but the ABAC policy read, made with the App beare
   assert.ok(policyReadsAsApp(got), 'the policy read carries the App bearer');
 });
 
+// REQ-138 (must-exclude): when the App lacks READ METADATA the statements live only in the Permission Required entry; the rest of the answer
+// (warnings, message, error) never carries raw GRANT SQL, so no banner can print it.
+test('REQ-138: a missing App READ METADATA puts the GRANT only in Permission Required, never as raw SQL in a warning or message', async () => {
+  const got = await launchWith([...READS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  const permissions = got.data.permissions || [];
+  assert.equal(permissions.length, 1, JSON.stringify(got.data));
+  assert.match(permissions[0].statements.join('\n'), /^GRANT READ METADATA ON TABLE /, 'the statement is offered in the dialog');
+  const { permissions: _dialog, ...rest } = got.data;
+  assert.doesNotMatch(JSON.stringify(rest), /GRANT |READ METADATA ON/, `raw SQL outside the dialog: ${JSON.stringify(rest).slice(0, 300)}`);
+});
+
 test('SEC-01 (W1, REQ-418): the READ METADATA grant is printed for the App, never run at Discover, and Discover still starts', async () => {
   const got = await launchWith([...OWNS, ...LIVE_APP_HOLDS], 'main.s.orders', { policy: 'refused' });
   assert.equal(got.status, 200, JSON.stringify(got.data));

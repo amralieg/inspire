@@ -43,3 +43,22 @@ test('a table picked under a picked schema is the whole scope, and removing the 
     await ui.close();
   }
 });
+
+// REQ-140: the catalog chip is not a hidden owner of the table either. Removing it keeps the picked table in the scope, and the scope
+// is still only that table (never the whole catalog Discover would then scan).
+test('REQ-140: removing the catalog chip keeps the picked table as the whole scope, never widening to the catalog', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page, made } = ui;
+  try {
+    await page.getByPlaceholder(BUSINESS).fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await idle(page);
+    await page.getByRole('button', { name: 'Remove main', exact: true }).click();
+    await idle(page);
+    assert.equal((await launchOf(page, made))['01_uc_metadata'], ORDERS, 'removing the catalog chip does not drop the table or widen the scope');
+  } finally {
+    await ui.close();
+  }
+});
