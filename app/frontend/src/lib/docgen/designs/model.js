@@ -2,7 +2,6 @@
 // Real fields only: a use case with no value is left out of every value chart and total; a part with no data (verbs, quality, summary) stays empty.
 import { moneyText } from '../../valueWizard.js';
 import { iconName } from './core.js';
-import { consultantSaved, consultantPrefs } from '../../consultantSaved.js';
 import a_original from './styles/a_original.js';
 import b_editorial from './styles/b_editorial.js';
 import c_bold from './styles/c_bold.js';
@@ -64,7 +63,7 @@ export function toDesignModel(doc) {
 
   // C27 (REQ-563): domains are counted over every use case of the document (as the Word brief does), not only the valued ones the charts place.
   // REQ-631: the discovery cost saved, the same figure the Excel Summary shows, drawn green in every infographic style (null when switched off in Settings).
-  const prefs = consultantPrefs(); const got = prefs.enabled ? consultantSaved({ use_cases: doc.useCases.length, docs: 1 }, prefs.overrides) : null;
+  const got = doc.consultant;
   return {
     saved: got && { amount: got.amount, currency: got.currency, text: moneyText(got.currency, got.amount) },
     businessName: doc.businessName, language: doc.language, rtl: doc.rtl, blocks: [...doc.blocks], summary: doc.summary || [], executiveSummary: '',
