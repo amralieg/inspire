@@ -7,10 +7,10 @@ import { acceptView } from '../src/lib/startWizard.js';
 const src = readFileSync(new URL('../src/components/match/MatchResultsPanel.jsx', import.meta.url), 'utf8');
 
 test('C36-W2-02: after Accept the Review shows the accepted run and no Accept button', () => {
-  const view = acceptView({ state: 'done', accepted: [{ verdict: 'match' }, { verdict: 'partial' }, { verdict: 'none' }] }, { run_id: '612373375743302', state: 'done' });
+  const view = acceptView({ state: 'done', accepted: [{ verdict: 'match' }, { verdict: 'partial' }, { verdict: 'none' }] }, { run_id: '912345678901234', state: 'done' });
   assert.equal(view.showAccept, false, 'no MATCH_ACCEPT button once accepted');
   assert.match(view.text, /Accepted/);
-  assert.match(view.text, /612373375743302/);
+  assert.match(view.text, /912345678901234/);
   assert.match(view.text, /3/);
   assert.equal(acceptView({ state: 'done', accepted: [] }, null).showAccept, true, 'before Accept the button stays');
   assert.equal(acceptView({ state: 'done', accepted: [] }, { run_id: '9', state: 'running' }).showAccept, false, 'a started accept run hides it too');

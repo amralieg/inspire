@@ -31,7 +31,7 @@ const RUN_COST_BASELINE = { hours_per_table: 2, hourly_rate: 100 };
 const LLM_USD_PER_MTOK = [['claude-opus', { input: 5, output: 25 }], ['claude-sonnet', { input: 3, output: 15 }], ['claude-haiku', { input: 1, output: 5 }]];
 const CACHE_READ_X = 0.1;
 const CACHE_WRITE_X = 1.25;
-// Serverless Jobs compute list price per DBU (https://www.databricks.com/product/pricing/jobs) and an ASSUMED consumption per hour of run time: the Jobs API does not report DBUs,
+// Serverless Jobs compute list price per DBU (the Databricks Jobs pricing page) and an ASSUMED consumption per hour of run time: the Jobs API does not report DBUs,
 // so this is an estimate (the App does not read the billing tables). Another compute type (a classic cluster bills by node type and count) is not priced.
 const DBU_RATES = { serverless: { usd_per_dbu: 0.35, dbu_per_hour: 4 } };
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };

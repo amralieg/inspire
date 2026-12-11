@@ -1,5 +1,5 @@
 // C47-CUJ-C-F01 (REQ-E2E-02): a use case context that answers after the wizard's load timeout still opens the wizard.
-// Live on my-uae the first GET /api/inspire/implement/context took 20-27 s against the 20 s timeout; the late 200 was thrown
+// Live on the test workspace the first GET /api/inspire/implement/context took 20-27 s against the 20 s timeout; the late 200 was thrown
 // away, so the person saw "did not load in time" until Try again. Here the timeout is 1.5 s and the answer comes at 4 s.
 import test from 'node:test';
 import assert from 'node:assert/strict';
