@@ -153,3 +153,27 @@ test('the App-side refusal for an unreadable policy opens with the same sentence
 test('the built-in samples verdict names no admin ask beside the copy SQL', () => {
   assert.doesNotMatch(require('../lib/inspireImplement').builtInSampleMessage(['samples.bakehouse.sales_transactions']), /workspace admin/);
 });
+
+// c61 vb09a REQ-038: a samples.* table is never offered a grant (nobody can grant on the built-in catalog); it is copied (CTAS) or refused plainly.
+test('REQ-038: a built-in sample nobody can read is refused plainly with no grant offer, and a sample the person can read is named as a copy (c61 vb09a)', async () => {
+  const SAMPLE = 'samples.bakehouse.sales_transactions';
+  const denied = `[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table '${SAMPLE}'.`;
+  const useCase = { id: 'N01-U01', use_case: 'Assess sales', primary_table: SAMPLE, tables_involved: SAMPLE };
+  const neither = await preflight({ useCase, tokenKind: 'app', forwardedToken: PERSON, sqlErrors: { '`samples`.`bakehouse`': denied } });
+  const offer = neither.data.app_unreadable;
+  assert.equal(neither.data.checks.sources.ok, false);
+  assert.equal(offer.can_grant, false, 'no grant button for a samples table');
+  assert.deepEqual(offer.grants, [], 'no grant statement for a samples table');
+  assert.doesNotMatch(offer.text, /\bGRANT\b/i);
+  assert.match(offer.text, /built-in samples catalog/);
+  assert.match(offer.text, /cannot copy/);
+  const copied = await preflight({
+    useCase, tokenKind: 'app', forwardedToken: PERSON,
+    statements: { '`samples`.`bakehouse`.`sales_transactions` LIMIT 0': (_sql, _p, token) => {
+      if (token !== PERSON) throw new Error(denied);
+      return { rows: [] };
+    } },
+  });
+  assert.deepEqual(copied.data.sample_copies, { tables: [SAMPLE], schema: 'main.inspire' }, 'the readable sample is copied into the build schema');
+  assert.equal(copied.data.app_unreadable ?? null, null, 'and no grant offer is made for it');
+});
