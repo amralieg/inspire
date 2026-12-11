@@ -345,3 +345,24 @@ test('W9: a download problem inside the Generate documents dialog shows above th
     await ui.close();
   }
 });
+
+// C49-LF-01: the problem is shown inside the Generate documents dialog, once (no toast behind it).
+test('W10: a View problem shows inside the Generate documents dialog, not as a separate toast (C49-LF-01)', async () => {
+  const be = backend();
+  const ui = await openResults(be.mount);
+  const { page } = ui;
+  try {
+    const dialog = await openWizard(page);
+    await dialog.locator('[data-doc-kind="pdf"]').click();
+    await dialog.locator('[data-doc-kind="xlsx"]').click();
+    for (let i = 0; i < 9 && (await currentPage(dialog)) !== 'review'; i += 1) await next(dialog);
+    await dialog.getByRole('button', { name: /Generate 1 file$/ }).click();
+    await poll(async () => (await dialog.innerText()).includes('1 file ready'), '1 file ready', 90000);
+    be.calls.bytes = {};
+    await dialog.getByRole('button', { name: `View ${(await dialog.locator('[data-doc-file]').first().getAttribute('data-doc-file'))}`, exact: true }).click();
+    await dialog.locator('[data-file-problem]').waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('[data-file-problem]').count(), 1, 'C49-LF-01: one problem, inside the dialog');
+  } finally {
+    await ui.close();
+  }
+});

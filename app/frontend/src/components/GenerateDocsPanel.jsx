@@ -16,7 +16,7 @@ const primary = 'inline-flex items-center gap-1.5 rounded-md bg-linear-to-r from
 const link = 'inline-flex items-center gap-1 text-xs font-medium text-info-fg hover:underline';
 
 // C25 (REQ-559): each saved file has View (in place), Download and Go to asset; the pages hand in how a path is viewed, downloaded and found in Assets.
-export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) {
+export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload, problem, onDismissProblem }) {
   const { run, stop, hide, dismiss } = useDocsRun();
   if (!run) return null;
   const { plan, files, running, stopping } = run;
@@ -37,6 +37,13 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload }) 
           {done > 0 && <button type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Documents</button>}
         </>
       )}>
+      {problem && (
+        <div role="alert" data-file-problem="" className="flex items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg">
+          <CircleAlert size={14} className="mt-0.5 shrink-0" aria-hidden />
+          <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={problem} as="span" /></div>
+          <button type="button" aria-label="Dismiss" onClick={onDismissProblem} className="shrink-0 font-bold hover:opacity-80">&times;</button>
+        </div>
+      )}
       <DocsHeader names={run.names} pages={run.pages} pageId="progress" made />
       <section data-docs-page="progress" aria-label="Progress" className="space-y-3">
         <p aria-live="polite" className="text-sm font-bold text-text-primary">

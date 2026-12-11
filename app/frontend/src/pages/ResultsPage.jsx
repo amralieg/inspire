@@ -685,6 +685,7 @@ export default function ResultsPage({
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
   const docsRun = useDocsRun();
+  const docsPanelOpen = Boolean(docsRun.run?.open && docsRun.run.sessionId === String(selectedSessionId ?? ''));
   // REQ-525: the line shows on Review whichever run is open; Open on a run of another session switches to that session, so its dialog (per-file status) shows.
   const docsSid = docsRun.run?.open ? docsRun.run.sessionId : '';
   useEffect(() => {
@@ -2427,7 +2428,7 @@ export default function ResultsPage({
         </>
       )}
 
-      {fileProblem && (
+      {fileProblem && !docsPanelOpen && (
         <div role="alert" data-file-problem="" className="fixed bottom-4 inset-x-4 z-toast mx-auto flex max-w-xl items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg shadow-elevated">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={fileProblem} as="span" /></div>
@@ -2460,7 +2461,7 @@ export default function ResultsPage({
           <UseCaseCard {...cardPropsFor(filteredUseCases[readerIndex], readerIndex)} expanded onToggle={() => setExpandedUseCase(null)} />
         </ReviewReader>
       )}
-      {docsRun.run?.open && docsRun.run.sessionId === String(selectedSessionId ?? '') && <GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} />}
+      {docsPanelOpen && <GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} problem={fileProblem} onDismissProblem={() => setFileProblem('')} />}
       {docView && <DocViewer name={docView.name} load={() => exportedFile(docView.path, docView.name, 'view')} onDownload={() => downloadFile(docView.path, docView.name)} onClose={() => setDocView(null)} />}
       {implementUc && selectedSessionId && inspireDb && warehouseId && (
         <ImplementWizard
