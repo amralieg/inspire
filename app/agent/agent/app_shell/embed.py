@@ -265,6 +265,10 @@ def build(web: str = WEB) -> None:
     subprocess.run(["npm", "run", "-s", "build"], cwd=web, check=True)
 
 
+REGEN = ("cd app/agent && python agent/app_shell/embed.py write && python agent/app_shell/embed.py write --notebook agent/inspire_lib.py"
+         " && python agent/gen_notebooks.py write && (cd .. && node scripts/bundle-agent-notebook.mjs)")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="embed.py")
     parser.add_argument("action", choices=["write", "check"])
@@ -290,8 +294,14 @@ def main(argv=None) -> int:
     problems += registry_differences(_source(args.notebook), kinds())
     held = notebook_pins(args.notebook)
     problems += [f"the notebook pins {name} at another build than {spec['repo']}" for name, spec in pins().items() if held.get(name) != spec]
+    sys.path.insert(0, os.path.join(ROOT, "agent"))
+    import gen_notebooks  # the generated notebooks go stale the same way the embed does, so one check covers both
+    if gen_notebooks.main([]):
+        problems.append("a generated notebook is stale")
     for problem in problems:
         print(problem, file=sys.stderr)
+    if problems:
+        print(f"regenerate, then commit the result: {REGEN}", file=sys.stderr)
     print("app_shell.b64 and the notebook pins match the repo" if not problems else f"differences from the repo: {len(problems)}")
     return 1 if problems else 0
 
