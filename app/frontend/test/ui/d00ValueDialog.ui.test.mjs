@@ -1,4 +1,4 @@
-// RC7W-W4-01, W4-02, W4-04, W4-08: the value dialog's kind page reads at 1440, has no empty band, totals move on release, history shows names.
+// RC7W-W4-01, W4-02, W4-04, W4-08: the value dialog's kind page reads at 1440, has no empty band, totals move live, history shows names.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser } from './uiSupport.mjs';
@@ -26,7 +26,7 @@ test('W4-01: kind title is not in a fixed narrow column and uses no emoji', asyn
   } finally { await ui.close(); }
 });
 
-test('W4-04: total changes only on release', async () => {
+test('W4-04 (REQ-450, D-C62-3): total changes live while dragging', async () => {
   const { ui, card, page } = await openCard(mountWizard());
   try {
     const dialog = await openWizard(page, card);
@@ -34,15 +34,11 @@ test('W4-04: total changes only on release', async () => {
     await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
     const total = dialog.locator('[data-run-total]');
     const before = await text(total);
-    const slider = dialog.locator('[data-ask="cost_per_hour"] input[type=range]');
     // The fixture's amounts are huge, so a small slider step does not show in the rounded total; a big typed value does.
     await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').evaluate((el) => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '90000000');
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await page.waitForTimeout(1500);
-    assert.equal(await text(total), before, 'the total does not move while dragging');
-    await slider.evaluate((el) => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
     await page.waitForFunction((b) => document.querySelector('[data-run-total]').innerText.replace(/\s+/g, ' ').trim() !== b, before, { timeout: 5000 });
   } finally { await ui.close(); }
 });
