@@ -70,3 +70,14 @@ def test_b2_a_many_value_grouping_keeps_its_column(agent_ns):
     frame = pd.DataFrame({"region": ["a", "b", "b", "a"] * 10, "v": range(40)})
     notebook["inspire_group_records"](frame, group_by="region", out=lambda *_: None)
     assert notebook["INSPIRE_RUN_GROUPING"]["group_by"] == ["region"]
+
+
+def test_b3_every_inspire_helper_the_inlined_source_calls_is_defined_in_it(agent_ns):
+    """REQ-319 (unt30): the NameError of a rebuild with Grouping came from a caller inlined without its definition. Every `inspire_*`
+    name the inlined source calls is a function it defines itself, and the one-value check is among them."""
+    import ast
+    tree = ast.parse(_inlined(agent_ns))
+    defined = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    called = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id.startswith("inspire_")}
+    assert "inspire_group_one_value_held" in called
+    assert sorted(called - defined) == []
