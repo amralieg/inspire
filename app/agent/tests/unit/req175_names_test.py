@@ -157,7 +157,7 @@ def test_a_person_typed_name_is_always_the_title(agent_ns):
     assert obj._doc_use_case_title(uc, "English") == "My own words"
 
 
-@pytest.mark.parametrize("name", ["Predict customer_churn Risk", "Detect Fraud In order_id", "Reduce churn.rate Losses"])
+@pytest.mark.parametrize("name", ["Predict customer_churn Risk", "Detect Fraud In order_id", "Forecast ChurnScore Monthly", "Reduce churn.rate Losses"])
 def test_a_name_with_an_underscore_or_identifier_is_refused_as_jargon(agent_ns, name):
     """REQ-175 (y32): a name is plain business words; a column-style token (underscore, camelCase, dotted) is jargon."""
     assert "identifier" in _issues(agent_ns, name)

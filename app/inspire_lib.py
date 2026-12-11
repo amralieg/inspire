@@ -50585,7 +50585,7 @@ Only include entries for subdomains that need renaming. Start your response with
             issues.append("value_lever")
         if re.search(r"\busing\b", name, re.IGNORECASE):
             issues.append("using")
-        if re.search(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9]|\b[A-Za-z]\w*\.[A-Za-z]", name):
+        if re.search(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9]|\b[A-Za-z]\w*\.[A-Za-z]|[a-z]{2}[A-Z]", name):
             issues.append("identifier")
         spoken = " " + " ".join(re.findall(r"[a-z0-9]+", name.lower())) + " "
         own = str(use_case.get("Analytics Technique") or "").strip()
