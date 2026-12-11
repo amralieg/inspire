@@ -102,6 +102,21 @@ test('REQ-651: the value box Edit control is a labelled button, at least 28px ta
     await edit.waitFor({ timeout: 15000 });
     // REQ-770 supersedes REQ-651's size: the value Edit is the use case name's Edit pencil (icon only, same classes), still labelled.
     assert.equal(await edit.getAttribute('aria-label'), 'Edit value');
+    // REQ-651 pin: visible, icon + the word 'Edit', text contrast >= 4.5:1 against the colour behind it.
+    assert.equal((await edit.innerText()).trim(), 'Edit', 'the visible label reads Edit');
+    assert.equal(await edit.locator('svg').count(), 1, 'one icon beside the label');
+    const m = await edit.evaluate((el) => {
+      const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+      const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      let bg = [255, 255, 255];
+      for (let n = el; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || (c.length === 4 && c[3] > 0.9)) { bg = c; break; } }
+      const fg = rgb(getComputedStyle(el).color);
+      const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      const r = el.getBoundingClientRect();
+      return { ratio: (a + 0.05) / (b + 0.05), w: r.width, h: r.height };
+    });
+    assert.ok(m.w > 0 && m.h > 0, 'the Edit button takes space');
+    assert.ok(m.ratio >= 4.5, `Edit contrast ${m.ratio.toFixed(2)}:1 is below 4.5:1`);
   } finally { await ui.close(); }
 });
 
