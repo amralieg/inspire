@@ -49,8 +49,7 @@ test('the capability check is asked for only from What to deliver on, never whil
   const ui = await openUi('wizard', ME, '', { mount, build: null });
   const { page } = ui;
   try {
-    await page.waitForTimeout(1500);
-    assert.ok(urls.length > 0, 'the open wizard still runs its own checks');
+    await until(() => urls.length > 0, 'the open wizard still runs its own checks');
     assert.equal(urls.filter((u) => u.includes('capabilities=1')).length, 0, 'step 1 asks for no capability check');
     await page.locator('[data-wizard-header] ol li').nth(1).click();
     await until(() => urls.some((u) => u.includes('capabilities=1')), 'a preflight with capabilities=1 after the asset step');
