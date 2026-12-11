@@ -43,3 +43,14 @@ test('REQ-643: every /api path the find path asks for is a real backend route', 
   const missing = got.filter((p) => !routes.some((r) => r === p || (p.endsWith('/') && r.startsWith(p)) || r.replace(/\/:[^/]+/g, '') === p.replace(/\/$/, '')));
   assert.deepEqual(missing, [], `paths with no backend route: ${missing}`);
 });
+
+test('REQ-643: the plan client posts to routes the backend registers as POST (a GET-only route would 404 the find path)', () => {
+  const postPaths = [];
+  for (const f of [...filesOf(BACKEND, '.js'), ...filesOf(path.join(BACKEND, 'lib'), '.js')]) {
+    for (const m of read(f).matchAll(/\.post\(\s*['"`](\/api\/[^'"`]*)['"`]/g)) postPaths.push(m[1]);
+  }
+  assert.match(read(path.join(SRC, 'lib', 'wizPlanClient.js')), /post\(auth\)\(ROUTES\.planSort/);
+  for (const want of [ROUTES.planSort, ROUTES.planStart, ROUTES.planAdvance]) {
+    assert.ok(postPaths.includes(want), `${want} is a registered POST route`);
+  }
+});

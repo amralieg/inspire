@@ -20,3 +20,12 @@ test('REQ-664: a user name with dots and plus signs saves a pptx', () => {
   const gen = '/Workspace/Users/first.last+tag@example.com/inspire_out';
   assert.equal(ask(gen, `${gen}/acme`), null);
 });
+
+test('REQ-664: a pptx outside the run folder, a path with "..", or a non-zip body is refused with its own status, never saved', () => {
+  const gen = '/Workspace/Users/a@b.com/inspire_out';
+  assert.equal(ask(gen, '/Workspace/Users/a@b.com/other').status, 403);
+  assert.equal(ask(gen, `${gen}/../x`).status, 400);
+  const bad = docFileProblem({ generationPath: gen, folder: gen, name: 'deck.pptx', bytes: Buffer.from('%PDF-1.4') });
+  assert.equal(bad.status, 415);
+  assert.match(bad.error, /not a pptx/);
+});

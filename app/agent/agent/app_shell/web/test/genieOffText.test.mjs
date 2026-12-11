@@ -27,3 +27,8 @@ test('every Genie-off text site goes through plainOffNote', () => {
   assert.match(src('AskMode.jsx'), /plainOffNote\(genieOf\(app, page\.id\)\.note\)/);
   assert.doesNotMatch(genie, /\{(info|mode)\??\.note\}/);
 });
+
+test('REQ-044: uppercase UUIDs, Windows paths and a null note read as plain words', () => {
+  assert.equal(plainOffNote(null), '');
+  assert.equal(plainOffNote('Space 01EF2A3B-4C5D-6E7F-8A9B-0C1D2E3F4A5B stopped at C:\\env\\lib\\x.py now'), 'Space stopped at now');
+});

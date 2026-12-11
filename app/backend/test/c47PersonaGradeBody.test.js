@@ -28,3 +28,10 @@ test('an HTTP error carries the truncated response text and never the token', as
     });
   } finally { globalThis.fetch = real; }
 });
+
+test('the invocation the grader actually sends is built by gradeBody, and no code line in the script sets a temperature', () => {
+  const src = require('node:fs').readFileSync(path.join(__dirname, '..', '..', 'scripts', 'value_persona_grade.mjs'), 'utf8');
+  assert.match(src, /body: JSON\.stringify\(gradeBody\(fixture\)\)/);
+  const codeLines = src.split('\n').filter((l) => !l.trim().startsWith('//'));
+  assert.deepEqual(codeLines.filter((l) => /temperature\s*:/.test(l)), []);
+});
