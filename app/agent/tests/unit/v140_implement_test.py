@@ -5867,7 +5867,10 @@ def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_st
 def test_REQ_347_the_feedback_refused_helper_matches_the_label_prefixed_warning_the_build_really_emits(agent_ns):
     """REQ-347 (D-LABEL209): `_feedback_refused` keys on the real output label, not the literal "App:"; it finds the one warning
     a feedback table Inspire cannot create produces, and no hard-coded App-prefixed literal of that warning survives in this file."""
-    from v150_app_owners_access_test import Catalog
+    try:
+        from v150_app_owners_access_test import Catalog
+    except pytest.skip.Exception as skipped:  # v148 skips its module without sqlglot; this pin must run or fail, never skip
+        pytest.fail(f"REQ-347 pin cannot be skipped: {skipped}")
     table = "main.inspire.churn_out"
     spark = Catalog(schema=[("entity_id", "string")], fail={f"CREATE TABLE IF NOT EXISTS {FEEDBACK_SQL}": RuntimeError("PERMISSION_DENIED: no CREATE TABLE")})
     inst = _inspire(agent_ns, spark)
