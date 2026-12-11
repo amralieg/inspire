@@ -33745,7 +33745,7 @@ def implement_delivery(asked, asset_status: dict, held: dict, spec_version) -> d
     delivered, missing = [], []
     for name in asked:
         state = asset_status.get(name) if isinstance(asset_status.get(name), dict) else {}
-        reason = held.get(name) or (state.get("error") if state.get("state") == "failed" else "")
+        reason = held.get(name) or (state.get("error") if state.get("state") == "failed" else "") or state.get("no_address") or ""
         if reason:
             missing.append({"output": name, "label": IMPLEMENT_OUTPUT_LABELS[name], "reason": implement_short_reason(reason)})
         else:
@@ -64713,6 +64713,8 @@ class JobLauncher:
                                           **({"snapshot": True} if artifact is not None else {}),
                                           **({k: before[k] for k in ("vibes_checks", "vibes_split") if k in before}
                                              if publish is not None or retabled else {}))
+                if name == "app" and "app_url" in fields and not fields["app_url"] and not implement_app_hosted(spec["outputs"]):
+                    asset_status[name]["no_address"] = "the App has no address, so it was not published"
                 if health:
                     asset_status[name]["health"] = health
                     if health not in IMPLEMENT_APP_HEALTH_OK:

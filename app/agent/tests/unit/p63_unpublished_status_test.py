@@ -94,3 +94,15 @@ def test_an_unpublished_app_with_no_warning_is_failed_and_a_published_app_with_n
     """REQ-252: failed needs no warning to trigger (held App alone), and a held App is never reported as ready_with_warnings."""
     assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {"app": "not published"}, 4, []) == "failed"
     assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {}, 4, []) == "ready"
+
+
+def test_a_ready_app_with_no_address_is_failed_not_ready_with_warnings(agent_ns):
+    """REQ-252: the App state says ready but it has no app_url (non-hosted): it was not published, so failed."""
+    status = {"app": {"state": "ready", "no_address": "the App has no address, so it was not published"}}
+    assert agent_ns["implement_final_status"](["app"], status, {}, 4, ["Notebook: a warning"]) == "failed"
+    assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {}, 4, ["Notebook: a warning"]) == "ready_with_warnings"
+
+
+def test_the_build_marks_a_non_hosted_ready_app_with_an_empty_url():
+    from _agentload import agent_source
+    assert '"no_address"' in agent_source() and 'not fields["app_url"] and not implement_app_hosted(spec["outputs"])' in agent_source()
