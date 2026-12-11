@@ -3445,7 +3445,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
   } catch (err) {
     // Table might not exist yet — return null session
     if (isMissingTableError(err)) {
-      return res.json({ session: null, message: 'go/inspire is getting ready...' });
+      return res.json({ session: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3721,7 +3721,7 @@ app.get('/api/inspire/steps', requireToken, async (req, res) => {
     res.json({ steps, count: steps.length });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ steps: [], count: 0, message: 'Step table not yet created.' });
+      return res.json({ steps: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3783,7 +3783,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
     res.json({ results: progressiveResults, session_id });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ results: null, message: 'Step table not yet created.' });
+      return res.json({ results: null, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }
@@ -3935,7 +3935,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     res.json({ usecases: rows, count: rows.length, all_sessions: listAll });
   } catch (err) {
     if (isMissingTableError(err)) {
-      return res.json({ usecases: [], count: 0, message: 'Usecases table not found.' });
+      return res.json({ usecases: [], count: 0, first_run: true });
     }
     PM_ERROR.sendFailure(res, 500, err.message);
   }

@@ -19,6 +19,12 @@ test('no message or error a user reads names an internal __inspire_* table', () 
   }
 });
 
+// REQ-139 (sibling sites): the missing-table answers of the session, steps, step-results and usecases reads carry no "table not found / not yet created" text.
+test('REQ-139: no missing-table answer of a read carries table-not-found or not-yet-created text', () => {
+  const leaking = userFacingLines(USER_FACING[0]).filter((line) => /(?:table not found|table not yet created|getting ready)/i.test(line) && /message\s*:/.test(line));
+  assert.deepEqual(leaking, []);
+});
+
 test('the first-run states are not errors, and the empty session list says so plainly', () => {
   const server = fs.readFileSync(USER_FACING[0], 'utf8');
   assert.doesNotMatch(server, /Session table not found/);
@@ -53,8 +59,11 @@ test('REQ-139: on a fresh install the home-page reads answer the empty first-run
   const results = await S.request('GET', `/api/inspire/results?${q}`, {});
   assert.equal(results.status, 200, results.text.slice(0, 300));
   assert.equal(results.data.first_run, true);
-  for (const got of [sessions, results]) {
-    assert.doesNotMatch(got.text, /__inspire_|not found|cannot be found|Run Inspire once/i, 'no internal table name or missing-table text reaches the browser');
+  // The use-case list read of the same missing tables answers the same plain empty state: no "table not found" text.
+  const siblings = [await S.request('GET', `/api/inspire/usecases?${q}&all_sessions=1`, {})];
+  for (const got of [sessions, results, ...siblings]) {
+    assert.equal(got.status, 200, got.text.slice(0, 300));
+    assert.doesNotMatch(got.text, /__inspire_|not found|cannot be found|not yet created|table|Run Inspire once/i, 'no internal table name or missing-table text reaches the browser');
   }
 });
 
