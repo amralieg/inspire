@@ -797,7 +797,7 @@ export default function ImplementWizard({
         const collected = withCollectedVibes(kept, focus?.collected);
         const next = collected.spec;
         if (!next.config.warehouse_id) next.config.warehouse_id = warehouseId;
-        setSpec(next);
+        setSpec((prev) => (prev.money ? { ...next, money: prev.money } : next)); // the default money rule can land before this load does: keep it
         setMissingTables(missing);
         const focusBuild = buildOfFocus(focus) || remembered.current.choice || BUILD_STANDARD;
         const loadScope = { ...NO_SCOPE_STEPS, editing: Boolean(data.latest), build: focusBuild };
