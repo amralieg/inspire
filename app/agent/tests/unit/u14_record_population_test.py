@@ -105,3 +105,12 @@ def test_population_of_says_nothing_when_the_page_has_no_ranking_column_in_the_t
 def test_the_model_prompt_for_a_record_carries_the_same_population_line():
     text = shell_core.explain_question("Pricing desk", PAGE, "record", "Item number 1", {"tier": "Act now", "population": SENTENCE})
     assert SENTENCE in text
+
+
+def test_a_list_of_one_record_says_it_is_the_only_one_and_a_record_at_the_average_reads_normal():
+    one = {"n": 1, "mean": 3.0, "sd": 0.0, "above": 0, "below": 0, "flagged": 1}
+    out = shell_core.population_summary(3.0, one, label="Exception score")
+    assert "It is the only record on the list." in out["text"] and "It ranks" not in out["text"], out["text"]
+    assert out["compared"]["rank"] == 1 and out["compared"]["status"] == "normal", out["compared"]
+    ranked = shell_core.population_summary(3.0, dict(one, n=5, below=4), label="Rank", direction="lower")
+    assert ranked["compared"]["status"] == "normal", ranked["compared"]

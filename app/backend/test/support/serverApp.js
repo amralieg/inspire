@@ -365,6 +365,7 @@ async function stubFetch(url, opts = {}) {
   // c33: modelReply(body, endpoint) gives the chat model's answer text for a test (null falls through to the plain 'OK').
   const modelText = state.modelReply && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname) ? state.modelReply(body, u.pathname.split('/')[2]) : null;
   if (modelText != null) return json({ choices: [{ message: { content: modelText } }] });
+  if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) (state.modelProbeTokens ||= []).push(token); // REQ-405: which identity each model probe ran as
   if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) return state.modelDenied ? json({ error_code: 'PERMISSION_DENIED', message: 'the App cannot query this endpoint' }, 403) : json({ choices: [{ message: { content: 'OK' } }] });
   // REQ-593a: the launch's metadata snapshot (read as the person) is saved in the run folder; the stub reads nothing and takes the file.
   if (u.pathname === '/api/2.0/workspace/import') return /\.inspire_snapshots\//.test(String(body && body.path)) ? json({}) : json({ message: 'stubbed import refused' }, 400);
