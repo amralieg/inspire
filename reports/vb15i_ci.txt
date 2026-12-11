@@ -1,0 +1,80 @@
+test host 192.168.210.33
+arch x86_64 nproc 4 inotify_watches 256000 inotify_instances 8192 ulimit_n 1000000
+no_proxy=192.168.210.33,127.0.0.1,localhost
+NO_PROXY=192.168.210.33,127.0.0.1,localhost
+::step 23:50:43 clone c2a812809897b731730eba4ae68c551a8932e774
+::step 23:50:55 node 25
+v25.9.0
+::step 23:50:58 python 3.14
+Python 3.14.8
+::step 23:51:03 userlibs
+::step 23:51:12 soffice
+-rwx------ 1 spark-416de911-cd51-4997-9326-86 spark-416de911-cd51-4997-9326-86 35240 Oct 16 11:28 /home/spark-416de911-cd51-4997-9326-86/ci/lo/usr/bin/pdftoppm
+-rwx------ 1 spark-416de911-cd51-4997-9326-86 spark-416de911-cd51-4997-9326-86 47640 Oct 16 11:28 /home/spark-416de911-cd51-4997-9326-86/ci/lo/usr/bin/pdftotext
+lrwxrwxrwx 1 spark-416de911-cd51-4997-9326-86 spark-416de911-cd51-4997-9326-86    34 Sep 28 08:35 /home/spark-416de911-cd51-4997-9326-86/ci/lo/usr/bin/soffice -> ../lib/libreoffice/program/soffice
+::step 23:51:25 npm ci app/backend
+
+added 85 packages in 2s
+::step 23:51:27 npm ci app/frontend
+
+added 488 packages in 12s
+::step 23:51:39 playwright app/frontend
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 114.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 114.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 114.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 114.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 114.7 MiB
+Chrome Headless Shell 151.0.7922.34 (playwright chromium-headless-shell v1234) downloaded to /home/spark-416de911-cd51-4997-9326-86/.cache/ms-playwright/chromium_headless_shell-1234
+(node:66492) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ Word (real render): every use case page is at least 75% full (3993.967481ms)
+✖ Word: each use case title and Methodology is exactly one section heading (1408.184206ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6126.319388
+
+✖ failing tests:
+
+test at test/c29PageFill2.test.mjs:62:1
+✖ Word (real render): every use case page is at least 75% full (3993.967481ms)
+  Error: Command failed: /home/spark-416de911-cd51-4997-9326-86/ci/lo/usr/bin/soffice --headless -env:UserInstallation=file:///tmp/c29pf2-4IYT1N/profile --convert-to pdf --outdir /tmp/c29pf2-4IYT1N /tmp/c29pf2-4IYT1N/brief.docx
+      at genericNodeError (node:internal/errors:998:15)
+      at wrappedFn (node:internal/errors:543:14)
+      at checkExecSyncError (node:child_process:925:11)
+      at execFileSync (node:child_process:961:15)
+      at build (file:///home/spark-416de911-cd51-4997-9326-86/ci/repo/app/frontend/test/c29PageFill2.test.mjs:42:3)
+      at async TestContext.<anonymous> (file:///home/spark-416de911-cd51-4997-9326-86/ci/repo/app/frontend/test/c29PageFill2.test.mjs:63:27)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    status: 139,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 66578,
+    stdout: null,
+    stderr: null
+  }
+
+test at test/c29PageFill2.test.mjs:72:1
+✖ Word: each use case title and Methodology is exactly one section heading (1408.184206ms)
+  Error: Command failed: /home/spark-416de911-cd51-4997-9326-86/ci/lo/usr/bin/soffice --headless -env:UserInstallation=file:///tmp/c29pf2-IxSO30/profile --convert-to pdf --outdir /tmp/c29pf2-IxSO30 /tmp/c29pf2-IxSO30/brief.docx
+      at genericNodeError (node:internal/errors:998:15)
+      at wrappedFn (node:internal/errors:543:14)
+      at checkExecSyncError (node:child_process:925:11)
+      at execFileSync (node:child_process:961:15)
+      at build (file:///home/spark-416de911-cd51-4997-9326-86/ci/repo/app/frontend/test/c29PageFill2.test.mjs:42:3)
+      at async TestContext.<anonymous> (file:///home/spark-416de911-cd51-4997-9326-86/ci/repo/app/frontend/test/c29PageFill2.test.mjs:73:22)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    status: 139,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 66660,
+    stdout: null,
+    stderr: null
+  }
+::step 23:52:11 done rc=1

@@ -211,3 +211,12 @@ test('C38-C03br3-05: overall files of a chosen subset never take the run-level f
   assert.deepEqual(O.planFiles({ ...d, runTotal: 29 }, ARGS.useCases).map((f) => f.name).sort(), ['Acme_catalog_2_selected.pdf', 'Acme_use_cases_2_selected.xlsx']);
   assert.deepEqual(O.planFiles({ ...d, runTotal: 2 }, ARGS.useCases).map((f) => f.name).sort(), ['Acme_catalog.pdf', 'Acme_use_cases.xlsx']);
 });
+
+// REQ-571 (c62 vb15i pin): the dialog offers Landscape and Portrait as radios, and the style picker shows a thumbnail per orientation.
+test('REQ-571: dialog source has landscape and portrait radios and per-orientation style thumbnails', () => {
+  const src = read('../src/components/GenerateDocsPages.jsx');
+  assert.match(src, /data-doc-orientation=\{o\.id\}/, 'orientation radio per option');
+  assert.match(src, /role="radio"/, 'radios');
+  assert.match(src, /landscape: RectangleHorizontal, portrait: RectangleVertical/, 'both orientations offered');
+  assert.match(src, /s\.thumbnails && s\.thumbnails\[options\.orientation \|\| 'landscape'\]/, 'style example follows the chosen orientation');
+});
