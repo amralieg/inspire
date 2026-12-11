@@ -142,6 +142,7 @@ test('RUN-2: a plan id shared by two sessions: the pane Archive sends the opened
     await until(async () => state.calls.includes('archive:dup'));
     assert.deepEqual(state.sessions, ['5002'], 'the pane archives the session of the row that was opened');
     await until(async () => (await page.getByText('Dom-B').count()) === 0);
-    assert.equal(await page.getByText('Dom-A').count(), 1, 'the other session\'s run stays');
+    assert.equal(await row(page, 'dup').count(), 1, 'the other session\'s run stays');
+    assert.ok(await page.getByText('Dom-A').count() > 0, 'the remaining row is the other session\'s');
   } finally { await ui.close(); }
 });
