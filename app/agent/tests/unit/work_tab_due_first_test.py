@@ -1,4 +1,5 @@
-"""A Work list with no window keeps the server's due-first order: an overdue record shows first even when it ranks last and
+"""REQ-058: overdue items stay due-first on every tab.
+A Work list with no window keeps the server's due-first order: an overdue record shows first even when it ranks last and
 carries the smallest value. The list asks for it with due_first, and a list the user sorted keeps the sort the user chose."""
 import os
 import sys

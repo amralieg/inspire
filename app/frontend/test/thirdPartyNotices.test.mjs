@@ -1,3 +1,4 @@
+// REQ-635: third-party notices ship in public and dist from a generator; fpdf2 is not a requirement.
 // The shipped bundle carries the license notice of every production package it is built from (MIT, ISC and BSD
 // require the copyright and permission text with every copy). Regenerate: node scripts/thirdPartyNotices.mjs .
 import test from 'node:test';
@@ -12,4 +13,9 @@ test('the notices name every production package in the lockfile and dist ships t
   const missing = productionPackages(JSON.parse(read('package-lock.json'))).map(noticeHeader).filter((h) => !notices.includes(h));
   assert.deepEqual(missing, []);
   assert.equal(read(`dist/${NOTICES_FILE}`), notices);
+});
+
+test('REQ-635 fpdf2 is not a Python requirement', () => {
+  const reqs = fs.readFileSync(new URL('../../agent/requirements.txt', import.meta.url), 'utf8');
+  assert.equal(/^\s*fpdf2\b/im.test(reqs), false);
 });
