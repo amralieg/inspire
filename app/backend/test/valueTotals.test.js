@@ -277,3 +277,21 @@ test('RC11K5-K03b-06: runValueOf carries what the total leaves out, so the Revie
   const v = VT.runValueOf(cases);
   assert.ok(Array.isArray(v.excluded) && v.excluded.reduce((s, e) => s + e.n, 0) === 1, JSON.stringify(v.excluded));
 });
+
+// unt43 REQ-439: the all-runs value is the runs added up per currency, never converted, and a measured amount survives the add-up.
+test('unt43 REQ-439: mergeRuns adds the same currency across runs and keeps another currency as its own row, never converted', () => {
+  const run = (totals, n) => ({ totals, n_calculated: n, n_estimated: 0, n_measured: 0 });
+  const merged = VT.mergeRuns([
+    run([{ currency: 'USD', amount: 100, calculated: 100, estimated: 0 }], 1),
+    run([{ currency: 'USD', amount: 50, calculated: 50, estimated: 0 }, { currency: 'AED', amount: 7, calculated: 7, estimated: 0 }], 2),
+  ]);
+  assert.deepEqual(merged.totals.map((t) => [t.currency, t.amount]), [['AED', 7], ['USD', 150]]);
+  assert.equal(merged.n_calculated, 3);
+});
+
+test('unt43 REQ-439: mergeRuns carries a measured amount into the all-runs total', () => {
+  const merged = VT.mergeRuns([{ totals: [{ currency: 'USD', amount: 130, calculated: 100, estimated: 0, measured: 30 }], n_calculated: 1, n_estimated: 0, n_measured: 1 }]);
+  assert.equal(merged.totals[0].measured, 30);
+  assert.equal(merged.totals[0].amount, 130);
+  assert.equal(merged.n_measured, 1);
+});
