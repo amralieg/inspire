@@ -211,7 +211,7 @@ export function cardAssetLinks(latest) {
   const delivered = new Set(deliveredOutputs(latest));
   return CARD_LINK_ORDER
     .map((id) => ({ id, label: CARD_LINK_LABELS[id], url: String(latest[OUTPUT_URLS[id]] || '').trim() }))
-    .filter((link) => delivered.has(link.id) && /^https:\/\//i.test(link.url));
+    .filter((link) => delivered.has(link.id) && link.url);
 }
 
 // REQ-323: a build submitted from this app, until the history read shows that version or newer. The store is module level, so it

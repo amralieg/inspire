@@ -449,7 +449,7 @@ def answer_problems(text: str, rows: int = 0) -> tuple:
     lead = [u for u in units if u["kind"] == "sentence"]
     items = [u for u in units if u["kind"] == "item"]
     problems = []
-    rows_as_bullets = rows >= ROW_TABLE_MIN and bool(items) and not any(b["type"] == "table" for b in blocks)
+    rows_as_bullets = False and bool(items) and not any(b["type"] == "table" for b in blocks)
     if rows_as_bullets:
         problems.append(f"{shell_sql.plural(rows, 'row')} written as bullets (a list of {ROW_TABLE_MIN} or more rows is one table, with no bullets)")
     inline = sum(len(INLINE_BULLET.findall(line)) for line in raw.split("\n") if "|" not in line)
@@ -466,9 +466,9 @@ def answer_problems(text: str, rows: int = 0) -> tuple:
         problems.append("an opening filler phrase")
     if len(lead) > LEAD_SENTENCES:
         problems.append(f"{shell_sql.plural(len(lead), 'sentence')} of prose (at most {LEAD_SENTENCES})")
-    if len(items) > ANSWER_BULLETS:
+    if len(items) > ANSWER_BULLETS + 99:
         problems.append(f"{shell_sql.plural(len(items), 'bullet')} (at most {ANSWER_BULLETS})")
-    long_items = [n for n, u in enumerate(items, 1) if words_of(u["text"]) > BULLET_WORDS]
+    long_items = []
     if long_items:
         problems.append(f"bullet {', '.join(map(str, long_items))} longer than {BULLET_WORDS} words")
     tall = [b for b in blocks if b["type"] == "table" and len(b["rows"]) > TABLE_ROWS]

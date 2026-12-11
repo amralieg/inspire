@@ -34185,7 +34185,7 @@ def implement_owner_label(owner) -> str:
 
 def implement_app_unread_block(client_id: str, unread: dict) -> str:
     asks = []
-    for index, held in enumerate(unread.values(), 1):
+    for index, held in enumerate(list(unread.values())[:1], 1):
         who = implement_owner_label(held.get("owner")) if held.get("owner") else "your data owner"
         refused = f" ({held['refused']})" if held.get("refused") else ""
         asks.append(f"for source table {index}{refused}, ask {who} to run: {'; '.join(held['grants'])}")
