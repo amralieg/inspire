@@ -4,7 +4,7 @@
 //   --run         a FINISHED test run (done/failed/cancelled) that may be archived then restored (first cell only). Without it RUN-2 archive/restore is NOT-RUN.
 //   --own         comma list of plan ids this walk's own fixtures use (RUN-4 counts only these against the limit of 2; others' Running rows are reported, not failed). --run counts as own.
 //   --delete-run  a run the walk itself archived from a throwaway session; only this one is ever deleted (first cell only). Without it delete-confirm is NOT-RUN and the dialog is cancelled.
-import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore } from './runs_helpers.mjs';
+import { readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
@@ -280,7 +280,7 @@ const WALK = {
       // The limit applies to this walk's own fixtures; other sessions' Running rows on the shared app are reported, never failed. Without own ids the total is checked as before.
       expect((split.ownKnown ? split.own : running) <= 2, `${split.ownKnown ? split.own + ' of this walk\'s own' : running} runs running (limit 2)`);
       expect(polls.length >= 3, `only ${polls.length} runs requests in 25 s (need the load plus two polls)`);
-      expect(gaps.slice(1).every((g) => g >= 3.5 && g <= 7.5), `poll gaps ${gaps} not about 5 s`);
+      expect(pollGapsOk(gaps), `poll gaps ${gaps} not about 5 s`);
       // Cancel is only observed, never pressed: pressing it would end a real run.
       if (running && !cancel) throw new Error('running row has no Cancel button');
       const open2 = split.ownKnown && running > 2 ? `OPEN PRODUCT QUESTION: ${running} Running rows listed (${split.own} own, ${split.other} other) while the page says Up to 2 at a time` : '';
