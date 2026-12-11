@@ -2,6 +2,7 @@
 // Args: --out dir --cuj c06,c07,c23,c24 [--session <discover session>] [--uc <use case name>] [--app <generated app url>] [--ours] [--siblings "name1,name2"] [--target <number>] [--matrix]
 // Read-only unless --ours (target save, feedback send). Token comes from walklib (never logged).
 import { writeFileSync } from 'node:fs';
+import { centreVerdict } from './header_centre.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
@@ -85,14 +86,17 @@ async function c06(ctx) {
     const g = await page.evaluate(() => {
       const t = document.querySelector('[data-switcher] .switch-t b'); const h = document.querySelector('header.top');
       const r = t.getBoundingClientRect(); const hr = h.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(t).lineHeight) || parseFloat(getComputedStyle(t).fontSize) * 1.3;
-      return { text: t.textContent, w: r.width, h: r.height, lineH: lh, cx: r.left + r.width / 2, vw: innerWidth, hdrCx: hr.left + hr.width / 2, overflow: h.scrollWidth > h.clientWidth + 1 };
+      // free middle region: right edge of the header children left of the title (logo) to the left edge of those right of it (avatar)
+      let freeL = hr.left, freeR = hr.right;
+      for (const c of h.children) { if (c.contains(t)) continue; const b = c.getBoundingClientRect(); if (!b.width) continue; if (b.left + b.width / 2 < r.left + r.width / 2) freeL = Math.max(freeL, b.right); else freeR = Math.min(freeR, b.left); }
+      return { text: t.textContent, w: r.width, h: r.height, lineH: lh, cx: r.left + r.width / 2, vw: innerWidth, hdrCx: hr.left + hr.width / 2, freeL, freeR, overflow: h.scrollWidth > h.clientWidth + 1 };
     });
     meta.header = g;
     const lines = Math.round(g.h / g.lineH);
     need(lines <= 1, `title wraps to ${lines} lines (w=${Math.round(g.w)} h=${Math.round(g.h)})`);
     need(!g.overflow, 'header overflows horizontally');
-    const off = Math.abs(g.cx - g.vw / 2);
-    return { lines, centreOffsetPx: Math.round(off), rag: off <= 40 ? 'PASS' : 'AMBER', detail: `title centre ${Math.round(g.cx)} vs viewport centre ${g.vw / 2}` };
+    const v = centreVerdict(g);
+    return { lines, centreOffsetPx: Math.round(v.off), rag: v.rag, detail: v.detail };
   });
   await row(ctx, 'C06_nav', 'Nav: menu lists Dashboard, Settings, theme, tour (REQ-015/016)', async () => {
     await avatar(page).click(); await page.locator('.av-menu').waitFor();
