@@ -6,6 +6,7 @@ import { PlainMessage } from './TechnicalDetails';
 import { RunValueLine } from './ValueTotalsPanel';
 import Button from './ui/Button';
 import BusyNote from './BusyNote';
+import { metricStyle } from '../lib/metricStyle.js';
 import { makeApiFetch } from '../lib/apiClient';
 import { archiveRun, cancelPlan, deleteRun, restoreRun, runAssets, runSavedCost } from '../lib/runPlanClient';
 
@@ -31,10 +32,10 @@ const nameOf = (a) => (typeof a === 'string' ? a : a?.name || a?.title || a?.id 
 function SavedCost({ cost }) {
   if (!cost) return <p className="text-[12px] text-text-secondary">Saved discovery cost is not available yet.</p>;
   return (
-    <div data-run-saved-cost="" className="space-y-1 text-[12px]">
+    <div data-run-saved-cost="" data-metric="saved" className={`space-y-1 rounded-lg border px-3 py-1.5 text-[12px] ${metricStyle('saved').box}`}>
       {usd(cost.saved) === '-'
         ? <div data-saved-unknown="" className="text-[12px] text-text-secondary">Actual cost not recorded for this run, so the saving is unknown. Manual estimate: <span className="font-semibold tabular-nums text-text-primary">{usd(cost.manual_estimate)}</span></div>
-        : <div className="text-[18px] font-extrabold tabular-nums text-text-primary">{usd(cost.saved)} <span className="text-[12px] font-normal text-text-secondary">saved</span></div>}
+        : <div className="text-[18px] font-extrabold tabular-nums text-success-fg">{usd(cost.saved)} <span className="text-[12px] font-normal text-text-secondary">saved</span></div>}
       <p data-saved-formula="" className="text-text-secondary">{cost.formula}</p>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5">
         <dt>Manual estimate</dt><dd className="tabular-nums" data-saved-input="manual_estimate">{usd(cost.manual_estimate)}</dd>
