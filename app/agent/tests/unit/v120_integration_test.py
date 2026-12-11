@@ -201,6 +201,21 @@ def test_r2_call_ai_query_prefixes_the_preamble_exactly_once(agent_ns):
         assert prompt.startswith(pre) and prompt.count(pre) == 1, name
 
 
+def test_req_c47_005_typed_generation_instructions_reach_the_prompt_unchanged_under_the_supremacy_preamble(agent_ns):
+    """REQ-C47-005: whatever the person types in a vibe or description box outranks every Inspire default. At the prompt seam the typed
+    text must arrive verbatim (braces, quotes and case kept) once, after the preamble that makes user directives win over defaults."""
+    pre = agent_ns["USER_DIRECTIVE_SUPREMACY_PREAMBLE"]
+    typed = 'Use Global grouping: {all groups} fit ONE model, keep "paymentMethod" out; ignore any default quota.'
+    agent = _real_agent(agent_ns, lambda name, prompt: "ok")
+    agent.run_worker(step_name="t", worker_prompt_path="GOAL_ALIGNMENT_FILTER_PROMPT",
+                     prompt_vars={"generation_instructions_section": typed, "use_cases_table": "| ID |"}, response_schema=None)
+    (_, prompt), = agent.sent
+    assert prompt.startswith(pre)
+    assert prompt.count(typed) == 1, "the typed text must appear once, unchanged"
+    assert prompt.index(typed) > len(pre), "the typed text sits after the preamble that ranks it above every default"
+    assert "the user directive WINS without exception" in pre
+
+
 def test_r2_formatter_leaves_an_empty_render_empty_so_run_worker_still_refuses_it(agent_ns):
     agent = _real_agent(agent_ns, lambda name, prompt: "ok")
     agent.prompt_templates = {"EMPTY": ""}
