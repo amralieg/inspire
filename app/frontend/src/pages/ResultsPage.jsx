@@ -141,6 +141,7 @@ import ResultsOverview from '../components/results/ResultsOverview';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
+import BodyPortal from '../components/BodyPortal';
 import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
 import { useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
@@ -2428,11 +2429,13 @@ export default function ResultsPage({
       )}
 
       {fileProblem && (
+        <BodyPortal>
         <div role="alert" data-file-problem="" className="fixed bottom-4 inset-x-4 z-toast mx-auto flex max-w-xl items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg shadow-elevated">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={fileProblem} as="span" /></div>
           <button type="button" aria-label="Dismiss" onClick={() => setFileProblem('')} className="shrink-0 font-bold hover:opacity-80">&times;</button>
         </div>
+        </BodyPortal>
       )}
 
         {calcFor && (
