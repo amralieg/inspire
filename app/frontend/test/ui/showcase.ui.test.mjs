@@ -20,6 +20,8 @@ const { DEMO_HOST, SHOWCASE_MAX_BYTES, makeRecorder, showcaseLeaks, showcaseSize
 const { SHOWCASE_HEADER, SHOWCASE_READ_ONLY, registerShowcaseRoutes, showcaseMvpPath } = require('../../../backend/lib/showcase.js');
 
 test.after(closeBrowser);
+// fx08d: the recording walks take up to ~90 s on an idle 8-core box and over the 120 s default on the 4-core CI host; the walk itself is unchanged.
+const WALK_TIMEOUT_MS = 300000;
 
 const DEMO = { id: 'acme', title: 'Acme retail', business: 'Acme', summary: 'Use cases go/inspire found on the Acme sales data.' };
 const MVP_URL = STUDIO_STATE.history[0].app_url;
@@ -172,7 +174,7 @@ function assertWalkSawEverything(walk) {
   assert.deepEqual(walk.monitor, { steps: true }, 'the walk saw the steps of the run on Monitor');
 }
 
-test('the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step', async () => {
+test('the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step', { timeout: WALK_TIMEOUT_MS }, async () => {
   const { ui, exchanges, blocked } = await recordDemo({ late: true });
   try {
     const watched = checkedSettle(ui.page, apiWatch(ui.page));
@@ -198,7 +200,7 @@ test('the late-read check fails a walk that does not wait: a settle that returns
   }
 });
 
-test('recording the demo walks every Results and Build view through the read-only guard and changes nothing', async (t) => {
+test('recording the demo walks every Results and Build view through the read-only guard and changes nothing', { timeout: WALK_TIMEOUT_MS }, async (t) => {
   const { ui, exchanges, blocked } = await recordDemo();
   const { page, made } = ui;
   try {
