@@ -49059,15 +49059,15 @@ Start your response with the CSV header line: use_case_id,domain
         self._upload_log_file()
 
 
-    _SUMMARY_HEADLINE_RE = re.compile(r"\b(?!From\b)[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)+\s+to\s+[A-Z][\w'-]*")
+    _SUMMARY_HEADLINE_RE = re.compile(r"(?<![Ff]rom\s)\b(?![Ff]rom\b)[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)+\s+to\s+[A-Z][\w'-]*")
     _SUMMARY_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
     def _summary_use_case_name(self, uc: dict, language: str) -> str:
         return self._doc_display(uc.get("Name")) or self._doc_use_case_title(uc, language)
 
     def _summary_without_unknown_names(self, text: str, names: set) -> tuple:
-        unknown = lambda sentence: [m.group(0) for m in self._SUMMARY_HEADLINE_RE.finditer(sentence)
-                                    if not any(m.group(0).casefold() in name for name in names)]
+        known = lambda words: any(" ".join(words[i:]).casefold() in name for i in range(len(words) - 2) for name in names)
+        unknown = lambda sentence: [m.group(0) for m in self._SUMMARY_HEADLINE_RE.finditer(sentence) if not known(m.group(0).split())]
         blocks = re.split(r"(<p>.*?</p>)", text, flags=re.DOTALL)
         out, dropped = [], []
         for block in blocks:
