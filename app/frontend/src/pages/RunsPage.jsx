@@ -22,6 +22,8 @@ const POLL_MS = 5000;
 const STATE_LABEL = { running: 'Running', queued: 'Queued', deferred: 'Deferred', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', planned: 'Planned', archived: 'Archived' };
 // RUN-1: the backend's label (Running, Enqueued, Completed, Archived...) is what the person reads; an older answer without one keeps the state's name.
 const stateOf = (r) => (r.status === 'archived' || r.label === 'Archived' ? 'archived' : r.status);
+// A run sits in a section by its state; with Show archived off no archived row shows, even before the list read without them answers.
+export const inSection = (section, showArchived) => (r) => section.states.includes(stateOf(r)) && (showArchived || stateOf(r) !== 'archived');
 const labelOf = (r) => r.label || STATE_LABEL[stateOf(r)] || r.status;
 const FINISHED = ['done', 'failed', 'cancelled'];
 const SECTIONS = [
@@ -236,7 +238,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
             })}
           </div>
       {SECTIONS.filter((section) => (section.tab || 'active') === tab).map((section) => {
-        const rows = runs.filter((r) => section.states.includes(stateOf(r)));
+        const rows = runs.filter(inSection(section, showArchived));
         if (!rows.length) return null;
         const title = section.labelled && rows[0].label && rows.every((r) => r.label === rows[0].label) ? rows[0].label : section.title;
         return (
