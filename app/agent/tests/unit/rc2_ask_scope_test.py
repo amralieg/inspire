@@ -312,3 +312,10 @@ def test_the_weather_must_exclude_stays_refused_with_the_full_source_list(tmp_pa
     turn = ask(s, question, page=forecast_page()["id"])
     assert turn["answer"].startswith(shell_agent.OFF_TOPIC) and turn == dict(turn, state="done", answer=turn["answer"], refused=True, steps=[], actions=[])
     assert llm.main_calls() == [] and len(llm.bodies) == 1
+
+
+def test_req190_a_scoped_table_named_in_other_case_is_still_in_scope_and_an_unscoped_one_is_refused():
+    """REQ-190: the qualified-name scope check is case-insensitive in both directions."""
+    known, scoped, tables = scope_of()
+    assert shell_agent.topic_by_rule(f"Which franchises are in {SALES.upper()}?", known, False, scoped, tables) == "RELATED"
+    assert shell_agent.topic_by_rule("Which franchises are in MAIN.RETAIL.STORES?", known, False, scoped, tables) == "UNRELATED"
