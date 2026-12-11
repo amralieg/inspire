@@ -96,3 +96,18 @@ def test_the_round_that_judges_the_as_is_ask_gets_it_as_keep_the_rest(agent_ns):
     item = {"asset": PART, "text": ASK, "artifact": DROPPED, "built_before": _copy(V3), "tools": {"shell_sql": _shell()}}
     asks = inst._implement_round_asks({}, item)
     assert [(a["ask"], a["keep"], a["check"], a["where"]) for a in asks] == [(ASK, True, None, "")], asks
+
+
+def test_an_as_is_rebuild_that_drops_nothing_restores_nothing_and_a_blocked_list_stays_empty(agent_ns, tmp_path):
+    # REQ-186 unt24: keeping the page whole is a no-op when Genie already kept every element
+    inst, context, deployed, deploy = _page_inspire(agent_ns, tmp_path, ask_text=ASK, splits={ASK: [dict(NAMED_PAGE)]})
+    inst._implement_page_spec(context, _Runner([_copy(V3)]), "app", deploy)
+    [page] = deployed
+    assert _ids(page["kpis"]) == _ids(V3["kpis"]) and _ids(page["charts"]) == _ids(V3["charts"]), page
+    assert not context.get("untargeted", {}).get("app", {}).get("restored"), context.get("untargeted")
+
+
+def test_an_as_is_ask_with_a_trailing_full_stop_or_capitals_is_still_a_keep_ask(agent_ns):
+    as_is = agent_ns["implement_vibes_as_is_ask"]
+    for text in ("Rebuild the MVP as is.", "REBUILD THE MVP AS IS", "  rebuild  the  MVP  as  is  "):
+        assert as_is({"ask": text, "check": None, "keep": False, "where": ""})["keep"] is True, text
