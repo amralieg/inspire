@@ -73,7 +73,15 @@ const EXAMPLE_PAGE = JSON.parse(readFileSync(join(REPO, 'agent', 'app_shell', 'e
 export const OWN_STATUSES = { ...TABLE, records: { ...EXAMPLE_PAGE.records, choices: OWN_CHOICES } };
 export const GENIE_ONLY = { mode: 'genie', note: '', genie: true, model: '' };
 
+// One Python start costs seconds (it imports the Databricks SDK and builds its auth config), so a file that opens many pages asks once per distinct input.
+const INFO_KEPT = new Map();
 export function appInfo(overrides = {}, pages = 1, pageChanges = {}, example = 'example_page.json') {
+  const key = JSON.stringify([overrides, pages, pageChanges, example]);
+  if (!INFO_KEPT.has(key)) INFO_KEPT.set(key, appInfoFresh(overrides, pages, pageChanges, example));
+  return structuredClone(INFO_KEPT.get(key));
+}
+
+function appInfoFresh(overrides, pages, pageChanges, example) {
   const settings = {
     version: 2, title: 'Pricing desk', subtitle: '', style: 'a', layout: 'sidebar', auth: 'sp', theme: 'light', palette: 'default',
     options: { modify: false, replace_edits: false, decisions: false },
