@@ -1,0 +1,8 @@
+✖ C49-UPG-02: get-status 403 on the pinned notebook names the folder and the grant, and publishes nothing
+✖ C49-UPG-02: get-status 404 then an import 404 on the parent names the folder and the grant
+✖ REQ-803 R3: POST /api/run/check of one schema probes as the App once, reads the Apps ACL once, reads one catalog's permissions, and starts SQL inside 0.5 s
+✖ T-803-S11: 60 schemas x 83 tables (4,980) finish inside 14 requests and 12 simulated minutes
+✖ a run launched against the shared fake workspace passes the App write check where the App can write, and is refused where it cannot (REQ-418)
+✖ a run whose own output folder the App cannot write is refused with 403 and creates no job, and the refusal names that folder
+✖ history of 50 runs answers in under 2 s at 200 ms per call, with the same body (c25_history)
+✖ the backend reads agent JSON only through parseExactJson; every other JSON.parse is named here with what it reads

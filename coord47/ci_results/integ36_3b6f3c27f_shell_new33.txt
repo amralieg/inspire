@@ -1,0 +1,14 @@
+✖ Accuracy shows forecast error, bias, error against naive and the lift of overrides over the model
+✖ a KPI caption is a note under its number whether or not a change is shown, and KPIs without one show none
+✖ a bulk action locks its rows and the other writes, the list still pages while it saves, and a failure keeps the selection and the note
+✖ a closing choice of the page's own statuses saves through the same busy state: Saving… at once, one write on a double click, and a failure keeps the choice to press again
+✖ a compared KPI reads its change against the previous run, whatever run dates are picked
+✖ a countable quantity shows whole units, a rate or an average keeps its decimals
+✖ a malformed link opens the page with its defaults and the same notice, never a crash
+✖ a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run
+✖ each record formula fills in the record numbers and the assumptions as they stand now
+✖ every one of the 33 queue kinds opens Work from the Screen screen and Work shows the status tabs
+✖ in the App a forecast page names Accuracy in its menu and opens the review queue and the accuracy panel
+✖ one formatter shows every amount in its unit: money only with a currency, every other unit after the number
+✖ the 18 plan, forecast, scenario, explore and ask kinds never show the queue Work: each opens the work of its own mode
+✖ the lift readout marks each effect real, losing or unproven and decides scale, keep, change or stop with the ★ from the action

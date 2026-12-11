@@ -1,0 +1,534 @@
+frontend_3of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_3of32	✖ the Catalogs list is what the App can read now, whatever the installer picked; a partial catalog shows its missing GRANT; there is no Load all catalogs (REQ-420)
+frontend_3of32	✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+frontend_3of32	✖ a column rate is read from a rate column on each row, and the currency column is pre-filled from the table; the rule needs both columns before it saves (REQ-103)
+frontend_3of32	✖ F8: the header steps are 01 Start to 05 Run; Home is the logo link with no number
+frontend_3of32	✖ Build waits while the Lakebase check runs, then starts on Lakebase
+frontend_3of32	✖ Uninstall N Apps counts the built ones, confirms once with the sharers, shows each row, and Try again fixes the failed one
+frontend_3of32	✖ #/build with a slow reply shows "Loading your builds" within 1 s
+frontend_3of32	✖ the Catalogs list is what the App can read now, whatever the installer picked; a partial catalog shows its missing GRANT; there is no Load all catalogs (REQ-420)
+frontend_3of32	✖ the Start page "Start New Discovery" button stays the same DOM node for 2 s after load (not re-mounted)
+frontend_3of32	✖ a column rate is read from a rate column on each row, and the currency column is pre-filled from the table; the rule needs both columns before it saves (REQ-103)
+frontend_3of32	✖ F8: the header steps are 01 Start to 05 Run; Home is the logo link with no number
+frontend_3of32	✖ Build waits while the Lakebase check runs, then starts on Lakebase
+frontend_3of32	✖ Uninstall N Apps counts the built ones, confirms once with the sharers, shows each row, and Try again fixes the failed one
+frontend_13of32	✖ a use case with no built asset shows no nudge
+frontend_13of32	✖ a refused App read is granted with the person sign-in, and the card shows the current state, never the stale refusal (REQ-042)
+frontend_13of32	✖ a vibe the router could not place reads Not decided with the agent reason, never Not met, never held, and Send again sends the same vibe
+frontend_13of32	✖ Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Settings and Table Election, shows the notebook and warehouse without opening Advanced Settings, and never shows a notebook widget id
+frontend_13of32	✖ a pending run shows a spinning icon in the status card while it waits to start
+frontend_13of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_13of32	✖ docs#4 the step strip is one fixed row at any width, docs#5 plain label, docs#7 three cards on one row, docs#8 plain infographic line
+frontend_13of32	✖ D-uae-06: the Review header total is the number of use cases the list shows
+frontend_13of32	✖ a use case with no built asset shows no nudge
+frontend_13of32	✖ a refused App read is granted with the person sign-in, and the card shows the current state, never the stale refusal (REQ-042)
+frontend_13of32	✖ a vibe the router could not place reads Not decided with the agent reason, never Not met, never held, and Send again sends the same vibe
+frontend_13of32	✖ Setup keeps the rc.3 names Unity Catalog Metadata, Generation Instructions, Advanced Settings and Table Election, shows the notebook and warehouse without opening Advanced Settings, and never shows a notebook widget id
+frontend_13of32	✖ a pending run shows a spinning icon in the status card while it waits to start
+frontend_13of32	✖ Monitor (REQ-511 design): Stop this run and Run log live in More, no second standalone button; the run log opens from there in one click
+frontend_13of32	✖ docs#4 the step strip is one fixed row at any width, docs#5 plain label, docs#7 three cards on one row, docs#8 plain infographic line
+frontend_13of32	✖ D-uae-06: the Review header total is the number of use cases the list shows
+frontend_9of32	✖ one module request aborted on first load: the page reloads once by itself and the app renders
+frontend_9of32	✖ a module request that makes no progress for 8 s on first load: the guard reloads once and the app renders
+frontend_9of32	✖ a slow boot that keeps finishing resources every 2 s is not reloaded (must-exclude): the app renders on its first load
+frontend_9of32	✖ REQ-787: sorting goes past 30 rounds while each call makes progress, then unlocks Next with nothing labelled time budget
+frontend_9of32	✖ D25: the "Check the numbers" note overlaps nothing and stays whole at 1280 ltr light
+frontend_9of32	✖ Data & results folds one block at a time: opening the result table folds Source tables and Table filters to a line each with their count, and opening either of them folds the result table
+frontend_9of32	✖ GI-5 1a: every wizard step title and step pill has an svg icon, and every choice card has one
+frontend_9of32	✖ a stale stored refusal never drives the build card: the live verdict says the App cannot read the samples catalog (no copy), and no grant button is offered
+frontend_9of32	✖ a table the person picked stays picked when a later listing of its schema fails
+frontend_9of32	✖ one module request aborted on first load: the page reloads once by itself and the app renders
+frontend_9of32	✖ a module request that makes no progress for 8 s on first load: the guard reloads once and the app renders
+frontend_9of32	✖ a slow boot that keeps finishing resources every 2 s is not reloaded (must-exclude): the app renders on its first load
+frontend_9of32	✖ REQ-787: sorting goes past 30 rounds while each call makes progress, then unlocks Next with nothing labelled time budget
+frontend_9of32	✖ D25: the "Check the numbers" note overlaps nothing and stays whole at 1280 ltr light
+frontend_9of32	✖ Data & results folds one block at a time: opening the result table folds Source tables and Table filters to a line each with their count, and opening either of them folds the result table
+frontend_9of32	✖ GI-5 1a: every wizard step title and step pill has an svg icon, and every choice card has one
+frontend_9of32	✖ a stale stored refusal never drives the build card: the live verdict says the App cannot read the samples catalog (no copy), and no grant button is offered
+frontend_9of32	✖ a table the person picked stays picked when a later listing of its schema fails
+frontend_7of32	✖ RC7W-D2-03: the Domains step with 0 tables shows the scope message, not the proposal error
+frontend_7of32	✖ a reader (mayEdit false) sees Undo disabled with a plain reason
+frontend_7of32	✖ typing brand lists only the columns whose name contains brand, case-insensitive, each with its table
+frontend_7of32	✖ X1: the step shows for a revenue plan with a card, Include box, slider and bar per factor, and a slider changes the total
+frontend_7of32	✖ the Measure impact step offers the use case’s own KPIs with Let go/inspire pick first, picked by default, and a pick is sent as the target KPI
+frontend_7of32	✖ the picker shows the KPI the built version tracks, its unit and how records are counted, and why go/inspire picked it; a use case with no KPI offers only Let go/inspire pick
+frontend_7of32	✖ the Build page and the notebook panel show the target KPI measured: unit, baseline with its date, latest, target and direction
+frontend_7of32	✖ a baseline taken on another table than the one the KPI is measured on now is flagged on the card and on the notebook panel
+frontend_7of32	✖ the App and its Genie Agent start ticked, the App card says what the Genie Agent does, and the Genie Agent unticks (REQ-322)
+frontend_7of32	✖ the Build page shows a submitted build as queued at once, before the history read returns it (REQ-323)
+frontend_7of32	✖ the Review step names the checks that run together while access is checked (REQ-324)
+frontend_7of32	✖ the Start-MVP overlay at 1280x800: header and Close stay in view, the body scrolls, Escape closes it
+frontend_7of32	✖ Choose: one page header (text-h1, no gradient, the shared icon tile) and the full page width (REQ-512)
+frontend_7of32	✖ REQ-546: 30 table links in 2 catalogs show as 2 parent rows in a bordered scrollable box, and no copy-tables control is offered
+frontend_7of32	✖ on the Monitor, use cases that land with no saved value each get a case-plan request and a saved answer; one with a saved value is not queued
+frontend_7of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_7of32	✖ RC7W-D2-03: the Domains step with 0 tables shows the scope message, not the proposal error
+frontend_7of32	✖ a reader (mayEdit false) sees Undo disabled with a plain reason
+frontend_7of32	✖ typing brand lists only the columns whose name contains brand, case-insensitive, each with its table
+frontend_7of32	✖ X1: the step shows for a revenue plan with a card, Include box, slider and bar per factor, and a slider changes the total
+frontend_7of32	✖ the Measure impact step offers the use case’s own KPIs with Let go/inspire pick first, picked by default, and a pick is sent as the target KPI
+frontend_7of32	✖ the picker shows the KPI the built version tracks, its unit and how records are counted, and why go/inspire picked it; a use case with no KPI offers only Let go/inspire pick
+frontend_7of32	✖ the Build page and the notebook panel show the target KPI measured: unit, baseline with its date, latest, target and direction
+frontend_7of32	✖ a baseline taken on another table than the one the KPI is measured on now is flagged on the card and on the notebook panel
+frontend_7of32	✖ the App and its Genie Agent start ticked, the App card says what the Genie Agent does, and the Genie Agent unticks (REQ-322)
+frontend_7of32	✖ the Build page shows a submitted build as queued at once, before the history read returns it (REQ-323)
+frontend_7of32	✖ the Review step names the checks that run together while access is checked (REQ-324)
+frontend_7of32	✖ the Start-MVP overlay at 1280x800: header and Close stay in view, the body scrolls, Escape closes it
+frontend_7of32	✖ Choose: one page header (text-h1, no gradient, the shared icon tile) and the full page width (REQ-512)
+frontend_7of32	✖ REQ-546: 30 table links in 2 catalogs show as 2 parent rows in a bordered scrollable box, and no copy-tables control is offered
+frontend_7of32	✖ on the Monitor, use cases that land with no saved value each get a case-plan request and a saved answer; one with a saved value is not queued
+frontend_7of32	✖ REQ-806: a 600 use case Review paints its first row within 3 s, no task runs over 1 s, and Overview and Documents stay as responsive
+frontend_8of32	✖ W4-13: Each kind page icon is an svg and the content leaves no gap over 48 px above the footer at 1440
+frontend_8of32	✖ C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font
+frontend_8of32	✖ Review: Archive moves a card from Active to Archived, the counts follow, Unarchive brings it back, and the built card shows Open MVP plus a link per built asset
+frontend_8of32	✖ the use case details list each filtered column with its picked values, in one Data Filters line
+frontend_8of32	✖ the started pipeline names the generated tables and the 13 kind tables when they are planted
+frontend_8of32	✖ on a short wide screen the Build header and summary keep their full height, while only the use case list and pane scroll (must-exclude: nothing above them is cut)
+frontend_8of32	✖ strategy journey by hand: build an entry, a child, a KPI, a key result and a sponsor, and the launch carries each of them
+frontend_8of32	✖ strategy persists: a reload restores the entries, and Clear strategy empties them so the launch sends no strategy
+frontend_8of32	✖ long names in every field stay inside the Strategy section at both screen sizes, and the page does not scroll sideways
+frontend_8of32	✖ R8-Q7 Up next shows the first 3 queued runs in plan order
+frontend_8of32	✖ F24: a run with no value shows "Not calculated" as a neutral grey badge with no dashed or red border; a run with a value keeps its red box
+frontend_8of32	✖ T-595a-phone: at 390 px a Sort by select reorders the list by value a year and score, and desktop has no extra control
+frontend_8of32	✖ the search finds a use case by the business title its card shows under the name, and only that one
+frontend_8of32	✖ a warehouse too slow to answer shows its own message with Retry, and Retry brings the sessions back
+frontend_8of32	✖ C1: on the first page where Calculate now is enabled it sends one PUT with calculated false and the plan defaults, then shows the Save step with the total
+frontend_8of32	✖ W4-13: Each kind page icon is an svg and the content leaves no gap over 48 px above the footer at 1440
+frontend_8of32	✖ C47-B07: macro chart ticks and aria-label carry at most 1 decimal and a body-size font
+frontend_8of32	✖ Review: Archive moves a card from Active to Archived, the counts follow, Unarchive brings it back, and the built card shows Open MVP plus a link per built asset
+frontend_8of32	✖ the use case details list each filtered column with its picked values, in one Data Filters line
+frontend_8of32	✖ the started pipeline names the generated tables and the 13 kind tables when they are planted
+frontend_8of32	✖ on a short wide screen the Build header and summary keep their full height, while only the use case list and pane scroll (must-exclude: nothing above them is cut)
+frontend_8of32	✖ strategy journey by hand: build an entry, a child, a KPI, a key result and a sponsor, and the launch carries each of them
+frontend_8of32	✖ strategy persists: a reload restores the entries, and Clear strategy empties them so the launch sends no strategy
+frontend_8of32	✖ long names in every field stay inside the Strategy section at both screen sizes, and the page does not scroll sideways
+frontend_8of32	✖ R8-Q7 Up next shows the first 3 queued runs in plan order
+frontend_8of32	✖ F24: a run with no value shows "Not calculated" as a neutral grey badge with no dashed or red border; a run with a value keeps its red box
+frontend_8of32	✖ T-595a-phone: at 390 px a Sort by select reorders the list by value a year and score, and desktop has no extra control
+frontend_8of32	✖ the search finds a use case by the business title its card shows under the name, and only that one
+frontend_8of32	✖ a warehouse too slow to answer shows its own message with Retry, and Retry brings the sessions back
+frontend_8of32	✖ C1: on the first page where Calculate now is enabled it sends one PUT with calculated false and the plan defaults, then shows the Save step with the total
+frontend_15of32	✖ Check again on an unreadable build opens See the grant, with the full read set for each table and the copy
+frontend_15of32	✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+frontend_15of32	✖ S1: the strategy PDF saved after a run is listed in Documents with a NEW tag
+frontend_15of32	✖ RC7W-W4-03: the Data step shows the likely-value anchor and the plan request is sent before Next
+frontend_15of32	✖ REQ-581 U4: each empty Overall document slot says pending, produced at Implement, not "Not made yet." (must-fail on the base)
+frontend_15of32	✖ build wizard closes on the queued answer
+frontend_15of32	✖ a reload keeps the build list
+frontend_15of32	✖ a schema list Databricks refuses says so in one sentence with the code under Details, never "No schemas found"
+frontend_15of32	✖ REQ-193: a Segmentation use case offers only the whole data on Data groups and says why, with no column offered
+frontend_15of32	✖ a build stopped by a denied policy read shows the reason, Details with the raw error, and Let Inspire read these tables
+frontend_15of32	✖ the Launch page offers no document options and the default launch carries no 09 key (REQ-077 removed, REQ-503 FX-116)
+frontend_15of32	✖ the Launch page has no Document Languages field and the launch sends no document-format setting; the Generate docs wizard owns documents (REQ-503 FX-116)
+frontend_15of32	✖ a Monitor opened on a run that already failed still reads its session and steps, then stops asking
+frontend_15of32	✖ RC6-B-10: the missing grant of one catalog lists that catalog only, one item per line
+frontend_15of32	✖ Build wizard: at most 100 words in the dialog and exactly one primary, Next
+frontend_15of32	✖ monitor running: runs#12 runs#14 one visible destructive Stop in the header, no card copy, none in More
+frontend_15of32	✖ the Review list sorts, searches, clears and expands the way its labels say, and never counts what it does not show (must-exclude)
+frontend_15of32	✖ a calculated value in the MVP value panel does not repeat the full text (REQ-576)
+frontend_15of32	✖ no value yet: the MVP value panel has no disclaimer
+frontend_15of32	✖ W84 risk_avoided: every step shows the formula bar and a question with an example
+frontend_15of32	✖ Check again on an unreadable build opens See the grant, with the full read set for each table and the copy
+frontend_15of32	✖ B-06: with Show everything off the catalog list holds only catalogs go/inspire can use; ticking it reveals the rest (must-exclude, must-keep)
+frontend_15of32	✖ S1: the strategy PDF saved after a run is listed in Documents with a NEW tag
+frontend_15of32	✖ RC7W-W4-03: the Data step shows the likely-value anchor and the plan request is sent before Next
+frontend_15of32	✖ REQ-581 U4: each empty Overall document slot says pending, produced at Implement, not "Not made yet." (must-fail on the base)
+frontend_15of32	✖ build wizard closes on the queued answer
+frontend_15of32	✖ a reload keeps the build list
+frontend_15of32	✖ a schema list Databricks refuses says so in one sentence with the code under Details, never "No schemas found"
+frontend_15of32	✖ REQ-193: a Segmentation use case offers only the whole data on Data groups and says why, with no column offered
+frontend_15of32	✖ a build stopped by a denied policy read shows the reason, Details with the raw error, and Let Inspire read these tables
+frontend_15of32	✖ the Launch page offers no document options and the default launch carries no 09 key (REQ-077 removed, REQ-503 FX-116)
+frontend_15of32	✖ the Launch page has no Document Languages field and the launch sends no document-format setting; the Generate docs wizard owns documents (REQ-503 FX-116)
+frontend_15of32	✖ a Monitor opened on a run that already failed still reads its session and steps, then stops asking
+frontend_15of32	✖ RC6-B-10: the missing grant of one catalog lists that catalog only, one item per line
+frontend_15of32	✖ Build wizard: at most 100 words in the dialog and exactly one primary, Next
+frontend_15of32	✖ monitor running: runs#12 runs#14 one visible destructive Stop in the header, no card copy, none in More
+frontend_15of32	✖ the Review list sorts, searches, clears and expands the way its labels say, and never counts what it does not show (must-exclude)
+frontend_15of32	✖ a calculated value in the MVP value panel does not repeat the full text (REQ-576)
+frontend_15of32	✖ no value yet: the MVP value panel has no disclaimer
+frontend_15of32	✖ W84 risk_avoided: every step shows the formula bar and a question with an example
+frontend_4of32	✖ the walk route asks the App for its access verdict before the Summary shows anything
+frontend_4of32	✖ D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic with orientation; Vibe step takes text and logo
+frontend_4of32	✖ WZ6-G: adjustment rows on the story parameters page are signed text with an owner input, never a number input
+frontend_4of32	✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+frontend_4of32	✖ F12: at 390x844 the scroll progress ring does not cover or intercept anything on the Review
+frontend_4of32	✖ REQ-384: a search lists matching columns only, each row starts with its column name, and exact names come before starts-with and contains
+frontend_4of32	✖ A1: before the tick Accept and save is disabled and a click sends nothing
+frontend_4of32	✖ REQ-670: the data step lists the columns go/inspire reads for each source table and offers no row filter by column
+frontend_4of32	✖ keeping one value counts that scope in review and submits the row filter with op in
+frontend_4of32	✖ the First run sizes the scope from its own count, not the whole table
+frontend_4of32	✖ a restored draft that opens First run on a narrowed scope counts that scope again and shows only that count
+frontend_4of32	✖ the reporting currency is the data main currency, its rates show today’s source, and an edited rate is saved as typed
+frontend_4of32	✖ with no internet the rates are the saved averages, and one line says so
+frontend_4of32	✖ a slow rates reply for the same reporting currency does not overwrite a rate typed while it was on its way
+frontend_4of32	✖ a rate typed for one reporting currency is dropped when the reporting currency changes, and never saved as the new base rate
+frontend_4of32	✖ REQ-141: the currency radios share a left edge and the details panel fills the right side, no void (1280x800)
+frontend_4of32	✖ REQ-754: side panel shows deep value without Calculate
+frontend_4of32	✖ Monitor: a live run shows the 7-phase stepper above the status card, with the parallel pair in one column
+frontend_4of32	✖ REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones
+frontend_4of32	✖ the walk route asks the App for its access verdict before the Summary shows anything
+frontend_4of32	✖ D1: overall offers Excel, PDF, PowerPoint; Each use case adds infographic with orientation; Vibe step takes text and logo
+frontend_4of32	✖ WZ6-G: adjustment rows on the story parameters page are signed text with an owner input, never a number input
+frontend_4of32	✖ T-593-D6-01: a 19-word story sentence gives way when the slide budget is 22 words
+frontend_4of32	✖ F12: at 390x844 the scroll progress ring does not cover or intercept anything on the Review
+frontend_4of32	✖ REQ-384: a search lists matching columns only, each row starts with its column name, and exact names come before starts-with and contains
+frontend_4of32	✖ A1: before the tick Accept and save is disabled and a click sends nothing
+frontend_4of32	✖ REQ-670: the data step lists the columns go/inspire reads for each source table and offers no row filter by column
+frontend_4of32	✖ keeping one value counts that scope in review and submits the row filter with op in
+frontend_4of32	✖ the First run sizes the scope from its own count, not the whole table
+frontend_4of32	✖ a restored draft that opens First run on a narrowed scope counts that scope again and shows only that count
+frontend_4of32	✖ the reporting currency is the data main currency, its rates show today’s source, and an edited rate is saved as typed
+frontend_4of32	✖ with no internet the rates are the saved averages, and one line says so
+frontend_4of32	✖ a slow rates reply for the same reporting currency does not overwrite a rate typed while it was on its way
+frontend_4of32	✖ a rate typed for one reporting currency is dropped when the reporting currency changes, and never saved as the new base rate
+frontend_4of32	✖ REQ-141: the currency radios share a left edge and the details panel fills the right side, no void (1280x800)
+frontend_4of32	✖ REQ-754: side panel shows deep value without Calculate
+frontend_4of32	✖ Monitor: a live run shows the 7-phase stepper above the status card, with the parallel pair in one column
+frontend_4of32	✖ REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones
+frontend_31of32	✖ T-606-01: the stepper is Start, Path, Data, Classify, Links, Filters, Domains, Review & start before a path, on find, choose and match, and never changes length
+frontend_31of32	✖ T-606-03: 1440x900: the dialog and the Next button stay put on all 8 steps of both data choices; the stepper and heading stay in view
+frontend_31of32	✖ T-606-03: 1280x800: the dialog and the Next button stay put on all 8 steps of both data choices; the stepper and heading stay in view
+frontend_31of32	✖ T-606-04: [data-wiz-heading] shows the decided text for each step and no step draws a second heading
+frontend_31of32	✖ T-606-06: Review & start shows the four cards with Edit, the runs list, a closed More settings, and the button text
+frontend_31of32	✖ T-606-07: the footer left shows business, tables and domains after Start and the runs count on review; the launch body is the same plan
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_31of32	✖ REQ-577: the find path sorts the data into a plan and starts it through the run-plan launch (integration)
+frontend_31of32	✖ the Review list filters by the four tier names, and every row carries its tier badge
+frontend_31of32	✖ T-AUD02-01: exactly the first 3 of 6 ranked runs are marked as top-domain suggestions
+frontend_31of32	✖ for a range of title lengths the pencil sits on the last line of the title
+frontend_31of32	✖ REQ-273: an MVP whose publish failed offers Change choices and build again on its card, beside Uninstall this use case, and opens the wizard
+frontend_31of32	✖ an inline output check refusal shows See the grant and does not open the global dialog on its own
+frontend_31of32	✖ under keep-previous the Build page says Live: v6 and Side App: v7 (not live yet)
+frontend_31of32	✖ Start shows the same quality-bar sentence that Review and Monitor show for the same counts
+frontend_31of32	✖ R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money
+frontend_31of32	✖ REQ-523: an out-of-order pair shows no refine banner, no Apply or Keep
+frontend_31of32	✖ REQ-658: the Use cases tab has a Download Excel button that downloads Acme_use_cases.xlsx
+frontend_31of32	✖ 1: no value: Calculate value opens the dialog; no Skip, no Keep
+frontend_31of32	✖ every screen of the default path shows at most one decision, and Next alone reaches Review & build
+frontend_31of32	✖ T-606-01: the stepper is Start, Path, Data, Classify, Links, Filters, Domains, Review & start before a path, on find, choose and match, and never changes length
+frontend_31of32	✖ T-606-03: 1440x900: the dialog and the Next button stay put on all 8 steps of both data choices; the stepper and heading stay in view
+frontend_31of32	✖ T-606-03: 1280x800: the dialog and the Next button stay put on all 8 steps of both data choices; the stepper and heading stay in view
+frontend_31of32	✖ T-606-04: [data-wiz-heading] shows the decided text for each step and no step draws a second heading
+frontend_31of32	✖ T-606-06: Review & start shows the four cards with Edit, the runs list, a closed More settings, and the button text
+frontend_31of32	✖ T-606-07: the footer left shows business, tables and domains after Start and the runs count on review; the launch body is the same plan
+frontend_31of32	✖ the Use cases tab of a 600 use case run shows the last row title within 3 s (REQ-619 d)
+frontend_31of32	✖ REQ-577: the find path sorts the data into a plan and starts it through the run-plan launch (integration)
+frontend_31of32	✖ the Review list filters by the four tier names, and every row carries its tier badge
+frontend_31of32	✖ T-AUD02-01: exactly the first 3 of 6 ranked runs are marked as top-domain suggestions
+frontend_31of32	✖ for a range of title lengths the pencil sits on the last line of the title
+frontend_31of32	✖ REQ-273: an MVP whose publish failed offers Change choices and build again on its card, beside Uninstall this use case, and opens the wizard
+frontend_31of32	✖ an inline output check refusal shows See the grant and does not open the global dialog on its own
+frontend_31of32	✖ under keep-previous the Build page says Live: v6 and Side App: v7 (not live yet)
+frontend_31of32	✖ Start shows the same quality-bar sentence that Review and Monitor show for the same counts
+frontend_31of32	✖ R507-F1: the wizard opens on the records found, asks the scope route first, not the case plan, and shows no money
+frontend_31of32	✖ REQ-523: an out-of-order pair shows no refine banner, no Apply or Keep
+frontend_31of32	✖ REQ-658: the Use cases tab has a Download Excel button that downloads Acme_use_cases.xlsx
+frontend_31of32	✖ 1: no value: Calculate value opens the dialog; no Skip, no Keep
+frontend_31of32	✖ every screen of the default path shows at most one decision, and Next alone reaches Review & build
+frontend_10of32	✖ RC5-BLD-04: the warning shows, no blocking section or GRANT box, and Build is on
+frontend_10of32	✖ RC5-BLD-02: a refused plan check never opens Permission Required by itself
+frontend_10of32	✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+frontend_10of32	✖ REQ-575 a: each run card holds its average Inspire score and its value at stake in one right-hand column
+frontend_10of32	✖ REQ-783 (moved): step 1 search "euro" + Enter picks EUR; Escape keeps the old value; arrows and Enter pick; a symbol searches
+frontend_10of32	✖ C47-WALK-B3 Start at 390px light: run cards and cost tiles stay inside the viewport, the heading is at most 2 lines
+frontend_10of32	✖ a measured card shows the value box with the verb, "$15M", "(estimated)" and "Per year" beside the score, and a card with no value shows Calculate value
+frontend_10of32	✖ each column sorts by its kind, numbers and days biggest first, blanks last, and a third click brings back the first order
+frontend_10of32	✖ the Value at stake part shows the formula Genie proposed, its assumptions as they stand, the tiers and the last run, next to its vibes
+frontend_10of32	✖ an MVP whose last run has nothing to act on says so in a plain card with the run reason, and one with records to act on shows no card
+frontend_10of32	✖ a run that trained on a preview sample says the check ran on that sample and that the next full run trains on every record
+frontend_10of32	✖ a formula of only the row’s own numbers lists no assumption and never tells owners to change one in the App
+frontend_10of32	✖ the home page offers one call to action, Get Started, in the hero and at the end, and leaves the demo to the Start page
+frontend_10of32	✖ the hero types each of its words without moving Get Started, and a section link jumps without animation for a person who asked for less motion
+frontend_10of32	✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+frontend_10of32	✖ (1) Monitor right after a launch: the run answers 403 recorded and the session is not there yet, so it shows Starting with no access refusal; then progress once the session appears (fail-pre: showed Cannot read this run)
+frontend_10of32	✖ lane 2 acceptance: the Get Started page with profiles and a catalog picked passes the probe
+frontend_10of32	✖ RC5-BLD-04: the warning shows, no blocking section or GRANT box, and Build is on
+frontend_10of32	✖ RC5-BLD-02: a refused plan check never opens Permission Required by itself
+frontend_10of32	✖ C23 (a): the wizard body is the scroll area of a fixed frame; the footer stays in view
+frontend_10of32	✖ REQ-575 a: each run card holds its average Inspire score and its value at stake in one right-hand column
+frontend_10of32	✖ REQ-783 (moved): step 1 search "euro" + Enter picks EUR; Escape keeps the old value; arrows and Enter pick; a symbol searches
+frontend_10of32	✖ C47-WALK-B3 Start at 390px light: run cards and cost tiles stay inside the viewport, the heading is at most 2 lines
+frontend_10of32	✖ a measured card shows the value box with the verb, "$15M", "(estimated)" and "Per year" beside the score, and a card with no value shows Calculate value
+frontend_10of32	✖ each column sorts by its kind, numbers and days biggest first, blanks last, and a third click brings back the first order
+frontend_10of32	✖ the Value at stake part shows the formula Genie proposed, its assumptions as they stand, the tiers and the last run, next to its vibes
+frontend_10of32	✖ an MVP whose last run has nothing to act on says so in a plain card with the run reason, and one with records to act on shows no card
+frontend_10of32	✖ a run that trained on a preview sample says the check ran on that sample and that the next full run trains on every record
+frontend_10of32	✖ a formula of only the row’s own numbers lists no assumption and never tells owners to change one in the App
+frontend_10of32	✖ the home page offers one call to action, Get Started, in the hero and at the end, and leaves the demo to the Start page
+frontend_10of32	✖ the hero types each of its words without moving Get Started, and a section link jumps without animation for a person who asked for less motion
+frontend_10of32	✖ scrolling the home page down and back step by step, through the section where the orb rings start and stop, writes no console error
+frontend_10of32	✖ (1) Monitor right after a launch: the run answers 403 recorded and the session is not there yet, so it shows Starting with no access refusal; then progress once the session appears (fail-pre: showed Cannot read this run)
+frontend_10of32	✖ lane 2 acceptance: the Get Started page with profiles and a catalog picked passes the probe
+frontend_11of32	✖ no source the App cannot read: Build is on, no "Send this to", no grant line
+frontend_11of32	✖ RC5-BLD-04: a stale app_reads_by_you never covers a table the App cannot read: the warning shows and Build stays on
+frontend_11of32	✖ RC5-BLD-04: a table owned by someone else: the warning shows once, no GRANT box, Build stays on
+frontend_11of32	✖ REQ-593: a build that waits for access lists the tables and owners, offers Request Access, and Try again re-submits
+frontend_11of32	✖ REQ-593 L7g: Build page Try again that waits for access shows the panel, no queued next version
+frontend_11of32	✖ REQ-593 L7g: Build Now on a sibling that waits for access shows the panel in its row and does not open the sibling
+frontend_11of32	✖ RC6-W0-02: one source-check preflight per choice, even when its verdict blocks the App
+frontend_11of32	✖ c23: 40 links across 3 catalogs show as 3 parent rows in a scrollable box, and a catalog outside the run is absent
+frontend_11of32	✖ REQ-575 e: the value block keeps every phrase whole and the status dot never sits on the text
+frontend_11of32	✖ REQ-789 1: step 1 shows business name, then currency (USD), then the profile picker, and no path buttons; step 2 has the path buttons
+frontend_11of32	✖ REQ-450: slider number, kind amount and running total stay while dragging and change after release
+frontend_11of32	✖ a long catalog list is searched by typing, a cut one says so, and a typed catalog past the cut can be chosen (must-exclude: a short list stays a plain pick)
+frontend_11of32	✖ a grid mixing Arabic and English rows keeps one alignment per column, isolates every cell, and lines up its numbers (must-exclude)
+frontend_11of32	✖ GR-4 1: every run on the Runs page offers Download with exactly Catalog Excel, Strategy PDF and Strategy PowerPoint
+frontend_11of32	✖ a version an earlier vibe kept live is removed only once the use case id is typed, and the earlier vibe is never sent again
+frontend_11of32	✖ REQ-600: Standard Discovery is the default, AI Enhanced Discovery is a plain opt-in choice, both modes are explained, and the launch sends Standard
+frontend_11of32	✖ the person who launched a run opens its live log from the Monitor page, and Refresh reads it again
+frontend_11of32	✖ Home: at most 60 words of body copy above the fold, and Get Started is the one start button there
+frontend_11of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_11of32	✖ RunsPlanStep: proposal#8 text mode, proposal#9 one reorder control, proposal#11/docs#14 merge on the run row, proposal#12/#13 ALREADY
+frontend_11of32	✖ Review lists the documents of an absolute output folder, and never asks for a relative or .. folder when the agent notebook path is unknown (must-exclude)
+frontend_11of32	✖ no source the App cannot read: Build is on, no "Send this to", no grant line
+frontend_11of32	✖ RC5-BLD-04: a stale app_reads_by_you never covers a table the App cannot read: the warning shows and Build stays on
+frontend_11of32	✖ RC5-BLD-04: a table owned by someone else: the warning shows once, no GRANT box, Build stays on
+frontend_11of32	✖ REQ-593: a build that waits for access lists the tables and owners, offers Request Access, and Try again re-submits
+frontend_11of32	✖ REQ-593 L7g: Build page Try again that waits for access shows the panel, no queued next version
+frontend_11of32	✖ REQ-593 L7g: Build Now on a sibling that waits for access shows the panel in its row and does not open the sibling
+frontend_11of32	✖ RC6-W0-02: one source-check preflight per choice, even when its verdict blocks the App
+frontend_11of32	✖ c23: 40 links across 3 catalogs show as 3 parent rows in a scrollable box, and a catalog outside the run is absent
+frontend_11of32	✖ REQ-575 e: the value block keeps every phrase whole and the status dot never sits on the text
+frontend_11of32	✖ REQ-789 1: step 1 shows business name, then currency (USD), then the profile picker, and no path buttons; step 2 has the path buttons
+frontend_11of32	✖ REQ-450: slider number, kind amount and running total stay while dragging and change after release
+frontend_11of32	✖ a long catalog list is searched by typing, a cut one says so, and a typed catalog past the cut can be chosen (must-exclude: a short list stays a plain pick)
+frontend_11of32	✖ a grid mixing Arabic and English rows keeps one alignment per column, isolates every cell, and lines up its numbers (must-exclude)
+frontend_11of32	✖ GR-4 1: every run on the Runs page offers Download with exactly Catalog Excel, Strategy PDF and Strategy PowerPoint
+frontend_11of32	✖ a version an earlier vibe kept live is removed only once the use case id is typed, and the earlier vibe is never sent again
+frontend_11of32	✖ REQ-600: Standard Discovery is the default, AI Enhanced Discovery is a plain opt-in choice, both modes are explained, and the launch sends Standard
+frontend_11of32	✖ the person who launched a run opens its live log from the Monitor page, and Refresh reads it again
+frontend_11of32	✖ Home: at most 60 words of body copy above the fold, and Get Started is the one start button there
+frontend_11of32	✖ Start: at most 60 words above the fold and exactly one primary action, "Start New Discovery"
+frontend_11of32	✖ RunsPlanStep: proposal#8 text mode, proposal#9 one reorder control, proposal#11/docs#14 merge on the run row, proposal#12/#13 ALREADY
+frontend_11of32	✖ Review lists the documents of an absolute output folder, and never asks for a relative or .. folder when the agent notebook path is unknown (must-exclude)
+frontend_1of32	✖ a use case with no MVP yet shows no note about an existing one (must-exclude)
+frontend_1of32	✖ a use case with no MVP yet shows no note about an existing one (must-exclude)
+frontend_29of32	✖ while a version builds or a submit is on its way, every roll back in every drawer is disabled, and an ask can still be added for later
+frontend_29of32	✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+frontend_29of32	✖ a table whose type cannot be read is shown with its plain reason, and it cannot be picked
+frontend_29of32	✖ FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once
+frontend_29of32	✖ the wizard starts on What to deliver, with no Use case step: the use case is a strip with Details, and no Advanced settings text is left
+frontend_29of32	✖ App pages sit on Where it lives with the App placement, and App look is a fold of Where it lives that holds no pages (REQ-002)
+frontend_29of32	✖ while a version builds or a submit is on its way, every roll back in every drawer is disabled, and an ask can still be added for later
+frontend_29of32	✖ REQ-619: clearing a search of a 600 use case run mounts at most one chunk of full rows in its first commit
+frontend_29of32	✖ a table whose type cannot be read is shown with its plain reason, and it cannot be picked
+frontend_29of32	✖ FX-51: a person Save of an out-of-range number is allowed and the dialog shows the note once
+frontend_29of32	✖ the wizard starts on What to deliver, with no Use case step: the use case is a strip with Details, and no Advanced settings text is left
+frontend_29of32	✖ App pages sit on Where it lives with the App placement, and App look is a fold of Where it lives that holds no pages (REQ-002)
+frontend_16of32	✖ Edit value: History lists both saved versions
+frontend_16of32	✖ choose catalogs starts with none ticked
+frontend_16of32	✖ a folder the person cannot write keeps Get Started off and shows the refusal next to it, and a folder they can write turns it on
+frontend_16of32	✖ a Discover run opened from Start with no run id shows Running and its percent after the App acknowledged it
+frontend_16of32	✖ RC6B-1: Standard Look and Review never say Page storage, and a shown warehouse is never "not picked"
+frontend_16of32	✖ Home: must-keep functions stay visible (F012)
+frontend_16of32	✖ landing light: home#13 results#10 I1 text is 4.5:1 once settled
+frontend_16of32	✖ landing dark: home#13 results#10 I1 text is 4.5:1 once settled
+frontend_16of32	✖ D10: a view switch from a scrolled Use cases view lands at the top of Business
+frontend_16of32	✖ B6: History lists the versions and Undo restores the earlier one on the card
+frontend_16of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_16of32	✖ Edit value: History lists both saved versions
+frontend_16of32	✖ choose catalogs starts with none ticked
+frontend_16of32	✖ a folder the person cannot write keeps Get Started off and shows the refusal next to it, and a folder they can write turns it on
+frontend_16of32	✖ a Discover run opened from Start with no run id shows Running and its percent after the App acknowledged it
+frontend_16of32	✖ RC6B-1: Standard Look and Review never say Page storage, and a shown warehouse is never "not picked"
+frontend_16of32	✖ Home: must-keep functions stay visible (F012)
+frontend_16of32	✖ landing light: home#13 results#10 I1 text is 4.5:1 once settled
+frontend_16of32	✖ landing dark: home#13 results#10 I1 text is 4.5:1 once settled
+frontend_16of32	✖ D10: a view switch from a scrolled Use cases view lands at the top of Business
+frontend_16of32	✖ B6: History lists the versions and Undo restores the earlier one on the card
+frontend_16of32	✖ REQ-806: the PDF of 600 use cases is built by the browser in under 20 s and stays under the save cap
+frontend_14of32	✖ REQ-581 U3: a selected candidate whose final card has not arrived keeps its provisional card in rank order (must-fail on the base)
+frontend_14of32	✖ REQ-503: the Japanese PDF has no "?" for letters and a Unicode text layer
+frontend_14of32	✖ REQ-503: the Russian PDF has no "?" for letters and a Unicode text layer
+frontend_14of32	✖ REQ-272: Load groups is on the Data groups step while Whole data stays the default, and it lists the groups of a chosen column
+frontend_14of32	✖ a picked table in a catalog that is gone is named on the Data step, with no Try again (REQ-180)
+frontend_14of32	✖ a saved Data Filters pick that is a metric view is dropped from the scope on load, with a note, and the run carries no scope for it (REQ-128)
+frontend_14of32	✖ Monitor shows the run figures count that Review shows, not the stale stored quality bar
+frontend_14of32	✖ RC6-B-09: clicking a marked catalog adds no chip, leaves "Nothing picked yet", and shows the access help
+frontend_14of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_14of32	✖ REQ-609 count: the consultant card counts the run (32 use cases, 0 MVPs, 1 document) = 208 hours, $52.0K
+frontend_14of32	✖ ?review=<session>&uc=<use case> opens Review on that run with that use case open and in view, then the address names the run page alone
+frontend_14of32	✖ the back button after a handled review link returns to the run page without opening the use case again
+frontend_14of32	✖ quoted use case ids with spaces, a slash, an ampersand, a plus and non-Latin letters each open exactly their use case
+frontend_14of32	✖ Choose: with a calculated run value the top disclaimer carries the full text; with none it is absent
+frontend_14of32	✖ REQ-E2E-02: Review open on a folder holding 300 old run folders makes at most 10 list calls
+frontend_14of32	✖ REQ-581 U3: a selected candidate whose final card has not arrived keeps its provisional card in rank order (must-fail on the base)
+frontend_14of32	✖ REQ-503: the Japanese PDF has no "?" for letters and a Unicode text layer
+frontend_14of32	✖ REQ-503: the Russian PDF has no "?" for letters and a Unicode text layer
+frontend_14of32	✖ REQ-272: Load groups is on the Data groups step while Whole data stays the default, and it lists the groups of a chosen column
+frontend_14of32	✖ a picked table in a catalog that is gone is named on the Data step, with no Try again (REQ-180)
+frontend_14of32	✖ a saved Data Filters pick that is a metric view is dropped from the scope on load, with a note, and the run carries no scope for it (REQ-128)
+frontend_14of32	✖ Monitor shows the run figures count that Review shows, not the stale stored quality bar
+frontend_14of32	✖ RC6-B-09: clicking a marked catalog adds no chip, leaves "Nothing picked yet", and shows the access help
+frontend_14of32	✖ Review Use cases: at most one primary, at most 29 controls above the fold outside the rows, and at most 8 inside each row
+frontend_14of32	✖ REQ-609 count: the consultant card counts the run (32 use cases, 0 MVPs, 1 document) = 208 hours, $52.0K
+frontend_14of32	✖ ?review=<session>&uc=<use case> opens Review on that run with that use case open and in view, then the address names the run page alone
+frontend_14of32	✖ the back button after a handled review link returns to the run page without opening the use case again
+frontend_14of32	✖ quoted use case ids with spaces, a slash, an ampersand, a plus and non-Latin letters each open exactly their use case
+frontend_14of32	✖ Choose: with a calculated run value the top disclaimer carries the full text; with none it is absent
+frontend_14of32	✖ REQ-E2E-02: Review open on a folder holding 300 old run folders makes at most 10 list calls
+frontend_17of32	✖ REQ-145 the selected use case header: title wraps to two lines with a tooltip, version stays on the domain line, action buttons do not overlap
+frontend_17of32	✖ B-10: each Documents file shows its type and created date, and files are listed newest first (a file with no date goes last)
+frontend_17of32	✖ RC7W-W4-10: a done run says Finished and shows its value box and the disclaimer (must-fail on the base)
+frontend_17of32	✖ RC7W-W5-03: the Results Excel download name equals the planFiles name for the business
+frontend_17of32	✖ C47-B13: value map has 3 dashed wave curves and the tier names Invest, Plan, Explore, Investigate down the left axis
+frontend_17of32	✖ Overview lists saved documents with type and date
+frontend_17of32	✖ the header fits a 390 px phone, 1280x800 at 200%, 150% and 125% zoom and a desk with the brand on one line and every tab on screen, and names the open page to screen readers (must-exclude: no other tab is current)
+frontend_17of32	✖ Try again shows its build as MVP queued on the card, not MVP running (REQ-355)
+frontend_17of32	✖ a new Launch page has no PDF, Presentation or Excel option and the run carries no 09 key (REQ-503 FX-116)
+frontend_17of32	✖ the person who launched a running Discover run stops it after one confirm that names the business, and the page shows it stopped
+frontend_17of32	✖ RC6-B-01: the Relationships empty state and helper text on the Start page are 12px, the same as every other Data Management helper
+frontend_17of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_17of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_17of32	✖ value#5 F1: the dialog keeps one size and its footer stays put from the Data step to the next
+frontend_17of32	✖ Results: a run stopped for want of a model shows the reason, never "Every step of the run finished"
+frontend_17of32	✖ the catalog list shows the value line on each card, bold when measured and plain when not measured yet
+frontend_17of32	✖ every Results scroll region, with the Genie notebook list open when the run has notebooks, takes the mouse wheel to their last item at 1280x800 and 1024x700
+frontend_17of32	✖ the Landing slides move one by one to the last slide with mouse wheel notches of 100 pixels at 1280x800 and 1024x700
+frontend_17of32	✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+frontend_17of32	✖ REQ-145 the selected use case header: title wraps to two lines with a tooltip, version stays on the domain line, action buttons do not overlap
+frontend_17of32	✖ B-10: each Documents file shows its type and created date, and files are listed newest first (a file with no date goes last)
+frontend_17of32	✖ RC7W-W4-10: a done run says Finished and shows its value box and the disclaimer (must-fail on the base)
+frontend_17of32	✖ RC7W-W5-03: the Results Excel download name equals the planFiles name for the business
+frontend_17of32	✖ C47-B13: value map has 3 dashed wave curves and the tier names Invest, Plan, Explore, Investigate down the left axis
+frontend_17of32	✖ Overview lists saved documents with type and date
+frontend_17of32	✖ the header fits a 390 px phone, 1280x800 at 200%, 150% and 125% zoom and a desk with the brand on one line and every tab on screen, and names the open page to screen readers (must-exclude: no other tab is current)
+frontend_17of32	✖ Try again shows its build as MVP queued on the card, not MVP running (REQ-355)
+frontend_17of32	✖ a new Launch page has no PDF, Presentation or Excel option and the run carries no 09 key (REQ-503 FX-116)
+frontend_17of32	✖ the person who launched a running Discover run stops it after one confirm that names the business, and the page shows it stopped
+frontend_17of32	✖ RC6-B-01: the Relationships empty state and helper text on the Start page are 12px, the same as every other Data Management helper
+frontend_17of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1440px
+frontend_17of32	✖ Monitor (brief M): the page frame is full width with no max-width at 1920px
+frontend_17of32	✖ value#5 F1: the dialog keeps one size and its footer stays put from the Data step to the next
+frontend_17of32	✖ Results: a run stopped for want of a model shows the reason, never "Every step of the run finished"
+frontend_17of32	✖ the catalog list shows the value line on each card, bold when measured and plain when not measured yet
+frontend_17of32	✖ every Results scroll region, with the Genie notebook list open when the run has notebooks, takes the mouse wheel to their last item at 1280x800 and 1024x700
+frontend_17of32	✖ the Landing slides move one by one to the last slide with mouse wheel notches of 100 pixels at 1280x800 and 1024x700
+frontend_17of32	✖ the Landing slides move one by one to the last slide with trackpad strokes of eight 15 pixel steps at 1280x800 and 1024x700
+frontend_18of32	✖ a source the App cannot read shows the plain refusal and the access action, and no Build button (fails before the fix)
+frontend_18of32	✖ REQ-450: no preview request while the pointer is held on a slider; one after release
+frontend_18of32	✖ REQ-799: a no-access grid row gets Try again after Request, and a readable answer turns it Accessible
+frontend_18of32	✖ C47-B14: every value map circle has its UC id label, 12px+, no label overlap, at 390px
+frontend_18of32	✖ a reader (mayEdit false): no value/answers PUT and no docs/save POST
+frontend_18of32	✖ N1440: the approval and Save steps with the review note and History do not scroll at 1440x900, tick, Accept and save and Close in view
+frontend_18of32	✖ Try again on a failed v1 shows the queued v2 with the click time, not v1 running for 15 hours (REQ-386)
+frontend_18of32	✖ a table picked under a picked schema is the whole scope, and removing the schema chip keeps that table (v1.5.3-rc.1)
+frontend_18of32	✖ 1: a calculated value shows the calculated box, the amount and Edit; there is no Keep
+frontend_18of32	✖ 2: Edit opens the wizard over the MVP wizard; a stubbed Save updates the box in place and the MVP wizard stays on the last step
+frontend_18of32	✖ the uninstall dialog names the use case, and the card after the uninstall says which version was uninstalled
+frontend_18of32	✖ Monitor C running: the hero holds the h1, the 7-phase stepper and More, and shows no primary button
+frontend_18of32	✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+frontend_18of32	✖ a source the App cannot read shows the plain refusal and the access action, and no Build button (fails before the fix)
+frontend_18of32	✖ REQ-450: no preview request while the pointer is held on a slider; one after release
+frontend_18of32	✖ REQ-799: a no-access grid row gets Try again after Request, and a readable answer turns it Accessible
+frontend_18of32	✖ C47-B14: every value map circle has its UC id label, 12px+, no label overlap, at 390px
+frontend_18of32	✖ a reader (mayEdit false): no value/answers PUT and no docs/save POST
+frontend_18of32	✖ N1440: the approval and Save steps with the review note and History do not scroll at 1440x900, tick, Accept and save and Close in view
+frontend_18of32	✖ Try again on a failed v1 shows the queued v2 with the click time, not v1 running for 15 hours (REQ-386)
+frontend_18of32	✖ a table picked under a picked schema is the whole scope, and removing the schema chip keeps that table (v1.5.3-rc.1)
+frontend_18of32	✖ 1: a calculated value shows the calculated box, the amount and Edit; there is no Keep
+frontend_18of32	✖ 2: Edit opens the wizard over the MVP wizard; a stubbed Save updates the box in place and the MVP wizard stays on the last step
+frontend_18of32	✖ the uninstall dialog names the use case, and the card after the uninstall says which version was uninstalled
+frontend_18of32	✖ Monitor C running: the hero holds the h1, the 7-phase stepper and More, and shows no primary button
+frontend_18of32	✖ the mouse wheel scrolls the use case list, the use case pane, the Build progress log and every drawer to their last item at 1280x800 and 1024x700
+frontend_24of32	✖ App look has Style, Palette, Layout and Charts tabs over a sample page, App pages sit on Where it lives, that follows every pick, lists only the pages this App gets, and fits the step whole with every App option on
+frontend_24of32	✖ App look in Style A and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style A and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style B and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style B and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style C and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style C and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ Where results live offers its own schema, falls back to the go/inspire database schema with the GRANT to ask for, picks a catalog and a schema, and Next checks the table live
+frontend_24of32	✖ the name and the tiles stay in view while the Genie feed scrolls inside Build progress, the use case list stays in view and resizes, and its width survives a reload
+frontend_24of32	✖ App look has Style, Palette, Layout and Charts tabs over a sample page, App pages sit on Where it lives, that follows every pick, lists only the pages this App gets, and fits the step whole with every App option on
+frontend_24of32	✖ App look in Style A and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style A and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style B and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style B and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style C and light mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ App look in Style C and dark mode reads at 4.5 to 1 in the Home cards layout, in every palette and page
+frontend_24of32	✖ Where results live offers its own schema, falls back to the go/inspire database schema with the GRANT to ask for, picks a catalog and a schema, and Next checks the table live
+frontend_24of32	✖ the name and the tiles stay in view while the Genie feed scrolls inside Build progress, the use case list stays in view and resizes, and its width survives a reload
+frontend_6of32	✖ a build whose App cannot read its data ends as action needed; a person who cannot grant gets copy and check, never a grant button
+frontend_6of32	✖ the wizard warns on Summary when Inspire cannot share a picked table with the App it will make, naming the table and owner
+frontend_6of32	✖ proposal#22: 1-6 saved profiles show as cards with No profile first; 7+ fall back to a combobox
+frontend_6of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_6of32	✖ Load groups refused for the signed-in person opens Permission Required with the schema grants, Copy, Try again and Close
+frontend_6of32	✖ V1 (REQ-492): one box per input, signs between them, and a result box equal to the shown amount; moving an input moves the result
+frontend_6of32	✖ a version with unmet asks is published with warnings: the rail lists it under vibes not met and the sentence names each ask once
+frontend_6of32	✖ filter journey: add a value filter, see it in Your filters, launch carries it, a reload keeps it, Remove clears it, and the launch then carries none
+frontend_6of32	✖ a build whose App cannot read its data ends as action needed; a person who cannot grant gets copy and check, never a grant button
+frontend_6of32	✖ the wizard warns on Summary when Inspire cannot share a picked table with the App it will make, naming the table and owner
+frontend_6of32	✖ proposal#22: 1-6 saved profiles show as cards with No profile first; 7+ fall back to a combobox
+frontend_6of32	✖ the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint
+frontend_6of32	✖ Load groups refused for the signed-in person opens Permission Required with the schema grants, Copy, Try again and Close
+frontend_6of32	✖ V1 (REQ-492): one box per input, signs between them, and a result box equal to the shown amount; moving an input moves the result
+frontend_6of32	✖ a version with unmet asks is published with warnings: the rail lists it under vibes not met and the sentence names each ask once
+frontend_6of32	✖ filter journey: add a value filter, see it in Your filters, launch carries it, a reload keeps it, Remove clears it, and the launch then carries none
+frontend_21of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_21of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_21of32	✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step
+frontend_21of32	✖ recording the demo walks every Results and Build view through the read-only guard and changes nothing
+frontend_21of32	✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+frontend_21of32	✖ with no Databricks AI route, the notebook skips the MVP settings, flags only this use case, starts Implement Use Cases, and the Implement page follows the notebook run
+frontend_21of32	✖ every list field keeps the comma or new line a person types, and sends each item
+frontend_21of32	✖ the recording walk waits for what a slow page draws late: with every read of the App starting 4 times the quiet window late it still sees every view, panel, card and step
+frontend_21of32	✖ recording the demo walks every Results and Build view through the read-only guard and changes nothing
+frontend_21of32	✖ the demo replays every view from the bundle with no workspace call, refuses changes in plain words, and Get Started or Leave demo leave it
+frontend_28of32	✖ T-604-01: 9,000 tables stream in chunks with progress, a retried and a skipped chunk, then a dedupe line
+frontend_28of32	✖ REQ-520 Review: Use cases @1280x800: centred 1440px column, aligned header, short lines, no stretched control
+frontend_28of32	✖ T-604-01: 9,000 tables stream in chunks with progress, a retried and a skipped chunk, then a dedupe line
+frontend_28of32	✖ REQ-520 Review: Use cases @1280x800: centred 1440px column, aligned header, short lines, no stretched control
+frontend_26of32	✖ Check again on the source refusal re-runs the preflight and, once the owner granted, clears the refusal and offers Build (REQ-042)
+frontend_26of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_26of32	✖ Measure shows one decision per screen, Measure impact last, Following decision moves on, and a finished screen keeps its place
+frontend_26of32	✖ Check again on the source refusal re-runs the preflight and, once the owner granted, clears the refusal and offers Build (REQ-042)
+frontend_26of32	✖ 1: a row with a 2-line statement is 140-192px tall at 1440
+frontend_26of32	✖ Measure shows one decision per screen, Measure impact last, Following decision moves on, and a finished screen keeps its place
+frontend_27of32	✖ AX-1 start wizard tree: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard links: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard links: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard filters: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard domains: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ a row filter that keeps 0 rows blocks Get Started with the reason, and removing it sends no scope
+frontend_27of32	✖ AX-1 start wizard tree: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard tree: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard links: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard links: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard filters: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard filters: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ AX-1 start wizard domains: names, labels, dialog semantics, contrast
+frontend_27of32	✖ AX-2 start wizard domains: Tab stays in the dialog and reaches every control
+frontend_27of32	✖ a row filter that keeps 0 rows blocks Get Started with the reason, and removing it sends no scope
+frontend_30of32	✖ REQ-579: the Monitor of a Match run shows every input use case in a box with its match progress (must-fail on the base)
+frontend_30of32	✖ REQ-579: the Monitor of a Match run shows every input use case in a box with its match progress (must-fail on the base)
+frontend_20of32	✖ a reload, or a deep link opened in a new tab, shows the page the address names
+frontend_20of32	✖ a reload, or a deep link opened in a new tab, shows the page the address names
+frontend_22of32	✖ T-G-08 dark backdrop is grey, not near-black (lighter than #1c1c1e), surfaces lighter, borders lighter still, AA text; light unchanged
+frontend_22of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ T-G-08 dark backdrop is grey, not near-black (lighter than #1c1c1e), surfaces lighter, borders lighter still, AA text; light unchanged
+frontend_22of32	✖ See Demo opens kinds-retail.json.br: Review use cases 1 to 17 of 17 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens nyctaxi.json.br: Review use cases 1 to 19 of 19 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 1 to 20 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 21 to 40 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 41 to 60 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 61 to 80 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 81 to 100 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 101 to 120 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 121 to 140 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 141 to 160 of 168 replay from the file, with no call to the workspace
+frontend_22of32	✖ See Demo opens tpcds-retail.json.br: Review use cases 161 to 168 of 168 replay from the file, with no call to the workspace

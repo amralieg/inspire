@@ -1,0 +1,125 @@
+{
+ "runs": [
+  {
+   "run_id": 973987786994340,
+   "run_name": "go/inspire - c47a_b1_match_A25 - 2026-12-11T00:53:20",
+   "run_type": "JOB_RUN",
+   "start_time": 1796950402503,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 730175350391037,
+   "run_name": "go/inspire - c47a_b1_match_A25 - 2026-12-11T00:44:46",
+   "run_type": "JOB_RUN",
+   "start_time": 1796949889612,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 882566452792288,
+   "run_name": "dbx_inspire_ai_merge_duplicate_customer_records_727c0598",
+   "run_type": "JOB_RUN",
+   "start_time": 1796949886902,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 207868079657968,
+   "run_name": "dbx_inspire_ai_merge_duplicate_customer_records_727c0598",
+   "run_type": "JOB_RUN",
+   "start_time": 1796949135148,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 762918948973910,
+   "run_name": "go/inspire - c56l1_2612110028 - 2026-12-11T00:30:16",
+   "run_type": "JOB_RUN",
+   "start_time": 1796949018675,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 1039150340660723,
+   "run_name": "go/inspire - c56l1_2612110028 - 2026-12-11T00:29:47",
+   "run_type": "JOB_RUN",
+   "start_time": 1796948989102,
+   "state": {
+    "result_state": "CANCELED",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 285601466629093,
+   "run_name": "go/inspire - c56l1_2612110028 - 2026-12-11T00:29:45",
+   "run_type": "JOB_RUN",
+   "start_time": 1796948988734,
+   "state": {
+    "result_state": "FAILED",
+    "life_cycle_state": "INTERNAL_ERROR"
+   }
+  },
+  {
+   "run_id": 529418491679752,
+   "run_name": "dbx_inspire_ai_merge_duplicate_customer_records_727c0598",
+   "run_type": "JOB_RUN",
+   "start_time": 1796948722144,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 506723498197360,
+   "run_name": "go/inspire - c56l1_2612110013 - 2026-12-11T00:16:14",
+   "run_type": "JOB_RUN",
+   "start_time": 1796948175893,
+   "state": {
+    "result_state": "SUCCESS",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 257145697960237,
+   "run_name": "go/inspire - c56l1_2612110013 - 2026-12-11T00:15:43",
+   "run_type": "JOB_RUN",
+   "start_time": 1796948145537,
+   "state": {
+    "result_state": "CANCELED",
+    "life_cycle_state": "TERMINATED"
+   }
+  },
+  {
+   "run_id": 520531073680707,
+   "run_name": "go/inspire - c56l1_2612110013 - 2026-12-11T00:15:41",
+   "run_type": "JOB_RUN",
+   "start_time": 1796948144228,
+   "state": {
+    "result_state": "FAILED",
+    "life_cycle_state": "INTERNAL_ERROR"
+   }
+  },
+  {
+   "run_id": 136905967639913,
+   "run_name": "go/inspire - MVP - AI053UC001 Merge Duplicate Customer Records - v4",
+   "run_type": "JOB_RUN",
+   "start_time": 1796947947027,
+   "state": {
+    "result_state": "FAILED",
+    "life_cycle_state": "INTERNAL_ERROR"
+   }
+  }
+ ],
+ "_note": "recorded databricks jobs list-runs --run-type JOB_RUN (my-uae, 2026-12-11), first 12 rows, trimmed"
+}

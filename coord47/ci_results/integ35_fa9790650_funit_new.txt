@@ -1,0 +1,15 @@
+✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ RC11D-C3-01: a finished run shows the final kept count, with no so far and no Arriving now copy
+✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+✖ REQ-791: 73,389 suggestions over 5,047 tables are filtered and merged in under 2 s, each once, in order
+✖ REQ-806: the Match run plan of 1200 use cases and 1200 phrases is built in under 600 ms
+✖ REQ-806: the document pages of 600 use cases are drawn in under 60 s
+✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+✖ a3: every chart picture in the Word file has >= 200 DPI at its printed width
+✖ b1: no two texts overlap and no text leaves its card on any strategy PDF page
+✖ infographic: the value amount is value red in every concept and in the story page, not the theme accent
+✖ test/c47SavedAllSurfaces.test.mjs
+✖ the hero number has a colour gradient and the page defines a soft shadow

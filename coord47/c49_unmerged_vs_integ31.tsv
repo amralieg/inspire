@@ -1,0 +1,61 @@
+4	2026-12-08T03:02:56Z 94fb13870	lane/c47_cujA_runcheck403	REQ-825 REQ-826: Data step reads the 403 run check's unreadable tables
+2	2026-12-08T02:24:49Z d4a97a2ec	tmp/c47_req_129_break	tmp break
+7	2026-12-08T01:33:07Z b02d6467d	lane/c47_fix_runsqueue	test: REQ-593d d6RunPlans "no new widget" accepts the job-only keys th
+1	2026-12-08T01:33:00Z a4a9d92e9	lane/c47_req_129	test: REQ-129 first-pass generation prompt names the Data Filter label
+4	2026-12-08T01:32:04Z 386a2bd6a	lane/c47_walkb3_phone	test: C47-WALK-B3 name the offending element text
+1	2026-12-08T01:31:36Z 079ff223b	lane/c47_ops03_failemail	agent: C47-OPS-03 MVP failure email defaults to no subscriber (D-AMR-0
+1	2026-12-08T01:25:23Z 1603648b0	lane/c47_req_755c27	test: REQ-755 c27 agent writer columns and table equal the App candida
+1	2026-12-08T00:08:30Z f5983a953	lane/c47_req_765	fix: REQ-765 persist inspire_match_score in the tracking row so Match 
+2	2026-12-07T23:49:02Z e0da346b0	lane/c47_scale_f7	REQ-803: Start button and wizard are there while the runs list loads (
+2	2026-12-07T23:40:35Z 833eab73a	lane/c47_scale_f6	agent: REQ-803 F6 the run-plan launch answers within 8 s and finishes 
+3	2026-12-07T23:34:17Z 42b032dd4	lane/c47_cujc_marketplace	test: REQ-594d C47-CUJ-C-F05 empty Marketplace list says so (fails bef
+2	2026-12-07T23:30:38Z 939d90675	lane/c47_req_752c27_break	break
+1	2026-12-07T23:28:58Z 40302a872	lane/c47_cujb_runcurrency	app: Bulk Calculate and auto-value save in the run currency (REQ-781, 
+2	2026-12-07T23:25:40Z 20873026a	lane/c47_cujb_whytotal	app: run value names what the total leaves out; Why? rows add up (C47-
+2	2026-12-07T23:23:52Z c0e14ac89	lane/c47_walk_runcheck_red	test: RED copy of the F3 test on the base src (scratch)
+3	2026-12-07T23:19:26Z 4b75b2865	lane/c47_walk_runcheck	REQ-803: the F3 test drives the real wizard (the check lives in StartW
+1	2026-12-07T23:18:43Z d3def55fd	lane/c47_req_752c27	test: REQ-752-c27 header has score box and no value box
+2	2026-12-07T22:55:11Z 292954924	lane/c47_redo593d	agent: REQ-593d sync notebooks, App copies and lib sha pins to the pol
+1	2026-12-07T22:51:18Z 646ea7658	lane/c47_scale_f5	REQ-803: test scan cache and ledger MERGE retry on concurrent append (
+1	2026-12-07T22:49:15Z 937212fdf	lane/c47_cujb_mergesub	test: move C47-CUJ-B-BUG-01 test into test/ui so the frontend suite ru
+1	2026-12-07T22:41:12Z d68c76792	lane/c47_scale_f1_red	REQ-803: red-only test for schema listing
+3	2026-12-07T22:39:39Z 42f78c9f1	lane/c47_fix_prompt_calibration	test: REQ-628 Genie prompt assertions say go/inspire (v148:184, v165:1
+1	2026-12-07T22:36:42Z 2e854af5b	lane/c47_scale_f1	REQ-803: schema listing reads effective permissions at most 8 at a tim
+1	2026-12-07T22:31:44Z ddfa23a46	lane/c47_cujc_wizardload_failfirst	test: C47-CUJ-C-F01 fail-first proof (test only on ffd03fb1)
+1	2026-12-07T22:31:01Z 82ee5deed	lane/c47_req_242	test: a Data Filter and its label on a samples table reach 17_table_sc
+2	2026-12-07T22:29:24Z 346934377	lane/c47_cujA_phonesort	REQ-595a: phone Sort by select drives the Review sort state (+6: heade
+2	2026-12-07T22:26:06Z ab76bb05b	lane/c47_req_764	fix: REQ-764 Match Monitor tiles sort matched, partly matched, matchin
+4	2026-12-07T22:14:06Z dbd9ae96a	lane/c47_fix_p0tests	test: v166 lists the reviewed App shell call implement_left_out_compan
+2	2026-12-07T21:55:09Z 0272dbebd	lane/c47_walk_mergeplan	REQ-E2E-01: Review-step merge joins tables into the smallest subdomain
+1	2026-12-07T21:55:03Z 656f26488	lane/c47_req_197	test: REQ-197 a failed rebuild publish keeps the live App's views and 
+1	2026-12-07T21:33:34Z f6450068f	rescue/c47/c47_fix_c47_fix_p0	chore: rescue snapshot of c47_fix_c47_fix_p0 (branch lane/c47_fix_p0te
+1	2026-12-07T21:32:06Z b04bb7310	rescue/c47/c47_fix_scratch_docgen_bis	chore: rescue snapshot of c47_fix_scratch_docgen_bis (branch HEAD at b
+1	2026-12-07T21:30:29Z 4bc34d584	rescue/c47/c47_fix_scratch_bisect_pc	chore: rescue snapshot of c47_fix_scratch_bisect_pc (branch HEAD at d8
+1	2026-12-07T21:28:52Z 770dea7e7	rescue/c47/c47_fix_lane_redo593d	chore: rescue snapshot of c47_fix_lane_redo593d (branch lane/c47_redo5
+1	2026-12-07T21:24:31Z 8c144ea8c	rescue/c47/c47_fix_c47_fix_runsqueue	chore: rescue snapshot of c47_fix_c47_fix_runsqueue (branch lane/c47_f
+1	2026-12-07T21:22:49Z 5ad9d3bd2	rescue/c47/c47_fix_c47_fix_result_table	chore: rescue snapshot of c47_fix_c47_fix_result_table (branch lane/c4
+1	2026-12-07T21:21:20Z 0eb1ae46c	rescue/c47/c47_fix_c47_fix_prompt_calibration	chore: rescue snapshot of c47_fix_c47_fix_prompt_calibration (branch l
+1	2026-12-07T21:17:32Z 85a465163	rescue/c47/c47_cuj_b_src	chore: rescue snapshot of c47_cuj_b_src (branch HEAD at ffd03fb14) 202
+1	2026-12-07T21:16:00Z 67229c3ac	rescue/c47/c47_wt_b1_read	chore: rescue snapshot of c47_wt_b1_read (branch HEAD at ffd03fb14) 20
+1	2026-12-07T21:14:31Z ac1efd025	rescue/c47/c47_wt_c47_b6_match	chore: rescue snapshot of c47_wt_c47_b6_match (branch lane/c47_b6_matc
+1	2026-12-07T21:12:53Z debe6f972	rescue/c47/c47_wt_b4_ev	chore: rescue snapshot of c47_wt_b4_ev (branch HEAD at ffd03fb14) 2026
+1	2026-12-07T19:55:46Z b44d540cd	lane/c47_fix_numbers	docs: C47-P0-03 numbers audit, REQ-821/821b contradictions, a12 flaky
+9	2026-12-07T05:37:15Z 390812a38	lane/c46_slow2	agent: portfolio reads the shared session list (C46 slow2)
+5	2026-12-07T05:30:55Z 10f51941c	lane/c46_slow2_tmpbefore	tmp before
+4	2026-12-07T05:30:19Z c211ec536	lane/c46_scale2	agent: classify follow-ups retry with half the batch when a whole call
+3	2026-12-07T05:27:47Z dea96e222	lane/c46_uaebuild	agent: left-out companion check needs a page layout; test builds the c
+3	2026-12-07T05:09:03Z 374720122	lane/c46_slow	agent: test reset forgets kept session checks (C46 slow walk)
+2	2026-12-07T03:13:13Z cca431315	lane/c46_e2efix2	agent: Build stays enabled after the supported schema fallback (+0 src
+2	2026-12-07T01:40:05Z 672e7e1ec	lane/c46_mvpbuild	agent: regen for c46 companion read gate
+2	2026-12-06T20:11:49Z e6ca2a581	lane/c46_pdfsize	agent: regen dist and embeds for the PDF band change
+3	2026-12-06T20:05:08Z 0cb3585fe	lane/c46_prod	test: REQ-806 additive schema guard allows the tracking column rename 
+2	2026-12-06T19:56:47Z f837b4977	lane/c46_scale	agent: classify follow-ups ask only about the picks, not their sorted 
+28	2026-12-06T19:42:41Z e7d4f5b9b	lane/c46_rename4	agent: regenerate dist and bundle after merging int/rc11
+3	2026-12-06T19:01:22Z c3150339b	lane/c46_d5	agent: PPTX index tables fill the slide for short runs (row height cap
+2	2026-12-06T18:50:17Z 3ead0d3d2	lane/c46_walkred	agent: PPTX summary slide stays within 60 words when the story sentenc
+27	2026-12-06T18:45:07Z 5f9a837ec	lane/c46_rename3	agent: the tests conftest puts the app_shell server dir on sys.path so
+2	2026-12-06T18:44:06Z 35b3d45b1	lane/c46_colour	agent: rebuild dist and regen for REQ-823 colour
+26	2026-12-06T17:48:07Z 4c2dd560a	lane/c46_rename2	agent: REQ-628 the export column header stays Inspire Score in English
+1	2026-12-06T11:03:33Z ce78d9789	lane/c46_joinsrace	agent: joins request lifecycle - newest request owns rows and status
+2	2026-12-06T10:51:29Z 0801366ab	lane/c46_access	agent: catalog row settles from its schemas, a wait or USE CATALOG-onl
+19	2026-12-06T09:30:13Z 55cf9ba08	lane/c46_req608_L3	agent: merge c44_req608 into lane 3

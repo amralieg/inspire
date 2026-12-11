@@ -1,0 +1,12 @@
+::error clone failed
+✖ C36-W1a-01: proposing domains for 4,907 tables runs chunks concurrently (<=6 in flight), places every table once, and joins in linear time
+✖ D6: bold honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ D6: consulting honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ D6: editorial_ink honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ D6: original honours the blocks (disclaimer, go/inspire score) and leaves nothing out of ticked ones
+✖ RC11D-C3-01: a finished run shows the final kept count, with no so far and no Arriving now copy
+✖ RC7C-C-01: the strategy PDF of the recorded demo is under 4,000,000 bytes
+✖ a1: the strategy PDF has >= 200 DPI on every page, and stays under 4,000,000 bytes (c)
+✖ a3: every chart picture in the Word file has >= 200 DPI at its printed width
+✖ infographic: the value amount is value red in every concept and in the story page, not the theme accent
+✖ the hero number has a colour gradient and the page defines a soft shadow
