@@ -243,7 +243,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <section key={section.id} data-run-section={section.id} className="space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{title} ({rows.length})</h2>
             <ul className="space-y-2">
-              {rows.map((run) => <RunRow key={run.plan_id} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
+              {rows.map((run) => <RunRow key={`${run.session_id}/${run.plan_id}`} run={run} value={valueOf(run.session_id)} mvpsLive={portfolio?.sessions?.[String(run.session_id)]?.mvps_live} busy={busy === run.plan_id} onOpen={onOpen} onPick={(r, row) => { setOpenId(r.plan_id); if (row) { onOpenRun?.(r); if (!['queued', 'deferred', 'planned'].includes(r.status)) setPaneId(`${r.session_id}/${r.plan_id}`); } }} onStart={start} onCancel={cancel} onDefer={defer} onMove={move} onArchive={archive} onRestore={restore} onDelete={askDelete} />)}
             </ul>
           </section>
         );
