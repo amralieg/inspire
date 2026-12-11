@@ -76,3 +76,12 @@ def test_fresh_data_must_exclude_the_window_note_and_keeps_the_question(tmp_path
     sent = [entry[1] for entry in ws.genie if len(entry) == 3]
     # 219a7ffbe (REQ-269, REQ-330): every Genie answer now ends with its counted line, so only the window note is excluded here.
     assert sent == [LIVE_QUESTION] and "of data, to" not in turn["answer"]
+
+
+def test_req_215_a_last_n_days_window_is_n_days_ending_on_the_data_as_of_never_today():
+    # REQ-215: the chart's "last 30 days" and Genie must read the same days; Genie never gets today's date when the data stops earlier.
+    for n in (7, 30, 90):
+        sent = shell_agent.genie_question(f"Sales in the last {n} days?", "2024-05-17", TODAY)
+        start = datetime.date(2024, 5, 17) - datetime.timedelta(days=n - 1)
+        assert sent == f"Sales between {start.isoformat()} and 2024-05-17?"
+        assert TODAY not in sent
