@@ -64,3 +64,10 @@ export function pollGapsOk(gaps) {
   const near = (g, k) => g >= 5 * k - 1.5 && g <= 5 * k + 2.5;
   return gaps.length >= 2 && gaps.some((g) => near(g, 1)) && gaps.slice(1).every((g) => near(g, 1) || near(g, 2));
 }
+
+// k3 (RUN-2): delete-confirm needs a run the walk made itself. The fixture JSON ({biz, rows:[{plan,status}]}, printed by the fixture job) lists only runs it created; take one that is finished and is not the --run fixture. An explicit --delete-run wins. Never a Running/Enqueued run.
+export function pickThrowaway(fixture, { run = null, explicit = null } = {}) {
+  if (explicit) return explicit;
+  const done = /^(Failed|Cancelled|Canceled|Completed|Done)$/i;
+  return (fixture?.rows || []).find((r) => r.plan && r.plan !== run && done.test(r.status || ''))?.plan || null;
+}
