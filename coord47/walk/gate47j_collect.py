@@ -79,8 +79,8 @@ def main():
         for spec in sys.argv[3:]:
             n, pre = spec.split(":", 1)
             rows = [r for r in json.load(open(f"{d}/{n}.rows.json")) if str(r.get("id", "")).startswith(pre)]
-            ok = bool(rows) and not any(str(r.get("rag", "")).upper() != "PASS" for r in rows)
-            print(("PASS" if ok else "FAIL"), spec, f"{len(rows)} rows", [r.get("id") for r in rows if str(r.get("rag", "")).upper() != "PASS"][:5])
+            ok = bool(rows) and not any(bad(r) for r in rows)   # D-C63-9: the same row judgement as `walks` (bad), so qb cannot pass what the collector counts red
+            print(("PASS" if ok else "FAIL"), spec, f"{len(rows)} rows", [r.get("id") for r in rows if bad(r)][:5])
             rc |= (not ok)
         sys.exit(rc)
     sys.exit(collect(*sys.argv[2:6], p))

@@ -149,6 +149,8 @@ rm -f "$T/ds/seed.env"; BUILT='{"rows":[{"id":"L02_card","rag":"FAIL","detail":"
 [[ ! -e "$T/ds/seed.env" ]] && ok "D-C63-9 seed: a build with no App fails the seed" || bad "D-C63-9 seed wrote seed.env without a built App"
 rm -f "$T/ds/seed.env"; HELD='{"id":null,"note":"launch 200 queued"}' SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
 [[ ! -e "$T/ds/seed.env" ]] && ok "gaterc seed: a held plan with no submitted job fails the seed" || bad "gaterc seed accepted an unlaunched held plan"
+mkdir -p "$T/rq"; printf '[{"id":"N02_openrun","rag":"PASS","detail":"deep-link #/build/1 (session not among 5 listed runs)"}]' >"$T/rq/c12.rows.json"
+python3 -I "$C" require "$T/rq" c12:N02_openrun >/dev/null 2>&1 && bad "D-C63-9 qb passed N02 through the deep link the walks collector counts red" || ok "D-C63-9 qb judges rows like the walks collector (N02 deep-link is red)"
 printf 'export RUNS_OWN=S3-held\n' >"$T/ds/seed.env"; : >"$T/subs"; printf 'runs SUBMITTED {"run_id": 3, "out": "/o/r"}\n' >"$T/ri"
 SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" walks "$T/ds" "$T/ri" --profile p >/dev/null 2>&1
 grep -q '^gate_release --phase cancel --plan S3-held' "$T/subs" && ok "gaterc walks: the held plan is cancelled after the walks end" || bad "gaterc walks did not release the held plan"
