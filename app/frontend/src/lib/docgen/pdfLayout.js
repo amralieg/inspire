@@ -50,6 +50,7 @@ export function domLayout(doc = globalThis.document) {
 
   // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
   let frame = null; let frameStyle = null; let frameCss = '';
+  let ctx = null; let curFont = ''; let fontMetrics = null; // Perf (W86): one canvas for the frame's text widths, not one per page
   async function layout(svg) {
     if (!frame || !frame.isConnected) {
       frame = doc.createElement('iframe');
@@ -58,6 +59,7 @@ export function domLayout(doc = globalThis.document) {
       const d0 = frame.contentDocument;
       d0.open(); d0.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); d0.close();
       frameStyle = d0.createElement('style'); d0.head.appendChild(frameStyle); frameCss = '';
+      ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map();
     }
     try {
       const fd = frame.contentDocument;
@@ -78,9 +80,7 @@ export function domLayout(doc = globalThis.document) {
       const win = frame.contentWindow;
       const origin = root.getBoundingClientRect();
       const ops = [];
-      const ctx = fd.createElement('canvas').getContext('2d');
       // Perf (W86): setting a canvas font parses it each time, so it is set only when it changes, and the metrics of a font are read once.
-      let curFont = ''; const fontMetrics = new Map();
       const setFont = (f) => { if (f !== curFont) { ctx.font = f; curFont = f; } };
       const opacityOf = new Map();
       const opacity = (el) => {
