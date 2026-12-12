@@ -42,12 +42,18 @@ export function ValueBulkRunProvider({ children }) {
       return got;
     };
     L.active += 1;
-    const merge = (next) => {
-      if (L.token !== token) return;
+    // REQ-806: a 600 use case run reports after every use case; one render per 150 ms takes the newest rows instead of 600 renders of the whole page.
+    let latest = null; let timer = 0;
+    const flush = () => {
+      clearTimeout(timer); timer = 0;
+      const next = latest; latest = null;
+      if (!next || L.token !== token) return;
       setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev));
     };
+    const merge = (next) => { latest = next; timer ||= setTimeout(flush, 150); };
     runBulk({ items, worker, onUpdate: merge, signal: onlyRows ? null : L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {
       L.active -= 1;
+      flush();
       if (L.token === token) setRun((prev) => (prev ? { ...prev, running: L.active > 0 } : prev));
     });
   }, []);

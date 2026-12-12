@@ -49,7 +49,7 @@ import { usePortfolio } from '../components/PortfolioCards';
 import UseCaseCard from '../components/UseCaseCard';
 import HelpMeChoose from '../components/HelpMeChoose';
 import Button from '../components/ui/Button';
-import UseCaseRow, { ROW_GRID, ROW_CHUNK, rowPropsSame } from '../components/results/UseCaseRow';
+import UseCaseRow, { LightRows, ROW_GRID, ROW_CHUNK, ROW_STEP, rowPropsSame } from '../components/results/UseCaseRow';
 import ReviewReader from '../components/results/ReviewReader';
 import { AllRunsValuePanel, RunValueLine, RunValuePanel } from '../components/ValueTotalsPanel';
 import { consultantCounts } from '../lib/consultantSaved';
@@ -720,7 +720,6 @@ export default function ResultsPage({
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
   const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
   useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
-  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
@@ -1406,10 +1405,11 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
-  // REQ-806 (W63): a run of 600 use cases mounted every full row in one 2 s task; the first ROW_CHUNK rows are full, the rest are `light` rows (title only, same title element) that become full ROW_CHUNK at a time, one task each.
+  // REQ-806 (W63): the first ROW_CHUNK rows are full, the rest are `light` rows (number and title). Once the list has been quiet for 1.5 s the others become full ROW_STEP at a time, one task each, so a 600 row list never holds the page for one long task and the opening click is answered first.
+  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   useEffect(() => {
     if (rowLimit >= filteredUseCases.length) return undefined;
-    const timer = setTimeout(() => setRowLimit((n) => n + ROW_CHUNK), 0);
+    const timer = setTimeout(() => setRowLimit((n) => n + ROW_STEP), rowLimit === ROW_CHUNK ? 1500 : 0);
     return () => clearTimeout(timer);
   }, [rowLimit, filteredUseCases.length]);
   // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
@@ -1417,6 +1417,28 @@ export default function ResultsPage({
   const [seenSig, setSeenSig] = useState(listSig);
   if (seenSig !== listSig) { setSeenSig(listSig); setRowLimit(ROW_CHUNK); }
   const fullRows = Math.max(rowLimit, readerIndex + 1);
+  // REQ-806: rows past the full ones come in memoized chunks of ROW_STEP light rows, so a render of a 600 row list rebuilds no element of them.
+  const lightChunks = useRef(new Map()).current;
+  const listRows = (ucs) => {
+    const out = []; let run = [];
+    const flush = () => {
+      if (!run.length) return;
+      const id = run[0].rowAttrs['data-row-key'];
+      const hit = lightChunks.get(id);
+      const same = hit && hit.length === run.length && hit.every((r, i) => r.uc === run[i].uc && r.index === run[i].index);
+      if (!same) lightChunks.set(id, run);
+      out.push(<LightRows key={`light:${id}`} rows={same ? hit : run} />);
+      run = [];
+    };
+    ucs.forEach((uc, idx) => {
+      const key = cardKeys.get(uc);
+      if (idx >= fullRows) { if ((idx - ROW_CHUNK) % ROW_STEP === 0) flush(); run.push({ uc, index: idx, rowAttrs: { ...rowAttrsOf(uc), 'data-row-key': key } }); return; }
+      flush();
+      out.push(rowElement(key, stableRowProps(uc, idx, key)));
+    });
+    flush();
+    return out;
+  };
 
   return (
     <div
@@ -2342,10 +2364,7 @@ export default function ResultsPage({
                       ))}
                     </div>
                     <div className={`space-y-1.5 ${filteredUseCases.length > 100 ? '[&_[data-use-case-row]]:[content-visibility:auto] [&_[data-use-case-row]]:[contain-intrinsic-size:auto_84px]' : ''}`}>{/* REQ-619 d: only a long list skips the paint of rows off screen, so a short list keeps all its text readable */}
-                    {filteredUseCases.map((uc, idx) => {
-                      const key = cardKeys.get(uc);
-                      return rowElement(key, idx >= fullRows ? { uc, index: idx, light: true, rowAttrs: rowAttrsOf(uc) } : stableRowProps(uc, idx, key));
-                    })}
+                    {listRows(filteredUseCases)}
                     </div>
                   </div>
                 ) : builtUseCases.length > 0 && archiveCounts[archiveView] === 0 ? (
