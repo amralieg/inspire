@@ -49,7 +49,7 @@ test('GI-6a: the Excel Summary totals the discovery cost saved in green, score b
   const styles = await zip.file('xl/styles.xml').async('string');
   assert.ok(strings.includes('Discovery cost saved'), 'the Summary labels it');
   const argb = (m) => `FF${METRIC_HEX[m].replace('#', '')}`;
-  assert.equal(argb('saved'), 'FF22C55E');
+  assert.deepEqual([argb('value'), argb('saved'), argb('score')], ['FFC62A14', 'FF22C55E', 'FF1D4ED8'], 'REQ-631: Red value, Green discovery cost, Blue score');
   for (const m of ['score', 'value', 'saved']) assert.ok(styles.includes(argb(m)), `${m} colour in the workbook styles`);
   assert.ok(/<c r="B10"/.test(sheet), 'the saved total sits under the totals');
 });
