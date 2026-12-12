@@ -40,6 +40,23 @@ test('U1 (REQ-449, REQ-507): Accept and save finishes within 2 s, the Save page 
   } finally { await failing.ui.close(); }
 });
 
+test('U1b (REQ-449): the value the person typed is the one saved, and Save then closes the dialog', async () => {
+  const puts = [];
+  const { ui, card, page } = await openCard(mountWizard({ puts }));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'driver:time_saved');
+    await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('77');
+    await goTo(dialog, 'terms');
+    await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
+    await dialog.getByLabel('I have read and accept these terms').check();
+    await dialog.getByRole('button', { name: 'Accept and save' }).click();
+    await dialog.waitFor({ state: 'hidden', timeout: 2000 });
+    assert.equal(puts.length, 1);
+    assert.equal(Number(puts[0].answers.drivers.time_saved.inputs.cost_per_hour), 77, JSON.stringify(puts[0].answers.drivers.time_saved));
+  } finally { await ui.close(); }
+});
+
 test('U2 (REQ-450): the number follows the slider on input, before any change event', async () => {
   const { ui, card, page } = await openCard(mountWizard({ previewDelay: 800 }));
   try {

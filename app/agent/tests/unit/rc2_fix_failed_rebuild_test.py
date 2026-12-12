@@ -147,3 +147,38 @@ def test_a_saved_definition_is_put_back_under_the_owned_view_name_and_a_non_view
     assert restore(VIEW, LIVE_V6) == LIVE_V6_REPLACE, "the statement keeps the saved column list and query, under the owned view name"
     with pytest.raises(ValueError, match="is not a view"):
         restore(VIEW, "CREATE TABLE `inspire_kinds_rc7`.`_inspire`.`x` (a INT)")
+
+
+def test_a_restore_that_fails_is_reported_in_the_build_notes_and_keeps_the_saved_views(agent_ns):
+    # REQ-197: when the saved view cannot be put back, the person is told, and the saved definition is kept for the next attempt.
+    spark = FakeSpark({VIEW: LIVE_V6})
+    obj = _obj(agent_ns, spark)
+    context = _context(live_views={})
+    agent_ns["create_scope_views"](spark, _scopes(), live=context["live_views"])
+    real_sql = spark.sql
+
+    def refuse_restore(statement):
+        if statement == LIVE_V6_REPLACE:
+            raise RuntimeError("[INSUFFICIENT_PERMISSIONS] cannot replace the view")
+        return real_sql(statement)
+
+    spark.sql = refuse_restore
+    notes = obj._implement_restore_live_views(context, "app")
+
+    assert len(notes) == 1 and "could not be put back" in notes[0], "a failed restore is a note, not silence"
+    assert context["live_views"] == {VIEW: LIVE_V6_REPLACE}, "the saved definition stays so a later restore can try again"
+
+
+def test_a_service_principal_app_is_granted_its_views_again_after_the_restore(agent_ns):
+    # REQ-197: the App that runs as its own service principal is re-granted too, not only the audience of a user-authorization App.
+    spark = FakeSpark({VIEW: LIVE_V6})
+    obj = _obj(agent_ns, spark)
+    obj._implement_api = lambda method, path, body=None: {"service_principal_client_id": "sp-client-1"}
+    context = _context(spec={"outputs": {"app_access": "service_principal"}}, live_views={})
+    agent_ns["create_scope_views"](spark, _scopes(), live=context["live_views"])
+
+    assert obj._implement_restore_live_views(context, "app") == []
+
+    restore = _index(spark.statements, lambda s: s == LIVE_V6_REPLACE)
+    grants = _index(spark.statements, lambda s: s.startswith("GRANT SELECT ON TABLE") and "`sp-client-1`" in s and VIEW.split(".")[-1] in s)
+    assert restore and grants and grants[-1] > restore[-1], "the service principal is granted the restored view"

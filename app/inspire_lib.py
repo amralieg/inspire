@@ -20012,14 +20012,16 @@ IMPLEMENT_GENIE_CHANGES_PHASE = "Genie changes"
 
 _IMPLEMENT_OBJECT_NAME_RE = re.compile(r"\b(\w+(?:\.\w+){2,})\b|\b\w*__([A-Za-z]\w*)")
 _IMPLEMENT_COMPANION_RE = re.compile(r"\s*\bcompanions?\b", re.IGNORECASE)
+_IMPLEMENT_VERSION_SUFFIX_RE = re.compile(r"(?:__candidate)?__v\d+\b")
 
 
 def implement_plain_change_text(text) -> str:
     """A Genie change the person reads: an internal object name (__constraints) becomes its plain words, and the word
     companion, go/inspire's name for the extra tables a part draws, is dropped. A fully qualified table name (catalog.schema.table)
-    is kept exactly as written, because the person needs it to find the table."""
+    is kept as written, minus the view version suffix (__v6, __candidate__v6) the person never named."""
     text = _IMPLEMENT_OBJECT_NAME_RE.sub(
-        lambda found: found.group(1) if found.group(1) else found.group(2).replace("_", " "), str(text or ""))
+        lambda found: found.group(1) if found.group(1) else found.group(2).replace("_", " "),
+        _IMPLEMENT_VERSION_SUFFIX_RE.sub("", str(text or "")))
     return inspire_redact_text(" ".join(_IMPLEMENT_COMPANION_RE.sub("", text).split()), set(), "")
 
 

@@ -12,7 +12,7 @@ const root = new URL('../../', import.meta.url).pathname;
 const dir = mkdtempSync(path.join(os.tmpdir(), 'bulk-glow-'));
 const outfile = path.join(dir, 'box.cjs');
 await build({
-  stdin: { contents: "export { createElement } from 'react'; export { renderToStaticMarkup } from 'react-dom/server'; export { default as ValueBox } from './src/components/ValueBox.jsx';",
+  stdin: { contents: "export { createElement } from 'react'; export { renderToStaticMarkup } from 'react-dom/server'; export { default as ValueBox } from './src/components/ValueBox.jsx'; export { ValueBulkBar } from './src/components/ValueBulkBar.jsx';",
     resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
   bundle: true, platform: 'node', format: 'cjs', outfile, logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty' },
 });
@@ -41,4 +41,14 @@ test('the Review list passes the bulk run working rows to the value box', () => 
   const page = readFileSync(new URL('../../src/pages/ResultsPage.jsx', import.meta.url), 'utf8');
   assert.match(page, /calculating:\s*Boolean\(tid && bulkWorking\.has\(tid\)\)/);
   assert.match(page, /bulkWorking = useMemo\(\(\) => new Set\([^\n]*state === 'working'/);
+});
+
+// REQ-467 (Amr: "remove the calculate for all, user just can go and quick click"): the bulk bar offers Calculate value only for the ticked
+// use cases (REQ-784 brought it back as "for N"), never a Calculate-for-all, and the run shows no global progress bar: each card glows instead.
+test('the bulk bar says Calculate value for the ticked N, never for all, and the page has no global value progress bar', () => {
+  const bar = bundle.renderToStaticMarkup(bundle.createElement(bundle.ValueBulkBar, { shown: 5, selected: 3, onSelectAll: () => {}, onClear: () => {}, onCalculate: () => {} }));
+  assert.match(bar, /Calculate value for 3/);
+  assert.doesNotMatch(bar, /for all|Calculate all|Calculate value for 5/i);
+  const page = readFileSync(new URL('../../src/pages/ResultsPage.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /data-bulk-bg/);
 });

@@ -26,3 +26,9 @@ test('the download file carries the name, who saved it, when, and the whole sett
   assert.equal(text.endsWith('\n'), true);
   assert.deepEqual(JSON.parse(text), { format: 'inspire_profile', version: 1, name: 'Acme', business_name: 'Acme', updated_by: 'amr@example.com', updated_at: '2026-11-16T09:00:00Z', spec: form });
 });
+
+test('unt50 REQ-364: an empty form equals an empty spec, and the order of a list setting is a real difference (must-fail on a sorted list)', () => {
+  assert.equal(sameSettings(undefined, {}), true, 'no form and no spec are the same settings');
+  assert.equal(sameSettings({ catalogs: ['a', 'b'] }, { catalogs: ['b', 'a'] }), false, 'a list picked in another order is a changed setting');
+  assert.equal(sameSettings({ nested: { electionTouched: true } }, { nested: {} }), false, 'a touch flag is dropped at the top level only');
+});

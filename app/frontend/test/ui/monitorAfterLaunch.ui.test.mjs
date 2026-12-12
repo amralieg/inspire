@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
+import { RUN_RECORD_WAIT_MS } from '../../src/lib/monitorState.js';
 
 test.after(closeBrowser);
 
@@ -39,6 +40,29 @@ test('(1) Monitor right after a launch: the run answers 403 recorded and the ses
     await until(async () => (await card.innerText()).includes('6% complete'), '6% complete', 15000);
     assert.equal(await page.getByText('Cannot read this run', { exact: true }).count(), 0);
     assert.ok(reads.session >= 2);
+  } finally {
+    await ui.close();
+  }
+});
+
+test('(2) Monitor: once the bounded record wait is over and no session exists, it says there is no record of the run, names the run, and offers no ask-for-access (fail-pre: stayed on Starting forever, or asked for access)', async () => {
+  const mount = (app) => {
+    app.get('/api/inspire/session', (_req, res) => res.json({ session: null }));
+    app.get('/api/inspire/steps', (_req, res) => res.json({ steps: [] }));
+    app.post('/api/inspire/ack', (_req, res) => res.json({ success: true }));
+    app.get('/api/run/777', (_req, res) => res.status(403).json(RECORDED_REFUSAL));
+  };
+  const ui = await openUi('monitor', {}, '', { mount });
+  const { page } = ui;
+  try {
+    const card = page.locator('[data-testid="monitor-status"]');
+    await card.getByText('Starting', { exact: true }).waitFor({ timeout: 15000 });
+    // Move the page clock past the bounded wait; the next poll sees the wait is over.
+    await page.evaluate((skip) => { const real = Date.now.bind(Date); Date.now = () => real() + skip; }, RUN_RECORD_WAIT_MS + 5000);
+    await card.getByText('No record of this run', { exact: true }).waitFor({ timeout: 20000 });
+    assert.match(await card.innerText(), /run 777/, 'the refusal names the run id');
+    assert.equal(await page.getByText('Cannot read this run', { exact: true }).count(), 0, 'not the ask-for-access refusal');
+    assert.match(await page.locator('[data-testid="monitor-failure-next"]').innerText(), /no record of this run/);
   } finally {
     await ui.close();
   }

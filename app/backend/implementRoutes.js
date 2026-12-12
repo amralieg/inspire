@@ -3090,7 +3090,7 @@ function registerImplementRoutes(app, deps) {
         const final = defaultYearlyOf(done.plan);
         valueCheck = !review.approved || outsideRange(final, range) ? { amount: final, low: range.low, high: range.high } : null;
       }
-      const anchored = anchor ? { likely_value: { amount: defaultYearlyOf({ ...plan, groups: counted.groups }) ?? anchor.typical, currency: currencyOf(req.body?.currency), reason: anchor.reason }, economic_trend: anchor.economic_trend, economic_factors: anchor.economic_factors || [] } : {};
+      const likely = defaultYearlyOf({ ...plan, groups: counted.groups }) ?? anchor?.typical; const anchored = Number.isFinite(likely) ? { likely_value: { amount: likely, currency: currencyOf(req.body?.currency), reason: anchor?.reason }, economic_trend: anchor?.economic_trend, economic_factors: anchor?.economic_factors || [] } : {};
       return res.json({ plan: { ...plan, ...anchored, ...(review ? { review } : {}), table, ...dated, ...(dateColumn && period ? { period_days: period.days, period_assumed: period.assumed } : {}), days: counted.days, groups: counted.groups, use_case_id: useCaseId, basis: plan.basis || VCP.PLAN_BASIS, ...(valueCheck ? { value_check: valueCheck } : {}) } });
     } catch (err) {
       return sendError(res, estimateFailure(err, table));
