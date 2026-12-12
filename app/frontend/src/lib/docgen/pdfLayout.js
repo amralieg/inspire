@@ -17,9 +17,40 @@ export function domLayout(doc = globalThis.document) {
     return { r: Math.round(+m[1]), g: Math.round(+m[2]), b: Math.round(+m[3]), a: a * mul };
   };
   const px = (v) => parseFloat(v) || 0;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  // An attribute of an opening tag set to v (kept in its place, else added last), as setAttribute does before the tag is serialized.
+  const setAttr = (tag, k, v) => {
+    const at = new RegExp(`(\\s${k}=")[^"]*"`);
+    return at.test(tag) ? tag.replace(at, (_, head) => `${head}${v}"`) : `${tag} ${k}="${v}"`;
+  };
+  // Perf (W86): the page's text before it is parsed, without what the frame does not need to lay out: the style sheet every page repeats (33 KB, three
+  // quarters of the text; returned as css when it holds no markup) and each chart's drawing (a chart's box does not depend on what it draws, so the
+  // frame lays out an empty <svg> with the chart's own attributes; the chart's text is returned in charts, in page order, for its picture).
+  function cutPage(svg) {
+    const fo = svg.indexOf('<foreignObject');
+    let text = svg; let css = null;
+    const s0 = svg.indexOf('<style>', fo); const s1 = s0 < 0 ? -1 : svg.indexOf('</style>', s0);
+    if (s1 > 0 && /^<foreignObject[^>]*><div[^>]*>$/.test(svg.slice(fo, s0)) && !/[&<]/.test(svg.slice(s0 + 7, s1))) {
+      css = svg.slice(s0 + 7, s1); text = svg.slice(0, s0 + 7) + svg.slice(s1);
+    }
+    const charts = []; let out = ''; let from = 0; let depth = 0; let start = 0;
+    const tags = /<(\/?)svg\b[^>]*?(\/?)>/g; tags.lastIndex = fo;
+    for (let m = tags.exec(text); m; m = tags.exec(text)) {
+      if (m[1]) {
+        if (depth === 0) break; // the page's own </svg>
+        depth -= 1;
+        if (depth === 0) { charts.push(text.slice(start, tags.lastIndex)); from = tags.lastIndex; }
+      } else if (depth === 0) {
+        start = m.index; out += text.slice(from, m.index) + (m[2] ? m[0] : `${m[0].slice(0, -1)}/>`);
+        if (m[2]) { charts.push(m[0]); from = tags.lastIndex; } else depth = 1;
+      } else if (!m[2]) depth += 1;
+    }
+    return { text: out + text.slice(from), css, charts };
+  }
 
   // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
   let frame = null; let frameStyle = null; let frameCss = '';
+  let ctx = null; let curFont = ''; let fontMetrics = null; // Perf (W86): one canvas for the frame's text widths, not one per page
   async function layout(svg) {
     if (!frame || !frame.isConnected) {
       frame = doc.createElement('iframe');
@@ -28,17 +59,20 @@ export function domLayout(doc = globalThis.document) {
       const d0 = frame.contentDocument;
       d0.open(); d0.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); d0.close();
       frameStyle = d0.createElement('style'); d0.head.appendChild(frameStyle); frameCss = '';
+      ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map();
     }
     try {
       const fd = frame.contentDocument;
       fd.body.replaceChildren();
-      const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
-      const src = parsed.getElementsByTagName('foreignObject')[0].firstElementChild;
-      const root = fd.importNode(src, true);
+      const { text, css, charts } = cutPage(svg);
+      const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
+      const root = fd.importNode(parsed.getElementsByTagName('foreignObject')[0].firstElementChild, true);
+      const chartOf = new Map([...root.getElementsByTagNameNS(SVG_NS, 'svg')].map((el, i) => [el, charts[i]]));
       // Perf (W86): every page carries the same style sheet; it is parsed once into the frame's head, and the page keeps an empty <style> so its child positions stay the same.
       const sheet = root.firstElementChild?.localName === 'style' ? root.firstElementChild : null;
       if (sheet) {
-        if (sheet.textContent !== frameCss) { frameCss = sheet.textContent; frameStyle.textContent = frameCss; }
+        const pageCss = css ?? sheet.textContent;
+        if (pageCss !== frameCss) { frameCss = pageCss; frameStyle.textContent = frameCss; }
         sheet.textContent = '';
       }
       root.style.cssText += `;position:absolute;left:0;top:0;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden`;
@@ -46,9 +80,7 @@ export function domLayout(doc = globalThis.document) {
       const win = frame.contentWindow;
       const origin = root.getBoundingClientRect();
       const ops = [];
-      const ctx = fd.createElement('canvas').getContext('2d');
       // Perf (W86): setting a canvas font parses it each time, so it is set only when it changes, and the metrics of a font are read once.
-      let curFont = ''; const fontMetrics = new Map();
       const setFont = (f) => { if (f !== curFont) { ctx.font = f; curFont = f; } };
       const opacityOf = new Map();
       const opacity = (el) => {
@@ -81,11 +113,11 @@ export function domLayout(doc = globalThis.document) {
           if (el.localName === 'img') {
             inner = `<image href="${el.getAttribute('src')}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
           } else {
-            const clone = el.cloneNode(true);
-            if (!clone.getAttribute('viewBox')) clone.setAttribute('viewBox', `0 0 ${px(el.getAttribute('width')) || r.w} ${px(el.getAttribute('height')) || r.h}`);
-            clone.setAttribute('width', w); clone.setAttribute('height', h);
-            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-            inner = new XMLSerializer().serializeToString(clone);
+            const chart = chartOf.get(el);
+            const open = chart.match(/^<svg\b[^>]*?(?=\/?>)/)[0];
+            let tag = open;
+            if (!el.getAttribute('viewBox')) tag = setAttr(tag, 'viewBox', `0 0 ${px(el.getAttribute('width')) || r.w} ${px(el.getAttribute('height')) || r.h}`);
+            inner = setAttr(setAttr(setAttr(tag, 'width', w), 'height', h), 'xmlns', SVG_NS) + chart.slice(open.length);
           }
           const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${ground}"/>${inner}</svg>`;
           ops.push({ t: 'image', ...r, svg: svgText });

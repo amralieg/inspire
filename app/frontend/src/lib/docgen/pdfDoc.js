@@ -175,6 +175,12 @@ const deflate = async (text) => {
 // A text op's `natural` is the width in px the PDF's standard font gives it (the browser measured it), used to set the horizontal scale so the line is as wide as the browser laid it.
 // Returns { bytes, lost } where lost is the number of letters the standard fonts have no code for.
 export async function pdfFromVectorPages(pages) {
+  const pdf = vectorPdfWriter();
+  for (const page of pages) await pdf.page(page);
+  return pdf.done();
+}
+// W86 (REQ-806): the same PDF one page at a time (page(page) in page order, then done()), so a worker writes each page while the next one is laid out.
+export function vectorPdfWriter() {
   const pt = (px) => +(px * 0.75).toFixed(2);
   const objs = [];
   const add = (...parts) => { objs.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p))); return objs.length; };
@@ -184,7 +190,7 @@ export async function pdfFromVectorPages(pages) {
   const fontRes = fontIds.flat().map((id, i) => `/F${i} ${id} 0 R`).join(' ');
   const kids = []; let lost = 0;
   const measurer = new jsPDF({ unit: 'pt' }); measurer.setFontSize(10);
-  for (const page of pages) {
+  const page = async (page) => {
     const alphas = new Map(); const xobjs = [];
     const gs = (a) => { if (a >= 0.999) return ''; const k = num(a); if (!alphas.has(k)) alphas.set(k, alphas.size); return `/G${alphas.get(k)} gs `; };
     let c = `0.75 0 0 -0.75 0 ${pt(page.h)} cm\n`;
@@ -237,7 +243,10 @@ export async function pdfFromVectorPages(pages) {
     const content = add(`<< /Filter /FlateDecode /Length ${body.length} >>\nstream\n`, body, '\nendstream');
     const states = [...alphas].map(([a, i]) => `/G${i} << /ca ${a} /CA ${a} >>`).join(' ');
     kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(page.w)} ${pt(page.h)}] /Contents ${content} 0 R${annots(page.links, page.h)} /Resources << /Font << ${fontRes} >> /XObject << ${xobjs.join(' ')} >> /ExtGState << ${states} >> >> >>`));
-  }
-  objs[1] = [enc.encode(`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] >>`)];
-  return { bytes: assemble(objs), lost };
+  };
+  const done = () => {
+    objs[1] = [enc.encode(`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] >>`)];
+    return { bytes: assemble(objs), lost };
+  };
+  return { page, done };
 }
