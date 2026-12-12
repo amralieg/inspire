@@ -40,6 +40,7 @@ test('RC7W-W1b-08: a run with 0 tables cannot be ticked and says why; the other 
     const step = ui.page.locator('[data-wiz-step="runsPlan"]');
     const row = step.locator('[data-run-row="sales"]');
     await row.waitFor({ timeout: 15000 });
+    await until(async () => /0 core tables/.test(await row.innerText()), 'the refused check reaches the Sales row'); // the check answers 300 ms after the row draws
     assert.match(await row.innerText(), /0 core tables/);
     assert.match(await row.innerText(), /You cannot read any table of this run/);
     assert.equal(await row.locator('input[type=checkbox]').isDisabled(), true);
