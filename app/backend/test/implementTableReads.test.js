@@ -211,6 +211,21 @@ test('the readiness count of any table reads as the App in both discovery modes,
   });
 });
 
+// REQ-C47-002 (D-AMR-04): the readiness route carries the plain history sentence when the data holds less history than the use case needs.
+test('REQ-C47-002: the readiness route returns history_reason for a one-month source against a six-month need, and none when it holds enough', async () => {
+  const need = { periods: 6, grain: 'month' };
+  const count = (url, history) => call(url, `/api/inspire/implement/readiness?${Q}`, { method: 'POST', body: { table: 'main.s.orders', columns: [], window: { column: 'sold_at' }, history } });
+  await withApp({ readinessRows: [{ row_count: '900', history_first: '2026-05-01', history_last: '2026-05-31' }] }, async (url) => {
+    const short = await count(url, need);
+    assert.equal(short.status, 200, JSON.stringify(short.data));
+    assert.match(short.data.history_reason, /needs 6 months of history, the data has 31 days\. Build is blocked/);
+    assert.equal((await count(url, undefined)).data.history_reason, undefined, 'no need sent, no refusal');
+  });
+  await withApp({ readinessRows: [{ row_count: '900', history_first: '2026-01-01', history_last: '2026-07-01' }] }, async (url) => {
+    assert.equal((await count(url, need)).data.history_reason, undefined);
+  });
+});
+
 const ORDERS_COLUMNS = [{ column_name: 'order_id', data_type: 'STRING', ordinal_position: 1 }, { column_name: 'ref_code', data_type: 'STRING', ordinal_position: 2 },
   { column_name: 'cardNumber', data_type: 'STRING', ordinal_position: 3 }];
 const PII_TAG = { catalog_name: 'main', schema_name: 's', table_name: 'orders', column_name: 'ref_code', tag_name: 'Data_Class', tag_value: 'PII' };
