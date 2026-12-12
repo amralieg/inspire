@@ -41,6 +41,6 @@ test('the value routes of the server (run, estimates) put the disclaimer in thei
     const at = src.indexOf(`app.get(${route}`);
     assert.ok(at > 0, route);
     const end = src.indexOf('\napp.', at + 10);
-    assert.match(src.slice(at, end), /disclaimer/i, `${route} carries the disclaimer`);
+    assert.match(src.slice(at, end), /disclaimer:\s*VALUE_DISCLAIMER\.full/, `${route} carries the full disclaimer constant, not an empty or typed copy`);
   }
 });
