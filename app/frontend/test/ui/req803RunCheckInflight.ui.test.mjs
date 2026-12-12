@@ -30,6 +30,13 @@ async function open(check) {
   await step.locator('[data-wiz-kind="choose"]').click();
   return { ui, dialog, step };
 }
+// The ticks of "quickly" must land inside the 300 ms debounce on any host: find the boxes first, then click all of them in one page.evaluate (a Playwright .check() takes over 300 ms on 4 throttled cores).
+const tickAtOnce = async (step, names) => {
+  const boxes = [];
+  for (const n of names) boxes.push(await step.getByRole('checkbox', { name: n, exact: true }).elementHandle({ timeout: 15000 }));
+  // 20 ms apart, so each tick renders on its own (one synchronous burst would batch into one render and prove nothing about the debounce).
+  await step.page().evaluate(async (els) => { for (const el of els) { el.click(); await new Promise((r) => setTimeout(r, 20)); } }, boxes);
+};
 const tick = async (step, names) => { for (const n of names) await step.getByRole('checkbox', { name: n, exact: true }).check({ timeout: 15000 }); };
 
 test('REQ-803 F3: ticking three boxes quickly sends one run check for the whole pick, never overlapping ones', async () => {
@@ -41,7 +48,7 @@ test('REQ-803 F3: ticking three boxes quickly sends one run check for the whole 
     res.on('close', end); setTimeout(() => { res.json({ permissions: [], warnings: [] }); end(); }, 800);
   });
   try {
-    await tick(step, ['alpha', 'beta', 'gamma']);
+    await tickAtOnce(step, ['alpha', 'beta', 'gamma']);
     await ui.page.waitForTimeout(3000);
     assert.equal(seen.length, 1, `${seen.length} run checks for 3 quick ticks`);
     assert.equal(overlap, 1);
