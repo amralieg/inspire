@@ -155,3 +155,13 @@ def test_a_person_typed_name_is_always_the_title(agent_ns):
     obj = make(agent_ns)
     uc = {"Name": "Predict Customer Churn", "usecase": "Stop Customer Losses", "user_use_case_name": "My own words"}
     assert obj._doc_use_case_title(uc, "English") == "My own words"
+
+
+def test_the_generation_prompt_tells_the_model_to_write_a_short_plain_name(agent_ns):
+    """REQ-175 pin: the name rules the model reads ask for 2 to 6 plain words, verb first, with no technique, no "using" and no jargon."""
+    rules = agent_ns["USE_CASE_NAME_RULES"]
+    assert rules in agent_ns["PROMPT_TEMPLATES"]["BASE_USE_CASE_GEN_PROMPT"]
+    assert agent_ns["USE_CASE_NAME_MAX_WORDS"] == 6
+    for phrase in ("short plain name, 2 to 6 words", "Start with a plain verb", "`Predict Customer Churn`", "NO technique in the name",
+                   "Never the word \"using\"", "No industry jargon", "The technique goes in the subtitle"):
+        assert phrase in rules, phrase
