@@ -361,15 +361,24 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   );
 
   if (loading) {
+    // The skeleton keeps the loaded view's wrapper chain and puts the one Start button where the loaded view does, so the button is the same DOM node when the runs arrive (no re-mount).
     return (
       <>
-      <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6">
-        <div data-runs-loading="" className="mx-auto w-full max-w-[1440px] space-y-6">
-          <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
-          <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." actions={startButton()} />
-          <div className="skeleton w-full h-20 rounded-2xl" />
-          <div className="space-y-2">
-            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+      <div className="min-h-[calc(100vh-64px)] flex items-start justify-center pt-12 pb-16 px-6 relative overflow-hidden">
+        <div className="absolute top-[-15%] start-[-5%] w-[40%] h-[40%] rounded-full bg-db-red/[0.03] blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-[-10%] end-[-5%] w-[35%] h-[35%] rounded-full bg-db-red/[0.02] blur-[100px] pointer-events-none" />
+        <div data-runs-loading="" className="relative z-10 mx-auto w-full max-w-[1440px] space-y-8">
+          <div className="space-y-3">
+            <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one." />
+            {false}
+          </div>
+          <div className="flex justify-start">{startButton()}</div>
+          <div className="space-y-6">
+            <BusyNote className="flex flex-col items-center text-sm text-text-secondary" text="Loading your runs" />
+            <div className="skeleton w-full h-20 rounded-2xl" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+            </div>
           </div>
         </div>
       </div>
