@@ -368,8 +368,12 @@ def test_the_about_lines_read_the_stored_lines_and_build_the_missing_ones(ns):
     assert ns["inspire_kind_about"](dict(uc, serving_summary="A list of stores to restock."))[0] == "What we serve: A list of stores to restock."
     built = ns["inspire_kind_about"]({"Analytics Technique": "Forecasting", "serving_summary": "A cockpit."})
     assert [line.split(": ", 1)[0] for line in built] == list(ABOUT_LABELS) and built[0] == "What we serve: A cockpit."
-    assert ns["inspire_kind_about"]({"Analytics Technique": "Basket magic"}) == [], "no kind and no lines: nothing to say"
-    assert ns["inspire_kind_about"]({"Name": "Predict churn", "Statement": "Customers leave"}) == []
+    # old pin SUPERSEDED by REQ-753 (D-C63-7): a use case with no kind now gets the default layout, a Statement/Name method line and a generic value line.
+    odd = {"Analytics Technique": "Basket magic", "Name": "Zorblax tuning", "Statement": "Tune the zorblax lattice"}
+    lines = ns["inspire_kind_about"](odd)
+    assert [line.split(": ", 1)[0] for line in lines] == list(ABOUT_LABELS)
+    assert "Decision queue" in lines[0] and "Tune the zorblax lattice" in lines[1] and "assumption" in lines[2]
+    assert not any(re.search(r"not available|n/a|tbd|:\.|\{", line, re.I) for line in lines), lines
 
 
 def test_the_about_text_appends_the_lines_once(ns):
@@ -378,7 +382,10 @@ def test_the_about_text_appends_the_lines_once(ns):
     assert once.splitlines() == ["A room about stock."] + _about(ns, uc)
     assert ns["inspire_kind_about_text"](once, uc) == once, "a kept description that already says them is not repeated"
     assert ns["inspire_kind_about_text"]("", uc).splitlines() == _about(ns, uc)
-    assert ns["inspire_kind_about_text"]("A room.", {"Analytics Technique": "Basket magic"}) == "A room."
+    # old pin SUPERSEDED by REQ-753 (D-C63-7): a use case with no kind now gets the default layout, a Statement/Name method line and a generic value line.
+    odd = ns["inspire_kind_about_text"]("A room.", {"Analytics Technique": "Basket magic", "Statement": "Tune the zorblax lattice"})
+    assert odd.splitlines()[0] == "A room." and len(odd.splitlines()) == 1 + len(ABOUT_LABELS)
+    assert ns["inspire_kind_about_text"](odd, {"Analytics Technique": "Basket magic", "Statement": "Tune the zorblax lattice"}) == odd
 
 
 def test_the_implement_brief_carries_the_3_lines_after_the_kpi(ns, tmp_path):
@@ -386,7 +393,8 @@ def test_the_implement_brief_carries_the_3_lines_after_the_kpi(ns, tmp_path):
     inst, _calls = _output_inspire(ns, tmp_path)
     context = _output_context(ns)
     plain = inst._implement_use_case_brief(context)
-    assert not any(label in plain for label in ABOUT_LABELS), "a use case with no kind keeps the brief it had"
+    # old pin SUPERSEDED by REQ-753 (D-C63-7): a use case with no kind now gets the default layout, a Statement/Name method line and a generic value line.
+    assert all(label in plain for label in ABOUT_LABELS), "a use case with no kind carries the 3 lines from the generic defaults"
     context["use_case"] = kinded(ns, forecast_uc())
     brief = inst._implement_use_case_brief(context)
     kpi = next(line for line in brief.splitlines() if line.startswith("KPI: "))

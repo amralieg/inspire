@@ -2,10 +2,6 @@
 serving, method and value-source lines, with no placeholder text."""
 import re
 
-import pytest
-
-BLOCKED = pytest.mark.xfail(strict=True, reason="REQ-753 BLOCKED: v180_kinds_serve_test pins no kind => no About lines; needs a product decision")
-
 ODD = {"No": "N01-U01", "Name": "Zorblax quantum lattice tuning", "Statement": "Tune the zorblax lattice", "Analytics Technique": ""}
 DEEP = {"formula": "tickets_per_year * minutes_saved * cost_per_minute",
         "inputs": [{"name": "tickets_per_year", "value": 12000, "source": "data"}], "ramp": [0.25, 0.6, 1.0], "cost": 1,
@@ -18,7 +14,6 @@ def _cases():
             dict(ODD, **{"Deep Value": DEEP})]
 
 
-@BLOCKED
 def test_kind_lines_never_blank_for_unknown_kind(agent_ns):
     for uc in _cases():
         assert agent_ns["inspire_use_case_kind"](uc) is None
@@ -28,7 +23,6 @@ def test_kind_lines_never_blank_for_unknown_kind(agent_ns):
             assert not PLACEHOLDER.search(lines[field]), lines[field]
 
 
-@BLOCKED
 def test_docs_path_carries_all_three_lines(agent_ns):
     for uc in _cases():
         about = agent_ns["inspire_kind_about"](uc)

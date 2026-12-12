@@ -16568,9 +16568,7 @@ def inspire_deep_value(uc: dict, call) -> dict:
 
 
 def inspire_kind_lines(uc: dict, kind: dict = None) -> dict:
-    kind = kind or inspire_use_case_kind(uc)
-    if not kind:
-        return {**{field: "" for field in INSPIRE_KIND_LINE_FIELDS}, "value_source": inspire_deep_value_line(uc)}
+    kind = kind or inspire_use_case_kind(uc) or {"layout": INSPIRE_DEFAULT_LAYOUT}
     words = inspire_kind_words(uc)
     layout = _inspire_layout(kind.get("layout")) or {}
     technique = inspire_plain_text(uc.get("Analytics Technique"))
@@ -16579,9 +16577,12 @@ def inspire_kind_lines(uc: dict, kind: dict = None) -> dict:
     method = methods[method_key] if method_key is not None else next(iter(methods.values()), "")
     serving = (inspire_kind_fill(kind.get("serving_template"), words)
                or inspire_kind_fill(f"{layout.get('label') or kind.get('label')} for {{owner}}: app, dashboard, Genie room, alert.", words))
-    how = inspire_kind_fill(method, words) or inspire_kind_fill(f"{technique}: {kind.get('question') or ''}" if technique else kind.get("question"), words)
+    how = (inspire_kind_fill(method, words) or inspire_kind_fill(f"{technique}: {kind['question']}" if technique and kind.get("question") else kind.get("question"), words)
+           or inspire_kind_fill(inspire_plain_text(uc.get("Statement")) or inspire_plain_text(uc.get("Name")), words)
+           or "Built from the tables and KPIs of this use case.")
     value = (inspire_kind_fill(kind.get("value_formula"), words) or inspire_deep_value_line(uc)
-             or inspire_kind_fill((uc.get("elite_assessment") or {}).get("value_driver") if isinstance(uc.get("elite_assessment"), dict) else "", words))
+             or inspire_kind_fill((uc.get("elite_assessment") or {}).get("value_driver") if isinstance(uc.get("elite_assessment"), dict) else "", words)
+             or "Yearly value = volume x improvement x unit value; each input is read from the data or set as a named assumption until measured.")
     return {"serving_summary": serving, "method_summary": how, "value_source": value}
 
 
