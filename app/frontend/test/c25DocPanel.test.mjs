@@ -89,7 +89,7 @@ test('(a) the generators use one field list and it equals the side panel busines
   assert.deepEqual([...view.panelKeys].sort(), PANEL_BUSINESS.map((p) => p.key).sort(), 'the card view lists exactly the panel business fields');
 });
 
-test('(b) PDF: the card carries every business section and no technical field; a valued use case gets a value-story page right after it', () => {
+test('REQ-593g-2: (b) PDF: the card carries every business section and no technical field; a valued use case gets a value-story page right after it', () => {
   const pages = agentPdfPages(ARGS);
   const own = (id) => pages.map((p, i) => ({ p, i })).filter(({ p }) => p.kind === 'cards' && p.svg.includes(`data-uc="${id}"`));
   const cards = flat(pages.filter((p) => p.kind === 'cards').map((p) => p.svg).join(' '));

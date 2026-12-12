@@ -32,7 +32,7 @@ async function undoButton(mayEdit) {
   return { ui, button: dialog.getByRole('button', { name: 'Undo' }) };
 }
 
-test('a reader (mayEdit false) sees Undo disabled with a plain reason', async () => {
+test('C47-CUJ-B-BUG-16: a reader (mayEdit false) sees Undo disabled with a plain reason', async () => {
   const { ui, button } = await undoButton(false);
   try {
     assert.equal(await button.isDisabled(), true);

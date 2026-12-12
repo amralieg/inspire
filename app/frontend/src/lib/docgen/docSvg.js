@@ -101,7 +101,7 @@ function projection(m, theme, x, y, w, h) {
       s += mark(theme, bx + j * 11, base - bh, wd, bh, theme.accents[ci % theme.accents.length], i + j);
     });
     s += txt(m, `Year ${yr}`, bx, base + 20, { size: 13, fill: theme.muted, w: bw });
-    s += txt(m, moneyText(cur, likely[i]), bx, base - (likely[i] / max) * ch - 8, { size: 13, weight: 700, fill: theme.ink, w: bw });
+    s += txt(m, moneyText(cur, likely[i], m.language), bx, base - (likely[i] / max) * ch - 8, { size: 13, weight: 700, fill: theme.ink, w: bw });
   });
   return { h: h + 20, svg: `${s}</g>` };
 }

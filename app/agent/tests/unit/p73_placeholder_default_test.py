@@ -44,3 +44,15 @@ def test_the_stop_feedback_names_the_hidden_value_instead_of_quoting_the_placeho
     assert "a value go/inspire hid (not a real value)" in shown and "allowed range: all" in shown
     assert agent_ns["implement_hidden_text"]("group_by='region' is outside the allowed range: all") == \
         "group_by='region' is outside the allowed range: all"
+
+
+def test_a_planned_default_wins_over_the_placeholder_and_a_range_floor_is_the_fallback(agent_ns):
+    """REQ-263, REQ-251: the planned Grouping is kept (not 'all'); with no plan a numeric widget takes its range's lowest value."""
+    keep = agent_ns["implement_placeholder_default"]
+    assert keep("group_by", "region", "") == "region"
+    assert keep("k_max", "4", "whole number, 2 to 10") == "4"
+    assert keep("k_max", PLACEHOLDER, "whole number, 2 to 10") == "2"
+    assert keep("k_max", None, "at least 0.5") == "0.5"
+    fill = _fill([{"name": "group_by", "type": "text", "default": PLACEHOLDER, "allowed": "", "label": "Data groups"}])
+    agent_ns["normalize_genie_fill_widgets"](fill, [{"name": "group_by", "default": "region", "allowed": "all or column names"}])
+    assert fill["widgets"][0]["default"] == "region"

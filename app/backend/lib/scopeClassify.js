@@ -176,7 +176,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
       read = true;
     } catch (err) { late = err.message === 'budget'; if (late) skipped.reads += 1; denied = isReadDenied(err.message); /* only a permission refusal makes the catalog unreadable; a slow or failed read keeps what was read */ }
     for (const name of Object.keys(tables)) if (!schemas.some((s) => s.name === name)) schemas.push({ name, comment: '' });
-    data[c.name] = { schemas: schemas.filter((s) => s.name && !isInspireOwnSchema(s.name)), tables, read, late, unreadable: denied };
+    const shown = schemas.filter((s) => s.name && !isInspireOwnSchema(s.name));
+    // REQ-649c: schemas visible but not one table readable (no BROWSE/SELECT) and none counted: the same "cannot read this catalog" as a refused read, never a bare "0 tables"
+    data[c.name] = { schemas: shown, tables, read, late, unreadable: denied || (read && shown.length > 0 && !Object.keys(tables).length && !(counted.get(c.name) > 0)) };
     step(0, 1);
   }, READ_AT_ONCE);
 
@@ -195,7 +197,9 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
       level: 'schema', name: s.name, fqn: `${c.name}.${s.name}`, in: false, reason: '', tables: (d.tables[s.name] || []).length, comment: s.comment,
       children: (d.tables[s.name] || []).map((t) => ({ level: 'table', name: t.name, fqn: `${c.name}.${s.name}.${t.name}`, in: false, reason: '', tables: 1, comment: t.comment })),
     }));
-    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: d.read || d.unreadable ? schemas.reduce((n, s) => n + s.tables, 0) : counted.get(c.name), children: schemas };
+    // REQ-649: schemas listed without a single table (a failed, late or empty tables read) would count the catalog as 0: it keeps its counted tables, listed without its schemas
+    const listed = schemas.reduce((n, s) => n + s.tables, 0); const full = d.unreadable || listed > 0 || !(counted.get(c.name) > 0);
+    return { level: 'catalog', name: c.name, fqn: c.name, ...verdict, tables: full && (d.read || d.unreadable) ? listed : counted.get(c.name), children: full ? schemas : [] };
   });
   const clean = (n) => { delete n.comment; (n.children || []).forEach(clean); };
 
@@ -214,8 +218,10 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     if (!asked.length) return;
     const got = await ask(schemaPrompt(cat.name, asked.map((s) => ({ name: s.name, comment: s.comment, count: s.tables }))));
     const verdicts = got.reply != null ? parseSchemas(got.reply, asked) : {};
+    // every schema called technical in a catalog kept as business leaves nothing to pick (BUG-C52-CLASSIFY): that verdict is unsure, kept
+    const none = got.reply != null && asked.length === cat.children.length && asked.every((s) => verdicts[s.name] === 't');
     asked.forEach((s) => {
-      if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
+      if (none) Object.assign(s, unsureOf(false)); else if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
       if (!s.in) leftOut(s, 'Schema');
     });
   });
@@ -258,7 +264,7 @@ function registerScopeClassifyRoute(app, deps, { requireToken } = deps) {
       if (!warehouseId) throw fail(400, 'warehouse_id is required.');
       const query = async (sql) => deps.sqlResultToObjects(await deps.executeSql(req.dbHost, req.dbToken, warehouseId, sql));
       const ask = async (prompt) => {
-        const answer = await deps.chatModel(req, [{ role: 'user', content: prompt }], MODEL_TOKENS);
+        const answer = await deps.chatModel(req, [{ role: 'user', content: prompt }], MODEL_TOKENS, { fast: true });
         if (!answer || !answer.got || answer.got.ok === false) throw new Error('the model did not answer');
         return replyContent(answer.got.data);
       };

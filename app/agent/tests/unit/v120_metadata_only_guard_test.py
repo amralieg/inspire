@@ -89,20 +89,29 @@ def callee_name(call):
 class SqlIndex:
     def __init__(self, tree):
         self.tree = tree
+        self.walks, self.calls = {}, {}
         self.parent = {}
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             for child in ast.iter_child_nodes(node):
                 self.parent[child] = node
         self.functions = {}
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 self.functions.setdefault(node.name, []).append(node)
+        for node in self.walk(tree):
+            if isinstance(node, ast.Call):
+                self.calls.setdefault(callee_name(node), []).append(node)
         self.prompt_nodes = set()
-        for node in ast.walk(tree):
+        for node in self.walk(tree):
             if isinstance(node, ast.Assign) and any(
                     isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name) and t.value.id == "PROMPT_TEMPLATES"
                     for t in node.targets):
                 self.prompt_nodes.update(ast.walk(node.value))
+
+    def walk(self, node):
+        if node not in self.walks:
+            self.walks[node] = list(ast.walk(node))
+        return self.walks[node]
 
     def enclosing_function(self, node):
         cur = self.parent.get(node)
@@ -165,7 +174,7 @@ class SqlIndex:
             builders = self.functions.get(callee) or []
             templates, reasons = [], []
             for builder in builders:
-                for node in ast.walk(builder):
+                for node in self.walk(builder):
                     if isinstance(node, ast.Return) and node.value is not None:
                         t, r = self.resolve(node.value, builder, depth + 1)
                         templates += self.bind_arguments(t, builder, expr, scope, depth)
@@ -176,7 +185,7 @@ class SqlIndex:
 
     def resolve_name(self, name, scope, depth):
         templates, reasons, found = [], [], False
-        for node in ast.walk(scope):
+        for node in self.walk(scope):
             if isinstance(node, ast.Assign):
                 for target in node.targets:
                     if isinstance(target, ast.Name) and target.id == name:
@@ -196,7 +205,7 @@ class SqlIndex:
                     position = names.index(name)
                     seq = node.iter
                     if isinstance(seq, ast.Name):
-                        seq = next((a.value for a in ast.walk(scope) if isinstance(a, ast.Assign)
+                        seq = next((a.value for a in self.walk(scope) if isinstance(a, ast.Assign)
                                     and any(isinstance(t, ast.Name) and t.id == seq.id for t in a.targets)), None)
                     if isinstance(seq, (ast.List, ast.Tuple)):
                         for element in seq.elts:
@@ -242,7 +251,7 @@ class SqlIndex:
             return left[0] + right[0], left[1] + right[1]
         if isinstance(expr, ast.Name) and scope is not None:
             templates, reasons, found = [], [], False
-            for node in ast.walk(scope):
+            for node in self.walk(scope):
                 value = None
                 if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == expr.id for t in node.targets):
                     value = node.value
@@ -259,7 +268,7 @@ class SqlIndex:
             builders = self.functions.get(callee) or []
             templates, reasons = [], []
             for builder in builders:
-                for node in ast.walk(builder):
+                for node in self.walk(builder):
                     if isinstance(node, ast.Return) and node.value is not None:
                         t, r = self.resolve_items(node.value, builder, depth + 1)
                         templates += self.bind_arguments(t, builder, expr, scope, depth)
@@ -271,13 +280,8 @@ class SqlIndex:
     def resolve_from_callers(self, func, name, position, depth):
         is_method = bool(func.args.args) and func.args.args[0].arg == "self"
         templates, reasons, callers = [], [], 0
-        for node in ast.walk(self.tree):
-            if not isinstance(node, ast.Call):
-                continue
+        for node in self.calls.get(func.name, ()):
             callee = node.func
-            called = callee.attr if isinstance(callee, ast.Attribute) else callee.id if isinstance(callee, ast.Name) else None
-            if called != func.name:
-                continue
             kw = {k.arg: k.value for k in node.keywords}
             arg_pos = position - 1 if is_method and isinstance(callee, ast.Attribute) else position
             arg = kw.get(name) if name in kw else (node.args[arg_pos] if 0 <= arg_pos < len(node.args) else None)
@@ -503,7 +507,7 @@ def audit(source, with_deep_reads=False, with_implement_reads=False, scope=None,
                 implement_reads.append(entry + (function,))
                 continue
             (deep_reads if owner == DATA_READER_CLASS and kind == "read" else bad).append(entry)
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         if node in index.prompt_nodes or not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
             continue
         if index.enclosing_class(node) == DATA_READER_CLASS or index.is_log_text(node) or \
@@ -513,7 +517,7 @@ def audit(source, with_deep_reads=False, with_implement_reads=False, scope=None,
             if source_name in node.value.lower() and SQL_START.match(node.value):
                 bad.append((node.lineno, "read", source_name, " ".join(node.value.split())[:160]))
     dataframe_reads = []
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         if isinstance(node, ast.Attribute) and node.attr in ("table", "read", "readStream") and node not in index.prompt_nodes \
                 and runs(node.lineno):
             receiver = ast.unparse(node.value)
@@ -615,7 +619,7 @@ def lookup_is_called(index, node):
 
 
 def runtime_lookups(index, spaces):
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         if isinstance(node, ast.Subscript):
             space, key = ast.unparse(node.value), node.slice
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args:
@@ -685,7 +689,7 @@ def runtime_audit(source):
     found, unreadable = runtime_sources(source)
     spaces = {space for _text, space in found.values()}
     references = {}
-    for node in ast.walk(index.tree):
+    for node in index.walk(index.tree):
         name = identifier(node)
         if name is not None:
             function = index.enclosing_function(node)

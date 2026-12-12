@@ -21,3 +21,10 @@ test('a named owner keeps the ask sentence, joined with or (REQ-040)', () => {
   assert.equal(waitingAskOf(['Dana Ortiz']), 'Ask Dana Ortiz to grant it.');
   assert.equal(waitingAskOf(['Dana Ortiz', 'Sam Lee']), 'Ask Dana Ortiz or Sam Lee to grant it.');
 });
+
+test('a named owner outranks Inspire and a principal id in the listed owners; blanks and an upper-case id are dropped (REQ-185)', () => {
+  assert.equal(waitingAskOf([INSPIRE_OWNER, 'Dana Ortiz']), 'Ask Dana Ortiz to grant it.');
+  assert.equal(waitingAskOf([UUID, 'Dana Ortiz']), 'Ask Dana Ortiz to grant it.');
+  assert.equal(waitingAskOf(['', '  ', UUID.toUpperCase()]), 'Ask your data owner to grant it.');
+  assert.equal(waitingAskOf([]), 'Ask your data owner to grant it.');
+});

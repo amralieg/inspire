@@ -476,8 +476,8 @@ components:
           type: integer
         processing_status:
           type: string
-          enum: [ready, done]
-          description: '`ready` = the agent wrote progress the App has not acknowledged yet, `done` = nothing new since the last acknowledgment (a new session also starts as `done`). It never says whether the run finished: `completed_on` does.'
+          enum: [running, ready, done, failed]
+          description: '`running` = the session started and has not written progress yet (a new session starts as `running`), `ready` = the agent wrote progress the App has not acknowledged yet, `done` = nothing new since the last acknowledgment, `failed` = the run ended in error. It never says whether the run finished: `completed_on` does.'
         completed_percent:
           type: number
           format: float

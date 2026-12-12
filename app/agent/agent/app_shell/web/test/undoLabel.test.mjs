@@ -17,7 +17,8 @@ after(async () => {
 });
 
 const BATCH = 'a'.repeat(32);
-const CLOSED = { _inspire_status: 'Done', _inspire_closed_by: 'sam.roe@example.com', _inspire_closed_at: '2026-11-10T09:00:00Z',
+// D-C52-30 (REQ-285): merged fixture rows carry their stored choice
+const CLOSED = { _inspire_choice: 'merge', _inspire_status: 'Done', _inspire_closed_by: 'sam.roe@example.com', _inspire_closed_at: '2026-11-10T09:00:00Z',
   _inspire_closed_batch: BATCH, _inspire_closed_can_undo: true };
 
 async function openClosedRecord(info) {

@@ -173,7 +173,7 @@ NEW_APP = [RuntimeError("RESOURCE_DOES_NOT_EXIST: app churn-desk")]
 DEPLOYED = [{"deployment_id": "dep1", "status": {"state": "SUCCEEDED"}}, {"url": "https://churn-desk.example/"}]
 
 
-def test_a_per_user_app_is_created_with_its_scopes_and_its_service_principal_reads_nothing(agent_ns, sdk_stub):
+def test_REQ_347_a_per_user_app_is_created_with_its_scopes_and_its_service_principal_reads_nothing(agent_ns, sdk_stub):  # REQ-347
     created = {"compute_status": {"state": "ACTIVE"}, "service_principal_client_id": "sp-1"}
     read = dict(created, user_api_scopes=["sql:restricted-query", "genie"])
     inst, context, calls, _imported = _deploy_inspire(agent_ns, NEW_APP + [created, read, NO_AUDIENCE] + DEPLOYED, access=[])

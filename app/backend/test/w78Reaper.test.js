@@ -65,3 +65,25 @@ test('a session left mid-run by a run that ended well reads failed with a plain 
   assert.equal(got.data.session.processing_status, 'failed');
   assert.equal(got.data.session.results_json.run_message, 'The run ended without saving its results.');
 });
+
+// INS-AMR-28 (b317): the start-of-run placeholder row reads 'running' (it used to read 'done', which skipped this lookup for the whole run).
+test('a just-started session row (running, 1%, no completed_on) is checked against its run and stays running while the run lives', async () => {
+  const SESSION = '9802';
+  S.reset({ notebookPresent: true, runStates: {}, sessionLaunchers: { [SESSION]: PERSON } });
+  S.state.sqlHook = (sql) => {
+    if (/FROM `main`\.`inspire`\.`__inspire_session`/.test(sql) && /SELECT session_id, processing_status/.test(sql)) return S.sqlResult(COLUMNS, [[SESSION, 'running', '1.0', null, null, null, null, null, 'Acme']]);
+    if (/run_type NOT IN/.test(sql)) return S.sqlResult(['run_id'], [['7802']]);
+    return null;
+  };
+  S.state.respond = (u) => (u.pathname === '/api/2.1/jobs/runs/get' ? { data: { run_id: 7802, state: { life_cycle_state: 'RUNNING' }, tasks: [] } } : null);
+  const got = await S.request('GET', `/api/inspire/session?inspire_database=${S.APP_DB}&warehouse_id=wh1&session_id=${SESSION}`, { person: PERSON });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.session.processing_status, 'running');
+  assert.ok(S.state.calls.some((c) => /\/api\/2\.1\/jobs\/runs\/get/.test(c.path || c.url || JSON.stringify(c))), 'the run was looked up');
+});
+
+test('the API document names running as the value a new session starts with, not done', () => {
+  const doc = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'openapi.yaml'), 'utf8');
+  assert.match(doc, /enum: \[running, ready, done, failed\]/);
+  assert.doesNotMatch(doc, /a new session also starts as `done`/);
+});

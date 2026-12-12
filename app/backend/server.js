@@ -91,7 +91,7 @@ const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/in
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
-const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels } = require('./lib/modelAccess');
+const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
 const PM_ERROR = require('./lib/permissionError');
@@ -1998,7 +1998,9 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
       }
     }
     // A use case's own result schema (`_inspire_<business>_<use case>`) is not the person's data (REQ-387): the one rule, inspireOwnObjects.js.
-    const schemas = [...byKey.values()].filter((s) => !isInspireOwnSchema(s.full_name)).sort((a, b) => a.full_name.localeCompare(b.full_name));
+    // The state schema (INSPIRE_DATABASE: __inspire_session, __inspire_step, __inspire_run_plans) is Inspire's own too, by the configured name.
+    const stateSchema = String(DEFAULT_INSPIRE_DB || '').trim().replace(/`/g, '').toLowerCase();
+    const schemas = [...byKey.values()].filter((s) => !isInspireOwnSchema(s.full_name) && String(s.full_name).toLowerCase() !== stateSchema).sort((a, b) => a.full_name.localeCompare(b.full_name));
     console.log(`   📂 schemas ${catalog}: REST=${raw.length} merged=${schemas.length}`);
     if (raw.length === 0 && schemas.length === 0 && restErr) {
       return PM_ERROR.sendFailure(res, restStatus, restErr);
@@ -2965,10 +2967,12 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
   const person = personTokenOf(launchReq);
   if (!person) throw Object.assign(new Error(RP.NO_PERSON_TOKEN), { statusCode: 401 });
   // REQ-593: the launch only reads for the person; the job itself is still launched as the App by the caller.
-    const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN, scopeListings: launchReq.scopeListings || (launchReq.scopeListings = new Map()), managerMemo: launchReq.managerMemo || new Map() });
+    const req = Object.assign(Object.create(launchReq), { dbToken: person, dbTokenKind: PERSON_TOKEN, scopeListings: launchReq.scopeListings || (launchReq.scopeListings = new Map()), managerMemo: launchReq.managerMemo || (launchReq.managerMemo = new Map()) });
   return raceLaunchCheck((async () => {
     // REQ-803 R3: the catalog check and the read plan do not depend on each other, so they start together; a dropped catalog still wins.
     const droppedRead = droppedCatalogRefusal(req, params);
+    const modelRead = discoverModelAccess(req, preview); // nor does the model check depend on the reads: it starts with them
+    modelRead.catch(() => {});
     const readsRead = runReadPlan(dbFetch, req, discoverReads(params));
     readsRead.catch(() => {});
     isManager(req).catch(() => {}); // the App's ACL is read once for the whole check (managerMemo); asking now keeps it off the path to the first probe
@@ -2987,7 +2991,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
         console.warn(`write guard: ${err.message || err}`);
         return null;
       }) : null,
-      discoverModelAccess(req, preview),
+      modelRead,
     ];
     const nothing = { permissions: [], warnings: [] };
     const capped = await side[0]; // the cap is known from the listing: answer at once, the other checks need not finish
@@ -4085,19 +4089,12 @@ async function wizLaunchRun(req, body = {}) {
 // chatModel: the first chat model the App can call, at most WIZ_MODEL_TRIES tried in order. { endpoint, got } or { reason }.
 // The same loop as askChatModel in implementRoutes.js (owned by the agent lane, so it is not shared from there).
 const WIZ_MODEL_TRIES = 3;
-async function wizChatModel(req, messages, maxTokens) {
+async function wizChatModel(req, messages, maxTokens, opts) {
   try {
     const token = (await appOwnToken()) || req.dbToken;
     const call = (method, apiPath, body) => jsonOf(dbFetch, req.dbHost, token, apiPath, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const { names, listed, reason } = await (req.wizModels ||= appChatModels(call, {}).catch((e) => { req.wizModels = null; throw e; })); // the endpoint list is read once per request
-    if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
-    let first = '';
-    for (const name of names.slice(0, WIZ_MODEL_TRIES)) {
-      const tried = await invokeChatModel(call, name, { messages, max_tokens: maxTokens });
-      if (tried.ok) return { endpoint: name, got: tried };
-      first = first || `${name} answered HTTP ${tried.status || 'error'}.`;
-    }
-    return { reason: first };
+    const key = opts && opts.fast ? 'wizModelsFast' : 'wizModels'; // the endpoint list is read once per request
+    return await chatByRank(call, messages, maxTokens, WIZ_MODEL_TRIES, { ...opts, list: await (req[key] ||= appChatModels(call, {}, opts).catch((e) => { req[key] = null; throw e; })) });
   } catch (err) {
     return { reason: 'The model could not be reached.' };
   }
@@ -4498,6 +4495,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     await Promise.all(sessions.map(async (s) => {
       const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} }, managerMemo: { value: managerMemo } });
       s.mayEdit = (await routePolicy.verdictFor('POST /api/inspire/docs/save', asked)).allowed === true;
+      s.mayRename = (await routePolicy.verdictFor('POST /api/inspire/usecase-name', asked)).allowed === true; // D-C52-20: the launcher may rename its use cases
     }));
 
     res.json({ sessions, truncated });

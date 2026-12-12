@@ -30,7 +30,8 @@ def test_a_genie_count_that_disagrees_with_the_page_says_across_all_rows_in_plai
     assert "across all rows" in text and "every row" not in text and "SELECT" not in text
 
 
-def test_a_refusal_names_what_it_can_answer_with_examples_from_the_scope(tmp_path):
+# REQ-212: the refusal says what can be asked, with examples from the scope
+def test_req_212_a_refusal_names_what_it_can_answer_with_examples_from_the_scope(tmp_path):
     llm = FakeLLM([said("ok")], related=lambda body: False)
     s = forecast_shell(tmp_path, llm, SCOPE_SOURCES)
     turn = ask(s, "What is the weather in Paris?", page=forecast_page()["id"])

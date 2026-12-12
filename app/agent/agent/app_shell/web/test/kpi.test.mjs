@@ -30,13 +30,15 @@ const HOURS_RUN = { currency: '', unit: 'hours', impact_kind: 'hours', impact_un
 
 test('one formatter shows every amount in its unit: money only with a currency, every other unit after the number', () => {
   assert.equal(wholeMoney(1234.5, 'hours'), '1,235 hours');
-  assert.equal(wholeMoney(0.4, 'points of churn rate'), '0.4 points of churn rate');
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(wholeMoney(0.4, 'points of churn rate'), '<1 points of churn rate');
   assert.equal(wholeMoney(1234.5, 'USD'), '$1,235', 'money stays as it was');
   assert.equal(wholeMoney(1234.5, ''), '1,235');
   assert.equal(money(12000, 'hours', 0), '12K hours');
   assert.equal(money(12000, 'USD', 0), '$12K');
   assert.equal(formatValue(40, 'currency', 'late shipments'), '40 late shipments');
-  assert.equal(savingText(12.5, 'hours'), '12.5 hours');
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(savingText(12.5, 'hours'), '13 hours');
   assert.equal(savingText(12, ''), '12');
   assert.equal(savingText(1200, 'USD'), '$1,200');
   assert.deepEqual([stakeName('hours'), stakeName('USD'), stakeName(''), stakeName('late shipments')],

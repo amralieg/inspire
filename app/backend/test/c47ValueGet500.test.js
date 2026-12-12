@@ -55,7 +55,7 @@ test('a run with no value rows yet answers 200 with an empty result', async () =
   assert.deepEqual(body.use_cases, {});
 });
 
-test('an unreadable launch record answers its own 503 with its message, not a bare 500', async () => {
+test('C47-CUJ-C-F06: an unreadable launch record answers its own 503 with its message, not a bare 500', async () => {
   state.ledger = 'launch';
   const { status, body } = await get(43);
   assert.equal(status, 503, JSON.stringify(body));

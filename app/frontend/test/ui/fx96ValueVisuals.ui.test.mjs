@@ -36,12 +36,13 @@ test('V1 (REQ-492): one box per input, signs between them, and a result box equa
     assert.equal(await diagram.locator('[data-diagram-input]').count(), 4);
     assert.equal(await diagram.locator('[data-diagram-op]').count(), 4, 'three signs between four boxes, one equals sign');
     const result = await text(diagram.locator('[data-diagram-result]'));
-    assert.ok(result.includes((await text(dialog.locator('[data-kind-amount]'))).replace(' per year', '')), `result ${result} is the shown amount`);
+    // D-C52-18 (Q14 a, INS-AMR-16)
+    assert.ok((await text(dialog.locator('[data-formula-line]'))).includes(result), `result ${result} is the shown amount`);
     await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('50');
     await page.waitForFunction((b) => document.querySelector('[data-diagram-result]')?.textContent !== b, result, { timeout: 15000 });
     await ready(page);
     assert.match(await text(diagram.locator('[data-diagram-input]').nth(3)), /\$50/);
-    assert.ok((await text(diagram.locator('[data-diagram-result]'))).includes((await text(dialog.locator('[data-kind-amount]'))).replace(' per year', '')));
+    assert.ok((await text(dialog.locator('[data-formula-line]'))).includes(await text(diagram.locator('[data-diagram-result]'))));
   } finally { await ui.close(); }
 });
 
