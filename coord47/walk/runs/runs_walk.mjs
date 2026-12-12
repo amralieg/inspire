@@ -184,7 +184,7 @@ const WALK = {
       await openPane(page, tid); await page.getByRole('button', { name: 'Delete', exact: true }).click();
       const d2 = page.locator('[data-run-delete], [role=dialog]').filter({ hasText: /not removed/i }).first();
       await d2.getByRole('button', { name: /^Delete( run)?$/ }).click();
-      expect(await pollUntil(async () => !(await has(page, `[data-run-row="${tid}"]`))), 'deleted throwaway still listed');
+      expect(await pollUntil(async () => !(await has(page, `[data-run-row="${tid}"]`)), { timeout: 30000 }), 'deleted throwaway still listed');   // gate4: the delete request plus the list's next refresh (~8 s) took longer than the default 8 s
       parts.push(`archived then deleted the throwaway run ${tid}`);
       await ensurePaneClosed(page); await showArchived(page).uncheck();
       return { note: parts.join(' | '), rag: 'PASS' };

@@ -94,4 +94,7 @@ ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 late
   ok(/pollUntil\(\(\) => has\(page, '\[data-run-section=archived\] \[data-run-row\]'\), \{ timeout: 15000 \}\)/.test(W), 'gaterc RUN-1 waits for the archived run to show under Show archived');
   ok(/pollUntil\(\(\) => has\(page, `\[data-run-section=archived\] \[data-run-row="\$\{tid\}"\]`\), \{ timeout: 15000 \}\)/.test(W), 'gaterc RUN-2 waits for the archived throwaway in the Archived section');
 }
+{ // REQ-668 gate4: the delete goes through the API and the open list drops the row on its next refresh, so the lookup waits (bounded 30 s), not the default 8 s
+  ok(/'deleted throwaway still listed'/.test(W) && /data-run-row="\$\{tid\}"\]`\)\), \{ timeout: 30000 \}\), 'deleted throwaway still listed'/.test(W), 'gate4 RUN-2 waits up to 30 s for the deleted throwaway to leave the list');
+}
 process.exit(fail);
