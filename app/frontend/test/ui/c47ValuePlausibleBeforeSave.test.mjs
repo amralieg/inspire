@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-04 (B10 plausibility note before save) is covered here.
 // C47-CUJ-B-BUG-04 (REQ-544, REQ-448): a huge money input shows the usual-range note on the kind step and on Terms before anything is saved, and the wizard still goes on.
 // Browser test: runs on Databricks CI only, not on the Mac.
 import test from 'node:test';
@@ -7,7 +8,7 @@ import { goTo, mountWizard, openCard, openWizard } from './valueWizardSupport.mj
 
 test.after(closeBrowser);
 
-test('REQ-448/544: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking', async () => {
+test('REQ-448/544, C47-CUJ-B-BUG-04: a value far above 100K-100M is noted before save, on the money ask and on Terms, without blocking', async () => {
   const puts = [];
   const { ui, card, page } = await openCard(mountWizard({ previews: [], puts }));
   try {

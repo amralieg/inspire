@@ -227,3 +227,19 @@ def test_the_build_refuses_a_python_or_a_machine_the_probe_did_not_find(tmp_path
     probe.write_text(json.dumps({"machine": "aarch64", "version": "3.12.3 (main)"}))
     with pytest.raises(SystemExit, match="the probe ran on aarch64, which --machines x86_64 leaves out"):
         build.main(["--out", str(tmp_path / "out"), "--probe", str(probe), "--machines", "x86_64"])
+
+
+def test_the_build_ships_every_pdf_font_in_the_assets_so_the_app_zip_stays_under_its_limit(tmp_path):
+    build = _build()
+    pins = {"__AGENT_VERSION__": "1.2.3", "inspire_asset_file": lambda *a, **k: "licenses/" + "-".join(a)}
+    folder = tmp_path / "fonts"
+    folder.mkdir()
+    (folder / "OFL.txt").write_text("OFL")
+    (folder / "noto-sans-kr-1-400-normal.woff").write_bytes(b"w1")
+    (folder / "index.js").write_text("x")
+    bundle = build.Bundle(pins)
+    build.add_fonts(bundle, pins, str(folder))
+    assert sorted(e["file"] for e in bundle.entries if e["kind"] == "font") == ["fonts/noto-sans-kr-1-400-normal.woff"]
+    assert bundle.files["fonts/noto-sans-kr-1-400-normal.woff"] == b"w1"
+    real = [n for n in os.listdir(build.FONTS) if n.endswith(".woff")]
+    assert len(real) > 150, "the real fonts folder is the one the build reads"

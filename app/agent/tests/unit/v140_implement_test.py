@@ -873,6 +873,7 @@ def _left_by(version, asset_status=None):
 def _inspire(ns, spark, **attrs):
     attrs.setdefault("inspire_database", "main.inspire")
     inst = make_inspire(ns, spark=spark, session_id=5150, **attrs)
+    ns["implement_app_models"] = lambda: []  # the scripted App answers hold no serving endpoint resources; the shared ns is restored after each test
     inst._implement_params = {}
     inst.emitted = []
     inst._emit_pipeline_status = lambda **kw: inst.emitted.append(kw) or kw.get("step_id") or len(inst.emitted)
@@ -2022,7 +2023,7 @@ def test_schedule_sets_failure_emails_and_pause_state(agent_ns, sdk_stub):
     assert updates[1].schedule.pause_status.value == "PAUSED" and updates[1].email_notifications is None
 
 
-def test_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
+def test_req_c47_001_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
     inst = _inspire(agent_ns, FakeSpark())
     updates = []
     inst.w_client = types.SimpleNamespace(jobs=types.SimpleNamespace(

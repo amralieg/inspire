@@ -136,7 +136,7 @@ test('all runs: one row per run and all.totals is their sum', async () => {
 });
 
 // RC6-SET-02 (T-SET-06): the runs list stays at the cap, but the all-runs total counts the latest run of every business, however many runs there are.
-test('more sessions than the list cap: the runs list is the cap, the total counts the latest run of every business', async () => {
+test('C47-CUJ-B-BUG-24: more sessions than the list cap: the runs list is the cap, the total counts the latest run of every business', async () => {
   const sessions = Array.from({ length: CAP + 3 }, (_, i) => [String(100 + i), `R${i}`, '2026-11-01', i === 1 ? 2 : 1]);  // R1 is an older run of a business
   set({ useCases: ['A'], sessions, answersBySession: Object.fromEntries(sessions.map(([sid], i) => [sid, [saved('A', 1, (i + 1) * 1e6, { calculated: true })]])) });
   const { body } = await get(`/api/inspire/value/totals?${QUERY}`);

@@ -123,17 +123,20 @@ function PathStep({ draft, setDraft }) {
 function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
   const [lines, setLines] = useState([]);
   const [unreadable, setUnreadable] = useState([]);
+  const [pending, setPending] = useState([]); // REQ-C47-WALK-B4: the backend answers 200 with `pending` when the check outlasts its bound; that is not "ready"
+  const [again, setAgain] = useState(0);
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
   useEffect(() => {
     let live = true;
     setLines([]);
     setUnreadable([]);
+    setPending([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
-    const show = (c, msg) => { if (live) { setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
+    const show = (c, msg) => { if (live) { setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
     const timer = body ? setTimeout(() => apiFetch('/api/run/check', { raise: false, method: 'POST', body, signal: ctl.signal }).then((c) => show(c)).catch((e) => { if (e?.name !== 'AbortError') show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw
     return () => { live = false; clearTimeout(timer); ctl.abort(); };
-  }, [apiFetch, body, entry]); // REQ-AUD-04: asked again on entering each step
-  return { lines, unreadable };
+  }, [apiFetch, body, entry, again]); // REQ-AUD-04: asked again on entering each step
+  return { lines, unreadable, pending, retry: () => setAgain((n) => n + 1) };
 }
 
 function CheckLines({ lines }) {
@@ -286,7 +289,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && steps.findIndex((x) => x.id === 'data') <= steps.indexOf(step) && steps.indexOf(step) >= 0, step.id); // REQ-AUD-04: from Data to Review, asked on entering each step
   const named = Boolean((draft.businessName || '').trim());
-  const canNext = (() => {
+  const canNext = !checked.pending.length && (() => {
     switch (step.id) {
       case 'start': return named;
       case 'path': return Boolean(draft.path);
@@ -345,7 +348,8 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // The Links step reads table names; draft.tables holds { name, comment }.
   const linksDraft = useMemo(() => ({ ...guidedDraft, tables: Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : draft.tables }), [guidedDraft, draft.tables]);
   const stepProps = { draft, setDraft, settings, apiFetch, registerStart, launchParams, onEditStep, catalogCache };
-  const dataChecks = [...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
+  const stillChecking = checked.pending.length ? `Still checking ${checked.pending.join(', ')}. Next and Start stay off until the check completes.` : '';
+  const dataChecks = [...(stillChecking ? [stillChecking] : []), ...(count === 0 ? [`${lp.summary.scope || 'The data you picked'} has no tables to discover. Pick data that has tables.`] : []), ...checked.lines, ...(inSamples(draft.chosen) ? [SAMPLES_NOTICE] : [])];
   const late = ['tree', 'links', 'filters', 'domains', 'review'].includes(step.id) ? checked.unreadable.filter((t) => !(draft.leftOut || []).includes(t)) : []; // REQ-AUD-04
   const body = (() => {
     switch (step.id) {
@@ -366,7 +370,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
   const progress = findProgress || lp.labelProgress;
-  const startable = named && count !== 0 && (!draft.runPlan || planStartable(draft.runPlan));
+  const startable = named && count !== 0 && !checked.pending.length && (!draft.runPlan || planStartable(draft.runPlan));
 
   // I6: left of the buttons, "<business> · N tables · K domains" after Start; the runs count on review.
   const known = [draft.businessName, Array.isArray(draft.tables) && plural(draft.tables.length, 'table'), Array.isArray(draft.domains) && plural(draft.domains.length, 'domain')].filter(Boolean).join(' · ');
@@ -385,6 +389,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           <ProgressBar done={progress?.done} total={progress?.total} label="Creating the run" />
         </span>
       )}
+      {checked.pending.length > 0 && <Button variant="secondary" data-wiz-check-again="" onClick={checked.retry}>Check again</Button>}
       <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
       {index > 0 && <Button variant="secondary" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={busy}>Back</Button>}
       {last ? (

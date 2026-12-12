@@ -86,7 +86,8 @@ async function tipOf(page, target) {
 
 test('each record formula fills in the record numbers and the assumptions as they stand now', () => {
   assert.equal(amountText(1234.5, 'money', 'USD'), '1,235 USD');
-  assert.equal(amountText(0.255, 'percent'), '25.5%');
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(amountText(0.255, 'percent'), '26%');
   assert.equal(amountText(12, 'number'), '12');
   assert.equal(recordFormula(MODEL, { _inspire_money: 7500, _inspire_fx: '500.0' }), '500 units lost x 30 USD a unit x 50% kept = 7,500 USD');
   assert.equal(recordFormula(MODEL, { money: 1350, fx: '90.0' }), '90 units lost x 30 USD a unit x 50% kept = 1,350 USD');

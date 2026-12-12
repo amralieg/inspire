@@ -156,3 +156,16 @@ def test_an_as_is_alert_rebuild_keeps_the_published_condition_with_no_genie_roun
     fields = inst._implement_alert(context, Runner())
     assert asked == [] and fields, fields
     assert queries and any("SELECT 1 AS triggered" in q for q in queries), queries
+
+
+def test_an_as_is_rebuild_reuses_the_newest_published_copy_not_an_older_one(agent_ns, tmp_path):
+    """REQ-204: with versions 3 and 2 both published, the copy that is reused is version 3's (the newest), and it is read once."""
+    inst, context, deployed, deploy = _as_is_inst(agent_ns, tmp_path, versions=(3, 2))
+    # The fake table honours the query's order: newest first only when the SQL says ORDER BY spec_version DESC.
+    inst.spark = FakeSpark(responder=lambda text: [{"spec_version": v} for v in ((3, 2) if "ORDER BY spec_version DESC" in text else (2, 3))]
+                           if "spec_version < " in text else [])
+    asked = []
+    inst._implement_snapshot = lambda key, name, version: asked.append(version) or {"artifact": _copy(V3), "spec_version": version}
+    runner = _Runner([DROPPED])
+    inst._implement_page_spec(context, runner, "app", deploy)
+    assert runner.prompts == [] and asked == [3], (runner.prompts, asked)

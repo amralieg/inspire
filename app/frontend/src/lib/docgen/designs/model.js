@@ -2,7 +2,6 @@
 // Real fields only: a use case with no value is left out of every value chart and total; a part with no data (verbs, quality, summary) stays empty.
 import { moneyText } from '../../valueWizard.js';
 import { iconName } from './core.js';
-import { consultantSaved, consultantPrefs } from '../../consultantSaved.js';
 import a_original from './styles/a_original.js';
 import b_editorial from './styles/b_editorial.js';
 import c_bold from './styles/c_bold.js';
@@ -51,7 +50,7 @@ export function toDesignModel(doc) {
     const d = byDomain.get(u.domain) || { name: u.domain, n: 0, value: 0, best: u.score, summary: '' };
     d.n += 1; d.value += u.value.amount; d.best = Math.max(d.best, u.score); byDomain.set(u.domain, d);
   }
-  const domains = [...byDomain.values()].map((d) => ({ ...d, text: moneyText(cur, d.value), icon: iconName(d.name) })).sort((a, b) => b.value - a.value);
+  const domains = [...byDomain.values()].map((d) => ({ ...d, text: moneyText(cur, d.value, doc.language), icon: iconName(d.name) })).sort((a, b) => b.value - a.value);
 
   const byVerb = new Map();
   for (const u of useCases) if (u.verb) { const v = byVerb.get(u.verb) || { name: u.verb, n: 0, value: 0 }; v.n += 1; v.value += u.value.amount; byVerb.set(u.verb, v); }
@@ -64,9 +63,9 @@ export function toDesignModel(doc) {
 
   // C27 (REQ-563): domains are counted over every use case of the document (as the Word brief does), not only the valued ones the charts place.
   // REQ-631: the discovery cost saved, the same figure the Excel Summary shows, drawn green in every infographic style (null when switched off in Settings).
-  const prefs = consultantPrefs(); const got = prefs.enabled ? consultantSaved({ use_cases: doc.useCases.length, docs: 1 }, prefs.overrides) : null;
+  const got = doc.consultant;
   return {
-    saved: got && { amount: got.amount, currency: got.currency, text: moneyText(got.currency, got.amount) },
+    saved: got && { amount: got.amount, currency: got.currency, text: moneyText(got.currency, got.amount, doc.language) },
     businessName: doc.businessName, language: doc.language, rtl: doc.rtl, blocks: [...doc.blocks], summary: doc.summary || [], executiveSummary: '',
     useCases, pageUseCases, ranked, domains, verbs, quality,
     total: { amount: doc.total.amount, currency: cur, text: doc.total.text, yearText: `${doc.total.text} a year`, n: doc.total.n, nWithValue: doc.total.nWithValue, nDomains: new Set(doc.useCases.map((u) => u.domain).filter(Boolean)).size },

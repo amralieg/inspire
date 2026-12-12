@@ -90,6 +90,7 @@ def test_the_launcher_source_generated_notebooks_embed_runs_without_the_agent_ve
 
 
 def test_asset_tags_name_one_tag_per_built_kind(ns):
+    """REQ-079: each built asset kind is tagged on its job runs"""
     tags = ns["implement_asset_tags"](ALL_KINDS, _status(), "databricks-claude-sonnet", {
         "dbx_inspire_ai_app_id": "a7f3c2e1-1111", "dbx_inspire_ai_agent_endpoint_id": "ep-9f8e", "dbx_inspire_ai_lakebase_project_id": "pj-1a2b"})
     assert tags == {

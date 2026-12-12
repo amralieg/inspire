@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-12 (B13 run value map phone labels) is covered here.
 // C47-CUJ-B-BUG-12 (REQ-544, REQ-813): at 390px the run value map's axis and tick labels render at 10px or more and the chart does not overflow.
 import test from 'node:test';
 import assert from 'node:assert/strict';

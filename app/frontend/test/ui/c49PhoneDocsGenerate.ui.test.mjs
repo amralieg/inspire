@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-11 (phone Documents cards stretch, Generate unreachable) is covered here.
 // c49 CUJ-B BUG-11 (REQ-503): at 390 px the Overview > Documents "Generate" buttons must be hit by a click at their centre
 // (nothing from a sibling row, a file row or a bar may sit on top) and be at least 24 px tall.
 import test from 'node:test';

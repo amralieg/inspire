@@ -219,6 +219,7 @@ def test_e_an_rc_tag_without_a_notes_file_keeps_the_generated_note(release_tool,
 
 
 def test_f_the_validator_accepts_the_v160_notes_and_names_every_gap(release_tool):
+    """REQ-500: release notes are validated to the required format"""
     release = release_tool.load("rc_release")
     assert release.final_notes_problems(V160_NOTES, "v1.6.0") == []
     assert release.final_notes_problems(V160_NOTES, "v1.7.0") != []

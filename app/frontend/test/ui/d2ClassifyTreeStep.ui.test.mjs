@@ -299,3 +299,16 @@ test('RC11K5-K00-01: Classify calls again for the pending nodes (picks) until no
     assert.equal(await step.locator('[data-tree-partial]').count(), 0, 'nothing is left, so the partial note is gone');
   } finally { await ui.close(); }
 });
+test('REQ-649: with more than 100 tables the scope starts Excluded; ticking a catalog and Include selected includes every table under it', async () => {
+  const left = (level, name, fqn, tables, children = []) => ({ level, name, fqn, in: false, reason: 'not sorted, left out', tables, children });
+  const big = { partial: false, catalogs: [{ ...left('catalog', 'main', 'main', 101, [
+    left('schema', 'sales', 'main.sales', 100, Array.from({ length: 100 }, (_, i) => left('table', `t${i}`, `main.sales.t${i}`, 1))),
+    left('schema', 'hr', 'main.hr', 1, [left('table', 'p', 'main.hr.p', 1)]),
+  ]), env: 'prod', kind: 'business' }] };
+  const { ui, step } = await open(big);
+  try {
+    assert.ok((await totalsOf(step)).startsWith('0 in, 101 out'), 'the big scope starts Excluded');
+    await move(step, 'out', ['main']);
+    await until(async () => (await totalsOf(step)).startsWith('101 in, 0 out'), 'every table under the ticked catalog is Included', 15000);
+  } finally { await ui.close(); }
+});

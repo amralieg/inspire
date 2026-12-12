@@ -364,6 +364,20 @@ test('Check again reads the build record as the App, so a person who cannot read
   });
 });
 
+test('Check reads the build record as the App on every call, however often the page re-checks (REQ-267)', async () => {
+  const w = workspace();
+  const overrides = { ...w.overrides, dbToken: PERSON_TOKEN, tokenKind: 'person', appToken: APP_TOKEN, sqlDeniedFor: { [PERSON_TOKEN]: { __inspire_implement: TRACKING_DENIED } } };
+  await withApp(overrides, async (url, made) => {
+    for (let i = 0; i < 2; i += 1) {
+      const got = await call(url, `/api/inspire/implement/app-reads?${Q}`, { action: 'check' });
+      assert.equal(got.status, 200, `check ${i}: ${JSON.stringify(got.data)}`);
+    }
+    const record = made.sqlCalls.filter((c) => c.sql.includes('__inspire_implement'));
+    assert.ok(record.length >= 2 && record.every((c) => c.token === APP_TOKEN), 'every build-record read uses the App token');
+    assert.ok(made.sqlCalls.every((c) => c.token !== PERSON_TOKEN || !c.sql.includes('__inspire_implement')), 'the person token never touches the tracking table');
+  });
+});
+
 test('when the App itself cannot read its tracking table, Check answers 403 with a plain reason and no raw SQL error (REQ-267)', async () => {
   const w = workspace();
   const overrides = { ...w.overrides, dbToken: PERSON_TOKEN, tokenKind: 'person', appToken: APP_TOKEN, sqlDeniedFor: { [APP_TOKEN]: { __inspire_implement: TRACKING_DENIED } } };

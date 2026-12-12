@@ -5,6 +5,7 @@ import { unzlibSync } from 'fflate';
 import pako from 'pako'; // transitive dep in the lockfile (fast-png); its deflate makes the page streams 2.9% smaller than fflate's at the same level
 
 const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+const concat = (cs) => { const o = new Uint8Array(cs.reduce((n, c) => n + c.length, 0)); let n = 0; for (const c of cs) { o.set(c, n); n += c.length; } return o; };
 const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 
 // An 8-bit RGB or RGBA PNG to { w, h, rgb } (alpha is composited over white).
@@ -17,21 +18,25 @@ export function decodePng(bytes) {
     if (type === 'IDAT') idat.push(bytes.subarray(d, d + len));
     o = d + len + 4;
   }
-  const raw = unzlibSync(idat.length === 1 ? idat[0] : Uint8Array.from(idat.flatMap((c) => [...c])));
+  const raw = unzlibSync(idat.length === 1 ? idat[0] : concat(idat));
   const stride = w * ch; const px = new Uint8Array(stride * h);
-  for (let y = 0; y < h; y++) {
-    const f = raw[y * (stride + 1)]; const src = y * (stride + 1) + 1; const dst = y * stride;
+  for (let y = 0; y < h; y++) { // one tight loop per filter type: the generic per-byte branch cost seconds a page on aarch64
+    const f = raw[y * (stride + 1)]; const src = y * (stride + 1) + 1; const dst = y * stride; const up = dst - stride;
+    if (f === 0 || (f === 2 && !y)) { px.set(raw.subarray(src, src + stride), dst); continue; }
+    if (f === 2) { for (let i = 0; i < stride; i++) px[dst + i] = raw[src + i] + px[up + i]; continue; }
+    if (f === 1) { for (let i = 0; i < stride; i++) px[dst + i] = raw[src + i] + (i >= ch ? px[dst + i - ch] : 0); continue; }
     for (let i = 0; i < stride; i++) {
-      const a = i >= ch ? px[dst + i - ch] : 0; const b = y ? px[dst - stride + i] : 0; const c = i >= ch && y ? px[dst - stride + i - ch] : 0;
-      let p = 0;
-      if (f === 3) p = (a + b) >> 1;
-      else if (f === 4) { const pa = Math.abs(b - c); const pb = Math.abs(a - c); const pc = Math.abs(a + b - 2 * c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
-      else if (f === 1) p = a; else if (f === 2) p = b;
-      px[dst + i] = (raw[src + i] + p) & 255;
+      const a = i >= ch ? px[dst + i - ch] : 0; const b = y ? px[up + i] : 0; let p = (a + b) >> 1;
+      if (f === 4) { const c = i >= ch && y ? px[up + i - ch] : 0; const pa = Math.abs(b - c); const pb = Math.abs(a - c); const pc = Math.abs(a + b - 2 * c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      px[dst + i] = raw[src + i] + p;
     }
   }
+  if (ch === 3) return { w, h, rgb: px };
   const rgb = new Uint8Array(w * h * 3);
-  for (let i = 0, j = 0; i < px.length; i += ch) { const a = ch === 4 ? px[i + 3] : 255; for (let k = 0; k < 3; k++) rgb[j++] = Math.round((px[i + k] * a + 255 * (255 - a)) / 255); } // over white: a transparent pixel is (0,0,0,0), which would print black
+  for (let i = 0, j = 0; i < px.length; i += 4, j += 3) {
+    const a = px[i + 3];
+    if (a === 255) { rgb[j] = px[i]; rgb[j + 1] = px[i + 1]; rgb[j + 2] = px[i + 2]; } else for (let k = 0; k < 3; k++) rgb[j + k] = Math.round((px[i + k] * a + 255 * (255 - a)) / 255); // over white: a transparent pixel is (0,0,0,0), which would print black
+  }
   return { w, h, rgb };
 }
 
@@ -73,18 +78,19 @@ export function indexedPng({ w, h, rgb }, { max = 16, far = 28, bad = 0.02 } = {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = map[key[y * w + x]]; if (bits === 8) raw[y * (row + 1) + 1 + x] = v; else raw[y * (row + 1) + 1 + (x >> 1)] |= v << (x & 1 ? 0 : 4); }
   const ihdr = new Uint8Array(13); const dv = new DataView(ihdr.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = bits; ihdr[9] = 3;
   const plte = new Uint8Array(pal.length * 3); pal.forEach((q, i) => plte.set(q.c, i * 3));
-  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
+  const parts = [Uint8Array.from(SIG), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', pako.deflate(raw, { level: 8 })), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
 
+const unb64 = (t) => { const s = atob(t); const o = new Uint8Array(s.length); for (let i = 0; i < o.length; i++) o[i] = s.charCodeAt(i); return o; };
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 
 // One page drawn crisp and small: the sharp PNG when its colours fit a 16-colour palette, else a JPEG. rasterize is generateDocs.svgToPng.
 export async function rasterPage(rasterize, svg, scale, jpeg = { quality: 0.5 }) {
   const png = await rasterize(svg, scale, { type: 'image/png' });
   try {
-    const out = indexedPng(decodePng(Uint8Array.from(atob(png.dataUrl.split(',')[1]), (c) => c.charCodeAt(0))));
+    const out = indexedPng(decodePng(unb64(png.dataUrl.split(',')[1])));
     if (out) return { dataUrl: `data:image/png;base64,${b64(out)}`, type: 'image/png', width: png.width, height: png.height };
   } catch { /* a PNG this reader does not know: keep the JPEG below */ }
   return rasterize(svg, scale, { type: 'image/jpeg', quality: jpeg.quality });

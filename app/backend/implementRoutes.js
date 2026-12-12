@@ -4,7 +4,7 @@ const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, stepsStatement } = r
 const I = require('./lib/inspireImplement');
 const RL = require('./lib/relationships');
 const { createGenieJobGuard } = require('./lib/genieJobGuard');
-const { invokeChatModel, appChatModels } = require('./lib/modelAccess');
+const { invokeChatModel, invokeWithEffort, appChatModels } = require('./lib/modelAccess');
 const { mapLimit } = require('./lib/mapLimit');
 const { within } = require('./lib/answerWithin');
 const { calculateValue } = require('../frontend/src/lib/valueFormula.js');
@@ -72,7 +72,7 @@ const VR = require('./lib/valueReview');
 const DF = require('./lib/dataFocus');
 const VCP = require('./lib/valueCasePlan');
 const ML = require('./lib/marketplaceListings');
-const { projectionOf } = require('./lib/valueProjection');
+const { shape2Yearly } = require('./lib/valueShape2');
 const VS = require('./lib/valueScope');
 const IV = require('./lib/inspireValue');
 const { docFileProblem } = require('./lib/docFiles');
@@ -1800,6 +1800,12 @@ function registerImplementRoutes(app, deps) {
     }
   }
 
+  // F23: true when the live App shows this use case's page set aside ("needs its use case built again").
+  async function pageSetAsideOf(req, history, useCaseId) {
+    const page = I.previousBuilt(history) ? await feedbackPage(req, { history, useCaseId }) : null;
+    return Boolean(page && typeof page.set_aside === 'string' && page.set_aside);
+  }
+
   async function prepareSubmission(req) {
     const { sid, warehouseId, inspire_database, catalog, schema, raw, history, legacyAccess, asked } = await askedSpec(req);
     const scopeIssues = I.firstRunScopeIssues(history, asked);
@@ -1843,9 +1849,10 @@ function registerImplementRoutes(app, deps) {
       if (mergeIssues.length) throw I.badRequest(mergeIssues.join('; '));
     }
     if (spec?.money?.rate_table) await refuseTableTypes(req, warehouseId, [spec.money.rate_table.table], { unknownType: true });
-    const [stalled, tables, empty, unshared] = await Promise.all([stalledOf(req, history[0]), ownerTableChange(req, warehouseId, history, spec, useCase, person),
-      emptyDataWarning(req, warehouseId, spec, useCase, chosenTableScopes(spec.data, parseTableScopeText(session.table_scope).scopes)), newAppReads(req, warehouseId, spec, useCase)]);
-    const plan = I.planSubmission(history, spec, stalled, { requester: person.username, tableChange: tables.change });
+    const [stalled, tables, empty, unshared, pageSetAside] = await Promise.all([stalledOf(req, history[0]), ownerTableChange(req, warehouseId, history, spec, useCase, person),
+      emptyDataWarning(req, warehouseId, spec, useCase, chosenTableScopes(spec.data, parseTableScopeText(session.table_scope).scopes)), newAppReads(req, warehouseId, spec, useCase),
+      pageSetAsideOf(req, history, useCaseId)]);
+    const plan = I.planSubmission(history, spec, stalled, { requester: person.username, tableChange: tables.change, pageSetAside });
     if (moved) plan.summary.result_table_moved = moved;
     if (tables.change) plan.summary.table_change = tables.change;
     if (tables.error) plan.summary.table_change_error = tables.error;
@@ -1946,6 +1953,8 @@ function registerImplementRoutes(app, deps) {
       res.json({ use_case_id: useCaseId, spec_version: plan.nextVersion, based_on_version: plan.built ? plan.built.spec_version : null,
         summary: plan.summary, unchanged: plan.unchanged, warnings, ...sharing });
     } catch (err) {
+      // REQ-C47-CUJ-C-F13: a plan asked while a build of this use case runs answers that run's status; only submit refuses.
+      if (err && err.running) return res.json({ ...err.running, running: true, message: err.message });
       sendError(res, err);
     }
   });
@@ -2225,7 +2234,7 @@ function registerImplementRoutes(app, deps) {
     const builtBy = I.implementBuildRunId(history[0]) || (I.IMPLEMENT_ACTIVE_STATUSES.includes(history[0]?.status) || q(req, 'run_link') === '1' ? (/^\d{1,19}$/.test(String(history[0]?.implement_run_id || '')) ? String(history[0].implement_run_id) : '') : '');
     const uninstallRun = I.uninstallRunId(history[0]);
     // The fifth entry is the latest-runs read (kept for its side effects); the sixth is the build run, which names the link to follow; the seventh is the uninstall run.
-    const [appInfo, runInfo, stalled, person, , buildRun, uninstallRunInfo] = await Promise.all([
+    const [appInfo, runInfo, stalled, person, , buildRun, uninstallRunInfo, pageSetAside] = await Promise.all([
       appName ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`) : null,
       jobId ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/list?job_id=${jobId}&limit=10`) : null,
       stalledOf(req, history[0]),
@@ -2233,6 +2242,7 @@ function registerImplementRoutes(app, deps) {
       latestRunsOf(req, warehouseId, [history[0]], () => history),
       builtBy ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${builtBy}`).catch(() => null) : null,
       uninstallRun ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.1/jobs/runs/get?run_id=${uninstallRun}`).catch(() => null) : null,
+      pageSetAsideOf(req, history, useCaseId),
     ]);
     if (history[0]) {
       history[0].app_update = appUpdate && !I.appShellUpdateRefusal(history, { rollback_outputs: { app: appUpdate.version } }, person.username) ? appUpdate : null;
@@ -2262,6 +2272,7 @@ function registerImplementRoutes(app, deps) {
       feed,
       rerun_widgets: I.rerunWidgets(history),
       app_status: I.appStatusFrom(appInfo, { useCaseId, sessionId: sid, history }),
+      page_set_aside: pageSetAside,
       runs: I.jobRunsFrom(runInfo, jobInfo),
     };
     return { body, context: { host: req.dbHost, catalog, schema, business: session?.business_name || '', useCaseId } };
@@ -2873,24 +2884,28 @@ function registerImplementRoutes(app, deps) {
   // REQ-472: the one endpoint loop every value model call goes through (plan, anchor, review). { endpoint, got } or { reason }.
   // RC7W-W4-05: a model answers one prompt differently each time (temperature is refused), so a prompt keeps its answer for an hour: one press, one answer.
   const modelAnswers = new Map();
-  async function askChatModel(req, messages, maxTokens) {
+  async function askChatModel(req, messages, maxTokens, low = false) {
     const key = JSON.stringify([messages, maxTokens]);
     const kept = modelAnswers.get(key);
     if (kept && Date.now() - kept.at < 3600000) return kept.answer;
-    const answer = await askChatModelOnce(req, messages, maxTokens);
+    const answer = await askChatModelOnce(req, messages, maxTokens, low);
     if (answer.got) { modelAnswers.set(key, { at: Date.now(), answer }); if (modelAnswers.size > 500) modelAnswers.delete(modelAnswers.keys().next().value); }
     return answer;
   }
-  async function askChatModelOnce(req, messages, maxTokens) {
+  // D-C52-19: `low` (the anchor and its factor top-up) asks a reasoning-family model for reasoning_effort low; plan and review do not.
+  async function askChatModelOnce(req, messages, maxTokens, low = false) {
     try {
       const token = await appTokenOf(req);
-      const { names, listed, reason } = await appChatModels(chatCall(req, token), {});
+      // One request's model calls (anchor, plan, reviews) read the endpoint list once.
+      req.chatModelList = req.chatModelList || appChatModels(chatCall(req, token), {});
+      const { names, listed, reason, served = {} } = await req.chatModelList;
       if (!names.length) return { reason: listed.ok ? reason : `The list of model endpoints answered HTTP ${listed.status || 'error'}.` };
       // FX-46 (D13/D20): the first listed model may be one the App cannot query or that rejects the call; the next ready ones are tried
       // (at most PLAN_MODEL_TRIES), and a refusal of every one reports the first, which names the grant.
       let firstFailure = '';
       for (const name of names.slice(0, PLAN_MODEL_TRIES)) {
-        const tried = await invokeChatModel(chatCall(req, token), name, { messages, max_tokens: maxTokens });
+        const body = { messages, max_tokens: maxTokens };
+        const tried = low ? await invokeWithEffort(chatCall(req, token), name, served[name] || name, body) : await invokeChatModel(chatCall(req, token), name, body);
         if (tried.ok) return { endpoint: name, got: tried };
         firstFailure = firstFailure || modelRefusal(name, tried);
       }
@@ -2912,11 +2927,11 @@ function registerImplementRoutes(app, deps) {
 
   // REQ-472 (a): the anchor, one model call before the plan; null when the model gives none (the generic range is used then).
   async function anchorOf(req, useCase, records) {
-    const asked = await askChatModel(req, VR.anchorMessages({ useCase, businessName: useCase.business_name, records, range: VALUE_RANGE }), FB.JSON_ANSWER_MAX_TOKENS);
+    const asked = await askChatModel(req, VR.anchorMessages({ useCase, businessName: useCase.business_name, records, range: VALUE_RANGE }), FB.JSON_ANSWER_MAX_TOKENS, true);
     const anchor = asked.got ? VR.anchorFrom(asked.got.data, VALUE_RANGE) : null;
     if (!anchor || !anchor.economic_factors.length || anchor.economic_factors.length >= VR.FACTOR_MIN) return anchor; // 0 factors: the model judged none relevant
     // D-uae-03b: 1 to 3 factors; one more ask for distinct ones, and the anchor factors stay when it fails.
-    const more = await askChatModel(req, VR.factorTopUpMessages({ useCase, businessName: useCase.business_name, have: anchor.economic_factors }), FB.JSON_ANSWER_MAX_TOKENS);
+    const more = await askChatModel(req, VR.factorTopUpMessages({ useCase, businessName: useCase.business_name, have: anchor.economic_factors }), FB.JSON_ANSWER_MAX_TOKENS, true);
     return more.got ? { ...anchor, economic_factors: VR.factorsWithTopUp(anchor.economic_factors, more.got.data) } : anchor;
   }
 
@@ -2933,8 +2948,8 @@ function registerImplementRoutes(app, deps) {
     try {
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const track = await appTokenOf(req);
-      const row = await loadUseCase(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req), useCaseId);
-      const business_name = await loadSession(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '');
+      const [row, business_name] = await Promise.all([loadUseCase(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req), useCaseId),
+        loadSession(req.dbHost, track, warehouseId, catalog, schema, sessionIdOf(req)).then((s) => String((s && s.business_name) || ''), () => '')]);
       return { id: useCaseId, use_case: (row && (row.user_use_case_name || row.use_case)) || useCaseId, statement: row && row.statement, business_value: row && row.business_value, business_name };
     } catch {
       return { id: useCaseId, use_case: useCaseId, business_name: '' };
@@ -2993,16 +3008,20 @@ function registerImplementRoutes(app, deps) {
       const warehouseId = warehouseOf(req);
       const useCaseId = I.validateUseCaseId(q(req, 'use_case_id'));
       if (!table) throw I.badRequest('Name the use case table to plan the value on.');
-      const scopes = await launchScopesOf(req, warehouseId, req.body?.table_scope);
-      await refuseMetricView(req, warehouseId, table);
-      const tableColumns = await I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)));
+      // The use case, the Data Filters, the table type and the columns are independent warehouse reads: they wait side by side, and the first failure in this order is the one answered.
+      const useCaseRead = planUseCaseOf(req, warehouseId, useCaseId);
+      const reads = await Promise.allSettled([launchScopesOf(req, warehouseId, req.body?.table_scope), refuseMetricView(req, warehouseId, table),
+        I.readPickedTable(table, () => sqlRows(req.dbHost, req.dbToken, warehouseId, I.columnsStatement(table)))]);
+      const failed = reads.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
+      const [scopes, , tableColumns] = reads.map((r) => r.value);
       const columns = GP.scopedColumns(tableColumns, scopes, table);
       const dateColumn = VY.dateColumnOf(columns);
       // RC7-B-03: no date column is no dead end: the period the person gave (period_days) or one assumed year scales the counts, and the plan says which.
       let period = dateColumn ? null : VY.periodOf(req.body?.period_days);
       const textDate = dateColumn ? VY.isTextDate(columns, dateColumn) : false;
       const dated = dateColumn ? { date_column: dateColumn, ...(textDate ? { date_text: true } : {}) } : { date_column: '', period_days: period.days, period_assumed: period.assumed };
-      const useCase = await planUseCaseOf(req, warehouseId, useCaseId);
+      const useCase = await useCaseRead;
       // REQ-507: the scope the person chose (checked again here). Its population is counted before the anchor, so the anchor sees the records.
       let chosen = null;
       let scopedPopulation = null;
@@ -3158,25 +3177,6 @@ function registerImplementRoutes(app, deps) {
     const amount = Number(mn.amount);
     return { verb: String(mn.verb || '').slice(0, 40), period: 'Per Year', estimated: false, calculated: true, currency: unit, total: { unit, amount }, entries: [{ kind: 'money', unit, amount }],
       manual: { by: String(mn.by).trim().slice(0, 120), reason: String(mn.reason).trim().slice(0, 500), saved_by: by } };
-  };
-  const shape2Yearly = (plan, answers) => {
-    const got = VCP.yearlyOf(plan && typeof plan === 'object' ? plan : {}, answers && typeof answers === 'object' ? answers : {});
-    if (got.errors) throw Object.assign(I.badRequest(Object.values(got.errors)[0]), { errorMap: got.errors });
-    // REQ-507 L2: likely is the server total; low/high re-run the same maths with every ticked factor at its own min/max (pct is clamped to the bounds).
-    const given = answers && typeof answers === 'object' ? answers : {};
-    const ticked = Object.entries(given.economic_factors && typeof given.economic_factors === 'object' ? given.economic_factors : {}).filter(([, a]) => a && a.on === true);
-    const at = (pct) => {
-      if (!ticked.length) return got.yearly.total.amount;
-      const r = VCP.yearlyOf(plan, { ...given, economic_factors: { ...given.economic_factors, ...Object.fromEntries(ticked.map(([id, a]) => [id, { ...a, pct }])) } });
-      return r.yearly ? r.yearly.total.amount : got.yearly.total.amount;
-    };
-    let projection;
-    try {
-      projection = projectionOf({ gross: { low: at(-1e6), likely: got.yearly.total.amount, high: at(1e6) }, ...(given.economics && typeof given.economics === 'object' ? given.economics : {}) });
-    } catch (err) {
-      throw I.badRequest(`Ramp and cost: ${err.message}`);
-    }
-    return { ...got.yearly, projection };
   };
   const sendShape2Error = (res, err) => (err && err.errorMap ? res.status(400).json({ error: err.message, errors: err.errorMap }) : sendError(res, err));
 

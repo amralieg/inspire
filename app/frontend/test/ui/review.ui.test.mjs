@@ -120,7 +120,7 @@ test('Review heads the open run with its catalog, business and date, shows each 
     await toView(page, 'Overview');
     assert.equal(await page.getByText('Every step of the run finished.').count(), 1);
     const summary = page.locator('[data-executive-summary]');
-    assert.deepEqual(await summary.locator('p').allInnerTexts(), RUN_SUMMARY.paragraphs, 'the summary results_json holds, in its paragraphs');
+    assert.ok((await summary.locator('p').allInnerTexts()).includes(`The story. ${RUN_SUMMARY.paragraphs.join(' ')}`), 'the summary results_json holds, as the story of the labelled summary (REQ-811)');
     assert.equal(await page.locator('canvas').count(), 0, 'opening a finished run fires no confetti');
     assert.deepEqual(outside, [], 'Review loads nothing from an outside host');
 
@@ -183,7 +183,7 @@ const progressive = (extra = {}) => ({
 
 test('a run that is still going shows the summary its results_json already holds, and none when it holds none', async () => {
   for (const [label, stepResults, shown] of [
-    ['written', progressive({ executive_summary: RUN_SUMMARY.results_json.executive_summary }), RUN_SUMMARY.paragraphs],
+    ['written', progressive({ executive_summary: RUN_SUMMARY.results_json.executive_summary }), [`The story. ${RUN_SUMMARY.paragraphs.join(' ')}`]],
     ['not yet', progressive({ executive_summary: '' }), []],
   ]) {
     const ui = await openUi('results', { ...REVIEW_STATE, results: null, stepResults });
@@ -194,11 +194,42 @@ test('a run that is still going shows the summary its results_json already holds
       assert.match(await page.locator('[data-testid="live-use-case-count"]').innerText(), /^\d+ use cases? so far$/, label);
       assert.doesNotMatch(await page.locator('body').innerText(), /completed steps/, label);
       await toView(page, 'Overview');
-      assert.deepEqual(await page.locator('[data-executive-summary] p').allInnerTexts(), shown, label);
+      const texts = await page.locator('[data-executive-summary] p').allInnerTexts();
+      assert.deepEqual(shown.length ? texts.filter((t) => t.startsWith('The story. ')) : texts, shown, label);
       assert.deepEqual(ui.pageErrors, [], label);
     } finally {
       await ui.close();
     }
+  }
+});
+
+// REQ-811 (REQ-808/809/810): the Overview summary tells the story the documents tell, even when the agent wrote one short sentence:
+// at least 180 words, the five labelled parts, the yearly $ figure when values exist and the recommended first move.
+test('REQ-811: the Overview executive summary is the labelled story, with its $ figure and recommended move, when the agent wrote one sentence', async () => {
+  const long = (u) => ({ ...u, Statement: `${u.Name} from the order, stock and customer history of the business, so each team acts a week earlier on the customers, products and suppliers that matter most to the yearly plan.` });
+  const results = { ...REVIEW_RESULTS, executive_summary: '<p>The business has a clear opportunity to turn everyday trading data into better decisions.</p>',
+    domains: REVIEW_RESULTS.domains.map((d) => ({ ...d, use_cases: d.use_cases.map(long) })) };
+  const ids = results.domains.flatMap((d) => d.use_cases.map((u) => u.No));
+  const totals = { run: { totals: [], n: 0, n_calculated: 0, n_estimated: ids.length, n_none: 0, by_verb: [] },
+    use_cases: Object.fromEntries(ids.map((id, i) => [id, { status: 'estimated', amount: (i + 1) * 100000, currency: 'USD', verb: 'GROW REVENUE' }])) };
+  const ui = await openUi('results', { ...REVIEW_STATE, results }, '', { mount: (app) => app.get('/api/inspire/value/totals', (req, res, next) => (req.query.session_id ? res.json(totals) : next())) });
+  const { page } = ui;
+  try {
+    await ready(page);
+    await toView(page, 'Overview');
+    const paras = page.locator('[data-executive-summary] p');
+    await page.waitForFunction(() => /\$\d/.test(document.querySelector('[data-executive-summary]')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
+    const texts = await paras.allInnerTexts();
+    const words = texts.join(' ').split(/\s+/).filter(Boolean).length;
+    assert.ok(words >= 180, `at least 180 words, got ${words}: ${texts.join(' | ')}`);
+    const labels = ['The opportunity', 'The story', 'What go/inspire did', 'Where to start', 'Next step'];
+    assert.deepEqual(labels.map((l) => texts.some((t) => t.startsWith(`${l}. `))), labels.map(() => true), `the labelled parts: ${texts.map((t) => t.slice(0, 24)).join(' | ')}`);
+    assert.match(texts.find((t) => t.startsWith('The opportunity. ')) || '', /\$\d[\d.,]*[KMB]? a year/, 'the yearly $ figure when values exist');
+    assert.match(texts.find((t) => t.startsWith('Next step. ')) || '', /Start with .+ as a first version/, 'a recommended move');
+    assert.match(texts.find((t) => t.startsWith('The story. ')) || '', /turn everyday trading data into better decisions\./, 'the agent sentence is kept as the story');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
   }
 });
 

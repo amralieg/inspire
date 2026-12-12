@@ -172,3 +172,19 @@ def test_a_bare_number_in_a_sentence_is_not_a_status_code_and_a_stated_status_st
     assert agent_ns["implement_busy"](text) is False, f"{text!r} is a bad request, not a busy answer (must-exclude)"
     assert agent_ns["implement_busy"]("unexpected status 503 Service Unavailable") is True
     assert agent_ns["implement_busy"]("HTTP 502 from the gateway") is True
+
+
+def test_a_busy_answer_in_the_last_build_round_is_run_again_and_the_build_still_finishes(agent_ns, tmp_path, monkeypatch):
+    """REQ-326 (unt30): the live failure was a busy answer in the LAST round, after every other round had already failed. The busy
+    answer is not a build round, so the build that was one round from its limit still gets its round and finishes."""
+    monkeypatch.setitem(agent_ns, "_cancellable_sleep", lambda seconds: False)
+    inst = _loop_inspire(agent_ns, tmp_path)
+    last = agent_ns["IMPLEMENT_MAX_GENIE_ROUNDS"]
+    busy = agent_ns["IMPLEMENT_BUSY_ROUNDS"]
+    assert busy >= last, "the scenario needs at least as many busy answers as build rounds"
+    runner = _FakeRunner([busy_round(LIMIT)] * busy + [{"exit": 0}])
+    deployed = []
+    fields = inst._implement_genie_loop(LOOP_CONTEXT, runner, "Dashboard", "write it",
+                                        lambda work: deployed.append(work) or {"dashboard_id": "d1"})
+    assert fields == {"dashboard_id": "d1"} and len(deployed) == 1
+    assert len(runner.prompts) == busy + 1, "the busy rounds did not use up a build round"

@@ -25,7 +25,7 @@ const rows = Array.from({ length: 10 }, (_, i) => ({ No: `N01-U${String(i + 1).p
 const HOURS = 220;
 const COST = HOURS * 250;
 
-test('F18: Results counts, Start run box, Start overall band and the docs model give the same hours and cost for one run', () => {
+test('C47-CUJ-C-F18: Results counts, Start run box, Start overall band and the docs model give the same hours and cost for one run', () => {
   const counts = consultantCounts({ useCases: rows.length, mvpsLive: 0, docs: rows.length });
   const results = consultantSaved(counts);
   assert.deepEqual([results.hours, results.amount], [HOURS, COST]);

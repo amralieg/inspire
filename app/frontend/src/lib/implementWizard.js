@@ -1365,7 +1365,7 @@ export function defaultSpecFromUseCase(uc, { warehouseId, inspireDatabase, sessi
     schedule: {
       enabled: true,
       cron: FRESHNESS_OPTIONS.find((o) => o.id === FRESH_DEFAULT).cron,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      timezone: 'UTC',
       failure_emails: [],
     },
     outputs: {
@@ -3126,7 +3126,8 @@ export function buildNowDefaultsText(labels) {
 
 export function accessVerdictOf({ preflight = null, error = '', busy = false, unread = null } = {}) {
   // REQ-042: an App that cannot read a source is refused first; a preflight that checked only the person's read never overrides it.
-  if (unread) return 'refused';
+  // REQ-256: a built-in samples.* table cannot be granted on, the build copies it, so only a real unreadable table refuses.
+  if (unread && !(unread.tables?.length && unread.tables.every((t) => (unread.builtin || []).includes(t)))) return 'refused';
   if (preflight && !busy) {
     const sources = preflight.checks?.sources;
     if (sources && typeof sources.ok === 'boolean') return sources.ok ? 'ok' : 'refused';
@@ -3321,7 +3322,7 @@ export function implementState(latest, notebook = null) {
     // RC6-D-01: a newer version built with unmet vibe asks is published, not held; the note says what the Build progress says.
     if (newest.group === 'unmet') {
       const asks = openVibeAsks(latest).length;
-      return { ...newest, live, note: `v${latest.spec_version} is published with ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}` };
+      return { ...newest, live, note: `v${latest.spec_version} is published${latest.app_name ? ` as the side App ${latest.app_name}` : ''} with ${asks} unmet ${asks === 1 ? 'ask' : 'asks'}; v${live} stays live` };
     }
     if (!NEWER_VERSION_WORD[newest.group]) return { ...newest, live };
     const word = newest.label === 'MVP stopped' ? 'stopped' : NEWER_VERSION_WORD[newest.group];

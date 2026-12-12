@@ -11,7 +11,7 @@ const ANSWERS = { shape: 2, currency: 'USD', attribution_pct: 100, grouping: 're
 const SAVED = { version: 2, answers: ANSWERS, yearly: fakeYearly({ plan: PLAN, answers: ANSWERS }, { calculated: true }) };
 const OTHER = { ...PLAN, drivers: PLAN.drivers.map((d) => ({ ...d, label: `Other ${d.id}`, asks: d.asks.map((a) => (a.source === 'estimate' ? { ...a, default: 999 } : a)) })) };
 
-test('C49: reopening a calculated value uses the saved plan, not a new case plan', async () => {
+test('C47-CUJ-B-BUG-18: C49: reopening a calculated value uses the saved plan, not a new case plan', async () => {
   const plans = [];
   const { ui, card, page } = await openCard(mountWizard({ plans, saved: SAVED, planReply: { plan: OTHER } }));
   try {

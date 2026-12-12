@@ -35,7 +35,7 @@ export function ucFacts(u) {
     score: num(u?.score) ?? inspireScoreFromUc(raw), priority: num(u?.priorityScore) ?? scoreOf(raw, 'Priority Score', 'priority_score', 'Priority'),
     feasibility: num(u?.feasibility) ?? scoreOf(raw, 'Feasibility', 'feasibility'), valueScore: num(u?.valueScore) ?? scoreOf(raw, 'Value', 'value_score'),
     qualityScore: scoreOf(raw, 'Quality Score', 'quality_score'), quality: QUALITY_ORDER.find((q) => q.toLowerCase() === quality.toLowerCase()) || '',
-    amount, currency: v?.currency || 'USD', valueText: amount !== null ? v.text || moneyText(v.currency || 'USD', amount) : '',
+    amount, currency: v?.currency || 'USD', valueText: amount !== null ? moneyText(v.currency || 'USD', amount, undefined, true) || v.text : '',
     yearly: yearly.map((y) => ({ year: y.year, low: num(y.low), likely: Number(y.likely), high: num(y.high) })),
     tables: Array.isArray(u?.tables) ? u.tables.length : String(fieldOf(raw, 'Tables Involved', 'tables_involved') ?? '').split(/[,;\n]+/).filter((t) => t.trim()).length || 1,
     kpis: (Array.isArray(u?.kpis) ? u.kpis : []).map(String).filter(Boolean),
