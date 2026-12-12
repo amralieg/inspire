@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeBrowser, openUi, totalsQueryMissing, until } from './uiSupport.mjs';
 import { inspireScoreFromUc } from '../../src/lib/useCaseFields.js';
-import { PATH_TEXT, START_NEW_DISCOVERY, WIZ_TITLE } from '../../src/lib/startWizard.js';
+import { PATH_TEXT, WIZ_TITLE } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
 
@@ -40,7 +40,7 @@ test('REQ-577 1a: one coloured Start New Discovery button replaces the three sta
     const { page } = ui;
     const start = page.locator('[data-start-new]').first();
     await start.waitFor({ timeout: 20000 });
-    assert.equal((await start.innerText()).trim(), START_NEW_DISCOVERY);
+    assert.equal((await start.innerText()).trim(), 'Start New Discovery');
     assert.equal(await start.getAttribute('data-variant'), 'primary', 'the button is the primary (coloured) one');
     const bg = await start.evaluate((el) => getComputedStyle(el).backgroundColor);
     assert.doesNotMatch(bg, /^rgba\(0, 0, 0, 0\)$|^rgb\(255, 255, 255\)$|^transparent$/, `the button has a fill colour, not ${bg}`);
