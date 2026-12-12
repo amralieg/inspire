@@ -21,6 +21,9 @@ if (a.phase === 'discover') {
   const d = (await call('GET', '/api/defaults')).body; const q = { inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId };
   const req = { post: async (u, o) => { const r = await call('POST', u.slice(APP.length), o.data); return { status: () => r.status, json: async () => r.body }; } };
   res = a.phase === 'plan' ? await launchPlan(req, APP, q, { name: a.name, notebook: a.notebook || d.notebookPath }) : await call('POST', '/api/inspire/runplans/cancel', { ...q, planId: a.plan });
+} else if (a.phase === 'inventory') {  // D-C63-9: the session's use cases, so the gate seed can build one App (as the run4 seed did)
+  const d = (await call('GET', '/api/defaults')).body; const q = `inspire_database=${encodeURIComponent(d.inspireDatabase)}&warehouse_id=${encodeURIComponent(d.warehouseId)}`;
+  res = { usecases: (await call('GET', `/api/inspire/usecases?session_id=${a.session}&${q}`)).body };
 } else if (a.phase === 'get') res = await call('GET', a.path);
 else if (a.phase === 'post') res = await call('POST', a.path, JSON.parse(a.body || '{}'));
 else if (a.phase === 'put') res = await call('PUT', a.path, JSON.parse(a.body || '{}'));

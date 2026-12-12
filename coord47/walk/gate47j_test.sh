@@ -135,7 +135,8 @@ cat >"$T/fb/databricks" <<'EOF2'
 #!/bin/sh
 case "$1 $2" in
   "jobs get-run") echo "$3" >>"$GETS"; echo '{"state":{"life_cycle_state":"TERMINATED","result_state":"SUCCESS"},"tasks":[{"run_id":11}]}';;
-  "workspace export") case "$3" in /o/gate_seed/seed_discover.json) echo '{"session":"S1","status":200,"body":{"run_id":5}}';; /o/gate_seed_done/seed_plan.json) echo '{"id":"S2-done","session":"S2","job":"77"}';;
+  "apps get") echo '{"url":"https://built.example"}';;
+  "workspace export") case "$3" in /o/gate_inv/seed_inventory.json) echo '{"usecases":{"usecases":[{"Name":"Plan Bakes"}]}}';; /o/gate_build/results.json) d='{"rows":[{"id":"L02_card","rag":"PASS","detail":"status=done v1 job=7 app=c47c-plan RUNNING/SUCCEEDED assets="}]}'; echo "${BUILT:-$d}";; /o/gate_seed/seed_discover.json) echo '{"session":"S1","status":200,"body":{"run_id":5}}';; /o/gate_seed_done/seed_plan.json) echo '{"id":"S2-done","session":"S2","job":"77"}';;
     /o/gate_seed_held/seed_plan.json) echo "${HELD:-{\"id\":\"S3-held\",\"session\":\"S3\",\"job\":\"88\"}}";; /o/*/results.json) echo '{"rows":[{"id":"x","rag":"PASS"}]}';; *) exit 1;; esac;;
 esac
 EOF2
@@ -143,6 +144,9 @@ chmod +x "$T/bin/submitpy" "$T/fb/databricks"; : >"$T/subs"; : >"$T/gets"
 SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
 grep -q 'RUNS_RUN=S2-done$' "$T/ds/seed.env" 2>/dev/null && grep -q 'RUNS_OWN=S3-held$' "$T/ds/seed.env" && ok "gaterc seed: RUNS_RUN is a finished own plan, RUNS_OWN a launched held plan" || bad "gaterc seed plans missing: $(cat "$T/ds/seed.env" 2>/dev/null | tr '\n' ' ')"
 grep -qx 5 "$T/gets" && grep -qx 77 "$T/gets" && ! grep -qx 88 "$T/gets" && grep -q '^gate_seed_held --phase plan --name held' "$T/subs" && ok "gaterc seed: Discover and done-plan jobs waited, held plan not waited" || bad "gaterc seed waits: $(tr '\n' ' ' <"$T/gets")"
+grep -q "^export C06_APP=https://built.example$" "$T/ds/seed.env" 2>/dev/null && grep -q "^export C12_USECASE='Plan Bakes'$" "$T/ds/seed.env" && grep -q '^gate_build --phase install --session S1 --mvp Plan Bakes' "$T/subs" && ok "D-C63-9 seed: builds an App on the fresh session and points c06/c12 at it" || bad "D-C63-9 seed did not build an App: $(tr '\n' ' ' <"$T/ds/seed.env" 2>/dev/null)"
+rm -f "$T/ds/seed.env"; BUILT='{"rows":[{"id":"L02_card","rag":"FAIL","detail":"app=NOT OK"}]}' SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
+[[ ! -e "$T/ds/seed.env" ]] && ok "D-C63-9 seed: a build with no App fails the seed" || bad "D-C63-9 seed wrote seed.env without a built App"
 rm -f "$T/ds/seed.env"; HELD='{"id":null,"note":"launch 200 queued"}' SUBS="$T/subs" GETS="$T/gets" GATE_APPURL=https://x.example PY="$T/bin/submitpy" PATH="$T/fb:$PATH" python3 -I "$C" seed "$T/ds" --profile p >/dev/null 2>&1
 [[ ! -e "$T/ds/seed.env" ]] && ok "gaterc seed: a held plan with no submitted job fails the seed" || bad "gaterc seed accepted an unlaunched held plan"
 printf 'export RUNS_OWN=S3-held\n' >"$T/ds/seed.env"; : >"$T/subs"; printf 'runs SUBMITTED {"run_id": 3, "out": "/o/r"}\n' >"$T/ri"

@@ -26,10 +26,10 @@ def bad(r):
     if str(r.get("id", "")).startswith("N02_openrun") and "deep-link" in str(r.get("detail", "")): return True   # N02 passed without the Open run UI path
     return str(r.get("rag", "")) != "PASS"   # AMBER, NOT-RUN, SKIP, ERROR and empty all fail
 
-def submit(script, label, args, d, p):
+def submit(script, label, args, d, p, sub=""):
     """submit_walk.py --no-wait; returns (run_id, out)."""
     if not APPURL.startswith("https://"): sys.exit("REFUSE: GATE_APPURL is empty")
-    o = subprocess.run([PY, "-I", "submit_walk.py", script, "--app", APPURL, "--label", label, "--no-wait", "--", *args], cwd=HERE, capture_output=True, text=True)
+    o = subprocess.run([PY, "-I", "submit_walk.py", script, "--app", APPURL, "--label", label, "--no-wait", "--", *args], cwd=os.path.join(HERE, sub), capture_output=True, text=True)
     open(f"{d}/{label}.submit", "w").write(o.stdout + o.stderr)
     m = re.search(r"SUBMITTED (\{.*\})", o.stdout)
     if not m:
@@ -54,9 +54,10 @@ def main():
         sess, drun = res.get("session"), body.get("run_id") or body.get("runId")
         if res.get("status") != 200 or not sess or not drun: sys.exit("seed response is not a 200 with session and body.run_id: " + json.dumps(res)[:200])
         if wait(p, str(drun)).get("result_state") != "SUCCESS": sys.exit(f"seed Discover run {drun} did not succeed")
+        app = build_app(p, d, sess)   # D-C63-9: c06/c12 walk an App built on this fresh session (the run4 seed: discover, inventory, build)
         pid = plan_of(p, done)   # REQ-668 gaterc: the Runs page lists only the walk SP's own plans, so RUNS_RUN is a finished plan it launched, not a job run id
         held = plan_of(p, submit("upg_seed.mjs", "gate_seed_held", ["--phase", "plan", "--name", "held"], d, p), finish=False)   # launched last, still running in the runs walk (RUN-1, RUN-2 409, RUN-4); `walks` cancels it
-        open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={pid}\nexport RUNS_OWN={held}\n")
+        open(f"{d}/seed.env", "w").write("".join(f"export {k}={sess}\n" for k in ("SUITE_SESSION", "C12_SESSION", "C06_SESSION", "DOCS_SESSION")) + f"export RUNS_RUN={pid}\nexport RUNS_OWN={held}\nexport C06_APP={app['url']}\nexport C12_USECASE='{app['mvp']}'\n")
         print("seed session", sess, "run", drun, "plans", pid, held); return
     if sys.argv[1] == "walks":  # walks <dir> <runids file>: collect every walk of rc46_walks.sh (all must be green)
         d, rc, seen = sys.argv[2], 0, []
@@ -83,6 +84,20 @@ def main():
             rc |= (not ok)
         sys.exit(rc)
     sys.exit(collect(*sys.argv[2:6], p))
+
+def build_app(p, d, sess):
+    """Build one App on the seed session: its first use case through cujc_buildlife_testlane --phase install; returns {mvp, url}."""
+    run, out = submit("upg_seed.mjs", "gate_inv", ["--phase", "inventory", "--session", sess], d, p)
+    if wait(p, run).get("result_state") != "SUCCESS": sys.exit(f"seed inventory run {run} failed")
+    ucs = (json.loads(db(p, "workspace", "export", out + "/seed_inventory.json", "--format", "AUTO")).get("usecases") or {}).get("usecases") or []
+    mvp = next((u.get("Name") for u in ucs if u.get("Name") and "'" not in u["Name"]), None)
+    if not mvp: sys.exit(f"seed session {sess} has no use case to build")
+    run, out = submit("cujc_buildlife_testlane.mjs", "gate_build", ["--phase", "install", "--session", sess, "--mvp", mvp], d, p, "cuj_c")
+    if wait(p, run).get("result_state") != "SUCCESS": sys.exit(f"seed build run {run} failed")
+    m = next((re.search(r"app=(\S+) ", r.get("detail", "")) for r in rows_of(p, out) if r.get("id") == "L02_card" and r.get("rag") == "PASS"), None)
+    url = json.loads(db(p, "apps", "get", m.group(1), "-o", "json")).get("url", "") if m else ""
+    if not url.startswith("https://"): sys.exit(f"seed build run {run}: no built App URL (L02_card PASS with app=<name> missing)")
+    print("seed built", mvp, "app", url); return {"mvp": mvp, "url": url}
 
 def plan_of(p, sub, finish=True):
     """seed_plan.json of an upg_seed.mjs --phase plan job; the plan counts only with a submitted job (launchPlan); finish=True also waits that job."""
