@@ -144,3 +144,11 @@ def test_resolve_counts_the_table_for_records_mode_and_the_text_follows_the_coun
     assert resolved["available"] == 583
     assert any(s.startswith("SELECT COUNT(*) AS n FROM") for s in spark.statements)
     assert agent_ns["inspire_scope_text"](resolved).startswith(f"583 records of {TABLE} ")
+
+
+def test_one_whole_group_above_the_goal_names_its_real_record_count_not_the_goal(agent_ns):
+    # REQ-292 live red (rc7 W2-C): the wizard said "25,714 records in 1 whole group" while the Plan said "1,000 records"
+    one = dict(WHOLE_GROUPS, values=["amex"], group_records={"amex": 25714})
+    text = agent_ns["inspire_scope_text"](one)
+    assert text.startswith("25,714 records of " + TABLE), text
+    assert "about 1,000" not in text, text
