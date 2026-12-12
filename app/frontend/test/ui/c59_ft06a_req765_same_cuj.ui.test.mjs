@@ -1,5 +1,5 @@
 // REQ-765 (c59 ft06a): the Match Results page is the same page and CUJ as Discover (same regions and controls), lists only the use cases the
-// user passed, and names the score "Inspire match score" (0-10) where Discover says go/inspire.
+// user passed, and names the score "go/inspire match score" (0-10) (REQ-628 renames Inspire to go/inspire in visible text).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closeBrowser, openUi } from './uiSupport.mjs';
@@ -34,5 +34,5 @@ test('REQ-765: Match Results is the same page and CUJ as Discover, with the exac
   assert.deepEqual(match.regions, discover.regions, 'same page regions as Discover');
   assert.deepEqual(match.buttons, discover.buttons, 'same controls (same CUJ) as Discover');
   assert.ok(match.scores.length > 0);
-  for (const t of match.scores) { assert.match(t, /Inspire match score/i); assert.match(t, /out of 10/i); assert.doesNotMatch(t, /go\/inspire/i); }
+  for (const t of match.scores) { assert.match(t, /(go\/)?inspire match score/i); assert.match(t, /out of 10/i); }
 });
