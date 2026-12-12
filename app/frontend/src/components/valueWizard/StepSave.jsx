@@ -7,7 +7,7 @@ import { VALUE_DISCLAIMER, statusLabel } from '../../lib/valueLabels';
 
 // REQ-544, step 5: the terms, a read-only line per ticked kind with the total, the Accept tick and "Accept and save" (the one PUT). After the
 // save the same page shows the total and its status, and the children (range note, history with undo). Numbers are edited on the earlier steps.
-export default function StepSave({ plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
+export default function StepSave({ useCase, plan, answers, yearly, calculated, saved = false, accepted, onAccepted, include, onInclude, children }) {
   const unit = yearly?.total?.unit;
   return (
     <div data-wizard-page={saved ? 'save' : 'terms'} className="flex flex-1 flex-col space-y-1.5">
@@ -18,7 +18,7 @@ export default function StepSave({ plan, answers, yearly, calculated, saved = fa
         <p className="text-sm text-text-secondary">Per year<br /><span className={`text-sm font-semibold ${calculated ? 'text-ok-fg' : 'text-warning-fg'}`}>{statusLabel(calculated)}</span></p>
         <DataShare plan={plan} answers={answers} yearly={yearly} className="ms-auto" />
       </div>
-      <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} />
+      <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={yearly} range={plan?.review?.anchor} wide showShare={false} />
       <div data-accept-summary="" className="rounded-lg border border-border px-3 py-1 text-sm leading-[1.15] text-text-primary">
         <p className="sr-only">Every kind in this value</p>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-0">

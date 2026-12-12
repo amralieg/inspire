@@ -349,7 +349,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {driver && (
           <>
             {rangeWarn}
-            <StepKind plan={plan} driver={driver} kindAt={kindAt} kindOf={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
+            <StepKind useCase={nameOfUseCase(uc)} plan={plan} driver={driver} kindAt={kindAt} kindOf={ticked.length} answers={answers} yearly={yearly} onInput={setInput} status={preview.status} error={preview.error} />
           </>
         )}
         {page === 'market' && (
@@ -371,7 +371,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         {page === 'story' && (
           <>
             <StepQuestion question="Does this story describe the value the way you would?" explainer="The story is written from your numbers. Change any number below until it reads right." example={`"${noun}s a year x what each is worth x your estimate = value per year".`} />
-            <ValueCharts plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
+            <ValueCharts useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} range={plan.review?.anchor} wide />
             <StepStory page="draft" story={story} polish={null} params={params} currency={answers.currency} />
             <details data-story-numbers="" className={fold}>
               <summary className={foldTitle}>{`Every number behind the story (${params.length})`}</summary>
@@ -380,7 +380,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
           </>
         )}
         {last && (
-          <StepSave plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
+          <StepSave useCase={nameOfUseCase(uc)} plan={plan} answers={answers} yearly={yearly} calculated={calculated} saved={done}
             accepted={accepted} onAccepted={setAccepted} include={includeDocs} onInclude={setInclude}>
             {rangeWarn}
             {preview.status === 'error' && <PlainMessage text={preview.error} role="status" dir="auto" className="text-sm text-error-fg" />}

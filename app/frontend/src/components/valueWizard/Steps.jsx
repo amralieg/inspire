@@ -65,7 +65,7 @@ export function StepKinds({ plan, answers, onToggle }) {
 }
 
 // Steps 3: one kind, its asks, its amount and the running total.
-export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInput, status, error }) {
+export function StepKind({ useCase, plan, driver, kindAt, kindOf, answers, yearly, onInput, status, error }) {
   const stale = status === 'error';
   const part = stale ? null : partOf(yearly, driver.id);
   const unit = yearly?.total?.unit;
@@ -90,7 +90,7 @@ export function StepKind({ plan, driver, kindAt, kindOf, answers, yearly, onInpu
       </div>
       {status === 'error' && <PlainMessage text={error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
       <div className="min-w-0 space-y-1.5">
-        <ValueCharts plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} />
+        <ValueCharts useCase={useCase} plan={plan} answers={answers} yearly={stale ? null : yearly} range={plan?.review?.anchor} wide={2} />
       </div>
       </div>
       <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-3 lg:flex lg:flex-col lg:justify-between">
