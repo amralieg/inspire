@@ -12,7 +12,7 @@ import support
 setup = support.load_setup()
 NOTEBOOK = pathlib.Path(support.INSTALLER_DIR).parent / "agent" / "agent" / "dbx_inspire_ai_agent.ipynb"
 SP = "11111111-2222-3333-4444-555555555555"
-READ = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `{0}` TO `SP`"
+READ = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `{0}` TO `SP`"
 
 
 def resp(status=200, payload=None):
