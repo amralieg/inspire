@@ -3,8 +3,8 @@ import { BOX, ROW_BOX } from './ValueBox';
 import { metricStyle } from '../lib/metricStyle';
 
 // REQ-631 (supersedes the uncoloured box of REQ-516/524): the score box is blue with the gauge icon in the Review row and the side panel, like the Runs page.
-// REQ-765: the Match score is named "Inspire match score" (ledger wording), never "go/inspire".
-const MATCH_LABEL = 'Inspire match score';
+// REQ-765, REQ-628: the Match score is named "go/inspire match score", never a bare "Inspire".
+const MATCH_LABEL = 'go/inspire match score';
 // The row box is the compact size, the side panel box is the card size.
 export default function InspireScoreBadge({ score, row = false, avg = false, match = false }) {
   if (score == null && !(row && !avg)) return null;
