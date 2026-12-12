@@ -111,3 +111,11 @@ test('a Build that makes no Data-step choice still sends the Discover scope unch
   }
   assert.deepEqual(JSON.parse(made.jobs[0].params['17_table_scope'])[TABLE].rows, SCOPE[TABLE].rows);
 });
+
+test('REQ-124: the server job trigger checks the Launch scope against the picks it is given, so a Build job is not refused as "not picked"', async () => {
+  const { triggerInspireNotebookJob } = require('../server');
+  const { sessionParams, params } = implementParams({ ...SESSION, table_scope: SCOPE_JSON });
+  const trigger = (opts) => triggerInspireNotebookJob('http://127.0.0.1:1', 'tok', { params: { ...params }, jobType: 'implement', ...opts });
+  await assert.rejects(trigger({}), /Table scope names main\.s\.orders, which is not picked/, 'without the picks the scope looks unpicked');
+  await assert.rejects(trigger({ scopePicks: sessionParams['01_uc_metadata'] }), (err) => !/not picked/.test(err.message), 'with the picks the scope check passes and the run goes on to the job');
+});
