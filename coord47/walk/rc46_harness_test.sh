@@ -91,4 +91,10 @@ SUBMIT_WAIT=2 ONLY=suite PY="$T/py_slow" RUNIDS="$T/ids14" timeout 100 bash "$S"
 [[ $rc -eq 1 ]] && ok "failed submit exits non-zero under a concurrent writer on the old shared log (rc=$rc)" || bad "concurrent writer on /tmp/c53_rc46_suite.log made a failed submit exit $rc"
 r1=$(SUBMIT_WAIT=1 ONLY=suite PY="$T/py_slow" bash "$S" 2>&1 </dev/null | grep -oE 'run ids in [^ ]*|\(see [^)]*\)'); r2=$(SUBMIT_WAIT=1 ONLY=suite PY="$T/py_slow" bash "$S" 2>&1 </dev/null | grep -oE 'run ids in [^ ]*|\(see [^)]*\)')
 [[ -n "$r1" && "$r1" != "$r2" && "$r1" != *c53_rc46_runids.txt* ]] && ok "default RUNIDS is per run (mktemp)" || bad "default RUNIDS is a shared fixed path ($r1 / $r2)"
+# 8 D-C63-7: c12 is submitted first and alone; nothing that creates runs is submitted until the c12 job run is over (N02 needs the fixture among the 5 newest runs)
+{ export T; mkdir -p "$T/o8bin"; printf '#!/bin/bash\necho "submit $*" >>"$T/o8log"\necho "SUBMITTED {\\"run_id\\": 4242, \\"out\\": \\"/x\\"}"\n' >"$T/o8py"
+  printf '#!/bin/bash\necho "get-run $3" >>"$T/o8log"\necho "{\\"state\\":{\\"life_cycle_state\\":\\"TERMINATED\\"}}"\n' >"$T/o8bin/databricks"; chmod +x "$T/o8py" "$T/o8bin/databricks"; : >"$T/o8log"
+  PATH="$T/o8bin:$PATH" ONLY=docs,c12 PY="$T/o8py" RUNIDS="$T/ids8" C12_POLL=1 timeout 60 bash "$S" >"$T/o8" 2>&1 </dev/null
+  a=$(grep -n 'cujc_appassets' "$T/o8log" | head -1 | cut -d: -f1); g=$(grep -n 'get-run 4242' "$T/o8log" | head -1 | cut -d: -f1); b=$(grep -n 'cov_walk_docs' "$T/o8log" | head -1 | cut -d: -f1)
+  [[ -n "$a" && -n "$g" && -n "$b" && $a -lt $g && $g -lt $b ]] && ok "c12 is submitted and finished before docs is submitted ($a<$g<$b)" || bad "c12 not ordered before docs (c12=$a wait=$g docs=$b)"; }
 rm -f "$T"/py_* ; exit $fail

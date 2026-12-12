@@ -60,6 +60,18 @@ sub() { # name dir script label [args...]   ($W/dir/submit_walk.py, --no-wait)
   (cd "$W/$dir" && $PY -I submit_walk.py "$script" --app "$APPURL" --label "$label" --no-wait -- "$@") | rec "$name"
 }
 
+# 0 C12 first, and alone (D-C63-7): N02 opens the fixture run from the 5 newest listed runs, and the walks below (runs throwaway, suite, docs, match) all create runs and push it out of that window.
+# Submit c12, then wait until its job run is over before submitting anything else. C12_WAIT_MAX seconds (default 2400); C12_POLL seconds between looks (default 20).
+sub c12 cuj_c cujc_appassets.mjs c53_c12 --cuj c12 --matrix --session "$C12_SESSION" --usecase "$C12_USECASE"
+if want c12; then
+  c12run=$(grep -m1 '^c12 ' "$RUNIDS" | grep -o '"run_id": [0-9]*' | grep -o '[0-9]*$' || true); t0=$SECONDS
+  while [[ -n "$c12run" ]]; do
+    st=$(databricks jobs get-run "$c12run" -p "${DBX_PROFILE:-my-uae}" -o json 2>/dev/null | python3 -I -c 'import json,sys; print((json.load(sys.stdin).get("state") or {}).get("life_cycle_state",""))' 2>/dev/null || true)
+    [[ "$st" == TERMINATED || "$st" == SKIPPED || "$st" == INTERNAL_ERROR ]] && break
+    (( SECONDS - t0 > ${C12_WAIT_MAX:-2400} )) && { echo "c12 run $c12run did not finish in ${C12_WAIT_MAX:-2400}s (state '$st'); not starting the run-creating walks"; exit 1; }
+    sleep "${C12_POLL:-20}"
+  done
+fi
 # 1 suite: smoke, matrix, start, review (read-only), docs (read-only); no --write; one serverless run with one task per walk
 if want suite; then L=$(mktemp /tmp/c53_rc46_suite.XXXXXX.log)   # walk_suite.py has no --no-wait: it submits, then polls; run it detached and take its SUBMITTED line
   (cd "$W" && exec setsid $PY -I walk_suite.py --app "$APPURL" --session "$SUITE_SESSION" --sha "${RC_SHA:-}" --parallel 4 </dev/null >"$L" 2>&1 &) </dev/null >/dev/null 2>&1   # fully detached: no inherited stdout/stdin, so `| tail` returns
@@ -76,8 +88,6 @@ sub c06 cuj_c cujc_appcore.mjs c53_c06 --cuj c06 --matrix --session "$C06_SESSIO
 # (no standalone A26 score plan: the fixture session 1796784887482771462 had matchResult.state=failed, 0 score boxes (w3_ha26); the match walk's A26 asserts A26_REQ-765_score on its own accepted run)
 # 6 Match: A25 starts its own Match run, A26 accepts it ({session} filled by batch.mjs); never touches c52fx_C
 sub match cuj_a batch.mjs c53_match --plan '[{"id":"A25","script":"match.mjs","args":["--cuj","A25"]},{"id":"A26","script":"match.mjs","args":["--cuj","A26","--session","{session}"]}]'
-# 7 C12 card asset links, six cells in one job (--matrix)
-sub c12 cuj_c cujc_appassets.mjs c53_c12 --cuj c12 --matrix --session "$C12_SESSION" --usecase "$C12_USECASE"
 
 if grep -q 'SUBMITTED FAILED' "$RUNIDS"; then echo "SUBMIT FAILED for: $(grep 'SUBMITTED FAILED' "$RUNIDS" | cut -d' ' -f1 | tr '\n' ' ')(see $RUNIDS)"; exit 1; fi
 RESULTS_BASE="/Workspace/Users/$(databricks current-user me -p "${DBX_PROFILE:-my-uae}" -o json 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["userName"])' 2>/dev/null || echo "<current-user>")/inspire_c47"
