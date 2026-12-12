@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import ProjectionChart from '../value/ProjectionChart.jsx';
 import { moneyText, totalText } from '../../lib/valueWizard.js';
 import { ICON_COMPONENTS } from '../../lib/iconComponents.js';
@@ -6,20 +7,19 @@ import { VERB_ICON, VERB_OF, chartSetOf, dataShareOf, ragOf, rampShares, totalFo
 const DOT = { green: 'bg-ok', amber: 'bg-warning', red: 'bg-error' };
 const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve: 'Revenue ramp over 3 years', cost_waterfall: 'Cost steps down to the total', parts_bars: 'What makes the yearly total' };
 const KindIcon = ({ verb }) => { const I = ICON_COMPONENTS[VERB_ICON[verb]]; return I ? <I aria-hidden="true" data-kind-icon={VERB_ICON[verb]} className="inline h-4 w-4 shrink-0 text-text-secondary" /> : null; };
-const move = { transition: 'all 300ms ease' };
+const move = 'transition-all duration-300 ease-out motion-reduce:transition-none motion-reduce:duration-0'; // REQ-594g: 300 ms, off under prefers-reduced-motion
 
 const RAG_WORD = { green: 'On track', amber: 'Check', red: 'Off range' }; // W65b: the color is never the only signal
 const Dot = ({ rag }) => <span data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`}><span className="sr-only">{RAG_WORD[rag]}: </span></span>;
 const W = 120;
 const H = 40;
-const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H - (H * y) / max}`).join(' ');
+const line = (ys, max) => ys.map((y, i) => `${i ? 'L' : 'M'}${(i * W) / 2} ${H - (H * Math.min(y, max)) / max}`).join(' ');
 
-function Curve({ kind, ys, ys2, label, label2 }) {
-  const max = Math.max(...ys, ...(ys2 || []), 1);
+function Curve({ kind, ys, ys2, label, label2, max }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none" className="h-8 w-full">
-      <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className="text-error-fg" style={move} data-curve={kind} />
-      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" className="text-ok-fg" style={move} aria-label={label2} />}
+      <path d={line(ys, max)} fill="none" stroke="currentColor" strokeWidth="2" className={`text-error-fg ${move}`} data-curve={kind} />
+      {ys2 && <path d={line(ys2, max)} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" className={`text-ok-fg ${move}`} aria-label={label2} />}
     </svg>
   );
 }
@@ -31,22 +31,27 @@ export function DataShare({ plan, answers, yearly, className = '' }) {
   return <p data-data-share={share} data-rag={ragOf('data_share', share)} className={`flex items-center gap-1.5 text-sm text-text-secondary ${className}`}><Dot rag={ragOf('data_share', share)} />{Math.round(share * 100)}% of the inputs read from your data</p>;
 }
 
-export default function ValueCharts({ plan, answers, yearly, range, wide = false, showShare = true }) {
+export default function ValueCharts({ useCase, plan, answers, yearly, range, wide = false, showShare = true }) {
   const parts = (yearly?.parts || []).filter((p) => Number.isFinite(Number(p.amount)));
   if (!parts.length) return null;
   const currency = yearly?.total?.unit || answers?.currency;
   const total = Number(yearly.total?.amount);
   const ramp = rampShares(answers?.economics);
   const top = parts.reduce((a, p) => (p.amount > a.amount ? p : a), parts[0]);
-  const max = Math.max(...parts.map((p) => Math.abs(Number(p.amount))), 1);
+  // REQ-594g: every chart is drawn against one fixed reference, so a bar or curve grows and shrinks with its input. The reference is the top of the review range,
+  // or, with no review, the largest total seen in this dialog.
+  const seen = useRef(0);
+  seen.current = Math.max(seen.current, Math.abs(total) || 0, ...parts.map((p) => Math.abs(Number(p.amount))));
+  const max = Math.max(Number(range?.high) || seen.current, 1);
+  const share = (v) => Math.min(100, (100 * Math.abs(Number(v))) / max);
   let run = 0;
   const body = {
-    loss_curve: <Curve kind="loss_curve" ys={ramp.map(() => top.amount)} ys2={ramp.map((r) => top.amount * (1 - r))} label={`Loss a year without the use case ${moneyText(currency, top.amount)}, with it ${moneyText(currency, top.amount * (1 - ramp[ramp.length - 1]))} in year 3`} label2="With" />,
-    ramp_curve: <Curve kind="ramp_curve" ys={ramp.map((r) => top.amount * r)} label={`Revenue by year, up to ${moneyText(currency, top.amount * ramp[ramp.length - 1])} in year 3`} />,
+    loss_curve: <Curve max={max} kind="loss_curve" ys={ramp.map(() => top.amount)} ys2={ramp.map((r) => top.amount * (1 - r))} label={`Loss a year without the use case ${moneyText(currency, top.amount)}, with it ${moneyText(currency, top.amount * (1 - ramp[ramp.length - 1]))} in year 3`} label2="With" />,
+    ramp_curve: <Curve max={max} kind="ramp_curve" ys={ramp.map((r) => top.amount * r)} label={`Revenue by year, up to ${moneyText(currency, top.amount * ramp[ramp.length - 1])} in year 3`} />,
     cost_waterfall: (
       <div className="space-y-0.5">
         {parts.map((p) => { const start = run; run += Number(p.amount); return (
-          <div key={p.id} role="img" aria-label={`${p.label} ${moneyText(currency, p.amount)}`} className="flex h-3 items-center rounded-sm bg-bg-subtle"><span className="block h-full bg-ok" style={{ ...move, marginInlineStart: `${(100 * start) / (total || 1)}%`, width: `${Math.max(2, (100 * Number(p.amount)) / (total || 1))}%` }} /></div>
+          <div key={p.id} role="img" aria-label={`${p.label} ${moneyText(currency, p.amount)}`} className="flex h-3 items-center rounded-sm bg-bg-subtle"><span className={`block h-full bg-ok ${move}`} style={{ marginInlineStart: `${(100 * start) / max}%`, width: `${Math.max(2, share(p.amount))}%` }} /></div>
         ); })}
       </div>
     ),
@@ -55,7 +60,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
         {parts.map((p) => (
           <div key={p.id} data-chart-bar={p.id} className="flex items-center gap-2 text-sm">
             <span className="flex w-28 shrink-0 items-center gap-1 text-text-secondary" title={p.label}><KindIcon verb={p.verb} /><span className="truncate">{p.label}</span></span>
-            <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-bg-subtle"><span className="block h-full bg-db-red" style={{ ...move, width: `${Math.max(2, (100 * Math.abs(Number(p.amount))) / max)}%` }} /></span>
+            <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-bg-subtle"><span className={`block h-full bg-db-red ${move}`} style={{ width: `${Math.max(2, share(p.amount))}%` }} /></span>
             <span className="flex w-20 shrink-0 items-center justify-end gap-1 font-semibold tabular-nums"><Dot rag={ragOf('amount', p.amount, range && { low: 0, high: range.high })} />{moneyText(currency, p.amount)}</span>
           </div>
         ))}
@@ -71,7 +76,7 @@ export default function ValueCharts({ plan, answers, yearly, range, wide = false
       <div className={wide ? 'grid items-stretch gap-1.5' : 'space-y-1.5'} style={wide ? { gridTemplateColumns: wide === true ? chartSetOf({ plan, yearly }).map((k) => (k === 'projection_bars' ? 'minmax(0, 1.6fr)' : 'minmax(0, 1fr)')).join(' ') : `repeat(${wide}, minmax(0, 1fr))` } : undefined}>
       {chartSetOf({ plan, yearly }).map((kind) => (
         <section key={kind} data-chart-kind={kind} className={`min-w-0 ${kind === 'projection_bars' ? '' : 'rounded-lg border border-border px-3 py-1.5'}`} style={wide === 2 && kind === 'projection_bars' ? { gridColumn: '1 / -1' } : undefined}>
-          {kind !== 'projection_bars' && <h4 className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><KindIcon verb={VERB_OF[kind] || top.verb} />{TITLE[kind]}</h4>}
+          {kind !== 'projection_bars' && <h4 data-chart-heading="" className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"><KindIcon verb={VERB_OF[kind] || top.verb} /><span className="min-w-0 truncate" title={`${useCase ? `${useCase}: ` : ''}${TITLE[kind]}, mostly ${top.label}`}>{useCase ? `${useCase}: ` : ''}{TITLE[kind]}<span className="font-normal text-text-secondary">, mostly {top.label}</span></span></h4>}
           {body[kind]}
         </section>
       ))}

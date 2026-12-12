@@ -19,7 +19,7 @@ const mount = (app, plan = PLAN4) => {
     const i = req.body.answers.drivers.time_saved.inputs;
     const amount = 8352 * i.people * i.hours_saved * i.cost_per_hour;
     res.json({ yearly: { verb: 'REDUCE COST', period: 'Per Year', currency: 'USD', total: { unit: 'USD', amount }, estimated: true, calculated: false,
-      parts: [{ id: 'time_saved', label: 'Time saved', amount, inputs: [{ id: 'events_per_year', value: 8352 }, ...Object.entries(i).map(([id, value]) => ({ id, value }))] }], case_noun: 'record', attribution_pct: 100 } });
+      parts: [{ id: 'time_saved', label: 'Time saved', verb: 'REDUCE COST', amount, inputs: [{ id: 'events_per_year', value: 8352 }, ...Object.entries(i).map(([id, value]) => ({ id, value }))] }], case_noun: 'record', attribution_pct: 100 } });
   });
   mountWizard({ planReply: { plan } })(app);
 };
@@ -136,5 +136,44 @@ test('V5 (REQ-594g): changing an input moves the chart total and its RAG dot (re
     await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('1');
     await page.waitForFunction((b) => document.querySelector('[data-value-charts] [data-value-total]')?.textContent !== b, before, { timeout: 15000 });
     assert.equal(await total.getAttribute('data-rag'), 'green', '8352 x 1 x 1.8 x 1 = 15k is inside the reviewed range');
+  } finally { await ui.close(); }
+});
+
+// REQ-594g (C65 hi3, D-C65-14): the bar shapes move with the inputs, the move is a short transition that reduced motion turns off, and each chart set is headed by the use case.
+const REVIEWED = { ...PLAN4, review: { approved: true, amount: 50000, anchor: { low: 1000, high: 100000, typical: 50000 } } };
+const barBox = (dialog) => dialog.locator('[data-chart-kind="cost_waterfall"] [role="img"] > span').first().evaluate((el) => el.getBoundingClientRect().width);
+const openKind = async (page, card) => { const dialog = await openWizard(page, card); await goTo(dialog, 'driver:time_saved'); await ready(page); await dialog.locator('[data-value-charts] [data-chart-kind="cost_waterfall"] [role="img"] > span').first().waitFor({ timeout: 15000 }); return dialog; };
+
+test('V6a (REQ-594g): a bar grows and shrinks with its input, drawn against the review range and not against the largest bar', async () => {
+  const { ui, card, page } = await openCard((app) => mount(app, REVIEWED));
+  try {
+    const dialog = await openKind(page, card);
+    const before = await barBox(dialog);
+    await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('1');
+    await page.waitForFunction(async (b) => { const w = document.querySelector('[data-chart-kind="cost_waterfall"] [role="img"] > span')?.getBoundingClientRect().width; return w !== undefined && Math.abs(w - b) > 5; }, before, { timeout: 15000 });
+    await page.waitForTimeout(500); assert.ok(await barBox(dialog) < before * 0.5, `the bar shrank from ${before}`);
+  } finally { await ui.close(); }
+});
+
+test('V6b (REQ-594g): the bar move is a transition of 300 ms or less, and 0 under reduced motion', async () => {
+  const dur = (dialog) => dialog.locator('[data-chart-kind="cost_waterfall"] [role="img"] > span').first().evaluate((el) => getComputedStyle(el).transitionDuration);
+  for (const [mode, ok] of [['no-preference', (d) => d > 0 && d <= 0.3], ['reduce', (d) => d === 0]]) {
+    const { ui, card, page } = await openCard((app) => mount(app, REVIEWED));
+    try {
+      await page.emulateMedia({ reducedMotion: mode });
+      const d = parseFloat(await dur(await openKind(page, card)));
+      assert.ok(ok(d), `${mode}: transition-duration is ${d}s`);
+    } finally { await ui.close(); }
+  }
+});
+
+test('V6c (REQ-594g): each chart is headed by the use case name and its top driver', async () => {
+  const { ui, card, page } = await openCard((app) => mount(app, REVIEWED));
+  try {
+    const dialog = await openKind(page, card);
+    const name = (await dialog.getAttribute('aria-label') ?? (await text(dialog.locator('h2').first()))).replace(/^Calculating Value at Stake for /, '');
+    const heads = await dialog.locator('[data-value-charts] [data-chart-heading]').allInnerTexts();
+    assert.ok(heads.length > 0 && name.length > 0);
+    for (const h of heads) assert.ok(h.includes(name) && h.includes('Time saved'), `heading "${h}" holds "${name}" and the top driver`);
   } finally { await ui.close(); }
 });
