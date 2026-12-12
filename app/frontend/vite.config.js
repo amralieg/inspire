@@ -19,6 +19,8 @@ const jspdfOffline = () => ({
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), bootGuard(), jspdfOffline()],
+  // REQ-806: the PDF worker (src/lib/docgen/pdfWorker.js) imports jspdf, whose lazy imports split it into chunks, which only an ES module worker can load.
+  worker: { format: 'es', plugins: () => [jspdfOffline()] },
   resolve: {
     dedupe: ['react', 'react-dom', 'react/jsx-runtime'],
     // FX-113: jspdf's doc.html() deps are never used; ship neither chunk (see jspdfHtmlStub.js).
