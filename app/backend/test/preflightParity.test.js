@@ -102,6 +102,10 @@ test('a built-in sample the App cannot read but the person can is copied by the 
   const neither = await preflight({ useCase, tokenKind: 'app', forwardedToken: PERSON, sqlErrors: { '`samples`.`bakehouse`': denied } });
   assert.equal(neither.data.checks.sources.ok, false, 'a sample nobody can read is still refused');
   assert.deepEqual(neither.data.app_unreadable.builtin, [SAMPLE]);
+  // REQ-038: no grant button that cannot work: nobody can grant on the samples catalog, so no grant statements and no Permission Required entry.
+  assert.deepEqual(neither.data.app_unreadable.grants, []);
+  assert.equal(neither.data.app_unreadable.can_grant, false);
+  assert.equal(neither.data.checks.sources.permission ?? null, null, JSON.stringify(neither.data.checks.sources.permission));
   assert.doesNotMatch(neither.data.app_unreadable.text, /copy with the SQL shown|pick your copy/);
 });
 
