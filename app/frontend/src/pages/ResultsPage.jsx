@@ -187,7 +187,7 @@ export default function ResultsPage({
     notebookPath: settingsNotebookPath,
     serverEnvHasPat,
     showcase = '',
-    canManage = true,
+    canManage: canManageApp = true,
   } = settings;
 
   // Track settings — update when they arrive from bootstrap
@@ -1220,6 +1220,7 @@ export default function ResultsPage({
 
   // Find generation path from selected session
   const selectedSession = sessions.find(s => String(s.session_id) === String(selectedSessionId));
+  const canManage = canManageApp || selectedSession?.mayRename === true; // D-C52-20 (REQ-023): the session's launcher may rename its use cases
   const generationPath = generationFolder({
     generationPath: selectedSession?.generation_path || selectedSession?.widget_values?.generation_path || runPath,
     notebookPath: settings?.notebookPath || '',

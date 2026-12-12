@@ -38,7 +38,7 @@ async function openAtSummary(overrides, { change }) {
   return ui;
 }
 
-test('Check again on the source refusal re-runs the preflight and, once the owner granted, clears the refusal and offers Build (REQ-042)', async () => {
+test('C47-CUJ-C-F09: Check again on the source refusal re-runs the preflight and, once the owner granted, clears the refusal and offers Build (REQ-042)', async () => {
   const live = { fixed: false };
   const ui = await openAtSummary({ tokenKind: 'app', forwardedToken: PERSON, abacUnreadable: (token) => token === APP_TOKEN && !live.fixed }, { change: true });
   const { page } = ui;

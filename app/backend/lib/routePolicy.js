@@ -205,6 +205,11 @@ const ROUTE_POLICY = {
   'POST /api/inspire/runplans/move': tracked('move a queued run of your session plan one place up or later in the queue', 'moves only a run the caller stored; saves the order in the run row of the App and starts nothing'),
   'POST /api/inspire/runplans/start': tracked('start a deferred run of your session plan', 'starts or queues only a run the caller stored, as the App, like POST /api/run'),
   'POST /api/inspire/runplans/cancel': tracked('cancel a deferred, queued or running run of your session plan', 'cancels only a run the caller stored'),
+  'POST /api/inspire/runplans/archive': tracked('archive a finished run of your session plan', 'archives only a done, failed or cancelled run the caller stored'),
+  'POST /api/inspire/runplans/restore': tracked('restore an archived run of your session plan', 'restores only a run the caller stored'),
+  'POST /api/inspire/runplans/delete': tracked('delete a finished or archived run of your session plan', 'deletes only the run state row and use-case rows of a run the caller stored; never an App, dashboard or Genie space'),
+  'GET /api/inspire/runplans/assets': tracked('list the Apps, dashboards and Genie spaces a run built', 'reads only the implement rows of a run the caller stored'),
+  'GET /api/inspire/runplans/saved_cost': tracked('read the saved discovery cost of a run', 'reads only a run the caller stored'),
   'POST /api/inspire/runplans/tick': tracked('advance the run queue now', 'launches only runs already queued by their owners, as the App, like POST /api/run'),
   // c39 (REQ-585): the labelling progress n of N of a launch; the route answers only the person who launched.
   'GET /api/inspire/labels/progress': anyone('read how many tables the launch has labelled so far, for the person who launched it', 'reads one in-memory counter and answers only the launcher of that session, anyone else gets 0 of 0; no Databricks call'),
@@ -243,7 +248,8 @@ const ROUTE_POLICY = {
   'POST /api/inspire/docs/translate': tracked('translate the selected use case texts for a document language'),
   'POST /api/inspire/docs/infographic-pick': tracked('pick the infographic scenario and write its text for one use case'),
   'POST /api/inspire/sync-genie-flags': managers('change the Genie flags of use cases'),
-  'POST /api/inspire/usecase-name': managers('rename a use case'),
+  // D-C52-20 (REQ-023): the person who launched the session may rename its use cases; everyone else stays manager-only.
+  'POST /api/inspire/usecase-name': { rule: 'launcher', action: 'rename a use case', target: sessionTarget, identity: 'app', why: GATED },
   'DELETE /api/inspire/session': { rule: 'launcher', action: 'delete it', target: sessionTarget, identity: 'app', why: GATED },
   'GET /api/inspire/log': { rule: 'launcher', action: 'read its run log', target: sessionTarget, identity: 'app', why: GATED },
   'POST /api/inspire/generate-genie': owners('add a Databricks AI instruction', { target: genieTarget, launcherOwnsUnbuilt: true }),

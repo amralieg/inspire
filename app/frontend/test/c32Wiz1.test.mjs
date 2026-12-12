@@ -54,7 +54,7 @@ test('REQ-642: the step pills are the eight steps (REQ-789: Path is its own step
 const dom = (name, n, signal) => ({ name, signal, tables: Array.from({ length: n }, (_, i) => `c.s.${name}_${i}`) });
 const input = { domains: [dom('Sales', 12, 9), dom('Orders', 10, 8), dom('Product', 9, 7), dom('Crypto', 3, 6), dom('Booking', 2, 5)], hubs: [], links: [] };
 
-test('REQ-648, REQ-830: Review ticks every run by default (supersedes the REQ-587 top 2); a small domain stays a run with its merge offer', () => {
+test('REQ-648, REQ-830, C47-CUJ-A-A32: Review ticks every run by default (supersedes the REQ-587 top 2); a small domain stays a run with its merge offer', () => {
   assert.equal(planner.reviewDefaults, undefined);
   const plan = planRuns(input);
   assert.deepEqual(plan.runs.map((r) => r.domain), ['Sales', 'Orders', 'Product', 'Crypto', 'Booking']);

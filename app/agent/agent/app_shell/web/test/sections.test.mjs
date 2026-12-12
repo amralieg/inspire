@@ -546,7 +546,7 @@ async function openKind(kind, hash) {
   return { id, ...(await openApp(browser, served.base, info, { hash: hash(id), routes, ready: '[data-ready]', watch: prefsFirst(MY_KEY, PERSON, {}) })) };
 }
 
-test('every one of the 33 queue kinds opens Work from the Screen screen and Work shows the status tabs', { timeout: 300000 }, async () => {
+test('REQ-426: every one of the 33 queue kinds opens Work from the Screen screen and Work shows the status tabs', { timeout: 300000 }, async () => {
   const queues = REGISTRY.kinds.filter(queueKind);
   assert.equal(queues.length, 33);
   for (const kind of queues) {
@@ -562,7 +562,7 @@ test('every one of the 33 queue kinds opens Work from the Screen screen and Work
   }
 });
 
-test('the 18 plan, forecast, scenario, explore and ask kinds never show the queue Work: each opens the work of its own mode', { timeout: 300000 }, async () => {
+test('REQ-426: the 18 plan, forecast, scenario, explore and ask kinds never show the queue Work: each opens the work of its own mode', { timeout: 300000 }, async () => {
   const others = REGISTRY.kinds.filter((k) => !queueKind(k));
   assert.equal(others.length, 18);
   const own = [];

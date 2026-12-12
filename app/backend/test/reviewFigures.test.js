@@ -338,3 +338,11 @@ test('RC7W-W3-05: runFigures is the Start card figures function for one run (sam
   assert.deepEqual(one, list);
   assert.equal(seen[0], seen[2], 'one SQL text for both');
 });
+
+test('C47-CUJ-B-GAPS-G18: the portfolio carries the documents of every run (use cases with docs_generated_at), none when the column is missing', () => {
+  const uc = R.portfolioUseCaseStatement('`c`.`s`.`__inspire_usecases`');
+  assert.ok(uc.sql.includes('docs_generated_at IS NOT NULL THEN 1 ELSE 0 END) AS INT) AS docs'), 'one aggregate, no per-run call');
+  assert.ok(R.portfolioUseCaseStatement('`c`.`s`.`__inspire_usecases`', new Set(['session_id'])).sql.includes('CAST(0 AS INT) AS docs'));
+  const view = R.portfolioView({ useCases: [{ sid: null, is_total: '1', use_cases: '10', docs: '10' }, { sid: '42', is_total: '0', use_cases: '10', docs: '10' }] });
+  assert.equal(view.sessions['42'].docs, 10);
+});

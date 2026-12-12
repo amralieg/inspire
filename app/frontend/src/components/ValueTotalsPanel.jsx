@@ -237,7 +237,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
   const k = currency ? fxTo(raw.currency, currency) : 1; // REQ-103: shown in the chosen currency
   const got = k && k !== 1 ? { ...raw, currency, amount: raw.amount * k, rate_per_hour: raw.rate_per_hour * k } : raw;
   return (
-    <div data-inspire-value-box="" data-consultant-saved="" className={`inline-flex min-w-[8rem] flex-col rounded-lg border border-border bg-surface px-3 py-1.5 ${className}`}>
+    <div data-inspire-value-box="" data-consultant-saved="" data-metric="saved" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('saved').box} ${className}`}>
       <span className="font-semibold uppercase tracking-wide text-text-secondary">Discovery effort saved</span>
       {counts ? <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button> : <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>}
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
@@ -251,13 +251,13 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
 export function RunValueLine({ value, label = RUN_VALUE_LABEL, className = '', compact = false, plain = false, mvpsLive }) {
   const totals = value?.totals || [];
   // F18: a caller that knows the run's live MVPs passes mvpsLive; without it the value's own MVP build count is the fallback.
-  const counts = consultantCounts({ useCases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps });
+  const counts = consultantCounts({ useCases: value?.n ?? Number(value?.n_calculated || 0) + Number(value?.n_estimated || 0), mvpsLive: mvpsLive ?? value?.n_mvps, docs: value?.n_docs }); // REQ-594k: n_docs is the run's documents from the portfolio
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   const n = value ? statusCounts(value.n_calculated ?? 0, value.n_estimated ?? 0) : '';
   return (
     <div data-run-value="" className={`text-caption text-text-secondary ${className}`}>
       {totals.length > 0 ? (
-        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('value').box}`}>
+        <div data-run-value-box="" data-metric="value" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('runValue').box}`}>
           <span data-run-phrase="" className={`font-semibold uppercase tracking-wide text-text-secondary ${compact ? 'whitespace-nowrap' : ''}`}>{label}</span>
           <span className="text-[18px] font-extrabold tabular-nums"><RunValueTotal value={value} neutral /></span>
           {compact ? (

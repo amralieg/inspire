@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-13 (D06 Hebrew offered as a document language) is covered here.
 // C47-CUJ-B-BUG-13 (REQ-503, D06): Hebrew is a document language.
 import test from 'node:test';
 import assert from 'node:assert/strict';

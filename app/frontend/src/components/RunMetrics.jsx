@@ -47,7 +47,7 @@ export function RunBoxes({ status, score, value, valueKnown, uses, mvps, docs = 
     <div data-run-boxes="" data-run-value="" className={`${RUN_COLS} w-[42rem] shrink-0 max-md:w-full max-md:grid-cols-1`}>
       <StatBox metric="score" label="Average score" hooks={{ 'data-score-box': '' }} {...scoreBox} />
       <StatBox metric="value" label={RUN_VALUE_LABEL} hooks={{ ...(amount && !waiting ? { 'data-run-value-box': '' } : {}) }} figureHooks={amount && !waiting ? { 'data-run-value-total': '', 'data-run-value-state': calculated ? 'calculated' : 'estimated' } : {}} {...valueBox} />
-      <StatBox metric="saved" label="Discovery cost saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
+      <StatBox metric="saved" label="Discovery effort saved" hooks={{ role: 'button', tabIndex: 0, 'aria-expanded': hours, 'data-saved-open': '', onClick: (e) => { e.stopPropagation(); setHours(!hours); }, onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHours(!hours); } } }} {...savedBox} />
       {hours && <div className="pointer-events-auto relative z-10 col-span-3 rounded-lg border border-border bg-surface p-3"><ConsultantHours counts={consultantN} /></div>}
     </div>
   );

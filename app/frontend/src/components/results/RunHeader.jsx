@@ -23,7 +23,7 @@ function Tile({ metric }) {
 function ValueCard({ value, why, setWhy }) {
   const calculated = Number(value?.n_calculated) > 0 && !(Number(value?.n_estimated) > 0);
   return (
-    <div aria-label={RUN_VALUE_LABEL} role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('value').box}`}>
+    <div aria-label={RUN_VALUE_LABEL} role="group" data-run-value="" data-run-value-box="" data-metric="value" className={`${CARD} ${metricStyle('runValue').box}`}>
       <span className={`${CAP} flex items-center gap-2`}><Tile metric="value" />{RUN_VALUE_LABEL} · per year</span>
       <span className="my-0.5 text-[28px] font-extrabold leading-tight tabular-nums text-db-red-fg"><RunValueTotal value={value} neutral separate /></span>
       <span className="text-caption text-text-secondary">
@@ -55,11 +55,11 @@ function ConsultantCard({ counts }) {
   const got = consultantSaved(counts, draft);
   return (
     <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" data-metric="saved" className={`${CARD} ${metricStyle('saved').box}`}>
-      <span className={`${CAP} flex items-center gap-2`}><Tile metric="saved" />Discovery effort saved · this run</span>
+      <span className={`${CAP} flex items-center gap-2 text-text-primary`}><Tile metric="saved" />Discovery effort saved · this run</span>
       <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="my-0.5 self-start rounded-md text-start text-[28px] font-extrabold leading-tight tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</button>
-      <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
+      <span className="text-caption text-text-primary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-secondary">Typical rates. <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>See the hours</button> to change them.</span>
+        <span className="text-caption text-text-primary">Typical rates. <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>See the hours</button> to change them.</span>
       </div>
       {open && <ConsultantHours counts={counts} onDraft={setDraft} className="mt-3 border-t border-border pt-3" />}
     </div>

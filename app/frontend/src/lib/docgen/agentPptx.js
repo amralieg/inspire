@@ -353,11 +353,6 @@ function domainSlide(d, m, dom) {
 }
 
 const CM = 0.5; const CW = W - 2 * CM; // use case slides: 0.5 in margins
-const parseMoney = (t) => {
-  const m = /([\d,]*\.?\d+)\s*([KMB])?/i.exec(String(t));
-  return m ? Number(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1) : 0;
-};
-
 // The use case slide header: rank badge, domain kicker and the title led by the UC id; the ribbons and the notebook button in one row under it.
 const ucPills = (d, v) => [[v.meetsBar, C.green, C.on_teal], [v.star, C.gold, C.gold_ink], [v.coverage?.[0], C.coral, C.on_teal], [v.notebook && `${d.m.T('doc_open_notebook')} ↗`, C.teal, C.on_teal]].filter((q) => q[0]);
 function ucHead(d, s, v, room) { // room: words left of the 60-word slide once the body texts are as short as they go; a ribbon that still does not fit goes to the speaker notes (returned)
@@ -404,7 +399,7 @@ function useCaseSlide(d, m, v) {
   if (proj.length) {
     const cx = RX; const cw = RW;
     d.rect(s, cx, cy, cw, BH, C.page, { radius: 0.12, line: [C.line, 1] });
-    const nums = proj.map((q) => parseMoney(q.likely)); const peak = Math.max(1, ...nums);
+    const nums = proj.map((q) => q.n); const peak = Math.max(1, ...nums);
     const div = peak >= 1e9 ? 1e9 : peak >= 1e6 ? 1e6 : peak >= 1e3 ? 1e3 : 1;
     const cur = /^[^\d]*/.exec(String(proj[0].likely))[0].trim(); const unit = { 1e3: 'K', 1e6: 'M', 1e9: 'B', 1: '' }[div];
     const labels = proj.map((q) => T('value_year_n', { n: q.year })); const values = nums.map((n) => Math.round((n / div) * 100) / 100);

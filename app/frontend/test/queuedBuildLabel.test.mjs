@@ -15,3 +15,10 @@ test('a build whose run has started reads MVP running (REQ-355 must-exclude: que
   assert.equal(implementState({ spec_version: 2, status: 'filling' }).label, 'MVP running');
   assert.equal(implementState({ spec_version: 2, status: 'building_outputs' }).queued, undefined);
 });
+
+test('a queued build moves to running and never keeps the queued flag through the status loop (REQ-355)', () => {
+  const seen = ['queued', 'building_outputs', 'filling'].map((status) => implementState({ spec_version: 2, status }));
+  assert.deepEqual(seen.map((s) => !!s.queued), [true, false, false]);
+  assert.deepEqual(seen.map((s) => s.group), ['in_progress', 'in_progress', 'in_progress']);
+  assert.deepEqual(seen.map((s) => s.label), ['MVP running', 'MVP running', 'MVP running'], 'REQ-355: every step of the loop reads MVP running');
+});

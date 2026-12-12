@@ -38,12 +38,14 @@ test('the tile names what it compares with in the one text shell_sql holds', () 
 
 test('a compared KPI reads its change against the previous run, whatever run dates are picked', async () => {
   const { page, seen, context } = await open({ now: 48, before: 40 });
-  assert.equal(await itemsTile(page), `\u25b2 20.0% ${VS}`);
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(await itemsTile(page), `\u25b2 20% ${VS}`);
   assert.equal(await page.locator('.kpi .delta.is-bad').count(), 1, 'more items on the list is bad when the KPI says down');
   await page.locator('.fld--range select').selectOption('3m');
   await idle(page);
   assert.deepEqual(seen.pages.at(-1).filters.run_date, { from: '2026-08-01', to: '2026-10-15' });
-  assert.equal(await itemsTile(page), `\u25b2 20.0% ${VS}`, 'the comparison never names the picked dates');
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(await itemsTile(page), `\u25b2 20% ${VS}`, 'the comparison never names the picked dates');
   assert.equal(await page.locator('.kpi').first().locator('.kpi-s').innerText(), '\u00a0', 'a KPI without compare shows no change');
   assert.deepEqual(seen.errors, []);
   await context.close();
@@ -70,7 +72,8 @@ test('a change too small to show reads as unchanged, with the marks and words sh
 
 test('a real 0.1% change keeps its mark and number, and a zero previous reads from 0, never as no earlier run', async () => {
   const real = await open({ now: 100.1, before: 100 });
-  assert.equal(await itemsTile(real.page), `\u25b2 0.1% ${VS}`);
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(await itemsTile(real.page), `\u25b2 <1% ${VS}`);
   assert.equal(await real.page.locator('.kpi').nth(2).locator('.delta.is-bad').count(), 1);
   await real.context.close();
   const zero = await open({ now: 4, before: 0 });
@@ -102,7 +105,8 @@ test('a KPI caption is a note under its number whether or not a change is shown,
   const captioned = KPIS.map((k) => (k.id === 'items' ? { ...k, caption: note } : k));
   const changed = await open({ now: 48, before: 40 }, captioned);
   assert.equal(await changed.page.locator('.kpi').nth(2).locator('.kpi-note').innerText(), note, 'the note stays when the change is shown');
-  assert.equal(await itemsTile(changed.page), `\u25b2 20.0% ${VS}`, 'the change line keeps its own text');
+  // D-C52-16 (Q12 b, Amr autonomy INS-AMR-16): whole numbers per D-AMR-02/REQ-821b
+  assert.equal(await itemsTile(changed.page), `\u25b2 20% ${VS}`, 'the change line keeps its own text');
   assert.equal(await changed.page.locator('.kpi-note').count(), 1, 'only the KPI with a caption shows a note');
   await changed.context.close();
   const plain = await open({ now: 1234567, before: 1100000 }, KPIS);

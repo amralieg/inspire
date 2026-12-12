@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { RECOMMENDED_RUNS, foldRuns, mergeDomains, moveTable, planRuns, reorderRuns, selectRecommended, toPlanObjects, toggleRun } from '../../lib/runPlanner';
 import { estimateRunSeconds, formatEstimate, sumSeconds } from '../../lib/runTimeEstimate';
 import BusyNote from '../BusyNote';
+import Button from '../ui/Button';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
 
@@ -31,7 +32,7 @@ const withPlans = (whole, key, sessionId, plannedAt) => {
 // RC7W-W1a-09: the run check the launch makes, asked once for the whole list; its refusal names every table the person cannot read.
 const readCheck = (apiFetch, warehouseId, launchParams) => (names) => apiFetch('/api/run/check', { raise: false, method: 'POST',
   body: JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }) })
-  .then(() => ({ ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable_all || err?.body?.unreadable || [], error: err?.message }));
+  .then((c) => (Array.isArray(c?.pending) && c.pending.length ? { ok: false, unreadable: [], error: `still checking ${c.pending.join(', ')}` } : { ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable_all || err?.body?.unreadable || [], error: err?.message }));
 
 export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, settings, launchParams }) {
   const raw = useMemo(() => inputOf(draft), [draft?.domains, draft?.hubs, draft?.links, draft?.tables, draft?.path, draft?.useCases]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -39,12 +40,13 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
   const askKey = JSON.stringify(names);
   const canAsk = Boolean(apiFetch && launchParams && names.length);
   const [read, setRead] = useState(null); // { key, left, error }: the tables the person cannot read, for this table list
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     if (!canAsk) return undefined;
     let live = true;
     splitReadable(names, readCheck(apiFetch, settings?.warehouseId, launchParams)).then((r) => { if (live) setRead({ key: askKey, left: r.left, error: r.error }); });
     return () => { live = false; };
-  }, [askKey, canAsk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [askKey, canAsk, again]); // eslint-disable-line react-hooks/exhaustive-deps
   const checking = canAsk && read?.key !== askKey;
   const unreadable = read?.key === askKey ? read.left : [];
   const error = read?.key === askKey ? read.error || '' : '';
@@ -157,6 +159,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
       ) : null}
       <p data-runs-sequential className="text-xs text-text-secondary">The runs go one after another, and you can change your mind at any point: remove one, move it up, or push it later.</p>
       {blocked && <p data-runs-blocked role="alert" className="text-sm font-medium text-error-fg">{blocked}</p>}
+      {error && <Button variant="secondary" data-runs-check-again="" onClick={() => { setRead(null); setAgain((n) => n + 1); }}>Check again</Button>}
     </section>
   );
 }

@@ -44,3 +44,41 @@ def test_a_genie_round_that_runs_past_its_time_bound_is_stopped_and_reported_as_
     result = runner.run("x", str(tmp_path / "w"))
     assert result["timed_out"] is True and result["exit"] != 0
     assert result["seconds"] < 30, f"the round ran {result['seconds']}s past its 1s bound"
+
+
+def test_a_slow_genie_stage_is_capped_at_its_budget_across_rounds(agent_ns, monkeypatch):
+    """REQ-120: a build stage (all its Genie rounds plus deploys) is capped at IMPLEMENT_STAGE_BUDGET_S; the live MVP build ran
+    its notebook stage 56 min over 3 rounds. A fake clock makes each round take 30 min: round 2 gets only the time left, and no
+    third round starts."""
+    import time as real_time
+
+    budget = agent_ns.get("IMPLEMENT_STAGE_BUDGET_S", 40 * 60)
+    assert budget <= 40 * 60
+    clock = [real_time.time()]
+    monkeypatch.setattr(real_time, "time", lambda: clock[0])
+
+    class SlowRunner(_FakeRunner):
+        timeout_s = agent_ns["GENIE_CODE_TIMEOUT_S"]
+
+        def __init__(self):
+            super().__init__([{"exit": 0}] * 3)
+            self.bounds = []
+
+        def run(self, prompt, work_dir, schema=None, label=""):
+            self.bounds.append(self.timeout_s)
+            clock[0] += 30 * 60
+            return super().run(prompt, work_dir, schema, label)
+
+    inst = _flow_inspire(agent_ns, [])
+    inst.logger = MagicMock()
+    inst._implement_emit = MagicMock(return_value=None)
+    runner = SlowRunner()
+
+    def deploy(work):
+        raise RuntimeError("preview failed")
+
+    context = {"uc_id": "N01-U01", "key": (5150, "N01-U01", 1)}
+    with pytest.raises(agent_ns["ImplementGenieExhausted"]):
+        inst._implement_genie_loop(context, runner, "Dashboard", "write it", deploy)
+    assert len(runner.bounds) == 2, f"a third round started after the stage budget: {runner.bounds}"
+    assert runner.bounds[1] <= budget - 30 * 60, f"round 2 must get only the time left: {runner.bounds}"

@@ -12,7 +12,7 @@ import { agentLabelTexts, buildAgentModel } from './docgen/agentModel.js';
 import { resolveTheme } from './docgen/docStyles.js';
 import { storyFrom, storyTexts } from './docgen/storyParts.js';
 import { trackingIdOf } from './useCaseFields.js';
-import { moneyText } from './valueWizard.js';
+import { localizeMoneyIn, moneyText } from './valueWizard.js';
 import { summaryOf } from './docgen/docModel.js';
 import { layoutOf, orderedColumns } from './docgen/docOptions.js';
 import { labelTexts, labelsFrom } from './docgen/docLabels.js';
@@ -87,6 +87,7 @@ export function modelFor({ businessName, useCases, values, options, language, id
   const picked = useCases.filter((uc) => ids.includes(trackingIdOf(uc)));
   const m = buildDocModel({ businessName, useCases: picked, values, options: { ...options, languages: [language] }, summary, foundations, runUseCases: useCases });
   if (!translated) return m;
+  translated = Object.fromEntries(Object.entries(translated).map(([k, v]) => [k, localizeMoneyIn(v, language)]));
   m.labels = labelsFrom(translated);
   m.story = storyFrom(translated);
   // REQ-526 part E: the executive summary is translated with the other texts, one entry per paragraph.

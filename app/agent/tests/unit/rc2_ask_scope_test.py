@@ -117,6 +117,28 @@ def test_the_topic_check_names_the_source_tables_and_columns_not_only_the_title(
     assert "highest total sales last month" in system and "general knowledge" in system
 
 
+STATISTICS_QUESTIONS = [
+    "what is the mean and spread of total price per day across all records",
+    "What is the z-score of total price for each franchise?",
+    "Show the distribution of total price by franchise",
+    "What are the median, standard deviation and variance of total price?",
+    "What is the trend of total price over time, and which franchises are outliers?",
+]
+
+
+@pytest.mark.parametrize("question", STATISTICS_QUESTIONS)
+def test_req400_statistics_questions_over_use_case_tables_are_in_scope(tmp_path, question):
+    """REQ-400: statistics questions over use-case tables are in scope; the same statistics off the use case's tables stay refused."""
+    known, scoped, tables = scope_of()
+    assert shell_agent.topic_by_rule(question, known, False, scoped, tables) == "RELATED"
+    assert shell_agent.topic_by_rule(question.replace("total price", "rainfall in Paris"), known, False, scoped, tables) != "RELATED"
+    assert shell_agent.topic_by_rule(f"{question} in main.retail.stores", known, False, scoped, tables) == "UNRELATED"
+    system = shell_agent.TOPIC_SYSTEM
+    assert all(word in system for word in ("mean", "spread", "z-score", "distribution", "trend"))
+    turn = ask(live_shell(tmp_path, FakeLLM([said("The mean is 4.")], related=lambda body: False)), question, page=sales_page()["id"])
+    assert turn["refused"] is False and not turn["answer"].startswith(shell_agent.OFF_TOPIC)
+
+
 def test_identifier_words_split_camel_case_and_underscores():
     words = shell_agent.identifier_words(["TotalPrice", "sales_transactions", "main.pricing.items"])
     assert {"total", "price", "sales", "transactions", "pricing", "items"} <= words

@@ -52,3 +52,25 @@ test('an unparsable model reply is logged once, cut at 200 characters, and the 5
   assert.equal(lines[0], '[scopeDomains] unparsable model reply: Sorry, I cannot do that.');
   assert.equal(lines[1], `[scopeDomains] unparsable model reply: ${'x'.repeat(200)}`);
 });
+
+// BUG-C52-PROPOSE-502: one flaky model reply no longer reaches the user as a 502.
+const goodReply = { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content: JSON.stringify({ domains: [{ name: 'Sales', subdomains: [{ name: 'Order Flow', tables: [1] }] }] }) } }] } } };
+const proposeWith = (replies) => { let calls = 0; return { calls: () => calls, run: () => propose({ chatModel: async () => replies[Math.min(calls++, replies.length - 1)] }, { body: { business_name: 'Example Co', tables: [{ name: 'main.s.orders', comment: 'orders' }] } }) }; };
+
+test('BUG-C52-PROPOSE-502: domains/propose retries once when the model returns nothing, then answers', async () => {
+  for (const first of [null, { reason: 'x' }, { endpoint: 'm', got: { ok: true, data: { choices: [{ message: { content: 'not json' } }] } } }]) {
+    const t = proposeWith([first, goodReply]);
+    const { domains } = await t.run();
+    assert.equal(t.calls(), 2);
+    assert.equal(domains[0].name, 'Sales');
+  }
+});
+
+test('BUG-C52-PROPOSE-502: domains/propose still fails cleanly after the one retry, and never retries a refusal', async () => {
+  const empty = proposeWith([null]);
+  await assert.rejects(empty.run(), (err) => err.status === 502 && err.message === 'The model did not answer. Try again.');
+  assert.equal(empty.calls(), 2);
+  const refused = proposeWith([{ endpoint: 'm', got: { ok: false, status: 403, data: {} } }]);
+  await assert.rejects(refused.run(), (err) => err.status === 502 && err.message === 'The model did not answer. Try again.');
+  assert.equal(refused.calls(), 1);
+});
