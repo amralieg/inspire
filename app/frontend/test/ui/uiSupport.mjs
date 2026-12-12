@@ -59,7 +59,7 @@ function backendFor(id) {
 }
 
 // First-screen diagnostics. Every dump goes to INSPIRE_UI_DIAG_DIR (one JSON file per dump). Ring buffers keep the last N events of this process.
-const DIAG_DIR = process.env.INSPIRE_UI_DIAG_DIR || path.join(os.tmpdir(), 'inspire-ui-diag');
+const DIAG_DIR = process.env.INSPIRE_UI_DIAG_DIR || path.join(os.tmpdir(), `inspire-ui-diag-${os.userInfo().username}`); // per user: a shared /tmp dir owned by another user made every dump throw EACCES
 const rejects = [];
 const viteEvents = [];
 const viteRequests = [];
@@ -201,9 +201,14 @@ export async function dumpFor(page, reason) {
     viteRequests: viteRequests.slice(-60),
     viteErrors: viteEvents.slice(-30),
   };
-  fs.mkdirSync(DIAG_DIR, { recursive: true });
   const file = path.join(DIAG_DIR, `${process.pid}-ui${record.id}-${Date.now()}.json`);
-  fs.writeFileSync(file, JSON.stringify(payload, null, 2));
+  try {
+    fs.mkdirSync(DIAG_DIR, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(payload, null, 2));
+  } catch (e) {
+    console.warn(`[uiSupport] diagnostic dump not written (${e.code || e.message}); the test's own failure stands`);
+    return null;
+  }
   return file;
 }
 
