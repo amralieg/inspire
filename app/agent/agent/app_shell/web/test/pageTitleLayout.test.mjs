@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { appInfo, openApp, resizeTo, serveDist } from './harness.mjs';
 
@@ -69,4 +70,11 @@ test('the longest title the App accepts (80 characters) keeps a readable width a
   } finally {
     await context.close();
   }
+});
+
+// REQ-168 pin: the title keeps a floor width so wide header tools (or a narrowed column) wrap under it instead of squeezing it to one letter per line.
+test('the page title has a minimum width and the refreshing title keeps one too', () => {
+  const css = readFileSync(new URL('../src/styles/shell.css', import.meta.url), 'utf8');
+  assert.match(css, /\.pg-h>div,\.pg-h>h1\{[^}]*min-width:min\(360px,100%\)/, 'the page title needs min-width:min(360px,100%)');
+  assert.match(css, /\.pg-h\.is-refreshing>h1\{min-width:min\(300px,100%\)\}/, 'the refreshing title needs its own floor');
 });
