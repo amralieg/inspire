@@ -45,3 +45,41 @@ test('the Build wizard step count shows no step labels while the spec and table 
     await ui.close();
   }
 });
+
+test('the Build wizard shows no step labels while the slow-load note shows, then one count that never changes (REQ-166)', async () => {
+  let release;
+  const held = new Promise((done) => { release = done; });
+  const ui = await openUi('wizard', { me: ME }, '', {
+    init: async (page) => {
+      await page.addInitScript(() => { window.__wizardLoadTimeoutMs = 500; });
+      await page.route('**/api/inspire/implement/context?*', async (route) => {
+        await held;
+        await route.continue();
+      });
+    },
+  });
+  const { page, pageErrors } = ui;
+  try {
+    await page.locator('[data-wizard-load-error]').waitFor({ timeout: 10000 });
+    const during = [];
+    for (let i = 0; i < 5; i += 1) {
+      during.push(await labelCount(page));
+      await sleep(100);
+    }
+    assert.ok(during.every((n) => n === 0), `no step labels show beside the slow-load note, saw ${during.join(',')}`);
+    assert.equal(await page.locator('[data-step-bar-loading]').count(), 1, 'a loading line stands in for the step bar beside the slow-load note');
+    release();
+    await page.locator('[data-wizard-header] ol li').first().waitFor({ timeout: 20000 });
+    const final = await labelCount(page);
+    const after = [];
+    for (let i = 0; i < 8; i += 1) {
+      after.push(await labelCount(page));
+      await sleep(100);
+    }
+    assert.deepEqual([...new Set(after)], [final], `the count never changes after it first shows, saw ${after.join(',')}`);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    release();
+    await ui.close();
+  }
+});
