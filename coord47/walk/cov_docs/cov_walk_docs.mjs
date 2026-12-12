@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { args, results } from './walklib.mjs';
-import { unzip, pptxInfo, docxInfo, pdfInfo, ID_RE } from './docsx_files.mjs';
+import { unzip, pptxInfo, docxInfo, pdfInfo, ID_RE, MONEY_LEAK, moneyLeaks } from './docsx_files.mjs';
 
 const a = args(); const out = a.out; const S1 = a.session || '1796677605411996227';
 const gen = a.reuse || `${out}/gen`;
@@ -89,11 +89,7 @@ row('REQ-C47-CUJ-B-BUG-05', 'PPTX with Midnight style, Violet, dark, wording gui
 });
 
 // C47-CUJ-B-BUG-15 / D-C51-19: translated documents print money in the language's notation, not English ($25.4M, $200K).
-const LEAK = {
-  compact: /[$€£¥]\s?\d[\d.,]*\s?[KMB]\b/g,
-  prefixUsd: /\$\s?\d/g, // fr and ar put the currency after the number ("25,4 M $US", "25.4 مليون US$")
-};
-const leaks = (code, t) => [...(t.match(LEAK.compact) || []), ...(code === 'ja' ? [] : t.match(LEAK.prefixUsd) || [])];
+const LEAK = MONEY_LEAK, leaks = moneyLeaks;
 const EN = (() => { const parts = [];
   if (pptx1) parts.push(pptxInfo(readFileSync(pptx1.path)).slides.flatMap((s) => s.text).join('\n'));
   if (pdf1) parts.push(pdfText(pdfInfo(readFileSync(pdf1.path))));

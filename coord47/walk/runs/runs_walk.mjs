@@ -108,7 +108,7 @@ const WALK = {
       expect(await has(page, 'text=Show archived'), 'no "Show archived" control');
       expect(!(await has(page, '[data-run-section=archived] [data-run-row]')), 'archived rows visible before Show archived');
       await showArchived(page).check();
-      await settle(page, 2500);
+      await pollUntil(() => has(page, '[data-run-section=archived] [data-run-row]'), { timeout: 15000 });   // gaterc: an API archive shows on the list's next refresh (~8 s)
       const arch = await page.locator('[data-run-section=archived] [data-run-row]').count();
       await showArchived(page).uncheck();
       // The list drops archived rows on its next refresh (about 2 s measured in b255): poll up to 8 s instead of one 1.5 s look.
@@ -179,8 +179,8 @@ const WALK = {
       const fe = throwawayVerdict(await archiveRun(page.request, APP, ctx.q, tid), tid); // 409 = already archived: the row is looked up in the Archived section below
       if (fe) { parts.push(fe.note); return { note: parts.join(' | '), rag: fe.rag }; }
       await hash(page, '#/runs');
-      await showArchived(page).check(); await settle(page, 2500);
-      expect(await has(page, `[data-run-section=archived] [data-run-row="${tid}"]`), `throwaway ${tid} not in the Archived section`);
+      await showArchived(page).check();
+      expect(await pollUntil(() => has(page, `[data-run-section=archived] [data-run-row="${tid}"]`), { timeout: 15000 }), `throwaway ${tid} not in the Archived section`);
       await openPane(page, tid); await page.getByRole('button', { name: 'Delete', exact: true }).click();
       const d2 = page.locator('[data-run-delete], [role=dialog]').filter({ hasText: /not removed/i }).first();
       await d2.getByRole('button', { name: /^Delete( run)?$/ }).click();

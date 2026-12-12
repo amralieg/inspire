@@ -90,4 +90,8 @@ ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 late
   ok(bad.id === null, 'gateopus throwaway: a non-unique plan id is never recorded (so never deleted)');
   ok(/createThrowaway\(page\.request, APP, ctx\.q\)/.test(W) && /tid = DELETE_RUN \|\| seeded/.test(W), 'gateopus runs_walk.mjs deletes only --delete-run or the throwaway it created');
 }
+{ // REQ-668 gaterc: an archive made through the API reaches the open list on its next refresh (about 8 s measured), so every Archived-section lookup after one waits (bounded 15 s), never one look
+  ok(/pollUntil\(\(\) => has\(page, '\[data-run-section=archived\] \[data-run-row\]'\), \{ timeout: 15000 \}\)/.test(W), 'gaterc RUN-1 waits for the archived run to show under Show archived');
+  ok(/pollUntil\(\(\) => has\(page, `\[data-run-section=archived\] \[data-run-row="\$\{tid\}"\]`\), \{ timeout: 15000 \}\)/.test(W), 'gaterc RUN-2 waits for the archived throwaway in the Archived section');
+}
 process.exit(fail);

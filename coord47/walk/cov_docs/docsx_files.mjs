@@ -106,3 +106,7 @@ export function pdfInfo(buf) {
 // The executive summary text on a page/slide/docx span: which of the five labelled paragraphs it holds.
 export const execLabels = labelsIn;
 export const wordCount = words;
+
+// English-notation money left in a translated file (REQ-C47-CUJ-B-BUG-15). fr and ar put the currency after the number ("25,4 M $US", "25.4 مليون US$").
+export const MONEY_LEAK = { compact: /[$€£¥]\s?\d[\d.,]*\s?[KMB]\b/g, prefixUsd: /(?<!US)\$\s?\d/g };
+export const moneyLeaks = (code, t) => [...(t.match(MONEY_LEAK.compact) || []), ...(code === 'ja' ? [] : t.match(MONEY_LEAK.prefixUsd) || [])];
