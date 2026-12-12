@@ -216,7 +216,7 @@ import {
   vibesProblem,
   vibePreviousProblem,
   vibePreviousChoices,
-  builtVersion, liveVersionForVibes,
+  builtVersion, liveVersionForVibes, liveAppVersion,
   VIBES_STEP_TITLE,
   VIBES_STEP_NOTE,
   vibesSkippedText,
@@ -2280,7 +2280,7 @@ export default function ImplementWizard({
                   profile={scopeProfile.profile} moneyApi={moneyApi.current} kpiOptions={kpiOptions} trackedKpi={trackedKpi} best={best}
                   before={context?.latest ? kpiTargetOf(context.latest.spec_json) : null} /></> }} />
             {shows('vibes') && (
-              <VibesPanel spec={spec} built={built} live={liveFor} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
+              <VibesPanel spec={spec} built={built} live={liveFor} isLive={liveAppVersion(context?.history) != null} next={(context?.latest?.spec_version ?? 0) + 1} blocks={blocks} onChange={(value) => patch('vibes', value)}
                 onPrevious={(choice) => patch('vibe_previous', choice)} />
             )}
             <section aria-label="What go/inspire picked" data-picked-summary="" className="bg-bg border border-border rounded-lg p-4 space-y-3">
@@ -2568,9 +2568,9 @@ function SegmentButton({ on, disabled = false, onClick, option, children }) {
   );
 }
 
-function VibesPanel({ spec, built, live, next, blocks, onChange, onPrevious }) {
+function VibesPanel({ spec, built, live, isLive = true, next, blocks, onChange, onPrevious }) {
   const asked = String(spec.vibes ?? '').trim() !== '';
-  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert)) : [];
+  const choices = built != null && asked ? vibePreviousChoices(live ?? built, next, Boolean(spec.outputs?.alert), isLive) : [];
   const skipped = vibesSkippedText(spec, blocks);
   const skippedAsks = skippedAsksText(spec);
   return (
