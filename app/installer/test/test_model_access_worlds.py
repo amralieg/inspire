@@ -60,6 +60,15 @@ class AppModelCheckTest(unittest.TestCase):
                 self.assertIsNone(error)
                 self.assertIn(f"App model check: ✅ setup {world['setup']}; the App calls {world['expected']['callable']}", said)
 
+    def test_REQ_501_an_installer_re_run_over_an_installed_app_passes_on_an_enforced_workspace_and_redeploys(self):  # REQ-501
+        world = next(w for w in FIXTURE["worlds"] if w["id"] == "enforced")
+        driver = test_setup.DeployedSettingsTest("test_the_app_yaml_is_saved_through_the_workspace_before_the_deploy_copies_it")
+        calls, deployed, said, error = test_setup.DeployedSettingsTest.deploy(driver, [test_setup.WANTED_YAML], defaults=[body(record_for(world))])
+        self.assertIsNone(error, "the re-run is not blocked by the enforcement")
+        self.assertIn(("POST", "/api/2.0/apps"), [c[:2] for c in calls], "the installer asked to create the App first; it already exists (409)")
+        self.assertEqual(deployed, ["d1"], "the re-run deploys the new release over the installed App")
+        self.assertIn(f"App model check: \u2705 setup enforced; the App calls {world['expected']['callable']}", said)
+
     def test_a_rate_limit_finishes_with_a_warning_naming_the_model_and_the_gateway_rate_limit_page(self):
         world = next(w for w in FIXTURE["worlds"] if w["id"] == "rate-limit-0")
         for limited, named in (([], "the model list"), (["databricks-claude-sonnet-4-6"], "databricks-claude-sonnet-4-6")):

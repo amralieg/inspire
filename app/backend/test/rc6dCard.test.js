@@ -15,7 +15,8 @@ test('v2 published by a vibe with 4 unmet asks, v1 kept live, is published and u
   const state = W.implementState(latest);
   assert.equal(state.group, 'unmet', 'the existing ready rule: open vibe asks are not ready, they are their own published-with-unmet group');
   assert.doesNotMatch(String(state.note || ''), /held/i);
-  assert.equal(state.note, 'v2 is published with 4 unmet asks');
+  // D-C52-33: the card says v1 stays live (REQ-046).
+  assert.equal(state.note, 'v2 is published with 4 unmet asks; v1 stays live');
   const summary = C.buildSummary([{ state, latest }]);
   assert.equal(summary.held, 0);
   assert.equal(summary.unmet, 1);

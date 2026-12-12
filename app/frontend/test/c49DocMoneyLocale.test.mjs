@@ -7,7 +7,7 @@ import { moneyText } from '../src/lib/valueWizard.js';
 import { trackingIdOf } from '../src/lib/useCaseFields.js';
 import { ARGS } from './c27x_fixture.mjs';
 
-test('BUG-15: money prints in the document language notation, keeping the currency', () => {
+test('C47-CUJ-B-BUG-15: money prints in the document language notation, keeping the currency', () => {
   const plain = (s) => s.replace(/[\s  ]/g, ' ');
   assert.equal(moneyText('USD', 25.4e6), '$25.4M', 'English unchanged');
   assert.equal(moneyText('USD', 25.4e6, 'English'), '$25.4M');

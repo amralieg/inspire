@@ -20,7 +20,7 @@ const LONG = (name) => `${name}: catch repeat card charges and flag franchise sa
 const RESULTS = { ...REVIEW_RESULTS, domains: REVIEW_RESULTS.domains.map((d) => ({ ...d, use_cases: d.use_cases.map((u) => ({ ...u, Name: LONG(u.Name), docs_generated_at: '2026-03-04T10:00:00Z' })) })) };
 const file = (name, size = 138000) => ({ name, path: `${GENERATED}/${name}`, is_directory: false, file_size: size, modified_at: Date.parse('2026-03-04T10:00:00Z') });
 
-test('BUG-20: at 390 px the wizard footer buttons are reachable on the Documents and Style and color pages', async () => {
+test('C47-CUJ-B-BUG-20: at 390 px the wizard footer buttons are reachable on the Documents and Style and color pages', async () => {
   const files = [file('Acme_Corporation_use_case_strategy_report_final_for_all_franchises_2026.xlsx'), file('Acme_Corporation_use_case_strategy_report_final.pdf'),
     file('Acme_Corporation_batch_report_two.pdf', 64000), file('Acme_Corporation_use_case_strategy_deck_final_for_all_franchises_2026.pptx', 326000)];
   const mount = (app) => {

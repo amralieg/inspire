@@ -218,6 +218,7 @@ test('three distinct records give three distinct ticket cards in an answer, each
 
 // was: 'the Agent input takes typing while a question is still running, and Enter sends the next question'.
 // The old "Wait for the current answer, then ask again" status line is gone: Send is disabled while Genie answers (PRODUCT GAP, reported).
+// REQ-342 (the Agent page input took no typed text; now the Genie input): typing lands in the box and Enter sends it.
 test('the Genie input takes typing while a question is still running, Send waits, and Enter sends the next question', async () => {
   const info = appInfo(AGENTIC);
   const asked = [];
@@ -256,6 +257,7 @@ test('the Genie input takes typing while a question is still running, Send waits
   }
 });
 
+// REQ-343 (the record panel did not open from the link on an Agent page card; now a ticket card in a Genie answer).
 // was: 'the record link on an Agent page card opens that record, with its own key'
 test('the record link on a ticket card in an answer opens that record, with its own key', async () => {
   const info = appInfo(AGENTIC);

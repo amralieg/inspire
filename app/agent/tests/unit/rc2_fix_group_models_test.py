@@ -139,3 +139,20 @@ def test_p54_the_kind_is_read_before_the_technique_for_the_one_model_decision(ag
     assert fits("RFM", "segmentation") is True
     assert fits("Anomaly Detection", "anomaly") is False
     assert fits("Anomaly Detection", "") is False
+
+
+def test_req_198_the_run_start_guard_a_generated_notebook_inlines_reads_no_name_only_the_agent_defines(agent_ns):
+    """REQ-198: the REQ-193 guard inlined into a generated notebook must not read INSPIRE_ONE_MODEL_FAMILIES or TECHNIQUE_EXECUTION_FAMILY
+    unless the inlined source defines them (the agent defines them; a notebook does not)."""
+    import symtable
+    from v207_app_reads_after_build_test import _inlined
+    top = symtable.symtable(_inlined(agent_ns), "inlined", "exec")
+    defined = {s.get_name() for s in top.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+    used = set()
+
+    def walk(table):
+        used.update(s.get_name() for s in table.get_symbols() if s.is_global())
+        for child in table.get_children():
+            walk(child)
+    walk(top)
+    assert sorted(({"INSPIRE_ONE_MODEL_FAMILIES", "TECHNIQUE_EXECUTION_FAMILY"} & used) - defined) == []

@@ -76,3 +76,16 @@ def test_the_key_measure_column_header_is_translated_in_a_non_english_export(age
     inst = make_inspire(agent_ns)
     headers = [header for header, _get, _numeric in inst._export_columns(False, False, labels(agent_ns, "Arabic"), "Arabic")]
     assert "المقياس الرئيسي" in headers and "Key Measure" not in headers
+
+
+def test_a_user_requested_use_case_is_never_rewritten_by_a_swap_and_a_second_pass_changes_nothing(agent_ns):
+    # REQ-182 unt24: the user's own wording stays; the one name writer is idempotent
+    inst = make_inspire(agent_ns)
+    asked = _uc(user_request=True)
+    inst._apply_measure_swap_text([asked])
+    assert asked["Name"] == "Follow up with first-time buyers" and "key_measure_note" not in asked
+    uc = _uc()
+    inst._apply_measure_swap_text([uc])
+    once = (uc["Name"], uc["Statement"], uc["KPIs"][0]["name"], uc["key_measure_note"])
+    inst._apply_measure_swap_text([uc])
+    assert (uc["Name"], uc["Statement"], uc["KPIs"][0]["name"], uc["key_measure_note"]) == once

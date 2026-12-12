@@ -70,7 +70,7 @@ test('1: a row with a 2-line statement is 140-192px tall at 1440', async () => {
   } finally { await ui.close(); }
 });
 
-test('2: the score box is blue, the value box is red with ink text >= 4.5:1 in light and dark (value#9)', async () => {
+test('REQ-516-note 2: the score box is blue, the value box is red with ink text >= 4.5:1 in light and dark (value#9)', async () => {
   const { ui, page, row } = await openReview();
   try {
     for (const dark of [false, true]) {

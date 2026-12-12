@@ -21,6 +21,19 @@ const TABLE = '__inspire_run_plans';
 const STEP_TABLE = '__inspire_step';
 const LEDGER = '__inspire_step_ledger';
 const LINE = '- RUN PLAN: ';
+const IMPLEMENT_TABLE = '__inspire_implement';
+const FINISHED = ['done', 'failed', 'cancelled'];
+const LABELS = { running: 'Running', queued: 'Enqueued', done: 'Completed', archived: 'Archived', failed: 'Failed', cancelled: 'Cancelled', deferred: 'Deferred', planned: 'Planned' };
+// RUN-3 baseline for "discovery cost saved": the manual effort of documenting one table by hand, 2 hours at 100 USD an hour. One place to change it.
+const RUN_COST_BASELINE = { hours_per_table: 2, hourly_rate: 100 };
+// RUN-3b: what a run actually cost. LLM list prices in USD per 1M tokens by served-model name substring, the same models and input prices as STEP_LEDGER_INPUT_USD_PER_MTOK in
+// inspire_lib.py (Anthropic list prices, https://www.anthropic.com/pricing); cache reads bill at 0.1x and cache writes at 1.25x the input price. A model not listed is unpriced (usd null).
+const LLM_USD_PER_MTOK = [['claude-opus', { input: 5, output: 25 }], ['claude-sonnet', { input: 3, output: 15 }], ['claude-haiku', { input: 1, output: 5 }]];
+const CACHE_READ_X = 0.1;
+const CACHE_WRITE_X = 1.25;
+// Serverless Jobs compute list price per DBU (https://www.databricks.com/product/pricing/jobs) and an ASSUMED consumption per hour of run time: the Jobs API does not report DBUs,
+// so this is an estimate (the App does not read the billing tables). Another compute type (a classic cluster bills by node type and count) is not priced.
+const DBU_RATES = { serverless: { usd_per_dbu: 0.35, dbu_per_hour: 4 } };
 const ENDED_STATE = { SUCCESS: 'done', CANCELED: 'cancelled', CANCELLED: 'cancelled' };
 const ENDED = new Set(['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED']);
 // REQ-806: a killed run never writes its own end, so the Databricks run state is the truth: the settled status and, for a failure, the platform's words.
@@ -32,6 +45,8 @@ const endedOf = (state) => {
 // A launch answered with one of these is a busy platform, not a bad request: the run stays queued and the next tick launches it again.
 const TRANSIENT_LAUNCH = new Set([429, 502, 503, 504]);
 const MISSING_TTL_MS = 60 * 1000;
+// A running row has its job_run_id from the same write; one still without it after this long never got a run, so it is failed instead of shown running forever.
+const START_WINDOW_MS = 10 * 60 * 1000;
 // plan.advanced carries W8 values with the same keys as the notebook widgets. The run owns its session, database, operation and implement keys.
 const RUN_OWNED_KEYS = new Set(['14_session_id', '02_inspire_database', '15_operation', 'inspire_implement_use_case', 'inspire_implement_spec_version']);
 const ADVANCED_KEYS = new Set(INSPIRE_NOTEBOOK_WIDGET_KEYS.filter((k) => !RUN_OWNED_KEYS.has(k)));
@@ -136,11 +151,11 @@ function createRunPlans(deps) {
   const byPlan = (a, b) => (a.session_id < b.session_id ? -1 : a.session_id > b.session_id ? 1 : (a.order - b.order) || (a.plan_id < b.plan_id ? -1 : 1));
   const savedOf = (row) => { try { return parseExactJson(row.launch_json || '{}') || {}; } catch (_) { return {}; } };
   // A refused launch keeps its plain reason beside the saved launch settings (launch_json.reason), so the Runs list can say why the run failed.
-  async function setStatus(ctx, row, status, jobRunId, reason) {
+  async function setStatus(ctx, row, status, jobRunId, reason, keep) {
     const parameters = [str('plan_id', row.plan_id), str('session_id', row.session_id), str('status', status)];
     if (jobRunId != null) parameters.push(str('job_run_id', jobRunId));
-    if (reason) { row.launch_json = JSON.stringify({ ...savedOf(row), reason }); parameters.push(str('launch_json', row.launch_json)); }
-    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id AND session_id = :session_id`, parameters);
+    if (reason || keep) { row.launch_json = JSON.stringify({ ...savedOf(row), ...(reason ? { reason } : {}), ...keep }); parameters.push(str('launch_json', row.launch_json)); }
+    await sql(ctx, null, `UPDATE ${tableOf(ctx.inspireDatabase)} SET status = :status, updated_at = current_timestamp()${jobRunId != null ? ', job_run_id = CAST(:job_run_id AS BIGINT)' : ''}${reason || keep ? ', launch_json = :launch_json' : ''} WHERE plan_id = :plan_id AND session_id = :session_id`, parameters);
     row.status = status;
     if (jobRunId != null) row.job_run_id = String(jobRunId);
   }
@@ -175,14 +190,51 @@ function createRunPlans(deps) {
     return setStatus(ctx, row, 'failed', null, why);
   }
 
+  // RUN-3b: the actual cost of an ended run, written to launch_json.cost: LLM from the step ledger rows of the job run, DBUs from the run's execution time. A part that cannot be
+  // priced is null with its reason in source, never a guess.
+  async function costOf(ctx, row, run) {
+    const cost = { llm_usd: null, dbu_usd: null, llm_tokens: null, dbu: null, source: { llm: null, dbu: null } };
+    try {
+      const table = tableOf(ctx.inspireDatabase, LEDGER);
+      const got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT models, tokens_in, tokens_out, cache_read_tokens, cache_write_tokens FROM ${table} WHERE job_run_id = :job_run_id AND tokens_estimated IS NOT TRUE`, [str('job_run_id', row.job_run_id)], { quietMissing: true }));
+      const sum = (k) => got.reduce((a, r) => a + (finite(r[k]) || 0), 0);
+      cost.llm_tokens = { input: sum('tokens_in'), output: sum('tokens_out'), cache_read: sum('cache_read_tokens'), cache_write: sum('cache_write_tokens') };
+      const prices = got.map((r) => { const names = text(r.models).split(',').map(lower).filter(Boolean); const hit = names.length === 1 && LLM_USD_PER_MTOK.find(([k]) => names[0].includes(k)); return hit ? hit[1] : null; });
+      if (!got.length) cost.source.llm = 'no step ledger rows for this run';
+      else if (prices.includes(null)) cost.source.llm = 'a step used no model or more than one model, or one with no list price: tokens recorded, usd not priced';
+      else {
+        cost.llm_usd = got.reduce((a, r, i) => a + ((finite(r.tokens_in) || 0) * prices[i].input + (finite(r.tokens_out) || 0) * prices[i].output + (finite(r.cache_read_tokens) || 0) * prices[i].input * CACHE_READ_X + (finite(r.cache_write_tokens) || 0) * prices[i].input * CACHE_WRITE_X) / 1e6, 0);
+        cost.source.llm = 'step ledger tokens x LLM_USD_PER_MTOK';
+      }
+    } catch (err) { cost.source.llm = `step ledger not readable: ${text(err && err.message).slice(0, 120)}`; }
+    const tasks = (run && run.tasks) || [];
+    const ms = finite(run && run.execution_duration);
+    if (tasks.some((t) => t && t.cluster_instance && t.cluster_instance.cluster_id)) cost.source.dbu = 'classic cluster: DBUs depend on node type and count, not priced';
+    else if (ms == null) cost.source.dbu = 'the Jobs API reported no execution_duration';
+    else {
+      const rate = DBU_RATES.serverless;
+      cost.dbu = (ms / 3600000) * rate.dbu_per_hour;
+      cost.dbu_usd = cost.dbu * rate.usd_per_dbu;
+      cost.source.dbu = 'estimate: Jobs API execution_duration x DBU_RATES.serverless';
+    }
+    return cost;
+  }
+  async function settle(ctx, row, got) {
+    const ended = endedOf(got && got.ok && got.data && got.data.state);
+    if (!ended) return null;
+    const cost = await costOf(ctx, row, got.data).catch(() => null);
+    await setStatus(ctx, row, ended.status, null, ended.reason, cost ? { cost } : null).catch(() => { row.status = ended.status; if (ended.reason) row.launch_json = JSON.stringify({ ...savedOf(row), reason: ended.reason }); });
+    return ended;
+  }
+
   // One pass: settle the running runs from Databricks, then fill the free slots of each session in plan order.
   async function advance(ctx, onlySession) {
     const all = (await rows(ctx)).filter((r) => !onlySession || r.session_id === onlySession).sort(byPlan);
     for (const row of all.filter((r) => r.status === 'running' && r.job_run_id != null)) {
       const got = await deps.readRun(ctx.reqFor(lower(row.owner) || null), row.job_run_id).catch(() => null);
-      const ended = endedOf(got && got.ok && got.data && got.data.state);
-      if (ended) await setStatus(ctx, row, ended.status, null, ended.reason);
+      await settle(ctx, row, got);
     }
+    for (const row of all.filter((r) => r.status === 'running' && r.job_run_id == null && now() - Date.parse(r.updated_at) > START_WINDOW_MS)) await setStatus(ctx, row, 'failed', null, 'The run never started: it has no job run id.').catch(() => {});
     const sessions = [...new Set(all.map((r) => r.session_id))];
     for (const session of sessions) {
       const mine = all.filter((r) => r.session_id === session);
@@ -264,6 +316,62 @@ function createRunPlans(deps) {
     await setStatus(ctx, row, 'cancelled');
     return { plan_id: row.plan_id, status: 'cancelled' };
   });
+
+  // RUN-2: archive hides a finished run (the status it had is kept in launch_json.archived_from, so restore returns it); delete removes the run's
+  // own state row and use-case rows and nothing else: the Apps, dashboards and Genie spaces it built stay. Same owner rule as cancel.
+  const archive = (ctx) => serial(async () => {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (!FINISHED.includes(row.status)) throw fail(409, 'Only a finished run can be archived. Cancel it first.');
+    await setStatus(ctx, row, 'archived', null, null, { archived_from: row.status });
+    return { ok: true, status: 'archived' };
+  });
+  const restore = (ctx) => serial(async () => {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (row.status !== 'archived') throw fail(409, `This run is ${row.status}, not archived, so it cannot be restored.`);
+    const was = savedOf(row).archived_from;
+    await setStatus(ctx, row, FINISHED.includes(was) ? was : 'done', null, null, { archived_from: null });
+    return { ok: true, status: row.status };
+  });
+  const remove = (ctx) => serial(async () => {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (['running', 'queued'].includes(row.status)) throw fail(409, 'This run is still running or queued. Cancel it first.');
+    const others = (await rows(ctx)).filter((r) => r.session_id === row.session_id && r.plan_id !== row.plan_id);
+    // The use-case rows are keyed by session and business domain: a run with a domain owns that domain's rows, a run without one owns the session's only when no other run shares it.
+    const domain = text(row.plan.domain);
+    if (domain || !others.length) {
+      const scope = domain ? ' AND business_domain = :domain' : '';
+      await sql(ctx, null, `DELETE FROM ${tableOf(ctx.inspireDatabase, '__inspire_usecases')} WHERE CAST(session_id AS STRING) = :session_id${scope}`, [str('session_id', row.session_id), ...(domain ? [str('domain', domain)] : [])], { quietMissing: true })
+        .catch((err) => { if (!isMissingTable(err)) throw err; });
+    }
+    await sql(ctx, null, `DELETE FROM ${tableOf(ctx.inspireDatabase)} WHERE plan_id = :plan_id AND session_id = :session_id`, [str('plan_id', row.plan_id), str('session_id', row.session_id)]);
+    return { ok: true, plan_id: row.plan_id };
+  });
+  // What the run built, read from the implement rows of its session. Unknown or missing table: nothing listed.
+  async function assets(ctx) {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    const out = { apps: [], dashboards: [], genie: [] };
+    let got = [];
+    try {
+      got = deps.sqlResultToObjects(await sql(ctx, null, `SELECT app_name, app_url, dashboard_id, dashboard_url, genie_space_id, genie_space_url FROM ${tableOf(ctx.inspireDatabase, IMPLEMENT_TABLE)} WHERE CAST(session_id AS STRING) = :session_id`, [str('session_id', row.session_id)], { quietMissing: true }));
+    } catch (err) { if (!isMissingTable(err) && !isMissingColumnError(err)) throw err; }
+    const add = (list, name, url) => { if (text(name) && !list.some((a) => a.name === text(name))) list.push({ name: text(name), url: text(url) || null }); };
+    for (const r of got) { add(out.apps, r.app_name, r.app_url); add(out.dashboards, r.dashboard_id, r.dashboard_url); add(out.genie, r.genie_space_id, r.genie_space_url); }
+    return out;
+  }
+  // RUN-3: the saved discovery cost. The LLM and DBU cost are what the run recorded in launch_json.cost (llm_usd, dbu_usd); a part nothing recorded is null, never a guess.
+  async function savedCost(ctx) {
+    const row = await mine(ctx, ctx.planId, ctx.owner);
+    const recorded = savedOf(row).cost || {};
+    const tables = (row.plan.core_tables || []).length + (row.plan.context_tables || []).length;
+    const llm = finite(recorded.llm_usd);
+    const dbu = finite(recorded.dbu_usd);
+    const manual = tables * RUN_COST_BASELINE.hours_per_table * RUN_COST_BASELINE.hourly_rate;
+    const known = llm != null && dbu != null;
+    const unknown = [llm == null ? 'llm_cost' : '', dbu == null ? 'dbu_cost' : ''].filter(Boolean);
+    return { saved: known ? manual - (llm + dbu) : null, manual_estimate: manual, actual_cost: known ? llm + dbu : null,
+      formula: `tables x hours_per_table x hourly_rate - (llm_cost + dbu_cost)${known ? '' : ` (${unknown.join(' and ')} not recorded for this run, so saved and actual_cost are unknown)`}`,
+      inputs: { tables, ...RUN_COST_BASELINE, llm_cost: llm, dbu_cost: dbu, currency: 'USD' } };
+  }
 
   const launch = (ctx) => serial(async () => {
     const runs = Array.isArray(ctx.runs) ? ctx.runs : [];
@@ -384,7 +492,7 @@ function createRunPlans(deps) {
   }
 
   async function list(ctx) {
-    const mineRows = (await rows(ctx)).filter((r) => lower(r.owner) === lower(ctx.owner) && (!ctx.sessionId || r.session_id === ctx.sessionId)).sort(byPlan);
+    const mineRows = (await rows(ctx)).filter((r) => lower(r.owner) === lower(ctx.owner) && (!ctx.sessionId || r.session_id === ctx.sessionId) && (r.status !== 'archived' || ctx.includeArchived)).sort(byPlan);
     const missing = await missingOf(ctx, mineRows.filter((r) => r.status === 'deferred'));
     remember(ctx);
     const steps = await stepsOf(ctx, [...new Set(mineRows.map((r) => r.session_id))]);
@@ -395,16 +503,15 @@ function createRunPlans(deps) {
         const got = await deps.readRun(ctx.reqFor(lower(r.owner) || null), r.job_run_id).catch(() => null);
         const state = (got && got.ok && got.data && got.data.state) || {};
         // The read settles a run Databricks has ended (no wait for the timer), so the page never shows a dead run as running.
-        const ended = endedOf(state);
-        if (ended) await setStatus(ctx, r, ended.status, null, ended.reason).catch(() => { r.status = ended.status; if (ended.reason) r.launch_json = JSON.stringify({ ...savedOf(r), reason: ended.reason }); });
+        await settle(ctx, r, got);
         progress = { ...progress, life_cycle_state: state.life_cycle_state || 'UNKNOWN', result_state: state.result_state || null, state_message: state.state_message || '' };
       }
-      return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : text(r.plan.reason), run_type: r.plan.run_type || null,
+      return { plan_id: r.plan_id, session_id: r.session_id, status: r.status, label: LABELS[r.status] || text(r.status), job_run_id: r.job_run_id == null ? null : String(r.job_run_id), reason: r.status === 'failed' ? text(savedOf(r).reason) : text(r.plan.reason), run_type: r.plan.run_type || null,
         order: Number.isFinite(r.order) ? r.order : null, domain: r.plan.domain || '', business_name: text((savedOf(r).params || {})['00_business_name']), core_tables: r.plan.core_tables || [], context_tables: r.plan.context_tables || [], subdomains: r.plan.subdomains || [], updated_at: r.updated_at || null, progress, missing_tables: r.status === 'deferred' ? missing(r) : [] };
     }));
   }
 
-  return { tick, tickAll, start, defer, move, cancel, launch, list, listAll, validatePlan };
+  return { tick, tickAll, start, defer, move, cancel, archive, restore, remove, assets, savedCost, launch, list, listAll, validatePlan };
 }
 
 // ---- routes ---------------------------------------------------------------------------------------------------------------------------
@@ -428,7 +535,7 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
     try { res.json(await work(req)); } catch (err) { sendFailure(res, err); }
   };
   // advance=1 (the pages' own poll) ticks as the person first: a run the timer could not launch (it has no sign-in to check reads with) starts here.
-  app.get('/api/inspire/runplans', requireToken, handle(async (req) => { const ctx = await ctxOf(req, { sessionId: text(req.query && req.query.session_id) }); if (req.query && req.query.advance === '1') await plans.tick(ctx); return plans.listAll(ctx); }));
+  app.get('/api/inspire/runplans', requireToken, handle(async (req) => { const ctx = await ctxOf(req, { sessionId: text(req.query && req.query.session_id), includeArchived: text(req.query && req.query.include) === 'archived' }); if (req.query && req.query.advance === '1') await plans.tick(ctx); return plans.listAll(ctx); }));
   app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
@@ -438,6 +545,12 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
   app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id), direction: text((req.body || {}).direction) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
+  const planCtx = async (req) => ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId || (req.query || {}).planId), sessionId: text((req.body || {}).session_id) });
+  app.post('/api/inspire/runplans/archive', requireToken, handle(async (req) => plans.archive(await planCtx(req))));
+  app.post('/api/inspire/runplans/restore', requireToken, handle(async (req) => plans.restore(await planCtx(req))));
+  app.post('/api/inspire/runplans/delete', requireToken, handle(async (req) => plans.remove(await planCtx(req))));
+  app.get('/api/inspire/runplans/assets', requireToken, handle(async (req) => plans.assets(await planCtx(req))));
+  app.get('/api/inspire/runplans/saved_cost', requireToken, handle(async (req) => plans.savedCost(await planCtx(req))));
   app.post('/api/inspire/runplans/tick', requireToken, handle(async (req) => { await plans.tick(await ctxOf(req)); return { ok: true }; }));
   // The timer: with no browser open the queue still moves. reqFor(owner) is a request of the App's own, carrying the owner as the launcher.
   const startTimer = (everyMs = 30000) => {
@@ -451,4 +564,4 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   return { plans, startTimer, ctxOf };
 }
 
-module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING };
+module.exports = { createRunPlans, registerRunPlanRoutes, validatePlan, MAX_RUNNING, RUN_COST_BASELINE, LLM_USD_PER_MTOK, DBU_RATES };

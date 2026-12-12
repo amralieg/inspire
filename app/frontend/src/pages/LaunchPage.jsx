@@ -982,6 +982,11 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         signal,
         body: JSON.stringify({ params: finalParams, warehouse_id: warehouseId }),
       }), { label: 'The launch check' });
+      if (Array.isArray(check.pending) && check.pending.length) { // REQ-C47-WALK-B4: a 200 with `pending` is not ready; nothing starts, the person retries Start
+        setLaunchError(`Still checking ${check.pending.join(', ')}, so nothing was started. Press Start run again in a minute.`);
+        setLaunching(false);
+        return;
+      }
       if (Array.isArray(check.permissions) && check.permissions.length) {
         setLaunching(false);
         raisePermissions(check.permissions, { onStart: () => { setLaunching(true); startRun(); } }, { explicit: true });

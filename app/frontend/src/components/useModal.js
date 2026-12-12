@@ -2,6 +2,19 @@ import { useEffect, useRef } from 'react';
 
 const FOCUSABLE = ':is(a[href], button, input, select, textarea, [tabindex]):not([disabled], [tabindex="-1"])';
 
+// Where focus goes back to on close. A re-render (the 5 s poll) can replace the opener's node while the panel is open; then the
+// same control is found again by its id or its data-* marker, so Escape never drops focus to the page body.
+export function focusOpener(opener) {
+  if (!(opener instanceof HTMLElement)) return;
+  let target = opener.isConnected ? opener : null;
+  if (!target && opener.id) target = document.getElementById(opener.id);
+  if (!target) {
+    const marks = opener.getAttributeNames().filter((n) => n.startsWith('data-')).map((n) => `[${n}="${CSS.escape(opener.getAttribute(n))}"]`).join('');
+    if (marks) target = document.querySelector(`${opener.localName}${marks}`);
+  }
+  target?.focus({ preventScroll: true });
+}
+
 // Modal dialogs open over one another. Only the one on top reacts to Escape and to Tab, so one Escape closes one dialog.
 const openStack = [];
 
@@ -46,7 +59,7 @@ export function useModal(panel, onClose, { enabled = true, escape = true, trap =
       const at = openStack.indexOf(token);
       if (at >= 0) openStack.splice(at, 1);
       hidden.forEach((el) => { el.inert = false; el.removeAttribute('aria-hidden'); });
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      focusOpener(opener);
     };
   }, [enabled, escape, trap, hide, panel]);
 }

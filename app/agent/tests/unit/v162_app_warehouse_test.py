@@ -198,3 +198,15 @@ def test_sharing_a_per_user_app_grants_its_own_warehouse_and_the_dashboard_keeps
     inst._implement_api = lambda method, path, body=None, query=None: _held(resources=[WH1])
     inst._implement_share("N01-U01", "main.inspire.churn_out", shared, {"dashboard": "d1", "genie_space": "g1", "app": "churn-desk"}, None)
     assert [g for g in grants if g[0] == "sql/warehouses"] == [("sql/warehouses", "wh1", "CAN_USE")], "one warehouse, one grant"
+
+
+def test_c47_cuj_c_o06_the_generated_app_declares_the_serving_endpoint_it_calls_as_a_resource(agent_ns):
+    resources, models, missing = agent_ns["implement_app_resources"], agent_ns["implement_app_models"], agent_ns["implement_app_missing_endpoints"]
+    names = models()
+    assert names and len(names) <= 3, "the App is built with the endpoints settings.agent.models lists"
+    out = resources([WH1, OWN_JOB], {}, endpoints=names)
+    assert out[:2] == [WH1, OWN_JOB], "every held resource is kept"
+    assert out[2:] == [{"name": f"serving-endpoint-{i}", "serving_endpoint": {"name": n, "permission": "CAN_QUERY"}}
+                       for i, n in enumerate(names, 1)]
+    assert resources(out, {}, endpoints=names) == out and missing(out, names) == [], "a second pass adds nothing"
+    assert resources([WH1], {}) == [WH1] and missing([], []) == []

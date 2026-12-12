@@ -5,7 +5,7 @@ import BodyPortal from './BodyPortal';
 import { SCRIM_STYLE } from './ModalDialog';
 import PaneResizer from './PaneResizer';
 import { DRAWER_WIDTH, loadPaneWidth, paneWidth, savePaneWidth } from '../lib/paneWidth';
-import { useModal } from './useModal';
+import { focusOpener, useModal } from './useModal';
 
 const WIDE = '(min-width: 768px)';
 
@@ -32,8 +32,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
     openerRef.current = document.activeElement;
     openedByPerson.current = openerRef.current instanceof HTMLElement && openerRef.current !== document.body;
     return () => {
-      const opener = openerRef.current;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      focusOpener(openerRef.current);
     };
   }, []);
   // A modal drawer (not side) traps Tab while it is open; its Escape stays in the handler below.

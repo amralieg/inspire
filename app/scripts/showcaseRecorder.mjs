@@ -354,7 +354,7 @@ export async function walkAssets(page, settle, { log = () => {} } = {}) {
 
 async function walkReviewRuns(page, settle) {
   await page.getByRole('button', { name: /^Refresh: change run/ }).click();
-  const runs = page.getByRole('group', { name: 'Runs' }).locator('button[data-run]');
+  const runs = page.getByRole('group', { name: 'Runs' }).locator('[data-run] > div > button');
   await runs.first().waitFor({ timeout: 120000 });
   await settle();
   const n = await runs.count();

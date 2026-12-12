@@ -16,7 +16,7 @@ test('the saved averages are the previous full calendar year of the ECB series, 
   assert.equal(AVERAGE_PER_USD.SAR, 3.75);
 });
 
-test('today’s rate is the live rate, turned into units of the reporting currency', async () => {
+test('REQ-588 (REQ-103): today’s rate is the live rate, turned into units of the reporting currency', async () => {
   const out = await currencyRates({ sourceUrl: SOURCE, base: 'USD', codes: ['EUR'], fetchImpl: liveFrom({ EUR: 0.8 }) });
   assert.equal(out.rates.EUR, 1.25, '1 EUR is 1.25 USD when 1 USD is 0.8 EUR');
   assert.equal(out.sources.EUR, 'today');

@@ -10,7 +10,7 @@ def _row(catalog, schema, table):
     return types.SimpleNamespace(table_catalog=catalog, table_schema=schema, table_name=table)
 
 
-def test_collect_policied_tables_reads_row_filters_and_column_masks_metadata_only(agent_ns):
+def test_REQ_AUD_03_collect_policied_tables_reads_row_filters_and_column_masks_metadata_only(agent_ns):  # REQ-AUD-03
     def respond(statement):
         if "`row_filters`" in statement:
             return [_row("main", "s", "Orders")]

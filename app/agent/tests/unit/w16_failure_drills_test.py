@@ -52,3 +52,34 @@ def test_fr2_a_cancelled_run_ends_failed_with_the_cancel_text_and_names_its_stag
     assert obj.atomic_writer.flushes[-1]["failed"] is True
     assert "cancel" in obj.run_failure["message"].lower(), obj.run_failure
     assert _failure_lines(obj), obj.logger.records
+
+
+def test_aud10_an_injected_error_gets_one_ai_fix_attempt_that_is_logged(agent_ns):
+    # Fail-pre: a failed run ended with no recovery attempt, so the model was never asked and nothing named an AI fix in the log.
+    asked = []
+
+    class _Agent:
+        def _call_ai_query(self, prompt, prompt_name, *args, **kwargs):
+            asked.append((prompt_name, prompt))
+            return "retry the run: the warehouse was briefly unavailable"
+
+    obj = _inspire(agent_ns, agent=_Agent())
+    obj.finalize_atomic_writer(success=False, error_message="INJECTED: warehouse unavailable", failure_kind="error")
+    obj.finalize_atomic_writer(success=False, error_message="INJECTED: warehouse unavailable", failure_kind="error")
+    assert len(asked) == 1 and "INJECTED: warehouse unavailable" in asked[0][1], asked
+    fix_lines = [msg for _level, msg in obj.logger.records if "[AI FIX]" in msg]
+    assert len(fix_lines) == 1 and "retry the run" in fix_lines[0], obj.logger.records
+    assert obj.run_failure["ai_fix"] == "retry the run: the warehouse was briefly unavailable"
+
+
+def test_aud10_a_cancelled_run_gets_no_ai_fix_attempt(agent_ns):
+    asked = []
+
+    class _Agent:
+        def _call_ai_query(self, *args, **kwargs):
+            asked.append(args)
+            return "x"
+
+    obj = _inspire(agent_ns, agent=_Agent())
+    obj.finalize_atomic_writer(success=False, error_message=agent_ns["INSPIRE_RUN_CANCELLED"], failure_kind="cancelled")
+    assert not asked

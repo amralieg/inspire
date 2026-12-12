@@ -78,7 +78,7 @@ async function open(routes) {
 
 const rowCount = (page) => page.locator('[data-choice-row]').count();
 
-test('entity matching: the page offers Merge, Needs review and Keep separate, never the fraud words', async () => {
+test('REQ-051: entity matching: the page offers Merge, Needs review and Keep separate, never the fraud words', async () => {
   const state = { rows: freshRows() };
   const base = kindRoutes(CASE.data(), state.rows, [], PAGE);
   const { page, context, seen } = await open(base);

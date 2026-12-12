@@ -187,11 +187,16 @@ test('(n) c25_export: the infographic file name has "infograph", the PDF file na
   assert.deepEqual(info.flatMap((f) => f.useCaseIds), ids);
 });
 
-test('RC11K3-K12-04: the step bar wraps, so every step shows in the fixed-size dialog with no horizontal clip', () => {
+// D-C52-17 (Q13 a, INS-AMR-16): one row + scroll per REQ-608 docs#4
+test('RC11K3-K12-04: the step bar is one row that scrolls sideways, every step is in it and none is shrunk out of the scroll width', () => {
   const pages = read('../src/components/GenerateDocsPages.jsx');
   const bar = fnBody(pages, 'DocsHeader');
-  assert.match(bar, /flex-wrap/);
-  assert.doesNotMatch(bar, /flex-nowrap|overflow-x-auto/);
+  const ol = bar.match(/<ol className="([^"]*)"/)[1];
+  assert.match(ol, /\bflex-nowrap\b/);
+  assert.match(ol, /\boverflow-x-auto\b/);
+  assert.doesNotMatch(ol, /flex-wrap/);
+  assert.match(bar, /pages\.map\(\(p, i\) => \(\s*<li key=\{p\} data-docs-step=\{p\}/, 'every page is a step');
+  assert.match(bar, /<li [^>]*className=\{`[^`]*\bshrink-0\b[^`]*\bwhitespace-nowrap\b/, 'a step keeps its full width, so scrollWidth includes it');
 });
 
 test('(m) REQ-663: the Style step preview is a full-width scrollable page, not a height-capped strip, and thumbnails fill their card', () => {
