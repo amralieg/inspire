@@ -126,3 +126,10 @@ def test_a_rolled_back_app_keeps_the_title_its_saved_version_had(agent_ns, tmp_p
     _name, files, _reads, _space = again_seen["deployed"][0]
     rolled = json.loads(files["pages/n01_u01.json"])
     assert rolled["title"] == "Desk as it was in v1", "a rollback restores the saved page, title included"
+
+
+def test_req_291_a_stale_rename_suffix_genie_wrote_never_reaches_the_page_title(agent_ns, tmp_path):
+    """REQ-291: a rebuild must not carry "(rc0 rename)" from the previous page into the title; the title is the use case name."""
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE + " (rc0 rename)")
+    assert built["title"] == NAME
+    assert "(rc0 rename)" not in built["title"]

@@ -17,3 +17,12 @@ test('the nudge is not a modal, has a dismiss button and remembers the dismissal
   assert.match(n, /localStorage\.setItem/);
   assert.doesNotMatch(n, /role="dialog"|aria-modal/);
 });
+
+test('App feeds the header nudge: it passes nextBuild from the build rows and refreshes after a build', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const impl = readFileSync(new URL('../src/pages/ImplementPage.jsx', import.meta.url), 'utf8');
+  assert.match(app, /<Header[\s\S]*?nextBuild=\{nextBuild\}[\s\S]*?onOpenNextBuild=/);
+  assert.match(app, /useBuildRows\(/);
+  assert.match(app, /onBuilt=\{\(\) => setBuiltTick/);
+  assert.match(impl, /onBuilt\?\.\(\)/);
+});

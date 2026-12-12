@@ -5,6 +5,8 @@ import { DRAFT_BACK_NOTE, WIZARD_DRAFT_PREFIX } from '../../src/lib/wizardDraft.
 import { BUILD_IT, closeBrowser, goToStep, nextUntil, onStep, openFolded, openUi, profileAt, settleChoices, stepsAre, POLICIED_SOURCE } from './uiSupport.mjs';
 
 test.after(closeBrowser);
+// fx08d: this reload walk takes ~13 s on an idle 8-core box and over the 120 s default on the 4-core CI host (shard 9); the walk itself is unchanged.
+const WALK_TIMEOUT_MS = 300000;
 
 const ME = { me: { userName: OWNER, displayName: 'Owner' }, policies: POLICIED_SOURCE }; // D-SL-11: the access choice shows for a row-filtered source
 const STATE = { ...ME, useCase: { ...HARNESS_USE_CASE, genie_instruction: GROUPING_INSTRUCTION } };
@@ -72,7 +74,7 @@ async function reloadOn(page, label) {
   await settleChoices(page);
 }
 
-test('a person\u2019s own picks on every step survive a reload, the wizard reopens on the same step, and building clears the draft', async () => {
+test('a person\u2019s own picks on every step survive a reload, the wizard reopens on the same step, and building clears the draft', { timeout: WALK_TIMEOUT_MS }, async () => {
   const ui = await openUi('wizard', STATE, '', { init: profileAt([], GROUPING_PROFILE) });
   const { page, made } = ui;
   try {

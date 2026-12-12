@@ -7,7 +7,7 @@ import { SCORES, TOTALS, openReview, order } from './req512Support.mjs';
 
 test.after(closeBrowser);
 
-test('T-595a-phone: at 390 px a Sort by select reorders the list by value a year and score, and desktop has no extra control', async () => {
+test('C47-CUJ-C-F12 T-595a-phone: at 390 px a Sort by select reorders the list by value a year and score, and desktop has no extra control', async () => {
   const { ui, page, list } = await openReview({ width: 390, height: 844 });
   try {
     const sort = page.getByLabel('Sort by');

@@ -75,3 +75,13 @@ test('11: REQ-478 the Build step never prints the raw app identity (app-xxxx nam
   assert.doesNotMatch(src, /run live as \$\{preflight\.identity\}/, 'the permission checks header names no raw identity');
   assert.doesNotMatch(src, /Checked live as \{outputCheck\.identity\}/, 'the result table check names no raw identity');
 });
+
+test('12: REQ-457a the short What, Look, Build labels belong to Standard only; Advanced keeps its long labels and never lists Measure', () => {
+  const adv = labels(withApp, { ...FULL, build: BUILD_ADVANCED });
+  assert.ok(!adv.includes('Measure'), adv.join());
+  for (const short of ['What', 'Look', 'Build']) assert.ok(!adv.includes(short), `${short} is a Standard label: ${adv.join()}`);
+  const std = labels(withApp, { ...FULL, build: BUILD_STANDARD });
+  assert.equal(new Set(std).size, std.length, 'no repeated label');
+  assert.equal(std[0], 'How to build', 'the first step is the question, in both modes');
+  assert.equal(adv[0], 'How to build');
+});

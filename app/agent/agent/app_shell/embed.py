@@ -32,7 +32,7 @@ WEB_INPUTS = ("index.html", "package.json", "package-lock.json", "vite.config.js
 # Files outside web/ that the build inlines (the boot guard and its Vite plugin, shared with the frontend). Listed here and in
 # web/test/freshDist.mjs; web/test/sharedInputs.test.mjs fails when a file in app/shared is missing from either list.
 SHARED = os.path.normpath(os.path.join(ROOT, "..", "shared"))
-SHARED_INPUTS = ("bootGuard.js", "bootGuardPlugin.mjs", "useCaseId.mjs", "value_assumption_library.json", "value_spec.schema.json", "value_spec_fixtures.json", "domain_rules.json", "domain_rules_fixtures.json", "domainRules.mjs", "run_plan.schema.json", "stageProgress.mjs", "useCaseTier.mjs")
+SHARED_INPUTS = ("bootGuard.js", "bootGuardPlugin.mjs", "useCaseId.mjs", "value_assumption_library.json", "value_spec.schema.json", "value_spec_fixtures.json", "domain_rules.json", "domain_rules_fixtures.json", "domainRules.mjs", "run_plan.schema.json", "stageProgress.mjs", "useCaseTier.mjs", "value_case_plan_fixtures.json")
 BINARY_SUFFIXES = (".woff2",)
 CONSTANT = "INSPIRE_NOTEBOOK_ASSETS = "
 LEGACY_CONSTANTS = ("_INSPIRE_APP_SHELL = ", "_INSPIRE_KINDS = ")
@@ -265,6 +265,10 @@ def build(web: str = WEB) -> None:
     subprocess.run(["npm", "run", "-s", "build"], cwd=web, check=True)
 
 
+REGEN = ("cd app/agent && python agent/app_shell/embed.py write && python agent/app_shell/embed.py write --notebook agent/inspire_lib.py"
+         " && python agent/gen_notebooks.py write && (cd .. && node scripts/bundle-agent-notebook.mjs)")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="embed.py")
     parser.add_argument("action", choices=["write", "check"])
@@ -290,8 +294,14 @@ def main(argv=None) -> int:
     problems += registry_differences(_source(args.notebook), kinds())
     held = notebook_pins(args.notebook)
     problems += [f"the notebook pins {name} at another build than {spec['repo']}" for name, spec in pins().items() if held.get(name) != spec]
+    sys.path.insert(0, os.path.join(ROOT, "agent"))
+    import gen_notebooks  # the generated notebooks go stale the same way the embed does, so one check covers both
+    if gen_notebooks.main([]):
+        problems.append("a generated notebook is stale")
     for problem in problems:
         print(problem, file=sys.stderr)
+    if problems:
+        print(f"regenerate, then commit the result: {REGEN}", file=sys.stderr)
     print("app_shell.b64 and the notebook pins match the repo" if not problems else f"differences from the repo: {len(problems)}")
     return 1 if problems else 0
 

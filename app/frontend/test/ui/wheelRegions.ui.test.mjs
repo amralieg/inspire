@@ -28,11 +28,12 @@ test('every Results scroll region, with the Genie notebook list open when the ru
 const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
 for (const [kind, delta, pause, events] of [['mouse wheel notches of 100 pixels', 100, 150, 1], ['trackpad strokes of eight 15 pixel steps', 15, 16, 8]]) {
-  test(`the Landing slides move one by one to the last slide with ${kind} at 1280x800 and 1024x700`, async () => {
+  // One test per screen: the 400-step wheel walk is hundreds of browser round trips, so under CI load one test holding both screens ran close to the 120 s test limit; each screen now has its own budget, 240 s (measured 98 s for one screen under load).
+  for (const [width, height] of WHEEL_SCREENS) test(`the Landing slides move one by one to the last slide with ${kind} at ${width}x${height}`, { timeout: 240000 }, async () => {
     const ui = await openUi('landing');
     const { page } = ui;
     try {
-      for (const [width, height] of WHEEL_SCREENS) {
+      {
         await page.setViewportSize({ width, height });
         const slides = page.locator('[data-landing-slides]');
         await slides.waitFor({ timeout: 20000 });

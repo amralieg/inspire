@@ -55,3 +55,17 @@ def test_a_missing_count_in_the_summary_is_not_read_as_nothing_found():
 def test_a_kpi_with_rows_behind_it_is_a_measured_value_and_is_not_touched():
     shown = {"now": 0, "before": None}
     assert shell_sql.kpi_missing(PAGE, shown, 4, "", 583) == shown
+
+
+FORECAST_PAGE = dict(PAGE, layout="forecast_cockpit")
+
+
+def test_req270_a_forecast_page_with_no_rows_names_its_start_date_in_every_language():
+    # REQ-270: the forecast Ask stat 'next day: 0' never shows without a reason; the reason names the date the forecast starts after
+    languages = shell_sql.kinds_registry()["tour"]["languages"]
+    dated = shell_sql.kpi_empty_text(FORECAST_PAGE, "2016-01-31")
+    assert set(dated) == {lang["code"] for lang in languages.values()}
+    assert all("2016-01-31" in text and "{through}" not in text for text in dated.values()), dated
+    undated = shell_sql.kpi_empty_text(FORECAST_PAGE)
+    assert set(undated) == set(dated) and all(undated[code] != dated[code] for code in dated), 'no date is a different reason'
+    assert dated["en"] != shell_sql.kpi_empty_text(PAGE, "2016-01-31")["en"], 'a forecast page does not say the plain no-rows reason'

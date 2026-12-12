@@ -49,6 +49,13 @@ test('tracking rows alone become the list when there is no results JSON, with th
   assert.equal(list[0].has_genie_code, 'Y');
 });
 
+test('REQ-765: an accepted Match run has empty results domains, so its tracking rows (with the match score) are the list', async () => {
+  const { buildUseCaseList } = await load();
+  const list = buildUseCaseList({ domains: [] }, [{ id: '1', use_case_name: 'Forecast franchise sales', domain: 'Sales', inspire_match_score: 5 }]);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].inspire_match_score, 5);
+});
+
 test('flat use case arrays are read, and shapes that are not lists give an empty list instead of throwing', async () => {
   const { buildUseCaseList } = await load();
   assert.deepEqual(buildUseCaseList({ use_cases: [{ No: 'A', Name: 'a' }] }, null).map((u) => u.No), ['A']);

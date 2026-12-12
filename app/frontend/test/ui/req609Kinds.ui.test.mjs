@@ -1,3 +1,4 @@
+// REQ-C47-CUJ-B-BUG-02 (B12 Why? table never shows a bare $0 provisional row) is covered by the B12 test below.
 // REQ-609: the "Value by kind" breakdown behind Why? lists Reviewed calculation, Provisional estimate and Total per currency, and only after Why? is opened.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +32,7 @@ test('REQ-609 value by kind: closed until Why?, then Reviewed calculation, Provi
 
 // CUJ-B B12 (REQ-609): a finished run with only reviewed calculations has a Total and no provisional estimate: no "Provisional estimate (USD) $0" row.
 // The server sends estimated: 0 for every currency, so a zero kind row is dropped; the Total row stays.
-test('B12 value by kind: a run with no provisional estimate shows no Provisional $0 row, and a run with none reviewed no Reviewed $0 row', async () => {
+test('C47-CUJ-B-BUG-02, B12 value by kind: a run with no provisional estimate shows no Provisional $0 row, and a run with none reviewed no Reviewed $0 row', async () => {
   if (browser) await browser.close(); if (server) await server.close();
   server = await createServer({ ...viteOptions(VITE_CACHE_DIR), server: { port: await freePort(), host: TEST_HOST } }); await server.listen();
   browser = await chromium.launch();

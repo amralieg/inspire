@@ -370,7 +370,7 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
   );
 }
 
-export default function ImplementPage({ settings, sessionId, focusId = null, focusStep = null, onStepOpened = null, onFocus, onOpenRun = null, demoMvps = null, filter = null, onPickRun, onClearFilter }) {
+export default function ImplementPage({ settings, sessionId, focusId = null, focusStep = null, onStepOpened = null, onFocus, onOpenRun = null, demoMvps = null, filter = null, onPickRun, onClearFilter, onBuilt = null }) {
   const { token, databricksHost, showcase = '' } = settings;
   const readOnly = Boolean(showcase);
   // FX-39b (W16 D37): the first 401 closes this gate; every later read fails at once without a request, so no poller keeps asking, and Reload shows.
@@ -579,6 +579,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
     setWizard(null);
     if (data?.use_case_id) select(data.use_case_id);
     setRefreshKey((n) => n + 1);
+    onBuilt?.();
     if (data?.mode === 'notebook') setListVersion((n) => n + 1);
     if (data?.use_case_id && data?.mode !== 'notebook') setRail((prev) => ({ ...prev, latest: withPendingBuilds(prev.latest || []) }));
     loadRail().catch((e) => setRailError(e.message));
@@ -1261,7 +1262,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const versionLines = appVersionLines(history);
   const buildAgain = canBuildAgain(latest, { edited, missing });
   const sendsAgain = buildAgain && !IMPLEMENT_DONE_STATUSES.includes(String(latest?.status || ''));
-  const rebuildBlocked = !vibes.length && !sendsAgain ? REBUILD_NOTHING : '';
+  const rebuildBlocked = !vibes.length && !sendsAgain && !status?.page_set_aside ? REBUILD_NOTHING : '';
   const submitChecked = async (next) => {
     const problems = vibesProblems(next, builtOn);
     if (!problems.length) return submitSpec(next);

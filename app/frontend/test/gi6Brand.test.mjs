@@ -81,3 +81,15 @@ test('REQ-623: the one-click workbook links every use-case ID to its App page', 
   const plain = await sheets();
   assert.ok(plain.includes('AI1-U1') && !/HYPERLINK\([^)]*\/#\/review\//.test(plain), 'no broken link without an App address');
 });
+
+// REQ-465 (Amr: "the ID column in the excel needs to link to the inspire use case itself"): the ID cell itself is the link, with only the ID column picked.
+test('REQ-465: the ID column cell is a HYPERLINK to the use case page, plain text without an App address', async () => {
+  const JSZip = createRequire(import.meta.url)('jszip');
+  const sheet = async (model) => {
+    const zip = await JSZip.loadAsync(Buffer.from(await (await buildXlsx({ nova: null, language: 'en', ...model, useCases: [{ id: 'AI1-U1', name: 'Price check', score: 7 }] }, ['id'], null, null, [], [], 'xlsx')).arrayBuffer()));
+    const names = Object.keys(zip.files).filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/.test(f));
+    return (await Promise.all(names.map((f) => zip.file(f).async('string')))).join('\n');
+  };
+  assert.match(await sheet({ appUrl: 'https://x.example/app', sessionId: 's1' }), /HYPERLINK\("https:\/\/x\.example\/app\/#\/review\/s1\/AI1-U1","AI1-U1"\)/);
+  assert.doesNotMatch(await sheet({}), /HYPERLINK/);
+});

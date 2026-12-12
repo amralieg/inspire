@@ -873,6 +873,7 @@ def _left_by(version, asset_status=None):
 def _inspire(ns, spark, **attrs):
     attrs.setdefault("inspire_database", "main.inspire")
     inst = make_inspire(ns, spark=spark, session_id=5150, **attrs)
+    ns["implement_app_models"] = lambda: []  # the scripted App answers hold no serving endpoint resources; the shared ns is restored after each test
     inst._implement_params = {}
     inst.emitted = []
     inst._emit_pipeline_status = lambda **kw: inst.emitted.append(kw) or kw.get("step_id") or len(inst.emitted)
@@ -2022,7 +2023,7 @@ def test_schedule_sets_failure_emails_and_pause_state(agent_ns, sdk_stub):
     assert updates[1].schedule.pause_status.value == "PAUSED" and updates[1].email_notifications is None
 
 
-def test_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
+def test_req_c47_001_schedule_without_failure_emails_subscribes_nobody(agent_ns, sdk_stub):
     inst = _inspire(agent_ns, FakeSpark())
     updates = []
     inst.w_client = types.SimpleNamespace(jobs=types.SimpleNamespace(
@@ -5861,3 +5862,20 @@ def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_st
         update=lambda job_id, new_settings: updates.append(new_settings)))
     inst._implement_schedule("N01-U01", 7, schedule)
     assert updates[0].schedule.pause_status.value == "UNPAUSED"
+
+
+def test_REQ_347_the_feedback_refused_helper_matches_the_label_prefixed_warning_the_build_really_emits(agent_ns):
+    """REQ-347 (D-LABEL209): `_feedback_refused` keys on the real output label, not the literal "App:"; it finds the one warning
+    a feedback table Inspire cannot create produces, and no hard-coded App-prefixed literal of that warning survives in this file."""
+    try:
+        from v150_app_owners_access_test import Catalog
+    except pytest.skip.Exception as skipped:  # v148 skips its module without sqlglot; this pin must run or fail, never skip
+        pytest.fail(f"REQ-347 pin cannot be skipped: {skipped}")
+    table = "main.inspire.churn_out"
+    spark = Catalog(schema=[("entity_id", "string")], fail={f"CREATE TABLE IF NOT EXISTS {FEEDBACK_SQL}": RuntimeError("PERMISSION_DENIED: no CREATE TABLE")})
+    inst = _inspire(agent_ns, spark)
+    warnings = inst._implement_app_write_grants(table, "sp-7", {}, [], [], feedback=True)
+    assert len(warnings) == 1 and len(_feedback_refused(warnings)) == 1, warnings
+    assert warnings[0].startswith(f"{APP_LABEL}: people cannot report issues about this use case from the App")
+    assert _feedback_refused(["unrelated warning"]) == [] and _feedback_refused(None) == []
+    assert ("\"App" + ": people cannot report") not in open(__file__, encoding="utf-8").read()

@@ -26,3 +26,10 @@ test('the label prefills from the Row Groups of picked tables only, never from a
   assert.deepEqual(filterValuesOf(scopesOf(T, RANGE), [T]), []);
   assert.deepEqual(filterValuesOf(scopesOf(OTHER, FILTER), [T]), []);
 });
+
+// REQ-316: the Use case label box is usable with no row filter; the label is sent whenever it is not empty, not only with a row filter.
+test('REQ-316 a label typed with no row filter on any picked table is still sent', () => {
+  const none = JSON.parse(serializeTableScopes(scopesOf(T), [T], 'Acme'));
+  assert.equal(none.use_case_label, 'Acme', 'no row filter on the picked table');
+  assert.equal(JSON.parse(serializeTableScopes({}, [T, OTHER], 'Acme')).use_case_label, 'Acme', 'no scope on several picked tables');
+});

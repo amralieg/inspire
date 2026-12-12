@@ -57,3 +57,29 @@ test('REQ-139: on a fresh install the home-page reads answer the empty first-run
     assert.doesNotMatch(got.text, /__inspire_|not found|cannot be found|Run Inspire once/i, 'no internal table name or missing-table text reaches the browser');
   }
 });
+
+// REQ-139 (must-exclude): only a missing table is the first-run state. A real failure of the same read (no permission) is not painted as an empty
+// fresh install: the answer is never first_run and the person's error text still reaches the browser.
+test('REQ-139: a real read failure on the session table is not shown as the first-run state', async (t) => {
+  const S = require('./support/serverApp');
+  t.after(() => S.stopServer());
+  await S.startServer();
+  S.reset({});
+  const base = global.fetch;
+  global.fetch = async (url, opts = {}) => {
+    let body = {};
+    try { body = typeof opts.body === 'string' ? JSON.parse(opts.body) : {}; } catch { body = {}; }
+    const sql = String(body.statement || '');
+    if (new URL(String(url)).pathname === '/api/2.0/sql/statements' && /__inspire_/.test(sql)) {
+      const failed = { statement_id: 's2', status: { state: 'FAILED', error: { message: '[INSUFFICIENT_PERMISSIONS] User does not have SELECT on the session list.' } } };
+      return { ok: true, status: 200, headers: new Map([['content-type', 'application/json']]), json: async () => failed, text: async () => JSON.stringify(failed) };
+    }
+    return base(url, opts);
+  };
+  t.after(() => { global.fetch = base; });
+  const q = `inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`;
+  const results = await S.request('GET', `/api/inspire/results?${q}`, {});
+  assert.notEqual(results.data && results.data.first_run, true, `a permission failure is not the first-run state: ${results.text.slice(0, 300)}`);
+  const sessions = await S.request('GET', `/api/inspire/sessions?${q}`, {});
+  assert.notEqual(sessions.data && sessions.data.first_run, true, `a permission failure is not the first-run state: ${sessions.text.slice(0, 300)}`);
+});

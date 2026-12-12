@@ -108,7 +108,8 @@ def test_the_agent_reads_the_siblings_from_the_implement_table_through_the_table
     assert "__inspire_usecases" not in obj.spark.sql_text[0]
 
 
-def test_the_view_holds_three_columns_of_every_done_status_and_nothing_else(agent_ns):
+# REQ-C47-CUJ-C-F20: the live siblings view lists every done status, so #1 sees #2 and #3
+def test_c47_cuj_c_f20_the_view_holds_three_columns_of_every_done_status_and_nothing_else(agent_ns):
     """C47-CUJ-C-F20 (REQ-011, REQ-065): ready_with_warnings counts as done, from the constant itself."""
     done = agent_ns["IMPLEMENT_DONE_STATUSES"]
     assert "ready_with_warnings" in done
@@ -157,3 +158,29 @@ def test_a_shared_app_keeps_the_live_siblings_source_when_a_use_case_joins_it(ag
     merged, _pages, _page = agent_ns["implement_app_merge"](host, ours, {"id": "b", "use_case_id": "U2"}, "s2", {})
     assert merged["siblings_table"] == ours["siblings_table"]
     assert merged["siblings"] == ours["siblings"]
+
+
+def test_a_shared_app_baked_siblings_never_list_a_page_the_app_already_holds(agent_ns):
+    """C47-CUJ-C-F20 follow-up (REQ-011, REQ-065): the live read drops every page of the App; the baked fallback must too."""
+    held = {"version": 1, "pages": ["a", "b"], "jobs": {}, "siblings": [], "built_at": "t0"}
+    host = {"merged": True, "pages": [{"id": "a", "use_case_id": "U1"}, {"id": "b", "use_case_id": "U3"}], "settings": held, "owner": None}
+    item = lambda u: {"use_case_id": u, "name": u, "url": "https://x/"}  # noqa: E731
+    ours = {"version": 2, "built_at": "t1", "jobs": {}, "alerts": {}, "siblings": [item("U1"), item("U3"), item("U9")]}
+    merged, _pages, _page = agent_ns["implement_app_merge"](host, ours, {"id": "c", "use_case_id": "U2"}, "s2", {})
+    assert [s["use_case_id"] for s in merged["siblings"]] == ["U9"]
+
+
+def test_the_audience_of_a_user_authorization_app_is_granted_the_siblings_view_after_the_share(agent_ns):
+    """C47-CUJ-C-F20 follow-up (REQ-011): the audience is empty at deploy of a new App, so the after-share grant must carry the siblings view."""
+    import logging
+    ran = []
+    obj = agent_ns["DatabricksInspire"].__new__(agent_ns["DatabricksInspire"])
+    obj.spark = types.SimpleNamespace(sql=lambda s: ran.append(s))
+    obj.logger = logging.getLogger("siblings-audience")
+    obj.inspire_database = "cat.db"
+    obj._implement_table_sql = lambda: "`cat`.`db`.__inspire_implement"
+    obj._implement_api = lambda m, p, body=None: {"access_control_list": [
+        {"user_name": "person@example.com", "all_permissions": [{"permission_level": "CAN_USE"}]}]}
+    context = {"reasons_view": "", "permissions": [], "published_views": {"app": ["`cat`.`db`.some_scope"]}}
+    obj._implement_app_audience_after_share(context, "app-x", {})
+    assert any(s.startswith("GRANT SELECT ON") and "__inspire_implement_siblings" in s and "person@example.com" in s for s in ran)

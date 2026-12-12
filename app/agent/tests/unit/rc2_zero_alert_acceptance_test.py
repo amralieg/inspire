@@ -179,3 +179,20 @@ def test_the_app_publishes_a_k_zero_summary_row_with_the_plain_line(agent_ns):
     from v207_unreliable_app_test import _build
     status, final, _emitted, built = _build(agent_ns, "", {"not_reliable": None, "nothing_to_act": K_ZERO_LINE})
     assert "app" in built and agent_ns["IMPLEMENT_NOT_RELIABLE"] not in final["asset_status"]
+
+
+def test_stability_reads_only_the_first_k_of_each_fit_and_a_negative_k_is_not_applicable(fresh_ns):
+    # REQ-187 unt24: alerts ranked below k never count toward the agreement, and a negative k has no alerts either
+    stability = fresh_ns["inspire_topk_stability"]
+    assert stability(["a", "b", "c", "d"], ["d", "c", "b", "a"], 2) == 0.0
+    assert stability(["a", "b", "c", "d"], ["b", "a", "d", "c"], 2) == 1.0
+    assert stability(["a", "b"], ["a", "b"], -1) is None
+
+
+def test_a_k_zero_call_records_a_zero_denominator_that_a_later_positive_k_replaces(fresh_ns):
+    fresh_ns["INSPIRE_SETTINGS_APPLIED"] = {"min_topk_stability": "0.6"}
+    fresh_ns["inspire_topk_stability"]([], [], 0)
+    assert _write(fresh_ns, fresh_ns["INSPIRE_SETTINGS_APPLIED"], accepted=True, not_applicable=["min_topk_stability"])["accepted"] is True
+    fresh_ns["inspire_topk_stability"](["a"], ["a"], 1)
+    with pytest.raises(ValueError, match="the denominator recorded for it is 1"):
+        _write(fresh_ns, fresh_ns["INSPIRE_SETTINGS_APPLIED"], accepted=True, not_applicable=["min_topk_stability"])

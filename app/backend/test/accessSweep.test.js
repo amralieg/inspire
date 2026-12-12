@@ -71,6 +71,26 @@ test('a non-denial warehouse failure on group-counts is still a server failure, 
   assert.equal(body.permissions, undefined);
 });
 
+// REQ-314 (unt30): the list read can pass and the follow-up count that explains an empty list can be the one that is refused; that
+// refusal is a 403 with the payload too, never a 500 and never an empty list with a blank reason.
+test('group-counts: a refusal of the count that explains an empty list answers 403 with the Permission Required payload (REQ-314)', async () => {
+  const made = makeApp({ forwardedToken: PERSON, forwardedEmail: PERSON_EMAIL, statements: { 'GROUP BY': { rows: [] } }, sqlErrors: { rows_read: DENIED } });
+  const srv = await listen(made.app);
+  let resp;
+  let body;
+  try {
+    resp = await fetch(`${srv.url}/api/inspire/implement/group-counts?warehouse_id=wh1`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: TABLE, columns: ['region'], filters: [], window: {} }),
+    });
+    body = await resp.json();
+  } finally {
+    await srv.close();
+  }
+  assert.equal(resp.status, 403, JSON.stringify(body));
+  assert.ok(Array.isArray(body.permissions) && body.permissions.length > 0, 'the payload is present');
+});
+
 // One row per route family that reads a table the person picked. The denial names the table, so every row must answer 403 with the payload.
 const FAMILIES = [
   ['Build: picked table columns', 'GET', `/api/inspire/implement/columns?table=${encodeURIComponent(TABLE)}&warehouse_id=wh1`, null],

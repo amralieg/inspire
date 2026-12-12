@@ -1,4 +1,5 @@
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -164,6 +165,25 @@ class BuildTest(unittest.TestCase):
             release.check_notebook_assets(pinned, listed)
         self.assertIn("prompts (notebook/prompts.json)", str(caught.exception))
         release.check_notebook_assets(pinned, listed + [{"file": "notebook/prompts.json", "sha256": "b" * 64, "size": 2}])
+
+    def test_req_312_every_pinned_notebook_asset_including_prompts_json_is_built_and_a_missing_one_is_named(self):
+        # REQ-312: the notebook fails at import without its prompts asset, so the release assets are derived from every
+        # INSPIRE_NOTEBOOK_ASSETS pin of the REAL notebook and a set that lacks one is refused in a message naming its file.
+        spec = importlib.util.spec_from_file_location("req312_build_assets", support.INSTALLER_DIR.parent / "agent" / "release" / "build_assets.py")
+        build_assets = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build_assets)
+        pins = build_assets.notebook_pins()
+        notebook = pins["INSPIRE_NOTEBOOK_ASSETS"]
+        self.assertEqual(notebook["prompts"]["file"], "notebook/prompts.json")
+        bundle = build_assets.Bundle(pins)
+        build_assets.add_notebook(bundle, pins)
+        built = {entry["file"]: entry for entry in bundle.entries if entry["kind"] == "notebook"}
+        self.assertEqual(sorted(built), sorted(pin["file"] for pin in notebook.values()), "one built asset per pin, none skipped")
+        release.check_notebook_assets(notebook, list(built.values()))
+        without = [entry for file, entry in built.items() if file != "notebook/prompts.json"]
+        with self.assertRaises(SystemExit) as caught:
+            release.check_notebook_assets(notebook, without)
+        self.assertIn("notebook/prompts.json", str(caught.exception))
 
     def test_the_release_leaves_the_installer_tests_and_the_release_script_out_of_the_app_zip(self):
         out = self.build(extra={"installer/test/test_x.py": b"x", "installer/release.py": b"x",

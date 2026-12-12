@@ -68,7 +68,7 @@ Any other write is a protocol violation and may cause the pipeline to stall, dou
 CREATE TABLE IF NOT EXISTS <inspire_db>.__inspire_session (
     session_id          BIGINT,       -- Unique session identifier (epoch-based or user-provided)
     widget_values       VARIANT,      -- JSON: all widget inputs that launched this session
-    processing_status   STRING,       -- State machine: 'done' | 'ready'
+    processing_status   STRING,       -- State machine: 'running' (session just started) | 'ready' | 'done'
     completed_percent   DOUBLE,       -- 0.0 → 100.0 progress (integer-style increments, finalized to 100)
     create_at           TIMESTAMP,    -- Session creation time (UTC)
     last_updated        TIMESTAMP,    -- Last flush time (UTC)

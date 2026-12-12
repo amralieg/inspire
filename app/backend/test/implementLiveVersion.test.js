@@ -138,3 +138,13 @@ test('the App reads record names the live App and reads the live row objects (Ap
   assert.equal(record.row.spec_version, 6, 'the objects come from the kept row that the live App serves');
   assert.deepEqual(record.tables.map((t) => t.table).sort(), ['cat.sch.reasons_v6', 'cat.sch.tbl_v6']);
 });
+
+// REQ-241 (D-LIVE): a kept App whose version is not a number never makes the side build look live, and the kept v6 stays live with a newer kept entry for another output.
+test('the live version stays the kept App version when the kept list also holds another output', async () => {
+  const W = await lib('implementWizard.js');
+  const rows = keepRows();
+  rows[1].asset_status.kept.assets = [{ output: 'alert', id: 'a', url: '', title: '', version: 9, kept_in: 7 }, keptApp(6, 7)];
+  assert.equal(W.liveAppVersion(rows), 6);
+  assert.equal(W.sideAppVersion(rows), 7);
+  assert.deepEqual(W.appVersionLines(rows), { live: 'Live: v6', side: 'Side App: v7 (not live yet)' });
+});

@@ -1818,3 +1818,21 @@ test('preflight reads run under the access check deadline', async () => {
     await srv.close();
   }
 });
+
+test('plan during a running build answers the running status, not 409 (REQ-C47-CUJ-C-F13)', async () => {
+  const { app, jobs } = makeApp({
+    history: [{ spec_version: 1, status: 'filling', spec_json: SPEC, use_case_id: 'N01-U01', updated_at: new Date().toISOString() }],
+  });
+  const srv = await listen(app);
+  try {
+    const got = await call(srv.url, '/api/inspire/implement/plan', { method: 'POST', body: SUBMIT });
+    assert.equal(got.status, 200);
+    assert.deepEqual([got.data.running, got.data.status, got.data.spec_version, got.data.use_case_id], [true, 'filling', 1, 'N01-U01']);
+    assert.match(got.data.message, /still filling/);
+    assert.equal(jobs.length, 0);
+    const again = await call(srv.url, '/api/inspire/implement/submit', { method: 'POST', body: SUBMIT });
+    assert.equal(again.status, 409, 'submit still refuses while the run is active');
+  } finally {
+    await srv.close();
+  }
+});

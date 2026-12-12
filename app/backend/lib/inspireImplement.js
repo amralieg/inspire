@@ -1662,7 +1662,7 @@ function implementMissingColumns(existing) {
 // column that is not there, and a fallback must not drop the field it failed on.
 function isMissingColumnError(err) {
   const text = str(err && err.message ? err.message : err);
-  return !/DATATYPE_MISMATCH/i.test(text) && /UNRESOLVED_COLUMN|42703|FIELD_NOT_FOUND|cannot be resolved|cannot resolve/i.test(text);
+  return !/DATATYPE_MISMATCH/i.test(text) && /UNRESOLVED_COLUMN|42703|FIELD_NOT_FOUND|cannot be resolved|cannot resolve|no such column/i.test(text);
 }
 
 function implementInsertStatement(table, { sessionId, useCaseId, specVersion, basedOnVersion, spec, createdBy, statusMessage, changeClasses, useCaseName = '', warehouseId = '' }) {
@@ -2251,11 +2251,12 @@ function implementNotebookOnlyRow(row) {
   return Boolean(spec && isPlainObject(spec.outputs) && spec.outputs[IMPLEMENT_NOTEBOOK] === true);
 }
 
-function planSubmission(history, spec, stalled = null, { requester = null, tableChange = null } = {}) {
+function planSubmission(history, spec, stalled = null, { requester = null, tableChange = null, pageSetAside = false } = {}) {
   const everyRow = [...(history || [])].sort((a, b) => (b.spec_version || 0) - (a.spec_version || 0));
   const newest = everyRow[0] || null;
   if (newest && IMPLEMENT_ACTIVE_STATUSES.includes(newest.status) && !stalled) {
-    throw badRequest(`spec v${newest.spec_version} is still ${newest.status}; your edit applies after the current run`, 409);
+    throw Object.assign(badRequest(`spec v${newest.spec_version} is still ${newest.status}; your edit applies after the current run`, 409),
+      { running: { use_case_id: newest.use_case_id || null, status: newest.status, spec_version: newest.spec_version } });
   }
   const rows = everyRow.filter((r) => !implementNotebookOnlyRow(r));
   const latest = rows[0] || null;
@@ -2268,7 +2269,9 @@ function planSubmission(history, spec, stalled = null, { requester = null, table
     throw badRequest(`v${built.spec_version} was built after the version you edited (v${spec.based_on_version}); `
       + 'reopen Add or change features to see it and rebuild again', 409);
   }
-  spec = withVibedParts(built, spec);
+  // F23: a page the App set aside needs its use case built again, so the build republishes the App page whether or not a choice changed.
+  const asideRetry = pageSetAside && spec.outputs && spec.outputs.app && !(spec.retry_outputs || []).includes('app');
+  spec = withVibedParts(built, asideRetry ? { ...spec, retry_outputs: [...(spec.retry_outputs || []), 'app'] } : spec);
   const parts = [...partProblems(built, spec), ...mvpActionProblems(rows, spec)];
   if (parts.length) throw badRequest(parts.join('; '));
   const before = previousBuilt(rows);

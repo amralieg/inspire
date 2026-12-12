@@ -365,6 +365,7 @@ async function stubFetch(url, opts = {}) {
   // c33: modelReply(body, endpoint) gives the chat model's answer text for a test (null falls through to the plain 'OK').
   const modelText = state.modelReply && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname) ? state.modelReply(body, u.pathname.split('/')[2]) : null;
   if (modelText != null) return json({ choices: [{ message: { content: modelText } }] });
+  if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) (state.modelProbeTokens ||= []).push(token); // REQ-405: which identity each model probe ran as
   if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) return state.modelDenied ? json({ error_code: 'PERMISSION_DENIED', message: 'the App cannot query this endpoint' }, 403) : json({ choices: [{ message: { content: 'OK' } }] });
   // REQ-593a: the launch's metadata snapshot (read as the person) is saved in the run folder; the stub reads nothing and takes the file.
   if (u.pathname === '/api/2.0/workspace/import') return /\.inspire_snapshots\//.test(String(body && body.path)) ? json({}) : json({ message: 'stubbed import refused' }, 400);
@@ -417,8 +418,8 @@ async function stubFetch(url, opts = {}) {
     if (!state.runStates[id]) return json({ error_code: 'RESOURCE_DOES_NOT_EXIST', message: `Run ${id} does not exist.` }, 404);
     const job = state.runJobs[id] || {};
     const run = typeof state.runStates[id] === 'object' ? state.runStates[id] : { life_cycle_state: state.runStates[id] };
-    return json({ run_id: Number(id), state: { life_cycle_state: run.life_cycle_state, result_state: run.result_state },
-      tasks: (run.tasks || job.tasks || []).map((t) => ({ task_key: t.task_key, notebook_task: t.notebook_task, run_id: t.run_id, state: t.state })) });
+    return json({ run_id: Number(id), state: { life_cycle_state: run.life_cycle_state, result_state: run.result_state }, execution_duration: run.execution_duration,
+      tasks: (run.tasks || job.tasks || []).map((t) => ({ task_key: t.task_key, cluster_instance: t.cluster_instance, notebook_task: t.notebook_task, run_id: t.run_id, state: t.state })) });
   }
   if (u.pathname === '/api/2.1/jobs/runs/get-output' && state.runOutputs) {
     const out = state.runOutputs[u.searchParams.get('run_id')];

@@ -37,12 +37,17 @@ test('the wizard disables Build while the data minimum is not met', () => {
   assert.doesNotMatch(src, /you can still go on/i);
 });
 
-test('the source refusal keeps the grant wording (the built-in samples copy wording is gone, D-c23-01)', () => {
+test('REQ-256: a samples.* source never refuses the build (it cannot be granted on, the build copies it); a real unreadable table still does', () => {
+  const sample = { text: 'x', tables: ['samples.nyctaxi.trips'], builtin: ['samples.nyctaxi.trips'] };
+  assert.equal(W.accessVerdictOf({ preflight: { checks: { sources: { ok: true } } }, unread: sample }), 'ok');
+  assert.notEqual(W.accessVerdictOf({ unread: sample }), 'refused');
+  const mixed = { text: 'x', tables: ['samples.nyctaxi.trips', 'main.s.orders'], builtin: ['samples.nyctaxi.trips'] };
+  assert.equal(W.accessVerdictOf({ unread: mixed }), 'refused');
   assert.match(SOURCE_REFUSED_REASON, /Grant access first/);
 });
 
 // D-AMR-04 (C47-WALK-B1): short history blocks Build with the one sentence the readiness route returns.
-test('a readiness that carries a history reason blocks Build and shows that sentence; the need is read from the spec', () => {
+test('REQ-C47-002: a readiness that carries a history reason blocks Build and shows that sentence; the need is read from the spec', () => {
   const reason = 'This use case needs 6 months of history, the data has 17 days. Build is blocked. To go on, use a source with more history.';
   const short = { row_count: 3333, history_reason: reason, skipped: false };
   assert.equal(W.dataMinimumBlocks(short), true);

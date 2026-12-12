@@ -72,3 +72,13 @@ def test_join_spec_between_unscoped_tables_is_unchanged(agent_ns):
                                           _scopes(agent_ns))
     join = space["instructions"]["join_specs"][0]
     assert (join["left"]["identifier"], join["right"]["identifier"]) == (CUSTOMERS, UNRELATED)
+
+
+def test_join_spec_on_a_scoped_right_side_alone_is_rewritten_to_its_scope_view(agent_ns):
+    """REQ-247: the rewrite covers the right identifier too, so a join whose only scoped table is on the right passes the grounding check."""
+    scopes = agent_ns["parse_table_scopes"](json.dumps({CUSTOMERS: {"columns": CUSTOMER_COLUMNS}}), "inspire_kinds_rc7._inspire",
+                                            view_tag="uc_a")
+    space = agent_ns["scope_genie_space"](_space(left=UNRELATED, right=CUSTOMERS, tables=(UNRELATED, CUSTOMERS)), FakeSpark(), scopes)
+    view = next(iter(scopes.values()))["view"]
+    join = space["instructions"]["join_specs"][0]
+    assert (join["left"]["identifier"], join["right"]["identifier"]) == (UNRELATED, view)

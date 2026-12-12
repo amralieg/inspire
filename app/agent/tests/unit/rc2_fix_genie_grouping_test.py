@@ -77,3 +77,17 @@ def test_a_grouping_proof_run_keeps_the_grouping_it_was_sent_over_an_app_held_gr
 
     assert run_with("1") == {}, "a proof run must not take the App's Grouping over the one it was sent"
     assert run_with("") == {"group_by": "all"}, "a scheduled run still applies the Grouping the App holds"
+
+
+def test_a_short_status_reason_is_kept_whole_and_an_empty_one_says_so(agent_ns):
+    # REQ-183 unt24: the cut applies only past the cap; nothing is lost from a short reason, and a blank one is never blank text
+    reason = "the Genie Agent uses table main.s.orders, which is outside this use case"
+    assert agent_ns["implement_short_reason"](reason) == reason
+    assert agent_ns["implement_short_reason"]("") == "no reason was given"
+    assert agent_ns["implement_short_reason"](None) == "no reason was given"
+
+
+def test_a_long_reason_without_a_table_is_cut_at_the_cap_on_a_word_and_ends_with_dots(agent_ns):
+    cap = agent_ns["IMPLEMENT_SHORT_REASON_CHARS"]
+    short = agent_ns["implement_short_reason"]("the build could not finish because " + "a very slow step kept waiting " * 20)
+    assert short.endswith(" ...") and len(short) <= cap + 4 and not short[:-4].endswith(" ")

@@ -166,7 +166,7 @@ test('the run list carries the currency the run was launched with, for a startin
 });
 
 // C47-CUJ-B-BUG-21 (REQ-781, REQ-790): a run launched before the ledger held a currency answers with the currency its Discover job was launched with.
-test('an older run with no ledger currency gets run_currency from its job parameters; a Jobs error leaves it absent and the list still answers', async () => {
+test('C47-CUJ-B-BUG-21: an older run with no ledger currency gets run_currency from its job parameters; a Jobs error leaves it absent and the list still answers', async () => {
   const wide = (id) => ({ session_id: id, business_name: 'Old', completed_percent: 100, create_at: '2026-11-01T09:00:00Z', business_runs: 1, business_rank: 1 });
   S.reset({ notebookPresent: true, runStates: { 801: { life_cycle_state: 'TERMINATED', result_state: 'SUCCESS', tasks: [{ task_key: 't', notebook_task: { base_parameters: { currency: 'aed' } } }] } },
     sessionList: [wide('8001')] });
