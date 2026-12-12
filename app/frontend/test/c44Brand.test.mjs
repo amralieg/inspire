@@ -24,6 +24,7 @@ const LEGACY = [
   ['inspireImplement.js', "tag.replace('go/inspire', 'Inspire')", 'an App described before the rename is still the App this use case built'],
   ['useCase.js', "row['Inspire Score']", 'the use case data column is still named Inspire Score'],
   ['useCaseFields.js', "'inspire_score', 'Inspire Score'", 'the use case data column is still named Inspire Score'],
+  ['InspireScoreBadge.jsx', "MATCH_LABEL = 'Inspire match score'", 'REQ-765 names the Match score "Inspire match score" on purpose and its UI test forbids go/inspire there'],
 ];
 const legacy = (n, l) => LEGACY.some(([f, frag]) => n.includes(f) && l.includes(frag));
 const bareHits = (lines) => lines.filter(([n, l]) => !isComment(l) && !legacy(n, l) && BARE.test(l.replace(KEPT, ''))).map(([n, l]) => `${n} ${l.trim().slice(0, 90)}`);

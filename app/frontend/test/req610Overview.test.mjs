@@ -93,3 +93,15 @@ test('C38-C03br3-05: the best-of-best reason column equals the Review text, in E
   assert.ok(csv[1].includes('Highest value with ready data') && csv[2].includes('Lower value than the picks'));
   assert.equal(csv[3].split(',').length, csv[0].split(',').length, 'the old row still has every column');
 });
+
+// REQ-622: "poor Excel, not formatted ... rich user can filter etc": the Use cases sheet has a filter on every header cell, a frozen header row and ID column, and a styled (bold, filled) header.
+test('REQ-622: the Use cases sheet has a filter over the header, a frozen header and ID column, and a styled header', async () => {
+  const zip = await JSZip.loadAsync(new Uint8Array(await (await buildUseCasesXlsx(UCS, {}, '')).arrayBuffer()));
+  const names = [...(await zip.file('xl/workbook.xml').async('string')).matchAll(/<sheet [^>]*name="([^"]+)"/g)].map((x) => x[1]);
+  const xml = await zip.file(`xl/worksheets/sheet${names.indexOf('Use cases') + 1}.xml`).async('string');
+  assert.match(xml, /<autoFilter ref="A1:[A-Z]+1"/, 'a filter button on every header cell');
+  assert.match(xml, /<pane [^>]*xSplit="1"[^>]*ySplit="1"[^>]*state="frozen"|<pane [^>]*state="frozen"[^>]*/, 'header row and ID column stay frozen');
+  const styles = await zip.file('xl/styles.xml').async('string');
+  assert.match(styles, /<b\/>/, 'a bold font is defined for the header');
+  assert.match(styles, /<patternFill patternType="solid">/, 'a solid header fill is defined');
+});
