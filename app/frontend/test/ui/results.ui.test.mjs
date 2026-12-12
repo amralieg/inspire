@@ -395,6 +395,19 @@ test('a use case card offers only Open notebook for its notebook: no preview, no
   }
 });
 
+// Resolves once the header cells and the Score and Value boxes report the same rectangles in two consecutive animation frames.
+async function layoutSettled(page) {
+  let previous = '';
+  for (let i = 0; i < 100; i += 1) {
+    const now = await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const rects = [...document.querySelectorAll('[data-use-case-head] [data-sort-head], [data-score-box], [data-value-box]')].slice(0, 16).map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.width]; });
+      resolve(JSON.stringify(rects));
+    }))));
+    if (now === previous) return;
+    previous = now;
+  }
+}
+
 test('REQ-605 / T-605-01: at 1440 and 1280 the Score and Value boxes of the first 3 rows sit centred under their SCORE and VALUE headers', async () => {
   const ui = await openUi('results', STATE);
   const { page } = ui;
@@ -402,7 +415,7 @@ test('REQ-605 / T-605-01: at 1440 and 1280 the Score and Value boxes of the firs
     await ready(page);
     for (const width of [1440, 1280]) {
       await page.setViewportSize({ width, height: 1000 });
-      await page.waitForTimeout(300);
+      await layoutSettled(page); // REQ-605: wait for the reflow itself (two identical frames), not a fixed 300 ms that CPU rate 4 outruns
       const headOf = async (key) => { const b = await page.locator(`[data-use-case-head] [data-sort-head="${key}"]`).boundingBox(); return b.x + b.width / 2; };
       for (const [key, sel] of [['score', '[data-score-box]'], ['value', '[data-value-box]']]) {
         const h = await headOf(key);
