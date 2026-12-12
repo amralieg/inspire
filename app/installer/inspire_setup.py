@@ -12,8 +12,8 @@ ASSETS_FORMAT = 1
 ASSETS_BUILD_ID_LEN = 12
 SCAN_SKIPPED = ("samples", "system", "__databricks_internal", "information_schema")
 # READ METADATA lets the App read a table's ABAC policies, row filters and column masks (its source check). A catalog grant covers its tables.
-SCAN_GRANTS = ("USE CATALOG", "USE SCHEMA", "SELECT", "BROWSE", "READ METADATA")
-CONSENT_PRIVILEGES = "USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA"
+SCAN_GRANTS = ("USE CATALOG", "USE SCHEMA", "SELECT", "BROWSE", "READ METADATA", "READ VOLUME")
+CONSENT_PRIVILEGES = ", ".join(SCAN_GRANTS)
 SCAN_GRANT_WORKERS = 8
 SCAN_PROGRESS_FROM = 50
 SCAN_PROGRESS_STEPS = 10
@@ -49,7 +49,7 @@ W_CAT_LABEL = "2) Unity Catalog for Inspire tracking tables (_inspire)"
 
 W_DATA = "99_advanced_data_catalogs_inspire_may_read"
 W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
-W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA)"
+W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME)"
 W_REVOKE = "98_advanced_revoke_dropped_catalogs"
 W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
 REVOKE_NO, REVOKE_YES = "No, keep their access (default)", "Yes, revoke it"

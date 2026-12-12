@@ -19,7 +19,6 @@ _spec.loader.exec_module(gw)
 class Req822InstallerGrantsEveryWalkPrivilege(unittest.TestCase):
     # FINDING (REQ-822): READ VOLUME is in the walk grant (scripts/grant_walk_identity.py:11) but not in the installer's SCAN_GRANTS
     # (installer/inspire_setup.py:15, used by _scan_grant at :1925). Not fixed here; remove the decorator when the installer grants it.
-    @unittest.expectedFailure
     def test_req822_installer_catalog_read_grant_covers_every_walk_privilege(self):
         granted = {p.strip() for p in setup._scan_grant("sp", "cat").split(" ON ")[0][len("GRANT "):].split(",")}
         missing = sorted(set(gw.READ) - granted)
