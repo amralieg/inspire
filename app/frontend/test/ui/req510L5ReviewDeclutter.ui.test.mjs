@@ -104,6 +104,7 @@ test('Review Overview: at most 60 body words above the fold each', async () => {
     const ui = await openReview(view);
     try {
       const f = await screenFacts(ui.page);
+      assert.equal(await ui.page.locator('[data-executive-summary]').count(), 1, 'the Overview keeps its one executive summary (REQ-657, REQ-811)');
       assert.ok(f.bodyWords <= 60, `Review ${view} body words ${f.bodyWords} > 60 (${describe(f)})`);
     } finally {
       await ui.close();
