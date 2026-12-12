@@ -2,7 +2,7 @@
 // all 5 drivers on with long names and 5 inputs each (data and estimate), 3 market factors, the review note, History with 2 versions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeBrowser } from './uiSupport.mjs';
+import { closeBrowser, until } from './uiSupport.mjs';
 import { PLAN, fakeYearly, mountWizard, next, openCard, saveFrom } from './valueWizardSupport.mjs';
 
 test.after(closeBrowser);
@@ -56,7 +56,10 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
         await dialog.locator('[data-wizard-page]').first().waitFor();
         const at = await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page');
         if (!at.startsWith('scope:') && at !== 'filter' && at !== 'data') await dialog.locator('[data-preview-state="ready"]').waitFor({ timeout: 15000 });
-        seen.push(await measure(page));
+        // The step is measured only once its own page attribute is on screen (a step in the middle of swapping has none yet, or still the last one).
+        let got = null;
+        await until(async () => { got = await measure(page).catch(() => null); return got?.pg === at; }, `step ${at} drawn before it is measured`, 15000);
+        seen.push(got);
         if (at === 'terms') break;
         await next(dialog);
       }
