@@ -211,3 +211,9 @@ test('C38-C03br3-05: overall files of a chosen subset never take the run-level f
   assert.deepEqual(O.planFiles({ ...d, runTotal: 29 }, ARGS.useCases).map((f) => f.name).sort(), ['Acme_catalog_2_selected.pdf', 'Acme_use_cases_2_selected.xlsx']);
   assert.deepEqual(O.planFiles({ ...d, runTotal: 2 }, ARGS.useCases).map((f) => f.name).sort(), ['Acme_catalog.pdf', 'Acme_use_cases.xlsx']);
 });
+
+test('REQ-621: an infographic file is named infograph and the PDF is named catalog, in every language', () => {
+  const d = { ...O.defaultDocOptions('English', 1), layout: 'each', kinds: ['infographic', 'pdf'], businessName: 'Acme Run', languages: ['English', 'German'] };
+  const names = O.planFiles(d, ONE).map((f) => f.name).sort();
+  assert.deepEqual(names, ['AI3-U7 Calculate Price Elasticity_catalog_de.pdf', 'AI3-U7 Calculate Price Elasticity_catalog_en.pdf', 'AI3-U7 Calculate Price Elasticity_infograph_de.pdf', 'AI3-U7 Calculate Price Elasticity_infograph_en.pdf']);
+});
