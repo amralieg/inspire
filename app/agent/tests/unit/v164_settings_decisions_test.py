@@ -28,13 +28,13 @@ def _spec(widgets):
     return spec
 
 
-def _settings_run(agent_ns, before, after, built=BUILT, requester="lee.chan@x.co", previous=None, current=None):
+def _settings_run(agent_ns, before, after, built=BUILT, requester="lee.chan@example.com", previous=None, current=None):
     inst = _inspire(agent_ns, FakeSpark())
     seen = {"genie": 0, "notebook": 0}
     status = {"notebook": {"spec_version": 1, "result_history": agent_ns["IMPLEMENT_RESULT_HISTORY"], "state": "ready"}}
     if built is not None:
         status["settings"] = built
-    inst._implement_previous = lambda t: dict({"spec_version": 1, "spec_json": _spec(before), "created_by": "lee.chan@x.co"},
+    inst._implement_previous = lambda t: dict({"spec_version": 1, "spec_json": _spec(before), "created_by": "lee.chan@example.com"},
                                               **(previous or {}))
     carried = {"notebook_path": "/Workspace/nb", "job_id": 7, "dashboard_id": "d1", "genie_space_id": "g1", "app_name": "churn-desk",
                "last_preview_run_id": 99}
@@ -65,7 +65,7 @@ def test_a_widget_value_change_on_a_notebook_built_with_settings_saves_it_and_st
         run()
     assert seen == {"genie": 0, "notebook": 0}
     rows = _inserts(inst)
-    assert len(rows) == 1 and "'act_now_share', 0.1, 'lee.chan@x.co', current_timestamp(), 'set in the go/inspire App wizard', NULL" in rows[0]
+    assert len(rows) == 1 and "'act_now_share', 0.1, 'lee.chan@example.com', current_timestamp(), 'set in the go/inspire App wizard', NULL" in rows[0]
 
 
 @pytest.mark.parametrize("before,after,built", [
@@ -337,7 +337,7 @@ def test_a_wizard_assumption_outside_its_declared_range_is_refused_before_anythi
     inst._implement_value_summary = lambda table, uc: {"assumptions": [{"name": "WEEKS_LEFT", "kind": "number", "value": 12, "low": 1, "high": 52}]}
     spec = dict(VALID, config=dict(VALID["config"], assumptions={"WEEKS_LEFT": 60}))
     with pytest.raises(agent_ns["ImplementBlocked"], match="assumption values are out of range: WEEKS_LEFT is '60'; allowed: 1 to 52"):
-        inst._implement_save_chosen_settings("N01-U01", "main.inspire.churn_out", spec, SPEC_NB, [], "lee.chan@x.co")
+        inst._implement_save_chosen_settings("N01-U01", "main.inspire.churn_out", spec, SPEC_NB, [], "lee.chan@example.com")
     assert not [s for s in inst.spark.statements if s.startswith(("INSERT", "CREATE"))]
 
 

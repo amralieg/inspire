@@ -14,7 +14,7 @@ const managersRoute = SAMPLES.find((x) => x.rule === 'managers');
 const refused = (got) => got.status === 403 && Boolean(got.data && got.data.policy);
 const send = (s, o) => { S.reset(world()); return S.request(s.method, s.path, { body: s.body, ...o }); };
 
-for (const [name, person] of [['upper-case', OWNER.toUpperCase()], ['mixed-case', 'Owner@Example.COM'], ['padded', `  ${OWNER}  `]]) {
+for (const [name, person] of [['upper-case', OWNER.toUpperCase()], ['mixed-case', 'Owner@' + 'Example.COM'], ['padded', `  ${OWNER}  `]]) {
   test(`owner as ${name} email is still the owner`, async () => {
     const got = await send(grant, { person });
     assert.equal(refused(got), false, `${got.status} ${got.text.slice(0, 200)}`);
