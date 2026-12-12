@@ -1055,12 +1055,42 @@ export async function svgPageOps(svg, rasterize, scale, at = {}) {
   for (const op of page.ops) if (op.t === 'image') op.image = await rasterPage(rasterize, op.svg, scale, PDF_RASTER);
   return page;
 }
+// W86 (REQ-806): the vector PDF is drawn and written in a worker (pdfWorker.js), each page as soon as it is laid out, so the main thread only lays out;
+// in this thread (pageWriter, the same code) when there is no worker or it fails. done(pages) gives the PDF's bytes.
+function vectorPdfSink() {
+  let worker = null;
+  try { worker = typeof Worker === 'undefined' ? null : new Worker(new URL('./pdfWorker.js', import.meta.url), { type: 'module' }); } catch { worker = null; }
+  let ready; const started = new Promise((resolve) => { ready = resolve; });
+  const bytes = worker && new Promise((resolve, reject) => {
+    worker.onmessage = ({ data }) => (data.ready ? ready() : data.bytes ? resolve(data.bytes) : reject(new Error(data.error)));
+    worker.onerror = (e) => { e.preventDefault?.(); ready(); reject(new Error(e.message || 'the PDF worker stopped')); };
+  });
+  bytes?.catch(() => {});
+  if (!worker) ready();
+  return {
+    // The worker starts only while this thread is free (the layout loop never is), so the build waits for it before the first page.
+    started,
+    add: (page) => worker?.postMessage({ page }),
+    close: () => worker?.terminate(),
+    async done(pages) {
+      if (worker) {
+        worker.postMessage({ done: true });
+        try { return await bytes; } catch (e) { console.warn(`The PDF is written without its worker: ${e.message}`); } finally { worker.terminate(); }
+      }
+      const { pageWriter } = await import('./pdfWorker.js');
+      const writer = pageWriter(); pages.forEach(writer.add);
+      return (await writer.done()).bytes;
+    },
+  };
+}
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
+  const pdf = layout ? vectorPdfSink() : null; // started first: it loads while the pages are cut
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
   const m = modelOf(args);
   const svgs = pagesOf(m).map((p) => p.svg);
-  const { pdfFromImages, pdfFromVectorPages, winAnsi } = await import('./pdfDoc.js');
+  const { pdfFromImages, winAnsi } = await import('./pdfDoc.js');
   const lines = svgs.map(pageTextLines);
   const drawable = !lines.some((ls) => ls.some((l) => [...l].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost)));
   let vector = null; let raster = null;
@@ -1068,16 +1098,19 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     const pages = [];
     const imageScale = Math.max(1, Math.min(VECTOR_IMAGE_SCALE, (VECTOR_IMAGE_SCALE * 300) / svgs.length)); // c25_export: a catalog of 600 use cases is 724 pages of charts, 9.4 MiB at scale 2; past 300 pages the charts shrink
 
+    await pdf.started;
     try {
       for (const svg of svgs) {
         const page = await layout(svg);
-        page.ops = (await Promise.all(page.ops.map((op) => (op.t === 'image' ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => p.ops) : [op])))).flat(); // REQ-666: a chart is drawn as shapes and text
-        pages.push(page);
+        // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
+        page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
+        pdf.add(page); pages.push(page);
       }
-    } finally { layout.done?.(); }
-    vector = (await pdfFromVectorPages(pages)).bytes;
+    } catch (e) { pdf.close(); throw e; } finally { layout.done?.(); }
+    vector = await pdf.done(pages);
     if (vector.length <= maxBytes) return vector;
   } else {
+    pdf?.close();
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
