@@ -100,7 +100,7 @@ test('Settings keeps how the value is measured in plain words, with no raw colum
   const { page, context, seen } = await openApp(browser, base, info, { watch: STILL, hash: DASH });
   await goSettings(page);
   await page.waitForFunction(() => /settings/.test(location.hash));
-  const group = page.locator('[data-group="measurement"]');
+  const group = page.locator('.set-group[data-group="measurement"]');
   await group.waitFor({ state: 'visible' });
   assert.match(await group.locator('[data-measure-estimate]').textContent(), /total amount, distribution channel/);
   assert.ok(!(await group.textContent()).includes('total_amount'), 'no raw column id in the measurement text');
@@ -177,5 +177,24 @@ test('a target the person may not change shows the reason in its row and no Chan
   await row.waitFor({ state: 'visible' });
   assert.equal(await row.getByRole('button', { name: 'Change Target for the KPI' }).count(), 0);
   assert.match(await row.textContent(), /Change it on the Build page of the go\/inspire App/);
+  await context.close();
+});
+
+test('REQ-013: how the value is measured, the target and how each number is calculated are all in Settings > Measurement', async () => {
+  const info = appInfo({}, 1, { result_table: 'main.pricing.loss_desk_out' });
+  const routes = {
+    settings: ({ json }) => json(200, targetView('90')),
+    summary: ({ json }) => json(200, { run: KPI_RUN, categories: {}, note: '' }),
+  };
+  const { page, context } = await openApp(browser, base, info, { watch: STILL, routes });
+  await goSettings(page);
+  const group = page.locator('.set-group[data-group="measurement"]');
+  await group.waitFor({ state: 'visible' });
+  assert.match(await group.textContent(), /How the value of this use case is measured, the target it should reach and how each number is worked out/);
+  assert.equal(await page.locator('[data-settings] [data-setting="kpi_target_value"]').count(), 1, 'the target is set on the Settings page');
+  assert.match(await group.locator('[data-kpi-gap]').textContent(), /10 hours to go/);
+  const labels = await group.locator('dl.measure-formulas dt').allTextContents();
+  assert.deepEqual(labels, ['Estimated', 'Reported', 'Measured', 'Said wrong'], 'every number says how it is calculated');
+  assert.match(await group.locator('dl.measure-formulas dd').first().textContent(), /added up/);
   await context.close();
 });
