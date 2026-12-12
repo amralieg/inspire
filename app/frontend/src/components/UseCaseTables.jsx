@@ -8,7 +8,7 @@ import SaveButton from './SaveButton';
 const SELECT = 'w-full px-2.5 py-1.5 text-[12px] border border-border rounded-md bg-surface text-text-primary';
 const BUTTON = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50';
 
-export default function UseCaseTables({ uc, latest, view, readOnly = false, locked = false, onSwaps, onClassify, onSave }) {
+export default function UseCaseTables({ uc, latest, view, readOnly = false, locked = false, lockedWhy = '', onSwaps, onClassify, onSave }) {
   const base = useMemo(() => {
     const spec = nextSpecFrom(latest);
     return { ...spec, data: { tables: {}, removed_tables: [], ...(spec.data || {}) } };
@@ -88,7 +88,7 @@ export default function UseCaseTables({ uc, latest, view, readOnly = false, lock
           className={change.error ? 'text-error-fg' : 'text-text-primary'} />
       )}
       {editable && change && change.save && (
-        <SaveButton busy={busy} disabled={locked} onClick={save} className={`${BUTTON} text-white bg-primary-solid`}>
+        <SaveButton busy={busy} disabled={locked} why={lockedWhy || 'Wait for the current build to finish.'} onClick={save} className={`${BUTTON} text-white bg-primary-solid`}>
           {change.save}
         </SaveButton>
       )}

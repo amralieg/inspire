@@ -75,7 +75,7 @@ export function UseCaseNameNotes({ name, originalName = '', onSave, liveAppStale
       {renamed && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-tertiary">
           <span>Catalogue name: {originalName}</span>
-          <SaveButton busy={busy === 'reset'} busyLabel="Saving…" disabled={busy !== ''}
+          <SaveButton busy={busy === 'reset'} busyLabel="Saving…" disabled={busy !== ''} why="Wait for the current step to finish."
             onClick={() => run('reset', () => onSave(''))}
             className="rounded-md px-2 py-1 text-xs text-text-secondary hover:bg-bg-subtle disabled:opacity-40">
             Use catalogue name
@@ -83,7 +83,7 @@ export function UseCaseNameNotes({ name, originalName = '', onSave, liveAppStale
         </div>
       )}
       {showLive && (
-        <SaveButton busy={busy === 'live'} busyLabel="Updating the live App…" disabled={busy !== ''}
+        <SaveButton busy={busy === 'live'} busyLabel="Updating the live App…" disabled={busy !== ''} why="Wait for the current step to finish."
           onClick={() => run('live', () => onUpdateLiveApp())}
           className="mt-1 rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-text-primary disabled:opacity-40">
           Update the live App to show the new name

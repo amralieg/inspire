@@ -120,3 +120,21 @@ test('V4 (REQ-594g): the total RAG dot reads the plausible range the AI review r
     assert.equal(await dialog.locator('[data-value-charts] [data-value-total]').getAttribute('data-rag'), 'red', 'about 1.56M a year is over twice the reviewed high of 100k');
   } finally { await ui.close(); }
 });
+
+// REQ-594g (C65 hi2): an input change moves the chart, and the RAG colour on its number follows the new value, not only the formula box.
+test('V5 (REQ-594g): changing an input moves the chart total and its RAG dot (red at 1.56M, green after the cost per hour drops to 1)', async () => {
+  const plan = { ...PLAN4, review: { approved: true, amount: 50000, anchor: { low: 1000, high: 100000, typical: 50000 } } };
+  const { ui, card, page } = await openCard((app) => mount(app, plan));
+  try {
+    const dialog = await openWizard(page, card);
+    await goTo(dialog, 'driver:time_saved');
+    await ready(page);
+    const total = dialog.locator('[data-value-charts] [data-value-total]');
+    const before = await total.textContent();
+    assert.equal(await total.getAttribute('data-rag'), 'red');
+    assert.equal(await dialog.locator('[data-value-charts] [data-rag-dot="red"]').count() > 0, true, 'the number carries a red dot');
+    await dialog.locator('[data-ask="cost_per_hour"] input[type=number]').fill('1');
+    await page.waitForFunction((b) => document.querySelector('[data-value-charts] [data-value-total]')?.textContent !== b, before, { timeout: 15000 });
+    assert.equal(await total.getAttribute('data-rag'), 'green', '8352 x 1 x 1.8 x 1 = 15k is inside the reviewed range');
+  } finally { await ui.close(); }
+});

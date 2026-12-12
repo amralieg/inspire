@@ -144,7 +144,8 @@ function AlertForm({ listing, start, post, onDone, onCancel }) {
         </button>
         <span className="flex-1" />
         <button type="button" className={OUTLINE} onClick={onCancel} disabled={busy === 'save'}>Cancel</button>
-        <SaveButton type="submit" className={PRIMARY} busy={busy === 'save'} disabled={Boolean(busy) || !measure}>
+        <SaveButton type="submit" className={PRIMARY} busy={busy === 'save'} disabled={Boolean(busy) || !measure}
+          why={busy ? 'Wait for the current step to finish.' : 'Pick what to measure first.'}>
           <Check size={14} /> {form.id ? 'Save the alert' : 'Set up the alert'}
         </SaveButton>
       </div>
