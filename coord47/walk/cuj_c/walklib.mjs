@@ -1,6 +1,6 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -22,7 +22,10 @@ export function args(argv = process.argv.slice(2)) {
 
 export const APP = (process.env.WALK_APP || '').replace(/\/$/, '');
 const TOKEN = process.env.WALK_TOKEN || '';
-const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
+// The token lives 1 h; walk_job.py re-mints it into WALK_TOKEN_FILE every 20 min, so read it per use (c63 seedfix).
+const curToken = () => { try { return process.env.WALK_TOKEN_FILE ? readFileSync(process.env.WALK_TOKEN_FILE, 'utf8').trim() || TOKEN : TOKEN; } catch { return TOKEN; } };
+const seen = new Set(TOKEN ? [TOKEN] : []);
+const scrub = (s) => { const t = curToken(); if (t) seen.add(t); let o = String(s); for (const k of seen) o = o.split(k).join('***'); return o; };
 
 export async function launch() {
   if (!APP || !TOKEN) throw new Error('WALK_APP and WALK_TOKEN must be set');
@@ -37,8 +40,9 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     viewport: { width: vp.width, height: vp.height },
     isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch, deviceScaleFactor: vp.deviceScaleFactor || 1,
     colorScheme: theme,
-    extraHTTPHeaders: { Authorization: `Bearer ${TOKEN}` },
+    extraHTTPHeaders: { Authorization: `Bearer ${curToken()}` },
   });
+  setInterval(() => context.setExtraHTTPHeaders({ Authorization: `Bearer ${curToken()}` }).catch(() => {}), Number(process.env.WALK_TOKEN_POLL_MS) || 300000).unref();
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
   const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], badResponseBodies: [] };
   const page = await context.newPage();
