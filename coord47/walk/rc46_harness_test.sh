@@ -97,4 +97,8 @@ r1=$(SUBMIT_WAIT=1 ONLY=suite PY="$T/py_slow" bash "$S" 2>&1 </dev/null | grep -
   PATH="$T/o8bin:$PATH" ONLY=docs,c12 PY="$T/o8py" RUNIDS="$T/ids8" C12_POLL=1 timeout 60 bash "$S" >"$T/o8" 2>&1 </dev/null
   a=$(grep -n 'cujc_appassets' "$T/o8log" | head -1 | cut -d: -f1); g=$(grep -n 'get-run 4242' "$T/o8log" | head -1 | cut -d: -f1); b=$(grep -n 'cov_walk_docs' "$T/o8log" | head -1 | cut -d: -f1)
   [[ -n "$a" && -n "$g" && -n "$b" && $a -lt $g && $g -lt $b ]] && ok "c12 is submitted and finished before docs is submitted ($a<$g<$b)" || bad "c12 not ordered before docs (c12=$a wait=$g docs=$b)"; }
+# 9 gate5: a slow seed build was still filling when L02 judged the card, and the 5400 s job limit would end the walk first; L02 waits (bounded) for the build to end, the seed build job gets a longer limit
+{ TL="$D/cuj_c/cujc_buildlife_testlane.mjs"; GC="$D/gate47j_collect.py"
+  grep -q "waitStatus(ctx, ended, Number(a.l02wait || 45))" "$TL" && ok "L02 waits for the build to end before judging the card" || bad "L02 judges the card without waiting for the build"
+  grep -q 'timeout=10800' "$GC" && grep -q '"--timeout", str(timeout)' "$GC" && ok "seed build job has a 10800 s limit" || bad "seed build job keeps the 5400 s default"; }
 rm -f "$T"/py_* ; exit $fail

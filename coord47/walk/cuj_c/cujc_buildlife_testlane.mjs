@@ -160,7 +160,9 @@ if (phase === 'install') {
   await cells(async (ctx) => {
     await toMvp(ctx, mvp, 'L01_build');
     await row(ctx, 'L02_card', 'Build card: built (ready), App link, job link, App state not failed', async () => {
-      const st = await getStatus(ctx); const l = st?.latest; const as = st?.app_status;
+      // gate5: a slow build (agent retries) was still filling when the child's --watch ended; wait for it to finish, bounded (--l02wait minutes, default 45), before judging the card.
+      const ended = (s) => DONE.includes(s?.latest?.status) || /fail|cancel|stopp|error/i.test(String(s?.latest?.status));
+      const st = await waitStatus(ctx, ended, Number(a.l02wait || 45)); const l = st?.latest; const as = st?.app_status;
       const links = await ctx.page.locator('[data-card-asset]').evaluateAll((e) => e.map((x) => x.getAttribute('data-card-asset')));
       return { detail: `status=${l?.status} v${l?.spec_version} job=${l?.job_id || 'none'} app=${as?.ok ? `${as.name} ${as.app_state}/${as.deployment_state}` : `NOT OK ${as?.error}`} assets=${links.join(',')}`, rag: DONE.includes(l?.status) && l?.job_id && as?.ok && !/FAIL|CRASH|ERROR/i.test(`${as.app_state} ${as.deployment_state}`) ? 'PASS' : 'FAIL' };
     });

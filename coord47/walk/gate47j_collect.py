@@ -26,10 +26,10 @@ def bad(r):
     if str(r.get("id", "")).startswith("N02_openrun") and "deep-link" in str(r.get("detail", "")): return True   # N02 passed without the Open run UI path
     return str(r.get("rag", "")) != "PASS"   # AMBER, NOT-RUN, SKIP, ERROR and empty all fail
 
-def submit(script, label, args, d, p, sub=""):
+def submit(script, label, args, d, p, sub="", timeout=None):
     """submit_walk.py --no-wait; returns (run_id, out)."""
     if not APPURL.startswith("https://"): sys.exit("REFUSE: GATE_APPURL is empty")
-    o = subprocess.run([PY, "-I", "submit_walk.py", script, "--app", APPURL, "--label", label, "--no-wait", "--", *args], cwd=os.path.join(HERE, sub), capture_output=True, text=True)
+    o = subprocess.run([PY, "-I", "submit_walk.py", script, "--app", APPURL, "--label", label, "--no-wait", *(["--timeout", str(timeout)] if timeout else []), "--", *args], cwd=os.path.join(HERE, sub), capture_output=True, text=True)
     open(f"{d}/{label}.submit", "w").write(o.stdout + o.stderr)
     m = re.search(r"SUBMITTED (\{.*\})", o.stdout)
     if not m:
@@ -92,7 +92,7 @@ def build_app(p, d, sess):
     ucs = (json.loads(db(p, "workspace", "export", out + "/seed_inventory.json", "--format", "AUTO")).get("usecases") or {}).get("usecases") or []
     mvp = next((u.get("Name") for u in ucs if u.get("Name") and "'" not in u["Name"]), None)
     if not mvp: sys.exit(f"seed session {sess} has no use case to build")
-    run, out = submit("cujc_buildlife_testlane.mjs", "gate_build", ["--phase", "install", "--session", sess, "--mvp", mvp], d, p, "cuj_c")
+    run, out = submit("cujc_buildlife_testlane.mjs", "gate_build", ["--phase", "install", "--session", sess, "--mvp", mvp], d, p, "cuj_c", timeout=10800)   # gate5: a slow build (agent retries) passed 60 min; the default 5400 s job limit would end the walk before L02
     if wait(p, run).get("result_state") != "SUCCESS": sys.exit(f"seed build run {run} failed")
     m = next((re.search(r"app=(\S+) ", r.get("detail", "")) for r in rows_of(p, out) if r.get("id") == "L02_card" and r.get("rag") == "PASS"), None)
     url = json.loads(db(p, "apps", "get", m.group(1), "-o", "json")).get("url", "") if m else ""
