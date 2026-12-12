@@ -1040,7 +1040,17 @@ export const agentPdfSvgs = (args) => agentPdfPages(args).map((p) => p.svg);
 // natural size (raster / scale), so the DPI is real and not the 96 the raster size alone gave.
 // DOC-01: the text a page's XHTML holds, one line per block, in reading order (the invisible text layer of the raster PDF).
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-export const pageTextLines = (svg) => svg.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text|strong)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
+// Perf (W86): the style sheets are cut with indexOf (as the lazy regex did: each <style to the first </style> after it), not a regex over 33 KB a page.
+const dropStyles = (svg) => {
+  let out = ''; let from = 0;
+  for (let i = svg.indexOf('<style', from); i >= 0; i = svg.indexOf('<style', from)) {
+    const end = svg.indexOf('</style>', i + 6);
+    if (end < 0) break;
+    out += svg.slice(from, i); from = end + 8;
+  }
+  return out + svg.slice(from);
+};
+export const pageTextLines = (svg) => dropStyles(svg).replace(/<\/(p|h\d|li|div|tr|td|th|article|section|figcaption|text|strong)>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
   .replace(/&(#x?[0-9a-f]+|\w+);/gi, (a, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? a))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 export const PDF_RASTER = { scale: 2.1, type: 'image/jpeg', quality: 0.5 };
@@ -1072,6 +1082,8 @@ function vectorPdfSink() {
     started,
     add: (page) => worker?.postMessage({ page }),
     close: () => worker?.terminate(),
+    // The pages posted reach the worker only when the current task ends, so the layout loop ends one every few pages (a message task: no timer delay).
+    flush: () => worker && new Promise((resolve) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); resolve(); }; ch.port2.postMessage(0); }),
     async done(pages) {
       if (worker) {
         worker.postMessage({ done: true });
@@ -1105,6 +1117,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
         // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
         page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
         pdf.add(page); pages.push(page);
+        if (pages.length % 64 === 0) await pdf.flush();
       }
     } catch (e) { pdf.close(); throw e; } finally { layout.done?.(); }
     vector = await pdf.done(pages);
