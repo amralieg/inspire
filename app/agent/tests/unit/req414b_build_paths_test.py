@@ -295,3 +295,13 @@ def test_only_approved_rows_are_acted_on():
     rows = [{"id": 1, "approval_status": "approved"}, {"id": 2, "approval_status": "awaiting approval"},
             {"id": 3, "approval_status": "rejected"}, {"id": 4}]
     assert [r["id"] for r in shell_build.rows_ready_to_act(rows)] == [1]
+
+
+def test_every_build_path_key_is_a_real_registry_kind():
+    """A misspelled key in BUILD_PATH_FOR_KIND would silently build nothing for a real kind."""
+    import json
+    reg = json.load(open(os.path.join(SERVER, "..", "kinds.json"), encoding="utf-8"))
+    ids = {k["id"] for k in reg["kinds"]}
+    unknown = sorted(set(shell_build.BUILD_PATH_FOR_KIND) - ids)
+    assert not unknown, f"build paths for kinds not in the registry: {unknown}"
+    assert shell_build.BUILD_PATH_FOR_KIND, "the map must not be empty"

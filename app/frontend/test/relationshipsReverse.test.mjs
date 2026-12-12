@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { restoredRelationshipList, sameLink } from '../src/lib/tableRelationships.js';
+import { mergeSuggestions, removeLink, restoredRelationshipList, sameLink } from '../src/lib/tableRelationships.js';
 
 // REQ-394: A.col -> B.col and B.col -> A.col are one join. A link is the same link in either direction.
 const ORDERS_CUSTOMER = { from: { table: 'main.s.orders', column: 'customer_id' }, to: { table: 'main.s.customers', column: 'customer_id' }, source: 'person' };
@@ -30,4 +30,14 @@ test('a restored list drops entries that are not links and keeps a valid list as
   assert.deepEqual(restoredRelationshipList(null), []);
   assert.deepEqual(restoredRelationshipList([{ from: { table: 'main.s.orders' }, to: ORDERS_CUSTOMER.to, source: 'person' }]), []);
   assert.deepEqual(restoredRelationshipList([ORDERS_CUSTOMER]), [{ from: ORDERS_CUSTOMER.from, to: ORDERS_CUSTOMER.to, source: 'person' }]);
+});
+
+test('a suggestion that is the reverse of a link already listed is not added a second time (REQ-394)', () => {
+  const merged = mergeSuggestions([ORDERS_CUSTOMER], [{ ...CUSTOMERS_CUSTOMER, source: 'name_match' }, ORDERS_AMOUNT]);
+  assert.equal(merged.length, 2, 'the reverse suggestion is a duplicate, the other column pair is new');
+  assert.deepEqual(merged[0], ORDERS_CUSTOMER, 'the first link keeps its place and direction');
+});
+
+test('removing a link by its reverse removes the one listed link (REQ-394)', () => {
+  assert.deepEqual(removeLink([ORDERS_CUSTOMER, ORDERS_AMOUNT], CUSTOMERS_CUSTOMER), [ORDERS_AMOUNT]);
 });
