@@ -64,7 +64,7 @@ export default function ResultsBusiness({
               </div>
               <div className="px-4 py-4 sm:px-6 sm:py-4 space-y-3">
                 {summaryParagraphs.map((text, i) => { const label = EXEC_LABEL.exec(text)?.[0]; return (
-                  <p key={i} className="text-sm leading-relaxed text-text-secondary sm:text-base">{label ? <><strong className="font-semibold text-text-primary">{label}</strong>{text.slice(label.length)}</> : text}</p>
+                  <p key={i} className="max-w-[72ch] text-sm leading-relaxed text-text-secondary sm:text-base">{label ? <><strong className="font-semibold text-text-primary">{label}</strong>{text.slice(label.length)}</> : text}</p>
                 ); })}
                 {(() => {
                   const domRaw = domainsSummary;
