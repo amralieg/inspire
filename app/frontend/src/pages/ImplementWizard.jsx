@@ -1378,7 +1378,7 @@ export default function ImplementWizard({
   const submit = async () => {
     setErrors([]);
     setWaitingTables([]);
-    if (blockedBy(stepId) || submitted.current || storagePending) return;
+    if (blockedBy(stepId) || submitted.current || storagePending || moneySeeding) return;
     submitted.current = true;
     setBusy(true);
     beginStartingBuild(sent.use_case_id);
@@ -1561,7 +1561,9 @@ export default function ImplementWizard({
   // REQ-042: an App that cannot read a source is always an access refusal, even when the preflight also lists the table as missing for the App.
   const sourceAccessRefused = sourceRefused && (Boolean(appUnreadable) || !preflight?.checks?.sources?.missing);
   const storagePending = storageChecking(spec, lakebase);
-  const implementBlocked = busy || checksBusy || storagePending || !placeSettled || dataMinimumBlocks(readCounted) || schemaJob?.state === 'running' || (schemaJob?.state === 'failed' && !schemaJob.fellBack) || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
+  // A Build before the default money rule is seeded (saved answers and the table profile still loading) sent a spec with no money rule.
+  const moneySeeding = mode === 'mvp' && !spec.money;
+  const implementBlocked = moneySeeding || busy || checksBusy || storagePending || !placeSettled || dataMinimumBlocks(readCounted) || schemaJob?.state === 'running' || (schemaJob?.state === 'failed' && !schemaJob.fellBack) || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
     || (!ownErrors.length && (!preflight || !checkEntries.every(([, c]) => c.ok) || (lastStep && (!plan || Boolean(planError)))))
     || (lastStep && accessVerdict !== 'ok' && accessVerdict !== 'refused');
   const palette = (look?.palette_colors || []).find((p) => p.id === spec.outputs.app_look.palette) || null;
@@ -2539,7 +2541,7 @@ export default function ImplementWizard({
                 disabled={implementBlocked}
                 className="min-w-52"
                 onClick={submit}>
-                {(busy || checksBusy || storagePending || !placeSettled) && <Loader2 size={14} className="animate-spin" />}
+                {(busy || checksBusy || storagePending || !placeSettled || moneySeeding) && <Loader2 size={14} className="animate-spin" />}
                 {busy ? 'Starting…' : !placeSettled ? 'Listing the Apps…' : checksBusy ? 'Checking access…' : storagePending ? `${LAKEBASE_BUILD_WAIT}…` : BUILD_IT_LABEL}
               </Button>
             )}
