@@ -42203,7 +42203,8 @@ class DatabricksInspire:
         variant = self._measurable_variant(spec, deep)
         name, column, asked = spec.get("name"), spec.get("filter_column"), spec.get("filter_value")
         if variant is None:
-            reason = f"{column} = {asked!r} matches no rows and no value close to it has rows"
+            reason = (f"{column} = {asked!r} matches no rows and no value close to it has rows" if column
+                      else f"{name!r} matches no rows")  # REQ-118: no value filter, so no column to name
             spec["computable"], spec["unmeasurable_reason"] = False, reason
             self.logger.info(f"[KEY-MEASURE DROPPED] {name!r}: {reason}")
             return None
