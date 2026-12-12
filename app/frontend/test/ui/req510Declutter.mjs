@@ -32,7 +32,7 @@ export async function screenFacts(page, { root = '' } = {}) {
         const el = n.parentElement;
         const text = n.textContent.replace(/\s+/g, ' ').trim();
         if (!text || !el || outside(el) || el.closest(CONTROL) || el.closest('h1, script, style, noscript, svg')) continue;
-        if (el.closest('[data-run-box]')) continue; // Q-C21-4 A: the REQ-609 RunHeader is counted outside the 60-word body bar
+        if (el.closest('[data-run-box], [data-executive-summary]')) continue; // Q-C21-4 A: the REQ-609 RunHeader is counted outside the 60-word body bar; REQ-811/808 the Overview executive summary is the page's one decided story, counted on its own
         if (!shown(el)) continue;
         const range = document.createRange();
         range.selectNodeContents(n);
