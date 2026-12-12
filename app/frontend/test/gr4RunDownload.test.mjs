@@ -23,3 +23,12 @@ test('GR-4 3: the Runs page rows and the Review run header both use the one run 
     assert.doesNotMatch(read(f), /new PptxGenJS|new jsPDF/, `${f} builds no document itself`);
   }
 });
+
+// REQ-632: "add download Catalog (Excel), Strategy (PDF/PPTX) at the run level": the run download offers exactly these three files.
+test('REQ-632: the run download offers Catalog (Excel), Strategy (PDF) and Strategy (PowerPoint)', async () => {
+  const { RUN_DOWNLOADS } = await import('../src/lib/docgen/runDownload.js');
+  assert.deepEqual(RUN_DOWNLOADS.map((d) => d.kind), ['xlsx', 'pdf', 'pptx']);
+  assert.match(RUN_DOWNLOADS[0].label, /Catalog/);
+  assert.match(RUN_DOWNLOADS[1].label, /Strategy/);
+  assert.match(RUN_DOWNLOADS[2].label, /Strategy/);
+});
