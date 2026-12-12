@@ -800,7 +800,7 @@ def test_the_preview_records_exactly_the_tags_and_task_it_writes_to_the_job(agen
 SALES = {"space_id": "gH", "title": "N01-U07 Sales questions"}
 
 
-def _repoint_run(agent_ns, tmp_path, monkeypatch, ask, check, created_by=None):
+def _repoint_run(agent_ns, tmp_path, monkeypatch, ask, check, created_by=None, deploy_fails=False):
     inst, target = _version_inspire(agent_ns, tmp_path, monkeypatch, _own_files(agent_ns, tmp_path, SALES, page_genie=SALES),
                                     lambda uc: "runner")
     if created_by:
@@ -820,6 +820,10 @@ def _repoint_run(agent_ns, tmp_path, monkeypatch, ask, check, created_by=None):
     inst._implement_vibes_llm = lambda kind, prompt, schema: (
         {"asks": [{"ask": ask, "check": check, "keep": True, "where": ""}]} if kind == "split"
         else pytest.fail("the Ask Genie panel is checked from what the page shows, with no judge"))
+    if deploy_fails:
+        def refuse(*args, **kwargs):
+            raise agent_ns["ImplementBlocked"]("the App could not be deployed")
+        inst._implement_deploy_app = refuse
     status = inst._implement_one_locked(target, (5150, "N01-U01", 3))
     return inst, status
 
@@ -835,6 +839,15 @@ def test_a_re_point_that_drops_the_asked_ask_genie_panel_publishes_and_lists_the
     assert f"App: {ask}: the built App never shows the words 'N01-U07 Sales questions'" in inst.updates[-1]["status_message"]
     assert "is published with 1 unmet ask" in inst.updates[-1]["status_message"]
 
+
+
+def test_the_unmet_ask_text_says_not_fully_published_when_the_app_was_not_published_through_the_real_build(agent_ns, tmp_path, monkeypatch):
+    ask = "Keep the Sales questions panel"
+    inst, status = _repoint_run(agent_ns, tmp_path, monkeypatch, ask, {"kind": "text", "value": "N01-U07 Sales questions"}, deploy_fails=True)
+    message = inst.updates[-1]["status_message"]
+    assert inst.updates[-1]["asset_status"]["app"]["state"] == "failed", inst.updates[-1]
+    assert status == "failed", status
+    assert "is not fully published, with 1 unmet ask" in message and "is published with 1 unmet ask" not in message, message
 
 
 def test_a_re_point_that_keeps_the_asked_ask_genie_panel_publishes_and_re_points_the_app_once(agent_ns, tmp_path, monkeypatch):

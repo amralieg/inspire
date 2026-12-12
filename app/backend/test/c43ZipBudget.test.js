@@ -91,6 +91,6 @@ test('c43 must-fail: the estimate catches a planted 3 MB incompressible file', (
     const est = zipEstimate([...files, 'backend/c43_planted.bin']);
     assert.ok(est - base >= 3000000, 'a 3 MB random file must add at least 3 MB to the estimate');
   } finally {
-    fs.renameSync(planted, path.join(require('os').tmpdir(), `c43_planted_${process.pid}.bin`));
+    fs.rmSync(planted, { force: true });
   }
 });
