@@ -5,7 +5,7 @@ import pytest
 from v141_app_shell_test import shell_core as SHELL_CORE
 from v164_settings_decisions_test import BUILT, Reached, _inserts, _settings_run, _spec
 
-OWNER, APP_OWNER, OTHER = "lee.chan@x.co", "pat.kim@x.co", "sam.ortiz@x.co"
+OWNER, APP_OWNER, OTHER = "lee.chan@example.com", "pat.kim@example.com", "sam.ortiz@example.com"
 SHARE = ({"act_now_share": "0.05"}, {"act_now_share": "0.1"})
 CARRIED = {"notebook_path": "/Workspace/nb", "job_id": 7, "dashboard_id": "d1", "genie_space_id": "g1", "app_name": "churn-desk",
            "last_preview_run_id": 99}
@@ -47,8 +47,8 @@ def _changed(after, **sections):
 
 @pytest.mark.parametrize("requester,owners", [
     (OWNER, None),
-    ("  Lee.Chan@X.co ", None),
-    (APP_OWNER, ["Pat.Kim@x.co"]),
+    ("  Lee.Chan@Example.com ", None),
+    (APP_OWNER, ["Pat.Kim@example.com"]),
 ])
 def test_an_owner_applies_a_settings_change(agent_ns, requester, owners):
     inst, seen, run = _owned_run(agent_ns, requester, owners=owners)
@@ -171,13 +171,13 @@ def test_the_refusal_stops_the_run_at_once_and_marks_it_failed(agent_ns):
 
 def test_the_refusal_names_the_use_case_with_or_without_an_app_and_lists_every_setting_asked(agent_ns):
     refusal = agent_ns["implement_settings_refusal"]
-    live = {"spec_version": 3, "created_by": "Lee.Chan@x.co", "spec_json": {"outputs": {"app": False, "app_owners": [APP_OWNER]}}}
+    live = {"spec_version": 3, "created_by": "Lee.Chan@example.com", "spec_json": {"outputs": {"app": False, "app_owners": [APP_OWNER]}}}
     told = ("Only the owners of this use case can change its settings: the person who asked for v3 and the App owners it names, and "
             f"{OTHER}, who asked for v4, is not one of them, so go/inspire applied nothing of v4, and the version you have now stays as it is")
     assert refusal(live, OTHER, 4) == told
     assert refusal(dict(live, spec_json={"outputs": {"app": True, "app_owners": [APP_OWNER]}}), OTHER, 4) == told
-    assert refusal(live, " lee.chan@X.CO", 4) == "" and refusal(live, APP_OWNER.upper(), 4) == ""
-    assert refusal(dict(live, spec_json="not a spec"), "lee.chan@x.co", 4) == ""
+    assert refusal(live, " lee.chan@EXAMPLE.COM", 4) == "" and refusal(live, APP_OWNER.upper(), 4) == ""
+    assert refusal(dict(live, spec_json="not a spec"), "lee.chan@example.com", 4) == ""
     validate = agent_ns["validate_implement_spec"]
     before = validate(_changed({"act_now_share": "0.05"}, config={"assumptions": {"WEEKS_LEFT": 12, "KEEP_RATE": 0.4}}))[0]
     after = validate(_changed({"act_now_share": "0.1", "review_share": "0.3"}, config={"assumptions": {"WEEKS_LEFT": 10, "UNIT_COST": "2.50"}}))[0]
@@ -196,7 +196,7 @@ def test_the_person_s_note_is_saved_with_the_setting_and_the_fixed_note_only_whe
         with pytest.raises(Reached, match="past the notebook"):
             run()
         rows = _inserts(inst)
-        assert len(rows) == 1 and f"'act_now_share', 0.1, 'lee.chan@x.co', current_timestamp(), '{saved}', NULL" in rows[0], (note, rows)
+        assert len(rows) == 1 and f"'act_now_share', 0.1, 'lee.chan@example.com', current_timestamp(), '{saved}', NULL" in rows[0], (note, rows)
 
 
 def test_a_note_alone_is_no_change_and_a_note_with_a_value_is_a_settings_change(agent_ns):
