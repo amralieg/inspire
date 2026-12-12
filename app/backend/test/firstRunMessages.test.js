@@ -53,6 +53,14 @@ test('REQ-139: on a fresh install the home-page reads answer the empty first-run
   const results = await S.request('GET', `/api/inspire/results?${q}`, {});
   assert.equal(results.status, 200, results.text.slice(0, 300));
   assert.equal(results.data.first_run, true);
+  // The other home-page reads of the same class answer 200 with an empty state and no internal table name.
+  const siblings = [];
+  for (const route of ['session']) {
+    const got = await S.request('GET', `/api/inspire/${route}?${q}&session_id=1`, {});
+    assert.equal(got.status, 200, `${route}: ${got.text.slice(0, 300)}`);
+    siblings.push(got);
+  }
+  for (const got of [...siblings]) assert.doesNotMatch(got.text, /__inspire_|cannot be found|Run Inspire once/i, 'no internal table name reaches the browser');
   for (const got of [sessions, results]) {
     assert.doesNotMatch(got.text, /__inspire_|not found|cannot be found|Run Inspire once/i, 'no internal table name or missing-table text reaches the browser');
   }
