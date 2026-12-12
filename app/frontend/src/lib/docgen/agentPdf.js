@@ -475,7 +475,7 @@ const bidiFor = (m) => ({
 });
 
 // ---- the height model: a greedy word wrap over per-character widths, so pages are cut the same way in Node and in the browser ----
-const charWidth = (ch) => {
+const charWidthOf = (ch) => {
   if (/\s/.test(ch)) return 0.28;
   if (/[\u1100-\u11FF\u2E80-\uA4CF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch)) return 1.0;
   if (/[mwMW@%\u2014]/.test(ch)) return 0.86;
@@ -485,6 +485,8 @@ const charWidth = (ch) => {
   if (RTL_CHAR.test(ch)) return 0.46; // Arabic and Hebrew letters run narrower than Latin ones
   return 0.56;
 };
+const CHAR_WIDTHS = new Map(); // Perf (W86): the height model asks for the same few hundred characters millions of times on a 600 use case catalog
+const charWidth = (ch) => { let w = CHAR_WIDTHS.get(ch); if (w === undefined) { w = charWidthOf(ch); CHAR_WIDTHS.set(ch, w); } return w; };
 const SAFETY = 1.06;
 const ZOOM_MAX = 1.06;
 // Lines one text takes in a box of `width` px at `size` px (bold and capitals are wider; letter spacing adds per character).

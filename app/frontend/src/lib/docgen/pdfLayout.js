@@ -19,7 +19,7 @@ export function domLayout(doc = globalThis.document) {
   const px = (v) => parseFloat(v) || 0;
 
   // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
-  let frame = null;
+  let frame = null; let frameStyle = null; let frameCss = '';
   async function layout(svg) {
     if (!frame || !frame.isConnected) {
       frame = doc.createElement('iframe');
@@ -27,6 +27,7 @@ export function domLayout(doc = globalThis.document) {
       doc.body.appendChild(frame);
       const d0 = frame.contentDocument;
       d0.open(); d0.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>'); d0.close();
+      frameStyle = d0.createElement('style'); d0.head.appendChild(frameStyle); frameCss = '';
     }
     try {
       const fd = frame.contentDocument;
@@ -34,12 +35,21 @@ export function domLayout(doc = globalThis.document) {
       const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
       const src = parsed.getElementsByTagName('foreignObject')[0].firstElementChild;
       const root = fd.importNode(src, true);
+      // Perf (W86): every page carries the same style sheet; it is parsed once into the frame's head, and the page keeps an empty <style> so its child positions stay the same.
+      const sheet = root.firstElementChild?.localName === 'style' ? root.firstElementChild : null;
+      if (sheet) {
+        if (sheet.textContent !== frameCss) { frameCss = sheet.textContent; frameStyle.textContent = frameCss; }
+        sheet.textContent = '';
+      }
       root.style.cssText += `;position:absolute;left:0;top:0;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden`;
       fd.body.appendChild(root);
       const win = frame.contentWindow;
       const origin = root.getBoundingClientRect();
       const ops = [];
       const ctx = fd.createElement('canvas').getContext('2d');
+      // Perf (W86): setting a canvas font parses it each time, so it is set only when it changes, and the metrics of a font are read once.
+      let curFont = ''; const fontMetrics = new Map();
+      const setFont = (f) => { if (f !== curFont) { ctx.font = f; curFont = f; } };
       const opacityOf = new Map();
       const opacity = (el) => {
         if (!el) return 1;
@@ -52,6 +62,8 @@ export function domLayout(doc = globalThis.document) {
       const box = (el) => {
         const cs = win.getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        // Perf (W86): most elements of a page only hold text or other boxes; one with no fill, no gradient and no border draws nothing, so it is skipped before its rectangle and borders are read.
+        if (el.localName !== 'svg' && el.localName !== 'img' && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none' && cs.borderTopWidth === '0px' && cs.borderRightWidth === '0px' && cs.borderBottomWidth === '0px' && cs.borderLeftWidth === '0px') return;
         const r = rel(el.getBoundingClientRect());
         if (r.w < 0.5 || r.h < 0.5) return;
         const op = opacity(el);
@@ -105,7 +117,14 @@ export function domLayout(doc = globalThis.document) {
         if (!color || color.a <= 0) return;
         const words = [];
         const range = fd.createRange();
-        for (const m of node.data.matchAll(/\S+/g)) {
+        // Perf (W86): a text that sits on one line is read with one range, not one range per word (about 300 words a page, each a forced layout read).
+        const first = node.data.search(/\S/);
+        if (first < 0) return;
+        const lastEnd = node.data.search(/\s*$/);
+        range.setStart(node, first); range.setEnd(node, lastEnd);
+        const whole = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
+        if (whole.length === 1) words.push({ s: node.data.slice(first, lastEnd).replace(/\s+/g, ' '), r: whole[0] });
+        else for (const m of node.data.matchAll(/\S+/g)) {
           range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
           const rects = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
           if (rects.length <= 1) { if (rects[0]) words.push({ s: m[0], r: rects[0] }); continue; }
@@ -126,16 +145,17 @@ export function domLayout(doc = globalThis.document) {
         const italic = cs.fontStyle === 'italic' || cs.fontStyle === 'oblique';
         const serif = /^["']?(fraunces|georgia|times)/i.test(cs.fontFamily);
         const spacing = cs.letterSpacing === 'normal' ? 0 : px(cs.letterSpacing);
-        ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${css}px ${cs.fontFamily}`;
-        const m0 = ctx.measureText('Hxg');
-        const asc = m0.fontBoundingBoxAscent; const desc = m0.fontBoundingBoxDescent;
+        const cssFont = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${css}px ${cs.fontFamily}`;
+        let fm = fontMetrics.get(cssFont);
+        if (!fm) { setFont(cssFont); const m0 = ctx.measureText('Hxg'); fm = { asc: m0.fontBoundingBoxAscent, desc: m0.fontBoundingBoxDescent }; fontMetrics.set(cssFont, fm); }
+        const asc = fm.asc; const desc = fm.desc;
         for (const [li, ln] of lines.entries()) {
           let text = '';
           ln.parts.forEach((w, i) => { text += (i && !w.cont ? ' ' : '') + w.s; });
           if (lines[li + 1] && lines[li + 1].parts[0].cont) text += '-'; // a word the browser broke with a hyphen
           if (cs.textTransform === 'uppercase') text = text.toUpperCase(); else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
           const size = css * (ln.height / (asc + desc));
-          ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif'}`;
+          setFont(`${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${serif ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif'}`);
           const natural = ctx.measureText(text).width + spacing * text.length;
           ops.push({ t: 'text', x: ln.left - origin.left, y: ln.top - origin.top + asc * (size / css), size, text, bold, italic, serif, color, width: ln.right - ln.left, natural, spacing, rtl: cs.direction === 'rtl' });
         }

@@ -25,7 +25,15 @@ const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)
 // The one strip class for every XML part (docx, pptx, xlsx).
 export const XML_ILLEGAL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
+// Perf (W86): a pure function of its text, asked again for the same text by every document part of a 600 use case catalog.
+const PLAIN_DOC = new Map();
 export function plainDocText(value) {
+  const key = String(value ?? '');
+  let out = PLAIN_DOC.get(key);
+  if (out === undefined) { out = plainDocTextOf(key); if (PLAIN_DOC.size >= 20000) PLAIN_DOC.clear(); PLAIN_DOC.set(key, out); }
+  return out;
+}
+function plainDocTextOf(value) {
   return String(value ?? '')
     .replace(XML_ILLEGAL_RE, '') // SE-2: a control character, U+FFFE/U+FFFF or a lone surrogate is not legal XML, so Office refuses the file
     .replace(MARKER_RE, '')
