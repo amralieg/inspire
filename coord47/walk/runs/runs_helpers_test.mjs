@@ -69,7 +69,7 @@ const H = await import('./runs_helpers.mjs');
 }
 ok(/pickThrowaway\(/.test(W) && /DELETE_RUN/.test(W) && /--fixture/.test(W), 'k3 runs_walk.mjs resolves DELETE_RUN from the --fixture file');
 ok(/DELETE_RUN/.test(W) && !/a\['delete-run'\] === id/.test(W), 'k3 delete-confirm runs on the throwaway, not only when it equals --run');
-ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 later cells are PASS (not AMBER) once a throwaway exists');
+ok(/in the first cell \(they change state\)', rag: laterCellRag\(\{ deleteRun: DELETE_RUN/.test(W), 'k3 later cells are PASS (not AMBER) once a throwaway exists');
 // gateopus (REQ-668): a consumed throwaway (archive 404) is FIXTURE-ERROR naming the status, not a product FAIL; 200 and 409 go on to the Archived check
 {
   const H2 = await import('./runs_helpers.mjs');
@@ -96,5 +96,12 @@ ok(/in the first cell \(they change state\)', rag: DELETE_RUN/.test(W), 'k3 late
 }
 { // REQ-668 gate4: the delete goes through the API and the open list drops the row on its next refresh, so the lookup waits (bounded 30 s), not the default 8 s
   ok(/'deleted throwaway still listed'/.test(W) && /data-run-row="\$\{tid\}"\]`\)\), \{ timeout: 30000 \}\), 'deleted throwaway still listed'/.test(W), 'gate4 RUN-2 waits up to 30 s for the deleted throwaway to leave the list');
+}
+{ // gate47j walkfix: RUN-2 in a later cell is PASS only when delete-confirm was proved (explicit/fixture throwaway, dry, or the first cell deleted its own throwaway); never PASS on a first cell that did not prove it
+  const H4 = await import('./runs_helpers.mjs'); const f = H4.laterCellRag;
+  ok(typeof f === 'function' && f({ deleteRun: null, dry: false, proved: true }) === 'PASS', 'walkfix: later cell is PASS after the first cell proved archive/restore/delete-confirm with its own throwaway');
+  ok(typeof f === 'function' && f({ deleteRun: null, dry: false, proved: false }) === 'AMBER', 'walkfix: later cell stays AMBER when the first cell did not prove delete-confirm');
+  ok(typeof f === 'function' && f({ deleteRun: 'T', dry: false, proved: false }) === 'PASS' && f({ deleteRun: null, dry: true, proved: false }) === 'PASS', 'walkfix: explicit throwaway or dry keeps PASS');
+  ok(/laterCellRag\(\{ deleteRun: DELETE_RUN, dry: DRY, proved: deleteProved \}\)/.test(W) && /deleteProved = true/.test(W), 'walkfix runs_walk.mjs sets deleteProved only where the first cell passes and uses laterCellRag in later cells');
 }
 process.exit(fail);

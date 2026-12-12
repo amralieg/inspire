@@ -99,3 +99,6 @@ export function pickThrowaway(fixture, { run = null, explicit = null } = {}) {
   const done = /^(Failed|Cancelled|Canceled|Completed|Done)$/i;
   return (fixture?.rows || []).find((r) => r.plan && r.plan !== run && done.test(r.status || ''))?.plan || null;
 }
+
+// gate47j walkfix: RUN-2 archives/restores/deletes once (first cell). A later cell reports PASS only when that was proved (a --delete-run/--fixture throwaway, a dry run, or the first cell passed its own throwaway delete); otherwise AMBER.
+export const laterCellRag = ({ deleteRun, dry, proved }) => (deleteRun || dry || proved ? 'PASS' : 'AMBER');

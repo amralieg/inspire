@@ -6,13 +6,14 @@
 //   --delete-run  a run the walk itself created; only this one is ever deleted (first cell only).
 //   --fixture     JSON file {biz, rows:[{plan,status}]} from the fixture job (runs it created); the first finished row that is not --run becomes the throwaway when --delete-run is absent. Neither: delete-confirm is NOT-RUN and the dialog is cancelled.
 import { readFileSync } from 'node:fs';
-import { pickThrowaway, createThrowaway, throwawayVerdict, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk } from './runs_helpers.mjs';
+import { pickThrowaway, createThrowaway, throwawayVerdict, readDeleteDialog, closeDeleteDialog, splitRunning, restoreRun, archiveRun, pollUntil, withRestore, pollGapsOk, laterCellRag } from './runs_helpers.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 VIEWPORTS.wide = { width: 2560, height: 1440 };
 const a = args();
 const out = a.out || `/tmp/c52_runs_walk_${Date.now()}`;
 const DRY = !!a.dry;
+let deleteProved = false; // set by the first cell once archive/restore/delete-confirm passed
 const DELETE_RUN = pickThrowaway(a.fixture ? JSON.parse(readFileSync(a.fixture, 'utf8')) : null, { run: a.run, explicit: a['delete-run'] });
 const res = results(out, { walk: 'runs-RUN-1-4', dry: DRY, run: a.run || null, deleteRun: DELETE_RUN });
 const CELLS = (a.cells ? a.cells.split(',').map((c) => c.split(':')) : ['desktop', 'wide', 'phone'].flatMap((v) => THEMES.map((t) => [v, t])));
@@ -157,7 +158,7 @@ const WALK = {
       await page.waitForTimeout(500);
       expect(await has(page, `[data-run-row="${id}"]`), 'run vanished after Cancel in the delete dialog');
       parts.push(`delete dialog: ${dtxt.replace(/\s+/g, ' ').slice(0, 200)}`);
-      if (!first) return { note: parts.join(' | ') + ' | archive/restore/delete-confirm run once, in the first cell (they change state)', rag: DELETE_RUN || DRY ? 'PASS' : 'AMBER' };
+      if (!first) return { note: parts.join(' | ') + ' | archive/restore/delete-confirm run once, in the first cell (they change state)', rag: laterCellRag({ deleteRun: DELETE_RUN, dry: DRY, proved: deleteProved }) };
       // Archive (pane closes on archive), reveal with Show archived, restore.
       let archivedNow = true;
       try {
@@ -187,6 +188,7 @@ const WALK = {
       expect(await pollUntil(async () => !(await has(page, `[data-run-row="${tid}"]`)), { timeout: 30000 }), 'deleted throwaway still listed');   // gate4: the delete request plus the list's next refresh (~8 s) took longer than the default 8 s
       parts.push(`archived then deleted the throwaway run ${tid}`);
       await ensurePaneClosed(page); await showArchived(page).uncheck();
+      deleteProved = true;
       return { note: parts.join(' | '), rag: 'PASS' };
       } finally { if (archivedNow && ctx.q) await restoreRun(page.request, APP, ctx.q, id); }
     });
