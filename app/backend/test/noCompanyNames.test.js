@@ -129,8 +129,8 @@ function isoName(code) {
   }
 }
 
-// The jsPDF library inside the dist pdfDoc bundle ships its language table ("ar-QA": "Arabic (<country>)"); a country there is the ISO region name, never a company.
-const LOCALE_LIST = /^app\/frontend\/dist\/assets\/pdfDoc-[\w-]+\.js$/;
+// The jsPDF library inside the dist pdfDoc bundle and its PDF Worker chunk ships its language table ("ar-QA": "Arabic (<country>)"); a country there is the ISO region name, never a company.
+const LOCALE_LIST = /^app\/frontend\/dist\/assets\/(?:pdfDoc|pdfWorker)-[\w-]+\.js$/;
 const LOCALE_ENTRY = /"[a-z]{2,3}-([A-Z]{2})":"([^"(]*) \(([^)"]*)\)"/g;
 
 function withoutCountryNames(label, text) {
