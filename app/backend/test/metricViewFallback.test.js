@@ -90,6 +90,12 @@ test('the table picker never lists a metric view when information_schema cannot 
     'a metric view is never a use case table or a Data Filters pick; SHOW TABLES alone cannot tell it apart');
 });
 
+test('the schema listing names the metric views it left out, by full name, so Data Management shows them once (REQ-370)', async () => {
+  const body = await withWorkspace({}, async (url) => (await fetch(`${url}/api/tables/${CAT}/${SCH}?warehouse_id=wh`, { headers: signedIn })).json());
+  assert.deepEqual(body.metric_views, [`${CAT}.${SCH}.order_revenue_metrics`]);
+  assert.ok(body.tables.every((t) => t.name !== 'order_revenue_metrics'), 'and it is not in the tables');
+});
+
 test('a table typed by DESCRIBE keeps its real type, so a view is not shown as MANAGED', async () => {
   const byName = Object.fromEntries((await pickerTables({})).map((t) => [t.name, t.table_type]));
   assert.equal(byName.order_summary, 'VIEW');
