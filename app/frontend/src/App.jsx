@@ -32,15 +32,17 @@ const LATER_PAGES = {
   results: () => import('./pages/ResultsPage'),
   implement: () => import('./pages/ImplementPage'),
   run: () => import('./pages/RunPage'),
+  build: () => import('./pages/BareBuildPage'), // FX-94: #/build shows its own spinner within 1 s, not the chunk-load fallback
+  runs: () => import('./pages/RunsPage'),
 };
 const LaunchPage = lazy(LATER_PAGES.launch);
 const GenerateDataPage = lazy(LATER_PAGES.generate);
 const MonitorPage = lazy(LATER_PAGES.monitor);
 const ResultsPage = lazy(LATER_PAGES.results);
 const ImplementPage = lazy(LATER_PAGES.implement);
-const BareBuildPage = lazy(() => import('./pages/BareBuildPage'));
+const BareBuildPage = lazy(LATER_PAGES.build);
 const RunPage = lazy(LATER_PAGES.run);
-const RunsPage = lazy(() => import('./pages/RunsPage'));
+const RunsPage = lazy(LATER_PAGES.runs);
 
 function preloadLaterPages() {
   Object.values(LATER_PAGES).forEach((load) => load().catch(noop));

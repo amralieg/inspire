@@ -59,3 +59,15 @@ test('#/build with a failed read shows a plain error and Retry, and Retry reads 
     await ui.close();
   }
 });
+
+test('FX-94: the App preloads the Build and Runs pages after its first paint, so #/build never waits on its page download', async () => {
+  const ui = await openUi('app', {}, '', { mount: base });
+  try {
+    await ui.page.waitForLoadState('networkidle');
+    const loaded = () => ui.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/pages\/(BareBuildPage|RunsPage)\.jsx/.test(n)).length);
+    await ui.page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /\/pages\/(BareBuildPage|RunsPage)\.jsx/.test(e.name)).length === 2, null, { timeout: 20000 }).catch(() => null);
+    assert.equal(await loaded(), 2, 'BareBuildPage and RunsPage were not loaded before the person opened #/build or #/runs');
+  } finally {
+    await ui.close();
+  }
+});
