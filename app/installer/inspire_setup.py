@@ -1900,13 +1900,27 @@ def _shown(names, limit=SCAN_SHOWN):
 GRANTS_FAILED = {}
 
 
+NOT_APPLICABLE = re.compile(r"Privilege ([A-Z_ ]+?) is not applicable to this entity")
+
+
 def _grant_error(w, warehouse_id, sql):
-    try:
-        _run_statement(w, warehouse_id, sql)
-        return ""
-    except Exception as exc:
-        GRANTS_FAILED[sql] = _error_words(exc, None)
-        return GRANTS_FAILED[sql]
+    """Runs one GRANT or REVOKE. A privilege the securable's type does not take (C65-INSTALL-GRANT: READ VOLUME on a catalog that holds no volumes)
+    is dropped from the statement and the rest is sent again, so only privileges that apply are sent."""
+    asked = sql
+    while True:
+        try:
+            _run_statement(w, warehouse_id, sql)
+            return ""
+        except Exception as exc:
+            words = _error_words(exc, None)
+            skipped = NOT_APPLICABLE.search(words)
+            head, sep, tail = sql.partition(" ON ")
+            names = [n.strip() for n in head.split(" ", 1)[1].split(",")]
+            if skipped and skipped.group(1) in names and len(names) > 1:
+                sql = head.split(" ", 1)[0] + " " + ", ".join(n for n in names if n != skipped.group(1)) + sep + tail
+                continue
+            GRANTS_FAILED[asked] = words
+            return words
 
 
 def _grants_failed_summary():
