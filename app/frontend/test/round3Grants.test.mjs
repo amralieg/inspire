@@ -19,3 +19,12 @@ test('picking Its own schema raises its CREATE SCHEMA entry; the build does not 
   assert.equal(ownSchemaPickPermission('inspire', { permission: entry }), null, 'picking the Inspire schema raises nothing');
   assert.equal(ownSchemaPickPermission('own', { place: 'inspire' }), null, 'no entry from the route, nothing to raise');
 });
+
+test('REQ-041: the owner is named by role, never by email, in the refusal text and Permission Required principal', () => {
+  const grants = ['GRANT SELECT ON TABLE `main`.`s`.`orders` TO `app-sp`'];
+  const emailOnly = { tables: [{ table: 'main.s.orders', owner: 'owner@example.com', grants }] };
+  const entry = appReadsPermission(emailOnly);
+  assert.equal(entry.principal, 'your data owner');
+  assert.doesNotMatch(JSON.stringify(entry.why) + entry.principal, /@/);
+  assert.equal(appReadsPermission({ tables: [{ ...emailOnly.tables[0], owner: 'data-eng' }] }).principal, 'data-eng', 'a group owner is still named');
+});
