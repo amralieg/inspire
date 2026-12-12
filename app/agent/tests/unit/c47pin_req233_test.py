@@ -16,3 +16,9 @@ def test_req233_a_page_whose_genie_agent_was_not_kept_says_why_it_is_off_in_plai
     genie, shown = shell_core.page_genie({}, [{"id": "p"}], {"id": "p", "genie": None, "genie_note": note})
     assert genie is None and shown.startswith("The v2 Genie Agent no longer passes its checks")
     assert "0123abcd" not in shown and "/Workspace" not in shown, "the off reason carries no id or path"
+
+
+def test_req044_the_off_note_drops_a_traceback_and_an_undashed_id():
+    note = "Genie is off.\nTraceback (most recent call last):\n  File \"/opt/env/bin/app.py\", line 1\nValueError: space 0123abcd012301230123012301234567"
+    assert shell_core.plain_note(note) == "Genie is off."
+    assert shell_core.plain_note("space 0123ABCD012301230123012301234567 is gone") == "space is gone"
