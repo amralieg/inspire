@@ -81,6 +81,22 @@ for (const [w, h] of SIZES) {
     });
   });
 
+  // REQ-655 (Amr: "why last step have the button moved up"): the footer action sits at the same place on every step, the last one included.
+  test(`REQ-655 ${w}: the footer action button is at the same y on every step, last step included`, async () => {
+    await withWizard(w, h, async ({ dialog }) => {
+      const seen = [];
+      for (const p of ['data', 'kinds', 'driver:risk_avoided', 'adjustments', 'economics:ramp', 'story', 'terms']) {
+        await goTo(dialog, p);
+        const b = await dialog.locator('[data-wizard-footer] button').last().boundingBox();
+        seen.push({ p, y: Math.round(b.y), bottom: Math.round(b.y + b.height) });
+      }
+      assert.equal(seen.at(-1).p, 'terms');
+      const ys = seen.map((s) => s.y);
+      assert.ok(Math.max(...ys) - Math.min(...ys) <= 2, `the footer button moves between steps: ${JSON.stringify(seen)}`);
+      assert.ok(seen.every((s) => s.bottom <= h), `the footer button is on screen at ${w}x${h}: ${JSON.stringify(seen)}`);
+    });
+  });
+
   test(`REQ-655 ${w}: on the last step Accept and save sits in the footer beside Back`, async () => {
     await withWizard(w, h, async ({ dialog }) => {
       await goTo(dialog, 'terms');
