@@ -291,7 +291,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     watchdog.unref();
     opened.push(async () => { clearInterval(watchdog); });
     await page.addInitScript((key) => {
-      if (sessionStorage.getItem('inspire.ui_fresh_page')) return;
+      if (!globalThis.sessionStorage || !globalThis.localStorage || sessionStorage.getItem('inspire.ui_fresh_page')) return; // a frame with no storage (the recorder's MVP frames) has nothing to reset
       sessionStorage.setItem('inspire.ui_fresh_page', '1');
       localStorage.removeItem(key);
     }, ASSET_FILTER_STORAGE);
@@ -303,7 +303,7 @@ export async function openUi(open, overrides = {}, query = '', { mount, init, bu
     });
     if (build) {
       await page.addInitScript(([key, value]) => {
-        if (sessionStorage.getItem('inspire.ui_build_seed')) return;
+        if (!globalThis.sessionStorage || !globalThis.localStorage || sessionStorage.getItem('inspire.ui_build_seed')) return;
         sessionStorage.setItem('inspire.ui_build_seed', '1');
         localStorage.setItem(key, value);
       }, [HARNESS_BUILD_KEY, build]);
@@ -350,7 +350,7 @@ export async function openTab(ui, { person = '', query = '' } = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, extraHTTPHeaders: { [UI_HEADER]: ui.id, ...(person ? { 'x-test-person': person } : {}) } });
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
-  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [HARNESS_BUILD_KEY, 'advanced']);
+  await page.addInitScript(([key, value]) => globalThis.localStorage?.setItem(key, value), [HARNESS_BUILD_KEY, 'advanced']);
   return { page, pageErrors, close: () => page.close(), goto: (open) => page.goto(`${ui.origin}/test/ui/implement.html?open=${open}${query}`) };
 }
 
