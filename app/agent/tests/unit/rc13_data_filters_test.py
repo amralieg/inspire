@@ -390,3 +390,28 @@ def test_the_generation_prompt_section_names_the_label_so_first_pass_names_carry
     stats = labelled["ensure_data_filter_labels"](use_cases, lambda uc: [], "Tokyo Tidbits", labelled["INSPIRE_TABLE_SCOPES"], reask=_Stub(answer=[]))
     assert stats["affected"] == 17 and stats["carried"] == 17 and stats["reasked"] == 0 and stats["fallback"] == 0
     assert [uc["Name"] for uc in use_cases] == names
+
+
+def test_the_name_rules_of_the_first_pass_prompt_do_not_forbid_the_label_the_directive_asks_for(labelled):
+    # REQ-129: the Name rule told the model to keep any scope label out of the Name, so with a 1 or 2 word label the first pass
+    # carried it 0 of 17 and every name was asked again. The rule now defers to the USE CASE LABEL directive.
+    labelled["INSPIRE_TABLE_SCOPES"].update(labelled["parse_table_scopes"](_text(SCOPE)))
+    labelled["DATA_FILTER_LABEL"]["text"] = "Tokyo Tidbits"
+    base = labelled["PROMPT_TEMPLATES"]["BASE_USE_CASE_GEN_PROMPT"]
+    rules = labelled["USE_CASE_NAME_RULES"]
+    assert rules in base
+    assert "scope label in the Name;" not in rules, "the Name rule forbids the label the directive requires"
+    assert "USE CASE LABEL" in rules, "the Name rule points at the label directive"
+    section = _GenerationHarness(labelled)._get_generation_instruction_for_prompt("BASE_USE_CASE_GEN_PROMPT")
+    assert 'MUST carry the label "Tokyo Tidbits"' in section
+
+
+def test_a_saved_label_line_is_replaced_by_the_current_one_not_kept_beside_it(labelled):
+    # REQ-129: the strip prefix still read the old directive text, so a saved section kept its label line next to the current one.
+    labelled["INSPIRE_TABLE_SCOPES"].update(labelled["parse_table_scopes"](_text(SCOPE)))
+    labelled["DATA_FILTER_LABEL"]["text"] = "Old Label"
+    saved = "\n".join(["### saved", "", labelled["STRUCTURED_DIRECTIVES_HEADING"], *labelled["table_scope_directive_lines"]()])
+    labelled["DATA_FILTER_LABEL"]["text"] = "Tokyo Tidbits"
+    section = labelled["with_current_table_scope"](saved)
+    assert '"Old Label"' not in section
+    assert section.count("USE CASE LABEL") == 1 and '"Tokyo Tidbits"' in section
