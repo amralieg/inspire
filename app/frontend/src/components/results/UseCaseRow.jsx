@@ -169,9 +169,12 @@ export const rowPropsSame = (prev, next) => SHOWN.every((k) => (typeof prev[k] =
 export default memo(UseCaseRow, rowPropsSame);
 
 // REQ-806: the rows of a long list that are not yet near the viewport are only their number and title (the same title element). A memoized chunk of them is not rebuilt when the page renders again.
-export const LightRows = memo(function LightRows({ rows }) {
+// A light row opens its reader like a full row (click, Enter or Space); opening it makes it a full row.
+export const LightRows = memo(function LightRows({ rows, onOpen }) {
   return rows.map(({ uc, index, rowAttrs }) => (
-    <div key={rowAttrs['data-row-key']} data-use-case-row="" data-row-light="" {...rowAttrs} className="flex items-center gap-3 rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm">
+    <div key={rowAttrs['data-row-key']} data-use-case-row="" data-row-light="" {...rowAttrs} tabIndex={0} onClick={() => onOpen?.(rowAttrs['data-row-key'])}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen?.(rowAttrs['data-row-key']); } }}
+      className="flex cursor-pointer items-center gap-3 rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm">
       <span className="w-[52px] shrink-0 text-end text-[13px] font-bold tabular-nums text-text-tertiary">{index + 1}</span>
       <h3 data-row-name="" dir="auto" className={`${NAME_TEXT_CLASS} min-w-0 break-words`}>{cardTitlesOfUseCase(uc, index).title}</h3>
     </div>

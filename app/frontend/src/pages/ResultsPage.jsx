@@ -1419,6 +1419,7 @@ export default function ResultsPage({
   const fullRows = Math.max(rowLimit, readerIndex + 1);
   // REQ-806: rows past the full ones come in memoized chunks of ROW_STEP light rows, so a render of a 600 row list rebuilds no element of them.
   const lightChunks = useRef(new Map()).current;
+  const openLight = useCallback((key) => setExpandedUseCase((k) => (k === key ? null : key)), []);
   const listRows = (ucs) => {
     const out = []; let run = [];
     const flush = () => {
@@ -1427,7 +1428,7 @@ export default function ResultsPage({
       const hit = lightChunks.get(id);
       const same = hit && hit.length === run.length && hit.every((r, i) => r.uc === run[i].uc && r.index === run[i].index);
       if (!same) lightChunks.set(id, run);
-      out.push(<LightRows key={`light:${id}`} rows={same ? hit : run} />);
+      out.push(<LightRows key={`light:${id}`} rows={same ? hit : run} onOpen={openLight} />);
       run = [];
     };
     ucs.forEach((uc, idx) => {
