@@ -87,7 +87,7 @@ async function launch(opts = {}) {
     live.inflight += 1; live.peak = Math.max(live.peak, live.inflight);
     call.burst = live.inflight > o.effBurst; if (call.burst) live.throttled += 1;
     return 100;
-  } : o.sqlMs ? (call) => (call.path === '/api/2.0/sql/statements' ? o.sqlMs : 0) : null; // sqlMs: every SQL statement takes this long
+  } : o.sqlMs ? (call) => (call.path === '/api/2.0/sql/statements' ? o.sqlMs : 0) : o.jobsListMs ? (call) => (/jobs\/list/.test(call.path) ? o.jobsListMs : 0) : null; // sqlMs: every SQL statement takes this long; jobsListMs: the capability probe's jobs list takes this long
   // latency: { rest, sql }, a fixed delay in ms per REST call and per SQL statement
   if (o.latency) delay = (call) => (new URL(`http://x${call.path}`).pathname === '/api/2.0/sql/statements' ? o.latency.sql : o.latency.rest);
   const workspace = await fakeWorkspace(workspaceFor(o, live), { delay });
