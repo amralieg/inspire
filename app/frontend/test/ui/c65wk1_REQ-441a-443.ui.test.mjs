@@ -34,9 +34,9 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }])
       for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
       await page.waitForTimeout(500);
       assert.equal(inflight.peak, 4, `exactly four workers are asked at the start (peak ${inflight.peak}, asked ${inflight.asked.length})`);
-      const meter = progress.locator('progress[aria-label="Value progress"]');
+      const meter = progress.getByRole('progressbar', { name: 'Value progress' });
       assert.equal(await meter.count(), 1, 'a progress bar shows');
-      assert.equal(await meter.evaluate((el) => el.max), 6, 'the bar counts the six ticked use cases');
+      assert.equal(await meter.getAttribute('aria-valuemax'), '6', 'the bar counts the six ticked use cases');
       assert.match(await progress.locator('[data-value-run-label]').innerText(), /\d+ of 6/, 'the label says how far the run is');
       assert.ok(await progress.locator('[data-value-run-total]').isVisible(), 'the value so far box is on the left of the bar');
       const list = await page.getByRole('region', { name: 'Use case list' }).boundingBox();
@@ -46,3 +46,37 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }])
     } finally { release(); await ui.close(); }
   });
 }
+
+test('REQ-443: Stop on the value bar ends the run: no use case is asked after it, the rest are stopped, Dismiss replaces Stop', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 900 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    assert.equal(inflight.now, 4, 'four are in flight before Stop');
+    await bar.getByRole('button', { name: 'Stop' }).click();
+    release();
+    await bar.getByRole('button', { name: 'Dismiss' }).waitFor({ timeout: 15000 });
+    await page.waitForTimeout(500);
+    assert.equal(inflight.asked.length, 4, `no use case is asked after Stop (asked ${inflight.asked.length})`);
+    assert.equal(await bar.getByRole('button', { name: 'Stop' }).count(), 0, 'Stop is gone once the run has ended');
+    await bar.getByRole('button', { name: 'Dismiss' }).click();
+    assert.equal(await page.locator('[data-value-run-progress]').count(), 0, 'Dismiss clears the bar');
+  } finally { release(); await ui.close(); }
+});
+
+test('REQ-443: Open on the value bar lands on the use case being calculated', async () => {
+  const { ui, inflight, release } = await openHeld({ width: 1440, height: 900 });
+  const { page } = ui;
+  try {
+    const bar = page.locator('[data-value-run-progress] [data-value-bg]');
+    await bar.waitFor({ timeout: 15000 });
+    for (let i = 0; i < 50 && inflight.now < 4; i += 1) await page.waitForTimeout(100);
+    await bar.getByRole('button', { name: 'Open' }).click();
+    const landed = page.locator('[data-value-run-opened]');
+    await landed.waitFor({ timeout: 5000 });
+    assert.ok(inflight.asked.includes(await landed.getAttribute('data-use-case-id')), 'Open lands on a use case that is being calculated');
+    assert.ok(await landed.isVisible(), 'the card is on screen');
+  } finally { release(); await ui.close(); }
+});
