@@ -300,7 +300,8 @@ def test_without_a_request_or_a_saved_rule_the_spec_rule_stands(tmp_path):
 
 def _owned():
     import v141_app_shell_test as shell_harness
-    return dict(shell_harness.SETTINGS, use_case_owners={"n01_u05": ["owner@example.com"]})
+    # REQ-518: the viewer gate fails closed on an App that lists no source tables, so the owned App lists the one its page reads.
+    return dict(shell_harness.SETTINGS, use_case_owners={"n01_u05": ["owner@example.com"]}, sources=[_money_page()["result_table"]])
 
 
 def test_the_owner_saves_a_money_rule_as_one_assumption_row_and_the_view_shows_it(tmp_path):
@@ -605,8 +606,8 @@ def test_the_build_check_fails_the_page_when_its_dataset_breaks_the_money_rule(t
     page = dict(shell_harness.PAGE, id="n01_u05", result_table="inspire_kinds._inspire_x.run_results", use_case_id="N01-U01",
                 money=rule, kpis=[dict(k, compare=False) for k in shell_harness.PAGE["kpis"]])
     ws = shell_harness.ShapedWorkspace(lambda sql: [{"bad": 2}] if "NOT IN" in sql else None)
-    s = shell_harness.shell_core.Shell(shell_harness.app_dir(tmp_path, pages=[page]), env={"DATABRICKS_WAREHOUSE_ID": "wh1"},
-                                       sp_factory=lambda: ws, user_factory=lambda h, t: ws)
+    s = shell_harness.shell_core.Shell(shell_harness.app_dir(tmp_path, settings=dict(shell_harness.SETTINGS, sources=["main.pricing.loss_desk_out"]), pages=[page]),
+                                       env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws, user_factory=lambda h, t: ws)
     found = [text for _kind, text in s.checked({})]
     assert any("2 rows of statuses of " in text and "break the money rule" in text for text in found), found
 
@@ -643,10 +644,10 @@ def test_off_removes_the_money_cards_from_what_the_app_lists(tmp_path):
     import v141_app_shell_test as shell_harness
     ws = shell_harness.ShapedWorkspace(lambda sql: None)
     page = dict(shell_harness.PAGE, money={"currency": "per_currency", "off": True})
-    s = shell_harness.shell_core.Shell(shell_harness.app_dir(tmp_path, pages=[page]), env={"DATABRICKS_WAREHOUSE_ID": "wh1"},
-                                       sp_factory=lambda: ws, user_factory=lambda h, t: ws)
-    status, out = shell_harness.call(s, "GET", "app")
-    assert status == 200
+    s = shell_harness.shell_core.Shell(shell_harness.app_dir(tmp_path, settings=dict(shell_harness.SETTINGS, sources=["main.pricing.loss_desk_out"]), pages=[page]),
+                                       env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws, user_factory=lambda h, t: ws)
+    status, out = shell_harness.call(s, "GET", "app", headers={"x-forwarded-email": "viewer@example.com", "x-forwarded-access-token": "t"})
+    assert status == 200, out
     listed = [k["id"] for p in out["pages"] for k in p.get("kpis") or []]
     assert listed and not any(k["format"] == "currency" for p in out["pages"] for k in p.get("kpis") or []), listed
 
