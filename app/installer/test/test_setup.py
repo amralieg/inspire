@@ -265,7 +265,8 @@ class PreflightTest(unittest.TestCase):
 
 
 class AppScopesTest(unittest.TestCase):
-    def test_a_fresh_install_never_asks_for_a_scope_the_workspace_refuses_for_apps(self):
+    # REQ-334: a fresh install never asks the workspace for a scope it refuses
+    def test_req_334_a_fresh_install_never_asks_for_a_scope_the_workspace_refuses_for_apps(self):
         # REQ-320 live install (rc7, 21:24 GMT): "unity-catalog" in INSPIRE_APP_OWN_SCOPES made the workspace refuse the App's
         # user_api_scopes ("The specified scope unity-catalog ..."), so a fresh create would install Inspire without user
         # authorization (no catalogs, no runs). Only scopes the Apps API accepts may be asked for; Request for Access falls back
@@ -319,6 +320,21 @@ class AssetsTest(unittest.TestCase):
         _, said = self.install()
         self.assertIn("(1 copied, 3 already there)", said)
         self.assertEqual((self.root / "fonts" / "inter-400.ttf").read_bytes(), self.files["fonts/inter-400.ttf"])
+
+    def test_the_pdf_fonts_of_the_assets_are_copied_into_the_apps_static_folder(self):
+        """REQ-503 BUG-14b: the fonts are not in the App zip (10 MB limit); the installer puts them where the App serves static files."""
+        shutil.rmtree(self.assets)
+        self.assets.mkdir()
+        files = support.make_assets(self.assets, files={"fonts/noto-sans-kr-1-400-normal.woff": b"woff1",
+                                                         "fonts/inter-400.ttf": b"ttf", "licenses/inter.txt": b"OFL\n"})
+        tar = self.tmp / "fonts.tar"
+        support.release.write_assets_tar(self.assets, "v1.3.0", tar, support.release.load_starter())
+        source = self.tmp / "app"
+        ctx = {"ASSETS_TAR": str(tar), "ASSETS_ROOT": str(self.version_root), "RELEASE_VERSION": "v1.3.0", "SOURCE_FOLDER": str(source)}
+        with contextlib.redirect_stdout(io.StringIO()):
+            setup.step_assets(ctx)
+        self.assertEqual(os.listdir(source / "frontend" / "dist" / "fonts"), ["noto-sans-kr-1-400-normal.woff"])
+        self.assertEqual((source / "frontend" / "dist" / "fonts" / "noto-sans-kr-1-400-normal.woff").read_bytes(), files["fonts/noto-sans-kr-1-400-normal.woff"])
 
     def test_two_builds_of_one_version_get_two_folders_and_the_first_build_keeps_its_files(self):
         """Fails before the fix: both builds wrote <version>/, so the second install replaced the first build's files."""
@@ -518,7 +534,7 @@ LAKEBASE_GRANT = "GRANT ALL PRIVILEGES ON CATALOG `inspire_lakebase` TO `SP`"
 VALUE_LEDGER_GRANTS = [f"GRANT {p} ON TABLE `main`.`_inspire`.`__inspire_value_ledger` TO `SP`" for p in ("SELECT", "MODIFY")]
 
 
-SCAN_PREFIX = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG "
+SCAN_PREFIX = "GRANT USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG "
 
 
 def scan_grants(*catalogs):
@@ -903,7 +919,7 @@ class GrantPlanTest(unittest.TestCase):
         self.assertIn(f"Grant plan for SP: {len(essentials(grants))} statements on `main`.`_inspire`", before_first)
         for sql in essentials(grants):
             self.assertIn(f"  {sql}\n", before_first)
-        self.assertIn("Inspire's App will get read access (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA) on: sales", before_scan(executed))
+        self.assertIn("Inspire's App will get read access (USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA) on: sales", before_scan(executed))
 
     def test_req597_l2_1_the_users_group_gets_can_use_on_the_warehouse(self):
         """REQ-597 L2-1: the warehouse grants went only to service principals, so a person who opens the App could not use it."""

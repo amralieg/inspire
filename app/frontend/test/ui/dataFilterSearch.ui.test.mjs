@@ -364,3 +364,20 @@ test('REQ-380: a table with no rows you can read says so, not that the column is
     await ui.close();
   }
 });
+
+test('unt50 REQ-363: spaces around the search text are ignored, so " brand " lists brand and an unmatched "  zzz " is named without the spaces', async () => {
+  const ui = await openUi('launch', STATE);
+  const { page } = ui;
+  try {
+    await openSearch(page);
+    const box = page.getByRole('searchbox', { name: 'Search column names' });
+    await box.fill('  brand ');
+    await page.locator('[data-column-hit="brand"]').first().waitFor({ timeout: 10000 });
+    assert.deepEqual(await page.locator('[data-column-hit]').evaluateAll((els) => els.map((el) => el.getAttribute('data-column-hit'))), ['brand', 'brand']);
+    await box.fill('  zzz ');
+    await page.locator('[data-search-none]').waitFor({ timeout: 10000 });
+    assert.match(await page.locator('[data-search-none]').innerText(), /^No column name contains "zzz" in the/, 'the empty line names the text without its spaces');
+  } finally {
+    await ui.close();
+  }
+});

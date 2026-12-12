@@ -103,7 +103,7 @@ test('(c) a decide choice calls the action route once with the right action and 
 });
 
 // REQ-766 REQ-537: the server refuses an act without seen (the valid_from_us of the version the person saw), so every Mark done must carry one per record_key.
-test('(c2) Mark done on three items sends seen for each record_key and the queue advances item by item', async () => {
+test('C47-CUJ-C-F22: (c2) Mark done on three items sends seen for each record_key and the queue advances item by item', async () => {
   const { page, calls, context } = await openFocus();
   for (let i = 0; i < 3; i++) {
     await at(page, `Item ${i + 1} of 3`);

@@ -12,7 +12,10 @@ import { buildDocx } from '../src/lib/docgen/docxDoc.js';
 import { buildXlsx } from '../src/lib/docgen/xlsxDoc.js';
 import { agentPdfSvgs } from '../src/lib/docgen/agentPdf.js';
 import { buildAgentPptx } from '../src/lib/docgen/agentPptx.js';
+import { modelFor } from '../src/lib/generateDocs.js';
+import { trackingIdOf } from '../src/lib/useCaseFields.js';
 import { UCS, VALUED, mkValues, SUMMARY } from './req526c_fixture.mjs';
+import { moneyText, localizeMoneyIn } from '../src/lib/valueWizard.js';
 
 const PNG = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
 const chartPng = async () => PNG;
@@ -50,3 +53,59 @@ for (const language of ['Arabic', 'French', 'Japanese']) {
     assert.deepEqual(found, {});
   });
 }
+
+// BUG-15 root cause: the translate route keeps numbers as they are, so translated prose still holds "$200K"; the document must print it in the document language.
+const PROSE = 'Saves $200K a year, $90K in year one, $42.6M over three years and $23M at the top.';
+const translatedFor = () => { const id = trackingIdOf(UCS[0]); return { 'summary|0': PROSE, [`${id}|story`]: PROSE, [`${id}|solution`]: PROSE, [`${id}|statement`]: PROSE }; };
+const modelProseOf = (language) => { const ids = [trackingIdOf(UCS[0])]; const m = modelFor({ businessName: 'Acme Bakes', useCases: UCS, values, options: defaultDocOptions(language), language, ids, translated: translatedFor(), summary: SUMMARY }); return [...m.summary, m.useCases[0].value?.story, m.useCases[0].solution, m.useCases[0].statement].join(' '); };
+test('control: English prose keeps its English money', () => { assert.ok(leaks(modelProseOf('English'), 'English').length > 0); });
+for (const language of ['Arabic', 'French', 'Japanese']) {
+  test(`${language}: translated prose carries no money in English notation`, () => { assert.deepEqual(leaks(modelProseOf(language), language), []); });
+}
+// C47-CUJ-B-BUG-15 (b244): the PPTX and the PDF are built from the agent model, which read the translated prose as the route returned it ("$200K").
+const proseOf = (language) => {
+  const ids = docOf(language).useCases.slice(0, 3).map((u) => u.id);
+  const t = { 'summary|0': 'Gains of $200K and $42.6M a year, plus $2.1M later.' };
+  for (const id of ids) { t[`${id}|story`] = 'It returns $200K in year one and $42.6M in three years.'; t[`${id}|statement`] = 'Saves $90K and $16.8M.'; t[`${id}|solution`] = 'Worth $4.7M or $103.2K.'; }
+  return t;
+};
+for (const language of ['Arabic', 'French', 'Japanese']) {
+  test(`${language}: the agent PDF and the agent deck print translated prose money in the document language`, async () => {
+    const args = { ...agentArgs(language), translated: proseOf(language) };
+    const found = {};
+    const pdf = leaks(agentPdfSvgs(args).join(' '), language); if (pdf.length) found.pdf = pdf;
+    const pptx = leaks(await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/), language); if (pptx.length) found.pptx = pptx;
+    assert.deepEqual(found, {});
+  });
+}
+test('control: the same prose in English keeps its notation (the test can see it)', async () => {
+  const args = { ...agentArgs('English'), translated: proseOf('English') };
+  assert.ok(leaks(agentPdfSvgs(args).join(' ') + await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/), 'English').length > 0);
+});
+
+// BUG-15c (REQ-503): prose may name the currency by its ISO code ("USD 40", "EUR 1,200", "SAR 5 million"); the localizer read only "$ € £", so those stayed in English notation.
+const ISO_MONEY = /\b(USD|EUR|SAR|GBP)\s?\d/g;
+const JA_ISO = /\b(USD|EUR|SAR|GBP)\s?[\d.,]+\s?[万億兆]/g; // Japanese compact form "SAR 500万" is its own notation
+const bare = (s) => s.replace(/[\u200e\u200f\u2066-\u2069]/g, '');
+const isoProseOf = (language) => {
+  const ids = docOf(language).useCases.slice(0, 3).map((u) => u.id);
+  const t = { 'summary|0': 'Gains of USD 40 a unit, EUR 1,200 a site and SAR 5 million a year; ISO 9001 stays.' };
+  for (const id of ids) { t[`${id}|story`] = 'It returns USD 2.1M in year one and EUR 350K later.'; t[`${id}|solution`] = 'Worth SAR 5 million under ISO 9001.'; }
+  return t;
+};
+for (const language of ['Arabic', 'French', 'Japanese']) {
+  test(`${language}: the agent PDF and deck print ISO-prefixed prose money ("USD 40") in the document language`, async () => {
+    const args = { ...agentArgs(language), translated: isoProseOf(language) };
+    const pdf = plain(agentPdfSvgs(args).join(' '));
+    const pptx = plain(await zipText(await buildAgentPptx(args), /^ppt\/slides\/slide\d+\.xml$/));
+    const found = {};
+    for (const [name, text] of [['pdf', pdf], ['pptx', pptx]]) { const l = [...new Set([...(language === 'Japanese' ? text.replace(JA_ISO, ' ') : text).matchAll(ISO_MONEY)].map((m) => m[0]))]; if (l.length) found[name] = l; }
+    assert.deepEqual(found, {});
+    assert.ok(bare(pdf).includes(bare(moneyText('EUR', 1200, language))) && bare(pdf).includes(bare(moneyText('SAR', 5e6, language))), 'each code keeps its own currency');
+    assert.ok(pdf.includes('ISO 9001'), 'a three-letter word that is not a currency is left alone');
+  });
+}
+test('control: ISO-prefixed prose in English keeps its notation, and ISO 9001 is never money', () => {
+  assert.equal(localizeMoneyIn('USD 40 and ISO 9001', 'English'), 'USD 40 and ISO 9001');
+  assert.equal(localizeMoneyIn('ISO 9001 and ABC 12', 'French'), 'ISO 9001 and ABC 12');
+});

@@ -1,6 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, Component, Suspense, lazy } from 'react';
 import { ThemeProvider } from './ThemeContext';
 import Header from './components/Header';
+import { useBuildRows } from './components/BuildNext';
+import { buildNextOf } from './lib/buildNext';
 import LandingPage from './pages/LandingPage';
 import SetupWizard from './pages/SetupWizard';
 import ChoosePage from './pages/ChoosePage';
@@ -533,6 +535,12 @@ export default function App() {
     return () => { cancelled = true; };
   }, [inDemo, apiToken, apiHost, booting]);
   // The open run's business shows in the header on Review and Build only.
+  // REQ-553: once a build is live on the open run, the header nudges to the next best unbuilt use case.
+  const [builtTick, setBuiltTick] = useState(0);
+  const nudgeApi = useMemo(() => makeApiFetch({ token: apiToken, databricksHost: apiHost }), [apiToken, apiHost]);
+  const { rows: nudgeRows } = useBuildRows(nudgeApi, apiDb, apiWh, !inDemo && page === BUILD_TAB ? implementSessionId : '', false, null, builtTick);
+  const nudgePlan = useMemo(() => (nudgeRows && page === BUILD_TAB ? buildNextOf(nudgeRows) : null), [nudgeRows, page]);
+  const nextBuild = nudgePlan?.live && nudgePlan.next[0] ? nudgePlan.next[0] : null;
   const headerRunId = page === REVIEW_TAB ? reviewSid || sessionId : page === BUILD_TAB ? implementSessionId : null;
   const runName = headerRunId ? runBusiness(runs.find((r) => String(r.session_id) === String(headerRunId))) : '';
   const canResults = inDemo || hasResults === true;
@@ -562,6 +570,8 @@ export default function App() {
           releaseTag={releaseTag}
           runName={runName}
           userName={userName}
+          nextBuild={nextBuild}
+          onOpenNextBuild={onImplementFocus}
         />
       )}
       {!bare && inDemo && page !== 'landing' && (
@@ -691,6 +701,7 @@ export default function App() {
               filter={inDemo ? null : implement.filter || null}
               onPickRun={pickBuildRun}
               onClearFilter={clearBuildFilter}
+              onBuilt={() => setBuiltTick((n) => n + 1)}
             />
           </ErrorBoundary>
         )}

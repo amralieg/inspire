@@ -476,8 +476,8 @@ components:
           type: integer
         processing_status:
           type: string
-          enum: [ready, done]
-          description: '`ready` = the agent wrote progress the App has not acknowledged yet, `done` = nothing new since the last acknowledgment (a new session also starts as `done`). It never says whether the run finished: `completed_on` does.'
+          enum: [running, ready, done, failed]
+          description: '`running` = the session started and has not written progress yet (a new session starts as `running`), `ready` = the agent wrote progress the App has not acknowledged yet, `done` = nothing new since the last acknowledgment, `failed` = the run ended in error. It never says whether the run finished: `completed_on` does.'
         completed_percent:
           type: number
           format: float
@@ -1567,6 +1567,52 @@ paths:
                           $ref: '#/components/schemas/ValueEntry'
                       mvps_measured:
                         type: integer
+        '400':
+          description: A parameter is missing or malformed
+        '401':
+          $ref: '#/components/responses/PersonSignInRequired'
+  /api/inspire/value/estimates:
+    get:
+      tags: [Monitor]
+      summary: Estimated value of the runs or one run
+      description: Without session_id the answer covers the runs the Start list shows; with it, that one run. Every answer carries the value disclaimer.
+      parameters:
+        - $ref: '#/components/parameters/DatabricksHost'
+        - $ref: '#/components/parameters/InspireDatabase'
+        - $ref: '#/components/parameters/WarehouseId'
+        - { name: session_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Value figures
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  disclaimer: { type: string, description: The full value disclaimer text, shown wherever a value is shown. }
+        '400':
+          description: A parameter is missing or malformed
+        '401':
+          $ref: '#/components/responses/PersonSignInRequired'
+  /api/inspire/value/totals:
+    get:
+      tags: [Monitor]
+      summary: Value totals of the runs or one run
+      description: Without session_id the answer covers the runs the Start list shows; with it, that one run. Every answer carries the value disclaimer.
+      parameters:
+        - $ref: '#/components/parameters/DatabricksHost'
+        - $ref: '#/components/parameters/InspireDatabase'
+        - $ref: '#/components/parameters/WarehouseId'
+        - { name: session_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Value figures
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  disclaimer: { type: string, description: The full value disclaimer text, shown wherever a value is shown. }
         '400':
           description: A parameter is missing or malformed
         '401':

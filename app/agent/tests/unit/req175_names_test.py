@@ -155,3 +155,34 @@ def test_a_person_typed_name_is_always_the_title(agent_ns):
     obj = make(agent_ns)
     uc = {"Name": "Predict Customer Churn", "usecase": "Stop Customer Losses", "user_use_case_name": "My own words"}
     assert obj._doc_use_case_title(uc, "English") == "My own words"
+
+
+@pytest.mark.parametrize("name", ["Predict customer_churn Risk", "Detect Fraud In order_id", "Forecast ChurnScore Monthly", "Reduce churn.rate Losses"])
+def test_a_name_with_an_underscore_or_identifier_is_refused_as_jargon(agent_ns, name):
+    """REQ-175 (y32): a name is plain business words; a column-style token (underscore, camelCase, dotted) is jargon."""
+    assert "identifier" in _issues(agent_ns, name)
+
+
+def test_no_shipped_demo_name_carries_an_identifier(agent_ns):
+    import csv
+    import glob
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    names = []
+    for path in glob.glob(os.path.join(os.path.dirname(root), "demos", "*", "docs", "Samples*.csv")):
+        with open(path, encoding="utf-8") as handle:
+            names += [" ".join((row.get("Use Case") or "").split()) for row in csv.DictReader(handle)]
+    names = [n for n in names if n]
+    assert len(names) >= 60
+    assert [n for n in names if "identifier" in _issues(agent_ns, n)] == []
+
+
+@pytest.mark.parametrize("name", ["Predict eBay Seller Churn", "Analyze McDonald Store Traffic", "Forecast Rating 3.5 Cohort Demand"])
+def test_a_brand_name_or_a_decimal_is_not_flagged_as_an_identifier(agent_ns, name):
+    """REQ-175 (y36): mixed-case brands and decimals are plain words; only snake_case and dotted.identifier are jargon."""
+    assert "identifier" not in _issues(agent_ns, name)
+
+
+@pytest.mark.parametrize("name", ["Predict customer_churn Risk", "Reduce customer.churn Losses"])
+def test_snake_case_and_dotted_identifiers_stay_flagged(agent_ns, name):
+    assert "identifier" in _issues(agent_ns, name)

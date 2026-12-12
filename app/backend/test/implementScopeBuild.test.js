@@ -22,7 +22,7 @@ function implementParams(session) {
   return { sessionParams, params: I.implementJobParams(sessionParams, 'N01-U01', 1, '') };
 }
 
-test('a Build on a scoped table passes the scope check, and its job carries the Launch scope', () => {
+test('REQ-124: a Build on a scoped table passes the scope check, and its job carries the Launch scope', () => {
   const { sessionParams, params } = implementParams({ ...SESSION, table_scope: SCOPE_JSON });
   assert.equal(params['01_uc_metadata'], '', 'the Implement job blanks its metadata: each use case names its own tables');
   const job = sanitizeInspireNotebookJobParams(params, { scopePicks: sessionParams['01_uc_metadata'] });
@@ -38,7 +38,7 @@ test('the scope check reads the run picks for a picked schema and for a picked c
   }
 });
 
-test('a scope on a table outside the run picks is still refused, naming that table', () => {
+test('REQ-124: a scope on a table outside the run picks is still refused, naming that table', () => {
   const outside = { ...SCOPE, 'main.other.returns': SCOPE[TABLE] };
   const { sessionParams, params } = implementParams({ ...SESSION, table_scope: JSON.stringify(outside) });
   assert.throws(() => sanitizeInspireNotebookJobParams(params, { scopePicks: sessionParams['01_uc_metadata'] }),

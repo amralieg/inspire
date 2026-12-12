@@ -9,9 +9,9 @@ import { qualityBarCountText } from '../qualityBarWording.js';
 import { fieldOf, trackingIdOf, inspireScoreFromUc, scoreOf, belowBarReasonOf, nameOfUseCase, hasShippedGenieCode } from '../useCaseFields.js';
 import { v130View, strategyGoals } from '../v130UseCase.js';
 import { useCaseKindView, KIND_INFORMATIONAL_LABEL } from '../useCaseKind.js';
-import { moneyText } from '../valueWizard.js';
+import { localizeMoneyIn, moneyText } from '../valueWizard.js';
 import { LOCALES } from '../moneyDefaults.js';
-import { consultantSaved, consultantPrefs, consultantCounts, CONSULTANT_COPY } from '../consultantSaved.js';
+import { CONSULTANT_COPY } from '../consultantSaved.js';
 import { labelsFrom } from './docLabels.js';
 import { storyFrom } from './storyParts.js';
 import { fit } from './docStyles.js';
@@ -328,7 +328,7 @@ export function valueView(v, T, language) {
   const story = v.story && v.story !== STORY_NOT_APPROVED ? v.story : '';
   // REQ-561: what the value story page holds beside the card's block: the factors with their share and formula, and the projection.
   const factors = (v.factors || []).filter((f) => f && f.name && Number(f.share) > 0).map((f) => ({ name: display(f.name), share: Math.round(f.share * 100), formula: display(f.formula) }));
-  const projection = (v.yearly || []).filter((y) => y && Number.isFinite(Number(y.likely))).map((y) => ({ year: y.year, low: moneyText(v.currency, Number(y.low), language), likely: moneyText(v.currency, Number(y.likely), language), high: moneyText(v.currency, Number(y.high), language) }));
+  const projection = (v.yearly || []).filter((y) => y && Number.isFinite(Number(y.likely))).map((y) => ({ year: y.year, low: moneyText(v.currency, Number(y.low), language), likely: moneyText(v.currency, Number(y.likely), language), n: Number(y.likely), high: moneyText(v.currency, Number(y.high), language) }));
   return { amount: v.amount, currency: v.currency, status: v.status, text: v.text, yearly: v.yearly || [], basis, note: v.status === 'calculated' ? '' : T('value_note_body'), story, factors, projection };
 }
 
@@ -406,9 +406,10 @@ const byDomain = (list) => {
 // _document_model + _doc_presentation for the App: the run's use cases (raw records) and their values (docValues contract).
 // translated: the translate route's answer for a second language (labels under agent|<key>, data under <id>|name and so on).
 // F18: the live MVPs of the run: Results marks each use case row mvp_live (its latest MVP build is live); rows without the mark (no MVP history to hand) fall back to those carrying a notebook.
-const mvpsLiveOf = (rows, ranked, views) => (rows.some((u) => typeof u.mvp_live === 'boolean') ? rows.filter((u) => u.mvp_live).length : ranked.filter((u) => views.get(u).notebook).length);
 
 export function buildAgentModel({ businessName, useCases, values, summary, foundations, language = 'English', translated = null, date, groups, groupLabelKey = 'doc_domain_label', options = {}, logo = null, vibe = '', includeInfographic = true, layout = 'infographic', theme = null, runUseCases = null }) {
+  // The translate route keeps numbers as written, so prose holds "$200K": print it in the document language here, for the deck and the PDF.
+  if (translated) translated = Object.fromEntries(Object.entries(translated).map(([k, v]) => [k, localizeMoneyIn(v, language)]));
   const labels = translated ? agentLabelsFrom(translated) : {};
   const T = (key, v) => agentText(labels, key, { ...tiers, ...v });
   const tiers = { lowest: 'Ultra Low', highest: 'Ultra High', medium: 'Medium', high: 'High', ultra: 'Ultra High', min_score: 8 };
@@ -480,8 +481,7 @@ export function buildAgentModel({ businessName, useCases, values, summary, found
     .slice(0, TOP_LIMIT.shortlist).map((u) => { const v = views.get(u); const ok = calculated(u); return { ...v, calculated: ok, title: `${v.title} \u00B7 ${ok ? v.value.text : T('doc_not_calculated')}` }; });
   const pending = ranked.filter((u) => !calculated(u)).length; // REQ-AUD-01c: the note leads with how many have no calculated value yet
   const shortlistNote = [pending ? T('doc_shortlist_pending', { count: pending, total: ranked.length }) : '', T('doc_shortlist_note', { total: ranked.length })].filter(Boolean).join(' ');
-  const prefs = consultantPrefs();
-  const saved = prefs.enabled ? consultantSaved(consultantCounts({ useCases: ranked.length, mvpsLive: mvpsLiveOf(runUseCases || list, ranked, views), docs: Math.max(1, (runUseCases || list).filter((u) => u.docs_generated_at).length) }), prefs.overrides) : null; // REQ-594k: the "Discovery effort saved" figure
+  const saved = docModel.consultant; // F18: the one figure (runConsultantSaved), same as the strategy PDF/PPTX infographic and the Excel Summary
   const model = {
     language, lang: LOCALES[language] || 'en', rtl: isRtl(language), latinDisplay: !NON_LATIN_LANGUAGES.includes(language), T, labels,
     docLabels: translated ? labelsFrom(translated) : {}, story: translated ? storyFrom(translated) : {},

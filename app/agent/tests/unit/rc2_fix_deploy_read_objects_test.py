@@ -50,7 +50,7 @@ def _obj(agent_ns, spark):
     obj._implement_app_before = lambda *a, **k: {}
     obj._implement_app_block_files = lambda files, source: {}
     obj._implement_app_scopes = lambda name, app_obj, scopes, warnings, poll_s: app_obj
-    obj._implement_app_job_resources = lambda name, app_obj, jobs, warnings, on_lakebase, poll_s, warehouse: (app_obj, False)
+    obj._implement_app_job_resources = lambda name, app_obj, jobs, warnings, on_lakebase, poll_s, warehouse, endpoints=(): (app_obj, False)
     obj._implement_app_warehouse = lambda context: ""
     obj._implement_app_owner_tag = lambda uc_id: "owner"
     obj._implement_tag_app = lambda context, name: ""

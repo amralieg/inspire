@@ -12,8 +12,9 @@ ASSETS_FORMAT = 1
 ASSETS_BUILD_ID_LEN = 12
 SCAN_SKIPPED = ("samples", "system", "__databricks_internal", "information_schema")
 # READ METADATA lets the App read a table's ABAC policies, row filters and column masks (its source check). A catalog grant covers its tables.
-SCAN_GRANTS = ("USE CATALOG", "USE SCHEMA", "SELECT", "BROWSE", "READ METADATA")
-CONSENT_PRIVILEGES = "USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA"
+# REQ-822: the one grant list; scripts/grant_walk_identity.py reads it from here (READ VOLUME: the App reads catalog volumes).
+SCAN_GRANTS = ("USE CATALOG", "BROWSE", "USE SCHEMA", "SELECT", "READ VOLUME", "READ METADATA")
+CONSENT_PRIVILEGES = ", ".join(SCAN_GRANTS)
 SCAN_GRANT_WORKERS = 8
 SCAN_PROGRESS_FROM = 50
 SCAN_PROGRESS_STEPS = 10
@@ -49,7 +50,7 @@ W_CAT_LABEL = "2) Unity Catalog for Inspire tracking tables (_inspire)"
 
 W_DATA = "99_advanced_data_catalogs_inspire_may_read"
 W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
-W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA)"
+W_DATA_LABEL = f"Advanced (optional): Data catalogs the Inspire App may read ({CONSENT_PRIVILEGES})"
 W_REVOKE = "98_advanced_revoke_dropped_catalogs"
 W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
 REVOKE_NO, REVOKE_YES = "No, keep their access (default)", "Yes, revoke it"
@@ -2574,6 +2575,11 @@ def step_assets(ctx):
         os.makedirs(root, exist_ok=True)
         with open(f"{root}/{ASSETS_MANIFEST}", "wb") as handle:
             handle.write(manifest_bytes)
+        fonts = [entry["file"] for entry in files if entry["file"].startswith("fonts/") and entry["file"].endswith(".woff")]
+        if fonts and ctx.get("SOURCE_FOLDER"):  # REQ-503 BUG-14b: the PDF fonts are not in the App zip (10 MB limit); the App serves them as static files
+            os.makedirs(f"{ctx['SOURCE_FOLDER']}/frontend/dist/fonts", exist_ok=True)
+            for file in fonts:
+                shutil.copyfile(f"{root}/{file}", f"{ctx['SOURCE_FOLDER']}/frontend/dist/{file}")
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     ctx["ASSETS_PATH"] = root

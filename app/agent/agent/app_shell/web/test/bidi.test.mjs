@@ -214,7 +214,7 @@ function physicalRules(source) {
   return source.split('\n').flatMap((line, i) => (CHOSEN_SIDE.test(line) ? [] : [...line.matchAll(PHYSICAL_CSS)].map((m) => `${i + 1} ${m[0].trim()}`)));
 }
 
-test('every text box in the App sets dir, and no style aligns or spaces text by a physical side except a side the page owner picked', () => {
+test('REQ-426: every text box in the App sets dir, and no style aligns or spaces text by a physical side except a side the page owner picked', () => {
   const jsx = fileNames(SRC).filter((f) => f.endsWith('.jsx'));
   assert.ok(jsx.length > 20);
   assert.deepEqual(jsx.flatMap((f) => boxesWithoutDir(readFileSync(join(SRC, f), 'utf8')).map((line) => `${f}:${line}`)), []);

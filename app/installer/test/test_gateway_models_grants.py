@@ -12,7 +12,7 @@ import support
 setup = support.load_setup()
 NOTEBOOK = pathlib.Path(support.INSTALLER_DIR).parent / "agent" / "agent" / "dbx_inspire_ai_agent.ipynb"
 SP = "11111111-2222-3333-4444-555555555555"
-READ = "GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA ON CATALOG `{0}` TO `SP`"
+READ = "GRANT USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME, READ METADATA ON CATALOG `{0}` TO `SP`"
 
 
 def resp(status=200, payload=None):
@@ -45,6 +45,7 @@ class GatewayModelGrantTest(unittest.TestCase):
         return lines, [c for c in calls if c[0] == "PATCH"]
 
     def test_a_gateway_only_workspace_grants_execute_and_the_usage_grants_to_the_app(self):
+        """REQ-501: an enforced-gateway workspace installs and grants (partial: rerun path)"""
         lines, patches = self.run_grant(["system.ai.claude-sonnet-5-5"])
         self.assertNotIn("no chat model endpoint is listed", " ".join(lines))
         self.assertIn(("PATCH", "/api/2.1/unity-catalog/permissions/model_service/system.ai.claude-sonnet-5-5",

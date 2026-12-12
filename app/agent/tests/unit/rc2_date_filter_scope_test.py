@@ -135,3 +135,10 @@ def test_the_bounds_and_the_scope_probe_read_one_expression_over_the_same_datase
     assert trend_sql in bounds_sql and trend_sql in scope_sql
     assert "TRY_CAST(`pickup_ts` AS DATE)" in bounds_sql and "TRY_CAST(`pickup_ts` AS DATE)" in scope_sql
     assert "records" not in scope_sql, "a date filter's scope reads only the datasets its bounds read"
+
+
+def test_a_scope_probe_that_sums_to_null_is_a_note_not_a_failure_or_a_crash(tmp_path):
+    """REQ-327 (unt30): SUM over a scope with no rows answers NULL, not 0; the publish check reads that as an empty scope."""
+    found, _ws = _findings(tmp_path, PAGE, _no_dated_bounds(n_rows=None, n_values=None))
+    assert not any("run_date" in text for text in _texts(found, shell_core.CHECK_FAILED)), found
+    assert any("run_date" in text and "zero matches" in text for text in _texts(found, shell_core.CHECK_NOTE)), found

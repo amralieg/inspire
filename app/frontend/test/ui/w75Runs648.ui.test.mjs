@@ -11,7 +11,7 @@ async function open(runs) {
 }
 const ids = (page, tab) => page.locator('[data-run-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-run-row')));
 
-test('REQ-648: Active lists running, queued and finished runs; the Deferred tab lists the unticked ones', async () => {
+test('REQ-648, C47-CUJ-A-A32: Active lists running, queued and finished runs; the Deferred tab lists the unticked ones', async () => {
   const ui = await open([run('a', 1, 'running'), run('b', 2, 'queued'), run('c', 3, 'done'), run('d', 4, 'deferred'), run('e', 5, 'deferred')]);
   const { page } = ui;
   try {

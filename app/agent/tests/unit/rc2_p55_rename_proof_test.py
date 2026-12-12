@@ -56,3 +56,10 @@ def test_the_publisher_renames_the_retired_label_in_every_case_and_leaves_value_
     text, counts = lp.sanitize("Money at Stake, money at stake, MONEY AT STAKE and value at stake stay.")
     assert text == "Value at Stake, value at stake, Value AT STAKE and value at stake stay.", text
     assert counts.get("retired label (D-208)") == 3, counts
+
+
+def test_the_calculate_value_dialog_title_names_value_at_stake():
+    # REQ-208: the rename shows up where a person reads it (not only absent from the old phrase).
+    with open(os.path.join(ROOT, "frontend", "src", "lib", "valueLabels.js"), encoding="utf-8") as handle:
+        source = handle.read()
+    assert "`Calculating Value at Stake for ${name}`" in source

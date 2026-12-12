@@ -88,3 +88,9 @@ def test_the_status_appends_the_next_step_when_an_output_is_missing_or_unpublish
     source = agent_source()
     assert 'if status == "failed" or asset_status[IMPLEMENT_DELIVERY]["not_delivered"]:' in source
     assert "IMPLEMENT_NOT_DONE_NEXT" in source and "IMPLEMENT_UNPUBLISHED_NEXT" not in source
+
+
+def test_an_unpublished_app_with_no_warning_is_failed_and_a_published_app_with_none_is_ready(agent_ns):
+    """REQ-252: failed needs no warning to trigger (held App alone), and a held App is never reported as ready_with_warnings."""
+    assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {"app": "not published"}, 4, []) == "failed"
+    assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {}, 4, []) == "ready"

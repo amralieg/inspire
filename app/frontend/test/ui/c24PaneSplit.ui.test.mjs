@@ -16,7 +16,7 @@ const STATE = {
 const COLUMNS = [{ column_name: 'order_id', data_type: 'STRING', ordinal_position: 1 }];
 const bodyText = (page) => page.evaluate(() => document.body.innerText);
 
-test('the Launch Data Management scope has no "Open to List Tables" and no resizable split', async () => {
+test('REQ-588 (REQ-125): the Launch Data Management scope has no "Open to List Tables" and no resizable split', async () => {
   const ui = await openUi('launch', STATE);
   const { page } = ui;
   try {

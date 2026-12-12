@@ -13285,7 +13285,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "18456f9d86808a7d3be19149f3d6eb3a2207fa8b1243ca24b0b962fa889342cd", "size": 2047036}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "742b0ba684549947610d1ba01908cc36d253ec364817dfef8072969ce7be97ee", "size": 2047264}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -19623,6 +19623,8 @@ GENIE_SAME_FAILURE_NOTE = (" This is the same failure, word for word, as your pr
                            "change the part the failure names, not a field the brief says go/inspire sets itself, and run the check "
                            "again before you finish.")
 GENIE_CODE_TIMEOUT_S = 45 * 60
+IMPLEMENT_STAGE_BUDGET_S = 40 * 60  # REQ-120: all Genie rounds of one build stage share this; round 2+ get only the time left
+IMPLEMENT_STAGE_MIN_ROUND_S = 120
 GENIE_CODE_REQUEST_RETRIES = 10
 GENIE_CODE_TRANSPORT_RETRIES = 3
 GENIE_CODE_TRANSPORT_BACKOFF_S = (20, 60, 120)
@@ -20010,14 +20012,16 @@ IMPLEMENT_GENIE_CHANGES_PHASE = "Genie changes"
 
 _IMPLEMENT_OBJECT_NAME_RE = re.compile(r"\b(\w+(?:\.\w+){2,})\b|\b\w*__([A-Za-z]\w*)")
 _IMPLEMENT_COMPANION_RE = re.compile(r"\s*\bcompanions?\b", re.IGNORECASE)
+_IMPLEMENT_VERSION_SUFFIX_RE = re.compile(r"(?:__candidate)?__v\d+\b")
 
 
 def implement_plain_change_text(text) -> str:
     """A Genie change the person reads: an internal object name (__constraints) becomes its plain words, and the word
     companion, go/inspire's name for the extra tables a part draws, is dropped. A fully qualified table name (catalog.schema.table)
-    is kept exactly as written, because the person needs it to find the table."""
+    is kept as written, minus the view version suffix (__v6, __candidate__v6) the person never named."""
     text = _IMPLEMENT_OBJECT_NAME_RE.sub(
-        lambda found: found.group(1) if found.group(1) else found.group(2).replace("_", " "), str(text or ""))
+        lambda found: found.group(1) if found.group(1) else found.group(2).replace("_", " "),
+        _IMPLEMENT_VERSION_SUFFIX_RE.sub("", str(text or "")))
     return inspire_redact_text(" ".join(_IMPLEMENT_COMPANION_RE.sub("", text).split()), set(), "")
 
 
@@ -26576,7 +26580,9 @@ def implement_page_seen(page, shell_sql=None) -> dict:
         shown = records.get("title") or "records"
         _implement_seen_put(seen, "records", f"{shown} table", shown, records, records.get("title"), records.get("hint"),
                             records.get("label_title"), _implement_seen_columns(records, shell_sql), kind="table")
-    genie = page.get("genie") if isinstance(page.get("genie"), dict) else None
+        if "records" in seen and implement_page_decides(page):
+            seen["records"]["aliases"].append("decision list")  # REQ-062: a vibe says "the decision list" whatever title the page gave it
+    genie =page.get("genie") if isinstance(page.get("genie"), dict) else None
     asked = [q for q in page.get("questions") or [] if isinstance(q, str)][:IMPLEMENT_APP_GENIE_SUGGESTIONS] if genie else []
     _implement_seen_put(seen, "genie", "Ask Genie panel", "Ask Genie", {"genie": genie, "genie_note": page.get("genie_note"),
                                                                         "questions": asked},
@@ -30210,8 +30216,27 @@ def implement_app_missing_jobs(resources, jobs) -> list:
             if not any(_implement_holds_job(r, implement_app_job_resource(page_id, job_id)) for r in held)]
 
 
-def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "") -> list:
+def implement_app_models() -> list:
+    return list(dict.fromkeys(m["llm_endpoint_name"] for m in TECHNICAL_CONTEXT.get("models", [])
+                              if m.get("llm_endpoint_name") and _model_is_selectable(m)))[:3]
+
+
+def implement_app_endpoints(context) -> list:
+    tagged = str(((context.get("spec") or {}).get("config") or {}).get("ai_endpoint") or "").strip()
+    return list(dict.fromkeys(([tagged] if tagged else []) + implement_app_models()))
+
+
+def implement_app_missing_endpoints(resources, endpoints) -> list:
+    held = {(r.get("serving_endpoint") or {}).get("name") for r in resources or [] if isinstance(r, dict)}
+    return [e for e in endpoints or [] if e not in held and re.fullmatch(r"[A-Za-z0-9_-]+", str(e))]  # REQ-422: a system.ai. model service or free text is no serving endpoint
+
+
+def implement_app_resources(resources, jobs, postgres: bool = False, warehouse: str = "", endpoints=()) -> list:
     out = list(resources or [])
+    for endpoint in implement_app_missing_endpoints(out, endpoints):
+        taken = {r.get("name") for r in out if isinstance(r, dict)}
+        name = next(n for n in (f"{IMPLEMENT_APP_ENDPOINT_RESOURCE}-{i}" for i in range(1, 99)) if n not in taken)
+        out.append({"name": name, "serving_endpoint": {"name": endpoint, "permission": "CAN_QUERY"}})
     if warehouse and implement_app_warehouse_of(out) != warehouse:
         at = next((i for i, r in enumerate(out) if isinstance(r, dict) and isinstance(r.get("sql_warehouse"), dict)), None)
         if at is None:
@@ -30239,6 +30264,7 @@ def implement_app_postgres_resource() -> dict:
 
 IMPLEMENT_APP_YAML = "app.yaml"
 IMPLEMENT_APP_WAREHOUSE_RESOURCE = "sql-warehouse"
+IMPLEMENT_APP_ENDPOINT_RESOURCE = "serving-endpoint"
 IMPLEMENT_APP_POSTGRES_ENV = ("PGAPPNAME", "PGDATABASE", "PGHOST", "PGPORT", "PGSSLMODE", "PGUSER")
 IMPLEMENT_LAKEBASE_APP_ENV = {"name": "LAKEBASE_ENDPOINT", "valueFrom": IMPLEMENT_LAKEBASE_RESOURCE}
 IMPLEMENT_APP_ENV_ENTRY = re.compile(r"^[ ]*-[ ]*name:[ ]*([A-Za-z_][A-Za-z0-9_]*)[ ]*\n[ ]*(value|valueFrom):[ ]*(\S[^\n]*?)[ ]*$", re.M)
@@ -30799,6 +30825,8 @@ IMPLEMENT_LAKEBASE_QUOTA_STEP = ("The metastore already holds as many catalogs a
 
 def implement_lakebase_fallback(reason: str, statement: str = "") -> str:
     said = inspire_redact_text(" ".join(str(reason).split()), set(), "")[:600].rstrip(". ")
+    if all(re.search(rf"\b{field}\b\s*[=:]?\s*['\"]", said, re.IGNORECASE) for field in ("host", "user")):
+        said = "Lakebase could not be reached (host and user hidden)"  # D-C52-33: never show the redaction placeholder as a host or user value
     if statement:
         return (f"{IMPLEMENT_OUTPUT_LABELS['app']}: it reads Delta tables, so its pages take a few seconds to load, because go/inspire could not set up Lakebase: {said}. "
                 f"Ask the Lakebase project owner to grant the access listed under Permission Required, then {inspire_rebuild_action('the App')} to switch it to Lakebase")
@@ -32391,7 +32419,9 @@ def implement_app_merge(host: dict, settings: dict, page: dict, session_id, look
     merged = dict(held, version=settings["version"], pages=ids, built_at=settings["built_at"], jobs=jobs,
                   admin=implement_app_kept_admin(held, run_as, settings.get("admin")),
                   alerts=implement_app_alerts(held.get("alerts"), ids, page["id"], link), use_case_owners=named,
-                  **{k: settings[k] for k in ("siblings", "siblings_table") if k in settings},
+                  **{k: settings[k] for k in ("siblings_table",) if k in settings},
+                  **({"siblings": [s for s in settings["siblings"] if s.get("use_case_id") not in {p.get("use_case_id") for p in pages}]}
+                     if "siblings" in settings else {}),
                   **({"business": settings["business"]} if settings.get("business") else {}))
     return merged, pages, page
 
@@ -37332,7 +37362,7 @@ class AtomicWriter:
             SELECT
                 {self.session_id} AS session_id,
                 {widget_col_select},
-                'done' AS processing_status,
+                'running' AS processing_status,
                 1.0 AS completed_percent,
                 TIMESTAMP('{ts}') AS create_at,
                 TIMESTAMP('{ts}') AS last_updated,
@@ -39216,9 +39246,28 @@ class DatabricksInspire:
         except Exception as _ailog_err:
             self.logger.warning(f"[AILOGS CHECK] could not run: {redact_error(_ailog_err)}")
 
+    def _ai_fix_attempt(self, error_message: str, failure_kind: str):
+        """REQ-AUD-10: a run that failed with an error (not a cancel or a named stop) is shown to the model once, with the error; its advice is logged and kept on run_failure. Never raises."""
+        agent = getattr(self, "ai_agent", None)
+        if getattr(self, "_ai_fix_tried", None) is not None:
+            self.run_failure["ai_fix"] = self._ai_fix_tried
+            return
+        if failure_kind != "error" or not hasattr(agent, "_call_ai_query"):
+            return
+        self._ai_fix_tried = ""
+        try:
+            said = " ".join(str(agent._call_ai_query(
+                f"A data-discovery run failed with this error:\n{error_message}\nIn two sentences, say the cause and the one change or retry that fixes it.",
+                "RUN_FAILURE_FIX", display_name="Run failure fix", max_retries=1)).split())[:600]
+            self.run_failure["ai_fix"] = self._ai_fix_tried = said
+            self.logger.warning(f"[AI FIX] {said}")
+        except Exception as fix_err:
+            self.logger.warning(f"[AI FIX] no advice: {redact_error(fix_err)}")
+
     def finalize_atomic_writer(self, success: bool = True, error_message: str = "", failure_kind: str = "error"):
         if not success:
             self.run_failure = {"message": error_message or "Pipeline failed", "kind": failure_kind or "error"}
+            self._ai_fix_attempt(error_message, failure_kind)
         self._close_ailogs_safely()
         if not getattr(self, "atomic_writer", None):
             return
@@ -50538,6 +50587,8 @@ Only include entries for subdomains that need renaming. Start your response with
             issues.append("value_lever")
         if re.search(r"\busing\b", name, re.IGNORECASE):
             issues.append("using")
+        if re.search(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9]|\b[A-Za-z]\w*\.[A-Za-z]|[a-z]{2}[A-Z]", name):
+            issues.append("identifier")
         spoken = " " + " ".join(re.findall(r"[a-z0-9]+", name.lower())) + " "
         own = str(use_case.get("Analytics Technique") or "").strip()
         labels = {self._technique_label(key) for key, _l, _a, _m in self._TECHNIQUE_FAMILIES} | ({own} if own else set())
@@ -66385,7 +66436,12 @@ class JobLauncher:
         base = (context.get("bases") or {}).get(name) or {}
         context.setdefault("round_vibes", {}).pop(name, None)
         round_no, resumed, busy_rounds = 0, 0, 0
+        stage_started, round_cap = time.time(), getattr(runner, "timeout_s", None)
         while round_no < rounds:
+            left = IMPLEMENT_STAGE_BUDGET_S - (time.time() - stage_started)
+            if round_no and left < IMPLEMENT_STAGE_MIN_ROUND_S:
+                self.logger.warning(f"[GENIE-STAGE-BUDGET FIRED] {uc_id} {label}: {IMPLEMENT_STAGE_BUDGET_S / 60:.0f} min stage budget used after round {round_no}")
+                break
             round_no += 1
             work = self._implement_work_dir(uc_id, f"{label.lower().replace(' ', '_')}_{round_no}")
             shutil.rmtree(work, ignore_errors=True)
@@ -66399,6 +66455,8 @@ class JobLauncher:
                                         "started", {"spec_version": key[2], "round": round_no, "rounds": most}, step_id=step)
             held = implement_work_state(work)
             round_started = time.time()
+            if round_cap:
+                runner.timeout_s = min(round_cap, max(int(left), IMPLEMENT_STAGE_MIN_ROUND_S))
             result = runner.run(prompt + feedback, work, GENIE_ARTIFACT_RESULT_SCHEMA, label=label)
             round_min = (time.time() - round_started) / 60
             self.logger.info(f"[GENIE-ROUND] {uc_id} {label} round {round_no} of up to {most}: {round_min:.1f} min, "
@@ -70518,7 +70576,7 @@ class JobLauncher:
                                       if ((outputs or {}).get("app_options") or {}).get("alerts") else "",
                                       layout_id=implement_app_layout(context["use_case"], (outputs or {}).get("app_vibes"))[0],
                                       value_basis=value_basis)
-        names = [m["llm_endpoint_name"] for m in TECHNICAL_CONTEXT.get("models", []) if m.get("llm_endpoint_name") and _model_is_selectable(m)][:3]
+        names = implement_app_models()
         return dict(built, scope_sources=scope_sources, **({"agent": {"models": names}} if names else {}))
 
     def _implement_app_alert_access(self, folder: str, client_id: str) -> list:
@@ -71716,14 +71774,15 @@ class JobLauncher:
             return app, redact_error(error)[:300]
 
     def _implement_app_job_resources(self, app_name: str, app: dict, jobs, warnings: list, postgres: bool = False,
-                                     poll_s: int = 10, warehouse: str = "") -> tuple:
+                                     poll_s: int = 10, warehouse: str = "", endpoints=()) -> tuple:
         held = list(app.get("resources") or [])
         was = implement_app_warehouse_of(held)
         moves = bool(warehouse) and bool(was) and was != warehouse
-        if not moves and not implement_app_missing_jobs(held, jobs) and (not postgres or implement_app_holds_postgres(held)):
+        if not moves and not implement_app_missing_jobs(held, jobs) and (not postgres or implement_app_holds_postgres(held)) \
+                and not implement_app_missing_endpoints(held, endpoints):
             return app, False
         app, problem = self._implement_set_app_scopes(app_name, app, list(app.get("user_api_scopes") or []),
-                                                      implement_app_resources(held, jobs, postgres, warehouse if moves else ""),
+                                                      implement_app_resources(held, jobs, postgres, warehouse if moves else "", endpoints),
                                                       poll_s)
         if moves and implement_app_warehouse_of(app.get("resources") or []) != warehouse:
             raise ImplementBlocked(f"the App {app_name} still reads with SQL warehouse {was}, because go/inspire could not move "
@@ -71839,7 +71898,8 @@ class JobLauncher:
                 try:
                     app = self._implement_api("POST", "/api/2.0/apps", {
                         "name": app_name, "description": f"{self._implement_app_owner_tag(context['uc_id'])}: {context['use_case'].get('Name')}"[:250],
-                        "resources": implement_app_resources([], jobs, on_lakebase, self._implement_app_warehouse(context)),
+                        "resources": implement_app_resources([], jobs, on_lakebase, self._implement_app_warehouse(context),
+                                                                implement_app_endpoints(context)),
                         **({"user_api_scopes": scopes} if scopes else {})})
                 except Exception as create_error:
                     raise ImplementBlocked(f"the App {app_name} could not be created: {redact_error(create_error)[:500]}")
@@ -71848,7 +71908,8 @@ class JobLauncher:
                     app = self._implement_api("GET", f"/api/2.0/apps/{app_name}")
             app = self._implement_app_scopes(app_name, app, scopes, warnings, poll_s)
             app, resourced = self._implement_app_job_resources(app_name, app, jobs, warnings, on_lakebase, poll_s,
-                                                               "" if merged else self._implement_app_warehouse(context))
+                                                               "" if merged else self._implement_app_warehouse(context),
+                                                               implement_app_endpoints(context))
             if on_lakebase and not implement_app_holds_postgres(app.get("resources") or []):
                 to_delta("go/inspire could not give the App its Lakebase database as a resource")
             if not merged:
@@ -72843,6 +72904,7 @@ class JobLauncher:
         # The build's last grant step for a user-authorization App: after _implement_share has shared it, the audience gets the grants
         # on the App-owned views. The statements that ran are recorded under grants.app_audience, and a refusal becomes Permission Required.
         views = self._implement_app_read_views(context)
+        views = views + [v for v in self._implement_siblings_view() if v not in views] if views else views
         ran, problems = [], []
         if views:
             _audience, problems = self._implement_app_audience_grants(app_name, views, context.get("reasons_view") or "",

@@ -34,7 +34,7 @@ import { recordName, recordSentenceName,
   missingSince, NOT_IN_RUN, notInRunText, overdueFirst, pageText, recordCurrency, recordKeyOf, recordRef, recordView, recordsText, savingText, savingView, statusClass,
   actionPhrase, recordHeading, goalLine,
   statusLabel, actError, withoutWindow, NO_AS_OF, listAsOf, WAKE_WORD, WAKE_ASK, WOKE, snoozeOf,
-  isStaleRecord, closedText, closedBatchOf, undoBatchOf, undoWordOf, UNDO_CLOSE, isClosed, skippedText, READ_ONLY, READ_ONLY_KEPT, READ_ONLY_THEIRS,
+  isStaleRecord, closedText, closedBatchOf, undoBatchOf, undoWordOf, rowChoiceId, UNDO_CLOSE, isClosed, skippedText, READ_ONLY, READ_ONLY_KEPT, READ_ONLY_THEIRS,
   CLOSED_PICK, ACCEPTED, UNDO_ACCEPT, UNDO_ACCEPT_ASK, UNACCEPTED, IN_PROGRESS, suggestionOf, acceptable, uncheckedWhy, watchBreakdown, acceptedText, quietList, claimTarget, claimText, pageDecides, recordLine, recordDetails, choiceValues, rowChoice,
   REOPEN, REOPEN_ASK, REOPENED, REOPENED_SAID, needsReopen, UNASSIGN, UNASSIGN_VALUES, UNASSIGNED_SAID,
 } from './records.js';
@@ -324,6 +324,8 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
   const closed = acting && CLOSED_STATUSES.includes(current.action_status);
   const closedBy = closed ? closedText({ ...given, _inspire_status: current.action_status }) : '';
   const undoBatch = closed ? undoBatchOf({ ...given, _inspire_status: current.action_status }, person) : '';
+  // REQ-285: the kind's undo word (Unmerge) names only a record that carries its choice; a status-only close says Reopen.
+  const undoMeta = rowChoiceId(given) || rowChoiceId(current) ? meta : {};
   const theirs = closed && !undoBatch && !!closedBatchOf({ ...given, _inspire_status: current.action_status });
   const readOnly = closed && !!closedReadOnly;
   const [undoAsk, setUndoAsk] = useState(false);
@@ -520,12 +522,12 @@ function Drawer({ queue = null, meta, row: given, onClose, history, canModify, t
                 run={() => action.send({ snooze_until: null }, WOKE, 'drawer:wake')} />
             )}
             {undoBatch && !undoAsk && (
-              <button type="button" className="btn" onClick={() => setUndoAsk(true)} data-undo-close><Icon name="undo" size={14} />{undoWordOf(meta, isClosed(current))}</button>
+              <button type="button" className="btn" onClick={() => setUndoAsk(true)} data-undo-close><Icon name="undo" size={14} />{undoWordOf(undoMeta, isClosed(current))}</button>
             )}
             {undoBatch && undoAsk && (
               <div className="note note--flat undo-ask" role="group" aria-label="Undo this change">
                 <span>{UNDO_CLOSE}</span>
-                <SaveButton write="drawer:undo" className="btn btn--pri" onClick={async () => { if (await acts.undo(undoBatch, 'drawer:undo')) setUndoAsk(false); }}>{undoWordOf(meta, isClosed(current))}</SaveButton>
+                <SaveButton write="drawer:undo" className="btn btn--pri" onClick={async () => { if (await acts.undo(undoBatch, 'drawer:undo')) setUndoAsk(false); }}>{undoWordOf(undoMeta, isClosed(current))}</SaveButton>
                 <button type="button" className="btn" onClick={() => setUndoAsk(false)}>Keep it</button>
               </div>
             )}
@@ -974,10 +976,11 @@ export default function Records({ meta, app, pageId, filters, ai, onFilter, hist
         const name = recordSentenceName(r, meta);
         if (isClosed(r)) {
           const batch = undoBatchOf(r, person);
-          const reopens = !everything && needsReopen(meta, batch);
+          const undoMeta = rowChoiceId(r) ? meta : {};
+          const reopens = !everything && needsReopen(undoMeta, batch);
           return batch || reopens ? (
             <span className="row-acts row-next-acts">
-              {batch && <AskFirst word={undoWordOf(meta, true)} ask={UNDO_CLOSE} name={name} write={`undo:${keyOf(r)}`} data-row-undo
+              {batch && <AskFirst word={undoWordOf(undoMeta, true)} ask={UNDO_CLOSE} name={name} write={`undo:${keyOf(r)}`} data-row-undo
                 run={() => acts.undo(batch, `undo:${keyOf(r)}`)} />}
               {reopens && <AskFirst word={REOPEN} ask={REOPEN_ASK} name={name} write={`reopen:${keyOf(r)}`} data-row-reopen
                 run={() => quick(r, REOPENED, REOPENED_SAID, `reopen:${keyOf(r)}`, { reopen: true })} />}

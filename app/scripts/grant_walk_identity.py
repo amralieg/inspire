@@ -4,9 +4,13 @@
 Usage: python3 scripts/grant_walk_identity.py PRINCIPAL CATALOG [CATALOG...]
 Prints one GRANT statement per line (run them in a SQL editor as a catalog owner). Offline; touches nothing.
 """
+import ast
+import pathlib
 import sys
 
-READ = ("USE CATALOG", "BROWSE", "USE SCHEMA", "SELECT", "READ VOLUME")
+# One list: the installer's SCAN_GRANTS (read as source, so no databricks.sdk import), minus READ METADATA, which only the App needs.
+_SRC = (pathlib.Path(__file__).resolve().parents[1] / "installer" / "inspire_setup.py").read_text()
+READ = tuple(p for p in ast.literal_eval(next(l for l in _SRC.splitlines() if l.startswith("SCAN_GRANTS = ")).split("= ", 1)[1]) if p != "READ METADATA")
 
 
 def grant_plan(principal, catalogs):

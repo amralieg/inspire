@@ -33,7 +33,6 @@ import {
   Star,
   ShieldAlert,
   Boxes,
-  AlertTriangle,
   XCircle,
   Archive,
 } from 'lucide-react';
@@ -106,6 +105,8 @@ import { EXCEL_OLD_FORMAT, EXCEL_UNREADABLE, csvPreview, fileExtension, fileProb
 import FilePreview from '../components/FilePreview';
 import GenerateDocsDialog from '../components/GenerateDocsDialog';
 import { docLanguageOf, docValuesOf } from '../lib/docgen/docValues';
+import { buildDocModel } from '../lib/docgen/docModel';
+import { execSummaryParas } from '../lib/docgen/storyParts';
 import { defaultDocOptions, planFiles } from '../lib/docgen/docOptions';
 import { generationFolder, workspaceNotebookUrl } from '../lib/workspaceLinks';
 import ImplementWizard from './ImplementWizard';
@@ -141,11 +142,13 @@ import ResultsOverview from '../components/results/ResultsOverview';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
+import BodyPortal from '../components/BodyPortal';
 import { sessionCountsLine, sessionFailed, sessionFinished, sessionSucceeded } from '../lib/monitorState';
 import { useStrategyDocument } from '../lib/strategyDoc';
 import { placeholderWords } from '../lib/placeholderWords';
 import { reducedMotion } from '../lib/motion';
 import { PlainMessage } from '../components/TechnicalDetails';
+import FileProblem from '../components/FileProblem';
 import WaitingForAccess from '../components/WaitingForAccess';
 
 /* ── Date formatter for session display ── */
@@ -187,7 +190,7 @@ export default function ResultsPage({
     notebookPath: settingsNotebookPath,
     serverEnvHasPat,
     showcase = '',
-    canManage = true,
+    canManage: canManageApp = true,
   } = settings;
 
   // Track settings — update when they arrive from bootstrap
@@ -685,6 +688,7 @@ export default function ResultsPage({
   const [bulkPicked, setBulkPicked] = useState(() => new Set());
   const bulkRun = useValueBulkRun();
   const docsRun = useDocsRun();
+  const docsPanelOpen = Boolean(docsRun.run?.open && docsRun.run.sessionId === String(selectedSessionId ?? ''));
   // REQ-525: the line shows on Review whichever run is open; Open on a run of another session switches to that session, so its dialog (per-file status) shows.
   const docsSid = docsRun.run?.open ? docsRun.run.sessionId : '';
   useEffect(() => {
@@ -1220,6 +1224,7 @@ export default function ResultsPage({
 
   // Find generation path from selected session
   const selectedSession = sessions.find(s => String(s.session_id) === String(selectedSessionId));
+  const canManage = canManageApp || selectedSession?.mayRename === true; // D-C52-20 (REQ-023): the session's launcher may rename its use cases
   const generationPath = generationFolder({
     generationPath: selectedSession?.generation_path || selectedSession?.widget_values?.generation_path || runPath,
     notebookPath: settings?.notebookPath || '',
@@ -1239,6 +1244,8 @@ export default function ResultsPage({
     return 'Use Cases Catalog';
   })();
   const summaryParagraphs = executiveSummaryOf(results);
+  // REQ-811: the Overview tells the labelled story the documents tell (REQ-808), from the use cases, their values and the agent's summary.
+  const execParas = useMemo(() => (summaryParagraphs.length && builtUseCases.length ? execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs })) : summaryParagraphs), [results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const domainsSummary = typeof results?.domains_summary === 'string' ? results.domains_summary.trim() : '';
 
   // Auto-load artifacts to discover notebook paths and document previews (server PAT counts as auth)
@@ -2413,7 +2420,7 @@ export default function ResultsPage({
                   setFilterMvp={setFilterMvp}
                   showRunValue={!embedded}
                   starredCount={starredCount}
-                  summaryParagraphs={summaryParagraphs}
+                  summaryParagraphs={execParas}
                   techniqueCount={techniqueCount}
                   uniqueSubdomainCount={uniqueSubdomainCount}
                   v130Session={v130Session}
@@ -2426,12 +2433,10 @@ export default function ResultsPage({
         </>
       )}
 
-      {fileProblem && (
-        <div role="alert" data-file-problem="" className="fixed bottom-4 inset-x-4 z-toast mx-auto flex max-w-xl items-start gap-2 rounded-lg border border-error/30 bg-error-bg px-3 py-2 text-xs text-error-fg shadow-elevated">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-          <div dir="auto" className="min-w-0 flex-1 break-words"><PlainMessage text={fileProblem} as="span" /></div>
-          <button type="button" aria-label="Dismiss" onClick={() => setFileProblem('')} className="shrink-0 font-bold hover:opacity-80">&times;</button>
-        </div>
+      {fileProblem && !docsPanelOpen && (
+        <BodyPortal>
+          <FileProblem text={fileProblem} onDismiss={() => setFileProblem('')} className="fixed bottom-4 inset-x-4 z-toast mx-auto max-w-xl shadow-elevated" />
+        </BodyPortal>
       )}
 
         {calcFor && (
@@ -2459,7 +2464,7 @@ export default function ResultsPage({
           <UseCaseCard {...cardPropsFor(filteredUseCases[readerIndex], readerIndex)} expanded onToggle={() => setExpandedUseCase(null)} />
         </ReviewReader>
       )}
-      {docsRun.run?.open && docsRun.run.sessionId === String(selectedSessionId ?? '') && <GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} />}
+      {docsPanelOpen && <GenerateDocsPanel onGoToAssets={goToAsset} onView={viewFile} onDownload={downloadFile} problem={fileProblem} onDismissProblem={() => setFileProblem('')} />}
       {docView && <DocViewer name={docView.name} load={() => exportedFile(docView.path, docView.name, 'view')} onDownload={() => downloadFile(docView.path, docView.name)} onClose={() => setDocView(null)} />}
       {implementUc && selectedSessionId && inspireDb && warehouseId && (
         <ImplementWizard

@@ -244,7 +244,7 @@ test('a check answers 200 state unknown when the person cannot read who may open
 
 // C47-CUJ-C-F13 follow-up (REQ-267): the App's service principal created the App and manages it, so when the person's 403 refuses the permission
 // list the App's own token reads it and the check runs normally; only when both refuse is the audience unknown.
-test('a person refused the App permission list is read with the App token: the check runs, unknown only when both refuse, a 5xx stays an error', async () => {
+test('C47-CUJ-C-F13: a person refused the App permission list is read with the App token: the check runs, unknown only when both refuse, a 5xx stays an error', async () => {
   const cases = [[200, 'check-runs', 200], [403, 'unknown', 200], [500, 'error', 500]];
   for (const [appStatus, kind, status] of cases) {
     const w = workspace({ people: [NEW] });

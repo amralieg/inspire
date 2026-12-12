@@ -34,7 +34,17 @@ export const joinBy = (list, add, merge) => {
   }
   return out;
 };
-const union = (a = [], b = []) => { const seen = new Set(a.map((x) => x?.name ?? x)); return [...a, ...b.filter((t) => !seen.has(t?.name ?? t))]; }; // each table once
+// each table once; the name set of a result is handed to the next join over it (moved, so a reused array rebuilds its own), so a chunk costs its own tables, not all found so far
+const seenOf = new WeakMap();
+const union = (a = [], b = []) => {
+  const seen = seenOf.get(a) || new Set(a.map((x) => x?.name ?? x));
+  seenOf.delete(a);
+  const fresh = b.filter((t) => !seen.has(t?.name ?? t));
+  fresh.forEach((t) => seen.add(t?.name ?? t));
+  const out = [...a, ...fresh];
+  seenOf.set(out, seen);
+  return out;
+};
 export const joinDomains = (found, more) => joinBy(found, more, (a, b) => ({ ...a, tables: union(a.tables, b.tables),
   subdomains: joinBy(a.subdomains || [], b.subdomains || [], (s, t) => ({ ...s, tables: union(s.tables, t.tables) })) }));
 
@@ -43,10 +53,10 @@ export function moveTables(domains, from, to, names) {
   return domains.map((d) => {
     if (d.name === from) return { ...d, tables: d.tables.filter((t) => !moving.has(t)), subdomains: dropEmpty(d.subdomains.map((s) => ({ ...s, tables: s.tables.filter((t) => !moving.has(t)) }))) };
     if (d.name !== to) return d;
-    const have = new Set(d.tables);
-    const taken = names.filter((t) => !have.has(t));
+    const tables = union(d.tables, names);
+    const taken = tables.slice(d.tables.length);
     const home = smallest(d.subdomains);
-    return { ...d, tables: [...d.tables, ...taken], subdomains: home ? d.subdomains.map((s) => (s === home ? { ...s, tables: [...s.tables, ...taken] } : s)) : d.subdomains };
+    return { ...d, tables, subdomains: home ? d.subdomains.map((s) => (s === home ? { ...s, tables: [...s.tables, ...taken] } : s)) : d.subdomains };
   });
 }
 

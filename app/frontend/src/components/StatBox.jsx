@@ -5,7 +5,7 @@ import ValueInfo from './ValueInfo';
 // REQ-630/631: the one stat box (icon tile, uppercase label, figure, one-line context). `metric` (score | value | saved) sets its colour and icon.
 // A missing figure (null) shows a dash and the reason in `context`; the box never disappears.
 export default function StatBox({ label, value, icon, context, metric, size, renderValue, hooks, figureHooks }) {
-  const s = metricStyle(metric);
+  const s = metricStyle(metric === 'value' ? 'runValue' : metric); // StatBox is a Runs-page box: its value is the pink run tint
   const Icon = s.icon || icon;
   const shown = renderValue != null ? renderValue : value === null || value === undefined ? '-' : value;
   return (

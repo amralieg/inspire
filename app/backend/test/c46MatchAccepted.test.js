@@ -88,7 +88,7 @@ test('c46 must-keep: no Accept step, an Accept step of another stage, or an unre
   assert.deepEqual(missing.data.accepted, []);
 });
 
-test('c47 REQ-765: the agent stores the step name story-worded ("go/inspire is working on accept"); accepted still reads from it (must-fail on integ31)', async () => {
+test('C47-CUJ-A-L-MATCH c47 REQ-765: the agent stores the step name story-worded ("go/inspire is working on accept"); accepted still reads from it (must-fail on integ31)', async () => {
   S.reset();
   S.state.sqlHook = hook([
     stepRow(8, '2026-11-28T11:09:00Z', 'go/inspire is working on accept', JSON.stringify({ event_at: '2026-11-28T11:09:00Z' })),

@@ -16,7 +16,7 @@ async function get(paths) {
   try { return await (await fetch(`${srv.url}/api/inspire/value/marketplace?factor=inflation&label=Inflation`)).json(); } finally { await srv.close(); }
 }
 
-test('F04: accessOf gives the listing page on the workspace host, never a relative path', () => {
+test('C47-CUJ-C-F04: accessOf gives the listing page on the workspace host, never a relative path', () => {
   assert.equal(ML.accessOf({ id: 'a1', share: 's' }, [], 'https://ws.example').url, 'https://ws.example/marketplace/consumer/listings/a1');
   assert.equal(ML.accessOf({ id: 'a1', share: 's' }, [], 'https://ws.example/').url, 'https://ws.example/marketplace/consumer/listings/a1');
 });
