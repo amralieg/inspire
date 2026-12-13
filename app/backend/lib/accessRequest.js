@@ -1,6 +1,6 @@
 // Request for Access (Unity Catalog, REST /api/3.0/rfa): a request asks the owner of a securable for the privileges a GRANT in the
 // Permission Required dialog names. REQ-645 (supersedes SEC-02 person-token sending): it goes out with the App token, because the person's token
-// never holds the 'unity-catalog' scope. Every grant, the person's own included, names its principal as behalf_of (its SCIM id), so the
+// never holds the 'unity-catalog' scope. Every grant, the person's own included, names its principal as behalf_of (its SCIM id; a service principal by its application id), so the
 // owner sees who the access is for. A principal that cannot be resolved stays copy-only. The API needs the user-app scope
 // 'unity-catalog' (Databricks API reference, Request For Access: "API scopes: unity-catalog"), which the Apps API does not grant as a
 // user scope (the workspace refused it on install, REQ-320). A refused send falls back to the copyable SQL under Advanced, opened (REQ-313).

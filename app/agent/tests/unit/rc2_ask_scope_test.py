@@ -312,3 +312,24 @@ def test_the_weather_must_exclude_stays_refused_with_the_full_source_list(tmp_pa
     turn = ask(s, question, page=forecast_page()["id"])
     assert turn["answer"].startswith(shell_agent.OFF_TOPIC) and turn == dict(turn, state="done", answer=turn["answer"], refused=True, steps=[], actions=[])
     assert llm.main_calls() == [] and len(llm.bodies) == 1
+
+
+def test_a_suggestion_chip_the_app_offers_is_never_refused_as_off_topic():
+    """REQ-C47-004: the chip "What happens to expected revenue if prices rise 5%?" was refused by the App's own topic guard."""
+    chip = "What happens to expected revenue if prices rise 5%?"
+    llm = FakeLLM([said("ok")], related=lambda body: False)
+    job = {"page": {"id": "p", "title": "Adjust Prices", "questions": [chip, "Which products should get a price increase this cycle?"]},
+           "view": {}, "selected": None, "history": [], "question": chip.upper()}
+
+    class Shell:
+        settings = {}
+
+        def app_title(self):
+            return "App"
+
+    agent = shell_agent.Agent.__new__(shell_agent.Agent)
+    agent.shell = Shell()
+    agent.complete = lambda ws, who, turn, body: llm("", body)["choices"][0]["message"]
+    assert agent.on_topic(None, "me", None, job) is True
+    job["question"] = "What happens to expected revenue if prices rise 6%?"   # not a chip: still judged by the guard (the fake says UNRELATED)
+    assert agent.on_topic(None, "me", None, job) is False
