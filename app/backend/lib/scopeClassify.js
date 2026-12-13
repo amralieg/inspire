@@ -25,6 +25,9 @@ const FOLLOW_READ_SHARE = 0.8;
 const BATCH = 300;
 const MIN_BATCH = 25;
 const AT_ONCE = 4;
+// C65-CLS5K (REQ-793): a 300-table call takes about 18 s live, so at 4 at a time a 45 s request finished 8 of a 5,000-table pick's 17 calls and
+// Next waited for three requests (127 s). The table calls run this many at a time, so one request sorts them; a refused call falls back to the next model.
+const TABLE_AT_ONCE = 16;
 const READ_AT_ONCE = 16; // catalog reads are cheap metadata queries: 200 catalogs must fit the read share, not queue behind 4 workers
 const MODEL_TOKENS = 4000;
 // REQ-803: one classify session re-asks (follow-ups) many times; each used to re-read the whole catalog's information_schema (~15 s at 5,000 tables).
@@ -242,7 +245,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     slice.forEach((t) => {
       if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn], big));
     });
-  });
+  }, TABLE_AT_ONCE);
 
   nodes.forEach(clean);
   const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;
