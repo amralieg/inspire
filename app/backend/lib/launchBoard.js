@@ -3,6 +3,7 @@
 // rest. The board is also the guard against a second run: a second request for the same launch (same person and same key) joins the
 // first and never starts another.
 const crypto = require('node:crypto');
+const RP = require('./routePolicy');
 
 const LAUNCH_ANSWER_MS = 8000;
 const LAUNCH_KEEP_MS = 30 * 60 * 1000;
@@ -27,11 +28,12 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
   }
 
   // work() resolves { status, body } (never rejects: a throw is stored as a 500). Returns the entry; a second call with a live key joins it.
-  function start(key, owner, work) {
+  // joinDone false: only a launch still running is joined (a route keyed by what was sent, not by a session id, may be pressed again once it ended).
+  function start(key, owner, work, { joinDone = true } = {}) {
     sweep();
     const known = byKey.get(key) && byId.get(byKey.get(key));
     // A launch that ended in a refusal or failure started nothing, so the same launch may be tried again.
-    if (known && !(known.done && known.result.status >= 400)) return known;
+    if (known && !(known.done && (known.result.status >= 400 || !joinDone))) return known;
     const entry = { id: crypto.randomUUID(), key, owner, done: false, result: null, doneAt: 0, startedAt: now() };
     entry.settled = Promise.resolve().then(work).catch((err) => ({ status: 500, body: { error: String((err && err.message) || err) } })).then((result) => {
       entry.result = result;
@@ -63,6 +65,44 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
   return { start, within, get };
 }
 
+// C67-START-SYNC-ROUTES: the one wrapper for every start route that waits on the workspace. handler is the route's own (req, res) handler, run on the board with a
+// recording res; the request waits answerMs() for it and otherwise answers 202 { state:'starting', launch_id }, which GET /api/run/launch/:launchId resolves.
+// keyOf(req) names the launch (same person and same key join the running one). A handler that throws is a 500 on the board, as Express would answer.
+function answeredRoute(board, { ownerOf, keyOf, joinDone = false }, handler) {
+  return async (req, res) => {
+    const owner = ownerOf(req);
+    const entry = board.start(`${owner}|${keyOf(req)}`, owner, async () => {
+      let status = 200;
+      let body = null;
+      const out = { req, status(code) { status = code; return out; }, json(data) { body = data; return out; }, send(data) { body = data; return out; }, set() { return out; }, setHeader() { return out; } };
+      await handler(req, out);
+      return { status, body };
+    }, { joinDone });
+    const result = await board.within(entry, answerMs());
+    if (!result) return res.status(202).json(startingBody(entry));
+    return res.status(result.status).json(result.body);
+  };
+}
+
+// The key of a start route with no session id of its own: the route and what was sent, so a second press of the same request joins the first.
+const bodyKey = (name) => (req) => `${name}:${crypto.createHash('sha256').update(JSON.stringify([req.body || {}, req.query || {}])).digest('hex')}`;
+
+// The one board of this App, and the wrapper every start route uses (name: the route; keyOf: what makes two presses the same launch).
+const board = createLaunchBoard();
+const launcherKey = (req) => String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase();
+const answered = (name, handler, keyOf = bodyKey(name)) => answeredRoute(board, { ownerOf: launcherKey, keyOf }, handler);
+
+// GET /api/run/launch/:launchId, the one follow route: the same status and body the start request would have had, or 202 while it still starts.
+// Only the launcher reads it; a restart of the App empties the board.
+const GONE_TEXT = 'go/inspire does not know this launch any more (the App restarted, or it is not yours). Check the Monitor page before you start it again: it may have started.';
+async function follow(req, res) {
+  const entry = board.get(req.params.launchId, launcherKey(req));
+  if (!entry) return res.status(404).json({ error: GONE_TEXT });
+  const result = await board.within(entry, Math.min(answerMs(), 20000));
+  if (!result) return res.status(202).json(startingBody(entry));
+  return res.status(result.status).json(result.body);
+}
+
 const startingBody = (entry) => ({ state: 'starting', launch_id: entry.id, message: STARTING_TEXT });
 
-module.exports = { LAUNCH_ANSWER_MS, LAUNCH_KEEP_MS, STARTING_TEXT, answerMs, createLaunchBoard, startingBody };
+module.exports = { follow, answered, answeredRoute, board, launcherKey, bodyKey, LAUNCH_ANSWER_MS, LAUNCH_KEEP_MS, STARTING_TEXT, answerMs, createLaunchBoard, startingBody };

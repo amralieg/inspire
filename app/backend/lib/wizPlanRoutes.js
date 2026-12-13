@@ -13,6 +13,7 @@
 // deps: { requireToken, executeSql, sqlResultToObjects, chatModel(req, messages, maxTokens) -> { endpoint, got } | { reason },
 //         launchRun(req, body) -> { status, body, params }, readRun(req, runId) -> { ok, data }, now() }
 const crypto = require('node:crypto');
+const LB = require('./launchBoard');
 const { replyContent } = require('./appFeedback');
 const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
@@ -331,9 +332,10 @@ function registerWizPlanRoutes(app, deps) {
   app.post('/api/inspire/plan/sort', requireToken, async (req, res) => {
     try { res.json(await sort(deps, req)); } catch (err) { sendFailure(res, err); }
   });
-  app.post('/api/inspire/plan/start', requireToken, async (req, res) => {
+  // C67-START-SYNC-ROUTES: saving the plan and launching run 1 wait on the workspace, so the route answers on the launch board (202, then the launch id).
+  app.post('/api/inspire/plan/start', requireToken, LB.answered('plan-start', async (req, res) => {
     try { const out = await start(deps, req); res.status(out.status).json(out.body); } catch (err) { sendFailure(res, err); }
-  });
+  }));
   app.post('/api/inspire/plan/advance', requireToken, async (req, res) => {
     try { res.json(await advance(deps, req)); } catch (err) { sendFailure(res, err); }
   });
