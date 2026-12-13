@@ -267,6 +267,8 @@ test('the access banner shows once, on the Data step, and no dialog opens withou
     assert.equal(await panelOf(page).count(), 0, 'no banner on the first step');
     await goToStep(page, 'Data');
     await panelOf(page).waitFor({ timeout: 15000 });
+    // the panel raises its grants to Permission Required on the Data step by design (REQ-131): close it once shown, then press Next
+    await dismissDialog(page);
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.waitForTimeout(1000);
     await goToStep(page, 'Review & build');
