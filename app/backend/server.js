@@ -2999,11 +2999,15 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
     const [lost, writes, model] = await Promise.all(side);
     if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
     if (writes) return { reads: { ...reads, refusal: writes }, access: nothing, model: [] };
-    const access = open ? await discoverAppAccess(req, scope) : nothing; // after the person's refusals: a refused launch makes no App read (T-593L7b-03)
-    const appLost = open ? await appScopeRefusal(req, scope).catch((err) => {
+    // after the person's refusals: a refused launch makes no App read (T-593L7b-03). REQ-793: the App's two reads do not depend on each other, so a 5,000-table scope pays for them side by side, not one after the other.
+    const accessRead = open ? discoverAppAccess(req, scope) : null;
+    accessRead && accessRead.catch(() => {});
+    const appLostRead = open ? appScopeRefusal(req, scope).catch((err) => {
       console.warn(`app read check: ${err.message || err}`);
       return { ...UNCHECKED_SCOPE, request: 'inspire', message: LAUNCH_UNCHECKED_MESSAGE };
     }) : null;
+    const access = open ? await accessRead : nothing;
+    const appLost = open ? await appLostRead : null;
     if (appLost) { // the grants discoverAppAccess named join the probe's, once each (SEC-01 AT3 reads them there)
       const key = (p) => (p.statements || []).join('\n');
       const own = new Set((appLost.permissions || []).map(key));
