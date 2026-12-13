@@ -4365,6 +4365,7 @@ def execute_sql(spark: SparkSession, query: str, logger: logging.Logger, args: d
         raise
 
 PROMPT_CACHE_BREAK = "<<<INSPIRE_CACHE_BREAK>>>"
+LLM_CHAT_RETRY_TIMEOUT_S = 30  # SDK retry window for a transient 429/5xx on one chat call (the SDK backs off ~1-10 s per retry; 1 s allowed no retry); a dead endpoint still fails inside it
 LLM_CHAT_HTTP_TIMEOUT_S = 1800  # ceiling for one chat-API request when the caller passes no attempt budget
 _LLM_CHAT_CLIENTS = {}
 _LLM_CHAT_CLIENTS_LOCK = threading.Lock()
@@ -4426,7 +4427,7 @@ def _llm_chat_client(timeout_seconds):
     with _LLM_CHAT_CLIENTS_LOCK:
         client = _LLM_CHAT_CLIENTS.get(seconds)
         if client is None:
-            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=1))
+            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=min(LLM_CHAT_RETRY_TIMEOUT_S, seconds)))
     return client
 
 
