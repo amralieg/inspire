@@ -2548,7 +2548,7 @@ async function droppedCatalogRefusal(req, params) {
 // more tables than SCOPE_PROBE_CEILING, a listing or a probe that fails for any reason) is a refusal, and only a successful probe counts as readable.
 const SCOPE_PROBE_CEILING = 5000;
 const SCOPE_PROBE_CHUNK = 50;
-const SCOPE_PROBE_PARALLEL = 4;
+const SCOPE_PROBE_PARALLEL = 12; // a 5,000-table scope is 100 statements: at 4 at a time the person's probe and the App's probe each took 25 waves
 const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unreadable: [] };
 // SEC-02 (c23): the check fails closed for a launch as well as for a session. A launch with no sign-in token of the person, a scope that cannot be
 // listed or probed in full, or a probe that fails for any reason other than a plain denial is a refusal with a clear reason. Outside a Databricks
@@ -3146,8 +3146,11 @@ async function discoverAppAccess(req, scope) {
     const tables = every.slice(0, APP_READ_PROBES);
     if (!tables.length) return none;
     // REQ-418: the Discover job reads as the App, so the probes and the policy reads here are the App's own; the person's own read is launcherReadRefusal's.
+    // The rest's policy reads do not depend on the first tables' probes: both start now.
+    const restRead = discoverAccess.policiedOf(req, every.slice(APP_READ_PROBES));
+    restRead.catch(() => {});
     const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
-    const policiedRest = await discoverAccess.policiedOf(req, every.slice(APP_READ_PROBES));
+    const policiedRest = await restRead;
     const warnings = [];
     const permissions = [];
     // SEC-01 (W1): the App's principal needs the grant, and its owner runs it. Discover never runs a grant with the launcher's sign-in: the
