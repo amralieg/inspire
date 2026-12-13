@@ -22,3 +22,14 @@ export const isNetworkFailure = (err) => err?.network === true || !err?.status &
 export function queuedListing(limit, run) {
   return limit(() => run().catch((e) => (isNetworkFailure(e) ? run() : Promise.reject(e))));
 }
+
+// The same listing asked again within ttl ms shares the first answer (REQ-793: ticking schema after schema re-asked every earlier schema's count);
+// a failed listing is forgotten so the next ask tries again.
+export function memoListing(cache, key, run, now = Date.now, ttl = 60000) {
+  const hit = cache.get(key);
+  if (hit && now() - hit.at < ttl) return hit.p;
+  const p = run();
+  cache.set(key, { at: now(), p });
+  p.catch(() => { if (cache.get(key)?.p === p) cache.delete(key); });
+  return p;
+}
