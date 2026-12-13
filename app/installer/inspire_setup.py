@@ -2151,6 +2151,11 @@ def _schema_mode_access(ctx):
     ctx["LAKEBASE_SUMMARY"] = f"⚠️ {ctx['LAKEBASE_NOTE']}"
     shared_ok, shared_said = _own_output_access(api, ctx["NOTEBOOK_PATH"])
     print(f"  {'' if shared_ok else '⚠️ '}{shared_said}")
+    if sp:
+        # REQ-469: the App's principal launches Discover from the notebooks in the person's own folder and reads the assets next to them;
+        # without a grant on those folders it sees neither (a launch falls back to a local notebook file that the App does not ship).
+        print(f"  {_app_folder_access(api, ctx['APP_FOLDER'], sp)}")
+        print(f"  {_assets_folder_access(api, ctx.get('ASSETS_PATH'), sp, ctx['ASSETS_PARENT'])}")
     if not shared_ok:
         raise RuntimeError(f"{shared_said}. Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                            "Then run this installer again.")

@@ -2075,6 +2075,20 @@ class SchemaModeTest(unittest.TestCase):
         self.assertIn("Lakebase is not wired", self.ctx["LAKEBASE_SUMMARY"])
         self.assertIn("New Apps can read Build results in `main`", said)
 
+class SchemaModeFolderAccessTest(unittest.TestCase):
+    def test_schema_mode_gives_the_app_principal_the_persons_notebook_and_assets_folders(self):
+        """REQ-469: the App's principal launches Discover from the notebooks in the person's own folder; without a grant on it (and on the
+        assets next to it) a launch falls back to a notebook file the App does not ship (ENOENT inspire_discover.ipynb)."""
+        api, api_calls = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+        person = "/Users/someone@example.com/inspire-ai"
+        test = GrantPlanTest()
+        test.grant = GrantPlanTest.grant.__get__(test)
+        GrantPlanTest.grant(test, "all", schema_mode=True, api=api, notebook=f"{person}/inspire-ai/dbx_inspire_ai_agent", shows=True)
+        patched = [p for m, p, b in api_calls if m == "PATCH" and p.startswith("/api/2.0/permissions/directories/")
+                   and any(a.get("service_principal_name") == "SP" for a in b["access_control_list"])]
+        self.assertEqual(len(patched), 2, api_calls)  # the App folder and the assets folder
+
+
 class ServicePrincipalOnlyTest(unittest.TestCase):
     """REQ-418 / D-SL-10B: the installer makes no run-as-me jobs and sets no run-as flag; the App's service principal runs everything."""
 
