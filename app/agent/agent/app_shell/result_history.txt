@@ -420,7 +420,22 @@ def inspire_record_key_sql(key_names, alias=""):
     return parts[0] if len(parts) == 1 else f"concat_ws(' | ', {', '.join(parts)})"
 
 
+INSPIRE_NUMBER_UNKNOWN = "unknown"
+
+
+def _inspire_finite(value) -> bool:
+    """True for a real, finite number (not None, a bool, text, NaN or infinity)."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+
+
 def inspire_number_text(value, grouped=False):
+    if not _inspire_finite(value):
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return INSPIRE_NUMBER_UNKNOWN
+        if not _inspire_finite(value):
+            return INSPIRE_NUMBER_UNKNOWN
     text = format(_inspire_decimal.Decimal(repr(round(float(value), 10) + 0.0)), ",f" if grouped else "f")
     return text.rstrip("0").rstrip(".") if "." in text else text
 
@@ -4721,7 +4736,12 @@ def inspire_record_no_data(session, table, use_case_id, run_id, reason, out=prin
 # The one value calculator and spec builder: the agent execs this source and every generated notebook inlines it,
 # so the card estimate and the run price a spec with the same code.
 def inspire_money_short(amount) -> str:
-    amount = float(amount)
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        return INSPIRE_NUMBER_UNKNOWN
+    if not _inspire_finite(amount):
+        return INSPIRE_NUMBER_UNKNOWN
     for size, suffix in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
         if abs(amount) >= size:
             return f"{amount / size:,.1f}".rstrip("0").rstrip(".") + suffix
