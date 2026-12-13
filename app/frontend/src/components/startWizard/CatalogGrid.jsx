@@ -59,11 +59,32 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     return () => clearInterval(id);
   }, [rows]);
 
-  useEffect(() => { // REQ-803: a probe that has not answered in 8 s settles the row with a plain Try again
-    if (!rows || !rows.some((r) => r.unknown)) return undefined;
+  // C68-DATA-ACCESS-ALL: a listing that came back without the App's probe (inspire_readable null: hundreds of catalogs read past the grant wait)
+  // asks the same read check as Try again, 20 catalogs a call, 3 calls at a time. A readable answer turns the row Accessible; a failed call leaves it unknown.
+  const [probed, setProbed] = useState(false);
+  useEffect(() => {
+    if (!rows) return undefined;
+    const todo = rows.filter((r) => r.unknown).map((r) => ({ type: r.type, full_name: r.fullName }));
+    if (!todo.length) { setProbed(true); return undefined; }
+    let live = true;
+    const chunks = Array.from({ length: Math.ceil(todo.length / 20) }, (_, i) => todo.slice(i * 20, i * 20 + 20));
+    const one = async (objects) => {
+      let timer;
+      const body = await Promise.race([canReadNow(objects).catch(() => null), new Promise((r) => { timer = setTimeout(() => r(null), 15000); })]);
+      clearTimeout(timer);
+      const ok = new Set((Array.isArray(body?.results) ? body.results : []).filter((x) => x.readable === true).map((x) => x.full_name));
+      if (live && ok.size) setRows((rs) => rs.map((r) => (ok.has(r.fullName) ? { ...r, accessible: true, unknown: false } : r)));
+    };
+    const lane = async () => { while (live && chunks.length) await one(chunks.shift()); };
+    Promise.all([lane(), lane(), lane()]).then(() => { if (live) setProbed(true); });
+    return () => { live = false; };
+  }, [rows === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { // REQ-803: a probe that has not answered 8 s after the read check ended settles the row with a plain Try again
+    if (!probed || !rows || !rows.some((r) => r.unknown)) return undefined;
     const id = setTimeout(() => setWaited(true), 8000);
     return () => clearTimeout(id);
-  }, [rows]);
+  }, [rows, probed]);
 
   const toggle = useCallback((row) => {
     const next = !open[row.fullName];

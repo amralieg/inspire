@@ -177,6 +177,20 @@ test('REQ-522: every schema row says whether Inspire can read it, from the App e
   });
 });
 
+test('C68-DATA-EXPAND-SCHEMAS: a catalog the REST listing answers never waits on SHOW SCHEMAS (must-fail: it did); an empty REST listing still falls back to it (must-keep)', async () => {
+  await withInspire(async (url, workspace) => {
+    const showSchemas = () => workspace.calls.filter((c) => c.path === '/api/2.0/sql/statements' && /^SHOW SCHEMAS IN/.test(String(c.body && c.body.statement || '')));
+    const t0 = Date.now();
+    const main = await getJson(`${url}/api/catalogs/main/schemas?warehouse_id=wh1&include_unreadable=1`);
+    assert.equal(main.status, 200, JSON.stringify(main.data));
+    assert.ok(Date.now() - t0 < 10000, 'the schemas are listed within 10 s');
+    assert.equal(main.data.schemas.length, 4);
+    assert.equal(showSchemas().length, 0, 'no SHOW SCHEMAS for a REST answer');
+    await getJson(`${url}/api/catalogs/nothing_here/schemas?warehouse_id=wh1`);
+    assert.equal(showSchemas().length, 1, 'an empty REST listing still asks SHOW SCHEMAS');
+  });
+});
+
 test('REQ-522: every table row says whether Inspire can read it; a browse-only table is probed with the App token only', async () => {
   await withInspire(async (url, workspace, probes) => {
     const tables = await getJson(`${url}/api/tables/main/s?include_unreadable=1`);
