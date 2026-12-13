@@ -13306,7 +13306,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "7c1b42ec48ac6df020c11593291677f25d404027a468ddda49ebf69358015f11", "size": 2047564}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "7c1b42ec48ac6df020c11593291677f25d404027a468ddda49ebf69358015f11", "size": 2047564}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -16683,6 +16683,8 @@ _INSPIRE_KPI_DOWN_RE = re.compile(r"\b(decrease|decreasing|down|lower|minimi[sz]
 def inspire_money_range(low, high) -> str:
     """`low-high` with one precision for both ends: when an end has three digits (103K), neither end shows a decimal."""
     ends = [inspire_money_short(low), inspire_money_short(high)]
+    if INSPIRE_NUMBER_UNKNOWN in ends:
+        return INSPIRE_NUMBER_UNKNOWN
     if any(re.match(r"-?\d{3}", end) and end[-1] in "KMB" for end in ends):
         ends = []
         for amount in (float(low), float(high)):
@@ -16692,7 +16694,7 @@ def inspire_money_range(low, high) -> str:
 
 
 def _inspire_percent(share) -> str:
-    return inspire_number_text(share * 100)
+    return inspire_number_text(share * 100 if _inspire_finite(share) else None)
 
 
 def inspire_text_currency(text) -> str:
@@ -17270,6 +17272,12 @@ def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict
         return {**base, "status": INSPIRE_VALUE_NOT_MEASURED, "measure": f"{name} ({reason})",
                 "text": f"Value not measured yet: {name} cannot be priced because {reason} ({', '.join(calculated['problems'])})."}
     value_low, value_high = (calculated["scenarios"][key]["change"] for key in ("low", "high"))
+    if not (_inspire_finite(value_low) and _inspire_finite(value_high)):
+        # A working-capital or stock value has no annual change to show: it is not measured, never a crash that kills the run.
+        reason = ("its value is a balance or a one-off release, not a yearly change"
+                  if mechanism == "working_capital" or "stock_not_annual" in calculated["flags"] else "its value could not be priced")
+        return {**base, "status": INSPIRE_VALUE_NOT_MEASURED, "measure": f"{name} ({reason})",
+                "text": f"Value not measured yet: {name} cannot be priced because {reason}."}
     down = _inspire_kpi_down(spec)
     move = f"{'falls' if down else 'rises'} {_inspire_percent(low)}-{_inspire_percent(high)}%"
     amount = f"{currency + ' ' if currency else ''}{inspire_money_range(value_low, value_high)} {period}" if cash else \
