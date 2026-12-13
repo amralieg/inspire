@@ -102,3 +102,17 @@ test('REQ-535: a run line that says "Not recorded" is not shown', async () => {
     await context.close();
   }
 });
+
+test('REQ-535: at 1440px the question field starts and the Send button ends on the answer column edges', async () => {
+  const { page, context, panel } = await ask(1440);
+  try {
+    const edges = async (sel) => panel.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+    const column = await edges('[data-genie-column]');
+    const field = await edges('[aria-label="Your question"]');
+    const send = await edges('.g-in button');
+    assert.ok(Math.abs(field.left - column.left) < 2, `the question field starts at the answer column's left edge: ${field.left} vs ${column.left}`);
+    assert.ok(Math.abs(send.right - column.right) < 2, `the Send button ends at the answer column's right edge: ${send.right} vs ${column.right}`);
+  } finally {
+    await context.close();
+  }
+});
