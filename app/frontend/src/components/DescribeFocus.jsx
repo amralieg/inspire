@@ -95,11 +95,11 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
           {f.values.map((v) => (
             <span key={v} className="inline-flex items-center gap-1 rounded-full bg-bg-subtle ps-2.5 text-text-primary">
               {v}
-              <button type="button" aria-label={`Remove ${v} from ${f.column}`} className="min-h-6 min-w-6" onClick={() => change(i, { values: f.values.filter((x) => x !== v) })}>×</button>
+              <button data-variant="secondary" type="button" aria-label={`Remove ${v} from ${f.column}`} className="min-h-6 min-w-6" onClick={() => change(i, { values: f.values.filter((x) => x !== v) })}>×</button>
             </span>
           ))}
           {suggestions.map((v) => (
-            <button key={v} type="button" aria-label={`Add ${v} to ${f.column} in ${short(f.table)}`} className="min-h-6 rounded-full border border-dashed border-border px-2.5 text-text-secondary"
+            <button data-variant="secondary" key={v} type="button" aria-label={`Add ${v} to ${f.column} in ${short(f.table)}`} className="min-h-6 rounded-full border border-dashed border-border px-2.5 text-text-secondary"
               onClick={() => change(i, { values: [...f.values, v] })}>{`+ ${v}`}</button>
           ))}
         </div>
@@ -120,7 +120,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
           </label>
         ))}
       </div>
-      <button type="button" className={`${BUTTON} mt-2`} disabled={!f.picks.length} onClick={() => change(i, { ask: false, values: f.picks, maybe: [] })}>Use these values</button>
+      <button data-variant="secondary" type="button" className={`${BUTTON} mt-2`} disabled={!f.picks.length} onClick={() => change(i, { ask: false, values: f.picks, maybe: [] })}>Use these values</button>
     </div>
   );
 
@@ -132,13 +132,13 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
       <textarea id="describe-focus-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="For example: only one brand, in one country"
         className="w-full rounded-lg border border-border bg-surface p-2 text-xs text-text-primary" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={BUTTON} disabled={!text.trim() || status === 'busy' || !tables.length} onClick={find}><Sparkles size={14} aria-hidden />Find filters</button>
-        {status === 'found' && <button type="button" className={BUTTON} onClick={() => onMode('hand')}>Edit by hand</button>}
+        <button data-variant="secondary" type="button" className={BUTTON} disabled={!text.trim() || status === 'busy' || !tables.length} onClick={find}><Sparkles size={14} aria-hidden />Find filters</button>
+        {status === 'found' && <button data-variant="secondary" type="button" className={BUTTON} onClick={() => onMode('hand')}>Edit by hand</button>}
         <span className="text-text-tertiary">go/inspire reads column names, comments and the top 40 values of each text column. It does not change your data.</span>
       </div>
       {status === 'busy' && <BusyNote text={`Reading the text columns of ${tables.length} table${tables.length === 1 ? '' : 's'}`} />}
-      {status === 'error' && <p className="rounded-lg bg-bg-subtle px-3 py-2 text-db-red-fg">go/inspire could not propose filters. Try again, or <button type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
-      {status === 'none' && <p data-focus-none className="rounded-lg bg-bg-subtle px-3 py-2 text-text-secondary">{`go/inspire found no column whose values match "${text.trim()}". Try other words, or `}<button type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
+      {status === 'error' && <p className="rounded-lg bg-bg-subtle px-3 py-2 text-db-red-fg">go/inspire could not propose filters. Try again, or <button data-variant="secondary" type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
+      {status === 'none' && <p data-focus-none className="rounded-lg bg-bg-subtle px-3 py-2 text-text-secondary">{`go/inspire found no column whose values match "${text.trim()}". Try other words, or `}<button data-variant="secondary" type="button" className={LINK} onClick={() => onMode('hand')}>set filters by hand</button>.</p>}
       {status === 'found' && (
         <div className="space-y-2">
           <p className="rounded-lg border border-border px-3 py-2"><b className="text-text-primary">{`${on} filter${on === 1 ? '' : 's'} on ${new Set(live.map((f) => f.table)).size} of ${found.tables.length} table${found.tables.length === 1 ? '' : 's'}`}</b> <span className="text-text-secondary">Check each one; untick to switch it off.</span></p>
@@ -147,7 +147,7 @@ export default function DescribeFocus({ tables, onScopes, apiFetch, warehouseId,
             <div key={t} data-focus-nomatch={t} className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border bg-bg-subtle p-3">
               <span className="font-mono text-text-primary" title={t}>{short(t)}</span>
               <span className="text-text-secondary">No column matches your words, so go/inspire keeps every row.</span>
-              {picked.includes(t) && <button type="button" className={LINK} onClick={() => onLeaveOut(t)}>Leave this table out</button>}
+              {picked.includes(t) && <button data-variant="secondary" type="button" className={LINK} onClick={() => onLeaveOut(t)}>Leave this table out</button>}
             </div>
           ))}
         </div>

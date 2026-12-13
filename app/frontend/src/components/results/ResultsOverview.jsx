@@ -45,7 +45,7 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
       <div className="flex items-center gap-2">
         <FileText size={14} className="text-text-tertiary shrink-0" aria-hidden />
         <h4 className="text-xs font-bold text-text-primary">{format.label}</h4>
-        {onGenerate && <button type="button" onClick={onGenerate} className={`${link} ms-auto text-db-red-fg`}><Plus size={14} aria-hidden /> Generate</button>}
+        {onGenerate && <button data-variant="secondary" type="button" onClick={onGenerate} className={`${link} ms-auto text-db-red-fg`}><Plus size={14} aria-hidden /> Generate</button>}
       </div>
       {format.files.length === 0 && pending && <p data-pending-artifact="docs" className="mt-1 text-caption text-text-secondary">Documents {PENDING_TEXT}.</p>}
       {format.files.length === 0 && !pending && !loading && <p className="mt-1 text-caption text-text-secondary">Not made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.</p>}
@@ -57,9 +57,9 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
           <span data-asset-type="" className="text-caption text-text-secondary">{fileTypeText(f)}</span>
           {fileDateText(f) && <span data-asset-date="" className="text-caption text-text-tertiary">{fileDateText(f)}</span>}
           {fileSizeText(f.file_size) && <span className="text-caption text-text-tertiary">{fileSizeText(f.file_size)}</span>}
-          {isViewable(f) && viewFile && <button type="button" aria-label={`View ${f.name}`} onClick={() => viewFile(f.path, f.name)} className={`${link} text-info-fg`}><Eye size={14} /> View</button>}
-          {fileActions(f).open && openFileInTab && <button type="button" aria-label={`Open ${f.name}`} onClick={() => openFileInTab(f.path, f.name)} className={`${link} text-success-fg`}><ExternalLink size={14} /> Open</button>}
-          <button type="button" aria-label={`Download ${f.name}`} onClick={() => downloadFile(f.path, f.name)} className={`${link} text-db-red-fg`}><Download size={14} /> Download</button>
+          {isViewable(f) && viewFile && <button data-variant="secondary" type="button" aria-label={`View ${f.name}`} onClick={() => viewFile(f.path, f.name)} className={`${link} text-info-fg`}><Eye size={14} /> View</button>}
+          {fileActions(f).open && openFileInTab && <button data-variant="secondary" type="button" aria-label={`Open ${f.name}`} onClick={() => openFileInTab(f.path, f.name)} className={`${link} text-success-fg`}><ExternalLink size={14} /> Open</button>}
+          <button data-variant="secondary" type="button" aria-label={`Download ${f.name}`} onClick={() => downloadFile(f.path, f.name)} className={`${link} text-db-red-fg`}><Download size={14} /> Download</button>
         </div>
       ))}
     </li>
@@ -86,7 +86,7 @@ function OverviewDocuments({
       {strategyDoc?.state === 'failed' && (
         <p data-strategy-doc-failed="" className="mb-2 text-caption text-text-secondary">
           The strategy document could not be saved.{' '}
-          <button type="button" onClick={strategyDoc.retry} className="font-medium text-db-red-fg hover:underline">Retry</button>
+          <button data-variant="secondary" type="button" onClick={strategyDoc.retry} className="font-medium text-db-red-fg hover:underline">Retry</button>
         </p>
       )}
       <h3 className="mb-2 text-caption font-bold uppercase tracking-[0.18em] text-text-secondary">Overall documents</h3>
@@ -115,7 +115,7 @@ function OverviewDocuments({
               <span dir="auto" className="min-w-0 flex-1 basis-32 truncate text-xs font-medium text-text-primary">{nameOfUseCase(uc)}</span>
               <span data-doc-file-type="" className="text-caption text-text-secondary">{[...new Set(made.map(fileTypeText))].join(', ')}</span>
               <span data-doc-file-date="" className="text-caption text-text-tertiary">{fileDateText(made[0] || { modified_at: Date.parse(uc.docs_generated_at) })}</span>
-              <button type="button" aria-label={`Open the documents of ${id}`} onClick={() => openUseCase(uc)} className={`${link} text-info-fg`}><BookOpen size={14} aria-hidden /> Open documents</button>
+              <button data-variant="secondary" type="button" aria-label={`Open the documents of ${id}`} onClick={() => openUseCase(uc)} className={`${link} text-info-fg`}><BookOpen size={14} aria-hidden /> Open documents</button>
             </li>
           );
         })}
@@ -132,7 +132,7 @@ export default function ResultsOverview({ panel, onPanel, outcomeBar, children, 
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
       <nav aria-label="Overview sections" data-overview-nav="" className="flex gap-1 md:flex-col md:self-start">
         {PANELS.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" data-overview-panel={id} aria-current={panel === id ? 'page' : undefined} onClick={() => onPanel(id)}
+          <button data-variant="secondary" key={id} type="button" data-overview-panel={id} aria-current={panel === id ? 'page' : undefined} onClick={() => onPanel(id)}
             className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold transition-smooth ${panel === id ? 'bg-db-red-50 text-db-red-fg' : 'text-text-secondary hover:bg-bg-subtle'}`}>
             <Icon size={16} aria-hidden />{label}
           </button>

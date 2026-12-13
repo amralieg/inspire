@@ -13,7 +13,7 @@ export default function MonitorHero({ state, subtitle, primary, secondary = null
         <PageHeader title="Monitor" icon={Activity} subtitle={subtitle} className="min-w-0 flex-1" />
         <div className="flex shrink-0 items-center gap-2">
           {jobRunUrl && (
-            <a href={jobRunUrl} target="_blank" rel="noopener noreferrer"
+            <a data-variant="secondary" href={jobRunUrl} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-subtle glow-focus">
               <ExternalLink size={14} aria-hidden="true" />Open Job Run
             </a>

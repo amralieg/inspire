@@ -38,7 +38,7 @@ function PageItem({ page, on, onPick }) {
   const framed = page.kind === APP_INSIDE || page.kind === RUN_DEMO_KIND;
   return (
     <li>
-      <button type="button" onClick={() => onPick(page)} aria-current={on ? 'true' : undefined} data-run-page={runKey(page)}
+      <button data-variant="secondary" type="button" onClick={() => onPick(page)} aria-current={on ? 'true' : undefined} data-run-page={runKey(page)}
         className={`w-full text-start rounded-lg border px-3 py-2 text-[12px] glow-focus ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border hover:border-border-strong'}`}>
         <span className="flex items-center gap-1.5 font-semibold text-text-primary">
           {framed ? <PlayCircle size={14} aria-hidden /> : <AppWindow size={14} aria-hidden />} {page.name}
@@ -149,7 +149,7 @@ function RunControl({ page, pages, userAuthorization, note, onSwitch, onBack }) 
                   const on = runKey(other) === runKey(page);
                   return (
                     <li key={runKey(other)}>
-                      <button type="button" onClick={() => { setOpen(false); onSwitch(other); }} aria-current={on ? 'true' : undefined} data-run-switch={runKey(other)}
+                      <button data-variant="secondary" type="button" onClick={() => { setOpen(false); onSwitch(other); }} aria-current={on ? 'true' : undefined} data-run-switch={runKey(other)}
                         className={`w-full text-start rounded-lg border px-2.5 py-1.5 text-[12px] ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border hover:border-border-strong'}`}>
                         <span className="block font-semibold text-text-primary">{other.name}</span>
                         <span className="block text-text-secondary">{pageDetail(other)}</span>
@@ -162,7 +162,7 @@ function RunControl({ page, pages, userAuthorization, note, onSwitch, onBack }) 
           )}
         </div>
       )}
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="run-control-menu" aria-label={RUN_CONTROL} title={RUN_CONTROL}
+      <button data-variant="secondary" type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="run-control-menu" aria-label={RUN_CONTROL} title={RUN_CONTROL}
         data-run-control-toggle=""
         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-[12px] font-semibold text-text-primary shadow-elevated hover:border-border-strong glow-focus">
         <Menu size={14} aria-hidden /> go/inspire
@@ -313,7 +313,7 @@ export default function RunPage({ settings, focusId = null, onFocus = ignore, on
     <div className={`${FRAME} py-8 space-y-4`} data-run-page-root="">
       <UiPageHeader icon={PlayCircle} title="Run" subtitle="Every deployed use case of this go/inspire database, by business domain."
         actions={!showcase && (
-          <button type="button" onClick={load} aria-label="Read the deployed use cases again" className="p-1.5 rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary">
+          <button data-variant="secondary" type="button" onClick={load} aria-label="Read the deployed use cases again" className="p-1.5 rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary">
             <RefreshCw size={14} />
           </button>
         )} />

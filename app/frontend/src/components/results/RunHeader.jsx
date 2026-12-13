@@ -33,7 +33,7 @@ function ValueCard({ value, why, setWhy }) {
       <RunValueKinds value={value} className="mt-1 text-caption text-text-secondary" separate />
       <CountNotes run={value || {}} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-secondary">An estimate, not a promise. <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={LINK}>Why?</button></span>
+        <span className="text-caption text-text-secondary">An estimate, not a promise. <button data-variant="secondary" type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={LINK}>Why?</button></span>
       </div>
       {why && <div className="mt-2"><ValueDisclaimer /></div>}
       {why && (
@@ -56,10 +56,10 @@ function ConsultantCard({ counts }) {
   return (
     <div aria-label="Discovery effort saved" role="group" data-consultant-saved="" data-metric="saved" className={`${CARD} ${metricStyle('saved').box}`}>
       <span className={`${CAP} flex items-center gap-2 text-text-primary`}><Tile metric="saved" />Discovery effort saved · this run</span>
-      <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="my-0.5 self-start rounded-md text-start text-[28px] font-extrabold leading-tight tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</button>
+      <button data-variant="secondary" type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="my-0.5 self-start rounded-md text-start text-[28px] font-extrabold leading-tight tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(CONSULTANT_DEFAULTS.currency, got.amount)}</button>
       <span className="text-caption text-text-primary">{`${got.hours} hours at ${moneyText(CONSULTANT_DEFAULTS.currency, got.rate_per_hour)} an hour`}</span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <span className="text-caption text-text-primary">Typical rates. <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>See the hours</button> to change them.</span>
+        <span className="text-caption text-text-primary">Typical rates. <button data-variant="secondary" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>See the hours</button> to change them.</span>
       </div>
       {open && <ConsultantHours counts={counts} onDraft={setDraft} className="mt-3 border-t border-border pt-3" />}
     </div>
@@ -80,7 +80,7 @@ export default function RunHeader({ title, business, dateText, badge, onChangeRu
             {dateText && <span>· {dateText}</span>}
             {badge}
             <span aria-hidden="true">·</span>
-            <button type="button" aria-label={`Refresh: change run ${title}`} title="Switch to another run" onClick={onChangeRun} className={LINK}>Refresh</button>
+            <button data-variant="secondary" type="button" aria-label={`Refresh: change run ${title}`} title="Switch to another run" onClick={onChangeRun} className={LINK}>Refresh</button>
           </p>
           {settings && sessionId && <div className="mt-2"><RunDownloadMenu sessionId={sessionId} session={session} settings={settings} label={`Download run ${title}`} /></div>}
         </div>

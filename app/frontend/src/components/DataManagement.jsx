@@ -14,7 +14,7 @@ function MetricViewsLine({ names }) {
     <div data-metric-views-left-out role="status" className="text-warning-fg space-y-1">
       <p>
         {names.length} metric view{many ? 's are' : ' is'} left out of Data Management: {many ? 'they' : 'it'} cannot be filtered.{' '}
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="underline">Show {many ? 'them' : 'it'}</button>
+        <button data-variant="secondary" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="underline">Show {many ? 'them' : 'it'}</button>
       </p>
       {open && (
         <ul data-metric-views-names className="font-mono text-text-secondary ps-4 list-disc">

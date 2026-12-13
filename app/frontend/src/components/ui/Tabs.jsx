@@ -31,7 +31,7 @@ export default function Tabs({ label, idBase, tabs, current, onPick, tabAttrs, c
         const Icon = t.icon;
         const on = current === t.id;
         return (
-          <button
+          <button data-variant="secondary"
             key={t.id}
             type="button"
             role="tab"

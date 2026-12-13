@@ -139,11 +139,11 @@ function AlertForm({ listing, start, post, onDone, onCancel }) {
       {preview && <p role="status" className={NOTE}>{previewLine(preview)}</p>}
       {failure && <p role="alert" className={ERROR}>{failure}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={OUTLINE} onClick={check} disabled={Boolean(busy) || !measure}>
+        <button data-variant="secondary" type="button" className={OUTLINE} onClick={check} disabled={Boolean(busy) || !measure}>
           {busy === 'check' ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />} {busy === 'check' ? 'Checking' : 'Check the value now'}
         </button>
         <span className="flex-1" />
-        <button type="button" className={OUTLINE} onClick={onCancel} disabled={busy === 'save'}>Cancel</button>
+        <button data-variant="secondary" type="button" className={OUTLINE} onClick={onCancel} disabled={busy === 'save'}>Cancel</button>
         <SaveButton type="submit" className={PRIMARY} busy={busy === 'save'} disabled={Boolean(busy) || !measure}
           why={busy ? 'Wait for the current step to finish.' : 'Pick what to measure first.'}>
           <Check size={14} /> {form.id ? 'Save the alert' : 'Set up the alert'}
@@ -217,26 +217,26 @@ function AlertRow({ alert, listing, post, readOnly, onEdit, onChanged }) {
         <div className="flex flex-wrap items-center gap-1.5">
           {alert.url && <a href={alert.url} target="_blank" rel="noreferrer" className={OUTLINE}>Open <ExternalLink size={14} /></a>}
           {alert.can_change && alert.kind === 'watch' && (
-            <button type="button" className={OUTLINE} disabled={locked} title={why} onClick={() => onEdit(alert)}><Pencil size={14} /> Edit</button>
+            <button data-variant="secondary" type="button" className={OUTLINE} disabled={locked} title={why} onClick={() => onEdit(alert)}><Pencil size={14} /> Edit</button>
           )}
           {alert.can_change && (
-            <button type="button" className={OUTLINE} disabled={locked} title={why}
+            <button data-variant="secondary" type="button" className={OUTLINE} disabled={locked} title={why}
               onClick={() => act('pause', 'pause', { id: alert.id, paused: !paused }, paused ? 'Alert resumed.' : 'Alert paused. It sends nothing until you resume it.')}>
               {busy === 'pause' ? <Loader2 size={14} className="animate-spin" /> : paused ? <Play size={14} /> : <Pause size={14} />} {paused ? 'Resume' : 'Pause'}
             </button>
           )}
           {alert.can_change && !confirming && (
-            <button type="button" className={DANGER} disabled={locked} title={why} onClick={() => setConfirming(true)}><Trash2 size={14} /> Delete</button>
+            <button data-variant="secondary" type="button" className={DANGER} disabled={locked} title={why} onClick={() => setConfirming(true)}><Trash2 size={14} /> Delete</button>
           )}
         </div>
       </div>
       {confirming && (
         <div role="group" aria-label={`Delete ${alert.name}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-error-bg px-3 py-2">
           <span className="text-error-fg">Delete this alert? It stops sending emails.</span>
-          <button type="button" className={DANGER} disabled={Boolean(busy)} onClick={() => act('delete', 'delete', { id: alert.id }, 'Alert deleted.')}>
+          <button data-variant="secondary" type="button" className={DANGER} disabled={Boolean(busy)} onClick={() => act('delete', 'delete', { id: alert.id }, 'Alert deleted.')}>
             {busy === 'delete' ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete the alert
           </button>
-          <button type="button" className={OUTLINE} disabled={Boolean(busy)} onClick={() => setConfirming(false)}>Keep it</button>
+          <button data-variant="secondary" type="button" className={OUTLINE} disabled={Boolean(busy)} onClick={() => setConfirming(false)}>Keep it</button>
         </div>
       )}
       {failure && <p role="alert" className={ERROR}>{failure}</p>}
@@ -300,7 +300,7 @@ export default function UseCaseAlerts({ apiFetch, apiPostJson, qBase, useCaseId,
           <div className="px-4 py-2 border-t border-border bg-bg-subtle/50 text-caption text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>{capText(listing.caps)}</span>
             {!listing.built_alert && onEditMvp && (
-              <span>{ALERTS_GENIE_NOTE} <button type="button" className="font-semibold text-db-red-fg underline" onClick={onEditMvp}>{OPEN_ALL_SETTINGS}</button></span>
+              <span>{ALERTS_GENIE_NOTE} <button data-variant="secondary" type="button" className="font-semibold text-db-red-fg underline" onClick={onEditMvp}>{OPEN_ALL_SETTINGS}</button></span>
             )}
           </div>
         </>

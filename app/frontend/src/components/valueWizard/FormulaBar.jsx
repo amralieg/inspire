@@ -58,7 +58,7 @@ export default function FormulaBar({ plan, answers, yearly, status, steps, curre
           <span className="truncate text-text-secondary">{b.label}</span>
           <b className="truncate text-sm text-text-primary">{b.text}</b>
           <span className="flex gap-1 text-text-secondary"><span className="truncate">{b.sub}</span>
-            {b.reached && <button type="button" data-formula-edit={b.id} data-edit-step={b.step} aria-label={`Edit ${b.label}`} onClick={() => onEdit?.({ step: b.step, ...(b.focus ? { focus: b.focus } : {}) })} className="ms-auto shrink-0 text-primary underline">Edit</button>}</span>
+            {b.reached && <button data-variant="secondary" type="button" data-formula-edit={b.id} data-edit-step={b.step} aria-label={`Edit ${b.label}`} onClick={() => onEdit?.({ step: b.step, ...(b.focus ? { focus: b.focus } : {}) })} className="ms-auto shrink-0 text-primary underline">Edit</button>}</span>
         </div>
       ))}
     </div>

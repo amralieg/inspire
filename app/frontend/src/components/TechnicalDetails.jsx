@@ -29,7 +29,7 @@ export function RetryChoice({ onRetry, label = RETRY_LABEL }) {
     Promise.resolve().then(onRetry).catch(() => {}).finally(() => { if (live.current) setTrying(false); });
   };
   return (
-    <button type="button" data-retry="" disabled={trying} onClick={again} className={CHOICE_BUTTON}>
+    <button data-variant="secondary" type="button" data-retry="" disabled={trying} onClick={again} className={CHOICE_BUTTON}>
       {trying ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RotateCcw size={14} aria-hidden />} {trying ? RETRYING_LABEL : label}
     </button>
   );
@@ -45,7 +45,7 @@ export function CopySendChoice({ text }) {
   const copy = () => copyText(text).then(() => setState('copied'), () => setState('failed'));
   return (
     <>
-      <button type="button" data-copy-send="" onClick={copy} className={CHOICE_BUTTON}>
+      <button data-variant="secondary" type="button" data-copy-send="" onClick={copy} className={CHOICE_BUTTON}>
         {state === 'copied' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {COPY_SEND_LABEL}
       </button>
       {state === 'copied' && <span role="status" className="text-caption text-text-secondary">{COPIED_SEND_TEXT}</span>}

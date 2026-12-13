@@ -96,7 +96,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
       {state.status === 'error' && (
         <div role="alert" className="text-xs text-error-fg">
           <PlainMessage as="span" text={state.error} />{' '}
-          <button type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+          <button data-variant="secondary" type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       )}
       {linksMode && state.status === 'done' && <p data-wiz-links-summary="" className="text-sm font-medium text-text-primary">{kept.length ? `Found ${kept.length} link${kept.length === 1 ? '' : 's'}` : 'No links found'} in {tables.length} tables. Checked declared keys and matching column names.</p>}
@@ -108,7 +108,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
             {removed.map((j) => (
               <li key={joinText(j)} data-wiz-join-removed={joinText(j)} className="flex min-w-0 items-center gap-2 rounded-md border border-dashed border-border px-2 py-1 text-xs">
                 <span className="min-w-0 truncate font-mono text-text-secondary line-through" title={joinText(j)}>{joinText(j)}</span>
-                <button type="button" aria-label={`Restore ${noun} ${joinText(j)}`} onClick={() => restore(j)} className="ms-auto inline-flex min-h-6 items-center gap-1 font-semibold text-primary-fg hover:underline">
+                <button data-variant="secondary" type="button" aria-label={`Restore ${noun} ${joinText(j)}`} onClick={() => restore(j)} className="ms-auto inline-flex min-h-6 items-center gap-1 font-semibold text-primary-fg hover:underline">
                   <Undo2 size={14} aria-hidden /> Restore
                 </button>
               </li>
@@ -116,7 +116,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
           </ul>
         </div>
       )}
-      <button type="button" data-wiz-join-add="" aria-expanded={adding} className={BUTTON} onClick={() => setAdding((v) => !v)}>
+      <button data-variant="secondary" type="button" data-wiz-join-add="" aria-expanded={adding} className={BUTTON} onClick={() => setAdding((v) => !v)}>
         {adding ? 'Done adding' : `Add a ${noun}`}
       </button>
       {(adding || kept.length > 0) && (
@@ -133,7 +133,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                       <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.from)}>{linkLabel(j.from)}</td>
                       <td className="py-1.5 pe-2 truncate font-mono text-text-primary" title={linkPart(j.to)}>{linkLabel(j.to)}</td>
                       <td className="py-1.5 pe-2 text-text-secondary">{foundBy(j.source)}</td>
-                      <td className="py-1.5 text-end"><button type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => put((all) => removeLink(all, j))} className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
+                      <td className="py-1.5 text-end"><button data-variant="secondary" type="button" aria-label={`Remove link ${linkPart(j.from)} to ${linkPart(j.to)}`} onClick={() => put((all) => removeLink(all, j))} className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -146,7 +146,7 @@ export default function WizardJoins({ tables, groups, joins, setJoins, settings,
                   <li key={joinText(j)} data-wiz-join={joinText(j)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
                     <span className="min-w-0 truncate font-mono text-text-primary" title={joinText(j)}>{joinText(j)}</span>
                     <span className="ms-auto text-text-secondary">{j.source === 'person' ? 'added by you' : j.source}</span>
-                    <button type="button" aria-label={`Remove join ${joinText(j)}`} onClick={() => put((all) => removeLink(all, j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button>
+                    <button data-variant="secondary" type="button" aria-label={`Remove join ${joinText(j)}`} onClick={() => put((all) => removeLink(all, j))} className="text-text-tertiary hover:text-db-red-fg"><X size={14} aria-hidden /></button>
                   </li>
                 ))}
               </ul>

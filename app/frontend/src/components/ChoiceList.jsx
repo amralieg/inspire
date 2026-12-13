@@ -13,7 +13,7 @@ export default function ChoiceList({ heading = null, choices, mark = 'data-choic
             {choice.url ? (
               <a className={CHOICE_BUTTON} href={choice.url} target="_blank" rel="noreferrer">{choice.label} <ExternalLink size={14} /></a>
             ) : (
-              <button type="button" disabled={disabled} title={title || undefined} onClick={() => onPick(choice)} className={CHOICE_BUTTON}>
+              <button data-variant="secondary" type="button" disabled={disabled} title={title || undefined} onClick={() => onPick(choice)} className={CHOICE_BUTTON}>
                 {busy === choice.id ? <Loader2 size={14} className="animate-spin" /> : null} {choice.label}
               </button>
             )}

@@ -17,7 +17,7 @@ export const DOMAINS_ROUTE = '/api/inspire/domains/propose';
 const chunkSize = (n) => Math.min(100, Math.max(8, Math.ceil(n / 6))); // tables per request: about 6 answers show progress; a model call over 100 tables outlasts the Apps proxy's request limit
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const BTN = 'rounded-lg border border-border px-3 py-1.5 text-sm';
-const icon = (label, Icon, onClick, disabled) => <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>; // REQ-647: the tile's action icons
+const icon = (label, Icon, onClick, disabled) => <button data-variant="secondary" type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>; // REQ-647: the tile's action icons
 const SOFT = new Set(['word_count', 'plural']);
 
 export function tablesOf(draft) {
@@ -42,13 +42,13 @@ function NameEditor({ label, initial, kind, onSave, onCancel }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input dir="auto" aria-label={label} value={value} onKeyDown={(e) => { if (e.key === 'Enter') save(false); else if (e.key === 'Escape') onCancel(); }} onChange={(e) => { setValue(e.target.value); setError(''); setOffer(null); }} className="rounded-lg border border-border px-2 py-1 text-sm" />
-      <button type="button" className={BTN} onClick={() => save(false)}>Save name</button>
-      <button type="button" className={BTN} onClick={onCancel}>Cancel</button>
+      <button data-variant="secondary" type="button" className={BTN} onClick={() => save(false)}>Save name</button>
+      <button data-variant="secondary" type="button" className={BTN} onClick={onCancel}>Cancel</button>
       {error && (
         <div role="alert" className="w-full text-sm text-error-fg">
           <PlainMessage text={error} className="text-sm text-error-fg" />
-          {offer?.repaired && <button type="button" className={`${BTN} me-2`} onClick={() => onSave(offer.repaired, false)}>Use {offer.repaired}</button>}
-          {offer?.keep && <button type="button" className={BTN} onClick={() => save(true)}>Keep my name</button>}
+          {offer?.repaired && <button data-variant="secondary" type="button" className={`${BTN} me-2`} onClick={() => onSave(offer.repaired, false)}>Use {offer.repaired}</button>}
+          {offer?.keep && <button data-variant="secondary" type="button" className={BTN} onClick={() => save(true)}>Keep my name</button>}
         </div>
       )}
     </div>
@@ -106,7 +106,7 @@ function Domain({ domain, domains, onChange }) {
             <select aria-label="Merge into" value={into || closestOf(domain, domains)} onChange={(e) => setInto(e.target.value)} className="w-40 max-w-full rounded-lg border border-border px-2 py-1">
               {others.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
             </select></label>{' '}
-          <button type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into || closestOf(domain, domains)))}>Merge</button>
+          <button data-variant="secondary" type="button" className={BTN} onClick={() => onChange(mergeDomain(domains, domain.name, into || closestOf(domain, domains)))}>Merge</button>
         </div>
       )}
       {domain.subdomains.length > 0 && (
@@ -124,7 +124,7 @@ function Domain({ domain, domains, onChange }) {
             <select aria-label="Move to" value={target || others[0]?.name || ''} onChange={(e) => setTarget(e.target.value)} className="w-40 max-w-full rounded-lg border border-border px-2 py-1">
               {others.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
             </select></label>{' '}
-          <button type="button" className={BTN} disabled={!picked.length} onClick={move}>Move</button>
+          <button data-variant="secondary" type="button" className={BTN} disabled={!picked.length} onClick={move}>Move</button>
         </div>
       )}
     </li>
@@ -228,7 +228,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
       {!loading && error && (
         <div role="alert" className="space-y-2">
           <PlainMessage text={error} className="text-sm text-error-fg" />
-          {tables.length > 0 && <button type="button" className={BTN} onClick={() => propose()}>Try again</button>}
+          {tables.length > 0 && <button data-variant="secondary" type="button" className={BTN} onClick={() => propose()}>Try again</button>}
         </div>
       )}
       {!error && (domains.length > 0 || !loading) && (
@@ -238,7 +238,7 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
           {!loading && note.skipped > 0 && <p data-domains-skipped role="note" className="text-sm text-text-secondary">{note.skipped} of {note.total} chunks skipped: the model did not answer for them, so their tables are not grouped yet. Add a domain to regroup.</p>}
           <p className="text-sm text-text-secondary">{problemText('word_count', 'domain')} {problemText('word_count', 'subdomain')}</p>
           {smallNames.length > 0 && <p data-domains-small-hint className="text-sm text-text-secondary">{smallDomainsHint(smallNames, MERGE_BELOW_TABLES)}</p>}
-          <ul data-wiz-domains-grid="" className="grid grid-cols-[repeat(auto-fit,minmax(calc((100%_-_3rem)/5),1fr))] gap-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}{!loading && !adding && <li data-domain-add="" className="flex"><button type="button" aria-label="Add domain" className={`${BTN} flex min-h-24 w-full items-center justify-center text-3xl`} onClick={() => setAdding(true)}>+</button></li>}</ul>
+          <ul data-wiz-domains-grid="" className="grid grid-cols-[repeat(auto-fit,minmax(calc((100%_-_3rem)/5),1fr))] gap-3">{domains.map((d) => <Domain key={d.name} domain={d} domains={domains} onChange={(next) => setDraft({ domains: next })} />)}{!loading && !adding && <li data-domain-add="" className="flex"><button data-variant="secondary" type="button" aria-label="Add domain" className={`${BTN} flex min-h-24 w-full items-center justify-center text-3xl`} onClick={() => setAdding(true)}>+</button></li>}</ul>
           {domains.length > DOMAIN_RULES.domain_count.max && <p role="alert" className="text-sm text-error-fg">{countProblem}</p>} {/* the shell's Next accepts fewer than the minimum, so only the maximum is shown as a refusal */}
           {adding ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -246,13 +246,13 @@ export default function DomainsStep({ draft, setDraft, settings, onReady, onSett
               <ul className="max-h-40 w-full overflow-auto text-sm">
                 {tables.map((t) => <li key={t.name}><label><input type="checkbox" aria-label={t.name} checked={newTables.includes(t.name)} onChange={(e) => setNewTables((l) => (e.target.checked ? [...l, t.name] : l.filter((x) => x !== t.name)))} /> {t.name}</label></li>)}
               </ul>
-              <button type="button" className={BTN} onClick={tryAdd}>Add</button>
-              <button type="button" className={BTN} onClick={() => { setAdding(false); setAddError(''); }}>Cancel</button>
+              <button data-variant="secondary" type="button" className={BTN} onClick={tryAdd}>Add</button>
+              <button data-variant="secondary" type="button" className={BTN} onClick={() => { setAdding(false); setAddError(''); }}>Cancel</button>
               {addError && <PlainMessage role="alert" text={addError} className="w-full text-sm text-error-fg" />}
             </div>
           ) : (
             <div className="flex gap-2">
-              <button type="button" className={BTN} onClick={() => setDraft({ domains: [] })}>Remove all</button>
+              <button data-variant="secondary" type="button" className={BTN} onClick={() => setDraft({ domains: [] })}>Remove all</button>
             </div>
           )}
         </>

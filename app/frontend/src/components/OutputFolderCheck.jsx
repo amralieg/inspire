@@ -58,7 +58,7 @@ export default function OutputFolderCheck({ check, where = '', id }) {
           {`Start run stays off until the output folder check passes${where ? `. ${where}` : ''}.`}
         </p>
         {check.permissions?.length > 0 && (
-          <button type="button" data-see-grant="" onClick={() => raisePermissions(check.permissions, {}, { explicit: true })}
+          <button data-variant="secondary" type="button" data-see-grant="" onClick={() => raisePermissions(check.permissions, {}, { explicit: true })}
             className="mt-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-caption font-semibold text-text-primary hover:bg-bg-subtle">
             See the grant
           </button>

@@ -134,7 +134,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     const sub = kids[row.fullName];
     const note = sent[row.fullName];
     const tryBtn = note && note !== 'Sending' && (
-      <button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus ms-1 inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>
+      <button data-variant="secondary" type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus ms-1 inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>
     );
     const still = again[row.fullName] && again[row.fullName] !== 'Checking' && <span className="block whitespace-normal text-xs text-text-secondary">{again[row.fullName]}</span>;
     return [
@@ -142,7 +142,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
         <td className="py-2 pe-2" style={{ paddingInlineStart: `${depth * 1.5 + 0.5}rem` }}>
           <span className="flex min-w-0 items-center gap-2">
             {canOpen ? (
-              <button type="button" aria-expanded={Boolean(open[row.fullName])} aria-label={`${open[row.fullName] ? 'Collapse' : 'Expand'} ${row.fullName}`} onClick={() => toggle(row)} className="glow-focus flex size-6 shrink-0 items-center justify-center rounded">
+              <button data-variant="secondary" type="button" aria-expanded={Boolean(open[row.fullName])} aria-label={`${open[row.fullName] ? 'Collapse' : 'Expand'} ${row.fullName}`} onClick={() => toggle(row)} className="glow-focus flex size-6 shrink-0 items-center justify-center rounded">
                 {open[row.fullName] ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
               </button>
             ) : <span className="w-6 shrink-0" />}
@@ -163,15 +163,15 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           {row.accessible ? (
             <span data-grid-status="" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Accessible</span>
           ) : row.settled ? (
-            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary">{row.settled === 'partly' ? 'Partly accessible · open it to pick' : <>Could not check access <button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</>}</span>
+            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary">{row.settled === 'partly' ? 'Partly accessible · open it to pick' : <>Could not check access <button data-variant="secondary" type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</>}</span>
           ) : row.unknown ? (
-            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary"><Loader2 size={14} aria-hidden className="me-1 inline motion-safe:animate-spin" />Checking access{' '}<button type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</span>
+            <span data-grid-status="" className="whitespace-nowrap text-xs text-text-secondary"><Loader2 size={14} aria-hidden className="me-1 inline motion-safe:animate-spin" />Checking access{' '}<button data-variant="secondary" type="button" disabled={again[row.fullName] === 'Checking'} onClick={() => tryAgain(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">Try again</button>{still}</span>
           ) : note === 'Request sent' ? (
             <><span role="status" className="inline-flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> Request sent</span>{tryBtn}{still}</>
           ) : (
             <span data-grid-status="" title={row.state === 'app' ? 'Runs read your data as go/inspire, so go/inspire needs read access too.' : `Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
               {row.state === 'app' ? 'go/inspire cannot read this yet' : 'No access'} ·{' '}
-              <button type="button" aria-label={row.state === 'app' ? 'Let go/inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
+              <button data-variant="secondary" type="button" aria-label={row.state === 'app' ? 'Let go/inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
                 <KeyRound size={14} aria-hidden className="me-1 inline" />{row.state === 'app' ? 'Let go/inspire read' : 'Request'}
               </button>
               {tryBtn}
@@ -210,7 +210,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
             {view.filter((r) => r.accessible || r.unknown || r.settled).flatMap((r) => line(r, 0))}
             {locked.length > 0 && (
               <tr className="border-t border-border"><td colSpan={2} className="py-1">
-                <button type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary hover:underline">
+                <button data-variant="secondary" type="button" data-grid-locked-toggle="" aria-expanded={showLocked} onClick={() => setShowLocked((v) => !v)} className="glow-focus inline-flex min-h-6 items-center gap-1 rounded text-sm font-semibold text-primary hover:underline">
                   {showLocked ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}Show {plural(locked.length, 'catalog')} you cannot read
                 </button>
               </td></tr>

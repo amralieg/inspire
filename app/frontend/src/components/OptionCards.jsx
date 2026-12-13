@@ -29,7 +29,7 @@ export default function OptionCards({ options, value, onChange, label, columns, 
         const on = o.id === value;
         const Icon = o.icon;
         return (
-          <button key={o.id} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={on} disabled={o.disabled}
+          <button data-variant="secondary" key={o.id} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={on} disabled={o.disabled}
             data-option-card={o.id} tabIndex={i === stop ? 0 : -1} onClick={() => onChange?.(o.id)} onKeyDown={(e) => onKey(e, i)}
             className={`relative flex min-h-14 min-w-6 flex-col items-start gap-1 rounded-lg border p-4 text-start transition-smooth glow-focus disabled:opacity-50 ${on ? 'border-db-red bg-surface ring-1 ring-db-red/40' : 'border-border bg-surface hover:border-border-strong'}`}>
             {Icon && <Icon size={20} aria-hidden className="text-db-red-fg" />}

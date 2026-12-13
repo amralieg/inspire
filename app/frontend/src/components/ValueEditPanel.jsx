@@ -63,12 +63,12 @@ export default function ValueEditPanel({ yearly, text, onKeep, onRecalculate, on
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          {manual ? <button type="button" disabled={!ok} onClick={save} className={`${BTN} disabled:opacity-50`}>Save</button> : (
+          {manual ? <button data-variant="secondary" type="button" disabled={!ok} onClick={save} className={`${BTN} disabled:opacity-50`}>Save</button> : (
             <>
-              <button type="button" onClick={onKeep} className={BTN}>Keep this number</button>
-              {onSave && <button type="button" onClick={() => setManual(true)} className={BTN}>Let me add manually</button>}
-              {onHistory && <button type="button" onClick={() => onHistory().then(setHistory, () => setHistory([]))} className={BTN}>History</button>}
-              <button type="button" onClick={onRecalculate} className={BTN}>Recalculate</button>
+              <button data-variant="secondary" type="button" onClick={onKeep} className={BTN}>Keep this number</button>
+              {onSave && <button data-variant="secondary" type="button" onClick={() => setManual(true)} className={BTN}>Let me add manually</button>}
+              {onHistory && <button data-variant="secondary" type="button" onClick={() => onHistory().then(setHistory, () => setHistory([]))} className={BTN}>History</button>}
+              <button data-variant="secondary" type="button" onClick={onRecalculate} className={BTN}>Recalculate</button>
             </>
           )}
         </div>

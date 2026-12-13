@@ -139,7 +139,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
             </div>
             <div className="flex items-center gap-2">
               {!done && (
-                <button
+                <button data-variant="secondary"
                   onClick={handleCancel}
                   className="px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-medium hover:bg-red-500/20 transition-all"
                 >
@@ -247,7 +247,7 @@ export default function RunStatus({ runId, onNewRun, apiFetch }) {
       )}
 
       {/* New Run Button */}
-      <button
+      <button data-variant="secondary"
         onClick={onNewRun}
         className="w-full py-4 rounded-2xl font-semibold text-white transition-all duration-300 flex items-center justify-center gap-3 bg-gradient-to-r from-db-dark to-db-navy hover:from-db-navy hover:to-db-dark border border-white/10 shadow-lg active:scale-[0.98]"
       >
