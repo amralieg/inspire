@@ -5451,7 +5451,7 @@ def test_the_app_is_built_from_genie_page_json_checked_at_its_defaults_then_depl
     assert settings["genie"]["space_id"] == "g1" and space_id == "g1" and settings["title"] == "Predict churn"
     assert reads == ["main.s.orders", "main.inspire.churn_out"]
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "the App's own query path runs once, on the files that deploy"
-    assert files["requirements.txt"] == "", "an App on Delta tables deploys an empty requirements.txt, which drops any Lakebase packages"
+    assert files["requirements.txt"] == "fastapi\nuvicorn\n", "an App on Delta tables deploys a requirements.txt that names fastapi and uvicorn, which the shell's app.yaml needs to run"
     assert {"app.py", "shell_core.py", "static/index.html"} <= set(files)
 
 
