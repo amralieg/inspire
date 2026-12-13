@@ -85,6 +85,7 @@ test('a drawer action shows Saving… with a spinner at once, locks the other wr
   const drawer = page.locator('dialog.drawer');
   await page.locator('.cell-t').first().click();
   await drawer.locator('.dr-act').waitFor();
+  await idle(page); // the record's history answer has landed and drawn: the click is timed alone, never with that redraw
   const hold = writes.hold();
   const ms = await spinnerWithin(page, 'dialog.drawer [data-act="done"]');
   assert.ok(ms < 100, `the spinner showed after ${ms} ms`);

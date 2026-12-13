@@ -34,7 +34,7 @@ test('AD-12: at 2560 the Start KPI tile numbers are at least 24 px', async () =>
     await page.setViewportSize({ width: 2560, height: 1440 });
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click();
     await page.locator('[data-portfolio-card] [data-card-value]').first().waitFor({ timeout: 20000 });
-    const sizes = await page.locator('[data-portfolio-card] [data-card-value]').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('[data-portfolio-card] [data-card-value]')].map((e) => parseFloat(getComputedStyle(e).fontSize))); // one query inside the page: tiles that re-mount after the wait are read as they are now, never as detached handles (empty style, NaN)
     assert.ok(sizes.length > 0 && sizes.every((s) => s >= 24), `tile number sizes: ${sizes}`);
   } finally { await ui.close(); }
 });
