@@ -6477,7 +6477,7 @@ _ENDPOINT_MISSING_MARKERS = ("resource_does_not_exist", "does not exist", "endpo
 _CONTEXT_OVERFLOW_MARKERS = ('input is too long', 'too long for requested model', 'input length', 'exceeds context limit',
                              'context window', 'token limit exceeded', 'maximum context length', 'context_length_exceeded',
                              'prompt is too long')
-_NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
+_NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'does not support the temperature parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
 
 
 def is_context_overflow_error(error_msg) -> bool:
@@ -14705,7 +14705,7 @@ INSPIRE_ASSUMPTION_RULES = {
 
 def inspire_temperature_rejected(message):
     text = str(message or "").lower()
-    return "does not support the parameter" in text and "temperature" in text
+    return "temperature" in text and re.search(r"does not support the (?:temperature )?parameter", text) is not None
 
 
 def inspire_output_names(result_table):
@@ -36616,13 +36616,14 @@ class InspireCandidateLedger:
                                f"{inspire_row_concurrency_sql(['`session_id`'])} COMMENT "
                                f"{inspire_sql_literal('One row per Discover candidate: its state, the history of its states, and the candidate it was merged into.')}")
                 self._table_ready = True
-            names = ", ".join(f"`{name}`" for name, _kind in INSPIRE_CANDIDATE_COLUMNS)
+            # A MERGE source takes no column-alias list (COLUMN_ALIASES_NOT_ALLOWED): name the VALUES columns inside the subquery.
+            source_columns = ", ".join(f"col{i} AS `{name}`" for i, (name, _kind) in enumerate(INSPIRE_CANDIDATE_COLUMNS, 1))
             for start in range(0, len(rows), INSPIRE_CANDIDATE_MERGE_ROWS):
                 chunk = rows[start:start + INSPIRE_CANDIDATE_MERGE_ROWS]
                 values = ", ".join("(" + ", ".join(StepLedger._literal(row[name], kind) for name, kind in INSPIRE_CANDIDATE_COLUMNS) + ")" for row in chunk)
                 inspire_retry_write_conflicts(
                     lambda values=values: self.spark.sql(
-                        f"MERGE INTO {self.ledger_table} AS t USING (VALUES {values}) AS s({names}) "
+                        f"MERGE INTO {self.ledger_table} AS t USING (SELECT {source_columns} FROM (VALUES {values})) AS s "
                         f"ON t.session_id = s.session_id AND t.candidate_id = s.candidate_id "
                         f"WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"),
                     f"the candidate rows of session {self.session_id}")

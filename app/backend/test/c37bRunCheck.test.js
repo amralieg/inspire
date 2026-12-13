@@ -34,3 +34,18 @@ test('C36-W2-01: a policied table at index 1,200 still refuses the check', async
   const got = await launch({ route: '/api/run/check', tables, scope, layout: true, policied: [tables[1200]] });
   assert.match(got.text, /row filter|column mask/i, got.text);
 });
+
+// C65-CLS5K (REQ-793): 100 schemas of 50 tables (5,000) at a workspace that answers a REST call in 50 ms and a statement in 300 ms. The check read the
+// 4,900 policies 16 at a time in slices and probed 12 statements fewer at a time, so it passed the App proxy's 120 s at real latencies (33 s here).
+test('C65-CLS5K: POST /api/run/check over 5,000 tables in 100 schemas answers 200 inside 20 s, and still refuses a policied table', async () => {
+  const big = Array.from({ length: 5000 }, (_v, i) => `c.s${i % 100}.t${i}`);
+  const picked = Array.from({ length: 100 }, (_v, i) => `c.s${i}`).join(',');
+  const started = Date.now();
+  const got = await launch({ route: '/api/run/check', tables: big, scope: picked, layout: true, latency: { rest: 50, sql: 300 } });
+  assert.equal(got.status, 200, got.text);
+  assert.ok(Date.now() - started < 20000, `${Date.now() - started} ms`);
+  const policies = got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length;
+  assert.equal(policies, 5000);
+  const refused = await launch({ route: '/api/run/check', tables: big, scope: picked, layout: true, policied: [big[4321]] });
+  assert.match(refused.text, /row filter|column mask/i, refused.text);
+});

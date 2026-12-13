@@ -679,7 +679,9 @@ export default function ImplementWizard({
       // REQ-457: the saved hold-back lands in the build spec the same way, when the spec has none.
       return !withKpi.holdout && answers?.holdout ? { ...withKpi, holdout: answers.holdout } : withKpi;
     });
-  }, [mode, spec.money, scopeProfile.state, scopeProfile.profile, saved, uc]);
+  // A whole-spec set (the context load, a draft, Start over) can land in the same render as this seed and drop it; spec.money is then undefined
+  // before and after, so keying on spec.money alone never re-ran this and Build stayed off. Keyed on the spec, every replacement re-seeds.
+  }, [mode, spec, scopeProfile.state, scopeProfile.profile, saved, uc]);
   // The part a link opens the value dialog on: the money decision to show first (the dialog's editor clears the link once it has mounted).
   useEffect(() => {
     if (!measureOpen) return;
