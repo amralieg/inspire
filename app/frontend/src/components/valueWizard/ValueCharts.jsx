@@ -7,7 +7,7 @@ import { VERB_ICON, VERB_OF, chartSetOf, dataShareOf, ragOf, rampShares, totalFo
 const DOT = { green: 'bg-ok', amber: 'bg-warning', red: 'bg-error' };
 const TITLE = { loss_curve: 'Losses over 3 years, with and without', ramp_curve: 'Revenue ramp over 3 years', cost_waterfall: 'Cost steps down to the total', parts_bars: 'What makes the yearly total' };
 const KindIcon = ({ verb }) => { const I = ICON_COMPONENTS[VERB_ICON[verb]]; return I ? <I aria-hidden="true" data-kind-icon={VERB_ICON[verb]} className="inline h-4 w-4 shrink-0 text-text-secondary" /> : null; };
-const move = 'transition-all duration-300 ease-out motion-reduce:transition-none motion-reduce:duration-0'; // REQ-594g: 300 ms, off under prefers-reduced-motion
+const move = 'transition-[d,width,margin-inline-start] duration-300 ease-out motion-reduce:transition-none motion-reduce:duration-0'; // REQ-594g: 300 ms, off under prefers-reduced-motion
 
 const RAG_WORD = { green: 'On track', amber: 'Check', red: 'Off range' }; // W65b: the color is never the only signal
 const Dot = ({ rag }) => <span data-rag-dot={rag} className={`inline-block h-2 w-2 rounded-full ${DOT[rag]}`}><span className="sr-only">{RAG_WORD[rag]}: </span></span>;

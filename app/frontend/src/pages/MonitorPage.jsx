@@ -298,7 +298,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   let statusDetails = [];
   if (noRunOpen) { statusLabel = 'No run open'; statusDetail = MONITOR_NO_RUN_OPEN; }
   // busy-ok: before the first poll returns the run is pending, so StatusIcon spins
-  else if (!loaded && !session && !runInfo) { statusLabel = 'Loading'; statusDetail = 'Loading the run...'; }
+  else if (!loaded && !session && !runInfo && !cannotRead) { statusLabel = 'Loading'; statusDetail = 'Loading the run...'; }
   else if (pollProblem?.transient && !session && !runInfo) { statusLabel = 'Connection lost'; statusDetail = 'go/inspire cannot reach the workspace right now, so it cannot show this run. It keeps checking and shows the run as soon as it is back.'; }
   else if (isPending && sessionOnly) { statusLabel = 'Waiting'; statusDetail = MONITOR_NO_PROGRESS; }
   else if (isPending) { statusLabel = 'Starting'; statusDetail = 'Databricks is starting the run...'; }
@@ -434,7 +434,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
 
   // REQ-511: the hero state, its one primary, and the More entries.
   const offline = Boolean(pollProblem?.transient);
-  const heroState = !loaded && !noRunOpen ? 'loading' : isFailed ? 'failed' : isComplete ? 'done' : isStopped ? 'stopped' : offline ? 'offline' : 'running';
+  const heroState = !loaded && !noRunOpen && !cannotRead ? 'loading' : isFailed ? 'failed' : isComplete ? 'done' : isStopped ? 'stopped' : offline ? 'offline' : 'running';
   const canRunAgain = Boolean(actRunId && onRunAgain && !showcase);
   const recheck = () => { failuresRef.current = 0; setPollProblem(null); setPolling(true); };
   let heroPrimary = null;
