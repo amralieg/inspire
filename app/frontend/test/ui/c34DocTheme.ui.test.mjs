@@ -51,12 +51,13 @@ function fills(pdf) {
 }
 const rgb = (hex) => [1, 3, 5].map((i) => +(parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(2)).join(' ');
 
-test('the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint', async () => {
-  for (const [style, theme] of [['original', 'light'], ['editorial_ink', 'light'], ['bold', 'light'], ['consulting', 'light'], ['original', 'dark'], ['editorial_ink', 'dark']]) {
+// One test per design and theme: each makes its own wizard session and gets its own time limit.
+for (const [style, theme] of [['original', 'light'], ['editorial_ink', 'light'], ['bold', 'light'], ['consulting', 'light'], ['original', 'dark'], ['editorial_ink', 'dark']]) {
+  test(`the design and theme picked in the wizard reach the saved PDF page colour and PowerPoint (${style}, ${theme})`, async () => {
     const saved = await savedWith(style, theme);
     const pdf = Object.keys(saved).find((n) => /_catalog_.*\.pdf$/.test(n) || (/\.pdf$/.test(n) && !/_strategy\.pdf$/.test(n)));
     assert.ok(pdf && Object.keys(saved).some((n) => n.endsWith('.pptx')), `a PDF and a deck were saved: ${Object.keys(saved)}`);
     const bg = resolveTheme(style, 'databricks', '', theme).bg;
     assert.ok(fills(saved[pdf]).has(rgb(bg)), `${pdf}: ${style}/${theme} paints its page colour ${bg}`);
-  }
-});
+  });
+}
