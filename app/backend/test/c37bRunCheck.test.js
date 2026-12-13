@@ -57,9 +57,9 @@ const { fakeWorkspace, startInspire } = require('./support/serverProcess');
 const { workspaceFor, SIGNED_IN, APP_ENV } = require('./support/c23SecLaunch');
 
 async function askUntilSettled(opts, answerMs) {
-  const workspace = await fakeWorkspace(workspaceFor(opts, { personGets: [] }), { delay: (c) => (path(c) === '/api/2.0/sql/statements' ? opts.latency.sql : opts.latency.rest) });
+  const workspace = await fakeWorkspace(workspaceFor(opts, { personGets: [] }), { delay: opts.delay || ((c) => (path(c) === '/api/2.0/sql/statements' ? opts.latency.sql : opts.latency.rest)) });
   const inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, DATABRICKS_APP_NAME: 'inspire',
-    INSPIRE_RUN_CHECK_ANSWER_MS: String(answerMs) });
+    ...(answerMs ? { INSPIRE_RUN_CHECK_ANSWER_MS: String(answerMs) } : {}) });
   const asks = [];
   try {
     const body = JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': opts.scope } });
@@ -110,4 +110,43 @@ test('REQ-793: a pending 5,000-table check still ends with the policied-table re
   assert.ok(got.asks.length >= 2, `${got.asks.length} asks`);
   assert.equal(last.status, 403, last.text);
   assert.match(last.text, /row filter|column mask/i, last.text);
+});
+
+// C65-CLS5K (REQ-793), the live walk on a 5,000-table pick: every ask answered pending after 20.01 s (the answer budget is 15 s) and the check never
+// settled inside the walk's 120 s, so Next stayed off on Classify. Measured on a live workspace: a policy read 0.31-0.34 s (no 429 at 128 wide), a
+// LIMIT 0 probe statement 1.1-2.8 s for 50 tables and 3.4 s for 500. The model here: REST 320 ms, a statement 1 s + 4.6 ms per table, and the
+// warehouse runs 4 of the check's statements at once (the wizard's listings and Classify use the rest). The check made 100 probe statements per
+// reader one after another phase, and read 4,900 policies before the App's probe started: about 90 s here. Now every ask answers inside 15 s with
+// the default bound and the check settles inside 45 s, still probing every table as the person and as the App and reading every table's policies.
+function loadedWarehouse({ rest = 320, statementMs = 1000, perTableMs = 4.6, slots = 4 } = {}) {
+  const free = Array(slots).fill(0);
+  return (call) => {
+    if (path(call) !== '/api/2.0/sql/statements') return rest;
+    const branches = (String((call.body && call.body.statement) || '').match(/SELECT 1 FROM/g) || []).length || 1;
+    const now = Date.now();
+    const i = free.indexOf(Math.min(...free));
+    free[i] = Math.max(now, free[i]) + statementMs + perTableMs * branches;
+    return free[i] - now;
+  };
+}
+
+test('C65-CLS5K2: at live latencies on a loaded warehouse a 5,000-table run check answers every ask inside 15 s and settles inside 45 s, checking every table', async (t) => {
+  const big = Array.from({ length: 5000 }, (_v, i) => `c.s${i % 100}.t${i}`);
+  const picked = Array.from({ length: 100 }, (_v, i) => `c.s${i}`).join(',');
+  const started = Date.now();
+  const got = await askUntilSettled({ tables: big, scope: picked, layout: true, latency: {}, delay: loadedWarehouse() }, 0);
+  const settledMs = Date.now() - started;
+  const last = got.asks[got.asks.length - 1];
+  t.diagnostic(`asks ${got.asks.map((x) => x.ms).join(', ')} ms; settled after ${settledMs} ms`);
+  for (const a of got.asks) assert.ok(a.ms < 15000, `an ask took ${a.ms} ms; the wizard's answer budget is 15 s (${got.asks.map((x) => x.ms).join(', ')})`);
+  assert.equal(last.status, 200, last.text);
+  assert.ok(!last.data.check_pending, `still pending after ${got.asks.length} asks: ${last.text}`);
+  assert.ok(settledMs < 45000, `the check settled after ${settledMs} ms over ${got.asks.length} asks; Next waits for it`);
+  // nothing is skipped to get there: every table is probed by the person and by the App, and every table's policies are read
+  const probed = (token) => new Set(got.calls.filter((c) => path(c) === '/api/2.0/sql/statements' && c.token === token)
+    .flatMap((c) => [...String((c.body && c.body.statement) || '').matchAll(/SELECT 1 FROM `c`\.`(s\d+)`\.`(t\d+)`/g)].map((m) => `c.${m[1]}.${m[2]}`)));
+  const tokens = [...new Set(got.calls.filter((c) => path(c) === '/api/2.0/sql/statements').map((c) => c.token))];
+  const full = tokens.filter((t) => big.every((n) => probed(t).has(n)));
+  assert.ok(full.length >= 2, `${full.length} readers probed all 5,000 tables (person and App needed)`);
+  assert.equal(got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length, 5000);
 });
