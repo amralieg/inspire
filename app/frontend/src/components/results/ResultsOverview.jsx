@@ -138,7 +138,7 @@ function InfographicDownload({ allUseCases, onInfographic }) {
         <button data-variant="secondary" type="button" data-infographic="all" aria-label="Download the infographic of all use cases" onClick={() => onInfographic(null)} className={`${link} text-db-red-fg`}><Download size={14} aria-hidden /> All use cases</button>
         <select aria-label="Use case for the infographic" data-infographic-pick="" value={infographicId} onChange={(e) => setInfographicId(e.target.value)} className="min-w-0 max-w-[16rem] rounded-md border border-border bg-surface px-2 py-1 text-xs text-text-primary">
           <option value="">One use case...</option>
-          {allUseCases.map((uc, i) => <option key={`${trackingIdOf(uc)}:${i}`} value={String(i)}>{trackingIdOf(uc)} {nameOfUseCase(uc)}</option>)}
+          {allUseCases.map((uc, i) => <option key={`${trackingIdOf(uc)}:${i}`} value={String(i)} dir="auto">{trackingIdOf(uc)} {nameOfUseCase(uc)}</option>)}
         </select>
         <button data-variant="secondary" type="button" data-infographic="one" disabled={infographicId === ''} aria-label="Download the infographic of the chosen use case" onClick={() => onInfographic(allUseCases[Number(infographicId)])} className={`${link} text-db-red-fg disabled:opacity-50`}><Download size={14} aria-hidden /> Download</button>
       </div>
