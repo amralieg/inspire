@@ -25846,8 +25846,8 @@ IMPLEMENT_DIGEST_APP_LINE = "Open the Impact page of the App"
 IMPLEMENT_DIGEST_RELINK_PLAN = "point the weekly impact email at the new go/inspire address"
 IMPLEMENT_REVIEW_LABEL = "Open in go/inspire Review"
 IMPLEMENT_DIGEST_RESULT = "{{QUERY_RESULT_TABLE}}"
-IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": ""}
 IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # the shell's app.yaml runs `uvicorn app:app`; the Apps platform installs only what requirements.txt names
+IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": "".join(f"{name}\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)}  # D-C68-4: the plan carries what the writer installs
 
 
 def implement_app_requirements(text) -> str:
