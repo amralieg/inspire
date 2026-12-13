@@ -109,7 +109,7 @@ test('an App grant is resolved to its service principal and sent as its own requ
   const post = calls.find((c) => c.method === 'POST');
   assert.equal(post.body.requests.length, 2, 'the person and the App are two principals, so two request objects');
   const forApp = post.body.requests.find((r) => r.behalf_of);
-  assert.deepEqual(forApp.behalf_of, { id: APP_SCIM, principal_type: 'SERVICE_PRINCIPAL' });
+  assert.deepEqual(forApp.behalf_of, { id: APP_ID, principal_type: 'SERVICE_PRINCIPAL' }, 'REQ-795: the Request for Access API names a service principal by its application id; its SCIM id is refused with "Service principal ID is missing"');
   assert.deepEqual(forApp.securable_permissions.map((p) => p.securable.full_name), ['main.s.orders']);
   assert.equal(post.body.requests.find((r) => !r.behalf_of).securable_permissions[0].securable.full_name, 'main');
 });

@@ -210,9 +210,9 @@ test('REQ-522: Request Access asks for the person and for the App (behalf_of) in
     const requests = posts[0].body.requests;
     assert.equal(requests.length, 2, `REQ-522: Not implemented: Request Access asks only for the person, never for the App: ${JSON.stringify(requests)}`);
     const mine = requests.find((r) => r.behalf_of && r.behalf_of.id === PERSON_SCIM);
-    const app = requests.find((r) => r.behalf_of && r.behalf_of.id === SP_SCIM);
+    const app = requests.find((r) => r.behalf_of && r.behalf_of.id === SP_ID);
     assert.deepEqual(mine && mine.behalf_of, { id: PERSON_SCIM, principal_type: 'USER_PRINCIPAL' }, 'the person is named by her own SCIM id (REQ-645)');
-    assert.deepEqual(app.behalf_of, { id: SP_SCIM, principal_type: 'SERVICE_PRINCIPAL' }, 'the App is named by its own SCIM id, never by anything in the body');
+    assert.deepEqual(app.behalf_of, { id: SP_ID, principal_type: 'SERVICE_PRINCIPAL' }, 'REQ-795: the App is named by its application id (the API refuses its SCIM id), never by anything in the body');
     assert.deepEqual(asked(mine), { 'CATALOG:hr': CAT, 'CATALOG:vault': CAT });
     assert.deepEqual(asked(app), { 'CATALOG:ops': CAT, 'CATALOG:vault': CAT, 'TABLE:main.s.noapp': ['SELECT'] });
     const scim = workspace.calls.filter((c) => c.path.startsWith('/api/2.0/preview/scim/v2/') && !c.path.startsWith('/api/2.0/preview/scim/v2/Me'));
