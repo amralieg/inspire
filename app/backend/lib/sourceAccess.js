@@ -27,6 +27,8 @@ function policyPath(table, pageToken = '') {
 // answers in seconds. A chunk that fails is read table by table, so each lost table still carries its own reason.
 const PROBE_CHUNK = 50;
 const POLICY_PARALLEL = 16;
+// A scope of thousands of tables answers the policy reads through one rolling pool this wide (a slice of 16 waited for its slowest read).
+const POLICY_SCOPE_PARALLEL = 64;
 async function inPool(items, size, fn) {
   const out = new Array(items.length);
   let next = 0;
@@ -136,13 +138,9 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // The tables whose policies show a row filter or column mask, read as the App, a few at a time (no table probe: the launch's own probes cover reads).
   async function policiedOf(req, tables) {
     const reader = await appTokenOf(req);
-    const policied = [];
-    for (let i = 0; reader && i < tables.length; i += 16) {
-      const slice = tables.slice(i, i + 16);
-      const reads = await Promise.all(slice.map((t) => abacRead(req, reader, t)));
-      policied.push(...slice.filter((_t, j) => reads[j].policied));
-    }
-    return policied;
+    if (!reader) return [];
+    const reads = await inPool(tables, POLICY_SCOPE_PARALLEL, (t) => abacRead(req, reader, t));
+    return tables.filter((_t, i) => reads[i].policied);
   }
 
   // REQ-418: what the App's service principal can read of the tables, and which of them carry a row filter or column mask. Every read is the
