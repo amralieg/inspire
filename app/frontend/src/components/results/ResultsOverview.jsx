@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Download, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
+import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
 import { artifactTreeFiles, sessionOwnFiles, sessionDocsFolder, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
@@ -124,6 +124,28 @@ function OverviewDocuments({
   );
 }
 
+/** REQ-574/620 (docsinfo): the infographic of all use cases, or of the one picked, as an SVG file, made on request. It sits above both panels, apart from the three overall documents. */
+function InfographicDownload({ allUseCases, onInfographic }) {
+  const [infographicId, setInfographicId] = useState('');
+  return (
+    <div data-overview-infographic="" className="mb-4 rounded-lg border border-border bg-surface px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <ImageIcon size={14} className="shrink-0 text-text-tertiary" aria-hidden />
+        <h4 className="text-xs font-bold text-text-primary">Infographic</h4>
+        <span className="text-caption text-text-secondary">One picture with icons and diagrams, as an SVG file. Made on request.</span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button data-variant="secondary" type="button" data-infographic="all" aria-label="Download the infographic of all use cases" onClick={() => onInfographic(null)} className={`${link} text-db-red-fg`}><Download size={14} aria-hidden /> All use cases</button>
+        <select aria-label="Use case for the infographic" data-infographic-pick="" value={infographicId} onChange={(e) => setInfographicId(e.target.value)} className="min-w-0 max-w-[16rem] rounded-md border border-border bg-surface px-2 py-1 text-xs text-text-primary">
+          <option value="">One use case...</option>
+          {allUseCases.map((uc, i) => <option key={`${trackingIdOf(uc)}:${i}`} value={String(i)}>{trackingIdOf(uc)} {nameOfUseCase(uc)}</option>)}
+        </select>
+        <button data-variant="secondary" type="button" data-infographic="one" disabled={infographicId === ''} aria-label="Download the infographic of the chosen use case" onClick={() => onInfographic(allUseCases[Number(infographicId)])} className={`${link} text-db-red-fg disabled:opacity-50`}><Download size={14} aria-hidden /> Download</button>
+      </div>
+    </div>
+  );
+}
+
 const PANELS = [{ id: 'story', label: 'Story', icon: BookOpen }, { id: 'documents', label: 'Documents', icon: Folder }];
 
 /** The Overview of Results (C28, REQ-568): a left panel with Story (the business and value content, `children`) and Documents. The run's outcome strip sits above both. */
@@ -140,6 +162,7 @@ export default function ResultsOverview({ panel, onPanel, outcomeBar, children, 
       </nav>
       <div className="min-w-0">
         {outcomeBar}
+        {documents.onInfographic && documents.allUseCases?.length > 0 && <InfographicDownload allUseCases={documents.allUseCases} onInfographic={documents.onInfographic} />}
         {panel === 'documents' ? <OverviewDocuments {...documents} /> : children}
       </div>
     </div>

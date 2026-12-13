@@ -32,3 +32,17 @@ test('REQ-632: the run download offers Catalog (Excel), Strategy (PDF) and Strat
   assert.match(RUN_DOWNLOADS[1].label, /Strategy/);
   assert.match(RUN_DOWNLOADS[2].label, /Strategy/);
 });
+
+// REQ-574/620 (docsinfo): the infographic is a separate download (Results Overview); RUN_DOWNLOADS stays the three generateDocs files.
+test('infographicFile draws an SVG infographic of the whole catalog and of one use case', async () => {
+  const { infographicFile } = await import('../src/lib/docgen/infographicFile.js');
+  const ucs = [{ No: 'P01-U01', Name: 'Price elasticity', Statement: 'Stores sell a different mix.', Domain: 'Sales' }, { No: 'P01-U02', Name: 'Churn', Statement: 'Customers leave.', Domain: 'Care' }];
+  const all = infographicFile({ businessName: 'Acme', useCases: ucs });
+  const one = infographicFile({ businessName: 'Acme', useCases: ucs, useCase: ucs[0] });
+  for (const f of [all, one]) {
+    assert.match(f.name, /\.svg$/);
+    assert.match(f.svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    assert.ok((f.svg.match(/<(path|circle|rect|polygon|line|ellipse)\b/g) || []).length >= 5, `${f.name} has shapes`);
+  }
+  assert.notEqual(all.name, one.name);
+});

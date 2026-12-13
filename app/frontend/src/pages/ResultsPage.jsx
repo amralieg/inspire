@@ -139,6 +139,7 @@ import ResultsNav, { resultsPanel } from '../components/results/ResultsNav';
 import { DEFAULT_RESULTS_VIEW, searchWithView, viewOfSearch } from '../lib/resultsView';
 import ResultsBusiness from '../components/results/ResultsBusiness';
 import ResultsOverview from '../components/results/ResultsOverview';
+import { infographicFile, INFOGRAPHIC_MIME } from '../lib/docgen/infographicFile';
 import { pendingKindsFor } from '../lib/candidates';
 import RunOutcomeBar from '../components/results/RunOutcomeBar';
 import DocViewer from '../components/DocViewer';
@@ -2416,6 +2417,10 @@ export default function ResultsPage({
                 openFileInTab={openFileInTab}
                 downloadFile={downloadFile}
                 onGenerateAll={mayEdit ? () => setDocsUcs(builtUseCases) : undefined}
+                onInfographic={(uc) => { // REQ-574/620: the infographic of the whole run, or of one use case, as an SVG file
+                  const f = infographicFile({ businessName: runBusiness(selectedSession) || results?.business_name || '', useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs, foundations: foundationsList, language: docLanguageOf(selectedSession), useCase: uc || null });
+                  saveBlob(new Blob([f.svg], { type: INFOGRAPHIC_MIME }), f.name);
+                }}
                 openUseCase={openUseCase}
                 strategyDoc={strategyDoc}
               >
