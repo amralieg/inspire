@@ -1,153 +1,133 @@
-// REQ-593a identity audit (test-only). Scans every route registration in the backend source (the handler, and any handler function it names)
-// for App SP token use: appOwnToken, appTokenOf, appToken, appWriteTokenOf, spTokenCache, SERVICE_TOKEN. A route that reaches Unity Catalog data
-// or metadata must read with the forwarded user token. The only SP uses allowed are SP_ALLOWED (job create/run and the built-App SP path, each with
-// its reason); SP_KNOWN_READS is today's debt that REQ-593a reopens (REQ-418/645 decided otherwise on the base) and may only shrink.
-// A route not in either list that starts using the SP token, or a new SP route, fails here.
+// REQ-593a identity audit (test-only). Scans every route registration in the backend source (the handler, and any function it names in the
+// same file) for each place an App SP token helper's token is used: appOwnToken, appTokenOf, appToken, appWriteTokenOf, spTokenCache,
+// SERVICE_TOKEN, and every name bound to one. Discovery reads Unity Catalog as the signed-in person (forwarded token); the App token is used
+// only for the reasons below (spec C47-S01 section 3d, REQ-418), each recognised in the code at the place of use. SP_ALLOWED names the routes
+// and the reasons each may use; a use that carries none of its route's reasons, a route not in the list, or a reason a route no longer uses fails.
+// SP_KNOWN_READS (the debt list) is empty: no route reads Unity Catalog metadata for a person with the App token.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { closeOf, routeParts, routeTexts, tokenSites } = require('./support/routeScan');
 
 const backend = path.join(__dirname, '..');
 const SOURCES = ['server.js', 'implementRoutes.js', 'macroRoutes.js',
   ...fs.readdirSync(path.join(backend, 'lib')).filter((f) => f.endsWith('.js')).map((f) => `lib/${f}`)];
 
-const SP_ALLOWED = {
-  'POST /api/auth/sp-token': 'the SP OAuth token helper itself',
-  'POST /api/run/:runId/again': 'job run create (run again)',
-  'GET /api/run/:runId': 'job run status read',
-  'GET /api/run/:runId/output': 'job run output read',
-  'GET /api/run/:runId/cancel': 'job run cancel',
-  'POST /api/run/:runId/cancel': 'job run cancel',
-  'POST /api/inspire/implement/control': 'built-App and job control',
-  'POST /api/inspire/implement/rerun': 'job run create (rerun)',
-  'POST /api/access-request': 'an access request sends a message and reads no data (D-C49-02)',
+// Each reason is a test of the text at the place of use (the statement and the 2 lines before it).
+const REASONS = {
+  grants: ["the App's own grants and access on what the person picked (REQ-418, REQ-420, REQ-522)",
+    /\b(spGrantedCatalogs|schemaInspireStates|pickableRows|inspire_readable|heldOn|runProbe|useCaseSchemaRows|builderIdentity|appIdentity)\b/],
+  accessRequest: ['an access request sends a message and reads no data (D-C49-02)', /\baccessRequestCall\b/],
+  appDatabase: ["the App's own database and tracking tables",
+    /\b(fetchInspireSessionWidgetRow|loadHistory|loadUseCase|loadSession|useCasesTables|readAnswers|appendAnswers|VA\.\w+Sql|controlLog\w*|__inspire_\w+)\b/],
+  jobs: ['job create, run, status and cancel', /\/api\/2\.\d\/jobs\/|\b(refreshJobValueTags|triggerInspireNotebookJob)\b/],
+  system: ["system tables for the run's own bookkeeping", /\bsystem\.\w+/],
+  signIn: ["the App's own sign-in, identity and warehouse (reads no Unity Catalog data)", /\b(SCIM_ME_PATH|readMeFor)\b|\/api\/2\.0\/sql\/warehouses/],
+  model: ['a model serving call (reads no Unity Catalog data)', /\b(chatCall|invokeChatModel|invokeWithEffort|appChatModels)\b/],
+  output: ['the App writes the run output itself (REQ-418)', /\boutputPlan\b/],
 };
 
-const SP_KNOWN_READS = [
-  'GET /api/workspace/list',
-  'GET /api/workspace/export',
-  'GET /api/health',
-  'GET /api/connection-test',
-  'GET /api/defaults',
-  'POST /api/setup/verify',
-  'POST /api/setup/create-database',
-  'GET /api/notebook',
-  'POST /api/notebook/republish',
-  'GET /api/me',
-  'GET /api/catalogs',
-  'GET /api/catalogs/:catalog/schemas',
-  'GET /api/tables/:catalog/:schema',
-  'GET /api/warehouses',
-  'POST /api/publish',
-  'POST /api/publish/upload',
-  'POST /api/demo-data/start',
-  'POST /api/run/check',
-  'POST /api/output-folder/check',
-  'GET /api/inspire/session',
-  'GET /api/inspire/value/totals',
-  'GET /api/inspire/steps',
-  'GET /api/inspire/step-results',
-  'GET /api/inspire/usecases',
-  'POST /api/inspire/usecase-name',
-  'POST /api/inspire/ack',
-  'POST /api/inspire/feedback',
-  'GET /api/inspire/feedback',
-  'POST /api/inspire/sync-genie-flags',
-  'GET /api/inspire/genie-progress',
-  'GET /api/inspire/results',
-  'GET /api/inspire/profiles',
-  'GET /api/inspire/profiles/:profileId',
-  'POST /api/inspire/profiles',
-  'GET /api/inspire/sessions',
-  'DELETE /api/inspire/session',
-  'GET /api/inspire/log',
-  'GET /api/workspace/status',
-  'GET /api/inspire/implement/context',
-  'GET /api/inspire/implement/lakebase',
-  'GET /api/inspire/implement/columns',
-  'POST /api/relationships',
-  'POST /api/data-management/columns',
-  'POST /api/inspire/implement/swaps',
-  'GET /api/inspire/implement/table-lookup',
-  'GET /api/inspire/implement/tables',
-  'POST /api/inspire/implement/table-change',
-  'POST /api/inspire/implement/group-counts',
-  'POST /api/inspire/implement/describe-focus',
-  'POST /api/inspire/implement/grant-access',
-  'POST /api/inspire/implement/create-schema',
-  'GET /api/run/pages',
-  'POST /api/inspire/implement/feedback/vibe',
-  'POST /api/access-request/check',
-  'POST /api/money/rate-sample',
-  'POST /api/money/currency-rates',
-  'POST /api/money/value-preview',
-  'GET /api/inspire/value/marketplace',
-  'POST /api/inspire/value/case-plan',
-  'POST /api/inspire/value/filter',
-  'POST /api/inspire/value/run-review',
-  'GET /api/inspire/value/answers',
-  'PUT /api/inspire/value/answers',
-  'GET /api/inspire/value/answers/history',
-  'POST /api/inspire/value/answers/undo',
-  'POST /api/money/describe-value',
-  'POST /api/grouping/profile',
-  'GET /api/inspire/implement/live',
-  'POST /api/inspire/docs/save',
-  'POST /api/inspire/docs/translate',
-  'POST /api/inspire/docs/infographic-pick',
-];
+const SP_ALLOWED = {
+  'GET /api/connection-test': ['signIn'],
+  'GET /api/me': ['signIn'],
+  'GET /api/catalogs': ['grants'],
+  'GET /api/catalogs/:catalog/schemas': ['grants'],
+  'GET /api/tables/:catalog/:schema': ['grants'],
+  'POST /api/demo-data/start': ['output'],
+  'POST /api/run/check': ['grants'],
+  'POST /api/output-folder/check': ['output'],
+  'GET /api/run/:runId': ['jobs'],
+  'GET /api/inspire/session': ['jobs'],
+  'GET /api/inspire/sessions': ['appDatabase'],
+  'GET /api/inspire/implement/lakebase': ['grants'],
+  'POST /api/inspire/implement/grant-access': ['appDatabase'],
+  'POST /api/inspire/implement/create-schema': ['grants', 'appDatabase', 'signIn'],
+  'POST /api/access-request/check': ['accessRequest'],
+  'POST /api/access-request': ['accessRequest'],
+  'POST /api/money/rate-sample': ['appDatabase'],
+  'POST /api/money/currency-rates': ['appDatabase'],
+  'POST /api/money/value-preview': ['appDatabase'],
+  'POST /api/inspire/value/case-plan': ['appDatabase'],
+  'POST /api/inspire/value/filter': ['appDatabase'],
+  'POST /api/inspire/value/run-review': ['appDatabase'],
+  'GET /api/inspire/value/answers': ['appDatabase'],
+  'PUT /api/inspire/value/answers': ['appDatabase'],
+  'GET /api/inspire/value/answers/history': ['appDatabase'],
+  'POST /api/inspire/value/answers/undo': ['appDatabase'],
+  'POST /api/grouping/profile': ['appDatabase'],
+  'POST /api/inspire/docs/translate': ['model'],
+  'POST /api/inspire/docs/infographic-pick': ['model'],
+};
 
-const SP_TOKEN = /\b(appOwnToken|appTokenOf|appToken|appWriteTokenOf|spTokenCache|SERVICE_TOKEN)\b/g;
-const MIDDLEWARE = new Set(['requireToken', 'rejectUnsafeQueryPath']);
+const SP_KNOWN_READS = [];
 
-function closeOf(t, i) {
-  const open = t[i];
-  const close = open === '(' ? ')' : '}';
-  let depth = 0;
-  for (let k = i; k < t.length; k += 1) {
-    const c = t[k];
-    if (c === "'" || c === '"' || c === '`') { for (k += 1; k < t.length && t[k] !== c; k += 1) if (t[k] === '\\') k += 1; continue; }
-    if (c === '/' && t[k + 1] === '/') { while (k < t.length && t[k] !== '\n') k += 1; continue; }
-    if (c === open) depth += 1;
-    else if (c === close) { depth -= 1; if (depth === 0) return k; }
+const SP_TOKEN = /\b(appOwnToken|appTokenOf|appToken|appWriteTokenOf|spTokenCache|SERVICE_TOKEN)\b/;
+const MIDDLEWARE = new Set(['requireToken', 'rejectUnsafeQueryPath', 'appOwnToken']);
+
+// route key -> the places its handler (and the functions it names) uses an App token
+const spUses = (text) => Object.fromEntries(Object.entries(routeParts(text, MIDDLEWARE)).map(([k, parts]) => [k, parts.flatMap((p) => tokenSites(p, SP_TOKEN))]));
+const reasonsOf = (site) => Object.keys(REASONS).filter((r) => REASONS[r][1].test(site));
+
+// "<route>: <the use>" for every use that carries none of its route's reasons, and every route that uses the token with no entry at all.
+function offenders(uses) {
+  const out = [];
+  for (const [k, sites] of Object.entries(uses)) {
+    if (!sites.length || SP_KNOWN_READS.includes(k)) continue;
+    if (!Object.hasOwn(SP_ALLOWED, k)) { out.push(k); continue; }
+    for (const site of sites) if (!reasonsOf(site).some((r) => SP_ALLOWED[k].includes(r))) out.push(`${k}: ${site.split('\n').pop().trim()}`);
   }
-  return t.length;
+  return out.sort();
 }
-
-// Every route key in the text with the SP token names its handler (inline, or a function it names in the same file) uses.
-function spUses(text) {
-  const out = {};
-  for (const m of text.matchAll(/\bapp\.(get|post|put|patch|delete|all)\(\s*(['"`])((?:(?!\2)[^\n])*)\2/g)) {
-    const start = m.index + 4 + m[1].length;
-    let body = text.slice(start, closeOf(text, start) + 1);
-    const names = new Set(body.slice(m[0].length - 4 - m[1].length).match(/\b[A-Za-z_]\w*\b/g) || []);
-    for (const id of names) {
-      if (MIDDLEWARE.has(id)) continue;
-      const d = new RegExp(`(?:^|\\n)\\s*(?:async\\s+)?function\\s+${id}\\s*\\(|(?:^|\\n)\\s*const\\s+${id}\\s*=\\s*(?:async\\s*)?(?:function|\\()`).exec(text);
-      const b = d ? text.indexOf('{', text.indexOf(')', d.index + 1)) : -1;
-      if (b > 0) body += `\n${text.slice(d.index, closeOf(text, b) + 1)}`;
-    }
-    out[`${m[1].toUpperCase()} ${m[3]}`] = [...new Set([...body.matchAll(SP_TOKEN)].map((x) => x[1]))];
-  }
-  return out;
-}
-
-const offenders = (uses) => Object.keys(uses).filter((k) => uses[k].length && !Object.hasOwn(SP_ALLOWED, k) && !SP_KNOWN_READS.includes(k)).sort();
+const offenderRoutes = (uses) => [...new Set(offenders(uses).map((o) => o.split(': ')[0]))];
+const scanOf = (files) => Object.assign({}, ...files.map(([rel, text]) => spUses(text)));
 let memo;
-const scanned = () => memo || (memo = Object.assign({}, ...SOURCES.map((rel) => spUses(fs.readFileSync(path.join(backend, rel), 'utf8')))));
+const scanned = () => memo || (memo = scanOf(SOURCES.map((rel) => [rel, fs.readFileSync(path.join(backend, rel), 'utf8')])));
 
-test('REQ-593a: no route reads with the App SP token beyond the explicit allowlist and the known-debt list', () => {
+test('REQ-593a: no route uses the App SP token except for a named reason at the place of use, and the debt list is empty', () => {
   const uses = scanned();
   assert.ok(Object.keys(uses).length > 100, 'the scan sees the routes');
-  assert.deepEqual(offenders(uses), [], 'a route reads with the App SP token; REQ-593a says data reads and discovery run as the signed-in person (forwarded token)');
+  assert.deepEqual(SP_KNOWN_READS, [], 'REQ-593a: no route reads Unity Catalog metadata for a person with the App token');
+  assert.deepEqual(offenders(uses), [], 'a route uses the App SP token for something that is not an allowed reason; REQ-593a says data reads and discovery run as the signed-in person (forwarded token)');
 });
 
-test('the lists name only routes that exist and use the SP token (the debt list only shrinks)', () => {
+test('the list names only routes that use the SP token, and each reason it names is one the route still uses', () => {
   const uses = scanned();
-  const stale = [...Object.keys(SP_ALLOWED), ...SP_KNOWN_READS].filter((k) => !(uses[k] && uses[k].length));
-  assert.deepEqual(stale, [], 'remove routes that no longer use the SP token from the lists');
-  assert.ok(Object.values(SP_ALLOWED).every((why) => why.length > 10), 'every allowed SP use states its reason');
+  const stale = Object.keys(SP_ALLOWED).filter((k) => !(uses[k] && uses[k].length));
+  assert.deepEqual(stale, [], 'remove routes that no longer use the SP token from the list');
+  const unused = Object.entries(SP_ALLOWED).flatMap(([k, rs]) => rs.filter((r) => !(uses[k] || []).some((site) => reasonsOf(site).includes(r))).map((r) => `${k}: ${r}`));
+  assert.deepEqual(unused, [], 'a route names a reason none of its App-token uses carries');
+  assert.ok(Object.values(SP_ALLOWED).flat().every((r) => Object.hasOwn(REASONS, r)), 'every reason is one of the named reasons');
+});
+
+// The discovery routes read Unity Catalog with the person's token. Switching one of their reads to the App token, in the real source, fails here.
+const DISCOVERY_SWITCHES = [
+  ['server.js', 'GET /api/catalogs', "app.get('/api/catalogs', requireToken, async (req, res) => {\n  try {\n    const token = req.dbToken;", 'const token = await appOwnToken();'],
+  ['server.js', 'GET /api/catalogs/:catalog/schemas', null, null],
+  ['server.js', 'GET /api/tables/:catalog/:schema', '    const personToken = req.dbToken;', '    const personToken = await appOwnToken();'],
+  ['implementRoutes.js', 'GET /api/inspire/implement/columns', null, null],
+];
+
+test('must-fail: a discovery route switched from the person token to the App token is caught in the real source; unchanged it is not', () => {
+  const real = Object.fromEntries(['server.js', 'implementRoutes.js'].map((f) => [f, fs.readFileSync(path.join(backend, f), 'utf8')]));
+  for (const [file, key, from, to] of DISCOVERY_SWITCHES) {
+    const text = real[file];
+    const start = text.search(new RegExp(`app\\.${key.split(' ')[0].toLowerCase()}\\('${key.split(' ')[1].replace(/[/:]/g, (c) => `\\${c}`)}'`));
+    assert.ok(start >= 0, `${key} is registered in ${file}`);
+    let switched;
+    if (from) {
+      assert.ok(text.includes(from), `${key}: the person read to switch is in ${file}`);
+      switched = text.replace(from, from.replace(/const (token|personToken) = req\.dbToken;/, to.trim()));
+    } else {
+      // the route's first person-token read (req.dbToken, or appReadToken on the build routes) becomes an App-token read
+      const body = text.slice(start, closeOf(text, text.indexOf('(', start)) + 1);
+      const at = body.search(/= (req\.dbToken|appReadToken\(req\));/);
+      assert.ok(at > 0, `${key}: the route reads with the person token`);
+      switched = text.slice(0, start) + body.slice(0, at) + text.slice(start + at).replace(/= (req\.dbToken|appReadToken\(req\));/, file === 'server.js' ? '= await appOwnToken();' : '= await appTokenOf(req);');
+    }
+    assert.ok(!offenderRoutes(scanOf([[file, text]])).includes(key), `${key}: today it reads as the person`);
+    assert.ok(offenderRoutes(scanOf([[file, switched]])).includes(key), `${key}: a read switched to the App token is caught`);
+  }
 });
 
 test('must-fail: a person-token route switched to the SP token is caught, and a route that stays on the person token is not', () => {
@@ -157,4 +137,16 @@ test('must-fail: a person-token route switched to the SP token is caught, and a 
   assert.deepEqual(offenders(spUses(sample.replace('personTokenOf(req)', 'await appOwnToken()'))), ['GET /api/brand-new-read']);
   assert.deepEqual(offenders(spUses(`${sample}\nasync function viaHelper(req) { return appTokenOf(req); }\napp.post('/api/x', requireToken, viaHelper);`)), ['POST /api/x']);
   assert.ok(src.length > 0);
+});
+
+test('the scan reads code, not text: a regex literal or template does not move a bracket, words in a string and a local name are not helpers', () => {
+  const helper = 'async function run() { return appOwnToken(); }\n';
+  const route = "app.get('/api/r', requireToken, async (req, res) => { const q = String(x).replace(/`/g, ''); const msg = `read run ${req.params.id}`; "
+    + 'const run = 1; res.json({ q, msg, run }); });\n';
+  const after = "app.get('/api/s', requireToken, async (req, res) => { res.json(await list(await appOwnToken())); });\n";
+  const texts = routeTexts(helper + route + after);
+  assert.deepEqual(Object.keys(texts), ['GET /api/r', 'GET /api/s'], 'the regex literal with a backtick does not swallow the next route');
+  assert.doesNotMatch(texts['GET /api/r'], /appOwnToken/, 'neither "run" in a message nor a local `run` pulls in the function run');
+  assert.deepEqual(offenders(spUses(helper + route + after)), ['GET /api/s']);
+  assert.deepEqual(offenders(spUses(`${helper}app.get('/api/r', requireToken, async (req, res) => { res.json(await run()); });`)), ['GET /api/r'], 'a named helper that hands back the App token is still followed');
 });
