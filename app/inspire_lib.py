@@ -4444,13 +4444,25 @@ def _llm_chat_invoke(endpoint, body, timeout_seconds=None) -> dict:
         headers={"Accept": "application/json", "Content-Type": "application/json"})
 
 
+def chat_content_text(content) -> str:
+    """Text of a chat content value in any shape: str, a content block dict, or a list of blocks and strings."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        if content.get("type", "text") != "text":
+            return ""
+        return chat_content_text(content.get("text") if content.get("text") is not None else content.get("content"))
+    if isinstance(content, (list, tuple)):
+        return "".join(chat_content_text(part) for part in content)
+    return str(content)
+
+
 def _chat_response_text(response) -> str:
     choices = response.get("choices") if isinstance(response, dict) else None
     message = (choices[0].get("message") if choices and isinstance(choices[0], dict) else None) or {}
-    content = message.get("content") if isinstance(message, dict) else None
-    if isinstance(content, list):
-        return "".join(str(block.get("text") or "") for block in content if isinstance(block, dict) and block.get("type", "text") == "text")
-    return "" if content is None else str(content)
+    return chat_content_text(message.get("content") if isinstance(message, dict) else None)
 
 
 def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temperature=None, response_format=None, logger=None,
@@ -13017,6 +13029,15 @@ def inspire_assets_path_setting() -> str:
         return ""
 
 
+# C66-AGENT-NAMEERR: InspireAssets.gone() runs while this file loads (the result_history asset read), so this helper is bound before it.
+_IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
+
+
+def implement_is_permission_denied(error) -> bool:
+    return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
+            or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
+
+
 class InspireAssets:
     _SHARED = {}
     _SHARED_LOCK = threading.Lock()
@@ -16142,7 +16163,7 @@ class AIAgent:
                         chunk = json.loads(line[5:])
                         final = chunk if chunk.get("usage") else final
                         choices = chunk.get("choices") or [{}]
-                        delta = (choices[0].get("delta") or {}).get("content") or ""
+                        delta = chat_content_text((choices[0].get("delta") or {}).get("content"))
                         if delta:
                             parts.append(delta)
                             if on_chunk:
@@ -33428,14 +33449,6 @@ def implement_attempts_message(reasons: list) -> str:
     told = runs[0][2] if len(runs) == 1 else "; ".join(
         f"attempt {first}: {reason}" if first == last else f"attempts {first} to {last}: {reason}" for first, last, reason in runs)
     return f"go/inspire tried {inspire_plural(len(reasons), 'time')} and could not build it: {told}"
-
-
-_IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
-
-
-def implement_is_permission_denied(error) -> bool:
-    return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
-            or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
 
 
 _IMPLEMENT_FOLDER_DENIED_RE = re.compile(r"does not have \w+ permissions? on \d+", re.IGNORECASE)
