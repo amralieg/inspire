@@ -11,7 +11,7 @@ Contract these tests pin (the builder implements it; the App lane reads it):
   candidates that share a signature (the twins a signature dedup merges) get distinct ids through a deterministic tie-break, so a merged
   twin's merged_into can name its survivor.
 * Written like StepLedger: through atomic_writer.spark into atomic_writer.inspire_database, literals as StepLedger._literal (UTC TIMESTAMP'...'),
-  one MERGE per stage batch: MERGE INTO <db>.__inspire_candidates t USING (VALUES (...), ...) AS s(<columns>) ON t.session_id = s.session_id
+  one MERGE per stage batch: MERGE INTO <db>.__inspire_candidates t USING (SELECT col1 AS <c1>, ... FROM (VALUES (...), ...)) AS s ON t.session_id = s.session_id
   AND t.candidate_id = s.candidate_id WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *.
 * Transitions are recorded at the DatabricksInspire.run() call sites, so the stage doubles of the offline run do not hide them.
 
@@ -150,8 +150,12 @@ def _source_rows(query):
     assert m, "the write carries no VALUES list: " + query[:200]
     rows, end = _tuples(query, m.end())
     assert rows, "empty VALUES list: " + query[:200]
+    selected = re.findall(r"\bcol(\d+)\s+AS\s+`?(\w+)`?", query[:m.start()], re.I)
     alias = re.compile(r"\s*\)?\s*(?:AS\s+)?`?[A-Za-z_]\w*`?\s*\(([^)]*)\)", re.I).match(query, end)
-    if alias and not re.match(r"\s*\)?\s*ON\b", query[end:], re.I):
+    if selected:
+        assert [int(i) for i, _n in selected] == list(range(1, len(selected) + 1)), selected
+        columns = [n for _i, n in selected]
+    elif alias and not re.match(r"\s*\)?\s*ON\b", query[end:], re.I):
         columns = _names(alias.group(1))
     else:
         head = re.search(rf"{TABLE}`?\s*\(([^)]*)\)\s*VALUES", query, re.I)
@@ -190,6 +194,8 @@ class CandidateSpark:
     def _apply(self, seq, query):
         verb = query.lstrip().split(None, 1)[0].upper()
         if verb == "MERGE":
+            assert not re.search(r"\)\s*AS\s+s\s*\(", query[query.rindex(")", 0, query.upper().rindex(" ON ")) - 3:query.upper().rindex(" ON ")], re.I), \
+                "COLUMN_ALIASES_NOT_ALLOWED: a MERGE source takes no column-alias list: " + query[:300]
             columns, src = _source_rows(query)
             on = re.search(r"\bON\b(.*?)\bWHEN\b", query, re.I | re.S)
             keys = [k for k in ("session_id", "candidate_id") if on and re.search(rf"\b{k}\b", on.group(1))]
@@ -317,7 +323,7 @@ def test_harness_applies_a_contract_merge_by_its_on_keys(ns):
 
     def merge(rows, on="t.session_id = s.session_id AND t.candidate_id = s.candidate_id"):
         values = ", ".join("(" + ", ".join(lit(v, k) for v, k in zip(r, kinds)) + ")" for r in rows)
-        return (f"MERGE INTO `cat`.`db`.{TABLE} AS t USING (VALUES {values}) AS s({', '.join(COLUMNS)}) ON {on} "
+        return (f"MERGE INTO `cat`.`db`.{TABLE} AS t USING (SELECT {', '.join(f'col{i} AS {n}' for i, n in enumerate(COLUMNS, 1))} FROM (VALUES {values})) AS s ON {on} "
                 "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
 
     hist = json.dumps([{"state": "proposed", "stage": "pass 1", "event_at": "2026-01-01 00:00:00", "name": "It's a \\ name"}])
@@ -449,3 +455,22 @@ def test_6_flag_off_writes_nothing_and_output_is_unchanged(ns, on_run):
     assert store.touching() == []
     assert off.final and [u["No"] for u in off.final] == [u["No"] for u in on.final]
     assert off.final == on.final
+
+
+def test_candidate_merge_source_has_no_column_alias_list(ns):
+    """C65-CAND-MERGE: serverless rejects MERGE ... USING (...) AS s(cols) with COLUMN_ALIASES_NOT_ALLOWED; the StepLedger write names its columns inside the subquery."""
+    store = CandidateSpark(Clock())
+    run = _run(ns, store, 4343, flag=True)
+    merges = store.run_writes(run.label, "MERGE")
+    assert merges, "no candidate MERGE was written"
+    for write in merges:
+        source = write["sql"]
+        assert not re.search(r"\)\s*AS\s+s\s*\(", source[:source.upper().rindex(" ON ")][-40:], re.I), source[:300]
+        assert re.search(r"USING \(SELECT col1 AS `session_id`", source), source[:300]
+
+
+def test_temperature_rejection_text_of_the_streaming_call_is_recognised(ns):
+    reject = ns["inspire_temperature_rejected"]
+    assert reject("Model global.anthropic.claude-sonnet-5-5 does not support the temperature parameter")
+    assert reject("This model does not support the parameter `temperature`")
+    assert not reject("Model does not support the parameter top_p")
