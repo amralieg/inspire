@@ -183,3 +183,23 @@ def test_a_grant_message_whose_build_identity_has_no_name_still_names_who_needs_
         "to give that identity Can manage on that folder, or run the go/inspire workspace installer again, which gives it that access, then "
         "build again"]
     assert agent_ns["implement_builds_as"](f"  {BUILDER} ") == ("go/inspire", BUILDER)
+
+
+def test_the_permission_denied_check_is_defined_before_the_import_time_asset_read_that_can_need_it():
+    """REQ-102 featwalk1: inspire_lib reads a notebook asset while it loads; when that read is refused, InspireAssets.gone calls
+    implement_is_permission_denied, so it must already exist then (it was defined 20000 lines later: a NameError instead of the grant message)."""
+    import ast
+    import pathlib
+
+    tree = ast.parse(pathlib.Path(__file__).resolve().parents[2].joinpath("agent", "inspire_lib.py").read_text(encoding="utf-8"))
+    top = {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            top.setdefault(node.name, node.lineno)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    top.setdefault(target.id, node.lineno)
+    first_read = min(n.lineno for n in tree.body if isinstance(n, ast.Assign) and "inspire_notebook_asset(" in ast.unparse(n.value))
+    assert top["implement_is_permission_denied"] < first_read
+    assert top["_IMPLEMENT_PERMISSION_DENIED_RE"] < first_read
