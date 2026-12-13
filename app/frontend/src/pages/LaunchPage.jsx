@@ -81,6 +81,7 @@ import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVER
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
+import { askRunCheck } from '../lib/runCheckAsk';
 
 /* ─── Constants — notebook v1.2.0 widget `05_use_cases_quality` ─── */
 const QUALITY_OPTIONS = ['Good', 'High', 'Ultra High'];
@@ -976,12 +977,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       }
     };
     try {
-      const check = await withStartDeadline((signal) => apiFetch('/api/run/check', {
-        raise: false,
-        method: 'POST',
-        signal,
-        body: JSON.stringify({ params: finalParams, warehouse_id: warehouseId }),
-      }), { label: 'The launch check' });
+      const check = await withStartDeadline((signal) => askRunCheck(apiFetch, JSON.stringify({ params: finalParams, warehouse_id: warehouseId }), { signal }),
+        { label: 'The launch check' }); // REQ-793: a large scope answers pending first; the check is asked again until it settles
       if (Array.isArray(check.pending) && check.pending.length) { // REQ-C47-WALK-B4: a 200 with `pending` is not ready; nothing starts, the person retries Start
         setLaunchError(`Still checking ${check.pending.join(', ')}, so nothing was started. Press Start run again in a minute.`);
         setLaunching(false);

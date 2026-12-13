@@ -60,7 +60,8 @@ const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
 const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, isTransientSqlFailure } = require('./lib/sqlStatements');
-const { raceLaunchCheck } = require('./lib/launchDeadline');
+const { raceLaunchCheck, launchCheckMs, previewCheckMs } = require('./lib/launchDeadline');
+const RCJ = require('./lib/runCheckJobs');
 const { answerMs, fetchWithin } = require('./lib/answerWithin');
 const { plural } = require('./lib/plural');
 const { jsonOf, registerImplementRoutes } = require('./implementRoutes');
@@ -2399,21 +2400,37 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
 //  Submit notebook run
 // ═══════════════════════════════════════════════════
 
-app.post('/api/run/check', requireToken, async (req, res) => {
+// REQ-793 (C65-CLS5K): the answer of one run check, as the send of it to whichever request collects it (runChecks below), so the request answers within a fixed bound.
+async function runCheckAnswer(req, params) {
   try {
-    const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
     const { reads, access, model } = await checkLaunchReads(req, params, true);
     if (reads.refusal) {
       // RC7W-W1b-09: Review asks once: every table it named that the person cannot read, listable or not (the person already holds these names).
       const asked = new Set(String(params['01_uc_metadata'] || '').split(',').map((n) => n.trim().toLowerCase()));
       const all = (reads.refusal.lost || []).filter((n) => asked.has(String(n).toLowerCase()));
-      return PM_ERROR.sendFailure(res, reads.refusal.status, reads.refusal.message, { ...refusalExtra(reads.refusal), ...(all.length ? { unreadable_all: all } : {}) });
+      const { refusal } = reads;
+      return (res) => PM_ERROR.sendFailure(res, refusal.status, refusal.message, { ...refusalExtra(refusal), ...(all.length ? { unreadable_all: all } : {}) });
     }
-    res.json({ permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) });
+    const body = { permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) };
+    return (res) => res.json(body);
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
-    PM_ERROR.sendFailure(res, code, err.message);
+    return (res) => PM_ERROR.sendFailure(res, code, err.message);
   }
+}
+
+const runChecks = RCJ.createCheckJobs();
+const RUN_CHECK_PENDING = 'the tables you picked';
+// One check per person and scope: the wizard's next ask joins the check in flight instead of starting another.
+const runCheckKey = (req, params) => crypto.createHash('sha256').update(`${personTokenOf(req) || ''}\n${JSON.stringify(params)}`).digest('hex');
+
+app.post('/api/run/check', requireToken, async (req, res) => {
+  const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
+  if (!personTokenOf(req)) return PM_ERROR.sendFailure(res, 401, RP.NO_PERSON_TOKEN);
+  const got = await runChecks.answer(runCheckKey(req, params), () => runCheckAnswer(req, params));
+  // still checking: the wizard keeps Next and Start off and asks again (StartWizard useRunCheck); nothing is refused yet
+  if (!got) return res.json({ permissions: [], warnings: [], pending: [RUN_CHECK_PENDING], check_pending: true, retry_after_ms: 3000 });
+  return got.value ? got.value(res) : PM_ERROR.sendFailure(res, 500, String((got.error && got.error.message) || got.error));
 });
 
 app.post('/api/run', requireToken, async (req, res) => {
@@ -3016,7 +3033,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
       return { reads: { ...reads, refusal }, access: nothing, model: [] };
     }
     return { reads, access, model };
-  })());
+  })(), preview ? previewCheckMs(process.env, RCJ.WORK_MS) : launchCheckMs());
 }
 
 const PROFILE_LINK_WAIT_MS = 3000;
