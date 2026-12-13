@@ -10,6 +10,18 @@ import { WIZ_TITLE } from '../../src/lib/startWizard.js';
 
 test.after(closeBrowser);
 
+// Start with runs (REQ-608 fix608d): the Home page the wizard probe never saw. Same fixture shape as the run-card tests.
+const agoMs = (ms) => new Date(Date.now() - ms).toISOString();
+const START_RUNS = { 81: 'Alpha Bakery', 82: 'Beta Foods' };
+const START_STATE = {
+  sessions: Object.entries(START_RUNS).map(([sid, name], i) => ({
+    session_id: sid, business_name: name, completed_percent: 100, processing_status: 'done', create_at: agoMs(60000 * (i + 1)), completed_on: agoMs(60000 * (i + 1)), business_runs: 1, business_rank: 1,
+    usecase_overview: { total: 4, high: 1, meets: 2, below: 1, domains: 2, unread: {}, avg_inspire_score: 7, preview_use_cases: [{ Name: 'Forecast demand', name_with_technique: null }], use_case_titles: ['Forecast demand', 'Cut energy', 'Route trucks', 'Spot waste'] } })),
+  portfolioRuns: [{ runs: '2', businesses: '2' }],
+  portfolioUseCases: [{ sid: null, is_total: '1', use_cases: '8', domains: '3', subdomains: '4', best_of_best: '0' }, ...Object.keys(START_RUNS).map((sid) => ({ sid, is_total: '0', use_cases: '4', domains: '2', subdomains: '2', best_of_best: '0' }))],
+  portfolioMvps: [{ sid: null, is_total: '1', mvps_started: '3', mvps_live: '2', mvps_building: '1', mvps_failed: '0', apps: '1', dashboards: '1', genie_spaces: '1', alerts: '0' }],
+};
+
 const PROBE = fs.readFileSync(new URL('./support/uiFlowProbe.js', import.meta.url), 'utf8');
 const RULES = ['hiddenChoices', 'plainChoices', 'smallTargets', 'lowContrast', 'hiddenUnderFooter'];
 const SIZE = { width: 1280, height: 800 };
@@ -111,6 +123,28 @@ for (const theme of ['light', 'dark']) {
     try {
       await ui.page.getByRole('heading', { name: /Build/ }).first().waitFor({ timeout: 25000 });
       check(`Build ${theme}`, await probe(ui.page));
+    } finally { await ui.close(); }
+  });
+
+  test(`REQ-608 probe, Start with runs, ${theme}: 0 plainChoices and 0 smallTargets (Recent | Value, Change, stat chips, totals header)`, async () => {
+    const ui = await openUi('choose', START_STATE, '', { mount, init: sized(theme) });
+    try {
+      await ui.page.locator('[data-run-sort]').waitFor({ timeout: 25000 });
+      const r = await probe(ui.page);
+      const bad = ['plainChoices', 'smallTargets', 'hiddenChoices'].filter((k) => r[k].length).map((k) => `${k} ${JSON.stringify(r[k])}`);
+      assert.deepEqual(bad, [], `Start ${theme}: ${bad.join('; ')}`);
+    } finally { await ui.close(); }
+  });
+
+  // fix608d: the Build detail asks for a money rule ("Set rule" link) when the estimate is set_rule; it is a target like any other.
+  test(`REQ-608 probe, Build with "Set rule", ${theme}: the Set rule link is at least 24 px high and nothing else is a small target`, async () => {
+    const withRule = (app) => { mount(app); app.get('/api/inspire/value/estimates', (_req, res) => res.json({ use_cases: { 'N01-U01': { status: 'set_rule' } } })); };
+    const ui = await openUi('app', { ...REVIEW_STATE, history: [] }, '', { mount: withRule, init: sized(theme) });
+    try {
+      await go(ui.page, '#/build/42/N01-U01');
+      await ui.page.locator('[data-value-set-rule]').first().waitFor({ timeout: 25000 });
+      const r = await probe(ui.page);
+      assert.deepEqual(r.smallTargets, [], `Build Set rule ${theme}: ${JSON.stringify(r.smallTargets)}`);
     } finally { await ui.close(); }
   });
 }

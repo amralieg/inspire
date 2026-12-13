@@ -17,7 +17,7 @@ function RuleEstimateLine({ estimate, className, onSetRule, oneLine = false }) {
     return (
       <p data-value-estimate="set-rule" className={base}>
         Set a money rule to see the value at stake.
-        {onSetRule && <button data-variant="secondary" type="button" className="lnk ms-2" onClick={onSetRule} data-value-set-rule="">Set rule</button>}
+        {onSetRule && <button data-variant="secondary" type="button" className="lnk ms-2 inline-flex min-h-6 items-center" onClick={onSetRule} data-value-set-rule="">Set rule</button>}
       </p>
     );
   }

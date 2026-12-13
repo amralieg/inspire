@@ -57,7 +57,7 @@ export default function PortfolioCards({ portfolio, error, sessions, active = ''
       <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 ${open ? 'border-b border-border' : ''}`}>
         <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-text-secondary">
           <button data-variant="secondary" type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md uppercase tracking-[0.18em] hover:text-text-primary">
+            className="inline-flex min-h-6 items-center gap-1.5 rounded-md uppercase tracking-[0.18em] hover:text-text-primary">
             <ChevronDown size={14} aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
             Totals in this go/inspire Database
           </button>
