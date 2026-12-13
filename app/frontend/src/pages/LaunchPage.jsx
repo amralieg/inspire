@@ -300,6 +300,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // ── Launch state ──
   const [launching, setLaunching] = useState(false);
+  const launchInFlight = useRef(false); // C69-DOUBLE-LAUNCH: state lags a double click, so one press at a time is held here
   const [launchError, setLaunchError] = useState('');
   const [launchNote, setLaunchNote] = useState(''); // C65-RUNLAUNCH-SYNC: what a launch that answered 202 is waiting on, in words
   const [launchId, setLaunchId] = useState(null); // REQ-585 9: the pending launch's session id; useServerCount reads how many tables the App has labelled for it
@@ -940,6 +941,15 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // The launch itself: the grant check, then the run. A profile id links the run to its profile once it is submitted.
   const launchNow = async (profileId = '') => {
+    if (launchInFlight.current) return;
+    launchInFlight.current = true;
+    try {
+      await launchNowOnce(profileId);
+    } finally {
+      launchInFlight.current = false;
+    }
+  };
+  const launchNowOnce = async (profileId = '') => {
     setLaunching(true);
     setLaunchError('');
     const finalParams = { ...params };
@@ -966,10 +976,11 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             profile_id: profileId || undefined,
           }),
         }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote }), { label: 'The launch' });
+        const runSession = data.session_id ? String(data.session_id) : finalParams['14_session_id']; // C69-DOUBLE-LAUNCH: a joined launch belongs to the first press's session
         clearWizardDraft(draftKey);
-        rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
+        rememberRunCurrency(runSession, finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);
-        onLaunched?.(finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
+        onLaunched?.(runSession, data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
           Array.isArray(data.warning_details) ? data.warning_details : []);
       } catch (err) {
         setLaunchError(parseApiErrorMessage(err.message));
