@@ -90,7 +90,7 @@ const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../fronte
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
-const { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
+const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
@@ -1870,11 +1870,18 @@ function effectiveOnce(req) {
 
 // REQ-420: the catalogs the App's service principal can read right now, or null when it cannot be asked. `listing` is the catalog
 // list the person's own token read, the only list the App checks.
-async function appCatalogGrants(req, listing = null, until = 0, only = null) {
+async function appCatalogGrants(req, listing = null, until = 0, only = null, ahead = null) {
   const token = await appOwnToken();
   if (!token) return null;
   // SEC-02 (F5): the App never lists catalogs for a person's pick; a listing the person's own token produced is the one that is checked.
-  return spGrantedCatalogs(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID, listing, until, only);
+  return spGrantedCatalogs(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID, listing, until, only, ahead);
+}
+
+// REQ-471: the grant reads of appCatalogGrants, started page by page while the catalogs are still being listed (null when the App has no credential).
+async function appGrantsAhead(req) {
+  const token = await appOwnToken();
+  // the App's own grants (heldOn reads, REQ-420), read ahead of the listing
+  return token ? readAhead(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID) : null;
 }
 
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.
@@ -1895,8 +1902,10 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     let raw = [];
     let restCut = false;
     let restErr = null;
+    // REQ-471: the App's grant reads start page by page while the catalogs are still being listed (hundreds of catalogs list ~60 at a time).
+    const ahead = await appGrantsAhead(req);
     try {
-      const listed = await answeredWithin(listCatalogs(dbFetch, req.dbHost, token, { browse: showUnreadable }), pickerBudgetMs(), LATE);
+      const listed = await answeredWithin(listCatalogs(dbFetch, req.dbHost, token, { browse: showUnreadable, onPage: ahead && ahead.onPage }), pickerBudgetMs(), LATE);
       if (listed === LATE) throw new Error('the catalog list passed the time budget');
       ({ items: raw, truncated: restCut } = listed);
     } catch (e) {
@@ -1935,7 +1944,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, deadline), Math.max(deadline - Date.now(), 0), LATE);
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, deadline, null, ahead), Math.max(deadline - Date.now(), 0), LATE);
     const granted = grantRead === LATE ? null : grantRead;
     if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {

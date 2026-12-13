@@ -1,7 +1,7 @@
 // REQ-416 browser check: every App style renders its kind's style at 1440x900 and 1280x800, with no console errors. The Agent page stays off.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { accessSync, constants, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +10,8 @@ import { DECIDE, appInfo, openApp, serveDist } from './harness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP_SHELL = join(HERE, '..', '..');
-// Screenshots go to APP_STYLE_SHOTS when set (a fresh folder per run), else to the system temp folder.
-const SHOTS = process.env.APP_STYLE_SHOTS || join(tmpdir(), 'app-style-shots');
+// Screenshots go to APP_STYLE_SHOTS when set, else to a fresh per-run temp folder (a fixed /tmp folder may belong to another user: EACCES).
+const SHOTS = process.env.APP_STYLE_SHOTS || mkdtempSync(join(tmpdir(), 'app-style-shots-'));
 const REGISTRY = JSON.parse(readFileSync(join(APP_SHELL, 'kinds.json'), 'utf8'));
 const SIZES = [[1440, 900], [1280, 800]];
 // One representative kind per style. Each kind is served from the App example of its own layout.
@@ -28,6 +28,11 @@ const errorsOf = (seen) => seen.errors.filter((e) => !/favicon|Failed to load re
 
 let served;
 let browser;
+
+test('REQ-070: the screenshot folder is a fresh per-run folder this run can write, never a shared fixed /tmp path', () => {
+  if (!process.env.APP_STYLE_SHOTS) assert.notEqual(SHOTS, join(tmpdir(), 'app-style-shots'));
+  accessSync(SHOTS, constants.W_OK);
+});
 
 before(async () => {
   mkdirSync(SHOTS, { recursive: true });
