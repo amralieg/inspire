@@ -1519,6 +1519,8 @@ def step_deploy_source(ctx):
     app_yaml_path = ctx["APP_YAML_PATH"]
     wanted_yaml = ctx["WANTED_YAML"]
     app_url = ctx.get("app_url", "")
+    if ctx.get("SCHEMA_MODE") and ctx.get("NEW_SP_APP_ID"):
+        print(f"  {_mvp_folder_access(api, ctx['NOTEBOOK_PATH'], ctx['NEW_SP_APP_ID'])}")
 
     unread = unasked = None
     for attempt in range(1, APP_DEPLOY_TRIES + 1):
@@ -1913,6 +1915,20 @@ def _shared_output_access(api, notebook_path, sp):
         return True, f"CAN_MANAGE on {folder} for {sp}, the folder a run falls back to when a person's own folder cannot take the App: ✅"
     return False, (f"{sp} cannot write {folder} ({_api_message(resp)}), so a run has no folder the App can always write. "
                    f"A workspace admin can give {sp} Can Manage on it")
+
+
+MVP_FOLDER_NAME = "mvp"  # the folder every Implement build writes to; the agent's IMPLEMENT_ROOT_DIR is the same name (C67-MVP-BUILD-FAIL)
+
+
+def _mvp_folder_access(api, notebook_path, sp):
+    """Schema mode: Implement creates nested folders for every MVP, which needs CAN_MANAGE on the folder it writes to. The notebook folder keeps its
+    read-only grant in schema mode (C66-INST-SCHEMA-NOREAD), so the App's principal gets CAN_MANAGE only on its own `mvp` folder under it."""
+    folder = posixpath.join(posixpath.dirname(notebook_path), MVP_FOLDER_NAME)
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Implement has no folder to build MVPs in. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
 
 
 def _shown(names, limit=SCAN_SHOWN):
