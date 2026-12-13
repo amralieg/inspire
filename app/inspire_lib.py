@@ -31041,6 +31041,7 @@ def implement_app_alert_folder(base: str, app_name: str) -> str:
 
 IMPLEMENT_MVP_DIR = "mvp"
 IMPLEMENT_NOTEBOOKS_DIR = "notebooks"
+IMPLEMENT_ROOT_DIR = "mvp"  # made by the schema-mode installer under the App folder, with CAN_MANAGE for the App only; the App folder stays CAN_READ
 IMPLEMENT_KEPT_FOLDER_KINDS = ("NOTEBOOK", "FILE", "DIRECTORY")
 _IMPLEMENT_UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 
@@ -65218,13 +65219,25 @@ class JobLauncher:
             return {"available": None, "route": "", "base": "", "model": "", "fix": "",
                     "reason": f"go/inspire could not check Databricks AI: {redact_error(error, max_chars=300)}"}
 
+    def _implement_output_root(self, app_folder: str) -> str:
+        """The folder every MVP is built in: the `mvp` folder the installer made under the App folder when the App's principal cannot manage
+        the App folder itself (schema mode, C67-MVP-BUILD-FAIL); the App folder otherwise."""
+        output = os.path.join(app_folder, IMPLEMENT_ROOT_DIR)
+        try:
+            found = self.w_client.workspace.get_status(output)
+        except Exception as error:
+            if not implement_is_not_found(error):
+                self.logger.debug(f"[IMPLEMENT-FOLDER] {output} could not be read, so MVPs are built in {app_folder}: {redact_error(error)[:300]}")
+            return app_folder
+        return output if "DIRECTORY" in str(getattr(found, "object_type", "")).upper() else app_folder
+
     def _implement_root(self) -> str:
         if not getattr(self, "_implement_root_dir", ""):
             path = JobLauncher.get_current_notebook_path()
             if not path:
                 raise RuntimeError("go/inspire could not read the path of the notebook it runs as, so it does not know the folder of the "
                                    "go/inspire App that holds every MVP")
-            self._implement_root_dir = canonical_workspace_path(os.path.dirname(str(path).rstrip("/")))
+            self._implement_root_dir = self._implement_output_root(canonical_workspace_path(os.path.dirname(str(path).rstrip("/"))))
         return self._implement_root_dir
 
     def _implement_business_dir(self) -> str:
