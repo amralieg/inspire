@@ -27,7 +27,7 @@ export default function ModalDialog({ titleId, title, onClose, overlayAttrs = {}
             <div className="flex shrink-0 items-start gap-3 border-b border-border px-5 pt-5 pb-3">
               <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold text-text-primary">{title}</h2>
               {dismissible && (
-                <button type="button" onClick={() => closeRef.current?.()} aria-label={closeLabel} title="Close (Esc)"
+                <button data-variant="secondary" type="button" onClick={() => closeRef.current?.()} aria-label={closeLabel} title="Close (Esc)"
                   className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle">
                   <X size={16} />
                 </button>

@@ -97,13 +97,13 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
       {notUsed.map((phrase) => (
         <div key={phrase} data-not-used="" className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
           <span className="text-text-primary">Not used yet: {phrase}</span>
-          <button type="button" className={button} onClick={() => edit(`${text.replace(/\s+$/, '')}\n${phrase}`)}>Add as use case</button>
+          <button data-variant="secondary" type="button" className={button} onClick={() => edit(`${text.replace(/\s+$/, '')}\n${phrase}`)}>Add as use case</button>
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={button} onClick={() => fileRef.current && fileRef.current.click()}>Upload a file</button>
+        <button data-variant="secondary" type="button" className={button} onClick={() => fileRef.current && fileRef.current.click()}>Upload a file</button>
         <input ref={fileRef} type="file" accept=".csv,.xlsx,.txt" hidden aria-label="Upload use cases (CSV, XLSX or TXT)" onChange={upload} />
-        <button type="button" className={button} aria-expanded={runsOpen} onClick={openRuns}>From a previous run</button>
+        <button data-variant="secondary" type="button" className={button} aria-expanded={runsOpen} onClick={openRuns}>From a previous run</button>
         <span className="text-xs text-text-secondary">CSV, XLSX or TXT: a name column, then a description column.</span>
       </div>
       {runsOpen && (
@@ -112,7 +112,7 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
           {runsError && <PlainMessage text={runsError} className="text-sm text-db-red-fg" />}
           {runs && !runs.length && !runsError && <p className="text-sm text-text-secondary">No runs yet.</p>}
           {(runs || []).map((run) => (
-            <button key={run.session_id} type="button" disabled={busy} onClick={() => pickRun(run)}
+            <button data-variant="secondary" key={run.session_id} type="button" disabled={busy} onClick={() => pickRun(run)}
               className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-start text-sm hover:bg-surface">
               <span className="text-text-primary">{run.business_name || `Run ${run.session_id}`}</span>
               <span className="text-xs text-text-secondary">{formatWhen(run.create_at)}</span>

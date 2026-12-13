@@ -79,7 +79,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-db-red-fg">Value map</h2>
         <div role="group" aria-label="Domains" className="flex flex-wrap gap-2">
           {domains.map((d) => (
-            <button key={d} type="button" dir="auto" aria-pressed={hidden === d} onClick={() => setHidden(hidden === d ? null : d)}
+            <button data-variant="secondary" key={d} type="button" dir="auto" aria-pressed={hidden === d} onClick={() => setHidden(hidden === d ? null : d)}
               title={hidden === d ? 'Show every domain' : `Show only ${d}`}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-smooth ${hidden === d ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-db-red/25'}`}>
               <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: colorOf(d) }} />

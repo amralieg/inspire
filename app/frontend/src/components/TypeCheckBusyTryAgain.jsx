@@ -4,7 +4,7 @@ export default function TypeCheckBusyTryAgain({ name, onTryAgain }) {
   return (
     <>
       <span>{name}: go/inspire could not check this table's type right now.</span>
-      <button type="button" onClick={onTryAgain} className="underline">Try again</button>
+      <button data-variant="secondary" type="button" onClick={onTryAgain} className="underline">Try again</button>
     </>
   );
 }

@@ -313,7 +313,7 @@ function Rail({ groups, listLoading, query, assets = [], mvp = '', assetLabels =
                 const on = item.id === shownId;
                 const building = group.id === 'in_progress';
                 return (
-                  <button
+                  <button data-variant="secondary"
                     key={item.id}
                     type="button"
                     aria-current={on ? 'true' : undefined}
@@ -347,7 +347,7 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
     <section aria-label="Filter from Start" data-build-filter={filter.key} className="rounded-xl border border-border bg-bg-subtle px-3 py-2.5 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="min-w-0 text-[12px] font-medium text-text-primary">{buildFilterText(filter, sessionId)}</p>
-        <button type="button" onClick={onClear}
+        <button data-variant="secondary" type="button" onClick={onClear}
           className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">
           <XCircle size={14} aria-hidden /> Clear
         </button>
@@ -357,7 +357,7 @@ function BuildFilterStrip({ filter, sessionId, onPickRun, onClear }) {
           {filter.runs.map((run) => {
             const on = run.session_id === String(sessionId);
             return (
-              <button key={run.session_id} type="button" data-build-run={run.session_id} aria-pressed={on} onClick={() => { if (!on) onPickRun(run.session_id); }}
+              <button data-variant="secondary" key={run.session_id} type="button" data-build-run={run.session_id} aria-pressed={on} onClick={() => { if (!on) onPickRun(run.session_id); }}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
                   on ? 'border-db-red/50 bg-surface text-db-red-fg' : 'border-border bg-surface text-text-primary hover:bg-bg-subtle'}`}>
                 {run.name} <span className="font-mono text-text-secondary">{run.count}</span>
@@ -602,7 +602,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
       {signedOut && (
         <div role="alert" data-signed-out="" className={`${ERROR_BOX} flex flex-wrap items-center gap-3`}>
           <span>Your Databricks sign-in has expired, so go/inspire stopped checking. Reload the page to sign in again.</span>
-          <button type="button" onClick={() => globalThis.location.reload()} className="rounded-md border border-error/40 bg-surface px-3 py-1 text-xs font-semibold text-error-fg hover:bg-bg-subtle">Reload</button>
+          <button data-variant="secondary" type="button" onClick={() => globalThis.location.reload()} className="rounded-md border border-error/40 bg-surface px-3 py-1 text-xs font-semibold text-error-fg hover:bg-bg-subtle">Reload</button>
         </div>
       )}
       {railError && !signedOut && <PlainMessage text={railError} className={ERROR_BOX} onRetry={() => loadRail().catch((e) => setRailError(e.message))} copy />}
@@ -692,7 +692,7 @@ function VersionRow({ card, version, locked, lockedReason, pending, confirming, 
         <span className="font-semibold text-text-primary">Version {version.version}</span>
         {version.at && <span className="text-text-secondary">· {formatWhen(version.at, version.at)}</span>}
         <span className="rounded-full border border-border px-1.5 py-px text-xs text-text-secondary">{statusChip(version.status, null, version).label}</span>
-        <button type="button" disabled={locked || confirming} title={lockedReason || undefined} onClick={onAsk} aria-label={`Roll back to ${name}`} className={`ms-auto ${OUTLINE_BUTTON}`}>
+        <button data-variant="secondary" type="button" disabled={locked || confirming} title={lockedReason || undefined} onClick={onAsk} aria-label={`Roll back to ${name}`} className={`ms-auto ${OUTLINE_BUTTON}`}>
           <History size={14} /> Roll back
         </button>
       </div>
@@ -712,7 +712,7 @@ function VersionRow({ card, version, locked, lockedReason, pending, confirming, 
             <Button type="button" disabled={locked} onClick={onConfirm} size="sm">
               {pending ? <Loader2 size={14} className="animate-spin" /> : <History size={14} />} Roll back
             </Button>
-            <button type="button" onClick={onCancel} className={OUTLINE_BUTTON}>Cancel</button>
+            <button data-variant="secondary" type="button" onClick={onCancel} className={OUTLINE_BUTTON}>Cancel</button>
           </div>
         </div>
       )}
@@ -1583,9 +1583,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" data-permission-see="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
+        <button data-variant="secondary" type="button" data-permission-see="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
           className="inline-flex h-8 items-center justify-center px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle">See the grant</button>
-        <button type="button" data-permission-request="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
+        <button data-variant="secondary" type="button" data-permission-request="" onClick={() => raisePermissions(noteGrants, { retry: () => loadStatus().catch(() => {}) }, { explicit: true })}
           className="text-xs text-text-secondary underline underline-offset-2 hover:text-text-primary">Request permission</button>
       </div>
     </section>
@@ -1627,7 +1627,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </div>
       )}
       {grantedAll && latest?.asset_status?.app?.state === 'failed' && (
-        <button type="button" data-app-publish="" onClick={rerun} disabled={rerunBusy}
+        <button data-variant="secondary" type="button" data-app-publish="" onClick={rerun} disabled={rerunBusy}
           className="rounded-md border border-warning/40 px-2.5 py-1 text-[12px] font-medium text-warning-fg hover:bg-warning-bg/70 disabled:opacity-60">Publish now</button>
       )}
       {readsLeft.tables.length > 0 && (() => {
@@ -1637,16 +1637,16 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         const check = choices.find((c) => c.id === 'check');
         return (
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" data-app-reads-primary={primary.id} disabled={readsBusy !== ''} onClick={() => pickReads(primary)}
+            <button data-variant="secondary" type="button" data-app-reads-primary={primary.id} disabled={readsBusy !== ''} onClick={() => pickReads(primary)}
               className="inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50">
               {readsBusy === primary.id ? <Loader2 size={14} className="animate-spin" /> : null} {primary.label}
             </button>
-            <button type="button" data-app-reads-choice={check.id} disabled={readsBusy !== ''} onClick={() => pickReads(check)}
+            <button data-variant="secondary" type="button" data-app-reads-choice={check.id} disabled={readsBusy !== ''} onClick={() => pickReads(check)}
               className="text-xs text-text-secondary underline underline-offset-2 hover:text-text-primary disabled:opacity-50">
               {check.label}
             </button>
             {primary.id === 'grant' && (
-              <button type="button" data-app-reads-choice="copy" disabled={readsBusy !== ''} onClick={() => pickReads(choices.find((c) => c.id === 'copy'))}
+              <button data-variant="secondary" type="button" data-app-reads-choice="copy" disabled={readsBusy !== ''} onClick={() => pickReads(choices.find((c) => c.id === 'copy'))}
                 className="text-xs text-text-secondary underline underline-offset-2 hover:text-text-primary disabled:opacity-50">
                 {choices.find((c) => c.id === 'copy').label}
               </button>
@@ -1745,7 +1745,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               <div className="space-y-1">
                 <div className="text-xs font-bold uppercase tracking-[0.18em] text-text-secondary">Failed outputs</div>
                 {failedOutputs.map((o) => (
-                  <button
+                  <button data-variant="secondary"
                     key={o.id}
                     type="button"
                     disabled={locked}
@@ -1763,7 +1763,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       </section>
       <section aria-label="History" className={PANEL_CLASS}>
         <h3>
-          <button
+          <button data-variant="secondary"
             type="button"
             aria-expanded={historyOpen}
             aria-controls={`${viewId}-history`}
@@ -1958,7 +1958,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
   const needsAttention = Boolean(failureBanner) || Boolean(readsCard) || Boolean(rebuildBanner) || missing.length > 0 || Boolean(edited) || Boolean(held);
 
   const stop = stopAction && (
-    <button type="button" data-stop-build="" disabled={readOnly || actionBusy !== ''} title={lockedReason || undefined} onClick={() => runControl(stopAction)} className={DANGER_BUTTON}>
+    <button data-variant="secondary" type="button" data-stop-build="" disabled={readOnly || actionBusy !== ''} title={lockedReason || undefined} onClick={() => runControl(stopAction)} className={DANGER_BUTTON}>
       {actionBusy === `${stopAction.asset}:${stopAction.action}` ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />} {stopAction.label}
     </button>
   );
@@ -2003,7 +2003,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
                   <Sparkles size={14} /> {CHANGE_CHOICES_LABEL}
                 </Button>
               )}
-              <button type="button" disabled={active || submitBusy} title={active ? 'Wait for this run to finish' : undefined} onClick={() => setUninstalling(true)} className={DANGER_BUTTON}>
+              <button data-variant="secondary" type="button" disabled={active || submitBusy} title={active ? 'Wait for this run to finish' : undefined} onClick={() => setUninstalling(true)} className={DANGER_BUTTON}>
                 <Trash2 size={14} /> <span className={PHONE_ICON_ONLY}>Uninstall this use case</span>
               </button>
             </>

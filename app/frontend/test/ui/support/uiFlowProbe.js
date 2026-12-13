@@ -44,6 +44,7 @@
   const smallTargets = [];
   const unnamed = [];
   let primaries = 0;
+  const primaryList = [];
   for (const el of root.querySelectorAll('button, a, input, select, [role=button], [role=checkbox]')) {
     if (!vis(el)) continue;
     const r = el.getBoundingClientRect();
@@ -51,7 +52,7 @@
     if (el.type !== 'checkbox' && el.type !== 'radio' && (r.width < 24 || r.height < 24)) smallTargets.push(`${nameOf(el).slice(0, 30) || '?'} ${Math.round(r.width)}x${Math.round(r.height)}`);
     if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') {
       const v = el.getAttribute('data-variant'); const c = rgba(getComputedStyle(el).backgroundColor);
-      if (v ? v === 'primary' : c[3] >= 0.9 && (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60 || lum(c) <= 0.3)) primaries++;
+      if (v ? v === 'primary' : c[3] >= 0.9 && (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60 || lum(c) <= 0.3)) { primaries++; primaryList.push(nameOf(el).slice(0, 20) + " :: " + (el.getAttribute("class") || "").slice(0, 110)); }
     }
   }
   const lowContrast = [];
@@ -101,5 +102,5 @@
     }
   }
   const longLists = [...root.querySelectorAll('p, div, span')].filter((el) => vis(el) && el.children.length === 0 && (el.innerText.match(/,/g) || []).length >= 5).map((el) => `${(el.innerText.match(/,/g) || []).length + 1} items: ${el.innerText.slice(0, 60)}`);
-  return JSON.stringify({ hiddenChoices, plainChoices, smallTargets, lowContrast: lowContrast.slice(0, 10), primaries, wrapped, duplicates, unnamed: unnamed.slice(0, 5), longLists, hiddenUnderFooter, dialog: rect(root), footer: rect(footer), action: rect(lastBtn) });
+  return JSON.stringify({ hiddenChoices, plainChoices, smallTargets, lowContrast: lowContrast.slice(0, 10), primaries, primaryList, buttonList: [...root.querySelectorAll('button')].filter(vis).map((b) => nameOf(b).slice(0, 24) + '/' + (b.getAttribute('data-variant') || '-')).slice(0, 40), wrapped, duplicates, unnamed: unnamed.slice(0, 5), longLists, hiddenUnderFooter, dialog: rect(root), footer: rect(footer), action: rect(lastBtn) });
 })();

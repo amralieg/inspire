@@ -20,7 +20,7 @@ function MvpTiles({ counts, active, onPick }) {
   return (
     <div role="group" aria-label="MVPs" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
       {MVP_TILES.map(({ id, label, icon: Icon }) => (
-        <button
+        <button data-variant="secondary"
           key={id}
           type="button"
           aria-pressed={active === id}

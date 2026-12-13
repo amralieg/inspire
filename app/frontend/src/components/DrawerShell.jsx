@@ -73,7 +73,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
 
   const panel = (
     <>
-      {!side && <button type="button" aria-label={closeLabel} className="absolute inset-0 bg-black/40 cursor-default" style={SCRIM_STYLE} onClick={onClose} />}
+      {!side && <button data-variant="secondary" type="button" aria-label={closeLabel} className="absolute inset-0 bg-black/40 cursor-default" style={SCRIM_STYLE} onClick={onClose} />}
     <div
       ref={panelRef}
       tabIndex={-1}
@@ -95,7 +95,7 @@ export default function DrawerShell({ label, closeLabel, closeButtonLabel = 'Clo
           <div className="min-w-0 flex-1">{title}</div>
           <div className="flex shrink-0 items-center gap-1">
             {actions}
-            <button type="button" onClick={onClose} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle" aria-label={closeButtonLabel} title="Close (Esc)">
+            <button data-variant="secondary" type="button" onClick={onClose} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle" aria-label={closeButtonLabel} title="Close (Esc)">
               <X size={16} />
             </button>
           </div>

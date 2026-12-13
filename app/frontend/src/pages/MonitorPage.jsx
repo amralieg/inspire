@@ -529,7 +529,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                   {outcome.emptyTables.slice(0, 10).join(', ')}
                   {outcome.emptyTables.length > 10 ? ` and ${outcome.emptyTables.length - 10} more` : ''}.{' '}
                   {onGenerateData
-                    ? <button type="button" onClick={onGenerateData} className="font-semibold underline">Add sample rows on the Generate data page</button>
+                    ? <button data-variant="secondary" type="button" onClick={onGenerateData} className="font-semibold underline">Add sample rows on the Generate data page</button>
                     : 'Add sample rows on the Generate data page'}, then run again.
                 </p>
               )}
@@ -645,7 +645,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             <ConsultantSavedBox className="w-full" counts={savedCounts} got={consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
-              <button type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"
+              <button data-variant="secondary" type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"
                 className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-start shadow-sm hover:bg-bg-subtle/50 transition-smooth">
                 <Layers size={16} className="shrink-0 text-text-secondary" aria-hidden="true" />
                 <span className="min-w-0 flex-1">

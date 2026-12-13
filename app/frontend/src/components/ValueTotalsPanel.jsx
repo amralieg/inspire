@@ -239,7 +239,7 @@ export function ConsultantSavedBox({ got: raw, counts, currency = '', className 
   return (
     <div data-inspire-value-box="" data-consultant-saved="" data-metric="saved" className={`inline-flex min-w-[8rem] flex-col rounded-lg border px-3 py-1.5 ${metricStyle('saved').box} ${className}`}>
       <span className="font-semibold uppercase tracking-wide text-text-secondary">Discovery effort saved</span>
-      {counts ? <button type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button> : <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>}
+      {counts ? <button data-variant="secondary" type="button" data-consultant-open="" aria-expanded={open} aria-label="Discovery cost: show the hours" onClick={() => setOpen(!open)} className="self-start text-start text-[18px] font-extrabold tabular-nums text-success-fg underline decoration-dotted underline-offset-4">{moneyText(got.currency, got.amount)}</button> : <span className="text-[18px] font-extrabold tabular-nums text-success-fg">{moneyText(got.currency, got.amount)}</span>}
       <span className="text-caption text-text-secondary">{`${got.hours} hours at ${moneyText(got.currency, got.rate_per_hour)} an hour`}</span>
       <span className="text-caption text-text-secondary">{CONSULTANT_COPY}</span>
       {open && counts && <ConsultantHours counts={counts} className="mt-2 border-t border-border pt-2" />}

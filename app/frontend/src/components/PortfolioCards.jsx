@@ -56,7 +56,7 @@ export default function PortfolioCards({ portfolio, error, sessions, active = ''
     <section aria-label="Across all runs" data-portfolio="" className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
       <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 ${open ? 'border-b border-border' : ''}`}>
         <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-text-secondary">
-          <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}
+          <button data-variant="secondary" type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-md uppercase tracking-[0.18em] hover:text-text-primary">
             <ChevronDown size={14} aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
             Totals in this go/inspire Database
@@ -78,7 +78,7 @@ export default function PortfolioCards({ portfolio, error, sessions, active = ''
                   return (
                     <li key={card.key} className="min-w-0">
                       {action.live ? (
-                        <button
+                        <button data-variant="secondary"
                           type="button"
                           data-portfolio-card={card.key}
                           aria-label={action.label}

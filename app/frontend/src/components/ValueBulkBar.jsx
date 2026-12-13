@@ -9,13 +9,13 @@ export function ValueBulkBar({ shown, selected, onSelectAll, onClear, onGenerate
   return (
     <div role="toolbar" aria-label="Actions for the selected use cases" data-value-bulk-bar="" className="sticky top-0 z-10 mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-black py-2 pe-2 ps-4 text-xs text-white shadow-lg">
       <span className="me-2 font-semibold tabular-nums">{selected} selected</span>
-      {onBuild && <button type="button" onClick={onBuild} className={primary}>Build MVP for {selected}</button>}
-      {onCalculate && <button type="button" onClick={onCalculate} disabled={Boolean(calcBusy)} title={calcBusy || undefined} className={`${action} disabled:cursor-not-allowed disabled:opacity-50`}>{calcBusy || `Calculate value for ${selected}`}</button>}
-      {onGenerate && <button type="button" onClick={onGenerate} className={action}>{allDocsMade ? 'Re-generate docs' : 'Generate docs'} for {selected}</button>}
-      {onUninstall && uninstallCount > 0 && <button type="button" onClick={onUninstall} className={action}>Uninstall {uninstallCount} Apps</button>}
+      {onBuild && <button data-variant="secondary" type="button" onClick={onBuild} className={primary}>Build MVP for {selected}</button>}
+      {onCalculate && <button data-variant="secondary" type="button" onClick={onCalculate} disabled={Boolean(calcBusy)} title={calcBusy || undefined} className={`${action} disabled:cursor-not-allowed disabled:opacity-50`}>{calcBusy || `Calculate value for ${selected}`}</button>}
+      {onGenerate && <button data-variant="secondary" type="button" onClick={onGenerate} className={action}>{allDocsMade ? 'Re-generate docs' : 'Generate docs'} for {selected}</button>}
+      {onUninstall && uninstallCount > 0 && <button data-variant="secondary" type="button" onClick={onUninstall} className={action}>Uninstall {uninstallCount} Apps</button>}
       <span className="ms-auto flex items-center gap-1">
-        {!all && <button type="button" onClick={() => onSelectAll(true)} className={ghost}>Select all</button>}
-        <button type="button" onClick={onClear} className={ghost}>Clear</button>
+        {!all && <button data-variant="secondary" type="button" onClick={() => onSelectAll(true)} className={ghost}>Select all</button>}
+        <button data-variant="secondary" type="button" onClick={onClear} className={ghost}>Clear</button>
       </span>
     </div>
   );

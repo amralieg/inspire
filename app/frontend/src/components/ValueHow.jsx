@@ -26,7 +26,7 @@ export default function ValueHow({ yearly, onOpen }) {
     : "go/inspire's first estimate; nobody has checked the numbers yet";
   return (
     <div className="mt-1.5" onClick={stop} onKeyDown={stop}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-caption font-semibold text-db-red-fg hover:underline underline-offset-2">
+      <button data-variant="secondary" type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-caption font-semibold text-db-red-fg hover:underline underline-offset-2">
         <Info size={14} className="me-1 inline align-[-2px]" aria-hidden="true" />{`How we got this number ${open ? '▴' : '▾'}`}
       </button>
       {open && (
@@ -58,7 +58,7 @@ export default function ValueHow({ yearly, onOpen }) {
             {` · ${who}.`}
           </p>
           <p className="flex flex-wrap items-center gap-x-2">
-            {onOpen && <button type="button" onClick={onOpen} className="font-semibold text-db-red-fg hover:underline underline-offset-2">Open the full calculation</button>}
+            {onOpen && <button data-variant="secondary" type="button" onClick={onOpen} className="font-semibold text-db-red-fg hover:underline underline-offset-2">Open the full calculation</button>}
           </p>
         </div>
       )}

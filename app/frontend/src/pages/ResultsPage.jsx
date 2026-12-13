@@ -1498,7 +1498,7 @@ export default function ResultsPage({
             <div className="flex-1">
               <p className="text-sm font-semibold text-text-primary mb-1">Could not load the runs</p>
               <PlainMessage text={sessionsError} className="text-xs text-text-secondary mb-3" />
-              <button onClick={() => { setResults(null); setSelectedSessionId(null); handleLoadSessions(false); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-db-red-fg bg-db-red-50 border border-db-red/20 rounded-lg hover:bg-db-red/10 transition-smooth">
+              <button data-variant="secondary" onClick={() => { setResults(null); setSelectedSessionId(null); handleLoadSessions(false); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-db-red-fg bg-db-red-50 border border-db-red/20 rounded-lg hover:bg-db-red/10 transition-smooth">
                 <RefreshCw size={14} /> Retry
               </button>
             </div>
@@ -1583,7 +1583,7 @@ export default function ResultsPage({
                     >
                       <div className="min-w-0">
                         {/* REQ-594m: the run button holds no other control; the value line (with its info button) sits beside it, over the stretched button. */}
-                        <button type="button" onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
+                        <button data-variant="secondary" type="button" onClick={() => { setSelectedSessionId(s.session_id); loadResults(s.session_id, s); }}
                           className="block w-full text-start before:absolute before:inset-0 before:rounded-lg before:content-['']">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-text-primary">
@@ -1682,7 +1682,7 @@ export default function ResultsPage({
                   The final catalog keeps the ones that pass every check. Results will be enriched as the pipeline progresses. {START_MVP_LABEL} opens on each use case once the run has saved it.
                 </span>
               </div>
-              <button
+              <button data-variant="secondary"
                 onClick={() => loadResults(selectedSessionId)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-warning-fg border border-warning/30 rounded-md hover:bg-warning/10 transition-smooth"
               >
@@ -1702,7 +1702,7 @@ export default function ResultsPage({
             <ResultsNav view={view} onView={showView} useCaseCount={archiveCounts.active}
               stickyClass={embedded ? 'top-4 md:max-h-[min(32rem,72vh)]' : 'top-20 md:max-h-[calc(100dvh-5rem)]'}>
               <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-                <button
+                <button data-variant="secondary"
                   type="button"
                   onClick={() => setDomainPanelOpen((o) => !o)}
                   aria-expanded={domainPanelOpen}
@@ -1735,7 +1735,7 @@ export default function ResultsPage({
                 {domainPanelOpen && (
                 <div className="p-1.5 space-y-0.5">
                   {/* All domains */}
-                  <button
+                  <button data-variant="secondary"
                     onClick={() => setFilterDomain('all')}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-start transition-smooth ${
                       filterDomain === 'all'
@@ -1768,7 +1768,7 @@ export default function ResultsPage({
                     return (
                       <div key={d}>
                         <div className="flex items-center">
-                          <button
+                          <button data-variant="secondary"
                             onClick={() => { setFilterDomain(active ? 'all' : d); setFilterSubdomain('all'); }}
                             className={`flex-1 flex items-start gap-2 px-2 py-2 rounded-lg text-start transition-smooth ${
                               active
@@ -1802,7 +1802,7 @@ export default function ResultsPage({
                             {Object.entries(subs).map(([sd, sdCount]) => {
                               const sdActive = filterSubdomain === sd && filterDomain === d;
                               return (
-                                <button
+                                <button data-variant="secondary"
                                   key={sd}
                                   onClick={() => {
                                     setFilterDomain(d);
@@ -1966,7 +1966,7 @@ export default function ResultsPage({
                         const active = filterPriority === p;
                         const cnt = builtUseCases.filter((uc) => tierOfUc.get(uc) === p).length;
                         return (
-                          <button
+                          <button data-variant="secondary"
                             key={p}
                             data-tier-filter={p}
                             onClick={() => setFilterPriority(active ? 'all' : p)}
@@ -1987,13 +1987,13 @@ export default function ResultsPage({
                   {/* RC11K3-K11-02: Active/Archived and Help me choose stay visible; only the advanced filters fold. */}
               <div role="group" aria-label="Show active or archived use cases" data-archive-views="" className="flex shrink-0 gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
                 {ARCHIVE_VIEWS.map((view) => (
-                  <button
+                  <button data-variant="secondary"
                     key={view.id}
                     type="button"
                     onClick={() => setArchiveView(view.id)}
                     aria-pressed={archiveView === view.id}
                     data-archive-view={view.id}
-                    className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
+                    className={`flex min-h-14 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-caption font-semibold transition-smooth ${
                       archiveView === view.id ? 'bg-db-red-50 text-db-red-fg border border-db-red/20' : 'text-text-secondary border border-transparent hover:bg-bg-subtle'
                     }`}
                   >
@@ -2008,14 +2008,14 @@ export default function ResultsPage({
                   </Button>
 
                   {/* REQ-510 L5: the six advanced filters sit behind one More filters button. */}
-                  <button type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
+                  <button data-variant="secondary" type="button" aria-expanded={moreFiltersOpen} aria-controls="review-more-filters" onClick={() => setMoreFiltersOpen((o) => !o)}
                     className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Filter size={14} />Advanced
                   </button>
                   {moreFiltersOpen && (
                   <div id="review-more-filters" className="contents">
                   {/* Favorites toggle */}
-                  <button
+                  <button data-variant="secondary"
                     type="button"
                     onClick={() => setShowFavoritesOnly(p => !p)}
                     aria-pressed={showFavoritesOnly}
@@ -2035,7 +2035,7 @@ export default function ResultsPage({
 
                   {/* REQ-510 L5, REQ-538: Best of Best and the priority pills fold under More filters to keep the Review header at 24 controls. */}
                   {starredCount > 0 && (
-                    <button
+                    <button data-variant="secondary"
                       type="button"
                       onClick={() => setShowBestOfBestOnly(!showBestOfBestOnly)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-smooth ${
@@ -2154,7 +2154,7 @@ export default function ResultsPage({
                   </select>
 
                   {/* REQ-658: Download Excel lives on the Use cases tab, under More filters (24-control cap). */}
-                  <button type="button" onClick={async () => {
+                  <button data-variant="secondary" type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
                     const url = URL.createObjectURL(await buildUseCasesXlsx(allFilteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'xlsx', { appUrl: appBaseUrl(), sessionId: selectedSessionId }));
                     Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name }).click();
@@ -2162,7 +2162,7 @@ export default function ResultsPage({
                   }} className="inline-flex items-center gap-1 px-2 py-1.5 text-caption font-medium border border-border rounded-lg bg-bg text-text-secondary hover:border-border-strong transition-smooth">
                     <Download size={14} aria-hidden />Download Excel
                   </button>
-                  <button type="button" onClick={async () => {
+                  <button data-variant="secondary" type="button" onClick={async () => {
                     const { buildUseCasesXlsx } = await import('../lib/docgen/xlsxDoc.js');
                     const url = URL.createObjectURL(await buildUseCasesXlsx(allFilteredUseCases, docValuesOf({ totals: valueTotals }), '', null, 'csv'));
                     Object.assign(document.createElement('a'), { href: url, download: planFiles({ ...defaultDocOptions('English', 2), businessName: runBusiness(selectedSession) || results?.business_name || '', kinds: ['xlsx'], languages: ['English'] })[0].name.replace(/\.xlsx$/, '.csv') }).click();
@@ -2174,7 +2174,7 @@ export default function ResultsPage({
                   )}
 
                   {hasActiveFilters && (
-                    <button
+                    <button data-variant="secondary"
                       onClick={clearAllFilters}
                       className="text-caption text-db-red-fg hover:underline font-medium shrink-0"
                     >
@@ -2194,85 +2194,85 @@ export default function ResultsPage({
                     {filterDomain !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterDomain}
-                        <button onClick={() => { setFilterDomain('all'); setFilterSubdomain('all'); }} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => { setFilterDomain('all'); setFilterSubdomain('all'); }} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterSubdomain !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Sub: {filterSubdomain}
-                        <button onClick={() => setFilterSubdomain('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterSubdomain('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterPriority !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterPriority}
-                        <button onClick={() => setFilterPriority('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterPriority('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterType !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterType}
-                        <button onClick={() => setFilterType('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterType('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterTechnique !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterTechnique}
-                        <button onClick={() => setFilterTechnique('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterTechnique('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterKind !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {kindFilterLabel(filterKind, kindOptions)}
-                        <button onClick={() => setFilterKind('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterKind('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterQuality !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Q: {filterQuality}
-                        <button onClick={() => setFilterQuality('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setFilterQuality('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterQualityBar !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterQualityBar === 'meets' ? 'Meets the quality bar' : 'Below the quality bar'}
-                        <button type="button" onClick={() => setFilterQualityBar('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" onClick={() => setFilterQualityBar('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterHasGenie !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Databricks AI instruction: {filterHasGenie === 'yes' ? 'Yes' : 'No'}
-                        <button type="button" onClick={() => setFilterHasGenie('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" onClick={() => setFilterHasGenie('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterValue !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {filterValue === 'calculated' ? `Value: ${STATUS_LABELS.calculated}` : 'Value: Not reviewed'}
-                        <button type="button" aria-label="Clear the Value filter" onClick={() => setFilterValue('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Clear the Value filter" onClick={() => setFilterValue('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {filterMvp !== 'all' && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         {MVP_FILTERS.find((f) => f.id === filterMvp)?.label}
-                        <button type="button" aria-label="Clear the MVP filter" onClick={() => setFilterMvp('all')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Clear the MVP filter" onClick={() => setFilterMvp('all')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {showFavoritesOnly && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Favorites only
-                        <button type="button" aria-label="Show all use cases, not only favorites" onClick={() => setShowFavoritesOnly(false)} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Show all use cases, not only favorites" onClick={() => setShowFavoritesOnly(false)} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {showBestOfBestOnly && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         Best of Best only
-                        <button type="button" aria-label="Show all use cases, not only Best of Best" onClick={() => setShowBestOfBestOnly(false)} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" type="button" aria-label="Show all use cases, not only Best of Best" onClick={() => setShowBestOfBestOnly(false)} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                     {searchQuery && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-db-red-50 text-db-red-fg text-caption font-medium border border-db-red/20">
                         "{searchQuery}"
-                        <button onClick={() => setSearchQuery('')} className="hover:text-db-red-fg">&times;</button>
+                        <button data-variant="secondary" onClick={() => setSearchQuery('')} className="hover:text-db-red-fg">&times;</button>
                       </span>
                     )}
                   </div>
@@ -2335,9 +2335,9 @@ export default function ResultsPage({
                       <div data-value-shortlist="" className="flex items-center gap-3 flex-wrap px-2.5 py-2 text-caption text-text-secondary">
                         <span>{showAllUcs ? `All ${shortlisted.total} use cases` : `The ${filteredUseCases.length} most valuable of ${shortlisted.total} use cases${notCalculatedShown ? `; ${notCalculatedShown} not yet calculated` : ''}`}</span>
                         {shortlistOn && notCalculatedShown > 0 && bulkOn && mayEdit && !bulkHere?.running && (
-                          <button type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="text-db-red-fg hover:underline font-medium">Calculate value</button>
+                          <button data-variant="secondary" type="button" onClick={() => startCalc(allFilteredUseCases.filter((uc) => !isCalculated(calculated.byId[trackingIdOf(uc)])))} className="text-db-red-fg hover:underline font-medium">Calculate value</button>
                         )}
-                        <button type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
+                        <button data-variant="secondary" type="button" onClick={() => setShowAllUcs(!showAllUcs)} className="text-db-red-fg hover:underline font-medium">{showAllUcs ? 'Show the top 20' : `Show all ${shortlisted.total}`}</button>
                       </div>
                     )}
                     <div data-use-case-head="" className={`${ROW_GRID} max-md:hidden sticky top-0 z-10 bg-bg px-2.5 py-2 text-caption font-semibold uppercase tracking-[0.06em] text-text-tertiary`}>
@@ -2353,12 +2353,12 @@ export default function ResultsPage({
                             {[['mvp', 'MVP'], ['docs', 'Docs']].map(([k, l], n) => (
                               <Fragment key={k}>
                                 {n > 0 && <span aria-hidden="true">/</span>}
-                                <button type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
+                                <button data-variant="secondary" type="button" data-sort-head={k} aria-sort={ariaSortOf(k)} onClick={() => toggleColSort(k)} className={`inline-flex min-h-6 items-center uppercase font-semibold tracking-[0.06em] ${colSort?.key === k ? 'text-text-primary' : ''}`}>{l}<span data-sort-marker="" aria-hidden="true">{colSort?.key === k ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span></button>
                               </Fragment>
                             ))}
                           </div>
                         ) : key ? (
-                          <button type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
+                          <button data-variant="secondary" type="button" key={key} data-sort-head={key} aria-sort={ariaSortOf(key)} onClick={() => toggleColSort(key)} className={`${cls} min-h-6 uppercase font-semibold tracking-[0.06em] ${key === 'no' || key === 'name' ? 'text-start' : ''} ${colSort?.key === key ? 'text-text-primary' : ''}`}>
                             {label}<span data-sort-marker="" aria-hidden="true">{colSort?.key === key ? (colSort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
                           </button>
                         ) : <div key={`gap${i}`} />
@@ -2374,7 +2374,7 @@ export default function ResultsPage({
                     <p className="text-sm text-text-secondary">
                       {archiveView === 'archived' ? 'No archived use cases. Archive one from its card to move it here.' : 'Every use case of this run is archived.'}
                     </p>
-                    <button type="button" onClick={() => setArchiveView(archiveView === 'archived' ? 'active' : 'archived')} className="text-xs text-db-red-fg hover:underline mt-2 font-medium">
+                    <button data-variant="secondary" type="button" onClick={() => setArchiveView(archiveView === 'archived' ? 'active' : 'archived')} className="text-xs text-db-red-fg hover:underline mt-2 font-medium">
                       {archiveView === 'archived' ? 'Show active use cases' : 'Show archived use cases'}
                     </button>
                   </div>
@@ -2382,7 +2382,7 @@ export default function ResultsPage({
                   <div className="bg-surface border border-border/70 rounded-xl p-10 text-center shadow-elevated">
                     <Search size={20} className="text-text-tertiary mx-auto mb-3" />
                     <p className="text-sm text-text-secondary">No use cases match your filters.</p>
-                    <button
+                    <button data-variant="secondary"
                       onClick={clearAllFilters}
                       className="text-xs text-db-red-fg hover:underline mt-2 font-medium"
                     >

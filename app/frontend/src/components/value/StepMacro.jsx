@@ -21,7 +21,7 @@ export function MarketplaceRead({ listing, onRead }) {
       {FIELDS.map(([k, label]) => (
         <label key={k}>{label} <input dir="auto" type="text" data-marketplace-field={k} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className={input} /></label>
       ))}
-      <button type="button" className={btn} disabled={!v.table || !v.period_column || !v.value_column} onClick={() => onRead({ source: 'marketplace', ...v })}>Read the shared table</button>
+      <button data-variant="secondary" type="button" className={btn} disabled={!v.table || !v.period_column || !v.value_column} onClick={() => onRead({ source: 'marketplace', ...v })}>Read the shared table</button>
     </div>
   );
 }
@@ -172,7 +172,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
   };
 
   const pick = source === 'marketplace' ? picked : { source, indicator, country };
-  const keep = <button type="button" className={btn} onClick={() => onPage(NEXT_AFTER)}>Keep my own estimates</button>;
+  const keep = <button data-variant="secondary" type="button" className={btn} onClick={() => onPage(NEXT_AFTER)}>Keep my own estimates</button>;
 
   const readShare = (fields) => { setShare(fields); setElasticity(1); ask(1, fields); };
 
@@ -222,7 +222,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         {blocked && <PlainMessage text={blocked} role="alert" data-macro-blocked="" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         {error && <PlainMessage text={error} role="alert" className="rounded-md border border-error/30 bg-error-bg px-3 py-1.5 text-sm text-error-fg" />}
         <div className="flex gap-2">
-          <button type="button" className={btn} disabled={busy || !source || (source === 'marketplace' ? !picked : !country || !indicator)} onClick={() => { setShare(null); setElasticity(1); ask(1, pick); }}>Get series</button>
+          <button data-variant="secondary" type="button" className={btn} disabled={busy || !source || (source === 'marketplace' ? !picked : !country || !indicator)} onClick={() => { setShare(null); setElasticity(1); ask(1, pick); }}>Get series</button>
           {keep}
         </div>
       </div>
@@ -249,7 +249,7 @@ export default function StepMacro({ plan, onPlan, get, post, inspireDatabase, wa
         </div>
         {saved && <p role="status" className="text-sm text-text-secondary">{saved}</p>}
         <div className="flex gap-2">
-          <button type="button" className={btn} disabled={busy || !reply.factor} onClick={useIt}>{`Use this for ${target?.label}`}</button>
+          <button data-variant="secondary" type="button" className={btn} disabled={busy || !reply.factor} onClick={useIt}>{`Use this for ${target?.label}`}</button>
           {keep}
         </div>
       </div>

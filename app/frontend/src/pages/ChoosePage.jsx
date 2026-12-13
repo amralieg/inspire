@@ -474,7 +474,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           {runFilter && (
             <div role="status" ref={chipRef} data-run-filter={runFilter} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-db-red/30 bg-db-red-50 px-3 py-2">
               <p className="min-w-0 text-[12px] font-medium text-db-red-fg">{runFilterText(runFilter, filtered.length, truncated)}</p>
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => setRunFilter('')}
                 className="inline-flex shrink-0 items-center gap-1 rounded-md border border-db-red/30 bg-surface px-2 py-1 text-xs font-semibold text-db-red-fg hover:bg-db-red-50"
@@ -488,7 +488,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
             <div data-runs-empty="" role="status" className="rounded-xl border border-dashed border-border px-5 py-6 text-center text-sm text-text-secondary">
               <p>{query.trim() ? `No run or use case matches "${query.trim()}".` : 'No run has this.'}</p>
               {query.trim() && (
-                <button type="button" onClick={() => setQuery('')} className="mt-2 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Clear search</button>
+                <button data-variant="secondary" type="button" onClick={() => setQuery('')} className="mt-2 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary hover:bg-bg-subtle">Clear search</button>
               )}
             </div>
           )}
@@ -551,7 +551,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                   {/* Main clickable row */}
                   <div data-run={sidStr} className="group relative flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 rounded-xl hover:bg-surface transition-colors duration-200">
                   <div className="flex w-full min-w-0 items-center gap-4 max-md:flex-wrap">
-                  <button
+                  <button data-variant="secondary"
                     type="button"
                     onClick={() => onViewResults(session.session_id, session.starting || status === 'running' || status === 'quiet' || status === 'failed' ? session.run_id : null, status === 'running' || status === 'quiet' || status === 'failed')}
                     className="flex min-w-0 flex-1 items-center gap-4 max-md:basis-full text-start before:absolute before:inset-0 before:rounded-xl before:content-['']"
@@ -662,7 +662,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         <div data-run-building="" className="relative z-10 flex items-center gap-2 rounded-lg border border-border bg-bg-subtle px-2.5 py-1.5 text-xs font-medium text-text-primary">
                           <Loader2 data-run-building-spinner="" size={14} aria-hidden className="shrink-0 animate-spin motion-reduce:animate-none text-text-secondary" />
                           <span className="tabular-nums">{buildingCount.toLocaleString('en-US')} building</span>
-                          <button
+                          <button data-variant="secondary"
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onOpenBuild?.(buildFilter); }}
                             className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-text-primary hover:bg-bg-subtle"
@@ -690,14 +690,14 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                       {/* Delete button */}
                       {showcase ? null : confirmDelete === session.session_id ? (
                         <div className="relative z-10 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <button
+                          <button data-variant="secondary"
                             onClick={(e) => { e.stopPropagation(); deleteSession(session.session_id); }}
                             disabled={deleting === session.session_id}
                             className="px-2 py-1 text-xs font-medium rounded-md bg-error-bg text-error-fg hover:bg-error/20 transition-colors"
                           >
                             {deleting === session.session_id ? <Loader2 size={14} className="animate-spin" /> : 'Delete'}
                           </button>
-                          <button
+                          <button data-variant="secondary"
                             onClick={(e) => { e.stopPropagation(); setConfirmDelete(null); }}
                             className="px-2 py-1 text-xs font-medium rounded-md bg-bg-subtle text-text-tertiary hover:text-text-secondary transition-colors"
                           >
@@ -778,7 +778,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
                         </>
                       )}
 
-                      <button
+                      <button data-variant="secondary"
                         type="button"
                         onClick={() => onViewResults(session.session_id)}
                         className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-db-red-50 text-db-red-fg text-xs font-semibold hover:bg-db-red-100 transition-colors"
@@ -793,7 +793,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
             })}
 
             {!runFilter && sessions.length > 5 && (
-              <button
+              <button data-variant="secondary"
                 onClick={() => setShowAll(prev => !prev)}
                 className="mx-auto flex w-auto items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-border hover:border-border-strong text-text-tertiary hover:text-text-secondary transition-colors duration-200 text-xs font-medium"
               >

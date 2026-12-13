@@ -40,7 +40,7 @@ function Waiting({ entries, onDrop }) {
               {out && <span className="font-semibold">Take out of the {entry.label}: </span>}“{entry.text}”
               {mine.map((note) => <LimitNote key={`${note.kind}:${note.reason}`} note={note} />)}
             </span>
-            <button type="button" onClick={() => onDrop(entry)} className={OUTLINE_BUTTON}>
+            <button data-variant="secondary" type="button" onClick={() => onDrop(entry)} className={OUTLINE_BUTTON}>
               {out ? <Undo2 size={14} /> : <Trash2 size={14} />} {out ? 'Keep it' : 'Take it out'}
             </button>
           </li>
@@ -80,7 +80,7 @@ function BuiltWith({ assets, entries, onRemove, onKeep }) {
                   <span className="font-semibold not-italic">{capital(asset.label)}: </span>“{ask}”{removing && <span className="sr-only">, taken out on the next build</span>}
                   {missed && !removing && <span className="block text-text-secondary">Not in the live {asset.label} yet, it waits for the next build{missed.evidence ? `: ${missed.evidence}` : '.'}</span>}
                 </span>
-                <button type="button" onClick={() => (removing ? onKeep(removing) : onRemove(asset, ask))} aria-label={`${removing ? 'Keep' : 'Remove'} “${ask}”`}
+                <button data-variant="secondary" type="button" onClick={() => (removing ? onKeep(removing) : onRemove(asset, ask))} aria-label={`${removing ? 'Keep' : 'Remove'} “${ask}”`}
                   className={OUTLINE_BUTTON}>
                   {removing ? <RotateCcw size={14} /> : <Trash2 size={14} />} {removing ? 'Keep it' : 'Remove'}
                 </button>
@@ -117,11 +117,11 @@ export default function VibeFeatures({
   const footer = (
     <>
       {onOpenSettings && (
-        <button type="button" onClick={onOpenSettings} className={`me-auto ${OUTLINE_BUTTON}`}>
+        <button data-variant="secondary" type="button" onClick={onOpenSettings} className={`me-auto ${OUTLINE_BUTTON}`}>
           <Settings2 size={14} /> Need more than words? {OPEN_ALL_SETTINGS}
         </button>
       )}
-      <button type="button" onClick={onClose} className={OUTLINE_BUTTON}>Close</button>
+      <button data-variant="secondary" type="button" onClick={onClose} className={OUTLINE_BUTTON}>Close</button>
       <button type="button" data-rebuild="" disabled={stopped} aria-disabled={stopped} title={active ? REBUILD_WAITS : blocked || undefined} onClick={onRebuild}
         className={stopped ? GREYED : PRIMARY_BUTTON}>
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />} {rebuildLabel(entries)}
@@ -145,7 +145,7 @@ export default function VibeFeatures({
               Add vibe takes out the {out === 1 ? 'ask that was not met' : `${out} asks that were not met`} and keeps your new words instead.
             </p>
           )}
-          <button type="button" disabled={!text.trim() || Boolean(own || total)} onClick={add} className={`${OUTLINE_BUTTON} disabled:cursor-not-allowed`}>
+          <button data-variant="secondary" type="button" disabled={!text.trim() || Boolean(own || total)} onClick={add} className={`${OUTLINE_BUTTON} disabled:cursor-not-allowed`}>
             <Wand2 size={14} /> Add vibe
           </button>
         </div>

@@ -104,7 +104,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
     setDraft(max === 1 ? [text] : [...draft, text].slice(0, max));
   };
   if (!open) {
-    return <button type="button" aria-label={`${openLabel} on ${who || column}`} className={`${BUTTON} whitespace-nowrap`} onClick={() => setOpen(true)}>{openLabel}</button>;
+    return <button data-variant="secondary" type="button" aria-label={`${openLabel} on ${who || column}`} className={`${BUTTON} whitespace-nowrap`} onClick={() => setOpen(true)}>{openLabel}</button>;
   }
   return (
     <fieldset aria-label={`New row filter on ${who || column}`} className="w-full rounded-lg border border-border bg-surface p-2 space-y-2">
@@ -115,7 +115,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
         {needsValues && draft.length < max && (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addValue(typed); setTyped(''); }}>
             <input dir="auto" aria-label={`Value for ${who || column}`} className={FIELD} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type a value" />
-            <button type="submit" className={BUTTON} disabled={!typed.trim()}>Add value</button>
+            <button data-variant="secondary" type="submit" className={BUTTON} disabled={!typed.trim()}>Add value</button>
           </form>
         )}
       </div>
@@ -132,7 +132,7 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
       {needsValues && suggestions.length > 0 && (
         <div className="flex flex-wrap gap-1" aria-label={`Values in ${who || column}`}>
           {suggestions.map((v, i) => (
-            <button key={`${i}-${v}`} type="button" data-scope-value={v} onClick={() => addValue(v)}
+            <button data-variant="secondary" key={`${i}-${v}`} type="button" data-scope-value={v} onClick={() => addValue(v)}
               className="rounded-md border border-border bg-bg-subtle px-2 py-0.5 text-text-secondary hover:text-text-primary">
               {v}
             </button>
@@ -140,9 +140,9 @@ function AddRowFilter({ table, column, who, openLabel = 'Row filter', commitLabe
         </div>
       )}
       <div className="flex gap-2">
-        <button type="button" className={BUTTON} disabled={!complete}
+        <button data-variant="secondary" type="button" className={BUTTON} disabled={!complete}
           onClick={() => { onCommit({ column, op, values: draft }); reset(); }}>{commitLabel}</button>
-        <button type="button" className={BUTTON} onClick={reset}>Cancel</button>
+        <button data-variant="secondary" type="button" className={BUTTON} onClick={reset}>Cancel</button>
       </div>
     </fieldset>
   );
@@ -160,7 +160,7 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
     <div className="space-y-2" data-row-groups={column}>
       <div className="flex flex-wrap items-center gap-2">
         {loaded && (
-          <button type="button" className={BUTTON} aria-label={`Reload groups for ${column}`} disabled={loaded.status === 'loading'}
+          <button data-variant="secondary" type="button" className={BUTTON} aria-label={`Reload groups for ${column}`} disabled={loaded.status === 'loading'}
             onClick={() => { setEditing(true); onLoad(); }}>
             Reload groups
           </button>
@@ -172,7 +172,7 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
           </span>
         )}
         {loaded?.status === 'done' && values.length > 0 && picked.length > 0 && (
-          <button type="button" className={BUTTON} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Change groups'}</button>
+          <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Change groups'}</button>
         )}
       </div>
       {loaded?.status === 'error' && <PlainMessage role="alert" className="text-error-fg" text={loaded.error} />}
@@ -183,8 +183,8 @@ function RowGroups({ column, picked, loaded, onLoad, onPick }) {
               onChange={(e) => setSearch(e.target.value)} className={`${FIELD} w-full`} />
           )}
           <div className="flex gap-2">
-            <button type="button" className={BUTTON} onClick={() => onPick(values.map((g) => g.value))}>Select all</button>
-            <button type="button" className={BUTTON} onClick={() => onPick([])}>Clear</button>
+            <button data-variant="secondary" type="button" className={BUTTON} onClick={() => onPick(values.map((g) => g.value))}>Select all</button>
+            <button data-variant="secondary" type="button" className={BUTTON} onClick={() => onPick([])}>Clear</button>
           </div>
           <ul aria-label={`Groups of ${column}`} className="grid gap-1 max-h-56 overflow-y-auto">
             {shown.map((g) => (
@@ -232,7 +232,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
     <li data-column-hit={name} data-scope-row={hit.table} className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
       <div className="flex flex-wrap items-baseline gap-x-2 min-w-0">
         <span data-dotted-name className="font-mono break-all" title={hit.table}>
-          <button type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
+          <button data-variant="secondary" type="button" aria-expanded={!collapsed} aria-label={`${collapsed ? 'Show' : 'Hide'} the catalog and schema of ${name} in ${shortName(hit.table)}`}
             onClick={onToggleName} className="text-text-tertiary hover:text-text-primary">{collapsed ? '<..>' : prefixOf(hit.table)}</button>
           <span className="text-text-tertiary">.{shortName(hit.table)}.</span>
           <ColumnName name={name} term={term} />
@@ -251,7 +251,7 @@ function HitRow({ hit, term, rows, read, onRead, valuesOf, loadValues, groupOf, 
         <AddRowFilter table={hit.table} column={name} who={`${name} in ${shortName(hit.table)}`} suggestions={valuesOf(hit.table, name)}
           loadValues={loadValues} onCommit={(condition) => onAdd(hit.table, condition)} />
         {categorical && (
-          <button type="button" className={BUTTON} aria-expanded={groupsOpen} aria-label={`Load groups on ${name} in ${shortName(hit.table)}`}
+          <button data-variant="secondary" type="button" className={BUTTON} aria-expanded={groupsOpen} aria-label={`Load groups on ${name} in ${shortName(hit.table)}`}
             onClick={() => setGroupsOpen(!groupsOpen)}>Load groups</button>
         )}
       </div>
@@ -602,7 +602,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
             {answer.status === 'error' && (
               <div className="flex flex-wrap items-center gap-2">
                 <PlainMessage role="alert" className="text-error-fg" text={answer.error} />
-                <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+                <button data-variant="secondary" type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
               </div>
             )}
             {tables.length === 0 && (
@@ -628,7 +628,7 @@ export default function DataFilters({ scope, scopes, tables, listing, onScopes, 
               <div className="flex flex-wrap items-center gap-2" data-list-errors>
                 <PlainMessage role="alert" className="text-error-fg" text={listing.listErrors[0]} />
                 {listing.listErrors.length > 1 && <span className="text-text-secondary">and {listing.listErrors.length - 1} more</span>}
-                <button type="button" className={BUTTON} onClick={listing.retry}>Try again</button>
+                <button data-variant="secondary" type="button" className={BUTTON} onClick={listing.retry}>Try again</button>
               </div>
             )}
             {listing.leftOut.map((l) => <p key={`${l.schema}-${l.count}`} data-left-out="" className="text-text-secondary">{leftOutLine(l)}</p>)}

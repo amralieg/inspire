@@ -89,7 +89,7 @@ export default function HelpMeChoose({ useCases, onClose, onDone }) {
               {step.options.map((o) => {
                 const on = (answers[step.id] || []).includes(o.key);
                 return (
-                  <button key={o.key} type="button" data-help-option={o.label} aria-pressed={on} disabled={o.disabled} onClick={() => toggle(o.key)}
+                  <button data-variant="secondary" key={o.key} type="button" data-help-option={o.label} aria-pressed={on} disabled={o.disabled} onClick={() => toggle(o.key)}
                     className={`max-w-full break-words rounded-lg border px-3 py-1.5 text-start text-xs font-medium transition-smooth disabled:cursor-not-allowed disabled:text-neutral-fg ${
                       on ? 'border-db-red/30 bg-db-red-50 text-db-red-fg' : 'border-border bg-bg text-text-primary hover:border-border-strong'}`}>
                     <span dir="auto">{o.label}</span>

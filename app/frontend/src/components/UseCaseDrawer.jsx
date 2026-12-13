@@ -82,16 +82,16 @@ export default function UseCaseDrawer({
           {(onPrev || onNext) && total > 1 && (
             <>
               <span className="me-1 text-caption tabular-nums text-text-tertiary">{position + 1} of {total}</span>
-              <button type="button" onClick={onPrev} disabled={!onPrev} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle disabled:opacity-40" aria-label="Previous use case" title="Previous (↑)">
+              <button data-variant="secondary" type="button" onClick={onPrev} disabled={!onPrev} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle disabled:opacity-40" aria-label="Previous use case" title="Previous (↑)">
                 <ChevronUp size={16} />
               </button>
-              <button type="button" onClick={onNext} disabled={!onNext} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle disabled:opacity-40" aria-label="Next use case" title="Next (↓)">
+              <button data-variant="secondary" type="button" onClick={onNext} disabled={!onNext} className="rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle disabled:opacity-40" aria-label="Next use case" title="Next (↓)">
                 <ChevronDown size={16} />
               </button>
             </>
           )}
           {onToggleFavorite && (
-            <button
+            <button data-variant="secondary"
               type="button"
               onClick={onToggleFavorite}
               aria-pressed={row.favorite}
@@ -151,7 +151,7 @@ export default function UseCaseDrawer({
       footer={(actions || (onOpenImplement && row.status?.label)) && (
         <>
           {onOpenImplement && row.status?.label && (
-            <button
+            <button data-variant="secondary"
               type="button"
               onClick={onOpenImplement}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text-primary hover:bg-bg-subtle"

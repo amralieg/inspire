@@ -29,13 +29,13 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload, pr
     <ModalDialog titleId="generate-docs-title" title="Generate documents" onClose={close} widthClass="max-w-3xl"
       footer={running ? (
         <>
-          <button type="button" onClick={hide} className={btn}>Run in background</button>
-          <button type="button" onClick={stop} disabled={stopping} className={btn}>Stop</button>
+          <button data-variant="secondary" type="button" onClick={hide} className={btn}>Run in background</button>
+          <button data-variant="secondary" type="button" onClick={stop} disabled={stopping} className={btn}>Stop</button>
         </>
       ) : (
         <>
-          <button type="button" onClick={dismiss} className={btn}>Close</button>
-          {done > 0 && <button type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Documents</button>}
+          <button data-variant="secondary" type="button" onClick={dismiss} className={btn}>Close</button>
+          {done > 0 && <button data-variant="secondary" type="button" onClick={() => { dismiss(); onGoToAssets?.(); }} className={primary}>Go to Documents</button>}
         </>
       )}>
       {problem && <FileProblem text={problem} onDismiss={onDismissProblem} />}
@@ -59,9 +59,9 @@ export default function GenerateDocsPanel({ onGoToAssets, onView, onDownload, pr
                 </span>
                 {(s.state === 'done' && run.folder || s.bytes) && (
                   <span className="flex items-center gap-3">
-                    {s.state === 'done' && isViewable(f) && <button type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
-                    <button type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => (s.bytes ? saveBlob(new Blob([s.bytes]), f.name) : onDownload?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name))}><Download size={14} aria-hidden /> Download</button>
-                    {s.state === 'done' && <button type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>}
+                    {s.state === 'done' && isViewable(f) && <button data-variant="secondary" type="button" className={link} aria-label={`View ${f.name}`} onClick={() => onView?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name)}><Eye size={14} aria-hidden /> View</button>}
+                    <button data-variant="secondary" type="button" className={link} aria-label={`Download ${f.name}`} onClick={() => (s.bytes ? saveBlob(new Blob([s.bytes]), f.name) : onDownload?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`, f.name))}><Download size={14} aria-hidden /> Download</button>
+                    {s.state === 'done' && <button data-variant="secondary" type="button" className={link} aria-label={`Go to document ${f.name}`} onClick={() => { dismiss(); onGoToAssets?.(`${sessionDocsFolder(run.folder, run.sessionId)}/${f.name}`); }}><FolderOpen size={14} aria-hidden /> Go to document</button>}
                   </span>
                 )}
                 {s.state === 'failed' && <PlainMessage as="span" dir="auto" text={s.message} className="basis-full text-xs text-error-fg" />}

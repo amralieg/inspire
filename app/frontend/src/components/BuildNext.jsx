@@ -35,7 +35,7 @@ export function RunValue({ row, onMeasure }) {
     <p data-value-estimate="not-calculated" className="text-xs leading-snug text-text-secondary">
       Value at stake: Not calculated
       {onMeasure && (
-        <button type="button" data-measure-value={row.id} onClick={() => onMeasure(row.id)}
+        <button data-variant="secondary" type="button" data-measure-value={row.id} onClick={() => onMeasure(row.id)}
           className="ms-2 font-medium text-db-red-fg hover:underline glow-focus">Measure</button>
       )}
     </p>
@@ -89,7 +89,7 @@ function StakeLine({ progress }) {
 
 function StartButton({ id, onStart }) {
   return (
-    <button type="button" data-start-mvp={id} onClick={() => onStart(id)}
+    <button data-variant="secondary" type="button" data-start-mvp={id} onClick={() => onStart(id)}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-db-red/40 bg-surface px-3 py-1.5 text-[12px] font-semibold text-text-primary hover:bg-bg-subtle">
       Start use case MVP <ArrowRight size={14} aria-hidden />
     </button>
@@ -136,7 +136,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
   const nudge = onOpen && another?.unbuilt > 0 && another.next[0] ? (
     <section aria-label="Build another" data-build-another="" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <p className="text-sm text-text-primary">{`Build another: ${another.unbuilt} more use case${another.unbuilt === 1 ? '' : 's'} in this run ${another.unbuilt === 1 ? 'is' : 'are'} ready to build`}</p>
-      <button type="button" data-build-another-open={another.next[0].id} onClick={() => onOpen(another.next[0].id)} className={BUILD_CUSTOM_BUTTON}>
+      <button data-variant="secondary" type="button" data-build-another-open={another.next[0].id} onClick={() => onOpen(another.next[0].id)} className={BUILD_CUSTOM_BUTTON}>
         {`Open ${another.next[0].name || displayId(another.next[0].id)}`} <ArrowRight size={14} aria-hidden />
       </button>
     </section>
@@ -228,12 +228,12 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
                 {canBuild && (
                   <div className="flex flex-wrap items-center gap-2">
                     {canBuildNow && (
-                      <button type="button" data-build-now={row.id} aria-busy={build.busy ? 'true' : 'false'} disabled={build.busy}
+                      <button data-variant="secondary" type="button" data-build-now={row.id} aria-busy={build.busy ? 'true' : 'false'} disabled={build.busy}
                         onClick={() => buildNow(row)} className={BUILD_NOW_BUTTON}>
                         {build.busy ? <><Loader2 size={14} className="animate-spin" aria-hidden data-build-spinner="" /> Building</> : 'Build Now'}
                       </button>
                     )}
-                    <button type="button" data-build-custom={row.id} onClick={() => onBuildCustom(ucOf(row))} className={BUILD_CUSTOM_BUTTON}>
+                    <button data-variant="secondary" type="button" data-build-custom={row.id} onClick={() => onBuildCustom(ucOf(row))} className={BUILD_CUSTOM_BUTTON}>
                       Build custom <ArrowRight size={14} aria-hidden />
                     </button>
                   </div>
@@ -242,7 +242,7 @@ export function BuildNextStep({ apiFetch, apiPostJson, inspireDatabase, warehous
               {build.waiting && <WaitingForAccess tables={build.waiting} onRetry={() => buildNow(row)} />}
               {build.error && <PlainMessage text={`go/inspire could not start the build: ${build.error}`} role="alert" className="text-[12px] text-error-fg" />}
               {build.permissions?.length > 0 && (
-                <button type="button" data-see-grant="" onClick={() => raisePermissions(build.permissions, {}, { explicit: true })}
+                <button data-variant="secondary" type="button" data-see-grant="" onClick={() => raisePermissions(build.permissions, {}, { explicit: true })}
                   className="self-start rounded-lg border border-border bg-surface px-2.5 py-1 text-caption font-semibold text-text-primary hover:bg-bg-subtle">
                   See the grant
                 </button>
