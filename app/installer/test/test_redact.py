@@ -109,6 +109,17 @@ class InstallerRedactCase(unittest.TestCase):
         self.assertIn("Deploy failed", printed)
         self.assertEqual(leaked(printed + shown + str(failure)), [])
 
+    def test_a_setup_that_stops_before_any_step_is_a_failure_not_a_success(self):
+        """C66-INST-NODEPLOY: run() returns None when a picker has no value; the job ended SUCCESS with no App deployment."""
+        setup = support.load_setup()
+        setup.build_runtime_context = lambda env: {"ready": False}
+        self.ns["acquire"] = lambda folder, notebook, settings: {"manifest": {"version": "9.9.9"}, "files": {}, "source": "test"}
+        self.ns["load_entry"] = lambda release: setup.run
+        installed, failure, _, _ = self.install()
+        self.assertIsNone(installed)
+        self.assertIsInstance(failure, RuntimeError)
+        self.assertIn("Nothing was deployed", str(failure))
+
     def test_what_the_install_writes_to_stderr_holds_no_token(self):
         self.setup_failure(lambda setup: RuntimeError("Deploy failed"))
         self.assertIn("warning from a library", self.stderr, "stderr still carries the warning")

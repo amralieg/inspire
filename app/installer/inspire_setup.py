@@ -2801,7 +2801,9 @@ def run(env):
     try:
         ctx = build_runtime_context(env)
         if not ctx.get("ready"):
-            return None
+            # C66-INST-NODEPLOY: the banner says which picker is empty; returning quietly let the job end SUCCESS with no deployment.
+            raise RuntimeError("The install stopped before it changed anything: a notebook parameter has no value (see the banner above). "
+                               "Nothing was deployed. Set the parameters, then run this installer again.")
         for step in (step_preflight, step_bundle, step_assets, step_cleanup, step_schema_and_notebooks,
                      step_create_app_and_find_sp, step_grant_permissions, step_deploy_source, step_render_done):
             step(ctx)
