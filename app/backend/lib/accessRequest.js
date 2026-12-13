@@ -78,7 +78,8 @@ async function resolvePrincipal(call, grantee, cache) {
     const got = await call(`${SCIM}/${resource}?filter=${encodeURIComponent(filter)}`, { method: 'GET' });
     const id = got?.ok && Array.isArray(got.data?.Resources) && got.data.Resources[0] ? String(got.data.Resources[0].id || '') : '';
     if (id) {
-      found = { id, principal_type: principalType };
+      // REQ-795: Request for Access names a service principal by its application id; its SCIM id is refused ("Service principal ID is missing").
+      found = { id: principalType === 'SERVICE_PRINCIPAL' ? grantee : id, principal_type: principalType };
       break;
     }
   }
