@@ -81,7 +81,11 @@ test('implement#12 A6: the loading dialog shows the same steps and the same heig
     // REQ-166 (D-AMR-02, Amr 20:30Z; was labels from first paint): while the use case loads the step bar is a loading line with no labels; the dialog height stays the loaded one.
     await page.locator('[data-step-bar-loading]').waitFor({ timeout: 15000 });
     const labels = () => page.locator('[data-wizard-header] ol li').allTextContents();
-    const height = async () => (await dialog.boundingBox()).height;
+    // The dialog scales in over dialogEnter (0.98 to 1): wait for it to finish, or the box is measured mid-animation (C65-A6-FLAKE).
+    const height = async () => {
+      await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+      return (await dialog.boundingBox()).height;
+    };
     const loadingLabels = await labels();
     const loadingHeight = await height();
     release();
@@ -91,7 +95,8 @@ test('implement#12 A6: the loading dialog shows the same steps and the same heig
     const plain = (all) => all.map((l) => l.replace(/^\d+\. /, '')).filter((l) => l !== 'Data groups');
     assert.deepEqual(loadingLabels, [], 'the loading step bar lists no step the loaded wizard might then drop');
     assert.ok(plain(await labels()).length > 0, 'the loaded wizard lists its steps');
-    assert.ok(Math.abs(loadingHeight - (await height())) <= 2, `loading height ${loadingHeight} vs loaded ${await height()}`);
+    const loadedHeight = await height();
+    assert.ok(Math.abs(loadingHeight - loadedHeight) <= 2, `loading height ${loadingHeight} vs loaded ${loadedHeight}`);
     assert.deepEqual(ui.pageErrors, []);
   } finally { release(); await ui.close(); }
 });
