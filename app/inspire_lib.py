@@ -13031,6 +13031,7 @@ def inspire_assets_path_setting() -> str:
 
 
 # C66-AGENT-NAMEERR: InspireAssets.gone() runs while this file loads (the result_history asset read), so this helper is bound before it.
+# REQ-469: defined before InspireAssets, whose refused-read message is built while the library is still loading.
 _IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
 
 

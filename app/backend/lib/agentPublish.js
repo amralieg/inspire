@@ -12,6 +12,18 @@ const NOTEBOOK_NAMES = [AGENT_NOTEBOOKS.discover, AGENT_NOTEBOOKS.generate];
 const AGENT_FILES = [...NOTEBOOK_NAMES.map((n) => `${n}.ipynb`), AGENT_LIB];
 const PIN_RE = /^INSPIRE_LIB_SHA256 = "([0-9a-f]{64})"$/gm;
 
+// The workspace turns an .ipynb in the App's source folder into a notebook object, which the App's deployed copy does not carry (ENOENT).
+// The installer therefore also writes each notebook as a plain file here, which stays a file.
+const AGENT_SIDECAR_DIR = 'agent_notebooks';
+const sidecarName = (file) => `${AGENT_SIDECAR_DIR}/${file}.json`;
+
+/** Where this agent file is in the App: next to the App as shipped, else the installer's plain-file copy. */
+function agentFilePath(dir, file) {
+  const shipped = path.join(dir, file);
+  const sidecar = path.join(dir, sidecarName(file));
+  return !fs.existsSync(shipped) && file.endsWith('.ipynb') && fs.existsSync(sidecar) ? sidecar : shipped;
+}
+
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 function pinsOf(notebookBuf) {
@@ -22,7 +34,7 @@ function pinsOf(notebookBuf) {
 
 function readAgent(dir = APP_DIR) {
   const files = {};
-  for (const f of AGENT_FILES) files[f] = fs.readFileSync(path.join(dir, f));
+  for (const f of AGENT_FILES) files[f] = fs.readFileSync(agentFilePath(dir, f));
   return files;
 }
 
@@ -66,4 +78,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
