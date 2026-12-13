@@ -131,27 +131,45 @@ test('implement#15 B5/#16 H3: the App policy is icon option cards, a blocked one
   } finally { await ui.close(); }
 });
 
+// implement#5 F1 measures the footer row (Back + primary action), present on every step; the
+// last step has no Next button (Back + Build), so a Next locator cannot be the measuring stick.
+async function heightGaps(page, plant) {
+  const dialog = page.locator('[data-implement-overlay] [role=dialog]');
+  await dialog.waitFor({ timeout: 15000 });
+  const footer = dialog.locator('button', { hasText: /^\s*Back\s*$/ }).locator('xpath=..');
+  await footer.waitFor({ timeout: 15000 });
+  const box = async () => ({ h: (await dialog.boundingBox()).height, f: (await footer.boundingBox()).y });
+  const first = await box();
+  const labels = (await page.locator('[data-wizard-header] ol li').allTextContents()).map((l) => l.trim());
+  assert.ok(labels.length >= 3, `steps: ${labels.join(' | ')}`);
+  const gaps = [];
+  let seen = 0;
+  for (const [i, label] of labels.slice(1).entries()) {
+    await goToStep(page, label.replace(/^\d+\.\s*/, ''));
+    seen += 1;
+    if (plant && i === labels.length - 2) await dialog.evaluate((el) => { el.style.height = `${el.getBoundingClientRect().height + 40}px`; });
+    const now = await box();
+    if (Math.abs(now.h - first.h) > 2) gaps.push(`${label}: dialog height ${now.h} vs ${first.h}`);
+    if (Math.abs(now.f - first.f) > 2) gaps.push(`${label}: footer top ${now.f} vs ${first.f}`);
+  }
+  assert.equal(seen, labels.length - 1, `visited ${seen} of ${labels.length - 1} later steps`);
+  assert.ok(seen >= 3, `visited ${seen} steps`);
+  return { gaps, last: labels[labels.length - 1] };
+}
+
 test('implement#5 F1: the Implement dialog keeps one height on every step', async () => {
   const ui = await openUi('wizard', ME);
-  const { page } = ui;
   try {
-    const dialog = page.locator('[data-implement-overlay] [role=dialog]');
-    await dialog.waitFor({ timeout: 15000 });
-    const footer = page.getByRole('button', { name: 'Next', exact: true });
-    await footer.waitFor({ timeout: 15000 });
-    const box = async () => ({ h: (await dialog.boundingBox()).height, f: (await footer.boundingBox()).y });
-    const first = await box();
-    const labels = (await page.locator('[data-wizard-header] ol li').allTextContents()).map((l) => l.trim());
-    assert.ok(labels.length >= 3, `steps: ${labels.join(' | ')}`);
-    let seen = 0;
-    for (const label of labels.slice(1)) {
-      await goToStep(page, label.replace(/^\d+\.\s*/, ''));
-      seen += 1;
-      const now = await box();
-      assert.ok(Math.abs(now.h - first.h) <= 2, `${label}: dialog height ${now.h} vs ${first.h}`);
-      assert.ok(Math.abs(now.f - first.f) <= 2, `${label}: footer top ${now.f} vs ${first.f}`);
-    }
-    assert.ok(seen >= 3, `visited ${seen} steps`);
+    const { gaps } = await heightGaps(ui.page, false);
+    assert.deepEqual(gaps, []);
+  } finally { await ui.close(); }
+});
+
+test('implement#5 F1 must-fail: a planted height change on the last step is caught', async () => {
+  const ui = await openUi('wizard', ME);
+  try {
+    const { gaps, last } = await heightGaps(ui.page, true);
+    assert.ok(gaps.some((g) => g.startsWith(`${last}: dialog height`)), `planted change on ${last} not caught: ${gaps.join(' | ')}`);
   } finally { await ui.close(); }
 });
 
