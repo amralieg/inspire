@@ -533,7 +533,7 @@ def test_discover_keeps_the_documents_the_app_saved_for_other_runs_in_its_folder
     folder = "/Workspace/Users/sp/inspire_output/acme"
     inst.base_output_dir = inst.session_output_dir = folder
     inst.notebook_output_dir, inst.docs_output_dir = f"{folder}/notebooks", f"{folder}/docs"
-    children = [f"{folder}/notebooks", f"{folder}/docs", f"{folder}/docs_1797139252570131452", f"{folder}/docs_1797119376876763117", f"{folder}/docs_notes", f"{folder}/log.txt"]
+    children = [f"{folder}/notebooks", f"{folder}/docs", f"{folder}/docs_1797000000000000001", f"{folder}/docs_1797000000000000011", f"{folder}/docs_notes", f"{folder}/log.txt"]
     deleted = []
     listing = types.SimpleNamespace(workspace=types.SimpleNamespace(
         list=lambda path: [types.SimpleNamespace(path=p) for p in children] if path == folder else [],
