@@ -2458,10 +2458,13 @@ app.post('/api/run', requireToken, async (req, res) => {
   const params = (req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
   const profileId = String(req.body.profile_id || '').trim();
   if (profileId && !BP.isProfileId(profileId)) return res.status(400).json({ error: 'profile_id must be a profile id go/inspire gave out' });
-  return launchAnswered(req, res, `run:${params['14_session_id'] || crypto.createHash('sha256').update(JSON.stringify(params)).digest('hex')}`, { params, notebook_path, cluster_id, profileId });
+  // C69-DOUBLE-LAUNCH: the page makes a new session id on every press, so the key is what the press asked for (everything but the session id), never the id: a second press joins the first.
+  const { '14_session_id': pressedSession, ...asked } = params;
+  const key = `run:${crypto.createHash('sha256').update(JSON.stringify([asked, notebook_path || '', cluster_id || '', profileId])).digest('hex')}`;
+  return launchAnswered(req, res, key, { params, notebook_path, cluster_id, profileId }, { joinDone: false, tag: String(pressedSession || '') });
 });
 
-async function launchAnswered(req, res, key, args) {
+async function launchAnswered(req, res, key, args, join = {}) {
   const owner = launcherKey(req);
   const entry = launchBoard.start(`${owner}|${key}`, owner, async () => {
     let status = 200;
@@ -2469,7 +2472,7 @@ async function launchAnswered(req, res, key, args) {
     const out = { status(code) { status = code; return out; }, json(data) { sent = data; return out; } };
     await launchDiscover(req, out, args);
     return { status, body: sent };
-  });
+  }, join);
   const result = await launchBoard.within(entry, LB.answerMs());
   if (!result) return res.status(202).json(LB.startingBody(entry));
   return res.status(result.status).json(result.body);
@@ -2521,7 +2524,7 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
     if (!response.ok) return await refuseRunAgain(req, res, response);
     const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
-    return launchAnswered(req, res, `again:${req.params.runId}:${sessionId}`, again);
+    return launchAnswered(req, res, `again:${req.params.runId}`, again, { joinDone: false, tag: sessionId }); // C69-DOUBLE-LAUNCH: not keyed by the session id the page makes per press
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     return PM_ERROR.sendFailure(res, code, err.message);

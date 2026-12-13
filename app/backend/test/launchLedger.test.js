@@ -161,6 +161,31 @@ test('a slow job create answers 202 with a launch id inside the bound, finishes 
   }
 });
 
+// C69-DOUBLE-LAUNCH: the page makes a new session id on every press, so a launch keyed by the session id never joined a second press: two runs from one Start.
+test('C69-DOUBLE-LAUNCH: two presses of Start, each with its own session id, make one run while it starts', async () => {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 1000 });
+    const person = 'double@example.com';
+    const first = await S.request('POST', '/api/run', { person, body: runParams('5201') });
+    const second = await S.request('POST', '/api/run', { person, body: runParams('5202') });
+    assert.equal(first.status, 202);
+    assert.equal(second.data.launch_id, first.data.launch_id, 'a press with another session id joins the launch that is running');
+    let done = null;
+    for (let i = 0; i < 40 && !done; i += 1) {
+      const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person });
+      if (got.status !== 202) done = got;
+      else await sleep(100);
+    }
+    assert.ok(done && done.status === 200, 'the launch finished');
+    const other = await S.request('POST', '/api/run', { person, body: { params: { ...runParams('5204').params, '00_business_name': 'Another Co' } } });
+    assert.notEqual(other.data.launch_id, first.data.launch_id, 'a different ask is a different launch');
+    assert.equal(jobCreates().length, 2, 'one job per ask, never two for one press');
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+});
+
 test('a slow launch that fails ends with the plain failure on the launch id, and the same launch may be tried again', async () => {
   process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
   try {
