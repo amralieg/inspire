@@ -34,8 +34,9 @@ const probe = async (page) => { await page.waitForTimeout(600); return JSON.pars
 const counts = (r) => ({ ...Object.fromEntries(RULES.map((k) => [k, r[k]])), primaries: r.primaries });
 function check(view, r) {
   const got = counts(r);
-  for (const k of RULES) assert.deepEqual(got[k], [], `${view}: ${k} ${JSON.stringify(got[k])}`);
-  assert.equal(got.primaries, 1, `${view}: filled primaries`);
+  const bad = RULES.filter((k) => got[k].length).map((k) => `${k} ${got[k].length} ${JSON.stringify(got[k])}`);
+  if (got.primaries !== 1) bad.push(`primaries ${got.primaries}`);
+  assert.deepEqual(bad, [], `${view}: ${bad.join('; ')}`);
 }
 async function go(page, hash) {
   await page.waitForLoadState('networkidle');
