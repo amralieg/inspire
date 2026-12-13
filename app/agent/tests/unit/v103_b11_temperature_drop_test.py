@@ -170,3 +170,17 @@ def test_cache_membership_semantics(ns):
     health.mark_temperature_unsupported("databricks-claude-opus-4-7")
     assert health.snapshot()["temperature_unsupported"] == ["databricks-claude-opus-4-7", "databricks-claude-opus-4-8"]
     assert health.accepts_temperature("databricks-claude-opus-4-6") is True
+
+
+@pytest.mark.parametrize("message", [
+    "The model does not support the parameter(s): temperature. Please remove and retry.",
+    "BAD_REQUEST: Model global.anthropic.claude-sonnet-5-5 does not support the temperature parameter.",
+])
+def test_temperature_rejection_wordings_both_detected(ns, message):
+    """REQ-574 walk (waws3): the 5.5 Claude endpoints say 'does not support the temperature parameter'; both wordings must mean temperature_unsupported, never a context overflow."""
+    assert ns["inspire_temperature_rejected"](message) is True
+    assert ns["is_context_overflow_error"](message) is False
+
+
+def test_temperature_rejection_not_triggered_by_other_errors(ns):
+    assert ns["inspire_temperature_rejected"]("REQUEST_LIMIT_EXCEEDED: tokens per minute for temperature sampler") is False

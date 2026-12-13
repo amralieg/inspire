@@ -6477,7 +6477,7 @@ _ENDPOINT_MISSING_MARKERS = ("resource_does_not_exist", "does not exist", "endpo
 _CONTEXT_OVERFLOW_MARKERS = ('input is too long', 'too long for requested model', 'input length', 'exceeds context limit',
                              'context window', 'token limit exceeded', 'maximum context length', 'context_length_exceeded',
                              'prompt is too long')
-_NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
+_NOT_CONTEXT_OVERFLOW_MARKERS = ('does not support the parameter', 'does not support the temperature parameter', 'invalid parameter') + _RESPONSE_FORMAT_ERROR_MARKERS
 
 
 def is_context_overflow_error(error_msg) -> bool:
@@ -14705,7 +14705,7 @@ INSPIRE_ASSUMPTION_RULES = {
 
 def inspire_temperature_rejected(message):
     text = str(message or "").lower()
-    return "does not support the parameter" in text and "temperature" in text
+    return ("does not support the parameter" in text or "does not support the temperature parameter" in text) and "temperature" in text
 
 
 def inspire_output_names(result_table):
