@@ -976,10 +976,11 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             profile_id: profileId || undefined,
           }),
         }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote }), { label: 'The launch' });
+        const runSession = data.session_id ? String(data.session_id) : finalParams['14_session_id']; // C69-DOUBLE-LAUNCH: a joined launch belongs to the first press's session
         clearWizardDraft(draftKey);
-        rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
+        rememberRunCurrency(runSession, finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);
-        onLaunched?.(finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
+        onLaunched?.(runSession, data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
           Array.isArray(data.warning_details) ? data.warning_details : []);
       } catch (err) {
         setLaunchError(parseApiErrorMessage(err.message));

@@ -178,6 +178,7 @@ test('C69-DOUBLE-LAUNCH: two presses of Start, each with its own session id, mak
       else await sleep(100);
     }
     assert.ok(done && done.status === 200, 'the launch finished');
+    assert.equal(done.data.session_id, '5201', 'the joined press is told the session id the run really uses');
     const other = await S.request('POST', '/api/run', { person, body: { params: { ...runParams('5204').params, '00_business_name': 'Another Co' } } });
     assert.notEqual(other.data.launch_id, first.data.launch_id, 'a different ask is a different launch');
     assert.equal(jobCreates().length, 2, 'one job per ask, never two for one press');
