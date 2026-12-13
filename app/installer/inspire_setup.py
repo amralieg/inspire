@@ -1835,7 +1835,7 @@ def _lakebase_project_access(api, sp, project):
     )
 
 
-def _app_folder_access(api, folder, sp):
+def _app_folder_access(api, folder, sp, level="CAN_MANAGE"):
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
@@ -1844,8 +1844,13 @@ def _app_folder_access(api, folder, sp):
     resp = api(
         "PATCH",
         f"/api/2.0/permissions/directories/{object_id}",
-        {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
+        {"access_control_list": [{"service_principal_name": sp, "permission_level": level}]},
     )
+    if level == "CAN_READ":
+        if resp.status_code == 200:
+            return f"CAN_READ on {folder}, so runs open the App's notebooks: ✅"
+        return (f"⚠️ {sp} cannot read the notebooks in {folder} yet ({_api_message(resp)}). "
+                f"A workspace admin can give {sp} Can Read on that folder")
     if resp.status_code == 200:
         return f"CAN_MANAGE on {folder}, so Implement can save every MVP there: ✅"
     return (f"⚠️ {sp} cannot save MVPs in {folder} yet ({_api_message(resp)}). "
@@ -2127,6 +2132,18 @@ def _blocking_read_grants(failed):
     return blocking
 
 
+def _own_folder_read_access(ctx, api, sp):
+    """Schema mode keeps every folder under the person's own home, never /Shared: the App's principal gets CAN_READ on the notebook folder
+    and on the assets folder, so a run opens its notebook and reads its assets (C66-INST-SCHEMA-NOREAD)."""
+    own = lambda folder: str(folder or "").startswith(("/Users/", "/Workspace/Users/"))
+    lines = []
+    if own(ctx.get("APP_FOLDER")):
+        lines.append(_app_folder_access(api, ctx["APP_FOLDER"], sp, "CAN_READ"))
+    if own(ctx.get("ASSETS_PARENT")):
+        lines.append(_assets_folder_access(api, ctx.get("ASSETS_PATH"), sp, ctx["ASSETS_PARENT"]))
+    return lines
+
+
 def _schema_mode_access(ctx):
     """Schema mode (REQ-113, REQ-418): the App's service principal reads and writes everything, for every person (D-SL-10B). The person owns
     the schema, so the schema-level grants run with their own sign-in. The catalog-level grants are the catalog owner's to give: they are asked
@@ -2147,6 +2164,9 @@ def _schema_mode_access(ctx):
         # REQ-456, REQ-458: the same new-App access as every install (overrides REQ-113's no-stop contract for these grants)
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
         account_failed = _grant_account_users(ctx)
+        # C66-INST-SCHEMA-NOREAD: this early return skipped the two folder grants, so a run could not open the notebook or the assets
+        for line in _own_folder_read_access(ctx, api, sp):
+            print(f"  {line}")
     ctx["LAKEBASE_NOTE"] = "an install into a chosen schema does not grant Lakebase to the App's principal, so Lakebase is not wired for Apps that Implement builds"
     ctx["LAKEBASE_SUMMARY"] = f"⚠️ {ctx['LAKEBASE_NOTE']}"
     shared_ok, shared_said = _own_output_access(api, ctx["NOTEBOOK_PATH"])

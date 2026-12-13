@@ -13029,6 +13029,15 @@ def inspire_assets_path_setting() -> str:
         return ""
 
 
+# C66-AGENT-NAMEERR: InspireAssets.gone() runs while this file loads (the result_history asset read), so this helper is bound before it.
+_IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
+
+
+def implement_is_permission_denied(error) -> bool:
+    return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
+            or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
+
+
 class InspireAssets:
     _SHARED = {}
     _SHARED_LOCK = threading.Lock()
@@ -33440,14 +33449,6 @@ def implement_attempts_message(reasons: list) -> str:
     told = runs[0][2] if len(runs) == 1 else "; ".join(
         f"attempt {first}: {reason}" if first == last else f"attempts {first} to {last}: {reason}" for first, last, reason in runs)
     return f"go/inspire tried {inspire_plural(len(reasons), 'time')} and could not build it: {told}"
-
-
-_IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
-
-
-def implement_is_permission_denied(error) -> bool:
-    return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
-            or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
 
 
 _IMPLEMENT_FOLDER_DENIED_RE = re.compile(r"does not have \w+ permissions? on \d+", re.IGNORECASE)
