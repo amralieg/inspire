@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
   Loader2,
@@ -1409,7 +1409,8 @@ export default function ResultsPage({
   const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   useEffect(() => {
     if (rowLimit >= filteredUseCases.length) return undefined;
-    const timer = setTimeout(() => setRowLimit((n) => n + ROW_STEP), rowLimit === ROW_CHUNK ? 1500 : 0);
+    // REQ-619 d: each step is a transition, so a click, a scroll or a filter is answered between steps instead of after them.
+    const timer = setTimeout(() => startTransition(() => setRowLimit((n) => n + ROW_STEP)), rowLimit === ROW_CHUNK ? 1500 : 0);
     return () => clearTimeout(timer);
   }, [rowLimit, filteredUseCases.length]);
   // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
