@@ -59,6 +59,35 @@ test('the wizard shows still checking and keeps Next off while the Data step che
   } finally { await ui.close(); }
 });
 
+// REQ-793 (C65-CLS5K): a large scope answers `check_pending` within the server's bound while the check goes on; the wizard asks again by itself
+// (no Check again click) and Next unlocks once the check settles.
+test('REQ-793: the wizard asks again while the check answers check_pending, and Next unlocks once it settles', async () => {
+  let asks = 0;
+  const mount = (app) => {
+    app.get('/api/inspire/value/totals', (_req, res) => res.json({ runs: [], all: { totals: [], n: 0 }, truncated: false, cap: 20 }));
+    app.get('/api/inspire/scope/counts', (_req, res) => res.json({ catalogs: [{ name: 'main', schemas: 1, tables: 3 }] }));
+    app.post('/api/run/check', (_req, res) => { asks += 1; res.json(asks < 3 ? { permissions: [], warnings: [], pending: ['the tables you picked'], check_pending: true, retry_after_ms: 500 } : READY); });
+  };
+  const ui = await openUi('choose', { sessions: [], portfolioRuns: [{ runs: '0', businesses: '0' }], portfolioUseCases: [], portfolioMvps: [], catalogs: ['main'] }, '&demo=1', { mount });
+  try {
+    await ui.page.locator('[data-start-new]').first().click();
+    const dialog = ui.page.getByRole('dialog', { name: WIZ_TITLE });
+    await dialog.waitFor({ timeout: 15000 });
+    const next = dialog.getByRole('button', { name: 'Next', exact: true });
+    await dialog.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Example Co');
+    await next.click();
+    await dialog.locator('[data-wiz-path="discover"]').click();
+    await next.click();
+    const data = dialog.locator('[data-wiz-step="data"]');
+    await data.locator('[data-wiz-kind="choose"]').click();
+    await data.getByRole('checkbox', { name: 'main', exact: true }).check({ timeout: 15000 });
+    await dialog.getByText(/still checking the tables you picked/i).first().waitFor({ timeout: 15000 });
+    assert.equal(await next.isDisabled(), true, 'Next stays off while the check is pending');
+    await ui.page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => x.innerText.trim() === 'Next'); return b && !b.disabled; }, null, { timeout: 15000 });
+    assert.ok(asks >= 3, `${asks} asks: the wizard asked again by itself`);
+  } finally { await ui.close(); }
+});
+
 test('the Runs step treats a pending check as not ready, says still checking, and Check again with a complete answer makes it ready', async () => {
   let pending = true;
   const draft = { path: 'discover', domains: [{ name: 'Sales', tables: ['main.s.a1', 'main.s.a2'] }, { name: 'Ops', tables: ['main.s.b1'] }], hubs: [], tables: ['main.s.a1', 'main.s.a2', 'main.s.b1'] };
