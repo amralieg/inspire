@@ -40262,6 +40262,14 @@ class DatabricksInspire:
         self._workspace_mkdirs_with_retry(os.path.dirname(path))
         self.w_client.workspace.import_(path=path, content=content, format=import_format, overwrite=overwrite)
 
+    def _discover_kept_app_docs(self, folder: str) -> set:
+        """The docs_<session id> folders the go/inspire App saved into this Discover folder; empty when none or when the folder cannot be listed."""
+        try:
+            return {item.path for item in self.w_client.workspace.list(folder)
+                    if re.fullmatch(r"docs_\d+", os.path.basename(str(item.path).rstrip("/")))}
+        except Exception:
+            return set()
+
     def _discover_clean_output(self):
         try:
             mvps = self._implement_business_dir()
@@ -40276,6 +40284,15 @@ class DatabricksInspire:
                                 f"{self.business_name}, so Discover deletes only its own notebooks, docs and log there and keeps every MVP")
         for path in targets:
             try:
+                kept = self._discover_kept_app_docs(path) if path == self.session_output_dir else set()
+                if kept:
+                    # C66-DOCS-EXPORT404: the go/inspire App saves each run's documents into docs_<session id> beside this Discover output;
+                    # a later Discover of the same business must not delete another run's documents (View answered 404 for a "Saved" deck).
+                    for child in self.w_client.workspace.list(path):
+                        if child.path not in kept:
+                            self.w_client.workspace.delete(child.path, recursive=True)
+                    self.logger.info(f"Deleted the earlier Discover output in {path}; kept the App's run documents {sorted(kept)}")
+                    continue
                 self.w_client.workspace.delete(path, recursive=True)
                 self.logger.info(f"Deleted existing session directory: {path}" if path == self.session_output_dir
                                  else f"Deleted the earlier Discover output {path}")
