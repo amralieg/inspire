@@ -12,8 +12,8 @@ export default function BackgroundRunBar({ barAttrs, textAttrs, running, text, m
         className="h-2 min-w-24 flex-1 overflow-hidden rounded-full bg-bg-subtle">
         <div className="h-full bg-primary-solid text-white" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
       </div>
-      <button type="button" onClick={onOpen} className={btn}>Open</button>
-      {running ? <button type="button" onClick={onStop} className={btn}>Stop</button> : <button type="button" onClick={onDismiss} className={btn}>Dismiss</button>}
+      <button data-variant="secondary" type="button" onClick={onOpen} className={btn}>Open</button>
+      {running ? <button data-variant="secondary" type="button" onClick={onStop} className={btn}>Stop</button> : <button data-variant="secondary" type="button" onClick={onDismiss} className={btn}>Dismiss</button>}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export default function RunTables({ rows, label, rowAttr, actions }) {
             <tr>
               {columns.map(([name], i) => (
                 <th key={name} scope="col" aria-sort={sort.col === i ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'} className="px-3 py-1.5 text-start font-semibold">
-                  <button type="button" aria-label={`Sort by ${name}`} onClick={() => click(i)} className="inline-flex min-h-6 items-center gap-1">
+                  <button data-variant="secondary" type="button" aria-label={`Sort by ${name}`} onClick={() => click(i)} className="inline-flex min-h-6 items-center gap-1">
                     {name}{sort.col !== i ? <ArrowUpDown size={14} aria-hidden /> : sort.dir > 0 ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}
                   </button>
                 </th>

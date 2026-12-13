@@ -92,7 +92,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   };
   const rowTry = (link) => (readNow.has(link.full_name)
     ? <span className="ms-2 text-xs text-success-fg">You can read {link.full_name} now</span>
-    : <button type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
+    : <button data-variant="secondary" type="button" onClick={() => recheck([link])} className="ms-2 text-xs underline text-text-primary">Try again</button>);
   const copySteps = async () => {
     try {
       await navigator.clipboard.writeText(steps);
@@ -128,7 +128,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
       {open && <button type="button" onClick={openPage} className={PRIMARY}>Open the Permissions page</button>}
       {!open && asked.length > 0 && <button type="button" onClick={requestAccess} disabled={requesting} className={phase === 'sent' ? BUTTON : PRIMARY} data-request-access="">{requesting ? <><Loader2 size={14} className="inline me-1 animate-spin" aria-hidden />Requesting</> : 'Request access'}</button>}
       <button type="button" onClick={onRetry || (() => recheck(statementObjects(asked)))} className={phase === 'sent' ? PRIMARY : BUTTON}>Try again</button>
-      {onStart && <button type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
+      {onStart && <button data-variant="secondary" type="button" onClick={onStart} className={BUTTON}>Start anyway</button>}
     </>
   );
   return (
@@ -194,8 +194,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            {text && <button type="button" onClick={copy} className={BUTTON}>{status === 'Copied' ? 'Copied' : 'Copy'}</button>}
-            {steps && <button type="button" onClick={copySteps} className={BUTTON}>{stepsStatus === 'Copied' ? 'Copied' : 'Copy steps'}</button>}
+            {text && <button data-variant="secondary" type="button" onClick={copy} className={BUTTON}>{status === 'Copied' ? 'Copied' : 'Copy'}</button>}
+            {steps && <button data-variant="secondary" type="button" onClick={copySteps} className={BUTTON}>{stepsStatus === 'Copied' ? 'Copied' : 'Copy steps'}</button>}
           </div>
           {steps && (
             <div data-permission-steps="" className="max-h-56 overflow-y-auto rounded-md bg-bg-subtle p-3">

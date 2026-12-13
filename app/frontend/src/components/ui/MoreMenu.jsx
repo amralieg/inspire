@@ -94,8 +94,8 @@ export default function MoreMenu({ label = 'More', items = [] }) {
   };
 
   return (
-    <div ref={rootRef} className="relative inline-block" onKeyDown={open ? onKeyDown : undefined}>
-      <button ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={open}
+    <div data-more-menu="" ref={rootRef} className="relative inline-block" onKeyDown={open ? onKeyDown : undefined}>
+      <button data-variant="secondary" ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-subtle">
         <bdi>{label}</bdi>
@@ -106,7 +106,7 @@ export default function MoreMenu({ label = 'More', items = [] }) {
             style={at ? { left: at.left, top: at.top } : { left: 0, top: 0, visibility: 'hidden' }}
             className="menu-enter fixed z-drawer min-w-[12rem] rounded-md border border-border bg-surface py-1 shadow-lg">
             {items.map((item) => (
-              <button key={item.label} type="button" role="menuitem" tabIndex={-1}
+              <button data-variant="secondary" key={item.label} type="button" role="menuitem" tabIndex={-1}
                 aria-disabled={item.disabled ? 'true' : undefined}
                 onClick={() => pick(item)}
                 className={`block w-full px-3 py-1.5 text-start text-sm hover:bg-bg-subtle focus:bg-bg-subtle focus:outline-none ${item.disabled ? 'cursor-not-allowed text-text-disabled' : item.danger ? 'text-error-fg' : 'text-text-primary'}`}>

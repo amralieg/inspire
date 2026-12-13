@@ -60,7 +60,7 @@ function LoadGroups({ profile }) {
             {columns.map((c) => <option key={c.name} value={String(c.name)}>{String(c.name)}</option>)}
           </select>
         )}
-        <button type="button" disabled={Boolean(why)} onClick={() => setChosen({ column, shown: true })}
+        <button data-variant="secondary" type="button" disabled={Boolean(why)} onClick={() => setChosen({ column, shown: true })}
           className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap px-3 rounded-lg text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50">
           {LOAD_GROUPS}
         </button>
@@ -121,7 +121,7 @@ function GroupingPart({ values, onChange, profile, read = null, settings, editab
           {oneValue && (
             <span role="alert" data-grouping-one-value="" className="block text-warning-fg">
               {oneValue}{' '}
-              <button type="button" data-grouping-whole="" disabled={!editable} onClick={() => onChange(GROUP_BY, GROUP_ALL)}
+              <button data-variant="secondary" type="button" data-grouping-whole="" disabled={!editable} onClick={() => onChange(GROUP_BY, GROUP_ALL)}
                 className="underline font-medium disabled:no-underline">{GROUPING_GLOBAL_LABEL}</button>
             </span>
           )}
@@ -189,7 +189,7 @@ function ShowAll({ state, total, hidden, onChange, name }) {
   if (!state.open) {
     if (hidden <= 0) return null;
     return (
-      <button type="button" data-show-all={name} className="text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: true, find: '' })}>
+      <button data-variant="secondary" type="button" data-show-all={name} className="text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: true, find: '' })}>
         Show all {counted(total, 'column')}
       </button>
     );
@@ -199,7 +199,7 @@ function ShowAll({ state, total, hidden, onChange, name }) {
       <input dir="auto" type="search" aria-label={name === 'combine' ? `${GROUPING_FIND} to combine` : GROUPING_FIND}
         placeholder={`${GROUPING_FIND} of ${counted(total, 'column')}`} className={`${NUMBER} w-64`} value={state.find}
         onChange={(e) => onChange({ open: true, find: e.target.value })} />
-      <button type="button" className="text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: false, find: '' })}>Show fewer</button>
+      <button data-variant="secondary" type="button" className="text-caption font-medium text-db-red-fg glow-focus" onClick={() => onChange({ open: false, find: '' })}>Show fewer</button>
     </div>
   );
 }

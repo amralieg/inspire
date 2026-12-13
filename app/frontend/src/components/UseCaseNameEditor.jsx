@@ -45,7 +45,7 @@ export const EDIT_BTN = 'inline-flex shrink-0 align-middle rounded-md p-[5px] te
 export function UseCaseRenameButton({ text, rename, overlap = false }) {
   if (!rename.canRename || rename.editing) return null;
   return (
-    <button type="button" aria-label={`Rename ${text}`} title="Rename this use case" onClick={(e) => { e.stopPropagation(); rename.start(e); }} onKeyDown={(e) => e.stopPropagation()}
+    <button data-variant="secondary" type="button" aria-label={`Rename ${text}`} title="Rename this use case" onClick={(e) => { e.stopPropagation(); rename.start(e); }} onKeyDown={(e) => e.stopPropagation()}
       className={`${overlap ? '-ms-6' : 'ms-1'} ${EDIT_BTN}`}>
       <Pencil size={14} aria-hidden />
     </button>

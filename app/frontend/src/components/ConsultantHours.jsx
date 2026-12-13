@@ -42,7 +42,7 @@ export function ConsultantHours({ counts, onDraft, className = '' }) {
           <input type="number" min="1" aria-label="Rate per hour" data-setting="consultant_rate" value={draft.rate_per_hour} onChange={(e) => edit({ ...draft, rate_per_hour: e.target.value })} className={inputCls} />
         </label>
         <span className="flex-1" />
-        <button type="button" onClick={() => edit(CONSULTANT_DEFAULTS)} className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-text-primary hover:bg-bg-subtle">Reset to typical</button>
+        <button data-variant="secondary" type="button" onClick={() => edit(CONSULTANT_DEFAULTS)} className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-text-primary hover:bg-bg-subtle">Reset to typical</button>
         <button type="button" onClick={() => { setConsultantPrefs({ rate: draft.rate_per_hour, hours_per_use_case: draft.hours_per_use_case, hours_per_mvp: draft.hours_per_mvp, hours_per_doc: draft.hours_per_doc }); setSaved(true); }}
           className="inline-flex min-h-8 items-center rounded-md bg-primary-solid px-3 text-sm font-semibold text-primary-fg hover:bg-primary-hover">Save for all runs</button>
       </div>

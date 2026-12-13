@@ -592,7 +592,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
           {/* Section indicators */}
           <div className="hidden md:flex items-center gap-1.5">
             {LANDING_SECTIONS.map((label, i) => (
-              <button
+              <button data-variant="secondary"
                 key={label}
                 type="button"
                 onClick={() => {
@@ -610,7 +610,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button data-variant="secondary"
               onClick={toggle}
               className="p-2.5 rounded-xl transition-colors duration-300"
               style={{ color: C.textMuted, backgroundColor: C.btnBg, border: `1px solid ${C.btnBorder}` }}
@@ -674,7 +674,7 @@ export default function LandingPage({ onStart, onOpenSetup, releaseTag = '' }) {
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" style={{ color: C.textFaint }}>
                       <Globe2 size={14} className="shrink-0" />
                       <span>Change the workspace, warehouse or database in</span>
-                      <button
+                      <button data-variant="secondary"
                         type="button"
                         onClick={onOpenSetup}
                         className="inline-flex min-h-6 items-center text-db-red-fg font-medium hover:underline"

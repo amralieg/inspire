@@ -36,7 +36,7 @@ export default function MatchReviewStep({ draft, settings, onReady, registerStar
       <div className="rounded-xl border border-border bg-surface p-4">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-text-primary">{cases.length === 1 ? '1 use case' : `${cases.length} use cases`}</p>
-          <button type="button" data-wiz-edit="usecases" className={link} onClick={() => onEditStep?.('usecases')}>Change use cases</button>
+          <button data-variant="secondary" type="button" data-wiz-edit="usecases" className={link} onClick={() => onEditStep?.('usecases')}>Change use cases</button>
         </div>
         <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm text-text-primary">
           {cases.map((u) => <li key={u.input_no}>{u.name}{u.description ? <span className="text-text-secondary">: {u.description}</span> : null}</li>)}
@@ -45,7 +45,7 @@ export default function MatchReviewStep({ draft, settings, onReady, registerStar
       <div className="rounded-xl border border-border bg-surface p-4">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-text-primary">Data to match against</p>
-          <button type="button" data-wiz-edit="data" className={link} onClick={() => onEditStep?.('data')}>Change data</button>
+          <button data-variant="secondary" type="button" data-wiz-edit="data" className={link} onClick={() => onEditStep?.('data')}>Change data</button>
         </div>
         {tables.length ? (
           <ul className="mt-2 space-y-0.5 text-sm text-text-primary">{tables.map((t) => <li key={t} className="font-mono">{t}</li>)}</ul>

@@ -28,14 +28,14 @@ export default function useBuildDiagnostics({ apiFetch, query, enabled = true })
     open,
     actions: (
       <>
-        <button type="button" data-diagnostics-report="" onClick={open} className={BUTTON_CLASS}>
+        <button data-variant="secondary" type="button" data-diagnostics-report="" onClick={open} className={BUTTON_CLASS}>
           <Bug size={14} aria-hidden /> Report issue
         </button>
         {shown && (
           <ModalDialog titleId={titleId} title="Report this issue" onClose={() => setShown(null)} widthClass="max-w-3xl" overlayAttrs={{ 'data-diagnostics-dialog': '' }}
             footer={(
               <>
-                <button type="button" data-diagnostics-copy="" disabled={!shown.text} onClick={() => copy(shown.text)} className={BUTTON_CLASS}>
+                <button data-variant="secondary" type="button" data-diagnostics-copy="" disabled={!shown.text} onClick={() => copy(shown.text)} className={BUTTON_CLASS}>
                   {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? 'Copied' : 'Copy'}
                 </button>
                 <a data-diagnostics-github="" href={newIssueUrl(shown.issue)} target="_blank" rel="noopener noreferrer" className={BUTTON_CLASS}>

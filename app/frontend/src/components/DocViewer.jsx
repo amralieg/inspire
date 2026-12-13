@@ -29,8 +29,8 @@ export default function DocViewer({ name, load, onDownload, onClose }) {
 
   return (
     <ModalDialog titleId="doc-viewer-title" title={name} onClose={onClose} widthClass="max-w-4xl" dialogAttrs={view ? { 'data-doc-viewer': name } : undefined}
-      footer={<><button type="button" onClick={onClose} className={btn}>Close</button>
-        <button type="button" onClick={onDownload} className={btn} aria-label={`Download ${name} from the viewer`}><Download size={14} aria-hidden /> Download</button></>}>
+      footer={<><button data-variant="secondary" type="button" onClick={onClose} className={btn}>Close</button>
+        <button data-variant="secondary" type="button" onClick={onDownload} className={btn} aria-label={`Download ${name} from the viewer`}><Download size={14} aria-hidden /> Download</button></>}>
       {!view && <div className="flex items-center justify-center gap-2 py-6 text-caption text-text-secondary"><Loader2 size={14} className="animate-spin" aria-hidden /> Opening {name}...</div>}
       {view?.type === 'slides' && (
         <ol aria-label={`Slides of ${name}`} className="space-y-3">

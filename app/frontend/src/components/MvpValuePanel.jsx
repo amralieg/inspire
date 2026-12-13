@@ -44,7 +44,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
         {!loading && !none && <ValueBox yearly={shownYearly(saved?.yearly || null, saved?.answers?.plan?.review || null)} summary={summary} status={status} canCalculate onCalculate={() => setCalc(true)} />}
         {none && <ValueBox canCalculate onCalculate={() => setCalc(true)} status="none" />}
         {none && <p data-value-none="" className="min-w-0 flex-1 text-[12px] text-text-secondary">No value yet</p>}
-        {editable && <button type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
+        {editable && <button data-variant="secondary" type="button" className={btn} onClick={() => setCalc(true)}>Edit</button>}
         {status === 'measured' && <p className="min-w-0 flex-1 text-[12px] text-text-secondary">This amount is measured by the MVP, so it cannot be edited here.</p>}
       </div>
       {status === 'measured' && measure && <div className="mt-3"><MeasureSettings measure={measure} /></div>}

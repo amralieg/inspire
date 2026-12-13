@@ -15,7 +15,7 @@ export default function ReviewReader({ onClose, domain = '', children }) {
       className="drawer-enter fixed inset-y-0 end-0 z-40 flex w-[min(40rem,94vw)] flex-col border-s border-border bg-bg shadow-2xl">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2.5">
         <span className="inline-flex items-center gap-2 text-caption font-semibold uppercase tracking-[0.18em] text-text-secondary">{domain && <DomainIcon domain={domain} size={16} className="text-db-red-fg" />}Use case</span>
-        <button type="button" onClick={onClose} aria-label="Close the reader"
+        <button data-variant="secondary" type="button" onClick={onClose} aria-label="Close the reader"
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-subtle">
           <X size={14} aria-hidden />Close
         </button>

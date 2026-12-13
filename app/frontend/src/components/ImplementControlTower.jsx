@@ -30,8 +30,8 @@ export function ConfirmDialog({ title, confirmLabel, useCaseId, busy, onCancel, 
   const ok = removeConfirmed(typed, useCaseId);
   const actions = (
     <>
-      <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs font-medium border border-border">Cancel</button>
-      <button
+      <button data-variant="secondary" type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs font-medium border border-border">Cancel</button>
+      <button data-variant="secondary"
         type="button"
         disabled={!ok || busy}
         onClick={onConfirm}
@@ -61,7 +61,7 @@ export function ConfirmDialog({ title, confirmLabel, useCaseId, busy, onCancel, 
 
 function RetryButton({ failed, disabled, lockedReason = '', onRetry, fit = false }) {
   return (
-    <button type="button" disabled={disabled} onClick={onRetry} title={lockedReason || failed.error || undefined} aria-label={`Retry the ${failed.label}`}
+    <button data-variant="secondary" type="button" disabled={disabled} onClick={onRetry} title={lockedReason || failed.error || undefined} aria-label={`Retry the ${failed.label}`}
       className={`${fit ? FIT_BUTTON : BUTTON} border border-error/40 bg-surface text-error-fg`}>
       <RotateCcw size={14} className="shrink-0" /> {fitted(fit, 'Retry')}
     </button>
@@ -82,7 +82,7 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
         </button>
       )}
       {row.url && (
-        <a href={row.url} target="_blank" rel="noreferrer" className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`}>
+        <a data-variant="primary" href={row.url} target="_blank" rel="noreferrer" className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`}>
           Open <ExternalLink size={14} />
         </a>
       )}
@@ -91,7 +91,7 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
         const key = `${a.asset}:${a.action}`;
         const blocked = readOnly || actionBusy !== '' || (active && a.asset !== 'build');
         return (
-          <button
+          <button data-variant="secondary"
             key={key}
             type="button"
             disabled={blocked}
@@ -104,13 +104,13 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
         );
       })}
       {row.schedule && (
-        <button type="button" disabled={locked} title={lockedReason || `${row.schedule.label} the schedule`} onClick={onToggleSchedule} className={`${base} border border-border bg-surface text-text-primary`}>
+        <button data-variant="secondary" type="button" disabled={locked} title={lockedReason || `${row.schedule.label} the schedule`} onClick={onToggleSchedule} className={`${base} border border-border bg-surface text-text-primary`}>
           {row.schedule.on ? <Pause size={14} className="shrink-0" /> : <Play size={14} className="shrink-0" />} {fitted(fit, row.schedule.label)}
         </button>
       )}
       {failed && <RetryButton failed={failed} disabled={locked} lockedReason={lockedReason} onRetry={onRetry} fit={fit} />}
       {!failed && row.lakebaseSwitch && (
-        <button type="button" disabled={locked} title={lockedReason || named('Switch to Lakebase')} onClick={onRetry} className={`${base} border border-border bg-surface text-text-primary`}>
+        <button data-variant="secondary" type="button" disabled={locked} title={lockedReason || named('Switch to Lakebase')} onClick={onRetry} className={`${base} border border-border bg-surface text-text-primary`}>
           <Zap size={14} className="shrink-0" /> {fitted(fit, 'Switch to Lakebase')}
         </button>
       )}
@@ -243,17 +243,17 @@ export function AssetTile({
       title={reason || undefined}
       className={`flex flex-col gap-2 min-w-0 rounded-xl border p-3 text-[12px] ${off ? 'border-dashed border-border-strong bg-bg-subtle/60' : 'border-border bg-surface shadow-sm'} ${building ? 'asset-building' : ''}`}>
       {link ? (
-        <a data-tile-open="asset" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label}`} className={`${headClass} hover:bg-bg-subtle`}>{head}</a>
+        <a data-variant="secondary" data-tile-open="asset" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label}`} className={`${headClass} hover:bg-bg-subtle`}>{head}</a>
       ) : toReason ? (
-        <button type="button" data-tile-open="reason" onClick={onVersions} aria-label={`${label}: ${shown.label}. Show why`} className={`${headClass} hover:bg-bg-subtle`}>{head}</button>
+        <button data-variant="secondary" type="button" data-tile-open="reason" onClick={onVersions} aria-label={`${label}: ${shown.label}. Show why`} className={`${headClass} hover:bg-bg-subtle`}>{head}</button>
       ) : toBuild ? (
-        <button type="button" data-tile-open="build" onClick={onShowBuild} aria-label={`${label}: ${shown.label}. Show the build progress`} className={`${headClass} hover:bg-bg-subtle`}>{head}</button>
+        <button data-variant="secondary" type="button" data-tile-open="build" onClick={onShowBuild} aria-label={`${label}: ${shown.label}. Show the build progress`} className={`${headClass} hover:bg-bg-subtle`}>{head}</button>
       ) : (
         <div className={headClass}>{head}</div>
       )}
       <div data-tile-actions="" className="mt-auto flex flex-col gap-1">
         {link && (
-          <a data-tile-open-button="" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label} in a new tab`} title="Open" className={`${TILE_BUTTON} hover:bg-bg-subtle`}>
+          <a data-variant="secondary" data-tile-open-button="" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label} in a new tab`} title="Open" className={`${TILE_BUTTON} hover:bg-bg-subtle`}>
             <ExternalLink size={14} className="shrink-0" /> {fitted(true, 'Open')}
           </a>
         )}
@@ -263,12 +263,12 @@ export function AssetTile({
         )}
         {!live && failed && <RetryButton failed={failed} disabled={locked} lockedReason={lockedReason} onRetry={() => onRetry(output.id)} fit />}
         {off && onAdd && (
-          <button type="button" data-tile-add="" disabled={active} onClick={onAdd} aria-label={`Add the ${label}`} title="Add" className={TILE_BUTTON}>
+          <button data-variant="secondary" type="button" data-tile-add="" disabled={active} onClick={onAdd} aria-label={`Add the ${label}`} title="Add" className={TILE_BUTTON}>
             <Plus size={14} className="shrink-0" /> {fitted(true, 'Add')}
           </button>
         )}
         {!off && onVersions && (
-          <button type="button" data-tile-versions="" onClick={onVersions} aria-label={`Versions of the ${label}`} title="Versions" className={TILE_BUTTON}>
+          <button data-variant="secondary" type="button" data-tile-versions="" onClick={onVersions} aria-label={`Versions of the ${label}`} title="Versions" className={TILE_BUTTON}>
             <History size={14} className="shrink-0" /> {fitted(true, 'Versions')}
           </button>
         )}
@@ -299,7 +299,7 @@ export function AssetPanel({
         </div>
         {onAddOutput && (
           <div className={ACTION_ROW}>
-            <button type="button" disabled={active} onClick={onAddOutput} className={`${BUTTON} border border-border bg-surface text-text-primary`}>
+            <button data-variant="secondary" type="button" disabled={active} onClick={onAddOutput} className={`${BUTTON} border border-border bg-surface text-text-primary`}>
               <Plus size={14} /> Add the {output.label}
             </button>
           </div>
@@ -360,7 +360,7 @@ export function AssetPanel({
         {row && <RowControls row={row} active={active} actionBusy={actionBusy} submitBusy={submitBusy} readOnly={readOnly} failed={failed} onAction={act} onToggleSchedule={onToggleSchedule} onRetry={retry} onOpenRun={onOpenRun} />}
         {!row && failed && <RetryButton failed={failed} disabled={locked} lockedReason={readOnlyReason(readOnly)} onRetry={retry} />}
         {canRemove && (
-          <button type="button" disabled={locked || Boolean(uninstall.blocked)} onClick={controls.ask}
+          <button data-variant="secondary" type="button" disabled={locked || Boolean(uninstall.blocked)} onClick={controls.ask}
             className={`${BUTTON} border border-error/40 bg-surface text-error-fg`}>
             <Trash2 size={14} /> {uninstall.label}
           </button>
@@ -386,12 +386,12 @@ export function NotebookLinks({ notebook }) {
   return (
     <>
       {notebook.href && (
-        <a className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`} href={notebook.href} target="_blank" rel="noreferrer">
+        <a data-variant="primary" className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`} href={notebook.href} target="_blank" rel="noreferrer">
           Open the notebook <ExternalLink size={14} />
         </a>
       )}
       {notebook.runUrl && (
-        <a className={`${BUTTON} border border-border bg-surface text-text-primary`} href={notebook.runUrl} target="_blank" rel="noreferrer">
+        <a data-variant="secondary" className={`${BUTTON} border border-border bg-surface text-text-primary`} href={notebook.runUrl} target="_blank" rel="noreferrer">
           Open the notebook run <ExternalLink size={14} />
         </a>
       )}
@@ -441,7 +441,7 @@ function KeptVersions({ kept, locked, lockedReason = '', onRemove }) {
                 </span>
               ))}
             </div>
-            <button type="button" disabled={locked} title={lockedReason || undefined} onClick={() => onRemove(entry)} className={`${BUTTON} border border-error/40 bg-surface text-error-fg`}>
+            <button data-variant="secondary" type="button" disabled={locked} title={lockedReason || undefined} onClick={() => onRemove(entry)} className={`${BUTTON} border border-error/40 bg-surface text-error-fg`}>
               <Trash2 size={14} /> Remove v{entry.version}
             </button>
           </li>
@@ -470,7 +470,7 @@ export function BuildControls({
         title="Build and job"
         hint={live?.checked_at ? `Live status checked ${formatWhen(live.checked_at, live.checked_at)}` : (liveError ? 'Reading the live status of the build and the job' : <BusyNote inline text="Reading the live status of the build and the job" />)}
         right={(
-          <button type="button" onClick={onRefresh} aria-label="Check the live status now" className="p-1.5 rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary">
+          <button data-variant="secondary" type="button" onClick={onRefresh} aria-label="Check the live status now" className="p-1.5 rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary">
             <RefreshCw size={14} />
           </button>
         )}

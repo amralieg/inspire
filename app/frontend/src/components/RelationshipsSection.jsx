@@ -40,7 +40,7 @@ function PickList({ label, items, picked, disabledItem, onPick, filterLabel, nam
       <ul aria-label={label} className="grid h-56 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-y-auto">
         {shown.map((item) => (
           <li key={item} className="min-w-0">
-            <button type="button" aria-pressed={picked === item} disabled={disabledItem === item} title={item}
+            <button data-variant="secondary" type="button" aria-pressed={picked === item} disabled={disabledItem === item} title={item}
               onClick={() => onPick(item)}
               className={`w-full truncate rounded-md border px-2 py-1 text-start font-mono text-xs disabled:opacity-40 ${picked === item ? 'border-db-red-fg bg-db-red-50 text-text-primary' : 'border-border bg-surface text-text-primary hover:bg-bg-subtle'}`}>
               {nameOf(item)}
@@ -87,7 +87,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
         <ul aria-label={`Columns of ${nameOf(table)}`} className="grid h-56 grid-cols-[minmax(0,1fr)] content-start gap-1 overflow-y-auto">
           {shown.map((c) => (
             <li key={c} className="min-w-0">
-              <button type="button" aria-pressed={picked === c} onClick={() => onPick(side, c)}
+              <button data-variant="secondary" type="button" aria-pressed={picked === c} onClick={() => onPick(side, c)}
                 className={`w-full truncate rounded-md border px-2 py-1 text-start font-mono text-xs ${picked === c ? 'border-db-red-fg bg-db-red-50 text-text-primary' : 'border-border bg-surface text-text-primary hover:bg-bg-subtle'}`}>
                 {c}
               </button>
@@ -104,7 +104,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
       {dialog.status === 'error' && (
         <div className="flex flex-wrap items-center gap-2">
           <PlainMessage role="alert" className="text-error-fg" text={dialog.error} />
-          <button type="button" className={BUTTON} onClick={onRetry}>Try again</button>
+          <button data-variant="secondary" type="button" className={BUTTON} onClick={onRetry}>Try again</button>
         </div>
       )}
       {dialog.status === 'done' && (
@@ -113,7 +113,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
             {sideList('source', source, dialog.pickSource)}
             <div className="flex flex-col items-center gap-2 pt-8">
-              <button type="button" aria-label="Link" className={BUTTON} disabled={!ready} onClick={onLink}>Link</button>
+              <button data-variant="secondary" type="button" aria-label="Link" className={BUTTON} disabled={!ready} onClick={onLink}>Link</button>
               {linked && <p data-link-refused role="status" className="max-w-[10rem] text-center text-warning-fg">{linked}</p>}
               {!linked && !ready && <p data-link-pick-reason className="max-w-[10rem] text-center text-text-tertiary">Pick one column in each table, then Link.</p>}
             </div>
@@ -124,7 +124,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
               {links.map((link) => (
                 <li key={linkText(link, nameOf)} data-dialog-link={linkText(link, nameOf)} className="flex min-w-0 items-center gap-2 rounded-md border border-border px-2 py-1">
                   <span className="min-w-0 truncate font-mono text-text-primary" title={linkText(link, nameOf)}>{linkText(link, nameOf)}</span>
-                  <button type="button" aria-label={`Remove link ${linkText(link, nameOf)}`} onClick={() => onRemove(link)}
+                  <button data-variant="secondary" type="button" aria-label={`Remove link ${linkText(link, nameOf)}`} onClick={() => onRemove(link)}
                     className="ms-auto inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} /></button>
                 </li>
               ))}
@@ -138,7 +138,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
                   <li key={linkText(s, nameOf)} data-suggested-link={linkText(s, nameOf)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-2 py-1">
                     <span className="min-w-0 truncate font-mono text-text-primary" title={linkText(s, nameOf)}>{linkText(s, nameOf)}</span>
                     <span className="ms-auto text-text-secondary">{s.source}</span>
-                    <button type="button" className={BUTTON} aria-label={`Add suggested link ${linkText(s, nameOf)}`} onClick={() => onAddSuggested(s)}>Add</button>
+                    <button data-variant="secondary" type="button" className={BUTTON} aria-label={`Add suggested link ${linkText(s, nameOf)}`} onClick={() => onAddSuggested(s)}>Add</button>
                   </li>
                 ))}
               </ul>
@@ -147,7 +147,7 @@ function LinkDialog({ dialog, links, suggestions, linked, onPick, onLink, onRemo
         </>
       )}
       <div className="flex gap-2">
-        <button type="button" className={BUTTON} onClick={onClose}>Close</button>
+        <button data-variant="secondary" type="button" className={BUTTON} onClick={onClose}>Close</button>
       </div>
     </div>
   );
@@ -223,7 +223,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
           <PickList label="Source tables" items={tables} picked={source} disabledItem={target} onPick={setSource} filterLabel="Filter source tables" nameOf={nameOf} />
         </div>
         <div className="flex flex-col items-center gap-2 pt-8">
-          <button type="button" data-link-open="" className={BUTTON} disabled={!source || !target} onClick={openLink}>Link</button>
+          <button data-variant="secondary" type="button" data-link-open="" className={BUTTON} disabled={!source || !target} onClick={openLink}>Link</button>
           {linkReason && <p data-link-reason className="max-w-[10rem] text-center text-text-tertiary">{linkReason}</p>}
         </div>
         <div data-list="target" className="min-w-0">
@@ -245,7 +245,7 @@ export default function RelationshipsSection({ tables, relationships, onRelation
               <li key={linkText(link, nameOf)} data-relationship={linkText(link, nameOf)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
                 <span className="min-w-0 truncate font-mono text-text-primary" title={linkText(link, nameOf)}>{linkText(link, nameOf)}</span>
                 <span data-link-source className="ms-auto text-text-secondary">{sourceText(link.source)}</span>
-                <button type="button" aria-label={`Remove relationship ${linkText(link, nameOf)}`} onClick={() => onRelationships(relationships.filter((l) => l !== link))}
+                <button data-variant="secondary" type="button" aria-label={`Remove relationship ${linkText(link, nameOf)}`} onClick={() => onRelationships(relationships.filter((l) => l !== link))}
                   className="inline-flex min-h-6 min-w-6 items-center justify-center text-text-tertiary hover:text-db-red-fg"><X size={14} /></button>
               </li>
             ))}

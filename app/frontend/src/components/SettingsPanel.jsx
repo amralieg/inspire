@@ -106,7 +106,7 @@ function WarehouseSelector({ settings, update }) {
             <span className="text-xs text-text-tertiary">No warehouse selected</span>
           )}
         </div>
-        <button
+        <button data-variant="secondary"
           onClick={fetchWarehouses}
           disabled={loading}
           className="p-1 rounded text-text-tertiary hover:text-text-primary hover:bg-bg-subtle transition-smooth disabled:opacity-50"
@@ -140,7 +140,7 @@ export default function SettingsPanel({ settings, update, onClose }) {
             <DatabricksLogo className="w-5 h-5" />
             <h2 className="text-sm font-semibold text-text-primary">Settings</h2>
           </div>
-          <button
+          <button data-variant="secondary"
             onClick={onClose}
             className="p-1.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-subtle transition-smooth"
           >
@@ -175,7 +175,7 @@ export default function SettingsPanel({ settings, update, onClose }) {
               Authentication Mode
             </label>
             <div className="flex gap-1.5">
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => update('authMode', 'pat')}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-medium transition-smooth border ${
@@ -187,7 +187,7 @@ export default function SettingsPanel({ settings, update, onClose }) {
                 <User size={12} />
                 PAT Token
               </button>
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => update('authMode', 'sp')}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-medium transition-smooth border ${
@@ -292,7 +292,7 @@ export default function SettingsPanel({ settings, update, onClose }) {
               <div className="flex items-center gap-2">
                 <span>Notebook: {settings.notebookPath || 'Not set'}</span>
                 {settings.notebookPath && settings.token && (
-                  <button
+                  <button data-variant="secondary"
                     onClick={async () => {
                       try {
                         const headers = { Authorization: `Bearer ${settings.token}`, 'X-DB-PAT-Token': settings.token };
@@ -321,7 +321,7 @@ export default function SettingsPanel({ settings, update, onClose }) {
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-border">
-          <button
+          <button data-variant="secondary"
             onClick={onClose}
             className="w-full py-2 text-sm font-medium border border-border rounded-md text-text-primary hover:bg-bg-subtle transition-smooth"
           >

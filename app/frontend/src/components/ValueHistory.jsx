@@ -10,7 +10,7 @@ export default function ValueHistory({ history = [], busy = false, onUndo, undoW
       <div className="flex shrink-0 items-center gap-2 py-0.5">
         <h3 className="text-sm font-semibold text-text-primary">History</h3>
         {history.length > 1 && onUndo && (
-          <button type="button" disabled={busy || Boolean(undoWhy)} title={undoWhy || undefined} onClick={onUndo} className="rounded-md border border-border px-2 py-0.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50">Undo</button>
+          <button data-variant="secondary" type="button" disabled={busy || Boolean(undoWhy)} title={undoWhy || undefined} onClick={onUndo} className="rounded-md border border-border px-2 py-0.5 text-sm text-text-secondary hover:bg-bg-subtle disabled:opacity-50">Undo</button>
         )}
       </div>
       <ul className="grid min-w-0 flex-1 max-h-[4.5rem] grid-cols-2 gap-px overflow-y-auto rounded-md border border-border bg-border text-sm">

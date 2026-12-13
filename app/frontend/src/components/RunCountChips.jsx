@@ -2,7 +2,7 @@ import { RUN_CHIP_KEYS } from '../lib/reviewFigures';
 
 // REQ-575: the counts of a run card as chips. A chip with a number filters the run list to the runs that have it; the pressed chip is the active filter.
 // The chips sit beside the card's open button, never inside it, so each is its own keyboard stop.
-const CHIP = 'inline-flex items-baseline gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
+const CHIP = 'inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
 const IDLE = 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary';
 const ON = 'border-db-red/40 bg-db-red-50 text-db-red-fg';
 
@@ -17,7 +17,7 @@ export default function RunCountChips({ items, active, onToggle }) {
         const pressed = active === item.key;
         return (
           <li key={item.key}>
-            <button type="button" title={item.title} aria-description={item.title} data-run-count={item.key} data-run-chip={item.key} aria-pressed={pressed} onClick={() => onToggle(item.key)}
+            <button data-variant="secondary" type="button" title={item.title} aria-description={item.title} data-run-count={item.key} data-run-chip={item.key} aria-pressed={pressed} onClick={() => onToggle(item.key)}
               className={`${CHIP} ${pressed ? ON : IDLE}`}>
               {label}
             </button>

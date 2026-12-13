@@ -123,7 +123,7 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
   const row = (n, side) => (
     <li key={n.fqn} data-tree-item={n.fqn} data-level={n.level} className={`flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1 text-sm ${INDENT[n.level] || ''}`}>
       {n.children.length > 0 && (side === 'out' || n.level === 'schema')
-        ? <button type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
+        ? <button data-variant="secondary" type="button" data-tree-expand={n.fqn} aria-expanded={Boolean(open[n.fqn])} aria-label={`${open[n.fqn] ? 'Collapse' : 'Expand'} ${n.fqn}`} className="w-5 text-text-secondary"
           onClick={() => setOpen((prev) => ({ ...prev, [n.fqn]: !prev[n.fqn] }))}>{open[n.fqn] ? '▾' : '▸'}</button>
         : <span className="w-5" />}
       <input type="checkbox" aria-label={`Select ${n.fqn}`} checked={Boolean(sel[n.fqn])} onChange={(e) => mark([n.fqn], e.target.checked)} />
@@ -141,9 +141,9 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       <div data-tree-list={side} className="min-w-0 space-y-2">
         <h3 className="text-sm font-semibold text-text-primary">{side === 'in' ? 'Included' : 'Excluded'} ({plural(total)})</h3>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={() => mark(all, true)}>Select all</button>
-          <button type="button" className={btn} onClick={() => mark(all, false)}>Deselect all</button>
-          <button type="button" className={btn} disabled={!chosen.length} onClick={() => move(groups, side === 'out')}>{side === 'in' ? 'Exclude selected' : 'Include selected'}</button>
+          <button data-variant="secondary" type="button" className={btn} onClick={() => mark(all, true)}>Select all</button>
+          <button data-variant="secondary" type="button" className={btn} onClick={() => mark(all, false)}>Deselect all</button>
+          <button data-variant="secondary" type="button" className={btn} disabled={!chosen.length} onClick={() => move(groups, side === 'out')}>{side === 'in' ? 'Exclude selected' : 'Include selected'}</button>
         </div>
         {!groups.length && empty}
         {groups.map((g) => (
@@ -165,13 +165,13 @@ export default function ClassifyTreeStep({ draft, setDraft, settings, onReady })
       {error && (
         <div role="alert" className="text-sm text-error-fg">
           <PlainMessage as="span" text={error} />{' '}
-          <button type="button" className="min-h-6 underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
+          <button data-variant="secondary" type="button" className="min-h-6 underline" onClick={() => { setAnswer(null); setAttempt((n) => n + 1); }}>Try again</button>
         </div>
       )}
       {result && resting > 0 && (
         <p data-tree-resting role="status" className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
           <span>Sorting {resting} {resting === 1 ? 'item' : 'items'} left · {minutes ? `about ${minutesText(minutes)} at the current pace` : 'estimating…'}</span>
-          <button type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
+          <button data-variant="secondary" type="button" className="rounded border border-border px-2 py-1 text-sm" onClick={stopNow}>Stop and let me choose</button>
         </p>
       )}
       {result && result.partial && !resting && <p data-tree-partial className="text-sm text-text-secondary">{result.partial_note || 'Some nodes are not classified yet and are kept.'}</p>}

@@ -41,12 +41,12 @@ export default function RunLogPanel({ inspireDatabase, warehouseId, sessionId, p
   return (
     <div className="mt-3">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={toggle} aria-expanded={open}
+        <button data-variant="secondary" type="button" onClick={toggle} aria-expanded={open}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-primary border border-border rounded-lg hover:bg-bg-subtle">
           <FileText size={14} aria-hidden="true" /> {open ? 'Hide the run log' : 'Show the run log'}
         </button>
         {open && (
-          <button type="button" onClick={load} disabled={loading}
+          <button data-variant="secondary" type="button" onClick={load} disabled={loading}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-text-secondary border border-border rounded-lg disabled:opacity-60">
             {loading ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />} Refresh
           </button>
