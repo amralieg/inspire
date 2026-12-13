@@ -60,7 +60,7 @@ const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
 const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, isTransientSqlFailure } = require('./lib/sqlStatements');
-const { raceLaunchCheck } = require('./lib/launchDeadline');
+const { raceLaunchCheck, launchCheckMs, PREVIEW_CHECK_MS } = require('./lib/launchDeadline');
 const { answerMs, fetchWithin } = require('./lib/answerWithin');
 const { plural } = require('./lib/plural');
 const { jsonOf, registerImplementRoutes } = require('./implementRoutes');
@@ -3020,7 +3020,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
       return { reads: { ...reads, refusal }, access: nothing, model: [] };
     }
     return { reads, access, model };
-  })());
+  })(), preview ? Math.max(launchCheckMs(), PREVIEW_CHECK_MS) : launchCheckMs());
 }
 
 const PROFILE_LINK_WAIT_MS = 3000;

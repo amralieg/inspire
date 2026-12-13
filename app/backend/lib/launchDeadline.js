@@ -1,6 +1,8 @@
 // A launch's read and access checks run before any job exists. When the workspace or the SQL warehouse never answers
 // them, the launch must end with a reason instead of holding the request open with no job, no session and no error.
 const LAUNCH_CHECK_MS = 50000;
+// REQ-793: the wizard's run check (preview) asks while the page also lists tables and classifies; a 5,000-table scope needs more than a launch's 50 s there, and the App proxy answers 504 only at 120 s.
+const PREVIEW_CHECK_MS = 100000;
 
 function launchCheckMs(env = process.env) {
   const asked = Number(env.INSPIRE_LAUNCH_CHECK_MS);
@@ -31,4 +33,4 @@ function raceLaunchCheck(work, ms = launchCheckMs()) {
   return Promise.race([work, stalled]).finally(() => clearTimeout(timer));
 }
 
-module.exports = { LAUNCH_CHECK_MS, launchCheckMs, launchCheckStalled, raceLaunchCheck };
+module.exports = { LAUNCH_CHECK_MS, PREVIEW_CHECK_MS, launchCheckMs, launchCheckStalled, raceLaunchCheck };

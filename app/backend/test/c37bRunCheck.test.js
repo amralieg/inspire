@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { launch } = require('./support/c23SecLaunch');
-const { LAUNCH_CHECK_MS } = require('../lib/launchDeadline');
+const { LAUNCH_CHECK_MS, PREVIEW_CHECK_MS } = require('../lib/launchDeadline');
 
 const CATALOGS = 21;
 const SCHEMAS = 7;
@@ -48,4 +48,9 @@ test('C65-CLS5K: POST /api/run/check over 5,000 tables in 100 schemas answers 20
   assert.equal(policies, 5000);
   const refused = await launch({ route: '/api/run/check', tables: big, scope: picked, layout: true, policied: [big[4321]] });
   assert.match(refused.text, /row filter|column mask/i, refused.text);
+});
+
+// REQ-793: the wizard's run check may wait longer than a launch's check, but still ends before the App proxy's 120 s.
+test('REQ-793: the run check bound is above a launch check and under the App proxy limit', () => {
+  assert.ok(PREVIEW_CHECK_MS > LAUNCH_CHECK_MS && PREVIEW_CHECK_MS < 120000);
 });
