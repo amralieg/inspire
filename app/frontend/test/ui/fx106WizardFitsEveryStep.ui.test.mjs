@@ -62,6 +62,8 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
         seen.push(got);
         if (at === 'terms') break;
         await next(dialog);
+        // The next step is measured only once the dialog has left this one, so a click still being handled is never measured as a step of its own.
+        await until(async () => (await dialog.locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => at)) !== at, `the dialog left step ${at}`, 15000);
       }
       await saveFrom(dialog); // T-VAL-04: the dialog closes on save, so the saved page is not a step
       for (const s of seen) console.log(`step ${s.pg} ${width}x${height}: scrollHeight ${s.scroll} clientHeight ${s.client}${s.pg === 'terms' ? ` tick ${s.tick} approve ${s.approve}` : ''}`);
