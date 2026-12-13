@@ -69,6 +69,7 @@ export default function GenerateDataPage({ settings, onBack, onLaunched }) {
     try {
       const data = await withStartDeadline((signal) => apiFetch('/api/demo-data/start', {
         method: 'POST',
+        follow: true, // C67-START-SYNC-ROUTES: the start answers 202 while the workspace is slow; the page follows it
         signal,
         body: JSON.stringify({
           description: description.trim(),
