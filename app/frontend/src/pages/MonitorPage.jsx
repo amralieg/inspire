@@ -51,6 +51,7 @@ import { useFollowEnd } from '../lib/followEnd';
 import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
 import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
+import { followLaunch } from '../lib/launchPoll';
 import { aiWording } from '../lib/aiWording';
 import { promptCacheText, sessionRead } from '../lib/runPlanClient';
 import { pollEvery } from '../lib/visiblePoll';
@@ -324,7 +325,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
     setAgain({ busy: true, error: '' });
     const sid = newSessionId();
     try {
-      const data = await withStartDeadline((signal) => apiFetch(`/api/run/${actRunId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), { label: 'The run' });
+      const data = await withStartDeadline(async (signal) => followLaunch(await apiFetch(`/api/run/${actRunId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), (url, opts) => apiFetch(url, opts), { signal }), { label: 'The run' });
       setAgain({ busy: false, error: '' });
       onRunAgain(sid, data.run_id, Array.isArray(data.warnings) ? data.warnings : [], Array.isArray(data.warning_details) ? data.warning_details : []);
     } catch (e) {

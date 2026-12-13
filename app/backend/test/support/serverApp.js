@@ -40,7 +40,7 @@ function reset(overrides = {}) {
   if (started) require('../../server').forgetSessionChecks();
   Object.assign(state, {
     managers: [], managerGroups: [], personGroups: [], aclStatus: 200, personAppsScope: true, launchers: {}, sessionLaunchers: {}, history: [], calls: [],
-    launches: [], profiles: [], profileLinks: [], knownSessions: [], ledgerSessions: [], nextRunId: 501, holdFetch: null, createFailure: '', sessionRows: {}, groupParents: {}, indirectGroups: [], conflictOn: null, ucSchemas: null, ucTables: null, gatewayModelIds: null, gatewayChat: null,
+    launches: [], profiles: [], profileLinks: [], knownSessions: [], ledgerSessions: [], nextRunId: 501, holdFetch: null, jobCreateDelayMs: 0, createFailure: '', sessionRows: {}, groupParents: {}, indirectGroups: [], conflictOn: null, ucSchemas: null, ucTables: null, gatewayModelIds: null, gatewayChat: null,
     createdJob: null, runPlanRows: [], respond: null, sqlHook: null, modelReply: null, modelRateLimited: false, profileTablesMissing: false, presentPaths: [], notebookObjects: [], statusErrors: {}, catalogPaths: {}, catalogReasons: {}, catalogColumnMissing: false, catalogQueryError: '', runJobs: {}, jobsById: {}, runStates: null, runViewDenied: null, exportDenied: false, runOutputs: null, sessionList: [], usecases: [], usecaseColumns: null, tableColumns: {}, files: {}, sessionBusiness: {},
     ...folderModel({ folders: { '/Shared/demos': { id: 7, writers: '*' } } }),
   }, overrides);
@@ -392,6 +392,7 @@ async function stubFetch(url, opts = {}) {
     return json({ error_code: 403, message: 'Provided OAuth token does not have required scopes: unity-catalog' }, 403);
   }
   if (u.pathname === '/api/2.1/jobs/create') {
+    if (state.jobCreateDelayMs) await new Promise((r) => setTimeout(r, state.jobCreateDelayMs)); // a slow workspace: the job create answers late
     state.createdJob = body;
     if (state.createFailure) return json({ error_code: 'INVALID_PARAMETER_VALUE', message: state.createFailure }, 400);
     if (state.createdJobIdText) return { ...json({}), text: async () => `{"job_id": ${state.createdJobIdText}}` };

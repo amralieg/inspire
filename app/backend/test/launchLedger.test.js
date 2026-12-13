@@ -121,3 +121,71 @@ test('C47-CUJ-B-BUG-17: a launch row stores the run currency, and one read retur
   assert.match(st.sql, /^SELECT CAST\(session_id AS STRING\) AS session_id, currency FROM .*session_id IN \(:s0, :s1\) AND currency <> ''/);
   assert.equal(L.sessionCurrenciesStatement(TABLE, 'Main.Inspire', []), null);
 });
+
+// C65-RUNLAUNCH-SYNC: a slow workspace must not hold POST /api/run past the Apps proxy limit. The request answers 202 with a launch id,
+// the launch finishes in the background, GET /api/run/launch/:id returns the answer the request would have had, and a second press joins it.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const jobCreates = () => S.state.calls.filter((c) => c.path === '/api/2.1/jobs/create');
+
+test('a slow job create answers 202 with a launch id inside the bound, finishes on its own, and a second press starts no second run', async () => {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 1500 });
+    const body = runParams('5101');
+    const started = Date.now();
+    const first = await S.request('POST', '/api/run', { person: 'slow@example.com', body });
+    assert.ok(Date.now() - started < 1200, `the request was held ${Date.now() - started} ms`);
+    assert.equal(first.status, 202, first.text.slice(0, 300));
+    assert.equal(first.data.state, 'starting');
+    assert.match(first.data.message, /still starting your run/);
+    const again = await S.request('POST', '/api/run', { person: 'slow@example.com', body });
+    assert.equal(again.status, 202);
+    assert.equal(again.data.launch_id, first.data.launch_id, 'the second press joins the launch that is running');
+    assert.equal((await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'other@example.com' })).status, 404, 'only the launcher reads it');
+    let done = null;
+    for (let i = 0; i < 40 && !done; i += 1) {
+      const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'slow@example.com' });
+      if (got.status !== 202) done = got;
+      else await sleep(100);
+    }
+    assert.ok(done, 'the launch finished');
+    assert.equal(done.status, 200, done.text.slice(0, 300));
+    assert.equal(done.data.run_id, '501');
+    assert.equal(jobCreates().length, 1, 'one job, one run');
+    assert.equal(S.state.launches.length, 1, 'recorded once');
+    const after = await S.request('POST', '/api/run', { person: 'slow@example.com', body });
+    assert.equal(after.data.run_id, '501', 'a press after it finished returns the same run');
+    assert.equal(jobCreates().length, 1);
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+});
+
+test('a slow launch that fails ends with the plain failure on the launch id, and the same launch may be tried again', async () => {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 600, createFailure: 'denied' });
+    const first = await S.request('POST', '/api/run', { person: 'slow@example.com', body: runParams('5102') });
+    assert.equal(first.status, 202);
+    await sleep(1200);
+    const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'slow@example.com' });
+    assert.ok(got.status >= 400, got.text.slice(0, 300));
+    assert.ok(got.data.error, 'the failure is in words');
+    assert.equal(S.state.launches.length, 0);
+    S.state.createFailure = '';
+    S.state.jobCreateDelayMs = 0;
+    const retry = await S.request('POST', '/api/run', { person: 'slow@example.com', body: runParams('5102') });
+    assert.equal(retry.status, 200, retry.text.slice(0, 300));
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+});
+
+test('a normal launch still answers 200 with the run, recorded once', async () => {
+  S.reset({ notebookPresent: true });
+  const got = await S.request('POST', '/api/run', { person: 'fast@example.com', body: runParams('5103') });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.run_id, '501');
+  assert.equal(S.state.launches.length, 1);
+  assert.equal(jobCreates().length, 1);
+});
