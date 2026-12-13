@@ -275,8 +275,7 @@ function runUnreadableText(names) {
 
 // Table reads name no id in the sentence; the tables themselves are returned as `unreadable` for Details.
 function runUnreadableTablesText(names) {
-  return `The App can't read ${names.length === 1 ? 'this source table' : `${names.length} source tables`}. `
-    + 'Pick tables the App can read, or ask your data owner for access';
+  return `You can't read ${names.length} source ${names.length === 1 ? 'table' : 'tables'}; ask the owner for SELECT`;
 }
 
 function skippedTablesText(names) {
