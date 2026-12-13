@@ -14461,7 +14461,7 @@ def inspire_outcome_problem(outcome):
         return ""
     if status != "written":
         return (f"stopped without writing: run_use_case() returned the status {status!r}, which is neither 'written' nor "
-                f"'stopped'; it must return {INSPIRE_OUTCOME_SHAPE}")
+                f"'stopped' (its keys: {', '.join(sorted(str(k) for k in outcome)) or 'none'}); it must return {INSPIRE_OUTCOME_SHAPE}")
     lacking = [name for name in ("rows_written", "as_of_date", "run_id") if outcome.get(name) in (None, "")]
     try:
         int(outcome.get("rows_written"))
@@ -14471,6 +14471,17 @@ def inspire_outcome_problem(outcome):
         return (f"stopped without writing: run_use_case() said it wrote rows but its outcome lacks {', '.join(lacking)}; it must "
                 f"return {INSPIRE_OUTCOME_SHAPE}")
     return ""
+
+
+def inspire_outcome_vocabulary(outcome):
+    # Databricks AI sometimes returns its own build result ('built') instead of the run outcome; read it as the outcome it means.
+    if not isinstance(outcome, dict) or outcome.get("status") != "built":
+        return outcome
+    if str(outcome.get("stop_reason") or "").strip():
+        return dict(outcome, status="stopped")
+    if all(outcome.get(name) not in (None, "") for name in ("rows_written", "as_of_date", "run_id")):
+        return dict(outcome, status="written")
+    return outcome
 
 
 def inspire_schema_names():
@@ -14535,7 +14546,7 @@ def inspire_run_use_case(use_case, session, seconds=None):
     timer.daemon = True
     timer.start()
     try:
-        return use_case()
+        return inspire_outcome_vocabulary(use_case())
     except BaseException as error:
         if not fired:
             raise

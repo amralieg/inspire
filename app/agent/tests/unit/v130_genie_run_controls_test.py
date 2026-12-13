@@ -272,6 +272,24 @@ def test_run_use_case_outcomes_read_the_same_here_and_from_the_job_run(agent_ns)
         assert dbu.notebook.exits == [], "an off-format outcome fails the run instead of exiting as if it succeeded"
 
 
+def test_a_build_status_from_run_use_case_is_read_as_the_outcome_it_means(agent_ns):
+    ns, _call = _controls(agent_ns)
+    launcher, _calls = _launcher(ns)
+    wrote = {"rows_written": 7, "as_of_date": "2026-09-30", "run_id": "r-7"}
+    for returned, headline in (({"status": "built", **wrote}, "wrote 7 rows for as_of_date 2026-09-30 with run_id r-7"),
+                               ({"status": "built", "stop_reason": "row_count 0"}, "stopped without writing: row_count 0")):
+        ns["run_use_case"] = lambda returned=returned: returned
+        dbu = _dbutils(execution="Here")
+        dbu.notebook.exit = dbu.notebook.exits.append
+        gate = ns["inspire_main"](dbu=dbu, launcher_cls=launcher, out=lambda *_a: None)
+        assert gate["outcome"] == headline, returned
+    ns["run_use_case"] = lambda: {"status": "built", "summary": "done"}
+    dbu = _dbutils(execution="Here")
+    dbu.notebook.exit = dbu.notebook.exits.append
+    with pytest.raises(ns["InspireOutcomeMissing"], match=r"returned the status 'built'.*\(its keys: status, summary\)"):
+        ns["inspire_main"](dbu=dbu, launcher_cls=launcher, out=lambda *_a: None)
+
+
 def test_the_exit_value_carries_everything_run_use_case_printed(agent_ns, capsys):
     ns, _call = _controls(agent_ns)
     marker = agent_ns["INSPIRE_CHILD_MARKER"]
