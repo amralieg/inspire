@@ -2056,6 +2056,19 @@ def _redact_model_name(inner: str, match) -> bool:
         _REDACT_MODEL_CONTEXT_RE.search(match.string[max(0, match.start() - 60):match.start()]))
 
 
+_REDACT_DEPLOY_NAME_RE = _redact_re.compile(r"[\w][\w./-]{0,99}")
+_REDACT_DEPLOY_LEAD_RE = _redact_re.compile(r"(?i)\b(?:command|file)\s+$")
+_REDACT_DEPLOY_TAIL_RE = _redact_re.compile(r"\s+not found\b")
+
+
+def _redact_deploy_name(inner: str, match) -> bool:
+    """C67-MVP-BUILD-FAIL: the command or file a Databricks App deploy error says is not found is a name of the App, not a data value.
+    It stays visible only when it is name-shaped and sits between the word command or file and `not found`."""
+    return bool(_REDACT_DEPLOY_NAME_RE.fullmatch(inner)) and bool(
+        _REDACT_DEPLOY_LEAD_RE.search(match.string[max(0, match.start() - 20):match.start()])
+        and _REDACT_DEPLOY_TAIL_RE.match(match.string, match.end()))
+
+
 def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
     text = str(text or "")
     named = [found.group(name) for found in _REDACT_DENIAL_RE.finditer(text) for name in ("who", "quoted") if found.group(name)]
@@ -2090,7 +2103,7 @@ def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
         mark, inner = match.group(0)[0], match.group(1)
         if mark == '"' and _REDACT_SINGLE_QUOTED_RE.search(inner) and _REDACT_EXCEPTION_LEAD_RE.search(match.string[max(0, match.start() - 80):match.start()]):
             return match.group(0)
-        if not inner.strip() or _redact_known(inner, known, segments) or _redact_model_name(inner, match) or (
+        if not inner.strip() or _redact_known(inner, known, segments) or _redact_model_name(inner, match) or _redact_deploy_name(inner, match) or (
                 _REDACT_NAME_SHAPE_RE.fullmatch(inner) and _REDACT_COLUMN_CALL_RE.search(match.string[max(0, match.start() - 300):match.start()])) or (mark == '"' and (
                 _REDACT_SQL_TYPE_RE.fullmatch(inner.strip()) or _REDACT_SPARK_SETTING_RE.fullmatch(inner.strip())
                 or any(start <= match.start() < end for start, end in messages))) or _redact_code_value(inner):
@@ -13308,7 +13321,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "7c1b42ec48ac6df020c11593291677f25d404027a468ddda49ebf69358015f11", "size": 2047564}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "dd08d03a4f7abd9006854666c9b1915be38b541c375b8ed8151d35214eeb04ce", "size": 2047804}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -25834,7 +25847,15 @@ IMPLEMENT_DIGEST_APP_LINE = "Open the Impact page of the App"
 IMPLEMENT_DIGEST_RELINK_PLAN = "point the weekly impact email at the new go/inspire address"
 IMPLEMENT_REVIEW_LABEL = "Open in go/inspire Review"
 IMPLEMENT_DIGEST_RESULT = "{{QUERY_RESULT_TABLE}}"
-IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": ""}
+IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # the shell's app.yaml runs `uvicorn app:app`; the Apps platform installs only what requirements.txt names
+IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": "".join(f"{name}\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)}  # D-C68-4: the plan carries what the writer installs
+
+
+def implement_app_requirements(text) -> str:
+    """requirements.txt as the App installs it: the lines the file holds, then each runtime package it does not name (C67-MVP-BUILD-FAIL)."""
+    lines = [line for line in str(text or "").splitlines() if line.strip()]
+    named = {re.split(r"[\s\[<>=!~;@]", line.strip(), 1)[0].lower().replace("_", "-") for line in lines}
+    return "\n".join(lines + [name for name in IMPLEMENT_APP_RUNTIME_PACKAGES if name not in named]) + "\n"
 IMPLEMENT_LAKEBASE_PROJECT = "inspire-apps"
 IMPLEMENT_LAKEBASE_BRANCH = f"projects/{IMPLEMENT_LAKEBASE_PROJECT}/branches/production"
 IMPLEMENT_LAKEBASE_ENDPOINT = f"{IMPLEMENT_LAKEBASE_BRANCH}/endpoints/primary"
@@ -31020,6 +31041,7 @@ def implement_app_alert_folder(base: str, app_name: str) -> str:
 
 IMPLEMENT_MVP_DIR = "mvp"
 IMPLEMENT_NOTEBOOKS_DIR = "notebooks"
+IMPLEMENT_ROOT_DIR = "mvp"  # made by the schema-mode installer under the App folder, with CAN_MANAGE for the App only; the App folder stays CAN_READ
 IMPLEMENT_KEPT_FOLDER_KINDS = ("NOTEBOOK", "FILE", "DIRECTORY")
 _IMPLEMENT_UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 
@@ -65197,13 +65219,25 @@ class JobLauncher:
             return {"available": None, "route": "", "base": "", "model": "", "fix": "",
                     "reason": f"go/inspire could not check Databricks AI: {redact_error(error, max_chars=300)}"}
 
+    def _implement_output_root(self, app_folder: str) -> str:
+        """The folder every MVP is built in: the `mvp` folder the installer made under the App folder when the App's principal cannot manage
+        the App folder itself (schema mode, C67-MVP-BUILD-FAIL); the App folder otherwise."""
+        output = os.path.join(app_folder, IMPLEMENT_ROOT_DIR)
+        try:
+            found = self.w_client.workspace.get_status(output)
+        except Exception as error:
+            if not implement_is_not_found(error):
+                self.logger.debug(f"[IMPLEMENT-FOLDER] {output} could not be read, so MVPs are built in {app_folder}: {redact_error(error)[:300]}")
+            return app_folder
+        return output if "DIRECTORY" in str(getattr(found, "object_type", "")).upper() else app_folder
+
     def _implement_root(self) -> str:
         if not getattr(self, "_implement_root_dir", ""):
             path = JobLauncher.get_current_notebook_path()
             if not path:
                 raise RuntimeError("go/inspire could not read the path of the notebook it runs as, so it does not know the folder of the "
                                    "go/inspire App that holds every MVP")
-            self._implement_root_dir = canonical_workspace_path(os.path.dirname(str(path).rstrip("/")))
+            self._implement_root_dir = self._implement_output_root(canonical_workspace_path(os.path.dirname(str(path).rstrip("/"))))
         return self._implement_root_dir
 
     def _implement_business_dir(self) -> str:
@@ -72128,6 +72162,8 @@ class JobLauncher:
 
     def _implement_write_app_files(self, source: str, files: dict):
         made = set()
+        if "requirements.txt" in files:
+            files = dict(files, **{"requirements.txt": implement_app_requirements(files["requirements.txt"])})
         for relative, text in files.items():
             target = f"{source}/{relative.replace(os.sep, '/')}"
             folder = target.rsplit("/", 1)[0]

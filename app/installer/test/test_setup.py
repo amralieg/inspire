@@ -1,5 +1,6 @@
 import base64
 import contextlib
+import inspect
 import io
 import json
 import os
@@ -1957,6 +1958,15 @@ class SchemaModeTest(unittest.TestCase):
         base.update(extra)
         return context(api, **base)
 
+    def test_schema_mode_grants_read_on_a_source_catalog_that_is_the_install_catalog_but_normal_mode_skips_it(self):
+        """C69-INST-SCHEMA-SAMECAT, REQ-0872: in schema mode the App owns only its schema, so a may-read catalog equal to the install catalog still gets the scan GRANT."""
+        scan = SCAN_PREFIX + "`main` TO `SP`"
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=True)
+        self.assertIn(scan, grants)
+        self.assertIn("GRANT USE SCHEMA ON CATALOG `main` TO `account users`", [t for t, _ in executed])
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=False)
+        self.assertNotIn(scan, grants)
+
     def test_schema_mode_needs_only_the_persons_own_rights_and_makes_no_app_grant(self):
         api, calls = recording(app_exists())
         w = Workspace(owner="someone-else", schema=False)
@@ -2090,6 +2100,20 @@ class SchemaModeTest(unittest.TestCase):
         patched = [b["access_control_list"][0] for m, p, b in api_calls if m == "PATCH" and "/permissions/directories/" in p]
         self.assertEqual([a["permission_level"] for a in patched], ["CAN_READ", "CAN_READ"], api_calls)
         self.assertIn(f"CAN_READ on {home}/inspire-ai", said)
+
+    def test_schema_mode_gives_the_app_principal_can_manage_only_on_its_mvp_output_folder(self):
+        """C67-MVP-BUILD-FAIL: Implement makes nested folders, which needs CAN_MANAGE on the folder it writes to; the notebook folder stays CAN_READ."""
+        api, api_calls = lakebase_api()
+        said = setup._mvp_folder_access(api, "/Users/someone@example.com/inspire-ai/inspire-ai/dbx_inspire_ai_agent", "SPNEW")
+        folder = "/Users/someone@example.com/inspire-ai/inspire-ai/mvp"
+        self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": folder}), api_calls)
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={folder}", None), api_calls)
+        patched = [b["access_control_list"][0] for m, p, b in api_calls if m == "PATCH" and "/permissions/directories/" in p]
+        self.assertEqual([(a["service_principal_name"], a["permission_level"]) for a in patched], [("SPNEW", "CAN_MANAGE")], api_calls)
+        self.assertIn(f"CAN_MANAGE on {folder}", said)
+        deploy = inspect.getsource(setup.step_deploy_source)
+        self.assertIn('ctx.get("SCHEMA_MODE") and ctx.get("NEW_SP_APP_ID")', deploy)
+        self.assertIn("_mvp_folder_access(", deploy)
 
 
 class ServicePrincipalOnlyTest(unittest.TestCase):

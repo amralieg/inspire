@@ -203,16 +203,39 @@ def test_the_one_run_time_download_is_opened_only_by_the_assets_loader():
         assert any(re.search(rf"^{name} = ", src, re.M) for src in _code_cells()), f"{name} is allowed but no longer defined"
 
 
-def test_a_built_app_never_asks_the_platform_to_install_packages():
+APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # Amr approved exactly these two for v140/v146: the shell's app.yaml runs `uvicorn app:app`
+APP_RUNTIME_WRITER = "implement_app_requirements(files['requirements.txt'])"  # adds only the runtime packages above to the lines the file holds
+APP_RUNTIME_REQUIREMENTS = ast.unparse(ast.parse('"".join(f"{name}\\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)').body[0].value)
+
+
+def _requirements_violations(cells):
     found = []
-    for index, src in enumerate(_code_cells()):
+    for index, src in enumerate(cells):
         for node in ast.walk(ast.parse(_parsable(src))):
             if isinstance(node, ast.Dict):
                 for key, value in zip(node.keys, node.values):
                     if isinstance(key, ast.Constant) and key.value == "requirements.txt" and \
-                            not (isinstance(value, ast.Constant) and value.value == ""):
+                            not (isinstance(value, ast.Constant) and value.value in ("", "".join(f"{n}\n" for n in APP_RUNTIME_PACKAGES))) and \
+                            ast.unparse(value) not in (APP_RUNTIME_REQUIREMENTS, APP_RUNTIME_WRITER):
                         found.append(f"agent cell {index} line {node.lineno}: requirements.txt gets {ast.unparse(value)[:120]}")
-    assert found == [], "a built App's requirements.txt must stay empty so the Apps platform installs nothing:\n" + "\n".join(found)
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "IMPLEMENT_APP_RUNTIME_PACKAGES" for t in node.targets) \
+                    and ast.unparse(node.value) != ast.unparse(ast.parse(repr(APP_RUNTIME_PACKAGES)).body[0].value):
+                found.append(f"agent cell {index} line {node.lineno}: the runtime packages are {ast.unparse(node.value)[:120]}")
+    return found
+
+
+def test_a_built_app_never_asks_the_platform_to_install_packages():
+    found = _requirements_violations(_code_cells())
+    assert found == [], "a built App's requirements.txt may name only fastapi and uvicorn so the Apps platform installs nothing else:\n" + "\n".join(found)
+
+
+def test_a_planted_extra_package_in_the_requirements_fails_the_gate():
+    cells = list(_code_cells())
+    assert any("IMPLEMENT_APP_RUNTIME_PACKAGES = " in c for c in cells), "the cell that names the runtime packages is found"
+    planted = [c.replace('IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")', 'IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn", "pandas")') for c in cells]
+    assert _requirements_violations(planted), "a third package in the runtime list is caught"
+    assert _requirements_violations(cells + ['files = {"requirements.txt": "fastapi\\nuvicorn\\npandas\\n"}']), "a literal with pandas is caught"
+    assert _requirements_violations(cells + ['files = {"requirements.txt": "pandas\\n"}']), "any other literal is caught"
 
 
 def test_every_embedded_bundle_is_decoded_and_holds_no_install_or_download():

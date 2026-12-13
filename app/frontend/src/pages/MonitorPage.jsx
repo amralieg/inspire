@@ -74,6 +74,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [recordWaiting, setRecordWaiting] = useState(false);
   const [runUnrecorded, setRunUnrecorded] = useState(false);
   const unrecordedSinceRef = useRef(null);
+  const againInFlight = useRef(false);
   // REQ-592: the prompt-cache line of this session (null: no ledger rows, no line); a failed read leaves the line off.
   const [promptCache, setPromptCache] = useState(null);
   const [planRunId, setPlanRunId] = useState(null);
@@ -322,14 +323,18 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const platformDetail = isFailed && platformMessage && platformMessage !== String(statusDetail || '').trim() && !statusDetails.includes(platformMessage) ? platformMessage : '';
   const elapsedMs = runElapsedMs(runInfo, now);
   const runAgain = async () => {
+    if (againInFlight.current) return; // C69-DOUBLE-LAUNCH: one press at a time
+    againInFlight.current = true;
     setAgain({ busy: true, error: '' });
     const sid = newSessionId();
     try {
       const data = await withStartDeadline(async (signal) => followLaunch(await apiFetch(`/api/run/${actRunId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), (url, opts) => apiFetch(url, opts), { signal }), { label: 'The run' });
       setAgain({ busy: false, error: '' });
-      onRunAgain(sid, data.run_id, Array.isArray(data.warnings) ? data.warnings : [], Array.isArray(data.warning_details) ? data.warning_details : []);
+      onRunAgain(data.session_id ? String(data.session_id) : sid, data.run_id, Array.isArray(data.warnings) ? data.warnings : [], Array.isArray(data.warning_details) ? data.warning_details : []);
     } catch (e) {
       setAgain({ busy: false, error: e.message || String(e) });
+    } finally {
+      againInFlight.current = false;
     }
   };
   const pickFailure = (choice) => {

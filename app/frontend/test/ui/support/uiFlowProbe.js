@@ -58,7 +58,7 @@
     if (!nameOf(el)) unnamed.push(el.outerHTML.slice(0, 80));
     if (el.type !== 'checkbox' && el.type !== 'radio' && (r.width < 24 || r.height < 24)) smallTargets.push(`${nameOf(el).slice(0, 30) || '?'} ${Math.round(r.width)}x${Math.round(r.height)}`);
     if (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button') {
-      const v = el.getAttribute('data-variant'); const c = rgba(getComputedStyle(el).backgroundColor);
+      const v = (el.getAttribute('data-variant') ?? el.getAttribute('data-tone')); const c = rgba(getComputedStyle(el).backgroundColor);
       if (v ? v === 'primary' : c[3] >= 0.9 && (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60 || lum(c) <= 0.3)) { primaries++; primaryList.push(nameOf(el).slice(0, 20) + " :: " + (el.getAttribute("class") || "").slice(0, 110)); }
     }
   }
