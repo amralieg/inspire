@@ -1,3 +1,4 @@
+import base64
 import collections
 import datetime
 import hashlib
@@ -1538,10 +1539,39 @@ def app_query_tags() -> list:
     return shell_db.app_query_tags(os.environ.get("DATABRICKS_APP_NAME"))
 
 
-def sp_workspace_factory():
-    from databricks.sdk.core import Config
-    config = Config()
-    return Workspace(config.host, config.authenticate, query_tags=app_query_tags())
+class AppToken:
+    """The App's own OAuth token (client credentials from the Apps runtime env), cached until a minute before it expires."""
+    EARLY_S = 60
+
+    def __init__(self, host: str, client_id: str, secret: str, session=None, clock=time.time):
+        self.host, self.client_id, self.secret = host, client_id, secret
+        self.session, self.clock = session or shell_db.Session(), clock
+        self.lock, self.token, self.expires = threading.Lock(), "", 0.0
+
+    def headers(self) -> dict:
+        with self.lock:
+            if not self.token or self.clock() >= self.expires:
+                got = self.session.request("POST", f"{self.host}/oidc/v1/token", data="grant_type=client_credentials&scope=all-apis",
+                                           headers={"Authorization": "Basic " + base64.b64encode(f"{self.client_id}:{self.secret}".encode()).decode(),
+                                                    "Content-Type": "application/x-www-form-urlencoded"})
+                if got.status_code >= 400:
+                    raise shell_db.QueryError(f"the App could not get its workspace token: HTTP {got.status_code}")
+                body = got.json()
+                self.token = body["access_token"]
+                self.expires = self.clock() + max(0, int(body.get("expires_in") or 3600) - self.EARLY_S)
+            return {"Authorization": f"Bearer {self.token}"}
+
+
+def sp_workspace_factory(env=None):
+    env = os.environ if env is None else env
+    host = normalize_host(env.get("DATABRICKS_HOST") or "")
+    if env.get("DATABRICKS_CLIENT_ID") and env.get("DATABRICKS_CLIENT_SECRET"):
+        auth = AppToken(host, env["DATABRICKS_CLIENT_ID"], env["DATABRICKS_CLIENT_SECRET"]).headers
+    elif env.get("DATABRICKS_TOKEN"):
+        auth = lambda: {"Authorization": f"Bearer {env['DATABRICKS_TOKEN']}"}
+    else:
+        raise shell_db.QueryError("the App has no workspace credentials: the Apps runtime sets DATABRICKS_CLIENT_ID and DATABRICKS_CLIENT_SECRET")
+    return Workspace(host, auth, query_tags=app_query_tags())
 
 
 def user_workspace_factory(host: str, token: str):

@@ -5862,3 +5862,28 @@ def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_st
         update=lambda job_id, new_settings: updates.append(new_settings)))
     inst._implement_schedule("N01-U01", 7, schedule)
     assert updates[0].schedule.pause_status.value == "UNPAUSED"
+
+
+def test_the_app_starts_on_the_empty_apps_runtime_with_nothing_but_the_standard_library(agent_ns):
+    """C67-MVP-BUILD-FAIL: the Apps runtime installs nothing (requirements.txt stays empty), so the command is the interpreter and the
+    server imports nothing outside the standard library and its own files; Lakebase's sqlglot and psycopg ship vendored and load lazily."""
+    import ast
+    import sys
+    import yaml
+    files = agent_ns["implement_app_shell_payload"](agent_ns["inspire_notebook_asset"]("app_shell"))["files"]
+    command = yaml.safe_load(files["app.yaml"])["command"]
+    assert command[0] in ("python", "python3") and command[1:] == ["app.py"], f"the command runs an installed script: {command}"
+    own = {name[:-3] for name in files if name.endswith(".py")}
+    outside = set()
+    for name, text in files.items():
+        if not name.endswith(".py"):
+            continue
+        tree = ast.parse(text if isinstance(text, str) else text.decode("utf-8"))
+        for node in ast.walk(tree):
+            modules = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) and node.level == 0 else []
+            for module in modules:
+                top = module.split(".")[0]
+                lazy = (top in ("sqlglot", "psycopg") and name == "shell_pg.py") or (top == "databricks" and name == "shell_build.py")  # the build helper runs in the notebook, never in the App
+                if top not in sys.stdlib_module_names and top not in own and not lazy:
+                    outside.add(f"{name}: {module}")
+    assert not outside, f"the App imports what an empty runtime lacks: {sorted(outside)}"

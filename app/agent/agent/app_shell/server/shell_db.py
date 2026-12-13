@@ -4,7 +4,9 @@ import json
 import random
 import re
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 
 from shell_redact import inspire_parse_time, inspire_redact_text
 from shell_sql import error_text, plain_error
@@ -174,6 +176,36 @@ def submit_in_request(pool, fn, *args):
     return pool.submit(contextvars.copy_context().run, fn, *args)
 
 
+class Reply:
+    """What a stdlib HTTP call answered: the few fields of a `requests` response the shell reads."""
+
+    def __init__(self, status_code: int, headers, content: bytes):
+        self.status_code, self.headers, self.content = status_code, headers, content
+
+    @property
+    def text(self) -> str:
+        return self.content.decode("utf-8", "replace")
+
+    def json(self):
+        return json.loads(self.content.decode("utf-8"))
+
+
+class Session:
+    """The App runtime installs no package, so the shell speaks HTTP with urllib; the same `request` call the shell made on `requests`."""
+
+    def request(self, method: str, url: str, headers=None, params=None, data=None, timeout: int = 60) -> Reply:
+        if params:
+            url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params, doseq=True)
+        body = data.encode("utf-8") if isinstance(data, str) else data
+        call = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
+        try:
+            with urllib.request.urlopen(call, timeout=timeout) as got:
+                return Reply(got.status, got.headers, got.read())
+        except urllib.error.HTTPError as error:
+            with error:
+                return Reply(error.code, error.headers, error.read())
+
+
 class Workspace:
     def __init__(self, host: str, auth_headers, session=None, sleep=time.sleep, clock=time.time, query_tags=None):
         self.host = normalize_host(host)
@@ -182,10 +214,7 @@ class Workspace:
         self.sleep, self.clock = sleep, clock
         self.blocked = ()
         self.query_tags = list(query_tags or [])
-        if session is None:
-            import requests
-            session = requests.Session()
-        self.session = session
+        self.session = Session() if session is None else session
 
     def call(self, method: str, path: str, body=None, params=None, timeout: int = 60) -> dict:
         for attempt in range(1, BUSY_ATTEMPTS + 1):
