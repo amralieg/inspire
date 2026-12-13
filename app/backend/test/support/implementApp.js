@@ -351,6 +351,7 @@ function makeApp(overrides = {}, { mount } = {}) {
     }),
     triggerInspireNotebookJob: async (_h, _t, args) => {
       jobs.push(args);
+      if (state.triggerDelayMs) await new Promise((r) => setTimeout(r, state.triggerDelayMs)); // a slow workspace: the job start answers late
       if (state.triggerError) throw new Error(state.triggerError);
       if (state.afterTrigger) state.afterTrigger(args);
       return { run_id: 99, job_id: 7, notebook_path: '/Shared/nb', job_run_url: 'https://example/#job/7/run/99' };

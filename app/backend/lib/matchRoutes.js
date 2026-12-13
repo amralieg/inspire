@@ -16,6 +16,7 @@
 // deps: same as wizPlanRoutes.js.
 
 const { splitInspireDatabase, INSPIRE_DB_SHAPE } = require('./sqlInputs');
+const LB = require('./launchBoard');
 const { isInt64Id } = require('./int64Id');
 const { parseExactJson } = require('./exactJson');
 
@@ -73,7 +74,7 @@ function registerMatchRoutes(app, deps) {
     '02_inspire_database': db, '14_session_id': sessionId, '15_operation': MATCH_OPERATION, '19_match_phase': phase,
   });
 
-  app.post('/api/inspire/match/start', requireToken, async (req, res) => {
+  app.post('/api/inspire/match/start', requireToken, LB.answered('match-start', async (req, res) => {
     try {
       const body = req.body || {};
       const at = where(body);
@@ -104,7 +105,7 @@ function registerMatchRoutes(app, deps) {
     } catch (err) {
       return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not start the match run.');
     }
-  });
+  }));
 
   app.get('/api/inspire/match/result', requireToken, async (req, res) => {
     try {
@@ -186,7 +187,7 @@ function registerMatchRoutes(app, deps) {
     }
   });
 
-  app.post('/api/inspire/match/accept', requireToken, async (req, res) => {
+  app.post('/api/inspire/match/accept', requireToken, LB.answered('match-accept', async (req, res) => {
     try {
       const body = req.body || {};
       const at = where(body);
@@ -201,7 +202,7 @@ function registerMatchRoutes(app, deps) {
     } catch (err) {
       return fail(res, err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500, str(err.message) || 'go/inspire could not accept the match.');
     }
-  });
+  }));
 }
 
 module.exports = { registerMatchRoutes };

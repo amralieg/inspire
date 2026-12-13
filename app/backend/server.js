@@ -2302,11 +2302,18 @@ app.get('/api/demo-data/templates', (_req, res) => {
   });
 });
 
+// REQ-C65-RUNLAUNCH: a launch answers inside the Apps proxy limit. launchDiscover runs on (launchBoard); the request waits LAUNCH_ANSWER_MS for it
+// and otherwise answers 202 with a launch id, which GET /api/run/launch/:launchId resolves to the same status and body the request would have had.
+// The same person and key (session id) join the launch already running, so a second press never starts a second run.
+const { board: launchBoard, launcherKey } = LB;
+
+// C67-START-SYNC-ROUTES: every other start route that waits on the workspace answers the same way, on this one board (LB.answered).
+
 /**
  * Two-step Databricks pipeline: generate demo UC tables → run Inspire discovery.
  * Body: { description, business_name, inspire_database?, cluster_id?, session_id?, plant_kind_signals? }
  */
-app.post('/api/demo-data/start', requireToken, async (req, res) => {
+app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (req, res) => {
   try {
     const {
       description = '',
@@ -2405,7 +2412,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
     console.error('demo-data/start failed:', err.message);
     PM_ERROR.sendFailure(res, code, err.message, err.capabilities ? { capabilities: err.capabilities } : undefined);
   }
-});
+}));
 
 // ═══════════════════════════════════════════════════
 //  Submit notebook run
@@ -2436,12 +2443,6 @@ app.post('/api/run', requireToken, async (req, res) => {
   return launchAnswered(req, res, `run:${params['14_session_id'] || crypto.createHash('sha256').update(JSON.stringify(params)).digest('hex')}`, { params, notebook_path, cluster_id, profileId });
 });
 
-// REQ-C65-RUNLAUNCH: a launch answers inside the Apps proxy limit. launchDiscover runs on (launchBoard); the request waits LAUNCH_ANSWER_MS for it
-// and otherwise answers 202 with a launch id, which GET /api/run/launch/:launchId resolves to the same status and body the request would have had.
-// The same person and key (session id) join the launch already running, so a second press never starts a second run.
-const launchBoard = LB.createLaunchBoard();
-const launcherKey = (req) => String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase();
-
 async function launchAnswered(req, res, key, args) {
   const owner = launcherKey(req);
   const entry = launchBoard.start(`${owner}|${key}`, owner, async () => {
@@ -2456,13 +2457,7 @@ async function launchAnswered(req, res, key, args) {
   return res.status(result.status).json(result.body);
 }
 
-app.get('/api/run/launch/:launchId', requireToken, async (req, res) => {
-  const entry = launchBoard.get(req.params.launchId, launcherKey(req));
-  if (!entry) return res.status(404).json({ error: 'go/inspire does not know this launch any more (the App restarted, or it is not yours). Check the Monitor page before you start it again: it may have started.' });
-  const result = await launchBoard.within(entry, Math.min(LB.answerMs(), 20000));
-  if (!result) return res.status(202).json(LB.startingBody(entry));
-  return res.status(result.status).json(result.body);
-});
+app.get('/api/run/launch/:launchId', requireToken, LB.follow);
 
 // The job a recorded run belongs to, from Inspire's own launch record (App database). Null when it is not recorded.
 async function runJobIdOf(req, runId) {

@@ -1,4 +1,5 @@
 const { isMissingTableError } = require('./lib/inspireFeedback');
+const LB = require('./lib/launchBoard');
 const VALUE_DISCLAIMER = require('./lib/valueDisclaimer.json');
 const { INSPIRE_DB_SHAPE, USE_CASE_ID_SHAPE, noSessionText, stepsStatement } = require('./lib/sqlInputs');
 const I = require('./lib/inspireImplement');
@@ -709,8 +710,10 @@ function registerImplementRoutes(app, deps) {
     }
   }
 
-  app.post('/api/inspire/generate-genie', requireToken, handleInspireGenerateGenie);
-  app.post('/api/inspire/generate_genie', requireToken, handleInspireGenerateGenie);
+  // C67-START-SYNC-ROUTES: starting the build waits on the workspace, so both routes answer on the launch board (202, then the launch id).
+  const genieAnswered = LB.answered('generate-genie', handleInspireGenerateGenie);
+  app.post('/api/inspire/generate-genie', requireToken, genieAnswered);
+  app.post('/api/inspire/generate_genie', requireToken, genieAnswered);
 
   app.use('/api/inspire/implement', (req, res, next) => runWithQueryTags({
     dbx_inspire_ai_usecase_id: q(req, 'use_case_id'),
@@ -2105,7 +2108,7 @@ function registerImplementRoutes(app, deps) {
     }
   }
 
-  app.post('/api/inspire/implement/submit', requireToken, async (req, res) => {
+  app.post('/api/inspire/implement/submit', requireToken, LB.answered('implement-submit', async (req, res) => {
     try {
       res.json(await oneBuildAtATime(req, async () => {
         const prepared = await prepareSubmission(req);
@@ -2117,7 +2120,7 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       sendError(res, err);
     }
-  });
+  }));
 
   // REQ-802: the one place an Uninstall version is queued from a use case's newest built version (REQ-460 holders and the bulk Uninstall use it).
   // Returns null when the use case has nothing built.
