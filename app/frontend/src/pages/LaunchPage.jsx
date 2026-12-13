@@ -81,7 +81,7 @@ import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVER
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
-import { askRunCheck } from '../lib/runCheckAsk';
+import { askRunCheck, RUN_CHECK_POLL_MAX_MS } from '../lib/runCheckAsk';
 
 /* ─── Constants — notebook v1.2.0 widget `05_use_cases_quality` ─── */
 const QUALITY_OPTIONS = ['Good', 'High', 'Ultra High'];
@@ -954,16 +954,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       // REQ-585 9: while the launch request is pending, ask how many tables the App has labelled so far.
       setLaunchId(finalParams['14_session_id']);
       try {
-        const data = await withStartDeadline((signal) => apiFetch('/api/run', {
-          method: 'POST',
-          signal,
-          body: JSON.stringify({
-            notebook_path: notebookPath,
-            params: finalParams,
-            warehouse_id: warehouseId,
-            profile_id: profileId || undefined,
-          }),
-        }), { label: 'The launch' });
+        // REQ-793 (C65-RUNLAUNCH-SYNC): a slow scope answers launch_pending with the run's id; the same body is asked again until the run exists
+        const data = await withStartDeadline((signal) => askRunCheck(apiFetch, JSON.stringify({
+          notebook_path: notebookPath,
+          params: finalParams,
+          warehouse_id: warehouseId,
+          profile_id: profileId || undefined,
+        }), { signal, path: '/api/run', pendingKey: 'launch_pending', raise: true }), { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
+        if (data?.launch_pending) throw new Error('go/inspire is still starting the run. It may still have started, so check the Monitor page before you start it again.');
         clearWizardDraft(draftKey);
         rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);

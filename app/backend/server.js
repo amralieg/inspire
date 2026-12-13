@@ -2438,8 +2438,23 @@ app.post('/api/run', requireToken, async (req, res) => {
   const params = (req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
   const profileId = String(req.body.profile_id || '').trim();
   if (profileId && !BP.isProfileId(profileId)) return res.status(400).json({ error: 'profile_id must be a profile id go/inspire gave out' });
-  return launchDiscover(req, res, { params, notebook_path, cluster_id, profileId });
+  // REQ-793 (C65-RUNLAUNCH-SYNC): the launch answers within the same bound as the run check (one helper: runCheckJobs). Past it the answer is `launch_pending`
+  // with the run's id, the launch goes on in the background, and the wizard asks again with the same body (that ask joins the launch, so no second run starts).
+  const launchKey = runCheckKey(req, { ...params, notebook_path, cluster_id, profileId });
+  const sent = await runLaunches.answer(launchKey, () => launchAnswer(req, { params, notebook_path, cluster_id, profileId }));
+  if (!sent) return res.json({ launch_pending: true, pending_id: String(params['14_session_id'] || launchKey.slice(0, 16)), pending: [RUN_LAUNCH_PENDING], retry_after_ms: 3000 });
+  return sent.value ? sent.value(res) : PM_ERROR.sendFailure(res, 500, String((sent.error && sent.error.message) || sent.error));
 });
+
+const runLaunches = RCJ.createCheckJobs(); // a launch answer is collected once, never reused
+const RUN_LAUNCH_PENDING = 'your run';
+// launchDiscover writes its answer to `res`; the answer is kept as a send, so the request that collects it (now or on a later ask) writes it.
+async function launchAnswer(req, args) {
+  const kept = { code: 200, body: undefined };
+  const capture = { headers: {}, status(code) { kept.code = code; return this; }, json(body) { kept.body = body; return this; }, get(name) { return this.headers[name]; }, set(name, value) { this.headers[name] = value; return this; } };
+  await launchDiscover(req, capture, args);
+  return (res) => res.status(kept.code).json(kept.body);
+}
 
 // The job a recorded run belongs to, from Inspire's own launch record (App database). Null when it is not recorded.
 async function runJobIdOf(req, runId) {

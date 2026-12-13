@@ -112,3 +112,26 @@ async function until(fn) {
   while (Date.now() < end) { if (fn()) return; await new Promise((r) => setTimeout(r, 100)); }
   assert.fail('condition not met in 15s');
 }
+
+// REQ-793 (C65-RUNLAUNCH-SYNC): POST /api/run answers `launch_pending`; the wizard asks again with the same body and ends on the run page with the run's id.
+test('REQ-793: a launch that answers launch_pending is asked again by itself until the run exists', async () => {
+  let runs = 0;
+  const mount = (app) => {
+    app.post('/api/run/check', (_req, res) => res.json(READY));
+    app.post('/api/run', (_req, res) => { runs += 1; res.json(runs < 3 ? { launch_pending: true, pending_id: 'p1', pending: ['your run'], retry_after_ms: 500 } : { run_id: 4242 }); });
+  };
+  const ui = await openUi('launch', { catalogs: ['main'], schemas: { main: ['s'] }, tables: { 'main.s': ['orders'] } }, '', { mount });
+  const { page, pageErrors } = ui;
+  try {
+    await page.getByPlaceholder('e.g. Contoso, Acme Corp, Retail Division').fill('Acme');
+    await page.locator('button[title="main"]').click();
+    await page.locator('button[title="s"]').click();
+    await page.locator('button[title="orders"]').click();
+    await page.getByRole('button', { name: 'Start run' }).click();
+    await page.locator('[data-launch-run-unsaved]').click();
+    await until(() => runs >= 3);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
