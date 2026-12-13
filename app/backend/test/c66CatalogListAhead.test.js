@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { listCatalogs } = require('../lib/ucReads');
-const { spGrantedCatalogs, readAhead } = require('../lib/spCatalogs');
+const { spGrantedCatalogs, readAhead, visibleCatalogNames } = require('../lib/spCatalogs');
 
 const PAGES = 6;
 const PER_PAGE = 50;
@@ -48,4 +48,26 @@ test('without read-ahead the grant reads wait for the whole listing (the shape t
   assert.equal(log.includes('held'), false);
   const granted = await spGrantedCatalogs(dbFetch, 'h', 'sp-token', 'sp', listed);
   assert.equal(granted.names.size, TOTAL);
+});
+
+// REQ-471: Unity Catalog throttles effective-permissions reads (429), so a principal is asked only about the catalogs its own token lists.
+test('the App principal is asked only about the catalogs it can list; the others are unreadable without a read (REQ-471)', async () => {
+  const log = [];
+  const base = fakeUc(log);
+  const dbFetch = async (host, token, path) => {
+    const url = new URL(path, 'https://h');
+    if (token === 'sp-token' && url.pathname.endsWith('/catalogs')) {
+      return new Response(JSON.stringify({ catalogs: [{ name: 'cat_3' }, { name: 'cat_200' }] }), { status: 200 });
+    }
+    return base(host, token, path);
+  };
+  const visible = visibleCatalogNames(dbFetch, 'h', 'sp-token');
+  const ahead = readAhead(dbFetch, 'h', 'sp-token', 'sp', 16, visible);
+  const listed = await listCatalogs(dbFetch, 'h', 'person-token', { onPage: ahead.onPage });
+  const granted = await spGrantedCatalogs(dbFetch, 'h', 'sp-token', 'sp', listed, 0, null, ahead);
+  assert.equal(granted.names.size, TOTAL);
+  assert.equal(log.filter((l) => l === 'held').length, 2, 'one read per catalog the principal lists');
+  assert.equal(granted.names.get('cat_3').inspireReadable, true);
+  assert.equal(granted.names.get('cat_4').inspireReadable, false);
+  assert.ok(granted.names.get('cat_4').missing.length > 0, 'the grants an unlisted catalog lacks are still named');
 });
