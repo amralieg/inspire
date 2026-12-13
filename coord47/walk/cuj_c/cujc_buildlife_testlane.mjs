@@ -97,7 +97,7 @@ async function openApp(ctx, url) {
   return { p, status: resp ? resp.status() : 0 };
 }
 async function goSection(p, name) {
-  await p.locator('.top, header').getByRole('button').last().click().catch(() => {}); await settle(p, 800);
+  await p.getByRole('button', { name: /, menu$/ }).first().click().catch(() => {}); await settle(p, 800);
   await p.getByRole('menuitem', { name }).or(p.getByRole('link', { name })).or(p.getByRole('button', { name })).first().click(); await settle(p, 3000);
 }
 
@@ -136,7 +136,7 @@ async function goalRows(ctx, P) {
     return { detail: `status=${l?.status} v${l?.spec_version} failure_emails=${JSON.stringify(fe ?? null)}`, rag: DONE.includes(l?.status) && Array.isArray(fe) && fe.length === 0 ? 'PASS' : 'FAIL' };
   });
   await row(ctx, `${P}21_goals`, 'Every checklist requirement of the latest version is met (goals achieved)', async () => {
-    await page.getByRole('button', { name: /History/ }).first().click(); await settle(page, 1500);
+    if (!(await page.getByRole('button', { name: /History/ }).count())) { await page.getByRole('button', { name: /Add or change features/ }).first().click(); await settle(page, 2500); } await page.getByRole('button', { name: /History/ }).first().click(); await settle(page, 1500);
     const reqs = await page.locator('[data-requirement]').evaluateAll((l) => l.map((e) => `${e.getAttribute('data-requirement')}: ${e.innerText.replace(/\s+/g, ' ').slice(0, 120)}`));
     const heads = await page.locator('[data-checklist-headline]').allInnerTexts();
     const bad = reqs.filter((r) => !r.startsWith('met:'));

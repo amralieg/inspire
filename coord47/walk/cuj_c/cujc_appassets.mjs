@@ -159,7 +159,7 @@ async function openApp(ctx) {
 
 const secBtn = (p, name) => p.getByRole('menuitem', { name }).or(p.getByRole('link', { name })).or(p.getByRole('button', { name }));
 async function goSection(p, name) {
-  await p.locator('.top, header').getByRole('button').last().click().catch(() => {}); // avatar menu
+  await p.getByRole('button', { name: /, menu$/ }).first().click().catch(() => {}); // avatar menu
   await settle(p, 800);
   await secBtn(p, name).first().click(); await settle(p, 3000);
 }

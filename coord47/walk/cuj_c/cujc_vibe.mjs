@@ -112,7 +112,7 @@ async function phaseCheck(ctx) {
   const { page } = ctx;
   await toMvp(ctx);
   await row(ctx, 'K01_history', 'History: Live and Side App lines, checklist per ask', async () => {
-    await page.getByRole('button', { name: /History/ }).first().click(); await settle(page, 1500);
+    if (!(await page.getByRole('button', { name: /History/ }).count())) { await page.getByRole('button', { name: /Add or change features/ }).first().click(); await settle(page, 2500); } await page.getByRole('button', { name: /History/ }).first().click(); await settle(page, 1500);
     const live = await page.locator('[data-app-live]').allInnerTexts();
     const side = await page.locator('[data-app-side]').allInnerTexts();
     const versions = await page.locator('[data-history-version]').evaluateAll((l) => l.map((e) => e.innerText.slice(0, 300)));
