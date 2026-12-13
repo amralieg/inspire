@@ -70,7 +70,11 @@ async function askUntilSettled(opts, answerMs) {
       asks.push({ ms: Date.now() - sent, status: resp.status, data, text: JSON.stringify(data) });
       if (!data.check_pending) break;
     }
-    return { asks, calls: workspace.calls };
+    // entering the next step asks again with the same scope (StartWizard useRunCheck)
+    const sent = Date.now();
+    const again = await fetch(`${inspire.url}/api/run/check`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...SIGNED_IN }, body });
+    const againData = await again.json();
+    return { asks, calls: workspace.calls, again: { ms: Date.now() - sent, status: again.status, data: againData, text: JSON.stringify(againData) } };
   } finally {
     await inspire.stop();
     await workspace.close();
@@ -92,6 +96,10 @@ test('REQ-793: at wizard-load latencies a 5,000-table run check answers within a
   const policies = got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length;
   assert.equal(policies, 5000, `${policies} policy reads over ${got.asks.length} asks`);
   assert.equal(got.calls.filter((c) => path(c) === '/api/2.0/permissions/apps/inspire').length, 1);
+  // the next step's ask reuses the clear answer at once (REQ-803's 60 s), with no second check
+  assert.equal(got.again.status, 200, got.again.text);
+  assert.ok(!got.again.data.check_pending && got.again.ms < 1000, got.again.text);
+  assert.equal(got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length, 5000);
 });
 
 test('REQ-793: a pending 5,000-table check still ends with the policied-table refusal once it settles', async () => {

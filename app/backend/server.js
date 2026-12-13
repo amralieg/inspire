@@ -2412,14 +2412,14 @@ async function runCheckAnswer(req, params) {
       return (res) => PM_ERROR.sendFailure(res, refusal.status, refusal.message, { ...refusalExtra(refusal), ...(all.length ? { unreadable_all: all } : {}) });
     }
     const body = { permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) };
-    return (res) => res.json(body);
+    return Object.assign((res) => res.json(body), { clear: body.permissions.length === 0 });
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     return (res) => PM_ERROR.sendFailure(res, code, err.message);
   }
 }
 
-const runChecks = RCJ.createCheckJobs();
+const runChecks = RCJ.createCheckJobs({ reusable: (send) => send.clear === true }); // only an answer with nothing to grant is reused
 const RUN_CHECK_PENDING = 'the tables you picked';
 // One check per person and scope: the wizard's next ask joins the check in flight instead of starting another.
 const runCheckKey = (req, params) => crypto.createHash('sha256').update(`${personTokenOf(req) || ''}\n${JSON.stringify(params)}`).digest('hex');
