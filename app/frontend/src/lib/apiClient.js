@@ -4,6 +4,7 @@ import { withDeadline } from './startDeadline.js';
 import { splitTechnical } from './plainText.js';
 import { trackAi } from './aiStatus.js';
 import { noteRunCurrencies } from './runCurrency.js';
+import { followLaunch } from './launchPoll.js';
 
 export const SHOWCASE_HEADER = 'X-Inspire-Showcase';
 
@@ -86,13 +87,23 @@ async function send(url, init, { retry = false } = {}) {
   }
 }
 
+// C67-START-SYNC-ROUTES: a start route that is still starting answers 202 { state: 'starting', launch_id }; the answer it will have is read on
+// GET /api/run/launch/:id (one read, retried once when it gets no answer). A JSON write follows it here, so every start route's caller gets the final answer.
+const readLaunch = ({ token, databricksHost, showcase = '' }, raise) => async (url, { signal } = {}) => {
+  const resp = await send(url, { signal, headers: requestHeaders(token, databricksHost, {}, showcase) }, { retry: true });
+  if (!resp.ok) throw await responseError(resp, { raise });
+  return resp.json();
+};
+
 export function makeApiFetch({ token, databricksHost, showcase = '' } = {}) {
   // raise: false for a check or probe that shows its own refusal inline, so the App-level dialog does not open over it.
   // A read is tried once more when it gets no answer; a write never is. RC3-W2b-04: { method, body } make it a write (the wizard's run check is a POST).
-  return (url, { raise = true, method, body, signal } = {}) => trackAi(url, async () => {
+  // follow: true makes a write that answers 202 starting follow the launch (the launch and Run again pages follow it themselves, with their own words).
+  return (url, { raise = true, method, body, signal, follow = false } = {}) => trackAi(url, async () => {
     const resp = await send(url, { method, body, signal, headers: requestHeaders(token, databricksHost, body ? { 'Content-Type': 'application/json' } : {}, showcase) }, { retry: !method });
     if (!resp.ok) throw await responseError(resp, { raise });
-    const data = await resp.json();
+    const first = await resp.json();
+    const data = follow ? await followLaunch(first, readLaunch({ token, databricksHost, showcase }, raise), { signal }) : first;
     noteRunCurrencies([...(Array.isArray(data?.sessions) ? data.sessions : []), data?.session]); // C47-I38-BUG-21: every page that reads a run learns the run's recorded currency
     return data;
   });
@@ -107,7 +118,7 @@ const sendText = ({ token, databricksHost, showcase = '' }, method, url, text, {
     signal,
   });
   if (!resp.ok) throw await responseError(resp, { raise });
-  return resp.json();
+  return followLaunch(await resp.json(), readLaunch({ token, databricksHost, showcase }, raise), { signal });
 });
 
 const makeApiSendJson = (method) => (auth = {}) => (url, body, opts) => sendText(auth || {}, method, url, JSON.stringify(body), opts);
