@@ -1680,13 +1680,19 @@ def _new_apps_access_check(ctx, sp):
                        "Inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
+def _read_catalogs(ctx):
+    """C69-INST-SCHEMA-SAMECAT: the picked data catalogs that get read grants. The install catalog is left out only when the App owns it (normal mode);
+    in schema mode the App holds rights only on its schema, so a source catalog equal to the install catalog still needs its read grants."""
+    return [cat for cat in ctx.get("DATA_CATALOGS") or [] if ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"]]
+
+
 def _grant_account_users(ctx):
     """REQ-456, REQ-458: new Apps hold only what account users hold, so account users get USE SCHEMA on the Inspire schema and USE CATALOG on
     every data catalog the person picked. Neither opens data by itself: the App's own schema and table grants stay per App. Returns the refusals."""
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
     grants = [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`",
               f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO `{NEW_APPS_ACCOUNT_USERS}`"]
-    others = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
+    others = _read_catalogs(ctx)
     # catalog-level USE SCHEMA inherits to every schema of the catalog and opens no data; SELECT is never granted to account users
     grants += [f"GRANT {p} ON CATALOG `{cat}` TO `{NEW_APPS_ACCOUNT_USERS}`" for cat in others for p in ("USE CATALOG", "USE SCHEMA")]
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], grants)
@@ -1926,7 +1932,7 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     The record is the earlier install's own list (INSPIRE_GRANTED_CATALOGS). The REVOKE names only SCAN_GRANTS for the App's
     principal, so any other grant on the catalog (another privilege, another principal) stays. A refused revoke is printed, never fatal.
     """
-    dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and cat != ctx["CATALOG"]]
+    dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and (ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"])]
     if not dropped:
         return []
     revokes = [_scan_revoke(sp, cat) for cat in dropped]
@@ -1970,7 +1976,7 @@ def _leave_out_unmanaged_catalogs(ctx, sp):
         return []
     left = []
     for cat in ctx.get("DATA_CATALOGS") or []:
-        if cat == ctx["CATALOG"]:
+        if cat == ctx["CATALOG"] and not ctx.get("SCHEMA_MODE"):
             continue
         try:
             full, held = _catalog_privileges(ctx, cat)
@@ -1997,7 +2003,7 @@ def _grant_data_catalogs(ctx, sp):
     without the read access the person asked for. Catalogs the person cannot grant on were already left out by the All pick.
     """
     w, warehouse_id, catalog = ctx["w"], ctx["WAREHOUSE_ID"], ctx["CATALOG"]
-    targets = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
+    targets = _read_catalogs(ctx)
     if targets:
         print(f"Inspire's App will get read access ({CONSENT_PRIVILEGES}) on: {_plain_list(targets)}")
     else:
@@ -2096,7 +2102,9 @@ def _schema_mode_access(ctx):
     if sp:
         # REQ-456, REQ-458: the same new-App access as every install (overrides REQ-113's no-stop contract for these grants)
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
+        _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
+        _grant_data_catalogs(ctx, sp)
     ctx["LAKEBASE_NOTE"] = "an install into a chosen schema does not grant Lakebase to the App's principal, so Lakebase is not wired for Apps that Implement builds"
     ctx["LAKEBASE_SUMMARY"] = f"⚠️ {ctx['LAKEBASE_NOTE']}"
     shared_ok, shared_said = _own_output_access(api, ctx["NOTEBOOK_PATH"])

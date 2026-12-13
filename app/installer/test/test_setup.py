@@ -1936,6 +1936,15 @@ class SchemaModeTest(unittest.TestCase):
         base.update(extra)
         return context(api, **base)
 
+    def test_schema_mode_grants_read_on_a_source_catalog_that_is_the_install_catalog_but_normal_mode_skips_it(self):
+        """C69-INST-SCHEMA-SAMECAT, REQ-0872: in schema mode the App owns only its schema, so a may-read catalog equal to the install catalog still gets the scan GRANT."""
+        scan = SCAN_PREFIX + "`main` TO `SP`"
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=True)
+        self.assertIn(scan, grants)
+        self.assertIn("GRANT USE SCHEMA ON CATALOG `main` TO `account users`", [t for t, _ in executed])
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=False)
+        self.assertNotIn(scan, grants)
+
     def test_schema_mode_needs_only_the_persons_own_rights_and_makes_no_app_grant(self):
         api, calls = recording(app_exists())
         w = Workspace(owner="someone-else", schema=False)
