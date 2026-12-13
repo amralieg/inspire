@@ -1241,7 +1241,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   </select>
                   {/* Most used: no usage field on a profile, so the first 3 in the list's own order. */}
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary"><span>Most used:</span>
-                    {profiles.slice(0, 3).map((p) => <button data-variant="secondary" key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
+                    {profiles.slice(0, 3).map((p) => <button data-tone="secondary" key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
                       className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary hover:bg-bg-subtle">{p.name}</button>)}
                   </div>
                   </div>
@@ -1289,7 +1289,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-text-primary text-xs font-medium border border-border">
                           <UcIcon kind="table" size={14} />
                           {t.split('.').pop()}
-                          <button data-variant="secondary" aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                           {tableScopeOf(tableScopes, t) && (
                             <span data-table-scope-summary={t} className="text-text-secondary ms-0.5">{tableScopeSummary(tableScopeOf(tableScopes, t))}</span>
                           )}
@@ -1298,14 +1298,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       {selectedSchemas.map((s, i) => (
                         <span key={`${i}-${s}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           {s}
-                          <button data-variant="secondary" aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                       {selectedCatalogs.filter((c) => !inspireBlocked.has(c)).map((c, i) => (
                         <span key={`${i}-${c}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           <UcIcon kind="catalog" size={14} />
                           {c}
-                          <button data-variant="secondary" aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                     </div>
@@ -1313,7 +1313,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 )}
 
                 {/* Collapsible picker toggle */}
-                <button data-variant="secondary"
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setPickerExpanded(!pickerExpanded)}
                   className="flex items-center gap-2 mb-2 min-h-6 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
@@ -1380,7 +1380,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             {c.partial ? (
                               <div data-catalog-partial={c.name} className="px-2.5 pb-1.5 text-xs text-warning-fg">
                                 go/inspire can read only part of this catalog.{' '}
-                                <button data-variant="secondary" type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
+                                <button data-tone="secondary" type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
                               </div>
                             ) : null}
                           </>
@@ -1443,7 +1443,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                                                 {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
                       </div>
                       {pickableTables.length > 0 && (
-                        <button data-variant="secondary"
+                        <button data-tone="secondary"
                           type="button"
                           onClick={toggleAllTables}
                           className="mb-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-smooth border border-border hover:border-border-strong text-text-secondary hover:text-db-red-fg"
@@ -1509,7 +1509,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   const active = params['03_discovery_type'] === opt.key;
                   const Icon = opt.icon;
                   return (
-                    <button data-variant="secondary"
+                    <button data-tone="secondary"
                       key={opt.key}
                       type="button"
                       data-discovery-option={opt.key}
@@ -1560,7 +1560,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   {BUSINESS_PRIORITIES.map((bp) => {
                     const active = !!priorityChecks[bp.key];
                     return (
-                      <button data-variant="secondary"
+                      <button data-tone="secondary"
                         key={bp.key}
                         type="button"
                         onClick={() => toggleBuiltInPriority(bp.key)}
@@ -1585,7 +1585,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     >
                       <Target size={14} className="text-db-red-fg shrink-0" />
                       <span className="truncate" title={name}>{name}</span>
-                      <button data-variant="secondary"
+                      <button data-tone="secondary"
                         type="button"
                         aria-label={`Remove ${name}`}
                         onClick={() => removeCustomPriority(name)}
@@ -1611,7 +1611,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     aria-label="Add your own business priority"
                     className="flex-1 px-3 py-2 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                   />
-                  <button data-variant="secondary"
+                  <button data-tone="secondary"
                     type="button"
                     onClick={addCustomPriority}
                     disabled={!customPriorityDraft.trim()}
@@ -1638,7 +1638,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   );
   const strategyBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-strategy">
-                <button data-variant="secondary"
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setShowStrategy(!showStrategy)}
                   aria-expanded={showStrategy}
@@ -1680,7 +1680,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const findScope = useMemo(() => (Array.isArray(wiz?.found) ? pickedScope([...new Set(wiz.found.map((x) => x.split('.')[0]))], [], wiz.found, []) : null), [wiz?.found]); // eslint-disable-line react-hooks/exhaustive-deps
   const dataFilterBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-data-filters">
-                <button data-variant="secondary"
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setShowDataFilters(!showDataFilters)}
                   aria-expanded={showDataFilters}
@@ -1756,7 +1756,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {QUALITY_OPTIONS.map((q) => {
                       const active = params['05_use_cases_quality'] === q;
                       return (
-                        <button data-variant="secondary"
+                        <button data-tone="secondary"
                           key={q}
                           type="button"
                           onClick={() => updateParam('05_use_cases_quality', q)}
@@ -1830,7 +1830,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     settings: (
       <>
         {discoveryField}
-        <button data-variant="secondary" type="button" data-wiz-more-settings="" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}
+        <button data-tone="secondary" type="button" data-wiz-more-settings="" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}
           className="text-sm font-semibold text-primary-fg hover:underline">
           More settings
         </button>
@@ -1862,7 +1862,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             ['Recent runs', History, () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); }],
             ['How go/inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
           ].map(([label, Icon, onClick]) => (
-            <button data-variant="secondary" key={label} type="button" aria-label={label} title={label} onClick={onClick}
+            <button data-tone="secondary" key={label} type="button" aria-label={label} title={label} onClick={onClick}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:border-border-strong glow-focus transition-smooth">
               <Icon size={16} aria-hidden="true" />
             </button>
@@ -1870,7 +1870,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         {draftBack && (
           <div role="note" aria-label="Your draft" data-launch-draft="" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
-            <button data-variant="secondary" type="button" data-launch-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
+            <button data-tone="secondary" type="button" data-launch-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
           </div>
         )}
       </div>
@@ -1881,7 +1881,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           className="mb-8 rounded-xl border border-border bg-surface/80 backdrop-blur-sm shadow-sm overflow-hidden"
           aria-label="Discovery Overview"
         >
-          <button data-variant="secondary"
+          <button data-tone="secondary"
             type="button"
             onClick={() => setExperimentsOverviewExpanded((v) => !v)}
             className="flex w-full items-center gap-3 px-5 py-3 border-b border-border bg-bg-subtle/50 text-start transition-colors hover:bg-bg-subtle/80"
@@ -1979,7 +1979,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button data-variant="secondary"
+                          <button data-tone="secondary"
                             type="button"
                             onClick={() => onQuickViewToggle(s.session_id)}
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -1998,7 +1998,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             />
                           </button>
                           {typeof onOpenResults === 'function' && (
-                            <button data-variant="secondary"
+                            <button data-tone="secondary"
                               type="button"
                               onClick={() => onOpenResults(sidStr)}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:border-db-red/40 hover:text-db-red-fg transition-colors"
@@ -2111,7 +2111,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             SECTION 2: ADVANCED (Collapsible)
            ═══════════════════════════════════════════════ */}
         <section className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
-          <button data-variant="secondary"
+          <button data-tone="secondary"
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
             aria-expanded={showAdvanced}
@@ -2404,7 +2404,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
               <div key={key} className={need.length ? 'flex items-start' : undefined}>
               {requestBox}
               <div className={need.length ? 'min-w-0 flex-1' : undefined}>
-              <button data-variant="secondary"
+              <button data-tone="secondary"
                 type="button"
                 title={label}
                 disabled={Boolean(reason)}
