@@ -177,10 +177,10 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
       for (const chunk of result.manifest.chunks) {
         if (chunk.chunk_index === 0) continue;
         const chunkResp = await dbFetch(host, token, `/api/2.0/sql/statements/${result.statement_id}/result/chunks/${chunk.chunk_index}`);
-        if (chunkResp.ok) {
-          const chunkData = await chunkResp.json();
-          if (chunkData.data_array) allData = allData.concat(chunkData.data_array);
-        }
+        // C69-SNAPSHOT-COLS: a chunk that cannot be read must fail the read; skipping it hands the caller a short result (a metadata snapshot with no columns for some tables).
+        if (!chunkResp.ok) throw new Error(`SQL result chunk ${chunk.chunk_index} could not be read (${chunkResp.status})`);
+        const chunkData = await chunkResp.json();
+        if (chunkData.data_array) allData = allData.concat(chunkData.data_array);
       }
       result.result = result.result || {};
       result.result.data_array = allData;
