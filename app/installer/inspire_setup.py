@@ -1181,6 +1181,24 @@ def step_cleanup(ctx):
     print("  Clean ✅")
 
 
+AGENT_SIDECAR_DIR = "agent_notebooks"
+
+
+def _write_agent_sidecars(source_folder, agent):
+    """The workspace turns the .ipynb files in the App's source folder into notebook objects, which the deployed App does not carry:
+    its auto-publish then failed with ENOENT. Write each notebook beside the App as a plain .json file (it stays a file); the App reads it from there."""
+    folder = os.path.join(source_folder, AGENT_SIDECAR_DIR)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        for name in AGENT_NOTEBOOKS:
+            dest = os.path.join(folder, f"{name}.json")
+            with open(dest, "wb") as handle:
+                handle.write(agent[name])
+            print(f"Agent notebook copy for the App: ✅ {dest}")
+    except OSError as exc:
+        print(f"  ⚠️ Could not write the agent notebook copies in {folder} ({_error_words(exc)}): Start may fail with ENOENT until the installer runs again")
+
+
 def step_schema_and_notebooks(ctx):
     w = ctx["w"]
     warehouse_id = ctx["WAREHOUSE_ID"]
@@ -1258,6 +1276,7 @@ def step_schema_and_notebooks(ctx):
         if resp.status_code not in (200, 201):
             raise RuntimeError(f"❌ Agent publish failed for {dest}: {resp.status_code} {_api_message(resp)}")
         print(f"Published to: ✅ {dest}")
+    _write_agent_sidecars(source_folder, agent)
     notebook_path = notebook_dest
 
     try:
