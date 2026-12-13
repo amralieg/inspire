@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HARNESS_USE_CASE, OWNER } from './implementFixtures.js';
-import { closeBrowser, goToStep, onStep, openUi, profileAt, startMvp, toSummary } from './uiSupport.mjs';
+import { BUILD_IT, closeBrowser, goToStep, onStep, openUi, profileAt, startMvp, toSummary } from './uiSupport.mjs';
 import { WIZARD_DRAFT_PREFIX } from '../../src/lib/wizardDraft.js';
 
 test.after(closeBrowser);
@@ -229,7 +229,7 @@ test('short history disables Build with one sentence naming the history needed a
     await page.locator('[data-too-few-rows]').waitFor();
     assert.equal(await page.locator('[data-too-few-rows]').innerText(), 'This use case needs 6 months of history, the data has 17 days. Build is blocked. To go on, use a source with more history.');
     await toSummary(page);
-    assert.equal(await page.locator('[data-build-now]').isDisabled(), true, 'Build is disabled while the history is short');
+    assert.equal(await page.getByRole('button', { name: BUILD_IT, exact: true }).isDisabled(), true, 'Build is disabled while the history is short');
     assert.deepEqual(pageErrors, []);
   } finally {
     await ui.close();
