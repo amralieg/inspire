@@ -94,7 +94,7 @@ export default function MoreMenu({ label = 'More', items = [] }) {
   };
 
   return (
-    <div ref={rootRef} className="relative inline-block" onKeyDown={open ? onKeyDown : undefined}>
+    <div data-more-menu="" ref={rootRef} className="relative inline-block" onKeyDown={open ? onKeyDown : undefined}>
       <button data-variant="secondary" ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-subtle">

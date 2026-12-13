@@ -110,3 +110,29 @@ test('PROBE-AMR-4: wrapped also reports a short cell taller than 3.2 line height
   assert.equal(r.wrapped.length, 1, JSON.stringify(r.wrapped));
   assert.match(r.wrapped[0], /^Short /);
 });
+
+// REQ-608 D-C66-1: the named allow list of decided popups; a new unnamed menu still fails.
+test('REQ-608 probe: hiddenChoices skips only the named decided popups (More, Download, Currency over 100 options) and still flags an unnamed menu', async () => {
+  const r = await run(`<div data-more-menu=""><button aria-haspopup="menu" style="width:60px;height:30px">More</button></div>
+    <div data-run-download=""><button aria-haspopup="menu" style="width:60px;height:30px">Download</button></div>
+    <span data-currency-select=""><input role="combobox" data-option-count="150" aria-label="Currency" style="width:80px;height:30px"></span>`);
+  assert.deepEqual(r.hiddenChoices, [], JSON.stringify(r.hiddenChoices));
+  const bad = await run(`<div data-more-menu=""><button aria-haspopup="menu" style="width:60px;height:30px">More</button></div>
+    <button aria-haspopup="menu" style="width:60px;height:30px">Sort</button>
+    <span data-currency-select=""><input role="combobox" data-option-count="5" aria-label="Currency" style="width:80px;height:30px"></span>
+    <div data-more-menu=""><span><button aria-haspopup="menu" style="width:60px;height:30px">Nested</button></span></div>`);
+  assert.deepEqual(bad.hiddenChoices, ['menu: Sort', 'menu: Currency', 'menu: Nested'], JSON.stringify(bad.hiddenChoices));
+});
+
+test('REQ-608 probe: a primary can be a link; a view with no primary still counts 0', async () => {
+  const a = '<a href="#x" style="display:inline-block;height:40px;background:#1d4ed8;color:#fff">Open App</a>';
+  assert.equal((await run(a)).primaries, 1, 'a primary link counts');
+  assert.equal((await run('<a href="#x" style="display:inline-block;height:40px;background:#f3f4f6;color:#111">Docs</a><button style="height:40px;background:#f3f4f6;color:#111">Cancel</button>')).primaries, 0, 'no primary stays 0');
+});
+
+test('REQ-608 probe: hiddenUnderFooter ignores an in-flow block that is not pinned, and still flags a pinned footer over text', async () => {
+  const body = (pos) => `<p style="position:absolute;top:620px;margin:0;height:40px">Cut text</p>
+    <div style="position:${pos};top:640px;left:0;width:300px;height:60px"><button data-variant="primary" style="width:100px;height:40px;background:#1d4ed8;color:#fff;border:0">Next</button></div>`;
+  assert.deepEqual((await run(body('absolute'))).hiddenUnderFooter, [], 'a non-pinned card is not a footer');
+  assert.deepEqual((await run(body('fixed'))).hiddenUnderFooter, ['Cut text'], 'a pinned footer over text is flagged');
+});

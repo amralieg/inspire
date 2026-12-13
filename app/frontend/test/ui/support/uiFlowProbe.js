@@ -28,7 +28,14 @@
   };
   const hiddenChoices = [];
   for (const el of root.querySelectorAll('select')) { if (!vis(el)) continue; const n = el.options.length; if (n >= 2 && n <= 6) hiddenChoices.push(`select(${n}): ${[...el.options].map((o) => o.text).join(' | ').slice(0, 70)}`); }
-  for (const el of root.querySelectorAll('[role=combobox], [aria-haspopup=listbox], [aria-haspopup=menu]')) if (vis(el) && el.tagName !== 'SELECT') hiddenChoices.push(`menu: ${(el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 50)}`);
+  // Named allow list (REQ-608 D-C66-1): each popup control a decided test requires. Every entry names the control, its selector and the REQ test; a new unnamed menu still fails the rule.
+  const POPUP_ALLOW = [
+    { control: 'More menu', selector: '[data-more-menu] > button[aria-haspopup=menu]', req: 'REQ-510/545/632', ok: () => true },
+    { control: 'Download menu', selector: '[data-run-download] > button[aria-haspopup=menu]', req: 'REQ-545/632', ok: () => true },
+    { control: 'Currency list', selector: '[data-currency-select] [role=combobox]', req: 'REQ-781', ok: (el) => +el.getAttribute('data-option-count') > 100 },
+  ];
+  const allowedPopup = (el) => POPUP_ALLOW.some((a) => el.matches(a.selector) && a.ok(el));
+  for (const el of root.querySelectorAll('[role=combobox], [aria-haspopup=listbox], [aria-haspopup=menu]')) if (vis(el) && el.tagName !== 'SELECT' && !allowedPopup(el)) hiddenChoices.push(`menu: ${(el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 50)}`);
   const opt = '[role=radio], input[type=radio], [aria-pressed]';
   const groups = new Set();
   for (const el of root.querySelectorAll(opt)) if (vis(el) && !el.closest('[role=tablist], nav')) groups.add(el.closest('[role=radiogroup], [role=tablist], fieldset') || el.parentElement);
@@ -50,7 +57,7 @@
     const r = el.getBoundingClientRect();
     if (!nameOf(el)) unnamed.push(el.outerHTML.slice(0, 80));
     if (el.type !== 'checkbox' && el.type !== 'radio' && (r.width < 24 || r.height < 24)) smallTargets.push(`${nameOf(el).slice(0, 30) || '?'} ${Math.round(r.width)}x${Math.round(r.height)}`);
-    if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') {
+    if (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button') {
       const v = el.getAttribute('data-variant'); const c = rgba(getComputedStyle(el).backgroundColor);
       if (v ? v === 'primary' : c[3] >= 0.9 && (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 60 || lum(c) <= 0.3)) { primaries++; primaryList.push(nameOf(el).slice(0, 20) + " :: " + (el.getAttribute("class") || "").slice(0, 110)); }
     }
@@ -93,7 +100,9 @@
   const footer = root.querySelector('footer') || (lastBtn && (lastBtn.closest('[class*="border-t"]') || lastBtn.parentElement));
   const rect = (el) => el && (({ top, left, width, height }) => ({ top: Math.round(top), left: Math.round(left), width: Math.round(width), height: Math.round(height) }))(el.getBoundingClientRect());
   const hiddenUnderFooter = [];
-  if (footer) {
+  // Only a pinned (fixed or sticky) footer can sit over content; the lowest card of an ordinary page is not a footer (REQ-608 D2).
+  const pinned = (el) => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
+  if (footer && pinned(footer)) {
     const ft = footer.getBoundingClientRect().top;
     for (const el of root.querySelectorAll('p, li, button, label')) {
       if (!vis(el) || footer.contains(el)) continue;

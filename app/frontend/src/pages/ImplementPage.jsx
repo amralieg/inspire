@@ -617,7 +617,7 @@ export default function ImplementPage({ settings, sessionId, focusId = null, foc
             shownId={shownId} progress={progress} onSelect={select} />
         </div>
         <PaneResizer width={railPx} onWidth={(width) => setRailPx(paneWidth(RAIL_WIDTH, width))} limits={RAIL_WIDTH} label="Resize the use case list" data-rail-resizer="" className="self-stretch" />
-        <section ref={paneRef} aria-label="Use case" className="relative flex-1 min-w-0 space-y-4 md:self-stretch md:min-h-0 md:overflow-y-auto">
+        <section ref={paneRef} aria-label="Use case" className="relative flex-1 min-w-0 space-y-4 md:self-stretch">
           {selected && !pageLoading && (
             <BuildNextStep showcase={readOnly} apiFetch={apiFetch} apiPostJson={apiPostJson} inspireDatabase={settings.inspireDatabase} warehouseId={settings.warehouseId} sessionId={sessionId} refreshKey={refreshKey}
               notebookPath={settings.notebookPath} focusId={selected.id} live={IMPLEMENT_DONE_STATUSES.includes(String(selected.latest?.status || ''))}
@@ -1989,7 +1989,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
             <>
               {/* REQ-608 value#11: a Ready MVP's next step is one filled primary first in the row; the rest are secondary. */}
               {latest?.app_url && (
-                <a data-open-app="" href={latest.app_url} target="_blank" rel="noreferrer"
+                <a data-variant="primary" data-open-app="" href={latest.app_url} target="_blank" rel="noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-solid px-2.5 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover glow-focus">
                   <ExternalLink size={14} /> <span className={PHONE_ICON_ONLY}>Open App</span>
                 </a>

@@ -82,7 +82,7 @@ export function RowControls({ row, active, actionBusy, submitBusy, readOnly = fa
         </button>
       )}
       {row.url && (
-        <a href={row.url} target="_blank" rel="noreferrer" className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`}>
+        <a data-variant="primary" href={row.url} target="_blank" rel="noreferrer" className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`}>
           Open <ExternalLink size={14} />
         </a>
       )}
@@ -243,7 +243,7 @@ export function AssetTile({
       title={reason || undefined}
       className={`flex flex-col gap-2 min-w-0 rounded-xl border p-3 text-[12px] ${off ? 'border-dashed border-border-strong bg-bg-subtle/60' : 'border-border bg-surface shadow-sm'} ${building ? 'asset-building' : ''}`}>
       {link ? (
-        <a data-tile-open="asset" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label}`} className={`${headClass} hover:bg-bg-subtle`}>{head}</a>
+        <a data-variant="secondary" data-tile-open="asset" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label}`} className={`${headClass} hover:bg-bg-subtle`}>{head}</a>
       ) : toReason ? (
         <button data-variant="secondary" type="button" data-tile-open="reason" onClick={onVersions} aria-label={`${label}: ${shown.label}. Show why`} className={`${headClass} hover:bg-bg-subtle`}>{head}</button>
       ) : toBuild ? (
@@ -253,7 +253,7 @@ export function AssetTile({
       )}
       <div data-tile-actions="" className="mt-auto flex flex-col gap-1">
         {link && (
-          <a data-tile-open-button="" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label} in a new tab`} title="Open" className={`${TILE_BUTTON} hover:bg-bg-subtle`}>
+          <a data-variant="secondary" data-tile-open-button="" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${label} in a new tab`} title="Open" className={`${TILE_BUTTON} hover:bg-bg-subtle`}>
             <ExternalLink size={14} className="shrink-0" /> {fitted(true, 'Open')}
           </a>
         )}
@@ -386,12 +386,12 @@ export function NotebookLinks({ notebook }) {
   return (
     <>
       {notebook.href && (
-        <a className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`} href={notebook.href} target="_blank" rel="noreferrer">
+        <a data-variant="primary" className={`${BUTTON} font-semibold text-white bg-primary-solid hover:opacity-90`} href={notebook.href} target="_blank" rel="noreferrer">
           Open the notebook <ExternalLink size={14} />
         </a>
       )}
       {notebook.runUrl && (
-        <a className={`${BUTTON} border border-border bg-surface text-text-primary`} href={notebook.runUrl} target="_blank" rel="noreferrer">
+        <a data-variant="secondary" className={`${BUTTON} border border-border bg-surface text-text-primary`} href={notebook.runUrl} target="_blank" rel="noreferrer">
           Open the notebook run <ExternalLink size={14} />
         </a>
       )}
