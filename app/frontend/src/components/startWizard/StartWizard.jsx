@@ -9,6 +9,7 @@ import Button from '../ui/Button';
 import LaunchPage from '../../pages/LaunchPage';
 import DataStep, { AccessNote } from './DataStep';
 import { scopeCounts } from './ScopeStep';
+import { createLimiter, memoListing, queuedListing } from '../../lib/listQueue';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
@@ -147,6 +148,10 @@ function CheckLines({ lines }) {
 const SAMPLES_NOTICE = 'Value cannot be measured on the sample data. To measure it, copy the tables with CREATE TABLE ... AS SELECT into a catalog you own, then pick your copy.';
 const inSamples = (picks) => (picks || []).some((n) => n === 'samples' || n.startsWith('samples.'));
 
+// REQ-793: each schema's count is asked once (shared by every tick) and at most 6 at a time: 100 ticked schemas sent about 5,000 unbounded calls before.
+const COUNT_LIMIT = createLimiter(6);
+const TABLE_COUNTS = new Map();
+
 // RC3-W2b-04: the table count of what was ticked: a table is one, a schema its own count, a catalog its count from the scope counts.
 function useTableCount(apiFetch, warehouseId, picks) {
   const [count, setCount] = useState(null);
@@ -158,7 +163,7 @@ function useTableCount(apiFetch, warehouseId, picks) {
     const one = (p) => {
       const [c, s, t] = p.split('.');
       if (t) return Promise.resolve(1);
-      if (s) return apiFetch(`/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}?warehouse_id=${wh}`).then((d) => d.count ?? (d.tables || []).length);
+      if (s) return memoListing(TABLE_COUNTS, `${c}.${s}|${wh}`, () => queuedListing(COUNT_LIMIT, () => apiFetch(`/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}?warehouse_id=${wh}`).then((d) => d.count ?? (d.tables || []).length)));
       // a catalog the scope counts do not list (the built-in samples, or no counts) is added up from its schemas
       return scopeCounts(apiFetch, warehouseId || '').then((d) => ((d.catalogs || []).find((x) => x.name === c) || {}).tables ?? NaN, () => NaN)
         .then((n) => (Number.isNaN(n) ? apiFetch(`/api/catalogs/${encodeURIComponent(c)}/schemas?warehouse_id=${wh}`).then((d) => Promise.all((d.schemas || []).map((x) => one(`${c}.${x.name}`)))).then((a) => a.reduce((x, y) => x + y, 0)) : n));
