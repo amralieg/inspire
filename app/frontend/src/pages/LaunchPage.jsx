@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import UcIcon from '../components/UcIcon';
 import { TABLE_ELECTION_DECIDE, TABLE_ELECTION_VALID, canonicalTableElection } from '../lib/tableElection';
@@ -1122,7 +1122,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       : dataFilterProblems.length ? `Fix the data filters: ${dataFilterProblems[0]}`
       : bestOfBestInvalid ? 'Fix Best of Best stars: use a whole number from 0 to 100, or leave it empty.'
         : ['refused', 'error'].includes(outputCheck.state) ? 'Change the Generation Path: go/inspire cannot write to it.' : '';
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (advancedProblem) setShowAdvanced(true);
   }, [advancedProblem]);
 
