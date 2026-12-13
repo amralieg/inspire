@@ -177,17 +177,33 @@ test('REQ-522: every schema row says whether Inspire can read it, from the App e
   });
 });
 
-test('C68-DATA-EXPAND-SCHEMAS: a catalog the REST listing answers never waits on SHOW SCHEMAS (must-fail: it did); an empty REST listing still falls back to it (must-keep)', async () => {
-  await withInspire(async (url, workspace) => {
-    const showSchemas = () => workspace.calls.filter((c) => c.path === '/api/2.0/sql/statements' && /^SHOW SCHEMAS IN/.test(String(c.body && c.body.statement || '')));
-    const t0 = Date.now();
-    const main = await getJson(`${url}/api/catalogs/main/schemas?warehouse_id=wh1&include_unreadable=1`);
-    assert.equal(main.status, 200, JSON.stringify(main.data));
-    assert.ok(Date.now() - t0 < 10000, 'the schemas are listed within 10 s');
-    assert.equal(main.data.schemas.length, 4);
-    assert.equal(showSchemas().length, 0, 'no SHOW SCHEMAS for a REST answer');
-    await getJson(`${url}/api/catalogs/nothing_here/schemas?warehouse_id=wh1`);
-    assert.equal(showSchemas().length, 1, 'an empty REST listing still asks SHOW SCHEMAS');
+test('C68-DATA-EXPAND-SCHEMAS (REQ-387): SHOW SCHEMAS is always merged when a warehouse is set, and a slow one never holds the picker past its budget', async () => {
+  const isShow = (c) => c.path === '/api/2.0/sql/statements' && /^SHOW SCHEMAS IN/.test(String(c.body && c.body.statement || ''));
+  const base = answerWith({});
+  const answer = (call) => (isShow(call)
+    ? [200, { status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'databaseName' }] } }, result: { data_array: [['from_sql']] } }]
+    : base(call));
+  const run = async (delayMs, check) => {
+    const workspace = await fakeWorkspace(answer, { delay: (c) => (isShow(c) ? delayMs : 0) });
+    const inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', INSPIRE_PICKER_BUDGET_MS: '1500', ...APP_ENV });
+    try {
+      const started = Date.now();
+      const main = await getJson(`${inspire.url}/api/catalogs/main/schemas?warehouse_id=wh1`);
+      assert.equal(main.status, 200, JSON.stringify(main.data));
+      await check(main.data, Date.now() - started, workspace.calls.filter(isShow).length);
+    } finally {
+      await inspire.stop();
+      await workspace.close();
+    }
+  };
+  await run(0, (data, ms, asked) => {
+    assert.equal(asked, 1, 'SHOW SCHEMAS is asked although REST answered');
+    assert.ok(data.schemas.some((s) => s.full_name === 'main.from_sql'), 'its rows are merged when it answers in time');
+  });
+  await run(20000, (data, ms) => {
+    assert.ok(ms < 8000, `the picker answered in ${ms} ms, inside its budget`);
+    assert.ok(data.schemas.length >= 1, 'the REST schemas are still listed');
+    assert.ok(!data.schemas.some((s) => s.full_name === 'main.from_sql'), 'a late SHOW SCHEMAS is not waited for');
   });
 });
 

@@ -2003,8 +2003,8 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
       });
     }
     const countAfterRest = byKey.size;
-    // C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS (a cold warehouse takes minutes) only fills a REST listing that failed, came back empty or was cut, and never holds the answer past the picker budget.
-    if (warehouseId && (restErr || restCut || !raw.length)) {
+    // REQ-387 / C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS is always merged when a warehouse is set, but never holds the answer past the picker budget (a cold warehouse takes minutes).
+    if (warehouseId) {
       const sqlRows = await answeredWithin(listSchemasSql(req.dbHost, token, warehouseId, catalog), pickerBudgetMs(), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
