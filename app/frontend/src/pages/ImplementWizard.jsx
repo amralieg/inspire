@@ -1566,6 +1566,7 @@ export default function ImplementWizard({
   const implementBlocked = moneySeeding || busy || checksBusy || storagePending || !placeSettled || dataMinimumBlocks(readCounted) || schemaJob?.state === 'running' || (schemaJob?.state === 'failed' && !schemaJob.fellBack) || rebuildNeedsChoice(plan, rebuildAsIs) || sourceRefused
     || (!ownErrors.length && (!preflight || !checkEntries.every(([, c]) => c.ok) || (lastStep && (!plan || Boolean(planError)))))
     || (lastStep && accessVerdict !== 'ok' && accessVerdict !== 'refused');
+  if (typeof window !== 'undefined') window.__blk = { moneySeeding, busy, checksBusy, storagePending, placeSettled, dm: dataMinimumBlocks(readCounted), sj: schemaJob?.state, fell: schemaJob?.fellBack, rb: rebuildNeedsChoice(plan, rebuildAsIs), sourceRefused, ownErrors: ownErrors.length, preflight: !!preflight, checks: checkEntries.map(([k, c]) => [k, c.ok]), plan: !!plan, planError: String(planError || ''), av: accessVerdict, lastStep };
   const palette = (look?.palette_colors || []).find((p) => p.id === spec.outputs.app_look.palette) || null;
   const best = oneBestPerStep({
     build: bestBuild(),
