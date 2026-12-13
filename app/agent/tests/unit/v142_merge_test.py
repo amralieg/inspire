@@ -189,7 +189,7 @@ def test_a_merged_app_adds_this_page_keeps_the_other_pages_and_the_hosts_access_
     ours = json.loads(files["pages/n01_u01_s5150.json"])
     assert ours["use_case_id"] == "N01-U01" and ours["title"] == "Predict churn", "REQ-063: the page title is the use case name"
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "one App check runs over every page before the deploy"
-    assert files["requirements.txt"] == ""
+    assert files["requirements.txt"] == "fastapi\nuvicorn\n"
     assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out", "main.s.orders"} <= set(reads)
     assert space_id == "gA"
     note = "App: this page uses the style, layout, palette and mode of the App sales-desk"
@@ -595,7 +595,7 @@ def test_a_look_only_edit_rewrites_the_app_settings_and_redeploys_without_genie(
     assert json.loads(deployed["pages/n01_u01.json"]) == dict(own_page, title="Predict churn"), (
         "the App's own page carries the use case name, as implement_app_renamed sets it (names lane, rc7_app_rename_test)")
     assert json.loads(deployed["pages/n01_u02.json"]) == merged_page
-    assert inst.checked == [_without_requirements(deployed)] and deployed["requirements.txt"] == ""
+    assert inst.checked == [_without_requirements(deployed)] and deployed["requirements.txt"] == "fastapi\nuvicorn\n"
     assert {"main.inspire.sales_out", "main.s.stores", "main.inspire.churn_out"} <= set(reads)
     messages = [e.get("message") for e in inst.emitted]
     assert ("only the look, data backend or SQL warehouse changed: go/inspire rewrites the App settings and redeploys it, without Genie"
