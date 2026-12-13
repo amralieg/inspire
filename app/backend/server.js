@@ -90,7 +90,7 @@ const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../fronte
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
-const { spGrantedCatalogs, readAhead, visibleCatalogNames, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
+const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
@@ -1881,14 +1881,15 @@ async function appCatalogGrants(req, listing = null, until = 0, only = null, ahe
 async function appGrantsAhead(req) {
   const token = await appOwnToken();
   // the App's own grants (heldOn reads, REQ-420), read ahead of the listing
-  const get = effectiveOnce(req);
-  return token ? readAhead(get, req.dbHost, token, SP_CLIENT_ID, 16, visibleCatalogNames(get, req.dbHost, token)) : null;
+  return token ? readAhead(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID) : null;
 }
 
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.
 const wantsUnreadable = (req) => ['1', 'true'].includes(String(req.query.include_unreadable || '').toLowerCase());
 
 // One picker request ends inside this budget (the Apps proxy cuts at about 60 s): what is read by then is answered, labelled partial.
+// REQ-471: after the catalogs are listed the grant reads get this long; a catalog not read by then is listed without the go/inspire state.
+const grantWaitMs = () => (Number(process.env.INSPIRE_GRANT_WAIT_MS) > 0 ? Number(process.env.INSPIRE_GRANT_WAIT_MS) : 3000);
 const pickerBudgetMs = () => (Number(process.env.INSPIRE_PICKER_BUDGET_MS) > 0 ? Number(process.env.INSPIRE_PICKER_BUDGET_MS) : 40000);
 const PICKER_PARTIAL = { partial: true, partial_note: 'Stopped at the time budget: which catalogs and schemas go/inspire can read is not known yet. Try again in a minute.' };
 
@@ -1945,7 +1946,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, deadline, null, ahead), Math.max(deadline - Date.now(), 0), LATE);
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, Math.min(deadline, Date.now() + grantWaitMs()), null, ahead), Math.max(deadline - Date.now(), 0), LATE);
     const granted = grantRead === LATE ? null : grantRead;
     if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {
