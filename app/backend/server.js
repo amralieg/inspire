@@ -90,7 +90,7 @@ const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../fronte
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
-const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
+const { spGrantedCatalogs, readAhead, visibleCatalogNames, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
@@ -1881,7 +1881,8 @@ async function appCatalogGrants(req, listing = null, until = 0, only = null, ahe
 async function appGrantsAhead(req) {
   const token = await appOwnToken();
   // the App's own grants (heldOn reads, REQ-420), read ahead of the listing
-  return token ? readAhead(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID) : null;
+  const get = effectiveOnce(req);
+  return token ? readAhead(get, req.dbHost, token, SP_CLIENT_ID, 16, visibleCatalogNames(get, req.dbHost, token)) : null;
 }
 
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.

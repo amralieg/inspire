@@ -60,9 +60,18 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null,
   return { names, truncated: Boolean(listed.truncated) };
 }
 
+// REQ-471: the lowercase names of the catalogs `principal`'s own token lists without BROWSE (null when that list fails or is cut). Unity Catalog
+// throttles effective-permissions reads (429), and a principal holds no privilege on a catalog it cannot list, so only the listed ones are read.
+function visibleCatalogNames(dbFetch, host, token) {
+  return listCatalogs(dbFetch, host, token).then((l) => (l.truncated ? null : new Set(l.items.map((c) => key(c.name))))).catch(() => null);
+}
+const heldOfVisible = (dbFetch, host, token, name, principal, visible) => (visible
+  ? visible.then((names) => (names && !names.has(key(name)) ? new Set() : heldOn(dbFetch, host, token, name, principal)))
+  : heldOn(dbFetch, host, token, name, principal));
+
 // REQ-471: a metastore of hundreds of catalogs is listed a page (about 60) at a time, one page after the other, and the grant reads used to start only
 // after the last page. `ahead.onPage` starts each page's grant reads (at most `limit` in flight) while the next page is read; spGrantedCatalogs then finds them done.
-function readAhead(dbFetch, host, token, principal, limit = 16) {
+function readAhead(dbFetch, host, token, principal, limit = 16, visible = null) {
   const held = new Map();
   const queue = [];
   let active = 0;
@@ -70,7 +79,7 @@ function readAhead(dbFetch, host, token, principal, limit = 16) {
     while (active < limit && queue.length) {
       const [name, settle] = queue.shift();
       active += 1;
-      heldOn(dbFetch, host, token, name, principal).then(settle).finally(() => { active -= 1; pump(); });
+      heldOfVisible(dbFetch, host, token, name, principal, visible).then(settle).finally(() => { active -= 1; pump(); });
     }
   };
   const onPage = (items) => {
@@ -186,4 +195,4 @@ function droppedCatalogs(scopeCatalogs, granted) {
   return [...new Set(scopeCatalogs.filter((name) => !granted.names.has(key(name))))];
 }
 
-module.exports = { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldOn, heldWrites };
+module.exports = { spGrantedCatalogs, readAhead, visibleCatalogNames, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldOn, heldWrites };
