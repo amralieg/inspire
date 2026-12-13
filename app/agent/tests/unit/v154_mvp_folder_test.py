@@ -524,3 +524,22 @@ def test_uninstall_all_leaves_the_session_notebooks_folder_alone(agent_ns):
     inst = _inspire(agent_ns)
     folder = inst._implement_mvp_dirs(UC, (5150, "N01-U01", 3))["use_case"]
     assert not agent_ns["implement_paths_overlap"](folder, inst._implement_notebooks_dir(5150))
+
+
+def test_discover_keeps_the_documents_the_app_saved_for_other_runs_in_its_folder(agent_ns):
+    """C66-DOCS-EXPORT404: a Discover of the same business deleted docs_<session id>, so View of a Saved deck answered 404."""
+    inst = _inspire(agent_ns)
+    inst._implement_root_dir = APP
+    folder = "/Workspace/Users/sp/inspire_output/acme"
+    inst.base_output_dir = inst.session_output_dir = folder
+    inst.notebook_output_dir, inst.docs_output_dir = f"{folder}/notebooks", f"{folder}/docs"
+    children = [f"{folder}/notebooks", f"{folder}/docs", f"{folder}/docs_1797139252570131452", f"{folder}/docs_1797119376876763117", f"{folder}/docs_notes", f"{folder}/log.txt"]
+    deleted = []
+    listing = types.SimpleNamespace(workspace=types.SimpleNamespace(
+        list=lambda path: [types.SimpleNamespace(path=p) for p in children] if path == folder else [],
+        delete=lambda path, recursive=False: deleted.append((path, recursive))))
+    inst.w_client = listing
+    inst._discover_clean_output()
+    assert (folder, True) not in deleted, "the whole business folder is never wiped while it holds a run's saved documents"
+    assert sorted(p for p, _ in deleted) == sorted([f"{folder}/notebooks", f"{folder}/docs", f"{folder}/docs_notes", f"{folder}/log.txt"])
+    assert not any("/docs_1797" in p for p, _ in deleted)
