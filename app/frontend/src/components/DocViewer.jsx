@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import FilePreview from './FilePreview';
 import ModalDialog from './ModalDialog';
+import { responseError } from '../lib/apiClient';
 import { viewOf } from '../lib/docView';
 import { drawPdfPage, loadPdf, PDF_VIEW_PAGES } from '../lib/pdfPages';
 
@@ -16,7 +17,9 @@ function PdfPages({ url }) {
     let dead = false;
     (async () => {
       try {
-        const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+        const resp = await fetch(url);
+        if (!resp.ok) await responseError(resp.clone());
+        const bytes = new Uint8Array(await resp.arrayBuffer());
         const pdf = await loadPdf(bytes);
         const shown = Math.min(pdf.numPages, PDF_VIEW_PAGES);
         if (dead) return;
@@ -61,6 +64,7 @@ export default function DocViewer({ name, load, onDownload, onClose }) {
     };
   }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const preview = view && ['pdf', 'csv', 'error'].includes(view.type) ? <FilePreview name={name} loading={false} data={view} pdfClassName={view.type === 'pdf' ? 'mt-2 h-[70vh] rounded-lg' : 'h-[70vh] rounded-lg'} /> : null;
   return (
     <ModalDialog titleId="doc-viewer-title" title={name} onClose={onClose} widthClass="max-w-4xl" dialogAttrs={view ? { 'data-doc-viewer': name } : undefined}
       footer={<><button data-variant="secondary" type="button" onClick={onClose} className={btn}>Close</button>
@@ -82,13 +86,8 @@ export default function DocViewer({ name, load, onDownload, onClose }) {
         <div role="document" aria-label={`Text of ${name}`} className="space-y-2 text-sm text-text-primary" dir="auto">{view.paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>
       )}
       {view?.type === 'pdf' && <PdfPages url={view.url} />}
-      {view?.type === 'pdf' && (
-        <details data-pdf-native="" className="mt-3 text-xs text-text-secondary">
-          <summary className="cursor-pointer">Open in the browser's PDF viewer</summary>
-          <FilePreview name={name} loading={false} data={view} pdfClassName="mt-2 h-[70vh] rounded-lg" />
-        </details>
-      )}
-      {view && ['csv', 'error'].includes(view.type) && <FilePreview name={name} loading={false} data={view} pdfClassName="h-[70vh] rounded-lg" />}
+      {view?.type === 'pdf' && <details data-pdf-native="" className="mt-3 text-xs text-text-secondary"><summary className="cursor-pointer">Open in the browser's PDF viewer</summary>{preview}</details>}
+      {view && ['csv', 'error'].includes(view.type) && preview}
     </ModalDialog>
   );
 }

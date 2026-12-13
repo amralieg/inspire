@@ -21,6 +21,18 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), bootGuard(), jspdfOffline()],
   // REQ-806: the PDF worker (src/lib/docgen/pdfWorker.js) imports jspdf, whose lazy imports split it into chunks, which only an ES module worker can load.
   worker: { format: 'es', plugins: () => [jspdfOffline()] },
+  // REQ-574: the pdf.js worker is an emitted asset named *.mjs; the server types a file by a fixed table that has no .mjs
+  // (assetTypes.js), so ship it as .js (still an ES module worker, served as text/javascript).
+  build: {
+    rollupOptions: {
+      output: {
+        assetFileNames: (info) => {
+          const name = (info.names && info.names[0]) || info.name || ''
+          return name.endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]'
+        }
+      }
+    }
+  },
   resolve: {
     dedupe: ['react', 'react-dom', 'react/jsx-runtime'],
     // FX-113: jspdf's doc.html() deps are never used; ship neither chunk (see jspdfHtmlStub.js).
