@@ -9,6 +9,7 @@ import BusyNote from '../BusyNote';
 import Button from '../ui/Button';
 import RunTables from './RunTables';
 import { leftOutText, splitReadable, withoutTables } from '../../lib/readableTables';
+import { askRunCheck } from '../../lib/runCheckAsk';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const runName = (r) => [r.domain, ...r.subdomains].join(' / ');
@@ -30,8 +31,8 @@ const withPlans = (whole, key, sessionId, plannedAt) => {
 };
 
 // RC7W-W1a-09: the run check the launch makes, asked once for the whole list; its refusal names every table the person cannot read.
-const readCheck = (apiFetch, warehouseId, launchParams) => (names) => apiFetch('/api/run/check', { raise: false, method: 'POST',
-  body: JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }) })
+const readCheck = (apiFetch, warehouseId, launchParams) => (names) => askRunCheck(apiFetch,
+  JSON.stringify({ params: { ...launchParams(), '01_uc_metadata': names.join(',') }, warehouse_id: warehouseId }))
   .then((c) => (Array.isArray(c?.pending) && c.pending.length ? { ok: false, unreadable: [], error: `still checking ${c.pending.join(', ')}` } : { ok: true }), (err) => ({ ok: false, unreadable: err?.body?.unreadable_all || err?.body?.unreadable || [], error: err?.message }));
 
 export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, settings, launchParams }) {

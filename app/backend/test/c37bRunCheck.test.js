@@ -49,3 +49,57 @@ test('C65-CLS5K: POST /api/run/check over 5,000 tables in 100 schemas answers 20
   const refused = await launch({ route: '/api/run/check', tables: big, scope: picked, layout: true, policied: [big[4321]] });
   assert.match(refused.text, /row filter|column mask/i, refused.text);
 });
+
+// REQ-793 (C65-CLS5K): under the wizard's load the 5,000-table check outlasted the App proxy (504 at 50 s, then at 100 s), so Next stayed off on
+// Classify. The check now answers `check_pending` within a fixed bound, goes on in the background, and every later ask joins the same check: the
+// wizard's asks cost O(1) workspace round trips each (no ask starts a second check), and the settled answer still refuses a policied table.
+const { fakeWorkspace, startInspire } = require('./support/serverProcess');
+const { workspaceFor, SIGNED_IN, APP_ENV } = require('./support/c23SecLaunch');
+
+async function askUntilSettled(opts, answerMs) {
+  const workspace = await fakeWorkspace(workspaceFor(opts, { personGets: [] }), { delay: (c) => (path(c) === '/api/2.0/sql/statements' ? opts.latency.sql : opts.latency.rest) });
+  const inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, DATABRICKS_APP_NAME: 'inspire',
+    INSPIRE_RUN_CHECK_ANSWER_MS: String(answerMs) });
+  const asks = [];
+  try {
+    const body = JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': opts.scope } });
+    for (let i = 0; i < 60; i += 1) {
+      const sent = Date.now();
+      const resp = await fetch(`${inspire.url}/api/run/check`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...SIGNED_IN }, body });
+      const data = await resp.json();
+      asks.push({ ms: Date.now() - sent, status: resp.status, data, text: JSON.stringify(data) });
+      if (!data.check_pending) break;
+    }
+    return { asks, calls: workspace.calls };
+  } finally {
+    await inspire.stop();
+    await workspace.close();
+  }
+}
+
+test('REQ-793: at wizard-load latencies a 5,000-table run check answers within a fixed bound every ask, runs the check once, and settles to 200', async () => {
+  const big = Array.from({ length: 5000 }, (_v, i) => `c.s${i % 100}.t${i}`);
+  const picked = Array.from({ length: 100 }, (_v, i) => `c.s${i}`).join(',');
+  const answerMs = 1500;
+  const got = await askUntilSettled({ tables: big, scope: picked, layout: true, latency: { rest: 150, sql: 900 } }, answerMs);
+  const last = got.asks[got.asks.length - 1];
+  assert.equal(last.status, 200, last.text);
+  assert.ok(Array.isArray(last.data.permissions) && !last.data.check_pending, last.text);
+  assert.ok(got.asks.length >= 2, `the check took longer than one bound here, so the wizard saw pending first (${got.asks.length} asks)`);
+  for (const a of got.asks) assert.ok(a.ms < answerMs + 2500, `an ask took ${a.ms} ms, the bound is ${answerMs} ms`);
+  for (const a of got.asks.slice(0, -1)) assert.deepEqual(a.data.pending, ['the tables you picked'], a.text);
+  // one check for every ask: each table's policy is read once and the App's ACL once, not once per ask
+  const policies = got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length;
+  assert.equal(policies, 5000, `${policies} policy reads over ${got.asks.length} asks`);
+  assert.equal(got.calls.filter((c) => path(c) === '/api/2.0/permissions/apps/inspire').length, 1);
+});
+
+test('REQ-793: a pending 5,000-table check still ends with the policied-table refusal once it settles', async () => {
+  const big = Array.from({ length: 5000 }, (_v, i) => `c.s${i % 100}.t${i}`);
+  const picked = Array.from({ length: 100 }, (_v, i) => `c.s${i}`).join(',');
+  const got = await askUntilSettled({ tables: big, scope: picked, layout: true, policied: [big[4321]], latency: { rest: 150, sql: 900 } }, 1500);
+  const last = got.asks[got.asks.length - 1];
+  assert.ok(got.asks.length >= 2, `${got.asks.length} asks`);
+  assert.equal(last.status, 403, last.text);
+  assert.match(last.text, /row filter|column mask/i, last.text);
+});

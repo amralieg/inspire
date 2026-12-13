@@ -13,6 +13,7 @@ import { createLimiter, memoListing, queuedListing } from '../../lib/listQueue';
 import AdvancedStep from './AdvancedStep';
 import MatchUseCasesStep from './MatchUseCasesStep';
 import { newSessionId } from '../../lib/runState';
+import { askRunCheck } from '../../lib/runCheckAsk';
 import { parseApiErrorMessage } from '../../lib/ucPermissionErrors';
 import {
   COMING_TEXT, launchRunsOf, planStartable, DATA_CHOOSE, DATA_FIND, OPERATION_MATCH, PATH_DISCOVER, PATH_MATCH, PATH_TEXT, STEP, WIZ_TITLE, WIZ_TITLE_MATCH, stepsOf, tablesIn, usableChosen, leaveOut,
@@ -134,7 +135,7 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
     setPending([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
     const show = (c, msg) => { if (live) { setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
-    const timer = body ? setTimeout(() => apiFetch('/api/run/check', { raise: false, method: 'POST', body, signal: ctl.signal }).then((c) => show(c)).catch((e) => { if (e?.name !== 'AbortError') show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw
+    const timer = body ? setTimeout(() => askRunCheck(apiFetch, body, { signal: ctl.signal, onPending: (c) => show(c) }).then((c) => show(c)).catch((e) => { if (e?.name !== 'AbortError') show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw
     return () => { live = false; clearTimeout(timer); ctl.abort(); };
   }, [apiFetch, body, entry, again]); // REQ-AUD-04: asked again on entering each step
   return { lines, unreadable, pending, retry: () => setAgain((n) => n + 1) };
