@@ -81,6 +81,7 @@ import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVER
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
+import { followLaunch } from '../lib/launchPoll';
 
 /* ─── Constants — notebook v1.2.0 widget `05_use_cases_quality` ─── */
 const QUALITY_OPTIONS = ['Good', 'High', 'Ultra High'];
@@ -299,6 +300,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   // ── Launch state ──
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState('');
+  const [launchNote, setLaunchNote] = useState(''); // C65-RUNLAUNCH-SYNC: what a launch that answered 202 is waiting on, in words
   const [launchId, setLaunchId] = useState(null); // REQ-585 9: the pending launch's session id; useServerCount reads how many tables the App has labelled for it
   const labelCount = useServerCount(settings, launchId);
   const labelProgress = labelCount.total > 0 ? labelCount : null;
@@ -953,7 +955,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       // REQ-585 9: while the launch request is pending, ask how many tables the App has labelled so far.
       setLaunchId(finalParams['14_session_id']);
       try {
-        const data = await withStartDeadline((signal) => apiFetch('/api/run', {
+        const data = await withStartDeadline(async (signal) => followLaunch(await apiFetch('/api/run', {
           method: 'POST',
           signal,
           body: JSON.stringify({
@@ -962,7 +964,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             warehouse_id: warehouseId,
             profile_id: profileId || undefined,
           }),
-        }), { label: 'The launch' });
+        }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote }), { label: 'The launch' });
         clearWizardDraft(draftKey);
         rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);
@@ -972,6 +974,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         setLaunchError(parseApiErrorMessage(err.message));
       } finally {
         setLaunchId(null);
+        setLaunchNote('');
         setLaunching(false);
       }
     };
@@ -1033,9 +1036,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizOnState = wiz?.onState;
   const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
   useEffect(() => {
-    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
+    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
@@ -2231,6 +2234,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             )}
           </Button>
         </div>
+        {launching && launchNote && <p id="launch-note" data-launch-note="" role="status" className="text-xs text-text-secondary mt-2 text-center">{launchNote}</p>}
         {launchBlock && !launching && <p id="launch-block" data-launch-block="" role="status" className="text-xs text-text-secondary mt-2 text-center">{launchBlock}</p>}
         {saveAsk && (
           <ModalDialog titleId="launch-save-profile-title" title="Save these settings as a business profile?"

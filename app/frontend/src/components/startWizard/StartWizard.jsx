@@ -184,7 +184,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const catalogCache = useRef({});
   const [ready, setReady] = useState({});
   const [locked, setLocked] = useState([]); // catalogs the Data grid shows without access
-  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
+  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', launchNote: '', summary: {} });
   const [slot, setSlot] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
@@ -390,7 +390,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">
-          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>Creating the run<Elapsed /></>}
+          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>{lp.launchNote || 'Creating the run'}<Elapsed /></>}
           <ProgressBar done={progress?.done} total={progress?.total} label="Creating the run" />
         </span>
       )}

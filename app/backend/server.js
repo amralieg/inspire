@@ -115,6 +115,7 @@ const RP = require('./lib/routePolicy');
 const LC = require('./lib/launchChoice');
 const { crossSiteGuard } = require('./lib/crossSite');
 const L = require('./lib/launchLedger');
+const LB = require('./lib/launchBoard');
 const BP = require('./lib/businessProfiles');
 const { workspacePathProblem, rejectUnsafeQueryPath, fsApiPath, attachmentHeader } = require('./lib/workspacePaths');
 const { CACHE_REVALIDATE, compressedStatic, staticHeaders } = require('./lib/assetTypes');
@@ -2432,7 +2433,35 @@ app.post('/api/run', requireToken, async (req, res) => {
   const params = (req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
   const profileId = String(req.body.profile_id || '').trim();
   if (profileId && !BP.isProfileId(profileId)) return res.status(400).json({ error: 'profile_id must be a profile id go/inspire gave out' });
-  return launchDiscover(req, res, { params, notebook_path, cluster_id, profileId });
+  return launchAnswered(req, res, `run:${params['14_session_id'] || crypto.createHash('sha256').update(JSON.stringify(params)).digest('hex')}`, { params, notebook_path, cluster_id, profileId });
+});
+
+// REQ-C65-RUNLAUNCH: a launch answers inside the Apps proxy limit. launchDiscover runs on (launchBoard); the request waits LAUNCH_ANSWER_MS for it
+// and otherwise answers 202 with a launch id, which GET /api/run/launch/:launchId resolves to the same status and body the request would have had.
+// The same person and key (session id) join the launch already running, so a second press never starts a second run.
+const launchBoard = LB.createLaunchBoard();
+const launcherKey = (req) => String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase();
+
+async function launchAnswered(req, res, key, args) {
+  const owner = launcherKey(req);
+  const entry = launchBoard.start(`${owner}|${key}`, owner, async () => {
+    let status = 200;
+    let sent = null;
+    const out = { status(code) { status = code; return out; }, json(data) { sent = data; return out; } };
+    await launchDiscover(req, out, args);
+    return { status, body: sent };
+  });
+  const result = await launchBoard.within(entry, LB.answerMs());
+  if (!result) return res.status(202).json(LB.startingBody(entry));
+  return res.status(result.status).json(result.body);
+}
+
+app.get('/api/run/launch/:launchId', requireToken, async (req, res) => {
+  const entry = launchBoard.get(req.params.launchId, launcherKey(req));
+  if (!entry) return res.status(404).json({ error: 'go/inspire does not know this launch any more (the App restarted, or it is not yours). Check the Monitor page before you start it again: it may have started.' });
+  const result = await launchBoard.within(entry, Math.min(LB.answerMs(), 20000));
+  if (!result) return res.status(202).json(LB.startingBody(entry));
+  return res.status(result.status).json(result.body);
 });
 
 // The job a recorded run belongs to, from Inspire's own launch record (App database). Null when it is not recorded.
@@ -2479,7 +2508,7 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
     if (!response.ok) return await refuseRunAgain(req, res, response);
     const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
-    return launchDiscover(req, res, again);
+    return launchAnswered(req, res, `again:${req.params.runId}:${sessionId}`, again);
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     return PM_ERROR.sendFailure(res, code, err.message);
