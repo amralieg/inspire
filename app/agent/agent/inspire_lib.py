@@ -4444,13 +4444,25 @@ def _llm_chat_invoke(endpoint, body, timeout_seconds=None) -> dict:
         headers={"Accept": "application/json", "Content-Type": "application/json"})
 
 
+def chat_content_text(content) -> str:
+    """Text of a chat content value in any shape: str, a content block dict, or a list of blocks and strings."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        if content.get("type", "text") != "text":
+            return ""
+        return chat_content_text(content.get("text") if content.get("text") is not None else content.get("content"))
+    if isinstance(content, (list, tuple)):
+        return "".join(chat_content_text(part) for part in content)
+    return str(content)
+
+
 def _chat_response_text(response) -> str:
     choices = response.get("choices") if isinstance(response, dict) else None
     message = (choices[0].get("message") if choices and isinstance(choices[0], dict) else None) or {}
-    content = message.get("content") if isinstance(message, dict) else None
-    if isinstance(content, list):
-        return "".join(str(block.get("text") or "") for block in content if isinstance(block, dict) and block.get("type", "text") == "text")
-    return "" if content is None else str(content)
+    return chat_content_text(message.get("content") if isinstance(message, dict) else None)
 
 
 def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temperature=None, response_format=None, logger=None,
@@ -16142,7 +16154,7 @@ class AIAgent:
                         chunk = json.loads(line[5:])
                         final = chunk if chunk.get("usage") else final
                         choices = chunk.get("choices") or [{}]
-                        delta = (choices[0].get("delta") or {}).get("content") or ""
+                        delta = chat_content_text((choices[0].get("delta") or {}).get("content"))
                         if delta:
                             parts.append(delta)
                             if on_chunk:
