@@ -245,3 +245,15 @@ test('WZ1-H: a capped total scales the adjustment amounts with the parts', () =>
   assert.deepEqual(y.adjustments.map((r) => r.amount), [Math.round(40000 * k * 100) / 100, Math.round(40000 * k * 100) / 100]);
   assert.equal(y.parts.find((p) => p.id === 'risk_avoided').amount, Math.round(75000 * k * 100) / 100);
 });
+
+// C70-CASEPLAN-400: the model's `status != "null"` (the word as text) read a DATE column as a date and failed the whole plan; it means "has a value".
+test('a model filter that compares with the word null means is_not_null (!=) or no filter (other ops), never a value', () => {
+  const planWith = (op, value, column = 'event_date') => VCP.planFrom(reply({ case_filter: { column, op, value }, groupings: [{ column: 'region', label: 'r' }], metrics: [], drivers: [] }), COLUMNS);
+  assert.deepEqual(planWith('!=', 'null').case_filter, { column: 'event_date', op: 'is_not_null', value: null });
+  assert.deepEqual(planWith('!=', 'NULL').case_filter, { column: 'event_date', op: 'is_not_null', value: null });
+  assert.equal(planWith('=', 'null').case_filter, null);
+  assert.equal(planWith('>', 'None').case_filter, null);
+  assert.deepEqual(planWith('=', 'open', 'status').case_filter, { column: 'status', op: '=', value: 'open' });
+  const sql = VCP.groupedSql({ statement: (_s, fn) => fn({}), previewFrom: (t) => t }, [], planWith('=', 'null'), 'c.s.t', 'event_date');
+  assert.ok(!/'null'/i.test(JSON.stringify(sql)), 'no null word is bound as a value');
+});

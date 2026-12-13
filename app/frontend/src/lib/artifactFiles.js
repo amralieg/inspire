@@ -162,6 +162,12 @@ export function artifactTreeFiles(rootFiles, tree) {
 // REQ-621 / RC11J-W3-02: the App saves a run's documents into `docs_<session id>` under the run folder (backend docs/save), so the folder of one
 // business can hold several runs' files. A file in another run's docs folder is not listed; every other file (the agent's outputs) stays.
 export const sessionDocsFolder = (generationPath, sessionId) => `${String(generationPath || '').replace(/\/+$/, '')}/docs_${sessionId}`;
+// C70-DOCS-WSLIST-404: a run that made no documents has no docs_<id> folder, and listing it answers 404. The folder is asked for only when the
+// run folder's own listing shows it; the path returned is the listed one (the same spelling the server resolved).
+export const sessionDocsFolderListed = (rootFiles, sessionId) => {
+  const hit = (Array.isArray(rootFiles) ? rootFiles : []).find((f) => f && f.is_directory && String(f.name || String(f.path || '').split('/').pop()) === `docs_${sessionId}`);
+  return hit ? hit.path : '';
+};
 export const sessionOwnFiles = (files, sessionId) => (Array.isArray(files) ? files : []).filter((f) => {
   const m = /\/docs_(\d+)(?:\/[^/]+)?$/.exec(String(f?.path || ''));
   return !m || m[1] === String(sessionId);

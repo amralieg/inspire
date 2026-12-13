@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, sessionOwnFiles, sessionDocsFolder, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
+import { artifactTreeFiles, sessionOwnFiles, sessionDocsFolderListed, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
@@ -75,7 +75,7 @@ function OverviewDocuments({
   const newDocs = useNewDocs(selectedSessionId, generationPath, loadArtifacts, loadFolder);
   const focusRef = useRef(null);
   // The run's own docs_<id> folder is loaded when the panel opens, so its files list (REQ-621).
-  useEffect(() => { if (generationPath && selectedSessionId && artifactsRootFiles && loadFolder) loadFolder(sessionDocsFolder(generationPath, selectedSessionId)); }, [generationPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const folder = generationPath && selectedSessionId && artifactsRootFiles && loadFolder ? sessionDocsFolderListed(artifactsRootFiles, selectedSessionId) : ''; if (folder) loadFolder(folder); }, [generationPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { focusRef.current?.scrollIntoView?.({ block: 'center' }); }, [assetFocus, artifactsRootFiles, artifactTree]);
   const files = sessionOwnFiles(artifactTreeFiles(artifactsRootFiles, artifactTree), selectedSessionId);
   const formats = overallDocsByFormat(files, allUseCases.map(trackingIdOf));
