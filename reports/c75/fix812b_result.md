@@ -8,4 +8,5 @@ WALKHIGH2 PASS-GATE walkhigh2 result ends DONE 2263c09f2: App inspire-w800-c74 i
 INSTALL BLOCKED the release install tooling (app/agent/release/rc_install.py) needs the JSON file named by INSPIRE_RC_SETTINGS (profile, warehouse, catalog, protected_apps, scratch_app, work folder) and the walk service-principal secret scope; neither is on this Arclet (home was wiped). Not guessed.
 R04_valuemap_1440x900 BLOCKED install not done, no live walk, no screenshots
 R04_valuemap_1280x800 BLOCKED same
-BLOCKED INSPIRE_RC_SETTINGS file and walk SP secrets are on the coordinator's Mac; CI run 331286015941314 pending; fix d708fd2bd on origin/scratch/c75_fix812b
+CI-FIX FIXED frontend_34of64 (run 331286015941314): tags touched on the runner's wider bold font (placeTags assumed 7.5 px/char; now 9.2 px/char + 6); reproduced locally with letter-spacing 1.2px (2 fail on old, pass on new); new test in c66Wave812Labels fails before (6 pass 1 fail) and passes after; req812 + req511 + c66 files green 12/12 and 7/7; commit 6693209a8
+BLOCKED install and R04 walk still need the INSPIRE_RC_SETTINGS file and walk secrets; fix 6693209a8 on origin/scratch/c75_fix812b
