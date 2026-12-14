@@ -1,0 +1,3 @@
+REQ-431 BLOCKED The 194-check MVP walk definition and the mvpwalk5 per-check results (129 PASS / 24 FAIL / 41 AMBER) are not recoverable. Searched: origin/dev and all remote branches (no e2e_matrix.md, no mvpwalk5 report), the public ledger (REQ-431 row cites e2e_matrix.md only), and this Arclet (home wiped by restart). No App was installed and no row was walked, so no new PASS/FAIL/AMBER counts exist. Profiles my-gcp, my-aws and my-adp authenticate (checked).
+Needed to unblock: the mvpwalk5 check list (194 ids) and its 24 FAIL rows, or the e2e_matrix.md of E2E-1, from the coordinator; then install origin/dev as inspire-c75-walk431 on my-aws and re-walk.
+BLOCKED check list for the 194 MVP checks (mvpwalk5 output and e2e_matrix.md) missing from repo, remote and Arclet
