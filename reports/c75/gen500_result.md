@@ -10,3 +10,4 @@ REQ-445 FAIL the generated App now starts and answers (chip PASS-level on the co
 Not worked on: rebuilding the MVP on an installed build on my-adp (no installer run), the empty forecast cells, the record-card click path.
 Skipped destructive steps / left behind: scratch Apps c75-gen-dbg (my-gcp, RUNNING, CAN_USE to the walk SP) and c75-reqprobe (my-adp, deployment FAILED by design: negative control), workspace folders /Workspace/Users/<me>/c75-gen-dbg and walks/c75_*; I did not delete them. The original App inspire-live-walk-customer is untouched. I used the my-gcp credential once for a /logz probe that the App proxy rejected (302); no logs were readable that way.
 Next for the coordinator: rebuild the generated App from a build containing 6dbc404f1 (installer path), then re-walk the two record rows; and decide whether "No cycle yet" gating counts as NODECISION.
+DONE 2cfc0c677
