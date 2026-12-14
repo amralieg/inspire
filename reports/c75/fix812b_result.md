@@ -3,4 +3,5 @@ REQ-812-D2 FIXED (placeTags rings extend to the chart height, 24 spots per outer
 REQ-812-REGRESSION PASS req511ValueMap.ui.test.mjs 4/4, c66Wave812Labels.test.mjs 6/6, noCompanyNames 9/9, notebook cmp ok, bundle-agent-notebook no diff, npm run build ok (dist committed)
 R04_valuemap_1440x900 BLOCKED live re-walk on App inspire-w800-c74 (my-aws) not run: origin/scratch/c75_walkhigh2 does not exist, so walkhigh2 (w11) has not shown it is finished with that App; no installer run, no screenshots
 R04_valuemap_1280x800 BLOCKED same reason
-BLOCKED walkhigh2 result not on origin/scratch/c75_walkhigh2, live walk on inspire-w800-c74 not run; fix commit d708fd2bd is on origin/scratch/c75_fix812b
+CI PASS-PENDING serverless CI submitted by coordinator: run 331286015941314 (my-gcp, label c75_fix812b, head b471823a4); result not yet read
+WAITING 331286015941314 CI run; live walk waits on origin/scratch/c75_walkhigh2:reports/c75/walkhigh2_result.md
