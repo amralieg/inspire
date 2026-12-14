@@ -25,3 +25,14 @@ export async function awaitIdle(page, t, { debounceMs = 700, maxMs = 120000, ste
   for (let w = 0; w < maxMs && t.n > 0; w += stepMs) await page.waitForTimeout(stepMs);
   return t.n === 0;
 }
+// The asset files the served page names, to compare with the build (read in the walk browser, never by curl with a token).
+export const servedAssets = (page) => page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map((e) => (e.getAttribute('src') || e.getAttribute('href')).split('/').pop()).filter((n) => /^index-/.test(n)));
+// A "Permission Required" modal (the signed-in walk user cannot read a catalog) can open on load and swallow every click behind it. Close it and say so in the row; never hide it.
+export async function dismissBlockers(page) {
+  const dlg = page.locator('[role=dialog],[aria-modal=true]').filter({ hasText: /Permission Required/i });
+  if (!(await dlg.count())) return '';
+  const text = (await dlg.first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
+  await dlg.first().getByRole('button', { name: /^(close|try again)$/i }).first().click({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  return text;
+}

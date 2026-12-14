@@ -19,7 +19,7 @@ test('a saved-profile card is picked by button role and name, never by role=opti
   assert.equal(L.firstProfileCard(['Close', 'No profile', card, 'Next']), card);
   const own = fs.readFileSync(path.join(dir, 'walk616_own.mjs'), 'utf8');
   assert.ok(!/\[role=option\]/.test(own.split('const card =')[1].split('\n')[0]), 'profile pick must not look for role=option');
-  assert.match(own, /getByRole\('button', \{ name: profileCardName\(\) \}\)/);
+  assert.match(own, /locator\('button'\)\.filter\(\{ hasText: profileCardName\(\) \}\)/); // the card's accessible name is not its text: match the text
 });
 
 test('the fixture profile body is one the App accepts', async () => {
@@ -62,4 +62,14 @@ test('the noeffect walk can run on an empty-runs state and says why a control is
   assert.match(s, /\/api\/inspire\/sessions/);
   assert.match(s, /failedAt/);
   assert.match(s, /visibleControls/);
+});
+
+test('a Permission Required modal is closed and reported before a click', async () => {
+  const { dismissBlockers } = await lib();
+  let clicked = 0; const btn = { first: () => ({ click: async () => { clicked++; } }) };
+  const dlg = { count: async () => 1, first: () => ({ innerText: async () => 'Permission Required  go/inspire reads this', getByRole: () => btn }) };
+  const page = { locator: () => ({ filter: () => dlg }), waitForTimeout: async () => {} };
+  assert.match(await dismissBlockers(page), /Permission Required/); assert.equal(clicked, 1);
+  assert.equal(await dismissBlockers({ locator: () => ({ filter: () => ({ count: async () => 0 }) }) }), '');
+  assert.match(fs.readFileSync(path.join(dir, 'walk616_noeffect.mjs'), 'utf8'), /dismissedPermissionModal/);
 });

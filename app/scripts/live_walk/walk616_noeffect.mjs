@@ -1,7 +1,7 @@
 // REQ-616 R03: per-click outcome for each control the generic walk rated NO-EFFECT. Each control is clicked on a fresh page; the row
 // records what changed (hash, scroll, theme, dialogs, headings, page text, the control's own text/aria state, API requests), and whether it is a
 // current-page marker (aria-current) or a real no-op. A no-op control that is not a current-page marker is a defect.
-import { labelMatches } from './walk616_lib.mjs';
+import { dismissBlockers, servedAssets, labelMatches } from './walk616_lib.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
@@ -52,19 +52,22 @@ const snap = (el) => el.evaluate((e) => {
     focused: d.activeElement === own,
   };
 });
+await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
+res.rows.push({ id: `${VP}_served_assets`, verdict: 'INFO', assets: await servedAssets(page) }); res.save();
 for (const [id, route, path, label] of T) {
   if (only && !only.includes(id)) continue;
   const m = mark(log); reqs.length = 0;
   await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
   let ok = true;
-  let failedAt = '';
-  for (const p of path) { const el = await pick(p); if (!el) { ok = false; failedAt = `path control not found: ${p}`; break; } await el.click({ timeout: 8000 }).catch((e) => { ok = false; failedAt = `path click failed: ${p}: ${String(e.message).split('\n')[0].slice(0, 80)}`; }); if (!ok) break; await settle(page, 1200); }
-  const el = ok ? await pick(label) : null;
+  let failedAt = ''; const dismissed = [];
+  const clear = async () => { const t = await dismissBlockers(page); if (t) dismissed.push(t); };
+  for (const p of path) { const el = await pick(p); if (!el) { ok = false; failedAt = `path control not found: ${p}`; break; } await clear(); await el.click({ timeout: 8000 }).catch((e) => { ok = false; failedAt = `path click failed: ${p}: ${String(e.message).split('\n')[0].slice(0, 80)}`; }); if (!ok) break; await settle(page, 1200); }
+  await clear(); const el = ok ? await pick(label) : null;
   if (!el) {
     const seen = await visibleControls(); await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
-    res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label), failedAt: failedAt || 'target control not found after the path', hash: await page.evaluate(() => location.hash), visibleControls: seen }); res.save(); console.log(id, 'NOT-FOUND', failedAt); continue;
+    res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label), dismissedPermissionModal: dismissed, failedAt: failedAt || 'target control not found after the path', hash: await page.evaluate(() => location.hash), visibleControls: seen }); res.save(); console.log(id, 'NOT-FOUND', failedAt); continue;
   }
-  const s0 = await snap(el); reqs.length = 0;
+  const s0 = await snap(el); reqs.length = 0; await clear();
   await el.click({ timeout: 8000 }).catch(() => {}); await settle(page, 1200);
   const el2 = (await pick(label)) || (typeof label === 'string' ? null : await pick(THEME)) || (await pick(THEME));
   const s1 = el2 ? await snap(el2) : { ...s0, gone: true };
@@ -79,7 +82,7 @@ for (const [id, route, path, label] of T) {
   const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
   const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
   const verdict = bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
-  res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label), kinds, before: s0, after: s1, ...d }); res.save();
+  res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label), kinds, dismissedPermissionModal: dismissed, before: s0, after: s1, ...d }); res.save();
   console.log(id, verdict, kinds.join(',') || '-', s0.ownAria, s0.tag);
 }
 res.save(); await browser.close();
