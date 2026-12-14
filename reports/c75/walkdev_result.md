@@ -11,4 +11,6 @@ Harness fixes committed in app/scripts/live_walk/journey.mjs (on top of the c74 
 Screenshots for this result are in reports/c75/walkdev_shots/ (a subset; full sets in the workspace folders walks_wdev_c75/ on my-adp).
 NOT WORKED ON: R02 case-plan capture at 1280x800, R01 CI fix, REQ-812, R03_value 1440x900 harness click timeout.
 LEFT: re-walk R02 at 1280x800 and record the case-plan request status (journey.mjs --phase review --vp laptop on session 1797274829433402726 of App inspire-wdev-c75, my-adp). Everything else is pushed.
-WIP e2b37c368
+RETRY REQ-070 R02 laptop: run 37041658062449 (my-adp, revlap6) ended INTERNAL_ERROR FAILED because walk journey.mjs exited rc=1 on row R04_valuemap (REQ-812, not mine); its rows R01_list, R02_detail, R03_value PASS at 1280x800, 0 console errors. Not an infra failure. A probe on my-aws (run 1026702881543059) was cancelled on the coordinator's order (no more my-aws runs); the same probe on my-gcp (run 315246784458947) SUCCESS but GET /api/inspire/sessions answered 400 on App inspire-c75-walk800w, so no session was listed. No case-plan request was captured at 1280x800 in any retry.
+NOT WORKED ON: R02 case-plan capture at 1280x800 (still open), R01 CI fix, REQ-812. Harness scripts pushed in afc48b59e plus listsessions.mjs.
+WAITING none; R02 laptop case-plan capture BLOCKED needs a finished session id on an App of my-adp or my-gcp
