@@ -100,7 +100,7 @@
     "button:Recent",
     "button:Value",
     "button:Open the demo",
-    "button:Live walk Latest for Live walk amrali_cat 1h ago Discover Us",
+    "button:Live walk Latest for Live walk <catalog> 1h ago Discover Us",
     "div:DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
     "button:25 use cases",
     "button:8 good quality",
@@ -112,7 +112,7 @@
     "button:Open run Live walk",
     "button:Download run Live walk",
     "button:More for Live walk, 1h ago",
-    "button:Live walk amrali_cat 1h ago Discover Use Cases Finished 21 u",
+    "button:Live walk <catalog> 1h ago Discover Use Cases Finished 21 u",
     "div:DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
     "button:21 use cases",
     "button:7 good quality",
@@ -206,7 +206,7 @@
   {
    "id": "C26",
    "verdict": "PASS",
-   "desc": "#/start > Live walk Latest for Live walk amrali_cat 1h ago Discover Us",
+   "desc": "#/start > Live walk Latest for Live walk <catalog> 1h ago Discover Us",
    "after": "/#/review/1797255020022197370"
   },
   {

@@ -6,4 +6,5 @@ No R01 defect row: nothing failed, so no product code changed and no fail-first 
 SKIPPED by design (not clicked): buttons named launch, generate, submit, publish, install, save, delete, stop and similar (run-starting or destructive).
 NOT COVERED (so this is not a full REQ-616 PASS): the wizard steps after Start (data, config, launch), document generation, 1280x800, dark theme, phone, click outcomes beyond error capture (no assertion that the click did the right thing), hover-only and keyboard-only controls.
 Left behind: scratch schema a scratch schema _w616_stage with volume rel (holds the 353 MB tar), App inspire-w616-c74, workspace folders inspire_install_w616 and walks/w616*. Not deleted.
+NOTE the catalog name of the scratch catalog appeared in the controls text of results_pass2.json in commits 4b60456f1 and its parent on this branch; scrubbed in the next commit, history not rewritten (no force-push). Branch is scratch, not for dev as is.
 DONE 4b60456f1
