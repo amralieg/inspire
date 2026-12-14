@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BarChart3, BookOpen, Calculator, Check, ClipboardList, File, FileSpreadsheet, FileText, Files, Globe, Image as ImageIcon, LayoutTemplate, Layers, LayoutGrid, Lightbulb, ListChecks, MessageCircleQuestion, Moon, Plus, Presentation, RectangleHorizontal, RectangleVertical, ShieldAlert, Sparkles, Star, Sun, Target, TrendingUp, Upload, X } from 'lucide-react';
-import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
+import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsOffered, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
 import Recommended from './Recommended';
 import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
@@ -52,9 +52,10 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
 
 export function DocumentsPage({ options, set, single = false }) {
   const each = options.layout === 'each';
-  const offered = kindsForLayout(options.layout);
+  const offered = kindsOffered(options.layout);
   // C28 (REQ-570): overall documents are Excel, PDF and PowerPoint; one document per use case also offers the infographic and Word.
-  const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout) });
+  const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout), selectionInfographic: false });
+  const pickKind = (id) => set(id === 'infographic' && !each ? { kinds: toggle(options.kinds, id), selectionInfographic: !options.kinds.includes(id) } : { kinds: toggle(options.kinds, id) }); // REQ-620
   return (
     <div className="space-y-3">
       {!single && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Documents for">
@@ -64,13 +65,13 @@ export function DocumentsPage({ options, set, single = false }) {
             className={`${card(options.layout === v)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{label}</button>
         ))}
       </div>}
-      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. "Each use case" also makes an infographic.'}</p>}
+      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. Tick Infographic for one picture per selected use case.'}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {Object.entries(KIND_INFO).filter(([id]) => offered.includes(id)).map(([id, info]) => {
           const { label, hint, Icon } = info;
           const on = options.kinds.includes(id);
           return (
-            <button data-variant="secondary" key={id} type="button" role="checkbox" aria-checked={on} data-doc-kind={id} onClick={() => set({ kinds: toggle(options.kinds, id) })} className={`${card(on)} flex items-start gap-3`}>
+            <button data-variant="secondary" key={id} type="button" role="checkbox" aria-checked={on} data-doc-kind={id} onClick={() => pickKind(id)} className={`${card(on)} flex items-start gap-3`}>
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-primary-solid text-white' : 'bg-bg-subtle text-text-secondary'}`}><Icon size={20} aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-text-primary">{label}</span>
@@ -94,7 +95,7 @@ export function LayoutPage({ options, set, eachApplies, count, single = false })
         <legend className="text-sm font-bold text-text-primary">How many files</legend>
         {[['one', 'One file for all selected', `All ${plural(count, 'use case')} together`, Files], ['each', 'One file for each use case', `${plural(count, 'file')} for each document type`, File]].map(([v, label, hint, Icon]) => (
           <label key={v} className={`${card(options.layout === v)} flex cursor-pointer items-start gap-3`}>
-            <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: kindsOnLayout(options.kinds, v) })} className="mt-1" />
+            <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: kindsOnLayout(options.kinds, v), selectionInfographic: false })} className="mt-1" />
             {chip(options.layout === v, Icon)}
             <span><span className="block text-sm font-bold text-text-primary">{label}</span><span className="block text-xs text-text-secondary">{hint}</span></span>
           </label>
