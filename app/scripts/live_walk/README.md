@@ -3,7 +3,7 @@
 - `walk_job.py` reads secret scope `inspire_walk` (keys `client_id`, `client_secret`), mints an OAuth token, passes it only by env (`WALK_TOKEN`), scrubs logs.
 - `walk_task.sh` installs node and Playwright Chromium with no root, then runs one walk script from this folder.
 - `walklib.mjs`: viewports (desktop 1440x900, laptop 1280x800, wide, phone), themes, console/page/4xx-5xx capture, `mark`/`since` per row.
-- `smoke.mjs`: example walk (home page, every viewport and theme, screenshot per cell). Copy it to write a new walk; name shots by REQ id.
+- Walks: `smoke.mjs` (home, all viewports and themes), `journey.mjs --phase start --tables c.s.t1,c.s.t2 [--ttfuc]` (wizard to Discover launch, time to first use case) then `--phase review --session ID [--wait]`, `journey_docs.mjs --session ID` (generate and download every document kind), `matrix.mjs --session ID --tables ...` (read-only screens in 6 cells). Name shots by row id.
 - Submit: `python3 submit_walk.py --profile P --app APP_URL --base /Workspace/Users/<you>/walks smoke.mjs smoke`
 - Wait in the background: `./wait.sh P RUN_ID done.txt &`; results (`results.json`, `shots/`, `walk.log`) land in the printed workspace folder.
 - Fetch: `databricks workspace export-dir <folder> <local> --profile P`.
