@@ -4775,7 +4775,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); } };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();

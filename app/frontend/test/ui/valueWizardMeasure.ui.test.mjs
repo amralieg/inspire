@@ -195,3 +195,16 @@ for (const [name, yearly] of [['saved answers with a yearly', { ...yearlyOf(1340
     } finally { await ui.close(); }
   });
 }
+
+// REQ-UPG-01 (upgwalk): after an upgrade the totals read says status none for a use case whose saved answers carry an estimated yearly; the box shows that value, so the panel offers Edit.
+test('7b: totals status none with a saved estimated yearly offers Edit and Edit opens the dialog', async () => {
+  const state = { answers: { [ID]: { ...answerEntry(), yearly: { ...yearlyOf(13400000), calculated: false, estimated: true } } }, totals: totalsOf({ status: 'none', verb: '', amount: null, currency: '' }), puts: [] };
+  const { ui, panel, dialog } = await openPanel(state);
+  try {
+    await panel.locator('[data-value-box]').waitFor({ timeout: 15000 });
+    assert.equal(await button(panel, 'Edit').count(), 1, 'saved estimated value shows Edit although totals say none');
+    await button(panel, 'Edit').click();
+    await dialog.waitFor();
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
