@@ -1,0 +1,90 @@
+go/inspire
+v1.6.2-rc.9
+01
+Start
+02
+Monitor
+03
+Review
+04
+Build
+05
+Run
+Student club walk
+inspire_test_nonadmin
+AI: ready
+Next best use case to build: Reduce Budget Overspend by Category
+Open
+Build
+
+Every use case of this session.
+
+No MVP started yet
+
+Pick any use case in the list to start its MVP.
+
+0
+MVPS
+0
+BUILDING
+0
+READY
+1
+DATABRICKS AI NOTEBOOKS
+7
+NOT STARTED
+
+Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.
+
+SHOW USE CASES WITH
+
+Notebook
+1
+App
+0
+Dashboard
+0
+Genie Agent
+0
+Alert
+0
+Not built
+(7)
+
+Pick one
+
+Reduce Budget Overspend by Category
+MEETS YOUR QUALITY BAR
+Extract Event Planning Issues from Notes
+BELOW YOUR BAR
+Optimize Spend Across Event Categories
+BELOW YOUR BAR
+Classify Events by Budget Efficiency
+BELOW YOUR BAR
+Identify Low-Engagement Members
+BELOW YOUR BAR
+Prioritize High-Attendance Events
+MVP UNINSTALLED
+BELOW YOUR BAR
+Segment Members by Academic Background
+BELOW YOUR BAR
+Prioritize High-Attendance Events
+Event › Event Planning
+· v2
+MVP UNINSTALLED
+v1 uninstalled
+GO/INSPIRE SCORE
+5.1
+Start Use Case MVP with Genie
+Use case details
+
+GROW REVENUE: $65.7K a year (Reviewed calculation)
+
+Uninstalled in v2. The result tables and the history are kept. Start Use Case MVP with Genie builds it again.
+
+Databricks AI notebook
+NOTEBOOK READY
+
+/Workspace/Users/24987b09-1027-4afe-8aef-1f6c66d07383/inspire_output/student_club_walk/plan_1797204929671141948-event-event-planning-event-attendance-club-budget-member-roster/notebooks/event/event_planning/AI001UC006 - prioritize_high_attendance_events.ipynb
+
+Open the notebook

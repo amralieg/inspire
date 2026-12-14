@@ -1,0 +1,9 @@
+Uninstall everything Prioritize High-Attendance Events built
+
+go/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App's Lakebase copy and every version kept live, in a new version of this MVP. A build job that is still running stays until its run ends, and go/inspire says so.
+
+The result tables, the history and any notebook Discover wrote for this use case stay. An App, dashboard or Genie Agent that other use cases share stays for them, and go/inspire takes this use case's part out of it.
+
+Type AI001UC006 to confirm
+Cancel
+Uninstall Prioritize High-Attendance Events
