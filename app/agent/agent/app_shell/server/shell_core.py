@@ -1539,9 +1539,7 @@ def app_query_tags() -> list:
 
 
 def sp_workspace_factory():
-    from databricks.sdk.core import Config
-    config = Config()
-    return Workspace(config.host, config.authenticate, query_tags=app_query_tags())
+    return Workspace(os.environ.get("DATABRICKS_HOST", ""), shell_db.service_principal_headers(os.environ), query_tags=app_query_tags())
 
 
 def user_workspace_factory(host: str, token: str):
