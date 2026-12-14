@@ -1,0 +1,93 @@
+Live walk - Databricks go/inspire Use Cases Hub
+Prioritize Cards for Set Reprints
+Screen
+Genie
+Value not set
+IT
+inspire_test_nonadmin
+
+YOUR MISSION
+
+Which non-reserved, high-demand cards with low printings should lead the next set reprint slate, and what demand, supply, and rarity-mix drivers explain their priority?
+1
+See what needs a decision
+2
+Decide each one in a click
+3
+Watch your value grow at the top
+Work the list
+Talk to Genie
+Prioritize Cards for Set Reprints
+
+Which non-reserved, high-demand cards with low printings should lead the next set reprint slate, and what demand, supply, and rarity-mix drivers explain their priority?
+
+Cards assessed 856
+
+Views
+Overview
+KEY NUMBERS
+
+First run: the 2 groups availability = arena; availability = arena,paper
+
+Cards assessed
+856
+Current non-reserved reprint candidates
+■ unchanged vs previous run
+Scope: 50 checked records, 43 open, 7 held back, 0 done or closed. 806 could not be checked and are never open work.
+Ask Genie
+Fewer printings at stake
+327
+Printing gaps versus rarity peers
+■ unchanged vs previous run
+Ask Genie
+Cards with evidence issues
+806
+Cards missing sufficient reprint evidence
+■ unchanged vs previous run
+Ask Genie
+REASON (FROM AI)
+All
+CARD RARITY TIER (FROM AI)
+All
+RUN DATE
+Last 3 months
+Last 6 months
+Last 12 months
+Last 24 months
+All time
+Pick dates
+FIRST PRINTED
+Pick dates
+RARITY
+All
+EVIDENCE QUALITY
+All
+CONFIDENCE
+All
+SEGMENT OR ITEM
+All
+TIER
+All
+MEASURE
+All
+EDITORIAL NEXT STEP
+All
+More filters (3)
+Ask Genie
+?
+Open
+New
+In progress
+Done
+Not an issue
+Could not fix
+Mine
+All
+One by one
+All records
+Cards to prioritize for set reprints
+
+Loading the list…
+
+?
+Ask Genie

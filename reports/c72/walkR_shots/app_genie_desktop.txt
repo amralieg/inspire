@@ -1,0 +1,22 @@
+Live walk - Databricks go/inspire Use Cases Hub
+Prioritize Cards for Set Reprints
+Screen
+Genie
+Value not set
+IT
+inspire_test_nonadmin
+Ask Genie
+Answers about this use case from its data with your permissions; asks the Genie Agent "Prioritize Cards for Set Reprints" when it needs the data
+New chat
+
+What is the Pareto bridge for the top reprint opportunity pool?
+
+Could not change the view: chart takes a chart_type, a series list, or both
+
+The Opportunity pool from start to shortlist bridge chart traces 856 candidates down to the reprint shortlist.
+
+856 non-reserved cards assessed as reprint candidates
+327 printing gaps versus rarity peers flagged
+806 cards have insufficient reprint evidence
+
+Cards assessed 856 counts current rows only, 
