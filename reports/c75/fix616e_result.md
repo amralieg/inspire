@@ -1,0 +1,2 @@
+# fix616e result (REQ-616 last coverage)
+SETUP-01 PASS App inspire-w616-c74 (my-gcp) served the dev-head bundle without 9fbc3df4e; reinstalled through the workspace installer from a release built from origin/scratch/c75_fix616d (f55b1710d), installer run 1120691584249859 SUCCESS; no job of the App's service principal was running before the install. New bundle server.js carries "This run is already archived."; index.html references index-BQsXfR46.js and index-DW2VG1eW.css (equal to the fix616d dist).

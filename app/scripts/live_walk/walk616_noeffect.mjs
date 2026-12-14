@@ -5,6 +5,10 @@ import { args, launch, openContext, settle, results, mark, since, APP } from './
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
 const browser = await launch(); const { page, log } = await openContext(browser, { viewport: VP, theme: 'light' });
+{ const html = await (await (await openContext(browser, { viewport: VP, theme: 'light' })).context.request.get(`${APP}/`)).text();
+  res.assets = [...new Set([...html.matchAll(/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g)].map((m) => m[0]))].sort();
+  res.expectedAssets = a['build-assets'] ? String(a['build-assets']).split(',').sort() : null;
+  res.assetsMatchBuild = res.expectedAssets ? res.expectedAssets.every((x) => res.assets.includes(x)) : null; res.save(); }
 const reqs = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api')) reqs.push(`${r.method()} ${u.pathname}`); });
 const THEME = /^Switch to (light|dark) mode$/i;
 // [id, route, path of labels clicked first, control label (string or regexp)]
@@ -22,9 +26,32 @@ const T = [
   ['ABOUT-Heading', '#/start', ['About this value'], 'About this value'], ['ABOUT-Change', '#/start', ['About this value'], 'Change'],
   ['CHANGE-01Start', '#/start', ['Change'], '01 Start'], ['CHANGE-Theme', '#/start', ['Change'], THEME], ['CHANGE-Change', '#/start', ['Change'], 'Change'],
 ];
+// REQ-616 R01 (fix616e): the 18 route NO-EFFECT controls and the UNCLICKABLE Open of the generic walk. --session SID gives #/build and #/review a run.
+const SID = String(a.session || '');
+const T_ROUTES = [
+  ['L-HowPrivate', '#/launch', [], 'How go/inspire keeps your data private'], ['L-NoProfile', '#/launch', [], 'No profile'], ['L-StandardDiscovery', '#/launch', [], /^Standard Discovery/],
+  ['L-PrivacyDetails', '#/launch', ['How go/inspire keeps your data private'], 'Privacy details'],
+  ['G-Details', '#/generate-data', [], 'Details'], ['G-Input', '#/generate-data', [], { sel: 'input:not([type=hidden])' }],
+  ['RUNS-Active', '#/runs', [], /^Active \(\d+\)/], ['RUNS-Open', '#/runs', [], 'Open'],
+  ['RUN-05Run', '#/run', [], '05 Run'], ['RUN-ReadAgain', '#/run', [], 'Read the deployed use cases again'], ['RUN-UseCaseCard', '#/run', [], /^Analyze Regional Support Trends/],
+  ['RUN-Details', '#/run', [], 'Details'], ['RUN-HowGroups', '#/run', [], 'How groups work'], ['RUN-ColumnToLoad', '#/run', [], /^Column to load groups for/], ['RUN-LoadGroups', '#/run', [], 'Load groups'],
+  ['BUILD-04Build', `#/build/${SID}`, [], '04 Build'], ['BUILD-MeetsBar', `#/build/${SID}`, [], /MEETS YOUR QUALITY BAR/],
+  ['MON-NoRunOpen', '#/monitor', [], /^No run open/], ['REVIEW-03Review', `#/review/${SID}`, [], '03 Review'],
+];
+// R02: the 7 controls under the About this value and Change panels that the c74 walk could not find.
+const T_PANELS = [
+  ['ABOUT-Close', '#/start', ['About this value'], /^(Close|Done|Hide)/], ['ABOUT-Panel-Tab', '#/start', ['About this value'], { sel: '[role=tab]' }],
+  ['ABOUT-Panel-Button', '#/start', ['About this value'], { sel: '[role=dialog] button, [aria-modal=true] button, aside button' }],
+  ['ABOUT-Panel-Link', '#/start', ['About this value'], { sel: '[role=dialog] a[href], [aria-modal=true] a[href], aside a[href]' }],
+  ['CHANGE-Panel-Button', '#/start', ['Change'], { sel: '[role=dialog] button, [aria-modal=true] button, aside button' }],
+  ['CHANGE-Panel-Tab', '#/start', ['Change'], { sel: '[role=tab]' }], ['CHANGE-Panel-Option', '#/start', ['Change'], { sel: '[role=radio], [role=option], [role=menuitem]' }],
+];
+const SETS = { routes: T_ROUTES, panels: T_PANELS };
+if (a.set && SETS[a.set]) T.splice(0, T.length, ...SETS[a.set]);
 const only = a.only ? String(a.only).split(',') : null;
 const SEL = 'button, a[href], [role=tab], [role=button], summary';
 const pick = async (label) => {
+  if (label && label.sel) { const l = page.locator(label.sel).filter({ visible: true }); return (await l.count()) ? l.first() : null; }
   const all = page.locator(SEL); const n = await all.count(); const hits = [];
   for (let i = 0; i < n; i++) {
     const el = all.nth(i);
@@ -57,7 +84,11 @@ for (const [id, route, path, label] of T) {
   const el = ok ? await pick(label) : null;
   if (!el) { res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label) }); res.save(); console.log(id, 'NOT-FOUND'); continue; }
   const s0 = await snap(el); reqs.length = 0;
-  await el.click({ timeout: 8000 }).catch(() => {}); await settle(page, 1200);
+  let clickErr = ''; let diag = null;
+  await el.click({ timeout: 8000 }).catch(async (e) => {
+    clickErr = String(e.message).split('\n')[0].slice(0, 160);
+    diag = await el.evaluate((n) => { const r = n.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { box: [r.x, r.y, r.width, r.height].map(Math.round), disabled: !!n.disabled || n.getAttribute('aria-disabled'), topAtPoint: t ? `${t.tagName.toLowerCase()}:${(t.getAttribute('aria-label') || t.innerText || '').trim().slice(0, 40)}` : null, label: (n.innerText || '').trim().slice(0, 30) }; }).catch(() => null);
+  }); await settle(page, 1200);
   const el2 = (await pick(label)) || (typeof label === 'string' ? null : await pick(THEME)) || (await pick(THEME));
   const s1 = el2 ? await snap(el2) : { ...s0, gone: true };
   await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
@@ -70,8 +101,8 @@ for (const [id, route, path, label] of T) {
   if (reqs.length) kinds.push(`requests:${[...new Set(reqs)].join(';').slice(0, 120)}`);
   const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
   const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
-  const verdict = bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
-  res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label), kinds, before: s0, after: s1, ...d }); res.save();
+  const verdict = clickErr ? 'UNCLICKABLE' : bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
+  res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label.sel || label), clickErr, diag, kinds, before: s0, after: s1, ...d }); res.save();
   console.log(id, verdict, kinds.join(',') || '-', s0.ownAria, s0.tag);
 }
 res.save(); await browser.close();
