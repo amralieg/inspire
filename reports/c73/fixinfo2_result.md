@@ -1,0 +1,5 @@
+C72-SELECTALL-NO-INFOGRAPHIC FIXED root cause: the lane added a 4th Infographic card and changed the helper line on the overall step, contradicting decided docs#7/docs#8/D1/W2/docs#4. Now the overall step keeps 3 cards and the original helper line; the selection infographic is a separate checkbox (data-selection-infographic) setting selectionInfographic; commit f086ac884 on lane/c72_fixinfo
+C72-INFOGRAPHIC-NOT-IN-DOCLIST FIXED root cause: the lane listed every /infograph/ file, so Acme_infographic.pdf made an Infographics row (decided Documents test: 3 overall rows, no infographic text). Now only generator names (_infograph_<lang>.pdf) get the row; other infograph names stay hidden as before; commit f086ac884
+Local counts on f086ac884: 5 decided UI tests (D1, Documents list, W2, docs#4/5/7/8, docs#8) plus c28Nav, c22S5d, c22S5w: 33 pass 0 fail; c28Dialog.test.mjs + upg05OtherFiles.test.mjs 24 pass 0 fail; noCompanyNames 9 pass; cmp ok; bundle no diff; build ok.
+NOT done: no new UI test for the checkbox (decided UI tests not edited); no live walk; no dev merge.
+DONE f086ac884
