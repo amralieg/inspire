@@ -7,3 +7,4 @@ Closing grep: `grep -n infograph app/frontend/src/lib/artifactFiles.js` is the o
 Checks: noCompanyNames pass; inspire_lib copies cmp ok; bundle script no diff; dist rebuilt. Not run: serverless CI, walks.
 
 C72-INFOGRAPHIC-NOT-IN-DOCLIST FIXED upg05OtherFiles.test.mjs infographic case red on dev, green on branch
+DONE 68acde6be
