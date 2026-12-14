@@ -45,7 +45,7 @@ async function post(path, data) {
   const ms = Date.now() - t0; const body = await r.json().catch(async () => ({ raw: (await r.text().catch(() => '')).slice(0, 200) }));
   calls.push({ path, status: r.status() });
   if (r.status() < 200 || r.status() > 299) throw new Error(`${path} answered ${r.status()}: ${JSON.stringify(body).slice(0, 300)}`);
-  if (r.status() === 202) throw new Error(`${path} answered 202 (not synchronous): ${JSON.stringify(body).slice(0, 200)}`);
+  if (r.status() === 202) meta.accepted202 = [...(meta.accepted202 || []), path]; // C67: 202 = accepted, the page follows launch_id; the UI check below proves the run appears
   if (ms > SYNC_MS) throw new Error(`${path} took ${ms} ms (limit ${SYNC_MS})`);
   return { body, ms };
 }
@@ -66,7 +66,7 @@ meta.assets = await page.evaluate(() => [...document.querySelectorAll('script[sr
 writeFileSync(`${out}/served_assets.txt`, meta.assets.join('\n'));
 
 const matchPlan = (name, ref) => ({ plan_version: 1, plan_id: `walk-${stamp}-${ref}`, session_id: String(BigInt(Date.now()) * 1000n + BigInt(ref)), run_type: 'Match', domain: name,
-  core_tables: [], user_use_cases: [{ ref, text: `${name} use case ${ref}` }], planned_at: new Date().toISOString() });
+  core_tables: [], user_use_cases: [{ ref: String(ref), text: `${name} use case ${ref}` }], planned_at: new Date().toISOString() });
 
 if (!skip.includes('match')) await row('R04c_match_start', 'POST /api/inspire/match/start answers at once and the run shows in Runs', async () => {
   const biz = `Route walk match ${stamp}`;
