@@ -21,4 +21,4 @@ Tests (extended existing files, no decided test edited):
 - noCompanyNames.test.js 9/9; bundle script leaves no diff; both notebooks cmp equal.
 
 NOT done: app_shell.b64 (the embedded shell) not regenerated, it needs the web build (npm) and the installer walk; focusJourney.test.mjs and d506_value_chip.test.mjs need playwright (not on this host), left for serverless CI; no live walk, so no PASS on REQ-445.goal yet. The value counter only moves where the page has a value rule; a page with none still shows no amount.
-DONE d06ac8706
+DONE 75716e6a0
