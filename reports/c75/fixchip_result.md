@@ -1,0 +1,2 @@
+C66-C47004-CHIP FIXED code: fix 652b7fff4 is an ancestor of origin/dev (merge-base --is-ancestor); guard covers kind_question, AGENT_CHIPS and page questions. Added test_every_built_in_suggestion_chip_passes_the_topic_guard in rc2_ask_scope_test.py (eaf3afa79): fails on 652b7fff4~1 shell_agent.py, passes on dev (2 chip tests pass locally); noCompanyNames 9/9, notebook cmp ok. Live walk on a scratch App NOT run (no installer walk done in this session), so the row is not DONE.
+BLOCKED live MVP rebuild walk not performed: no scratch App installed, no screenshots

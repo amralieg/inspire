@@ -333,3 +333,24 @@ def test_a_suggestion_chip_the_app_offers_is_never_refused_as_off_topic():
     assert agent.on_topic(None, "me", None, job) is True
     job["question"] = "What happens to expected revenue if prices rise 6%?"   # not a chip: still judged by the guard (the fake says UNRELATED)
     assert agent.on_topic(None, "me", None, job) is False
+
+
+def test_every_built_in_suggestion_chip_passes_the_topic_guard():
+    """REQ-C47-004: every chip the App offers (kind question, fixed agent chips, page questions) is accepted without asking the guard."""
+    kind = "Which records need attention first?"
+    page = {"id": "p", "title": "Adjust Prices", "kind_question": kind, "questions": ["How many records are open?"]}
+    llm = FakeLLM([said("ok")], related=lambda body: False)   # the guard would refuse everything
+
+    class Shell:
+        settings = {}
+
+        def app_title(self):
+            return "App"
+
+    agent = shell_agent.Agent.__new__(shell_agent.Agent)
+    agent.shell = Shell()
+    agent.complete = lambda ws, who, turn, body: llm("", body)["choices"][0]["message"]
+    chips = [kind, *shell_agent.AGENT_CHIPS, *page["questions"]]
+    assert len(chips) > 3
+    refused = [c for c in chips if not agent.on_topic(None, "me", None, {"page": page, "view": {}, "selected": None, "history": [], "question": c})]
+    assert refused == []
