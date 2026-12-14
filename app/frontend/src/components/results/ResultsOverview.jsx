@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, sessionOwnFiles, sessionDocsFolderListed, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
+import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
@@ -68,14 +68,14 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
 
 /** Documents: the overall documents (Excel, PDF, PowerPoint) with generate and download, then every use case that has documents. Reads the run's own file listing. */
 function OverviewDocuments({
-  allUseCases, docsMadeIds, artifactsRootFiles, artifactTree, artifactsLoading, generationPath, selectedSessionId, loadArtifacts, loadFolder,
+  allUseCases, docsMadeIds, artifactsRootFiles, artifactTree, artifactsLoading, generationPath, selectedSessionId, loadArtifacts, loadFolder, showcase = '',
   assetFocus, viewFile, openFileInTab, downloadFile, onGenerateAll, openUseCase, strategyDoc, pendingArtifacts = [],
 }) {
   const docsPending = pendingArtifacts.some((p) => p && p.kind === 'docs');
   const newDocs = useNewDocs(selectedSessionId, generationPath, loadArtifacts, loadFolder);
   const focusRef = useRef(null);
   // The run's own docs_<id> folder is loaded when the panel opens, so its files list (REQ-621).
-  useEffect(() => { const folder = generationPath && selectedSessionId && artifactsRootFiles && loadFolder ? sessionDocsFolderListed(artifactsRootFiles, selectedSessionId) : ''; if (folder) loadFolder(folder); }, [generationPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const folder = generationPath && selectedSessionId && artifactsRootFiles && loadFolder ? docsFolderToList({ generationPath, rootFiles: artifactsRootFiles, sessionId: selectedSessionId, showcase }) : ''; if (folder) loadFolder(folder); }, [generationPath, selectedSessionId, artifactsRootFiles?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { focusRef.current?.scrollIntoView?.({ block: 'center' }); }, [assetFocus, artifactsRootFiles, artifactTree]);
   const files = sessionOwnFiles(artifactTreeFiles(artifactsRootFiles, artifactTree), selectedSessionId);
   const formats = overallDocsByFormat(files, allUseCases.map(trackingIdOf));

@@ -31,3 +31,11 @@ test('the docs folder is asked for only when the run folder lists it, by the lis
   assert.equal(sessionDocsFolderListed([f(`${root}/docs_222`)], '222'), '', 'a file of that name is no folder');
   assert.equal(sessionDocsFolderListed(null, '222'), '');
 });
+
+// C70-FIXWALKFIX: the demo reads its bundle, which holds the docs_<id> list, so the demo asks for that folder whatever the run folder lists.
+test('the demo asks for the run docs folder from its bundle; a live run only when the run folder lists it', async () => {
+  const { docsFolderToList } = await import('../../src/lib/artifactFiles.js');
+  const rootFiles = [f(`${root}/results.xlsx`)];
+  assert.equal(docsFolderToList({ generationPath: root, rootFiles, sessionId: '222', showcase: 'demo' }), `${root}/docs_222`);
+  assert.equal(docsFolderToList({ generationPath: root, rootFiles, sessionId: '222', showcase: '' }), '');
+});

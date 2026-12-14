@@ -2411,6 +2411,7 @@ export default function ResultsPage({
                 selectedSessionId={selectedSessionId}
                 loadArtifacts={loadArtifacts}
                 loadFolder={loadFolder}
+                showcase={showcase}
                 assetFocus={assetFocus}
                 viewFile={viewFile}
                 openFileInTab={openFileInTab}
