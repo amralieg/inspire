@@ -74,7 +74,9 @@ const serveDefaults = (app) => {
   app.get('/api/defaults', (_req, res) => res.json(DEFAULTS));
   app.get('/api/workspace/list', (req, res) => {
     const folder = String(req.query.path || '').replace(/\/+$/, '');
-    res.json({ files: [{ name: DEMO_PDF, path: `${folder}/${DEMO_PDF}`, is_directory: false, file_size: PDF_BYTES.length }] });
+    // C70-DOCS-WSLIST-404: the Overview lists docs_<id> only when the run folder shows it, so the run folder of the demo shows docs_42.
+    if (/\/docs_42$/.test(folder)) return res.json({ files: [] });
+    return res.json({ files: [{ name: 'docs_42', path: `${folder}/docs_42`, is_directory: true }, { name: DEMO_PDF, path: `${folder}/${DEMO_PDF}`, is_directory: false, file_size: PDF_BYTES.length }] });
   });
   app.get('/api/workspace/export', (req, res, next) => {
     if (!String(req.query.path || '').endsWith(`/${DEMO_PDF}`)) return next();
