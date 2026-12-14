@@ -1,0 +1,11 @@
+REQ-445 FAIL in-App vibe (desktop 1440x900, walk run 576389492601165 my-aws): App opens, Genie answers; but the record card shows broken numbers ("0 / 0 / Limit 30 / 0", "drew 0.1576... members") and offers only Back/Next/Skip, no decision action; screenshots reports/c71/genapp2_shots/
+REQ-445.open PASS App https://inspire-student-club-event-7474654331476930.aws.databricksapps.com opens at 1440x900 and 1280x800, no console errors, no 4xx/5xx (runs 576389492601165, 675944860388595)
+REQ-445.genie PASS Genie inside the App answered "Meeting at MU 215 is the top format with 30 members (16% of attendance)" in 15-20 s at both viewports (run 576389492601165)
+REQ-445.goal FAIL Goal "decide each format in a click" not reachable: no decision button on the card, "$0 so far" stays $0 after the walk (run 675944860388595, G04/G06) ISSUE High: generated App has no decision action and shows raw 0 values on the card
+REQ-445.jobs PASS readiness job AI001UC006 rerun once: SUCCESS (run 84520597828456). Earlier inspire_unread_settings failures NOT reproducible; the two earlier failed runs are no longer listed, exact error unknown
+REQ-445.uninstall_dialog PASS Build page Uninstall dialog opens and lists what is removed; confirm needs the use-case id typed (harness fixed in life.mjs; first try run 1057855176165610 failed on that)
+REQ-445.uninstall FAIL not confirmed: uninstall walk run 631912384544320 still RUNNING after 25 min, no Uninstalled state seen
+REQ-800 FAIL the install and run are only partly proven; uninstall unproven; leftovers not yet checked after uninstall
+REQ-800.leftovers.pre inventory before uninstall: app inspire-student-club-event, jobs 807289330799375 + 767341283387183, Genie space 01f1f7696e0919e8ad8f4d54e8eaaead, warehouse b00d5326d5075fa1 (inspire-gen-c70-wh, may be the scratch App's own). Dialog says result tables, history and Discover notebook stay by design. Schemas not inventoried (catalog unknown).
+NOTE walk SP already has CAN_USE through group users on the generated App; no grant needed. Harness files: reports/c71/app_goals.mjs, reports/c71/life.mjs. Not worked on: second uninstall verdict, leftovers after uninstall, fixing the High issues.
+WAITING 631912384544320

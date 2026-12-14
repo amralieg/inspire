@@ -1,0 +1,19 @@
+Item 1 of 10
+Meeting at MU 215
+How many members attended this event format?
+0
+0
+Limit 30
+0
+
+drew 0.1576530612244898 members, measured against the planning threshold.
+
+Attendee count
+Ask Genie about this
+Why does this format have this attendance level?
+Which location drives the most members here?
+How does attendance compare to last cycle?
+Back
+Next
+Skip item
+Switch to All records
