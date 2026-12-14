@@ -2914,17 +2914,22 @@ async function requestedInspireDb(req) {
 async function sessionHidden(req, sessionId, { tables } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
-  try {
-    const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
-    const parsed = splitInspireDatabase(inspireDatabase);
-    const token = await appOwnToken();
-    if (isInt64Id(sid) && parsed && warehouseId && token) {
-      const rows = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId,
-        `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`));
-      scope = rows[0] || null;
+  const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
+  const parsed = splitInspireDatabase(inspireDatabase);
+  if (isInt64Id(sid) && parsed && warehouseId) {
+    const statement = `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`;
+    // C75-VALUETOTALS-403: the scope is read as the App, then as the person, as /api/inspire/session reads it. A read that fails with both throws
+    // (503 busy / 500) and is never read as an empty scope: an empty scope refused a person who can open the session (403 on value/totals, no table named).
+    let failure = null;
+    for (const token of [await appOwnToken(), req.dbToken]) {
+      if (!token) continue;
+      try {
+        scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
+        failure = null;
+        break;
+      } catch (err) { failure = err; }
     }
-  } catch {
-    scope = null;
+    if (failure) throw failure;
   }
   return sessionHiddenFrom(req, sid, scope || {}, { tables }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
