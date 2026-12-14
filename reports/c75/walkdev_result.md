@@ -11,4 +11,4 @@ Harness fixes committed in app/scripts/live_walk/journey.mjs (on top of the c74 
 Screenshots for this result are in reports/c75/walkdev_shots/ (a subset; full sets in the workspace folders walks_wdev_c75/ on my-adp).
 NOT WORKED ON: R02 case-plan capture at 1280x800, R01 CI fix, REQ-812, R03_value 1440x900 harness click timeout.
 LEFT: re-walk R02 at 1280x800 and record the case-plan request status (journey.mjs --phase review --vp laptop on session 1797274829433402726 of App inspire-wdev-c75, my-adp). Everything else is pushed.
-WIP PENDING
+WIP e2b37c368
