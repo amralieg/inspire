@@ -4,4 +4,4 @@ REQ-608 FAIL fw2 fa9b795b8 (build predates dev merge 0008202c1 "fix608c"), click
 REQ-AUD-03 BLOCKED ledger row is BUILT and "needs a test_catalog walk scenario per matrix cell" (catalog only the deployer reads, RLS/CLS, inaccessible tables): each cell needs a new Discover run on prepared catalogs, out of scope (read only).
 REQ-C65-005 BLOCKED no ledger row and no commit on origin/dev carries this id (grep of tree and history), so there is no acceptance check to walk (same as c70_walkB).
 Preconditions: App SP 29a3fd5f had no job running (only active run 631912384544320 belongs to the user, "walk uninstall2"). Served hash index-Crzlmb65.js (css index-Bfb111OH.css); dev head now serves index-C2eAZrSE.js, so fw2 is stale by design. Not worked on: any code change, new Discover run, reinstall, MVP build. Harness files copied from c72_walkN/c71_walkH (live_walk/, walkP.mjs added). Raw rows: reports/c72/walkP_results.json.
-DONE 0ef0dfe4b
+DONE 115289bae
