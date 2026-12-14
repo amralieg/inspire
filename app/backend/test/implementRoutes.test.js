@@ -3,7 +3,8 @@ const { joinSentences } = require('../lib/sentences');
 const assert = require('node:assert/strict');
 const { makeApp, json, listen } = require('./support/implementApp');
 const I = require('../lib/inspireImplement');
-const { readDeadline, ACCESS_CHECK_DEADLINE_MS } = require('../lib/sqlStatements');
+const { readDeadline } = require('../lib/sqlStatements');
+const { PREFLIGHT_BUDGET_MS } = require('../lib/preflightProbe');
 const { INSPIRE_ENVIRONMENT_VERSION } = require('../lib/inspireJobParams');
 
 async function call(base, path, opts = {}) {
@@ -1813,7 +1814,56 @@ test('preflight reads run under the access check deadline', async () => {
     const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
     assert.equal(got.status, 200);
     assert.ok(left.length > 0, 'the access reads ran');
-    assert.ok(left.every((ms) => ms <= ACCESS_CHECK_DEADLINE_MS), `deadline left ${Math.max(...left)} ms`);
+    assert.ok(left.every((ms) => ms <= PREFLIGHT_BUDGET_MS), `deadline left ${Math.max(...left)} ms`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-800 (c68 mvpwalk5 G21): one probe that never answers must not hold the whole route; it is named unknown and the rest still answer.
+const NEVER = new Promise(() => {});
+test('preflight answers within its budget when one REST probe never resolves, naming it unknown', async () => {
+  const { app } = makeApp({ preflightBudgetMs: 400, workspace: ({ path }) => (path.startsWith('/api/2.0/sql/warehouses/') ? NEVER : undefined) });
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const got = await Promise.race([
+      call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`),
+      new Promise((_, no) => setTimeout(() => no(new Error('preflight hung')), 5000)),
+    ]);
+    assert.ok(Date.now() - started < 3000, `answered in ${Date.now() - started} ms`);
+    assert.equal(got.status, 200);
+    assert.ok(got.data.unknown.some((u) => u.probe === 'warehouse' && /did not answer/.test(u.why)), JSON.stringify(got.data.unknown));
+    assert.ok(got.data.checks && got.data.features, 'the other checks still answer');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('preflight answers within its budget when the access reads never resolve, naming them unknown', async () => {
+  const { app } = makeApp({ preflightBudgetMs: 400, statements: { 'system.information_schema': () => NEVER, __inspire: () => NEVER } });
+  const srv = await listen(app);
+  try {
+    const got = await Promise.race([
+      call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`),
+      new Promise((_, no) => setTimeout(() => no(new Error('preflight hung')), 5000)),
+    ]);
+    assert.equal(got.status, 200);
+    assert.ok(Array.isArray(got.data.unknown) && got.data.unknown.length > 0, 'a read that never answered is named');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('preflight with every probe healthy keeps today\'s OK shape and names nothing unknown', async () => {
+  const { app } = makeApp({ preflightBudgetMs: 400 });
+  const srv = await listen(app);
+  try {
+    const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal(got.status, 200);
+    assert.equal(got.data.unknown, undefined);
+    assert.ok(got.data.checks.warehouse.ok && got.data.checks.sources.ok);
+    assert.deepEqual(Object.keys(got.data).filter((k) => !['unknown'].includes(k)).includes('features'), true);
   } finally {
     await srv.close();
   }
