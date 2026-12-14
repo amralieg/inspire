@@ -653,7 +653,7 @@ def install_redacted():
         release = acquire(folder, notebook, settings)
         print(f"go/inspire {release['manifest']['version']}: every file checked ({release['source']}), starting the install")
         run = load_entry(release)
-        return run({
+        ctx = run({
             "dbutils": dbutils,
             "displayHTML": redacted_display,
             "starter_version": STARTER_VERSION,
@@ -664,7 +664,12 @@ def install_redacted():
             "settings": settings,
             "inspire_schema": settings.get("inspire_schema") or INSPIRE_SCHEMA,
             "run_as_person": RUN_AS_PERSON or str(settings.get("run_as_person") or "").strip() == "1",
-        }), None
+        })
+        if ctx is None:
+            # C66-INST-NODEPLOY: run() returns None when a picker has no value; the job must fail, not end SUCCESS with no deployment.
+            raise RuntimeError("The install stopped before it changed anything: a notebook parameter has no value (see the banner above). "
+                               "Nothing was deployed. Set the parameters, then run this installer again.")
+        return ctx, None
     except Exception as exc:
         return None, redact_failure(exc)
 
