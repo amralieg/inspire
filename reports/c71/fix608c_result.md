@@ -2,3 +2,4 @@ REQ-608 FIXED Home had 0 detectable primaries (Get Started gradient had no data-
 REQ-608 (b) PASS-by-test Start page: 1 primary already on dev (step chip is data-variant=secondary, Header.jsx:63); new Start-empty test pins it, passes light and dark.
 REQ-608 (c) NOT REPRODUCED wizard step 1 unnamed menu: wizard probe passes 0 hiddenChoices (currency combobox and More menus are on the probe allow list); needs the live re-walk to confirm.
 Checks: req608Probe 16/16, noCompanyNames 9/9, notebook cmp identical and bundle clean, npm run build ok. Closing grep: every <button> in LandingPage, Header, ChoosePage declares data-variant.
+DONE e9ab099d0
