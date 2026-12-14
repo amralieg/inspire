@@ -1,6 +1,7 @@
-// Build MVP wizard stepping for the live walk (REQ-E2E-01, C77-MVP-WIZARD-STALL). The labels come from the product, never a copy:
+// Build MVP wizard stepping for the live walk (REQ-E2E-01, C77-MVP-WIZARD-STALL). The labels are pinned to the product by a test:
 // "Start Use Case MVP with Genie" is the dialog TITLE (a <p>); the last step's button is BUILD_IT_LABEL, and Next turns into "Back to Summary" on a revisit.
-import { BUILD_IT_LABEL, BACK_TO_SUMMARY } from '../../frontend/src/lib/implementWizard.js';
+// The job uploads only this folder, so the labels are copied here; test/walkmvprefusal.test.mjs pins them to the product constants.
+export const BUILD_IT_LABEL = 'All Good, Build it Now', BACK_TO_SUMMARY = 'Back to Summary';
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const BUILD_BUTTON = new RegExp(`^${esc(BUILD_IT_LABEL)}`);
 export const NEXT_BUTTON = new RegExp(`^(Next|${esc(BACK_TO_SUMMARY)})`);

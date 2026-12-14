@@ -11,3 +11,9 @@ test('mvp.mjs parses and has the --r01 and --expect-refusal paths', () => {
   const f = new URL('../mvp.mjs', import.meta.url).pathname; execFileSync('node', ['--check', f]);
   const s = readFileSync(f, 'utf8'); assert.ok(s.includes('if (a.r01)') && s.includes("a['expect-refusal']"));
 });
+import * as product from '../../../frontend/src/lib/implementWizard.js';
+import * as walk from '../mvpWizard.mjs';
+test('walk labels equal the product labels, and the walk imports nothing outside its folder', () => {
+  assert.equal(walk.BUILD_IT_LABEL, product.BUILD_IT_LABEL); assert.equal(walk.BACK_TO_SUMMARY, product.BACK_TO_SUMMARY);
+  assert.ok(!/from '\.\.\//.test(readFileSync(new URL('../mvpWizard.mjs', import.meta.url), 'utf8')), 'mvpWizard.mjs imports outside live_walk');
+});
