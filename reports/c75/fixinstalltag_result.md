@@ -25,3 +25,7 @@ Lines (src+docs / tests): +70 -7 / +70 -0.
 ## Not done / flagged
 - `.github/workflows/release-build.yml` runs `release.py build` without `--tag` (looks broken the same way); not touched (release path). Needs an owner decision.
 - No destructive steps skipped. The staged copy in the volume is left in place (overwritten next run).
+
+Head SHA of the change (this result file is added in the next commit): c3c913493627af65eb808dd50bf0c1d7e5325fb7
+
+DONE c3c913493627af65eb808dd50bf0c1d7e5325fb7
