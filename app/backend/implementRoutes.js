@@ -45,7 +45,8 @@ const {
   clearedText, emptyScopeWarningOf, nextAppName, ownSchemaClashNote, readinessScope, removeTable, skippedAsksText, withoutSkippedAsks,
 } = require('../frontend/src/lib/implementWizard.js');
 const { canonicalDiscoveryType } = require('../frontend/src/lib/discoveryType.js');
-const { runWithRequestDeadline, ACCESS_CHECK_DEADLINE_MS } = require('./lib/sqlStatements');
+const { runWithRequestDeadline } = require('./lib/sqlStatements');
+const { createPreflightProbes, PREFLIGHT_BUDGET_MS, UNKNOWN } = require('./lib/preflightProbe');
 const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
@@ -166,6 +167,7 @@ async function jsonOf(dbFetch, host, token, path, opts = {}) {
 }
 
 function registerImplementRoutes(app, deps) {
+  const preflightBudgetMs = deps.preflightBudgetMs || PREFLIGHT_BUDGET_MS;
   // REQ-354 follow-up: one delete per Uninstall all run's own build job, per running App (see I.settleUninstallRunJob).
   const uninstallJobCache = new Map();
   const {
@@ -474,15 +476,24 @@ function registerImplementRoutes(app, deps) {
     }
   }
 
-  async function loadFeatures(req) {
+  // REQ-800: each probe is bounded by the caller's budget; one that does not answer counts as available (the build checks again) and is named unknown.
+  async function loadFeatures(req, probe = (_name, run) => run()) {
+    const rest = (name, path) => probe(name, () => jsonOf(dbFetch, req.dbHost, req.dbToken, path));
     const [apps, spaces, alerts, genieCode] = await Promise.all([
-      jsonOf(dbFetch, req.dbHost, req.dbToken, '/api/2.0/apps?page_size=1'),
-      jsonOf(dbFetch, req.dbHost, req.dbToken, '/api/2.0/genie/spaces?page_size=1'),
-      jsonOf(dbFetch, req.dbHost, req.dbToken, '/api/2.0/alerts?page_size=1'),
-      loadGenieCode(req),
+      rest('apps', '/api/2.0/apps?page_size=1'),
+      rest('genie_spaces', '/api/2.0/genie/spaces?page_size=1'),
+      rest('alerts', '/api/2.0/alerts?page_size=1'),
+      probe('genie_code', () => loadGenieCode(req)),
     ]);
-    const appsUnchecked = !apps.ok && apps.status >= 500;
-    return { apps: apps.ok || appsUnchecked, genie_spaces: spaces.ok, alerts: alerts.ok, genie_code: genieCode };
+    const pending = { ok: true, status: 0 };
+    const [appsNow, spacesNow, alertsNow] = [apps, spaces, alerts].map((r) => (r === UNKNOWN ? pending : r));
+    const appsUnchecked = !appsNow.ok && appsNow.status >= 500;
+    return {
+      apps: appsNow.ok || appsUnchecked,
+      genie_spaces: spacesNow.ok,
+      alerts: alertsNow.ok,
+      genie_code: genieCode === UNKNOWN ? GC.verdictOf({ route: '', refused: [], waiting: [{ why: 'the check did not answer in time' }], listed: {} }) : genieCode,
+    };
   }
 
   // REQ-596: what the App and the builder may create for the kinds chosen, read with GET probes and the App's token (cached 10 minutes).
@@ -1341,6 +1352,7 @@ function registerImplementRoutes(app, deps) {
 
   async function preflightOf(req, res) {
     try {
+      const { probe, unknown } = createPreflightProbes(preflightBudgetMs);
       const sid = sessionIdOf(req);
       const warehouseId = warehouseOf(req);
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
@@ -1355,15 +1367,19 @@ function registerImplementRoutes(app, deps) {
       const shares = q(req, 'share') === '1';
       const principals = principalsOf(req);
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
-      const [principal, features, warehouses, existingApp] = await Promise.all([
-        loadTokenPrincipal(req),
-        loadFeatures(req),
-        jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`),
-        appName ? jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`) : null,
+      const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
+      const [principalRead, features, warehousesRead, appRead] = await Promise.all([
+        probe('identity', () => loadTokenPrincipal(req)),
+        loadFeatures(req, probe),
+        probe('warehouse', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/sql/warehouses/${encodeURIComponent(warehouseId)}`)),
+        appName ? probe('app', () => jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/apps/${encodeURIComponent(appName)}`)) : null,
       ]);
+      const principal = seen(principalRead, {});
+      const warehouses = seen(warehousesRead, { ok: false, status: 0, data: {} });
+      const existingApp = seen(appRead, null);
       const warehouseName = warehouses.ok ? (warehouses.data.name || warehouseId) : warehouseId;
       // REQ-324: the output check and the use case and build record reads do not depend on each other, so they run together.
-      const outputStage = (async () => {
+      const outputStage = probe('output', async () => {
         try {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
           const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
@@ -1373,12 +1389,15 @@ function registerImplementRoutes(app, deps) {
         } catch (err) {
           return { output: null, outputError: err.message || String(err), moved: null };
         }
-      })();
-      const [{ output, outputError, moved }, useCaseNow, historyNow] = await Promise.all([
+      });
+      const [outputRead, useCaseRead, historyRead] = await Promise.all([
         outputStage,
-        loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
-        loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
+        probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
+        probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
       ]);
+      const { output, outputError, moved } = seen(outputRead, { output: null, outputError: 'the access check did not answer in time', moved: null });
+      const useCaseNow = seen(useCaseRead, null);
+      const historyNow = seen(historyRead, []);
       const outputDetail = output && (output.write.ok ? `${output.write.detail}; ${output.safety.detail}` : output.write.detail);
       const denied = !output && I.isReadDenied(outputError);
       const unchecked = denied
@@ -1395,10 +1414,14 @@ function registerImplementRoutes(app, deps) {
       if (output && output.model) checks.model = output.model;
       const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((historyNow[0] && historyNow[0].spec_json) || {});
       const checkSpec = I.withResultTable(sent, moved ? moved.to : (resultTable || (sent.config && sent.config.result_table) || ''));
-      const verdict = await sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow);
+      // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
+      const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
+      const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];
-      checks.sources = verdict.refusal
+      checks.sources = sourcesRead === UNKNOWN
+        ? { ok: true, warn: PREFLIGHT_RECHECK, detail: 'unknown: the source access check did not answer in time' }
+        : verdict.refusal
         ? { ok: false, detail: verdict.refusal.message, ...(verdict.refusal.details?.missing_tables ? { missing: true } : {}),
           ...(sourcePermission ? { permission: sourcePermission } : {}) }
         : { ok: true, detail: 'the App can read every source of this use case' };
@@ -1406,7 +1429,7 @@ function registerImplementRoutes(app, deps) {
       if (appName) {
         const name = I.appNameCheck(appName, existingApp && existingApp.ok ? existingApp.data : null, { useCaseId, sessionId: sid });
         if (!name.ok) {
-          const free = await freeAppName(dbFetch, req.dbHost, req.dbToken, appName);
+          const free = seen(await probe('free_app_name', () => freeAppName(dbFetch, req.dbHost, req.dbToken, appName)), '');
           if (free) Object.assign(name, { name: appName, suggested: free });
         }
         checks.app_name = name;
@@ -1427,14 +1450,19 @@ function registerImplementRoutes(app, deps) {
       if (wantsAlert) {
         checks.alerts = { ok: features.alerts, detail: features.alerts ? 'the App can create SQL alerts' : 'the App cannot create SQL alerts in this workspace' };
       }
+      const builder = await probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
+      const capabilities = q(req, 'capabilities') === '1'
+        ? await probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
+        : null;
       res.json({
         ok: Object.values(checks).every((c) => c.ok),
         // The App's principal is the identity a build runs as; a service principal has no user name, so the label falls back to the App's name.
-        identity: (output && output.identity) || builderLabelOf(await loadBuilderPrincipal(req)) || P.principalOf(principal).username,
+        identity: (output && output.identity) || (builder === UNKNOWN ? '' : builder) || P.principalOf(principal).username,
         checks,
         ...(appName || mergeApp ? {} : { new_app: output ? output.app : unchecked }),
         features,
-        ...(q(req, 'capabilities') === '1' ? { capabilities: await loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)) } : {}),
+        ...(capabilities === null ? {} : { capabilities: seen(capabilities, { unknown: true, why: 'the capability check did not answer in time' }) }),
+        ...(unknown.length ? { unknown } : {}),
         ...(moved ? { result_table_moved: moved } : {}),
         app_unreadable: displayOffer(verdict.app_unreadable),
         sample_copies: verdict.sample_copies.length ? { tables: verdict.sample_copies, schema: I.sampleCopyTarget(checkSpec.config.result_table, verdict.sample_copies[0]).split('.').slice(0, 2).join('.') } : null,
@@ -1443,7 +1471,7 @@ function registerImplementRoutes(app, deps) {
       sendError(res, err);
     }
   }
-  const preflightWithin = (req, res) => runWithRequestDeadline(() => preflightOf(req, res), ACCESS_CHECK_DEADLINE_MS);
+  const preflightWithin = (req, res) => runWithRequestDeadline(() => preflightOf(req, res), preflightBudgetMs);
   app.get('/api/inspire/implement/preflight', requireToken, preflightWithin);
   app.post('/api/inspire/implement/preflight', requireToken, preflightWithin);
 

@@ -199,6 +199,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       }
 
   registerImplementRoutes(app, withWire(state, {
+    ...(state.preflightBudgetMs ? { preflightBudgetMs: state.preflightBudgetMs } : {}),
     ...(state.buildStamp ? { buildStamp: () => state.buildStamp } : {}),
     ...(state.onValueSaved ? { onValueSaved: state.onValueSaved } : {}),
     requireToken: (req, _res, next) => {
