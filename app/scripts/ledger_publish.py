@@ -159,6 +159,31 @@ def find_leaks(text):
     return hits
 
 
+# Neutral catalog placeholders: the only catalog names a tracked reports/ file may spell out (REQ-1042). Keep them free of customer
+# and industry words; a real scratch catalog is caught by this allow-list and by SCRATCH_CATALOG above.
+NEUTRAL_CATALOGS = frozenset({"main", "hive_metastore", "samples", "system", "catalog", "my_catalog", "example_catalog", "demo_catalog",
+                              "sample_catalog", "scratch_catalog", "test_catalog", "placeholder", "x", "c", "cat"})
+FILE_EXTENSIONS = frozenset({"js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "md", "json", "yml", "yaml", "sh", "sql", "txt", "html", "css", "ipynb", "csv", "toml"})
+CATALOG_TRIPLE = re.compile(r"(?<![\w./@-])([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)(?![\w(@-]|\.\w)")
+CATALOG_FIELD = re.compile(r"""["']?catalog(?:_name)?["']?\s*[:=]\s*["']?([A-Za-z_][\w-]*)""", re.IGNORECASE)
+
+
+def find_catalog_literals(text):
+    """Return (line number, kind) for every catalog literal in text whose catalog is not a neutral placeholder.
+    Kinds: three-part name catalog.schema.table, or a catalog field. The value is never returned, so a report cannot leak it."""
+    hits = []
+    for number, line in enumerate(text.splitlines(), 1):
+        for m in CATALOG_TRIPLE.finditer(line):
+            if m.group(3).lower() not in FILE_EXTENSIONS and m.group(1).lower() not in NEUTRAL_CATALOGS:
+                hits.append((number, "three-part name"))
+        for m in CATALOG_FIELD.finditer(line):
+            if m.group(1).lower() not in NEUTRAL_CATALOGS:
+                hits.append((number, "catalog field"))
+        if SCRATCH_CATALOG.search(line) and not any(n == number for n, _ in hits):
+            hits.append((number, "scratch catalog name"))
+    return hits
+
+
 def parse_row(line):
     """Map a ledger row onto (req, asked, ask, state, lane, evidence, acceptance).
 

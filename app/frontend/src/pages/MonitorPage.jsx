@@ -371,7 +371,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const calculated = useCalculatedValues({ apiFetch: showcase ? null : apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
   const { portfolio } = usePortfolio(apiFetch, inspireDatabase, warehouseId);
   const savedCounts = consultantCounts({ useCases: liveUseCases.length, mvpsLive: portfolio?.sessions?.[String(session?.session_id || sessionId)]?.mvps_live, docs: liveRaw.filter((uc) => uc.docs_generated_at).length }); // F18: the same counts as Results and Start
-  useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
+  useAutoValue({ useCases: liveRaw, calculated, apiPostJson, apiPutJson, showcase, mayEdit: session?.mayEdit === true, inspireDb: inspireDatabase, warehouseId, sessionId: session?.session_id || sessionId });
 
   // Group steps by stage, applying filters
   const { stages, stageNames, filteredCount, totalCount, statusCounts } = useMemo(() => {
