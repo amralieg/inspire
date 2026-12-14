@@ -28,11 +28,13 @@
 - New product fix (REQ-800 W04): commit ad377d236, value/totals no longer 403 on one unreadable MVP summary table; proven live by start walk 3 (W04 to W08 clean).
 
 ## Pending (background chain on this Arclet, not persisted)
-- When run 1118181798572667 ends, ~/c74opus800/chain.sh submits journey.mjs --phase review --session 1797266725431393350 at --vp desktop and --vp laptop (folders walks/o800_rev2_desktop_* and walks/o800_rev2_laptop_*). If the Arclet stops first, the coordinator runs: python3 app/scripts/live_walk/submit_walk.py --profile my-aws --app <App URL> --base <walks folder> journey.mjs o800_rev2_<vp> --phase review --session 1797266725431393350 --vp <vp>
+- Builder processes closed at wrap-up (no review walk submitted yet). When run 1118181798572667 ends, the coordinator runs, once per vp (desktop, laptop): python3 app/scripts/live_walk/submit_walk.py --profile my-aws --app <App URL> --base <walks folder> journey.mjs o800_rev2_<vp> --phase review --session 1797266725431393350 --vp <vp>
 - Read rows R01_list, R02_detail, R03_value: PASS only with 0 consoleErrors, 0 badResponses; REQ-608 R03 PASS when the row's valueCalls show PUT /api/inspire/value/answers 200.
 
 ## Not worked on
 - my-uae, my-adp, my-gcp walks; dark theme; full CI (coordinator); W09 at 1280x800; the 4xx-free home page for a walk user on other Apps' sessions.
 - Skipped steps: none destructive; no messages to other people.
+
+- git ls-remote origin scratch/c74_opus800 before this commit: 6b08b24fe53adb14d5b6f943ee0f6dcf40b779ed (fix ad377d236 and harness de9a1e44d are on it)
 
 WAITING 1118181798572667
