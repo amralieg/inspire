@@ -1,0 +1,5 @@
+REQ-UPG-01-provisional-edit FIXED 7270d20d4 test 7 "provisional value with saved answers without a yearly offers Edit and Edit opens the dialog" (valueWizardMeasure.ui.test.mjs; failed before: no Edit; 11/11 + valueEdit 14/14 pass after)
+Root cause: useCalculatedValues.byId keeps only answers that carry a yearly; N01-U01 holds answers with yearly null, so MvpValuePanel saw no saved value (none/editable decided on byId), showed no Edit and seeded the dialog with nothing. Fix: hook adds savedOf(id) (byId, else any saved answers); the panel treats a provisional (estimated) value with saved answers as editable and seeds the dialog from them. No new component.
+Closing grep: grep -rn "byId\[trackingIdOf(calcFor)\]" app/frontend/src -> 0 hits (ImplementPage, ResultsPage dialog seeds now use savedOf). Other byId readers need a yearly and are unchanged.
+Checks: noCompanyNames 9/9, cmp ok, bundle diff none, npm run build ok. Not worked: install, live walk, 403 create-schema modal.
+DONE 7270d20d4
