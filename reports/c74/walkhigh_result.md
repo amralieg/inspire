@@ -1,0 +1,6 @@
+# walkhigh result (my-gcp, scratch App inspire-whi-c74)
+Build: origin/dev 5f380d04efe34d87276383366021ffeeb771ad99 (contains 5f380d04e), release v1.6.2-rc.74 built locally (app zip from package-for-workspace.sh; assets tar rebuilt by build_assets.py from a cache seeded with the rc.6 files, notebook assets regenerated from this commit), installed through root inspire_installer.py with local_files=1 (first run 1011691489643772 timed out waiting for App compute, re-run 233434618701576 SUCCESS). App https://inspire-whi-c74-8259555029405006.gcp.databricksapps.com. App did not exist before, so no SP job could run.
+INSTALL.wizard_skipped PASS /api/defaults 200 envSkipsSetupWizard true, build.sha 5f380d04e, agentVersion v1.6.2 (walk run 829190605800342, 1440x900 and 1280x800, shots INSTALL_desktop.png INSTALL_laptop.png, 0 console errors, 0 4xx/5xx)
+INSTALL.asset_hash PASS served index-B5ESOW2j.js + index-Bfb111OH.css = frontend/dist/index.html of the build
+C73-INSTALL-SPGRANT PASS the installer itself granted the App SP CREATE SCHEMA, USE CATALOG, BROWSE on the catalog and the SP holds MANAGE and the table rights on its inspire schema; no manual grant made (installer run 233434618701576). Caveat: the schema was created by the installing user, not by the SP.
+Harness: app/scripts/live_walk added from origin/scratch/c73_walk812 plus install.mjs.
