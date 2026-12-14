@@ -73,7 +73,7 @@ for (const viewport of VPS) {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
     // a fresh run has no value yet: save a provisional estimate through the Calculate value dialog (Calculate now), which makes the row offer Edit value
     if (!(await page.locator('[data-value-edit]').count())) {
-      await page.getByRole('button', { name: /Calculate value/ }).first().click();
+      await page.getByRole('button', { name: /Calculate value at stake/ }).first().click();
       const d = page.locator('[role=dialog]'); await d.waitFor({ state: 'visible', timeout: 20000 });
       const now = d.getByRole('button', { name: /^Calculate now$/ });
       for (let k = 0; k < 60 && (await now.isDisabled().catch(() => true)); k++) await page.waitForTimeout(3000);
