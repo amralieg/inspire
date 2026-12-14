@@ -14,3 +14,4 @@ REQ-425 ugw2 M02_monitor_done FAIL both viewports = HARNESS DEFECT, not product:
 REQ-425 ugw2 Ask Genie BLOCKED-ROW-UNDEFINED: the App has no Ask Genie control (grep of app/ finds Genie only in generated demo/docs files), so the row cannot be walked; needs Amr/coordinator to define it or drop it.
 REQ-425 ugw2 gateway: no 4xx/5xx or console errors on any walked row; no product defect caused by gateway enforcement found, so no lane/c73_ugw fix. Setting key not exposed by any settings API; enforcement evidenced by pay-per-token endpoints refusing with "Please use Unity Gateway" (see ugw rows above).
 REQ-425 ugw2 verdict: product rows PASS at both viewports; REQ-425 not closed as PASS because of M02 harness row and undefined Ask Genie row. Not worked on: Ask Genie, harness patch, rerun of M02. Runs 38021463747303 and 789742986574878 confirmed SUCCESS on my-gcp. App inspire-ugw-c73 RUNNING, not reinstalled.
+DONE 483606076
