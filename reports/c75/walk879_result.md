@@ -3,3 +3,4 @@ REQ-0879_laptop BLOCKED same reason
 REQ-0879_served_build PASS my-adp App inspire-w812-c73 (also c75-walke2e, c76-walk189c, c76-walkdev3, c76-walkgenapp, fw10, fw8, wdev-c75; no active job runs for their service principals; c76-walk102 and c76-fix806o skipped: live runs) serve backend/build/server.js containing "ask the owner for SELECT"; build-info.json has sha null, so merge-base was not possible, content check used instead
 REQ-0879_wording PASS(code) 519d37d88 gives "You can't read N source table(s); ask the owner for SELECT" (ucReads.js runUnreadableTablesText); tests personReads/implementTableReads updated. Not shown live. Case: POST /api/inspire/implement/submit with an unreadable primary table (403 error text), or BuildNext refusal in the UI
 BLOCKED needs a signed-in browser session (CDP/Chrome with an App login) for a UI walk at 1440x900 and 1280x800
+BLOCKED no signed-in browser session for the UI walk
