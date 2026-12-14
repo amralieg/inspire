@@ -17,18 +17,20 @@ export const runWorker = ({ apiPostJson, apiPutJson, inspireDb, warehouseId, ses
   return valueWorker({ apiPostJson, ...where, save: (id, table, answers) => saveAnswers(apiPutJson, where, id, table, answers), currency: () => runCurrencyOf(sessionId) }); // REQ-789
 };
 
-export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, showcase, inspireDb, warehouseId, sessionId }) {
+// C74-REVIEW-PUT-ONLOAD: a save with no person's action runs only once the session row SAYS the person may edit (mayEdit === true). A row not
+// loaded yet, or a row with no answer, is not a yes: a view-only person's page load writes nothing (the server would answer 403).
+export function useAutoValue({ useCases, calculated, apiPostJson, apiPutJson, showcase, mayEdit, inspireDb, warehouseId, sessionId }) {
   const { enqueue } = useValueBulkRun();
   const queued = useRef({ session: '', ids: new Set(), review: false });
   useEffect(() => {
-    if (showcase || !calculated.loaded || !inspireDb || !warehouseId || !sessionId) return;
+    if (showcase || mayEdit !== true || !calculated.loaded || !inspireDb || !warehouseId || !sessionId) return;
     if (queued.current.session !== String(sessionId)) queued.current = { session: String(sessionId), ids: new Set(), review: false };
     if (!queued.current.review && discoverReviewDue(calculated.byId)) { queued.current.review = true; runReviewAfter({ apiPostJson, inspireDatabase: inspireDb, warehouseId, sessionId })()?.catch?.(() => {}); }
     const items = autoValueItems(useCases, calculated.byId).filter((it) => !queued.current.ids.has(it.id));
     if (!items.length) return;
     items.forEach((it) => queued.current.ids.add(it.id));
     enqueue({ sessionId, items, worker: runWorker({ apiPostJson, apiPutJson, inspireDb, warehouseId, sessionId }) });
-  }, [useCases, calculated.loaded, calculated.byId, showcase, inspireDb, warehouseId, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [useCases, calculated.loaded, calculated.byId, showcase, mayEdit, inspireDb, warehouseId, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function ValueBulkRunProvider({ children }) {
