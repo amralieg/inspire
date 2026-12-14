@@ -55,7 +55,7 @@ test('a chosen scenario is forced onto the reply (user input wins)', async () =>
   } finally { await srv.close(); }
 });
 
-test('a reply wrapped in prose or a code fence is read; junk is asked twice then refused with 502', async () => {
+test('a reply wrapped in prose or a code fence is read; junk is asked twice then answered 200 with the use case\'s own pick (C70)', async () => {
   const fenced = harness(['Here you go:\n```json\n' + JSON.stringify(GOOD) + '\n```']);
   const s1 = await listen(fenced.made.app);
   try { assert.equal((await post(s1, { use_case: UC })).status, 200); } finally { await s1.close(); }
@@ -63,7 +63,11 @@ test('a reply wrapped in prose or a code fence is read; junk is asked twice then
   const s2 = await listen(junk.made.app);
   try {
     const r = await post(s2, { use_case: UC });
-    assert.equal(r.status, 502, JSON.stringify(r.data));
+    assert.equal(r.status, 200, JSON.stringify(r.data)); // C70-INFOGRAPHIC-502: a model failure is a 200 with the fallback, never a 502
+    assert.equal(r.data.source, 'fallback');
+    assert.equal(r.data.pick.title, 'Predict churn');
+    assert.ok(r.data.pick.steps.length >= 2 && r.data.pick.steps.every((x) => typeof x === 'string' && x));
+    assert.equal(r.data.pick.hero.value, '$2M');
     assert.equal(junk.asked.length, 2, 'one retry');
   } finally { await s2.close(); }
 });
@@ -82,4 +86,50 @@ test('bad bodies are refused without asking the model, and no model gives 503', 
   const none = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [], responses: { 'GET /api/2.0/serving-endpoints': [{ endpoints: [] }] } });
   const s3 = await listen(none.app);
   try { assert.equal((await post(s3, { use_case: UC })).status, 503); } finally { await s3.close(); }
+});
+
+// C70-INFOGRAPHIC-502: real replies captured from three serving endpoints on a neutral use case (backend/test/fixtures/infographic_model_replies.json).
+const REAL = require('./fixtures/infographic_model_replies.json');
+const wire = (r) => ({ choices: [{ finish_reason: r.finish_reason, message: { content: r.content } }] });
+function harnessWire(pick) {
+  const asked = [];
+  const workspace = ({ path: p, body }) => { if (!p.endsWith('/chat-new/invocations')) return undefined; asked.push(body); return [wire(pick(body, asked.length)), 200]; };
+  return { made: makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [], workspace, responses: ENDPOINTS }), asked };
+}
+
+for (const name of ['opus', 'gpt', 'glm']) {
+  test(`a real ${name} reply is read as the pick (a list of parts with a fenced text, or plain text)`, async () => {
+    const h = harnessWire(() => REAL[name]);
+    const srv = await listen(h.made.app);
+    try {
+      const r = await post(srv, { use_case: UC });
+      assert.equal(r.status, 200, JSON.stringify(r.data));
+      assert.equal(r.data.source, 'model', 'the model reply was used, not the fallback');
+      assert.equal(h.asked.length, 1);
+      assert.ok(r.data.pick.title && r.data.pick.steps.length >= 2);
+    } finally { await srv.close(); }
+  });
+}
+
+test('a reply cut by the token limit (reasoning ate it) is asked again with more room', async () => {
+  const h = harnessWire((body) => (body.max_tokens > 4000 ? REAL.glm_full : REAL.glm_cut));
+  const srv = await listen(h.made.app);
+  try {
+    const r = await post(srv, { use_case: UC });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.source, 'model');
+    assert.equal(h.asked.length, 2);
+    assert.ok(h.asked[1].max_tokens > h.asked[0].max_tokens);
+  } finally { await srv.close(); }
+});
+
+test('an empty reply twice gives 200 with the fallback, and a chosen scenario is kept', async () => {
+  const h = harnessWire(() => REAL.glm_empty);
+  const srv = await listen(h.made.app);
+  try {
+    const r = await post(srv, { use_case: UC, scenario: 'hub' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.source, 'fallback');
+    assert.equal(r.data.pick.scenario, 'hub');
+  } finally { await srv.close(); }
 });
