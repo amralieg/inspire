@@ -10,6 +10,7 @@ const dump = async (n) => {
   const t = await dlg.first().innerText().catch(() => ''); writeFileSync(`${out}/step${n}.txt`, t);
   const c = await dlg.first().evaluate((d) => [...d.querySelectorAll('button,input,select,[role=radio],[role=checkbox]')].map((e) => `${e.tagName}|${e.getAttribute('role') || e.type || ''}|${(e.getAttribute('aria-label') || e.innerText || e.value || '').trim().slice(0, 70)}|dis=${e.disabled}`)).catch(() => []);
   writeFileSync(`${out}/step${n}_controls.txt`, c.join('\n'));
+  const pd = await page.locator('[data-permission-dialog]').first().innerText({ timeout: 2000 }).catch(() => ''); if (pd) writeFileSync(`${out}/step${n}_permission.txt`, pd);
   await page.screenshot({ path: `${out}/step${n}.png` }).catch(() => {});
 };
 await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
