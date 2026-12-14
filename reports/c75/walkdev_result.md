@@ -9,4 +9,4 @@ R03 C70-DOCS-WSLIST-404 PASS 1440x900 and 1280x800 run 1044871931280874 (walks_w
 R04 C66-DOCS-EXPORT404 PASS 1440x900 run 1044871931280874: generated documents, downloaded 11 files from Docs (xlsx, pdf, pptx, json, csv, md), 31x GET /api/workspace/export 200, every file size >0 with correct magic bytes (xlsx 504b0304, pdf 25504446), 0 console errors, 0 4xx/5xx; shots D04_dl01..D04_dl11_desktop_light.png. At 1280x800 only views of the Documents panel were walked, no download: not walked.
 NOT WORKED ON: R02 laptop cause, R03_value harness click timeouts, REQ-812 value map FAIL, R01 CI fix, R04 download at 1280x800. The schema-tick fallback in journey.mjs is local, not committed.
 Deviations: rc_install.py not used. Shots live in the workspace folders named above, not in git.
-DONE PENDING
+DONE 2f9c83fec
