@@ -1,0 +1,307 @@
+{
+ "walk": "walk616_own",
+ "viewport": "desktop",
+ "rows": [
+  {
+   "id": "desktop_O01_open_wizard",
+   "verdict": "PASS",
+   "desc": "click Start New Discovery",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_O01_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Your business"
+  },
+  {
+   "id": "desktop_O02_profile_picker",
+   "verdict": "PASS",
+   "desc": "click profile picker",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_O02_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Your business"
+  },
+  {
+   "id": "desktop_O03_pick_profile",
+   "verdict": "FAIL",
+   "desc": "pick profile option (1 options)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_O03_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Your business"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_P1_pick_card",
+   "verdict": "PASS",
+   "desc": "click card \"Discover use cases from data\"",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S2_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 2)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S2_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Data: which data should go/inspire use?"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S2_catalog_picker",
+   "verdict": "PASS",
+   "desc": "Let me choose > Choose catalogs",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S2_picker",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Data: which data should go/inspire use?"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S2_tick_catalog",
+   "verdict": "PASS",
+   "desc": "tick first catalog",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S3_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 3)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S3_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Classify: what should go/inspire leave o"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S3_classify_ready",
+   "verdict": "PASS",
+   "desc": "classification finished, Next offered",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S4_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 4)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S4_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Links between your tables"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S5_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 5)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S5_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Filters: focus on part of your data"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S6_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 6)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S6_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Domains go/inspire proposes"
+  },
+  {
+   "id": "desktop_OWN-DISCOVER_S6_stop",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery|Domains go/inspire proposes"
+  },
+  {
+   "id": "desktop_OWN-MATCH_P1_pick_card",
+   "verdict": "PASS",
+   "desc": "click card \"Match use cases to existing data\"",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S2_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 2)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S2_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Your use cases"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S2_enter_use_cases",
+   "verdict": "PASS",
+   "desc": "type two use cases",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S3_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 3)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S3_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Data: which data should go/inspire use?"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S3_catalog_picker",
+   "verdict": "PASS",
+   "desc": "Let me choose > Choose catalogs",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S3_picker",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Data: which data should go/inspire use?"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S3_tick_catalog",
+   "verdict": "PASS",
+   "desc": "tick first catalog",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S4_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 4)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S4_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Classify: what should go/inspire leave o"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S4_classify_ready",
+   "verdict": "PASS",
+   "desc": "classification finished, Next offered",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S5_next",
+   "verdict": "PASS",
+   "desc": "click Next (step 5)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_OWN-MATCH_S5_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Links between your tables"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S6_next",
+   "verdict": "FAIL",
+   "desc": "click Next (step 6)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [
+    "POST /api/run/check net::ERR_ABORTED"
+   ]
+  },
+  {
+   "id": "desktop_OWN-MATCH_S6_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Filters: focus on part of your data"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S7_next",
+   "verdict": "FAIL",
+   "desc": "click Next (step 7)",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [
+    "POST /api/run/check net::ERR_ABORTED"
+   ]
+  },
+  {
+   "id": "desktop_OWN-MATCH_S7_controls",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Domains go/inspire proposes"
+  },
+  {
+   "id": "desktop_OWN-MATCH_S7_stop",
+   "verdict": "INFO",
+   "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATABASE|PREVIOUS RUNS|Start New Discovery: match use cases|Domains go/inspire proposes"
+  }
+ ]
+}
