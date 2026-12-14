@@ -1,0 +1,17 @@
+// Build MVP wizard stepping for the live walk (REQ-E2E-01, C77-MVP-WIZARD-STALL). The labels come from the product, never a copy:
+// "Start Use Case MVP with Genie" is the dialog TITLE (a <p>); the last step's button is BUILD_IT_LABEL, and Next turns into "Back to Summary" on a revisit.
+import { BUILD_IT_LABEL, BACK_TO_SUMMARY } from '../../frontend/src/lib/implementWizard.js';
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const BUILD_BUTTON = new RegExp(`^${esc(BUILD_IT_LABEL)}`);
+export const NEXT_BUTTON = new RegExp(`^(Next|${esc(BACK_TO_SUMMARY)})`);
+// Click Next until the build button shows (at most `max` steps); returns true when it is on screen.
+export async function stepToBuild(page, dlg, max = 14) {
+  const build = dlg.getByRole('button', { name: BUILD_BUTTON });
+  for (let k = 0; k < max && !(await build.count()); k++) {
+    const n = dlg.getByRole('button', { name: NEXT_BUTTON });
+    if (!(await n.count())) break;
+    for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+    await n.first().click(); await page.waitForTimeout(k < 3 ? 2500 : 800);
+  }
+  return (await build.count()) > 0;
+}

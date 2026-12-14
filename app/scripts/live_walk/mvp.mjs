@@ -1,0 +1,70 @@
+// Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
+// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N]. Own file; journey.mjs untouched.
+import { stepToBuild, BUILD_BUTTON } from './mvpWizard.mjs';
+import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+
+const a = args();
+const out = a.out;
+const session = a.session;
+if (!session) throw new Error('--session required');
+const res = results(out, { walk: 'journey-mvp', session });
+const meta = { session };
+const browser = await launch();
+const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+const { page, log, viewport, theme } = ctx;
+const dlg = page.locator('[role=dialog]');
+const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+async function row(id, title, fn) {
+  const m = mark(log); const r = { id, title, viewport, theme }; const t0 = Date.now();
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  await settle(page, 1500);
+  r.shot = `shots/${id}_${viewport}_${theme}.png`;
+  await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
+  Object.assign(r, since(log, m));
+  const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
+  r.rag = r.error || dirty ? 'FAIL' : (r.rag || 'PASS');
+  r.seconds = Math.round((Date.now() - t0) / 1000);
+  res.rows.push(r); res.meta = meta; res.save();
+  note(`${r.rag} ${id} ${viewport} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
+  return r;
+}
+const rowOf = (title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }) }).last();
+let uc = a.uc || '';
+await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async () => {
+  await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
+  await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
+  const btn = page.getByRole('button', { name: /^Build MVP/ });
+  meta.buildButtons = await btn.count();
+  if (!meta.buildButtons) throw new Error('no Build MVP button on the list');
+  if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
+  meta.uc = uc;
+});
+await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
+  await rowOf(uc).getByRole('button', { name: /^Build MVP/ }).first().click();
+  await dlg.waitFor({ state: 'visible', timeout: 30000 });
+  if (!(await stepToBuild(page, dlg))) throw new Error('never reached the build button (All Good, Build it Now)');
+  meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
+});
+await row('B03_start', 'All Good, Build it Now starts the MVP', async () => {
+  await dlg.getByRole('button', { name: BUILD_BUTTON }).first().click();
+  await page.waitForTimeout(5000);
+  meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
+});
+await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
+  await page.keyboard.press('Escape').catch(() => {});
+  const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000; let label = '';
+  while (Date.now() - t0 < limit) {
+    await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+    label = await rowOf(uc).getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }).first().innerText().catch(() => '?');
+    note(`mvp cell: ${label}`);
+    if (/Open MVP|Rebuild MVP/.test(label)) break;
+    await page.waitForTimeout(60000);
+  }
+  meta.mvpCell = label;
+  if (!/Open MVP/.test(label)) return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
+  await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
+  meta.openUrl = page.url().replace(APP, '');
+});
+res.meta = meta; res.save();
+await browser.close();
+console.log(`MVP_UC=${uc}`);
