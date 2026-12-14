@@ -6,3 +6,4 @@ REQ-530 PASS tick spacing: ticks 5,6,7,8 evenly spaced (253.8 px x3 desktop, 218
 ISSUE Medium REQ-812: bubble area is not proportional to yearly value because of the R_MIN 12 offset (kept for the 24 px hit target); a $2.2K use case draws at 30% of the area of a $90.1K one. Fix options: r = R_MAX*sqrt(v/max) with a transparent 12 px hit circle, or accept the floor and state it in the row.
 ISSUE Low REQ-812: bubbles UC005/UC012 overlap almost fully and UC010/UC011/UC002 overlap, so one bubble hides another (labels stay readable).
 Artifacts: reports/c72/walkW/ (results.json, shots, harness/walkW.mjs). Left behind: workspace folders inspire_install/fw8_b477d4c4d, w_cp_tar.py, walks/fw8w; volume amrali_semunity.fw8_walk_data.w_stage (holds the 353 MB assets tar copy). Not worked on: other rows, code fixes, merging to dev.
+DONE acb985b6b
