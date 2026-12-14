@@ -23,12 +23,16 @@ const T = [
   ['CHANGE-01Start', '#/start', ['Change'], '01 Start'], ['CHANGE-Theme', '#/start', ['Change'], THEME], ['CHANGE-Change', '#/start', ['Change'], 'Change'],
 ];
 const only = a.only ? String(a.only).split(',') : null;
-const find = (label) => page.locator('button, a[href], [role=tab], [role=button], summary').filter({ hasText: label }).filter({ visible: true });
+const SEL = 'button, a[href], [role=tab], [role=button], summary';
 const pick = async (label) => {
-  const all = find(label); const n = await all.count();
-  if (typeof label === 'string') for (let i = 0; i < n; i++) { const t = ((await all.nth(i).innerText().catch(() => '')) || (await all.nth(i).getAttribute('aria-label')) || '').trim().replace(/\s+/g, ' '); if (t === label) return all.nth(i); }
-  if (typeof label === 'string') { const al = page.locator(`[aria-label="${label}"]`).filter({ visible: true }); if (await al.count()) return al.first(); }
-  return n ? all.first() : null;
+  const all = page.locator(SEL); const n = await all.count(); const hits = [];
+  for (let i = 0; i < n; i++) {
+    const el = all.nth(i);
+    const [txt, vis] = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return [(e.getAttribute('aria-label') || e.innerText || e.title || '').trim().replace(/\s+/g, ' '), r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden']; }).catch(() => ['', false]);
+    if (!vis) continue;
+    if (typeof label === 'string' ? txt === label || txt.replace(/\s+/g, ' ').endsWith(label) && txt.length <= label.length + 4 : label.test(txt)) hits.push(el);
+  }
+  return hits.length ? hits[0] : null;
 };
 const snap = (el) => el.evaluate((e) => {
   const d = document; const own = e.closest('button,a,[role=button],[role=tab],summary') || e;
@@ -54,7 +58,7 @@ for (const [id, route, path, label] of T) {
   if (!el) { res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label) }); res.save(); console.log(id, 'NOT-FOUND'); continue; }
   const s0 = await snap(el); reqs.length = 0;
   await el.click({ timeout: 8000 }).catch(() => {}); await settle(page, 1200);
-  const el2 = (await pick(typeof label === 'string' ? label : THEME)) || (await pick(THEME));
+  const el2 = (await pick(label)) || (typeof label === 'string' ? null : await pick(THEME)) || (await pick(THEME));
   const s1 = el2 ? await snap(el2) : { ...s0, gone: true };
   await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
   const kinds = [];
@@ -62,6 +66,7 @@ for (const [id, route, path, label] of T) {
   if (s0.theme !== s1.theme) kinds.push('theme-changed'); if (s0.dialogs !== s1.dialogs) kinds.push('dialog');
   if (s0.heads !== s1.heads) kinds.push('headings'); if (s0.textHash !== s1.textHash) kinds.push('page-text');
   if (s0.ownText !== s1.ownText || s0.ownLabel !== s1.ownLabel) kinds.push('control-label-flipped'); if (s0.ownAria !== s1.ownAria) kinds.push('aria-state');
+  if (s1.gone) kinds.push('control-gone');
   if (reqs.length) kinds.push(`requests:${[...new Set(reqs)].join(';').slice(0, 120)}`);
   const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
   const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
