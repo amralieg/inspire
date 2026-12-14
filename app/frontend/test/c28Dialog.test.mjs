@@ -217,3 +217,17 @@ test('REQ-621: an infographic file is named infograph and the PDF is named catal
   const names = O.planFiles(d, ONE).map((f) => f.name).sort();
   assert.deepEqual(names, ['AI3-U7 Calculate Price Elasticity_catalog_de.pdf', 'AI3-U7 Calculate Price Elasticity_catalog_en.pdf', 'AI3-U7 Calculate Price Elasticity_infograph_de.pdf', 'AI3-U7 Calculate Price Elasticity_infograph_en.pdf']);
 });
+
+// C72-SELECTALL-NO-INFOGRAPHIC (REQ-620): a selection can also make the infographic, one per selected use case.
+test('(a3) an overall selection offers the infographic and, once ticked, plans one per use case; unticked or unflagged plans none', () => {
+  assert.ok(O.kindsOffered('one').includes('infographic'), 'must-fail before: the overall wizard offered pptx, pdf and xlsx only');
+  assert.deepEqual(O.kindsOffered('one').filter((k) => k !== 'infographic').sort(), ['pdf', 'pptx', 'xlsx']);
+  const d = O.defaultDocOptions('English');
+  const on = O.planFiles({ ...d, layout: 'one', kinds: ['infographic', 'pdf', 'xlsx', 'pptx'], selectionInfographic: true, businessName: 'Acme' }, ARGS.useCases);
+  assert.equal(on.filter((f) => f.kind === 'infographic').length, ARGS.useCases.length, 'one infographic per selected use case');
+  assert.equal(on.length, ARGS.useCases.length + 3, 'plus the three overall files');
+  assert.equal(on.filter((f) => f.kind === 'infographic').every((f) => f.useCaseIds.length === 1), true);
+  // must-keep: the kind alone, without the wizard's flag, still plans no overall infographic (test a)
+  assert.ok(!O.planFiles({ ...d, layout: 'one', kinds: ['infographic', 'pdf'], businessName: 'Acme' }, ARGS.useCases).some((f) => f.kind === 'infographic'));
+  assert.equal(O.infographicPlanned({ ...d, layout: 'each', kinds: ['infographic'] }), true);
+});

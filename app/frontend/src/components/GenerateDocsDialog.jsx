@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ModalDialog from './ModalDialog';
 import { ColumnsPage, DocsHeader, DocumentsPage, IncludePage, LayoutPage, LayoutStepPage, ReviewPage, StylePage, TITLES, VibePage } from './GenerateDocsPages.jsx';
 import { infographicFor } from '../lib/docgen/infographicApi.js';
-import { defaultDocOptions, docPages, planFiles } from '../lib/docgen/docOptions.js';
+import { defaultDocOptions, docPages, infographicPlanned, planFiles } from '../lib/docgen/docOptions.js';
 import { buildDocModel } from '../lib/docgen/docModel.js';
 import { infographicSvg } from '../lib/docgen/docSvg.js';
 import { buildAgentModel } from '../lib/docgen/agentModel.js';
@@ -29,7 +29,7 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
   const set = (patch) => setOptions((o) => ({ ...o, ...patch }));
 
   const pages = docPages(options);
-  const withInfographic = options.layout === 'each' && options.kinds.includes('infographic'); // C28 (REQ-570): the infographic is per use case only
+  const withInfographic = infographicPlanned(options); // C28 (REQ-570): the infographic is per use case only
   const at = Math.max(0, pages.indexOf(pageId));
   const planOptions = { ...options, businessName, runTotal };
   const plan = useMemo(() => planFiles(planOptions, useCases), [options, businessName, useCases, runTotal]); // eslint-disable-line react-hooks/exhaustive-deps

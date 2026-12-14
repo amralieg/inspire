@@ -227,22 +227,28 @@ export function textPreview(ext, raw) {
   return { type: ext === 'md' ? 'markdown' : 'json', text: cut ? text.slice(0, TEXT_PREVIEW_CHARS) : text, totalChars: text.length, cut };
 }
 
-// C28 (REQ-570): the overall documents of a run, by format. Excel, PDF and PowerPoint only: the infographic is a use case document, and so is a
-// deck or brief the wizard made for one use case (docgen names those `<business>_deck_<id>` / `<business>_brief_<id>`).
+// C28 (REQ-570): the overall documents of a run, by format. Excel, PDF and PowerPoint; a deck or brief the wizard made for one use case (docgen names
+// those `<business>_deck_<id>` / `<business>_brief_<id>`) is a use case document. C72-INFOGRAPHIC-NOT-IN-DOCLIST (REQ-574): the infographics the wizard
+// saved (one per use case, `<id> <name>_infograph_en.pdf`) get their own "Infographics" row, shown only when there are some, so each can be downloaded.
 export const OVERALL_DOC_FORMATS = [
   { id: 'xlsx', label: 'Excel', extensions: ['xlsx', 'xls'] },
   { id: 'pdf', label: 'PDF', extensions: ['pdf'] },
   { id: 'pptx', label: 'PowerPoint', extensions: ['pptx'] },
 ];
+const INFOGRAPH_NAME = /infograph/i;
+const INFOGRAPHIC_FORMAT_ROW = (files) => ({ id: 'infographic', label: 'Infographics', extensions: [], files });
 const safeId = (id) => String(id ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
-  const own = (name) => /infograph/i.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
-  const list = (Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && !own(String(f.name || '')));
+  const own = (name) => ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
+  const all = (Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && !own(String(f.name || '')));
+  const infographs = all.filter((f) => INFOGRAPH_NAME.test(String(f.name || '')));
+  const list = all.filter((f) => !infographs.includes(f));
   const known = OVERALL_DOC_FORMATS.flatMap((format) => format.extensions);
   const other = list.filter((f) => !known.includes(fileExtension(f)));
   // Files of an older run (Markdown, CSV, JSON, any other extension) stay reachable in one "Other files" row, shown only when there are some.
   return [...OVERALL_DOC_FORMATS.map((format) => ({ ...format, files: filesNewestFirst(list.filter((f) => format.extensions.includes(fileExtension(f)))) })),
+    ...(infographs.length ? [INFOGRAPHIC_FORMAT_ROW(filesNewestFirst(infographs))] : []),
     ...(other.length ? [{ id: 'other', label: 'Other files', extensions: [], files: filesNewestFirst(other) }] : [])];
 }

@@ -8,6 +8,10 @@ const DEFAULT_KINDS = DOC_KINDS.filter((k) => k !== 'docx' && k !== 'infographic
 
 // C28 (REQ-570): the overall (all use cases together) documents are Excel, PDF and PowerPoint; the infographic is per use case only.
 export const OVERALL_KINDS = ['xlsx', 'pdf', 'pptx'];
+// C72-SELECTALL-NO-INFOGRAPHIC (REQ-620): a selection also offers the infographic, made one per selected use case. It is opt-in (options.selectionInfographic,
+// set by the wizard when the card is ticked), so the overall kinds above stay Excel, PDF and PowerPoint and kindsOnLayout still drops it on "overall".
+export const kindsOffered = (layout) => (layout === 'each' ? [...DOC_KINDS] : ['infographic', ...OVERALL_KINDS]);
+export const infographicPlanned = (options) => (options.kinds || []).includes('infographic') && (options.layout === 'each' || options.selectionInfographic === true);
 export const kindsForLayout = (layout) => (layout === 'each' ? [...DOC_KINDS] : [...OVERALL_KINDS]);
 // C29 (REQ-570): switching to "each use case" ticks the infographic, as the layout copy says; switching to overall drops it.
 export const kindsOnLayout = (kinds, layout) => [...kinds.filter((k) => kindsForLayout(layout).includes(k)), ...(layout === 'each' && !kinds.includes('infographic') ? ['infographic'] : [])];
@@ -81,6 +85,7 @@ export function docPages(options) {
 export function defaultDocOptions(language = 'English', count = 2) {
   return {
     kinds: [...DEFAULT_KINDS],
+    selectionInfographic: false, // REQ-620: an infographic per use case for an overall selection; the wizard sets it when that card is ticked
     layout: count === 1 ? 'each' : 'one', // D8: one use case means one file per type
     includeInfographic: true, // D14: the PDF ends with the infographic page unless the person turns it off
     layouts: {}, // D9: the layout picked per document type; none picked means the recommended one
@@ -106,7 +111,7 @@ const safe = (s) => String(s ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^
 // Infographic: one PDF per use case (C28), none for the overall run. PowerPoint and the PDF brief follow the layout. Excel: one. Repeated per language.
 export function planFiles(options, useCases = []) {
   const ids = (useCases || []).map((u, i) => trackingIdOf(u) || String(i + 1));
-  const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || options.layout === 'each'); // C28: no overall infographic
+  const kinds = (options.kinds || []).filter((k) => k !== 'infographic' || infographicPlanned(options)); // C28: no overall infographic unless the selection asked for one (REQ-620)
   const biz = safe(options.businessName) || 'go/inspire';
   const multi = (options.languages || []).length > 1;
   const partial = options.runTotal > ids.length ? `_${ids.length}_selected` : ''; // C38-C03br3-05: a file of some of the run's use cases never takes the run-level file's name
