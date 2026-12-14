@@ -12,3 +12,4 @@ NOT PROVEN on this build (rows touched by frontend commits newer than the served
 - R01, R02, R03, R05: no unshipped commit touches them (the ResultsPage.jsx one-line change in 7270d20d4 is the value box only). They are PROVEN for the served build only, not for dev head 5583fc409.
 NOT RUN (other builders, brief scope): MVP build, install of a generated App, use it, vibe, uninstall; docs Generate.
 Tooling only, no product code: app/scripts/live_walk/ (copied from c72 walkO) with walk_o.mjs fixed (chips row: Type select block removed, filter reset; docs list waits for files) and probe515.mjs (read-only probe). Skipped: nothing destructive.
+DONE 6b3f57ef4
