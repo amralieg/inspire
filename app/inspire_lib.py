@@ -22637,6 +22637,11 @@ def implement_app_focus_prompt(use_case: dict, spec: dict, page: dict, columns: 
               f"{caps.get('ask_words', 12)} per ask line; each step has {caps.get('ask', [2, 3])[0]} to {caps.get('ask', [2, 3])[1]} ask lines.",
               "- Plain business words only: never a column name, a table name, code or SQL in any text the user reads.",
               "- Vary the visual story: do not give every step the same block, and do not copy an example's block order.",
+              "- The decide choices are the actions the use case and the user's directives state for one record (for example to approve it, "
+              "act on it or set it aside), each mapped to the nearest allowed action; the card offers them on every step, so write each label as a "
+              "verb a person clicks.",
+              "- An answer template names a number only through the {value} slot, which the page rounds and writes with units; never write a "
+              "raw figure, a decimal tail or a 0 stand-in for missing data, because a missing value shows as \"not available\".",
               "- The queue names the open records, ordered by one of the columns above, with an optional cohort column.",
               f"- The spec has version 1, technique_kind {kind}, a tour of 1 to 5 stops, a queue, the steps and the decide object.",
               "- " + NO_EM_DASH_RULE]

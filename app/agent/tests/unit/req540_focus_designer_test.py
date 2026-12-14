@@ -222,3 +222,13 @@ def test_the_page_json_the_app_bundle_writes_holds_the_focus_spec(agent_ns, tmp_
     written = json.loads(seen2["deployed"][0][1]["pages/n01_u01.json"])
     assert written["focus_spec"] == design and written["focus_spec_source"] == "designed", written.get("focus_spec_reason")
     assert context2["artifacts"]["app"]["focus_spec"] == design
+
+
+def test_the_prompt_asks_for_click_decisions_and_people_numbers(agent_ns, tmp_path):
+    """C72-GENAPP-NODECISION REQ-445: the decide choices come from the use case, and a number is only ever the rounded {value} slot."""
+    inst, context, _seen, asked, page = _flow(agent_ns, tmp_path, [_design("driver_breakdown", SEQ_A)])
+    _run(inst, context, page, "U1", "driver_breakdown")
+    prompt = _calls(asked, "implement_app_focus")[0]["prompt"]
+    assert "actions the use case and the user's directives state" in prompt
+    assert "offers them on every step" in prompt
+    assert "{value} slot" in prompt and "not available" in prompt

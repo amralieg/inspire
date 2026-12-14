@@ -76,3 +76,30 @@ test('every getRecords limit the web shell asks for is within the server list_ro
     }
   }
 });
+
+// C72-GENAPP-NODECISION REQ-445: every card offers a decision, and its numbers are for people.
+import { choicesOf, fillAnswer, NOT_AVAILABLE } from '../src/focus.js';
+
+test('a card whose spec has no usable decision still offers the record actions (must fail before: only Back, Next, Skip)', () => {
+  assert.deepEqual(choicesOf({}).map((c) => c.action), ['done', 'not_an_issue', 'snooze', 'assign']);
+  assert.deepEqual(choicesOf({ decide: { choices: [{ label: 'Approve', action: 'approve' }] } }).map((c) => c.action), ['done', 'not_an_issue', 'snooze', 'assign']);
+  assert.deepEqual(choicesOf({}, ['done']).map((c) => c.action), ['done']);
+});
+
+test('a card keeps the decisions its spec states (must keep)', () => {
+  const own = { decide: { choices: [{ label: 'Mark done', detail: 'Close it', action: 'done' }, { label: 'Snooze', detail: 'Later', action: 'snooze' }] } };
+  assert.deepEqual(choicesOf(own).map((c) => c.label), ['Mark done', 'Snooze']);
+});
+
+test('the answer line rounds a raw float and never prints a long decimal tail (must fail before)', () => {
+  const line = fillAnswer('{record} drew {value} members.', { m: 0.15761234567 }, { value: 'm' }, 'Alpha');
+  assert.ok(!/\d\.\d{3,}/.test(line), line);
+  assert.equal(line, 'Alpha drew 0.16 members.');
+});
+
+test('the answer line says not available for a missing value, never an empty gap or 0 (must fail before)', () => {
+  for (const row of [{ m: null }, { m: '' }, {}, { m: 'n/a' }]) {
+    assert.equal(fillAnswer('{record} drew {value} members.', row, { value: 'm' }, 'Alpha'), `Alpha drew ${NOT_AVAILABLE} members.`, JSON.stringify(row));
+  }
+  assert.equal(fillAnswer('{value}', { m: 0 }, { value: 'm' }, 'A'), '0', 'a real zero stays 0');
+});

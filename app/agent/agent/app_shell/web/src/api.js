@@ -146,14 +146,17 @@ export const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(
 // The server reads an action id only where the values cannot say what the write is. Update, Done and Snooze are read from their
 // values (shell_actions.action_for_values), so their body keeps the shape every version reads; any other id is sent.
 const VALUE_NAMED_ACTIONS = ['update', 'done', 'snooze'];
+// C72-GENAPP-NODECISION: a saved decision tells the value chip to read the counter again, from every screen that decides.
+export const RECORD_ACTED = 'inspire:record-acted';
+const acted = (got) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(RECORD_ACTED)); return got; };
 export const actRecords = async (body) => {
   const sent = { request_id: requestId(), ...body };
   if (VALUE_NAMED_ACTIONS.includes(sent.action)) delete sent.action;
   try {
-    return await json('POST', 'records/act', sent);
+    return acted(await json('POST', 'records/act', sent));
   } catch (err) {
     if (err?.status) throw err;
-    return json('POST', 'records/act', sent);
+    return acted(await json('POST', 'records/act', sent));
   }
 };
 export const writeRecord = (kind, body) => (kind === 'act' ? actRecords(body) : json('POST', `records/${kind}`, body));

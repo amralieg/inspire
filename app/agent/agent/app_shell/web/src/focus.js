@@ -1,4 +1,5 @@
 // REQ-542: the pure rules of the One-by-One wizard. The App renders page.focus_spec; nothing here calls a model.
+import { formatValue } from './format.js';
 import { DEFAULT_ACTIONS } from './focusSpec.js';
 import { resolveWorkMode } from './onboarding.js';
 import { DISMISSED, DONE, statusKind } from './records.js';
@@ -52,6 +53,39 @@ export function decideChoices(spec, allowed) {
   const list = spec?.decide?.choices ?? spec?.choices;
   const ok = new Set(allowed == null ? DEFAULT_ACTIONS : allowed);
   return Array.isArray(list) ? list.filter((c) => ok.has(c?.action)) : [];
+}
+
+// C72-GENAPP-NODECISION: a card always offers a decision. When the spec lists none the App can act on, the record action set stands in, so the
+// owner is never left with only Back, Next and Skip.
+export const FALLBACK_CHOICES = [
+  { label: 'Mark done', detail: 'Close this record as handled.', action: 'done' },
+  { label: 'Not an issue', detail: 'Dismiss it with a reason.', action: 'not_an_issue' },
+  { label: 'Snooze', detail: 'Bring it back on a date.', action: 'snooze' },
+  { label: 'Assign', detail: 'Hand it to someone.', action: 'assign' },
+];
+export function choicesOf(spec, allowed) {
+  const own = decideChoices(spec, allowed);
+  if (own.length) return own;
+  const ok = new Set(allowed == null ? DEFAULT_ACTIONS : allowed);
+  return FALLBACK_CHOICES.filter((c) => ok.has(c.action));
+}
+
+export const NOT_AVAILABLE = 'not available';
+const PLACEHOLDER = /^(n\/?a|na|nan|null|none|undefined|-+)$/i;
+const plainNumber = (n) => {
+  const a = Math.abs(n);
+  return a >= 1000 ? formatValue(n, 'number') : n.toLocaleString('en-US', { maximumFractionDigits: a < 1 ? 2 : a < 100 ? 1 : 0 });
+};
+// C72-GENAPP-NODECISION: the sentence under a step names the record's number for people: rounded, and a missing value is "not available",
+// never a raw float, an empty gap or a 0 placeholder.
+export function fillAnswer(template, row, bind, name, reference) {
+  const raw = row?.[bind?.value];
+  const text = typeof raw === 'string' ? raw.trim() : raw;
+  const n = typeof text === 'number' || (typeof text === 'string' && text !== '') ? Number(text) : NaN;
+  const missing = text == null || text === '' || (typeof text === 'string' && PLACEHOLDER.test(text)) || (typeof text === 'number' && !Number.isFinite(text));
+  const shown = missing ? NOT_AVAILABLE : Number.isFinite(n) ? plainNumber(n) : formatValue(text, 'text');
+  const words = { record: name, value: shown, reference: reference || 'the rest of the list' };
+  return String(template || '').replace(/\{(\w+)\}/g, (_, k) => words[k] ?? '');
 }
 
 // log: [{ key, action }] where action 'skip' is a skipped item.

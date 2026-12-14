@@ -6,7 +6,7 @@ import { genieAnswer, genieOn } from './genieAsk.js';
 import { guideOf } from './guide.js';
 import { StepBody } from './GuidedAnswer.jsx';
 import { GenieMark } from './icons.jsx';
-import { actionValues, decideChoices, FOCUS_MODE, NOTE_FIELDS, queueOf, stepsOf, summaryOf } from './focus.js';
+import { actionValues, choicesOf, fillAnswer, FOCUS_MODE, NOTE_FIELDS, queueOf, stepsOf, summaryOf } from './focus.js';
 import { useMyView } from './MyView.jsx';
 import { motionOf } from './onboarding.js';
 import { prefersReduced } from './viz/motion.js';
@@ -44,12 +44,6 @@ async function getCompare(page, key, mode, measure, cohortColumn, keys) {
   return response.json();
 }
 
-function fill(template, row, bind, name, reference) {
-  const value = row?.[bind?.value];
-  const words = { record: name, value: value == null ? '' : String(value), reference: reference || 'the rest of the list' };
-  return String(template || '').replace(/\{(\w+)\}/g, (_, k) => words[k] ?? '');
-}
-
 function Visual({ step, rows, row, level }) {
   const Block = BLOCKS[step.visual.block];
   const box = useRef(null);
@@ -68,7 +62,7 @@ function StepView({ step, rows, row, name, kind, level, reference, children }) {
     <div className="focus-step" data-focus-step data-step-id={step.id}>
       <h3 className="focus-q" data-focus-question>{step.question}</h3>
       <Visual step={step} rows={rows} row={row} level={level} />
-      <p className="focus-line" data-focus-line>{fill(step.answer_template, row, step.visual.bind, name, reference)}</p>
+      <p className="focus-line" data-focus-line>{fillAnswer(step.answer_template, row, step.visual.bind, name, reference)}</p>
       <div className="focus-terms"><Terms step={step} kind={kind} row={row} name={name} /></div>
       {children}
     </div>
@@ -212,7 +206,7 @@ export function FocusStack({ spec, rows, row, kind, pageId }) {
 
 export default function Focus({ app, page, spec, filters, prefs, start, onSwitch, onCount, onPlace, onChanged }) {
   const steps = stepsOf(spec);
-  const choices = decideChoices(spec);
+  const choices = choicesOf(spec);
   const level = motionOf(prefs || {}, prefersReduced());
   const kind = page.kind || spec.technique_kind;
   const [load, setLoad] = useState({ items: null, error: '' });
@@ -291,7 +285,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
         <h2 className="focus-name">{name}</h2>
         <StepView key={step.id} step={step} rows={items} row={row} name={name} kind={kind} level={level}>
           {step.visual.compare && !gone && <Compare key={`${key}:${step.id}`} page={page} spec={spec} step={step} row={row} items={items} level={level} onGone={() => setGone(true)} />}
-          {last && <Decide choices={choices} busy={busy || checked} onPick={pick} />}
+          <Decide choices={choices} busy={busy || checked} onPick={pick} />
           {checked && <svg className="focus-check" viewBox="0 0 24 24" role="img" aria-label="Saved"><path d="M5 13l4 4 10-10" /></svg>}
           {problem && <p className="focus-problem" role="alert">{problem}</p>}
           <AskHere app={app} page={page} step={step} row={row} name={name} kind={kind} />
