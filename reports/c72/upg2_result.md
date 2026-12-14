@@ -1,0 +1,12 @@
+# upg2: REQ-UPG-01 forward-compatible upgrade (my-gcp)
+App https://inspire-upg2-c72-8259555029405006.gcp.databricksapps.com, schema amrali_cat._inspire_upg2_c72, v1.6.0 -> d337aecc6 (v1.6.2-rc.7). Session 1797234864338951397, use case N01-U01.
+REQ-UPG-01-install160 PASS v1.6.0 release installer, run 919210999997012 (first two runs failed: App compute STARTING, then catalog grant missing; fixed by granting the App SP CREATE SCHEMA/USE CATALOG, source SELECT, folder CAN_READ); served bundle index-Dou8aHcX.js, wizard skipped
+REQ-UPG-01-seed PASS Discover run 260884897052396 SUCCESS, 16 use cases; N01-U01 answers v1 (money fixed 1250 USD, kpi revenue, holdout 0.15) + profile "Upgrade profile" saved through API (seed2 run 418413261822615), not through UI clicks
+REQ-UPG-01-pre-shots PASS pre_session_desktop, pre_usecase_desktop, pre_settings_desktop in /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/upg2_pre_20261214T08*/shots (walk run 669059126523086), 1440x900 only, 0 console errors, 0 4xx/5xx. Caveat: the #/build route showed the use-case list, not the detail panel, so pre_usecase and pre_settings do not show the saved values
+REQ-UPG-01-upgrade PASS install_sha.py d337aecc6db01af96d092eb2f2279d689dcc738b, run 117613412544512; served bundle index-C2eAZrSE.js == build, agentVersion v1.6.2-rc.7, envSkipsSetupWizard true
+REQ-UPG-01-no-wizard PASS /api/defaults envSkipsSetupWizard true after upgrade; no wizard text on #/review (walk run 380757515650203)
+REQ-UPG-01-ui-open-session PASS #/review/<session> opens the v1.6.0 session on the new build at 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx; shots ui-open-session_desktop/_laptop in /Workspace/Users/amr.ali@databricks.com/inspire_c47/walks/upg2_post_20261214T082156Z/shots
+REQ-UPG-01-settings-selection FAIL-UNPROVEN API: GET value/answers after upgrade returns the same money/kpi/holdout values (api_post.json, same saved_at). UI: the Build page opened the use-case list only, I did not click into N01-U01 to see the values rendered, so the UI check is NOT done (screens settings-selection_desktop/_laptop show the list)
+REQ-UPG-01-new-run BLOCKED not finished: new Discover run job run 369077208847765, session 1797236559855210405, started 08:22 on v1.6.2-rc.7 (launch accepted, 202 then running); not waited to ready, time budget reached
+Not worked: UI click-through into a use case detail, UI seeding, my-uae.
+WAITING 369077208847765
