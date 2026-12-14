@@ -2,4 +2,4 @@ Root cause (run 599538231068893, task runs 837784671561439 and 496018351282015, 
 REQ-0879_desktop FAIL submit 409 "the preview cannot run because these source tables are missing or not readable: walk879_no_catalog.no_schema.no_table (the primary table, not found). Open Edit," ; shot shots/REQ-0879_desktop.png
 REQ-0879_laptop FAIL same 409 text ; shot shots/REQ-0879_laptop.png
 Proposed issue row (severity Medium, product): a build whose swapped primary table does not exist is refused with 409 "missing", never reaching the 403 "ask the owner for SELECT" path; the 403 path (backend test tableCannotRead) is only covered for a table that exists but is unreadable. Decide whether a not-found table should answer 409 (current, and the UI tests in implement.ui.test.mjs and inspireImplement.test.js assert this wording) or 403, and make REQ-0879's walk use a table that exists but the person cannot read, since a table nobody can see is indistinguishable from a missing one to the caller.
-DONE 260a516f0e
+DONE 201a7d0849
