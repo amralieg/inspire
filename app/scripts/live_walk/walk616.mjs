@@ -6,7 +6,7 @@ const a = args(); const out = a.out;
 const DEPTH = Number(a.depth || 2); const BUDGET_MS = Number(a.budget || 2400) * 1000; const t0 = Date.now();
 const ROUTES = (a.routes || '#/home,#/start,#/launch,#/generate-data,#/runs,#/run,#/build,#/monitor,#/review,#/demo').split(',');
 const VP = a.viewport || 'desktop';
-const SKIP = /\b(delete|remove|discard|reset|clear all|terminate|cancel run|stop|kill|sign out|log ?out|launch|begin discovery|generate|submit|run discover|start run|build mvp|deploy|publish|install|apply|save)\b/i;
+const SKIP = /\b(delete|remove|discard|reset|clear all|terminate|cancel run|stop|kill|sign out|log ?out|launch|begin discovery|generate|submit|run discover|start run|build mvp|deploy|publish|install|apply|save|archive)\b/i;
 const res = results(out, { walk: 'walk616', viewport: VP });
 const browser = await launch();
 const ctx = await openContext(browser, { viewport: VP, theme: 'light' });
@@ -56,8 +56,18 @@ async function load(route) {
   await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await settle(page, 9000);
 }
+// The Start wizard is a modal overlay: close it (Escape, then Cancel) so the next control is not covered and times out as UNCLICKABLE.
+async function closeOverlay() {
+  for (let k = 0; k < 3; k++) {
+    if (!(await page.locator('[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]').count())) return;
+    await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(400);
+    const c = page.locator('[role=dialog],[aria-modal=true]').first().getByRole('button', { name: /^(cancel|close)$/i });
+    if (await c.count()) await c.first().click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(400);
+  }
+}
 async function replay(route, path) {
   await load(route);
+  await closeOverlay();
   for (const step of path) {
     const items = await enumerate();
     const it = items.find((x) => x.label === step.label && x.tag === step.tag);
@@ -113,7 +123,7 @@ async function walk(route, path, depth) {
     res.rows.push({ id: `C${++n}`, verdict: dead ? 'FAIL-REF' : outcome === 'WRONG-TARGET' ? 'FAIL' : 'PASS', outcome, desc: name, after: page.url().replace(APP, ''), expectedHash: hashTarget || undefined, opened: s1.dialogs > s0.dialogs ? 'dialog' : s0.url !== s1.url ? 'page' : s0.heads !== s1.heads ? 'section' : s0.own !== s1.own ? 'state' : undefined }); res.save();
     const sig = (await enumerate()).map((x) => x.label).join('|');
     if ((page.url() !== before || sig !== baseSig) && depth > 1) children.push({ label: it.label, tag: it.tag });
-    await page.keyboard.press('Escape').catch(() => {});
+    await closeOverlay();
   }
   if (depth > 1) for (const c of children) await walk(route, [...path, c], depth - 1);
 }

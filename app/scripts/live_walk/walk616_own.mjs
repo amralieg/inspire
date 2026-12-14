@@ -51,7 +51,7 @@ async function path(card, tag) {
   let ns = await nextState(); st = await state();
   await row(`${tag}_P1_pick_card`, `click card "${card}"`, m, ns.enabled, `Next enabled ${ns.enabled}; footer ${st.text.slice(-120)}`);
   if (!ns.enabled) return;
-  for (let i = 2; i < 9; i++) {
+  for (let i = 2; i < 14; i++) {
     m = mark(log); before = st;
     await d.getByRole('button', { name: /^next$/i }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 2500); st = await state();
     const step = (st.text.match(/(\d)\. [A-Za-z &]+(?=.*?(?:Cancel|Back|$))/) || [''])[0];
@@ -70,6 +70,8 @@ async function path(card, tag) {
     const sel = d.locator('select'); for (let k = 0; k < await sel.count(); k++) { const o = await sel.nth(k).locator('option').allInnerTexts().catch(() => []); const v = o.find((x) => x.trim() && !/select|choose|none/i.test(x)); if (v) await sel.nth(k).selectOption({ label: v }).catch(() => {}); }
     const cb = d.getByRole('checkbox'); if (await cb.count()) await cb.first().check().catch(() => {});
     ns = await nextState();
+    // a step that computes (grouping, join search) locks Next until it finishes: wait up to 10 min, as a user does, before calling it stuck
+    for (let w = 0; w < 120 && ns.n && !ns.enabled; w++) { await page.waitForTimeout(5000); ns = await nextState(); }
     if (!ns.n || !ns.enabled) { info(`${tag}_S${i}_stop`, st); break; }
   }
 }
