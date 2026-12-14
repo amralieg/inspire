@@ -1,0 +1,1545 @@
+{
+ "walk": "walk616",
+ "viewport": "laptop",
+ "app": "<host>",
+ "started": "2026-12-14T15:57:00.997Z",
+ "rows": [
+  {
+   "id": "P001",
+   "verdict": "PAGE",
+   "route": "#/home",
+   "path": [],
+   "url": "/#/home",
+   "controls": [
+    "button:Discover",
+    "button:Analyze",
+    "button:How it works",
+    "button:Agent",
+    "button:What you get",
+    "button:Try it",
+    "button:Switch to dark mode",
+    "button:Get Started",
+    "a:go/inspire GitHub Issues page"
+   ]
+  },
+  {
+   "id": "C2",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Discover",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C3",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Analyze",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C4",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/home > How it works",
+   "after": "/#/home"
+  },
+  {
+   "id": "C5",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Agent",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C6",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > What you get",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C7",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Try it",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C8",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Switch to dark mode",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C9",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Get Started",
+   "after": "/#/start",
+   "opened": "page"
+  },
+  {
+   "id": "S10",
+   "verdict": "SKIPPED",
+   "desc": "#/home > go/inspire GitHub Issues page",
+   "reason": "external link"
+  },
+  {
+   "id": "P011",
+   "verdict": "PAGE",
+   "route": "#/home",
+   "path": [
+    "Get Started"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:03 Review",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:Start New Discovery"
+   ]
+  },
+  {
+   "id": "C12",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Get Started > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C13",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/home > Get Started > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C14",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Get Started > 03 Review",
+   "after": "/#/review",
+   "opened": "page"
+  },
+  {
+   "id": "C15",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Get Started > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C16",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/home > Get Started > Switch to light mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C17",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/home > Get Started > Start New Discovery",
+   "after": "/#/start",
+   "opened": "dialog"
+  },
+  {
+   "id": "P018",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:03 Review",
+    "button:05 Run",
+    "button:Switch to dark mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Show the 1 business",
+    "button:Show the 2 runs",
+    "button:Show the runs that found the 65 use cases",
+    "button:Show the runs that found the 1 domain",
+    "button:Recent",
+    "button:Value",
+    "button:Open the demo",
+    "button:Live walk Latest for Live walk <catalog> 2h ago Discover Us",
+    "div:DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+    "button:25 use cases",
+    "button:8 good quality",
+    "button:15 high priority",
+    "button:1 domain",
+    "button:0 MVPs built",
+    "button:0 building",
+    "button:0 failed",
+    "button:Open run Live walk",
+    "button:Download run Live walk",
+    "button:More for Live walk, 2h ago",
+    "button:Live walk <catalog> 2h ago Discover Use Cases Finished 21 u",
+    "div:DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+    "button:21 use cases",
+    "button:7 good quality",
+    "button:11 high priority"
+   ]
+  },
+  {
+   "id": "C19",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C20",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C21",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 03 Review",
+   "after": "/#/review",
+   "opened": "page"
+  },
+  {
+   "id": "C22",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C23",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Switch to dark mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C24",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > View all runs",
+   "after": "/#/review",
+   "opened": "page"
+  },
+  {
+   "id": "C25",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs",
+   "after": "/#/start",
+   "opened": "section"
+  },
+  {
+   "id": "C26",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Start New Discovery",
+   "after": "/#/start",
+   "opened": "dialog"
+  },
+  {
+   "id": "C27",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C28",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Change",
+   "after": "/#/start"
+  },
+  {
+   "id": "C29",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > TOTALS IN THIS GO/INSPIRE DATABASE",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C30",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Recent",
+   "after": "/#/start"
+  },
+  {
+   "id": "C31",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C32",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Open the demo",
+   "after": "/#/demo/kinds-retail/review",
+   "opened": "page"
+  },
+  {
+   "id": "C33",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Live walk Latest for Live walk <catalog> 2h ago Discover Us",
+   "after": "/#/review/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C34",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C35",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 25 use cases",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C36",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 8 good quality",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C37",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 15 high priority",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C38",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 1 domain",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C39",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 0 MVPs built",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "P040",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "go/inspire"
+   ],
+   "url": "/#/home",
+   "controls": [
+    "button:Discover",
+    "button:Analyze",
+    "button:How it works",
+    "button:Agent",
+    "button:What you get",
+    "button:Try it",
+    "button:Switch to light mode",
+    "button:Get Started",
+    "a:go/inspire GitHub Issues page"
+   ]
+  },
+  {
+   "id": "C41",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > Discover",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C42",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > Analyze",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C43",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > How it works",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C44",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > Agent",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C45",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > What you get",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C46",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > Try it",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C47",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > Switch to light mode",
+   "after": "/#/home",
+   "opened": "section"
+  },
+  {
+   "id": "C48",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > go/inspire > Get Started",
+   "after": "/#/start",
+   "opened": "page"
+  },
+  {
+   "id": "S49",
+   "verdict": "SKIPPED",
+   "desc": "#/start > go/inspire > go/inspire GitHub Issues page",
+   "reason": "external link"
+  },
+  {
+   "id": "P050",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review"
+   ],
+   "url": "/#/review/1797255020022197370",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to dark mode"
+   ]
+  },
+  {
+   "id": "C51",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 03 Review > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C52",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 03 Review > 01 Start",
+   "after": "/#/start",
+   "opened": "page"
+  },
+  {
+   "id": "C53",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 03 Review > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C54",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > 03 Review > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C55",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 03 Review > 04 Build",
+   "after": "/#/build/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C56",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 03 Review > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C57",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > 03 Review > Switch to dark mode",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "P058",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "05 Run"
+   ],
+   "url": "/#/run",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:Read the deployed use cases again"
+   ]
+  },
+  {
+   "id": "C59",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 05 Run > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C60",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 05 Run > 01 Start",
+   "after": "/#/start",
+   "opened": "page"
+  },
+  {
+   "id": "C61",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 05 Run > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C62",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 05 Run > 03 Review",
+   "after": "/#/review/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C63",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > 05 Run > 04 Build",
+   "after": "/#/build/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C64",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > 05 Run > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C65",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > 05 Run > Switch to light mode",
+   "after": "/#/run"
+  },
+  {
+   "id": "C66",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > 05 Run > Read the deployed use cases again",
+   "after": "/#/run"
+  },
+  {
+   "id": "P067",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "Switch to dark mode"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Recent",
+    "button:Value",
+    "button:Open the demo",
+    "button:Live walk <catalog> 2h ago Discover Use Cases Finished 21 u",
+    "div:DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+    "button:21 use cases",
+    "button:7 good quality",
+    "button:11 high priority",
+    "button:1 domain",
+    "button:0 MVPs built",
+    "button:0 building",
+    "button:0 failed",
+    "button:Open run Live walk",
+    "button:Download run Live walk",
+    "button:More for Live walk, 2h ago",
+    "button:Live walk Latest for Live walk <catalog> 2h ago Discover Us",
+    "div:DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+    "button:25 use cases",
+    "button:8 good quality",
+    "button:15 high priority"
+   ]
+  },
+  {
+   "id": "C68",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Switch to dark mode > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "P069",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "View all runs"
+   ],
+   "url": "/#/review/1797255020022197370",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode"
+   ]
+  },
+  {
+   "id": "C70",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > View all runs > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C71",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > View all runs > 01 Start",
+   "after": "/#/start",
+   "opened": "page"
+  },
+  {
+   "id": "C72",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > View all runs > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C73",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > View all runs > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C74",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > View all runs > 04 Build",
+   "after": "/#/build/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C75",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > View all runs > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C76",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > View all runs > Switch to light mode",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "P077",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "Value across all runs"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to dark mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Recent",
+    "button:Value",
+    "button:Open the demo",
+    "button:Live walk <catalog> 2h ago Discover Use Cases Finished 21 u",
+    "div:DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+    "button:21 use cases",
+    "button:7 good quality",
+    "button:11 high priority",
+    "button:1 domain",
+    "button:0 MVPs built",
+    "button:0 building",
+    "button:0 failed",
+    "button:Open run Live walk",
+    "button:Download run Live walk",
+    "button:More for Live walk, 2h ago",
+    "button:Live walk Latest for Live walk <catalog> 2h ago Discover Us",
+    "div:DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+    "button:25 use cases",
+    "button:8 good quality",
+    "button:15 high priority"
+   ]
+  },
+  {
+   "id": "C78",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C79",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Value across all runs > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C80",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C81",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 03 Review",
+   "after": "/#/review/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C82",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 04 Build",
+   "after": "/#/build/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C83",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C84",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Value across all runs > Switch to dark mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C85",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > View all runs",
+   "after": "/#/review/1797255020022197370",
+   "opened": "page"
+  },
+  {
+   "id": "C86",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Value across all runs > Value across all runs",
+   "after": "/#/start"
+  },
+  {
+   "id": "C87",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > Start New Discovery",
+   "after": "/#/start",
+   "opened": "dialog"
+  },
+  {
+   "id": "C88",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > About this value",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C89",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Value across all runs > Change",
+   "after": "/#/start"
+  },
+  {
+   "id": "C90",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > TOTALS IN THIS GO/INSPIRE DATABASE",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C91",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > Recent",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C92",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > Value",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C93",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > Open the demo",
+   "after": "/#/demo/kinds-retail/review",
+   "opened": "page"
+  },
+  {
+   "id": "C94",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > Live walk <catalog> 2h ago Discover Use Cases Finished 21 u",
+   "after": "/#/review/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C95",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C96",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 21 use cases",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C97",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 7 good quality",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C98",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 11 high priority",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C99",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 1 domain",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C100",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Value across all runs > 0 MVPs built",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "P101",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "Start New Discovery"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Show the 1 business",
+    "button:Show the 2 runs",
+    "button:Show the runs that found the 65 use cases",
+    "button:Show the runs that found the 1 domain",
+    "button:Recent",
+    "button:Value",
+    "button:Clear filter",
+    "button:Close",
+    "button:No profile",
+    "button:Try it on sample tables",
+    "button:Cancel"
+   ]
+  },
+  {
+   "id": "C102",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > go/inspire",
+   "after": "/#/start"
+  },
+  {
+   "id": "C103",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C104",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > 02 Monitor",
+   "after": "/#/start"
+  },
+  {
+   "id": "C105",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > 03 Review",
+   "after": "/#/start"
+  },
+  {
+   "id": "C106",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > 04 Build",
+   "after": "/#/start"
+  },
+  {
+   "id": "C107",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > 05 Run",
+   "after": "/#/start"
+  },
+  {
+   "id": "C108",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Switch to light mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C109",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > View all runs",
+   "after": "/#/start"
+  },
+  {
+   "id": "C110",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Value across all runs",
+   "after": "/#/start"
+  },
+  {
+   "id": "C111",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Start New Discovery",
+   "after": "/#/start"
+  },
+  {
+   "id": "C112",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > About this value",
+   "after": "/#/start"
+  },
+  {
+   "id": "C113",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Change",
+   "after": "/#/start"
+  },
+  {
+   "id": "C114",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > TOTALS IN THIS GO/INSPIRE DATABASE",
+   "after": "/#/start"
+  },
+  {
+   "id": "C115",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Show the 1 business",
+   "after": "/#/start"
+  },
+  {
+   "id": "C116",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Show the 2 runs",
+   "after": "/#/start"
+  },
+  {
+   "id": "C117",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Show the runs that found the 65 use cases",
+   "after": "/#/start"
+  },
+  {
+   "id": "C118",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Show the runs that found the 1 domain",
+   "after": "/#/start"
+  },
+  {
+   "id": "C119",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Recent",
+   "after": "/#/start"
+  },
+  {
+   "id": "C120",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Value",
+   "after": "/#/start"
+  },
+  {
+   "id": "C121",
+   "verdict": "PASS",
+   "outcome": "UNCLICKABLE",
+   "desc": "#/start > Start New Discovery > Clear filter",
+   "after": "/#/start"
+  },
+  {
+   "id": "C122",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Start New Discovery > Close",
+   "after": "/#/start",
+   "opened": "section"
+  },
+  {
+   "id": "C123",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Start New Discovery > No profile",
+   "after": "/#/start"
+  },
+  {
+   "id": "C124",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Start New Discovery > Try it on sample tables",
+   "after": "/#/generate-data",
+   "opened": "page"
+  },
+  {
+   "id": "C125",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Start New Discovery > Cancel",
+   "after": "/#/start",
+   "opened": "section"
+  },
+  {
+   "id": "P126",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "About this value"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Show the 1 business",
+    "button:Show the 2 runs",
+    "button:Show the runs that found the 65 use cases",
+    "button:Show the runs that found the 1 domain",
+    "button:Recent",
+    "button:Value",
+    "button:Open the demo",
+    "button:Live walk <catalog> 3h ago Discover Use Cases Finished 21 u",
+    "div:DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+    "button:21 use cases",
+    "button:7 good quality",
+    "button:11 high priority",
+    "button:1 domain",
+    "button:0 MVPs built",
+    "button:0 building",
+    "button:0 failed",
+    "button:Open run Live walk",
+    "button:Download run Live walk",
+    "button:More for Live walk, 3h ago",
+    "button:Live walk Latest for Live walk <catalog> 3h ago Discover Us",
+    "div:DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+    "button:25 use cases",
+    "button:8 good quality",
+    "button:15 high priority"
+   ]
+  },
+  {
+   "id": "C127",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C128",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > About this value > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C129",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 02 Monitor",
+   "after": "/#/monitor/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C130",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 03 Review",
+   "after": "/#/review/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C131",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 04 Build",
+   "after": "/#/build/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C132",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C133",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > About this value > Switch to light mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C134",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > View all runs",
+   "after": "/#/review/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C135",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > Value across all runs",
+   "after": "/#/start",
+   "opened": "section"
+  },
+  {
+   "id": "C136",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > Start New Discovery",
+   "after": "/#/start",
+   "opened": "dialog"
+  },
+  {
+   "id": "C137",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > About this value > About this value",
+   "after": "/#/start"
+  },
+  {
+   "id": "C138",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > About this value > Change",
+   "after": "/#/start"
+  },
+  {
+   "id": "C139",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > TOTALS IN THIS GO/INSPIRE DATABASE",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C140",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > Recent",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C141",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > Value",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C142",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > Open the demo",
+   "after": "/#/demo/kinds-retail/review",
+   "opened": "page"
+  },
+  {
+   "id": "C143",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > Live walk <catalog> 3h ago Discover Use Cases Finished 21 u",
+   "after": "/#/review/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C144",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C145",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 21 use cases",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C146",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 7 good quality",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C147",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 11 high priority",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C148",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 1 domain",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C149",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > About this value > 0 MVPs built",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "P150",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "Change"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to dark mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:Reset to typical",
+    "button:Save for all runs",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Recent",
+    "button:Value",
+    "button:Clear filter"
+   ]
+  },
+  {
+   "id": "C151",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > go/inspire",
+   "after": "/#/home",
+   "opened": "page"
+  },
+  {
+   "id": "C152",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Change > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C153",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > 02 Monitor",
+   "after": "/#/monitor/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C154",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > 03 Review",
+   "after": "/#/review/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C155",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > 04 Build",
+   "after": "/#/build/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C156",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > 05 Run",
+   "after": "/#/run",
+   "opened": "page"
+  },
+  {
+   "id": "C157",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Change > Switch to dark mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C158",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > View all runs",
+   "after": "/#/review/1797255001724165990",
+   "opened": "page"
+  },
+  {
+   "id": "C159",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > Value across all runs",
+   "after": "/#/start",
+   "opened": "section"
+  },
+  {
+   "id": "C160",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > Start New Discovery",
+   "after": "/#/start",
+   "opened": "dialog"
+  },
+  {
+   "id": "C161",
+   "verdict": "PASS",
+   "outcome": "OK",
+   "desc": "#/start > Change > About this value",
+   "after": "/#/start",
+   "opened": "state"
+  },
+  {
+   "id": "C162",
+   "verdict": "PASS",
+   "outcome": "NO-EFFECT",
+   "desc": "#/start > Change > Change",
+   "after": "/#/start"
+  },
+  {
+   "id": "UNCLICKABLE",
+   "verdict": "INFO",
+   "items": [
+    "#/start > Start New Discovery > go/inspire: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > 01 Start: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > 02 Monitor: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > 03 Review: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > 04 Build: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > 05 Run: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Switch to light mode: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > View all runs: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Value across all runs: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Start New Discovery: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > About this value: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Change: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > TOTALS IN THIS GO/INSPIRE DATABASE: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Show the 1 business: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Show the 2 runs: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Show the runs that found the 65 use cases: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Show the runs that found the 1 domain: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Recent: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Value: locator.click: Timeout 8000ms exceeded.",
+    "#/start > Start New Discovery > Clear filter: locator.click: Timeout 8000ms exceeded."
+   ]
+  }
+ ],
+ "assets": [
+  "assets/index-B5ESOW2j.js",
+  "assets/index-Bfb111OH.css"
+ ],
+ "expectedAssets": null,
+ "assetsMatchBuild": null,
+ "finished": "2026-12-14T16:37:06.646Z"
+}

@@ -26,7 +26,7 @@ let n = 0;
 // Observable state used to decide whether a click did anything: URL, headings, open dialogs, the clicked control's own state.
 const outcomeState = (sel) => page.evaluate((q) => {
   const el = document.querySelector(q);
-  const own = el ? ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].map((k) => el.getAttribute(k)).join(',') + '|' + (el.checked ?? '') + '|' + (el.value ?? '') : 'GONE';
+  const own = el ? (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().slice(0, 40) + '|' + ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].map((k) => el.getAttribute(k)).join(',') + '|' + (el.checked ?? '') + '|' + (el.value ?? '') : 'GONE';
   return {
     url: location.hash,
     dialogs: document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]').length,
