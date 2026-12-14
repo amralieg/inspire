@@ -45,9 +45,20 @@ async function post(path, data) {
   const ms = Date.now() - t0; const body = await r.json().catch(async () => ({ raw: (await r.text().catch(() => '')).slice(0, 200) }));
   calls.push({ path, status: r.status() });
   if (r.status() < 200 || r.status() > 299) throw new Error(`${path} answered ${r.status()}: ${JSON.stringify(body).slice(0, 300)}`);
-  if (r.status() === 202) meta.accepted202 = [...(meta.accepted202 || []), path]; // C67: 202 = accepted, the page follows launch_id; the UI check below proves the run appears
   if (ms > SYNC_MS) throw new Error(`${path} took ${ms} ms (limit ${SYNC_MS})`);
-  return { body, ms };
+  if (r.status() !== 202) return { body, ms };
+  // C67: 202 = accepted; follow launch_id like the page does (GET /api/run/launch/:id every 2 s) until the run (200) or the launch's own refusal
+  meta.accepted202 = [...(meta.accepted202 || []), path];
+  let cur = body;
+  for (let k = 0; k < 45 && cur && cur.state === 'starting' && cur.launch_id; k++) {
+    await new Promise((x) => setTimeout(x, 2000));
+    const g = await ctx.context.request.get(`${APP}/api/run/launch/${encodeURIComponent(cur.launch_id)}`, { timeout: 30000 });
+    calls.push({ path: `/api/run/launch/:id`, status: g.status() });
+    cur = await g.json().catch(() => ({}));
+    if (g.status() >= 300) throw new Error(`launch follow answered ${g.status()}: ${JSON.stringify(cur).slice(0, 300)}`);
+  }
+  if (cur && cur.state === 'starting') throw new Error(`launch ${body.launch_id} still starting after 90 s`);
+  return { body: cur, ms, followed: true };
 }
 
 async function shows(path, needle, ms = 60000) { // the state is visible in the UI: open the page and wait for the text
@@ -65,7 +76,8 @@ await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000
 meta.assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
 writeFileSync(`${out}/served_assets.txt`, meta.assets.join('\n'));
 
-const matchPlan = (name, ref) => ({ plan_version: 1, plan_id: `walk-${stamp}-${ref}`, session_id: String(BigInt(Date.now()) * 1000n + BigInt(ref)), run_type: 'Match', domain: name,
+// one launch = one session: every plan of a launch shares the session id
+const matchPlan = (name, ref, sid) => ({ plan_version: 1, plan_id: `walk-${stamp}-${ref}`, session_id: sid, run_type: 'Match', domain: name,
   core_tables: [], user_use_cases: [{ ref: String(ref), text: `${name} use case ${ref}` }], planned_at: new Date().toISOString() });
 
 if (!skip.includes('match')) await row('R04c_match_start', 'POST /api/inspire/match/start answers at once and the run shows in Runs', async () => {
@@ -74,16 +86,17 @@ if (!skip.includes('match')) await row('R04c_match_start', 'POST /api/inspire/ma
     use_cases: [{ name: 'Reduce churn', description: 'Find customers likely to leave' }, { name: 'Forecast demand', description: 'Predict weekly demand' }] });
   if (!body.session_id || !body.run_id) throw new Error(`no session_id/run_id: ${JSON.stringify(body).slice(0, 200)}`);
   meta.matchSession = body.session_id;
-  await shows('run', biz);
+  await shows('runs', biz);
   return { ms, session: body.session_id, runId: body.run_id };
 });
 
 if (!skip.includes('launch')) await row('R04d_runplans_launch_start', 'POST runplans/launch (1 run now, 1 deferred) then runplans/start of the deferred run, both at once, both visible in Runs', async () => {
   const biz = `Route walk plan ${stamp}`;
-  const p1 = matchPlan(`${biz} A`, 1); const p2 = matchPlan(`${biz} B`, 2);
+  const sid = String(BigInt(Date.now()) * 1000n + 7n);
+  const p1 = matchPlan(`${biz} A`, 1, sid); const p2 = matchPlan(`${biz} B`, 2, sid);
   const l = await post('/api/inspire/runplans/launch', { ...where, params: {}, runs: [{ selected: true, plan: p1 }, { selected: false, plan: p2 }] });
   const got = JSON.stringify(l.body).slice(0, 400);
-  await shows('run', `${biz} B`);
+  await shows('runs', `${biz} B`);
   const s = await post('/api/inspire/runplans/start', { ...where, plan_id: p2.plan_id, session_id: p2.session_id });
   await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 3000);
   return { launchMs: l.ms, startMs: s.ms, launched: got, started: JSON.stringify(s.body).slice(0, 300) };
@@ -101,11 +114,12 @@ if (!skip.includes('plan')) await row('R04e_plan_start', 'POST /api/inspire/plan
 });
 
 if (!skip.includes('demo')) await row('R04f_demo_data_start', 'I do not have data form: Generate posts demo-data/start, 2xx at once, Monitor opens', async () => {
-  await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 3000);
-  await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(page, 2500);
-  await page.getByText(/I don.t have data/i).first().click(); await settle(page, 2500);
+  // the form's own route (page key generate-data); wait for the form fields, not for a fixed delay
+  await page.goto(APP + '/#/generate-data', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await visible(page.getByPlaceholder(/Regional Airline/i), 60000);
   await page.getByPlaceholder(/Regional Airline/i).fill(`Route walk demo ${stamp}`);
   await page.locator('form textarea').first().fill('A small regional airline: flights, passengers, bookings and baggage.');
+  await page.locator('form button[type=submit]:not([disabled])').first().waitFor({ state: 'visible', timeout: 60000 });
   const t0 = Date.now();
   const [resp] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/api/demo-data/start') && r.request().method() === 'POST', { timeout: 60000 }),
