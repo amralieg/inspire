@@ -7,3 +7,4 @@
   - After: pass 3 fail 0. noCompanyNames.test.js: pass 9 fail 0.
 - Lines (src, tests): +15/-6 src (journey.mjs +5/-6, planRuns.mjs +10), +18/-0 tests.
 - Not done: no live walk (non-goal). Skipped: nothing destructive. Note: node_modules in the clone is a symlink to a sibling's (untracked/ignored).
+DONE d6c647831c88c67cb003a5fc65d20bc5930889d3
