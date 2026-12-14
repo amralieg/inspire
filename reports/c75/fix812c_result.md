@@ -3,3 +3,4 @@ REQ-812-D2 FIXED tag placement rings extend to chart height, boxes sized for the
 REQ-812-CLOSING-GREP placeTags/valueMapTags/data-map-tip used only by ValueMap.jsx (src); no other chart shares the code
 REGRESSION PASS req511ValueMap.ui 4/4, noCompanyNames 9/9, npm run build ok (dist rebuilt and committed), bundle-agent-notebook no diff
 WALK NOT RUN (non-goal)
+DONE bf1d68bc29
