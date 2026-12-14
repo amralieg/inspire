@@ -5,4 +5,5 @@ NOT done: no code change, no live walk, no CI run (nothing changed to prove). Re
 INFOGRAPHIC-OPENMVP no separate cause: the only failure in both runs is the 120000 ms node test timeout on a loaded task (retry passes), and the test file and the code it loads are identical to origin/dev, so there is nothing in the lane to fix.
 D-C73-4 SHARD-PLAN FIXED by the coordinator in its own CI scripts (not in this repo): showcaseBundles.ui.test.mjs runs in its own task frontslow with a 600 s per-test timeout; no test file edited.
 INFOGRAPHIC-OPENMVP SAME LOAD TIMEOUT no separate cause, no code fix: the test failed only as 'test timed out after 120000ms' on attempt 0 of both runs (906283592287315 task 784260229438052 on my-adp; 455251782617061 task 404244155457156 on my-uae) and passed on attempt 1 of the same commit (65245325662464; 480636287986272). Locally it passes in 49 s. The test file is identical to origin/dev and none of the lane's 5 files is loaded by it, so a fail-first test has nothing to fail on. Proof is the coordinator's next CI run with frontslow.
-DONE e5f423dec
+CI frontend CI run 102914083468974 on my-gcp submitted by the coordinator for 47394a8b1 (frontslow task); result read by the coordinator.
+WAITING 102914083468974
