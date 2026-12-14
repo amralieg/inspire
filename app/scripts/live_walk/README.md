@@ -10,3 +10,4 @@
 - Rows in `results.json` carry consoleErrors, pageErrors, badResponses; a row is PASS only when all are empty.
 - Never print the token; never commit hosts, tokens or workspace names.
 - One-row walks (REQ-1085, `rowwalk.mjs`): `walk812`, `walkc65006`, `walkcaseplan400`, `walkvaluenodata`, `walkdocsexport404`, `walkstartsync`, `walkaud03`, `walk593a`, `walk634`. Each exports a spec; `expect()` returns failures, so a missing element is FAIL. Row args are listed at the top of each script (`--session`, `--uc`, `--unreadable`, `--genapp`...). Dry-run tests with fixture pages: `test/*.test.mjs` (also run by `frontend/test/liveWalkDryRun.test.mjs`).
+- REQ-189 journey rows: `walkrebuild`, `walkbuildmvp`, `walkgenapp`, `walkgenieapp`, `walkvibe`. Run: `node walkX.mjs --app-url URL --session ID [--uc ID] --vp desktop|laptop --out DIR` (token in `WALK_TOKEN`); one PASS/FAIL line and `shots/<ROW-ID>_<vp>.png`. Dry-run tests: `test/walkrows189.test.mjs`.

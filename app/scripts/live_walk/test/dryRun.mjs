@@ -21,3 +21,15 @@ export function dryRunSuite(test, assert, spec, good, bads, a = {}) {
   for (const [name, html, extra] of bads) test(`${spec.id}: must-fail when ${name}`, async () => { assert.ok((await expectOn(spec, html, { ...a, ...(extra || {}) })).length > 0); });
   test(`${spec.id}: declares route and required args`, () => { assert.equal(typeof spec.route(a), 'string'); assert.ok(Array.isArray(spec.needs)); });
 }
+// Console errors and page errors a fixture page raises, in the shape walklib's openContext records them.
+export async function logOn(html) {
+  browser ||= await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await (await browser.newContext()).newPage();
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [] };
+  page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(m.text()); });
+  page.on('pageerror', (e) => log.pageErrors.push(e.message));
+  await page.setContent(html);
+  await page.waitForTimeout(100);
+  await page.close();
+  return log;
+}

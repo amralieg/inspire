@@ -23,11 +23,23 @@ export async function checkSpec(page, spec, a = {}) {
   return { failures };
 }
 
+// Shared by the REQ-189 journey rows: the use case page of a run (--session, optional --uc) and the "Add or change features" dialog.
+export const buildRoute = (a) => `/#/build/${a.session}${a.uc ? `/${a.uc}` : ''}`;
+export async function openFeatures(page) {
+  await page.getByRole('button', { name: /^Add or change features/ }).first().click();
+  await page.locator('[data-vibe-features-dialog]').waitFor({ timeout: 20000 });
+}
+
+// PASS only when there are no failures and no console errors, page errors or 4xx/5xx.
+export const rag = (failures, log) => (!failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL');
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
+  const a = (await import('./walklib.mjs')).args(argv);
+  if (a['app-url']) process.env.WALK_APP = a['app-url']; // walklib reads WALK_APP when first imported
+  if (a.vp) a.viewport = a.vp; // --vp desktop|laptop
   const lib = await import('./walklib.mjs');
-  const a = lib.args(argv);
-  const out = a.out;
+  const out = a.out || process.env.WALK_OUT || '.';
   for (const k of spec.needs || []) if (!a[k]) throw new Error(`--${k} required`);
   const res = lib.results(out, { walk: spec.id, title: spec.title });
   const browser = await lib.launch();
@@ -44,7 +56,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
     Object.assign(row, log);
-    row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
+    row.rag = rag(row.failures, log);
     if (row.rag !== 'PASS') red++;
     console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')}`);
     res.rows.push(row);
