@@ -2,6 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { choosePlanRuns } from './planRuns.mjs';
 
 const a = args();
 const out = a.out;
@@ -125,15 +126,13 @@ async function wizard(ctx, launchRun) {
     for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000);
     if (await b.isDisabled()) throw new Error('domains grouping never finished (10 min)');
   }, { settle: 3000 });
-  await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
+  await row(ctx, 'W08_review', 'Wizard: Review and start (default: every planned run; --plan merge|first for one)', async () => {
     await next(); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
-    // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
-    if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
-    else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
-    const n = await page.getByRole('checkbox', { name: /^Run / }).evaluateAll((l) => l.filter((x) => x.checked).length);
+    // the plan proposes one run per domain: default keeps every run ticked; --plan merge merges them into one; --plan first keeps only run 1 and defers the rest
+    const { ticked: n, planned } = await choosePlanRuns(page, a.plan);
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
-    return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
+    return { runsInPlan: n, runsPlanned: planned, rag: (a.plan === 'merge' || a.plan === 'first' ? n === 1 : n === planned && n > 0) ? 'PASS' : 'AMBER' };
   }, { settle: 2000 });
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
