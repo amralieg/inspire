@@ -52,7 +52,8 @@ W_DATA_LEGACY = "02_data_catalogs_inspire_may_read"
 W_DATA_LABEL = "Advanced (optional): Data catalogs the Inspire App may read (USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME)"
 W_REVOKE = "98_advanced_revoke_dropped_catalogs"
 W_REVOKE_LABEL = "Advanced (optional): Revoke the read access this installer gave Inspire's App on catalogs you dropped from the list above"
-REVOKE_NO, REVOKE_YES = "No, keep their access (default)", "Yes, revoke it"
+REVOKE_NO = "No, keep their access (default)"
+REVOKE_YES = "Yes, revoke it"  # one name per assignment: the test loader resolves only single-name constants
 INSPIRE_CATALOG = "_inspire_ai"
 CREATE_CHOICE = f"Create new catalog {INSPIRE_CATALOG}"
 DATA_ALL = "All catalogs you can use (default)"
@@ -315,13 +316,14 @@ def installer_data_catalog_env(data_catalogs, all_picked=False):
 GRANTED_CATALOGS_ENV = "INSPIRE_GRANTED_CATALOGS"
 
 
-def granted_catalog_env(data_catalogs, inspire_catalog):
+def granted_catalog_env(data_catalogs, inspire_catalog, keep=()):
     """INSPIRE_GRANTED_CATALOGS (REQ-420): the catalogs this install gives the App read grants on, the installer's own record.
 
     A later run reads it from the deployed app.yaml, so it revokes only what an Inspire install granted on a catalog that is no longer picked.
-    Written for the All pick too, where INSPIRE_DATA_CATALOGS is left out.
+    Written for the All pick too, where INSPIRE_DATA_CATALOGS is left out. `keep` are earlier-recorded catalogs this run dropped but did not
+    revoke (the person has not confirmed): they stay in the record, so a later run that is confirmed can still revoke them.
     """
-    names = [str(n) for n in (data_catalogs or []) if str(n).strip() and n != inspire_catalog]
+    names = list(dict.fromkeys(str(n) for n in [*(data_catalogs or []), *keep] if str(n).strip() and n != inspire_catalog))
     return {GRANTED_CATALOGS_ENV: json.dumps(names)} if names else {}
 
 
@@ -341,6 +343,14 @@ def catalogs_recorded_in_app_yaml(text):
         if found is not None:
             return found
     return []
+
+
+def unrevoked_drops(previous, data_catalogs, inspire_catalog):
+    """REQ-420: earlier-recorded catalogs this run drops, which stay recorded until the person confirms the revoke (W_REVOKE)."""
+    if _get_widget_value(W_REVOKE) == REVOKE_YES:
+        return []
+    picked = {str(n) for n in data_catalogs or []}
+    return [c for c in previous or [] if c not in picked and c != inspire_catalog]
 
 
 def _previous_granted_catalogs(api, current):
@@ -1402,6 +1412,10 @@ def step_create_app_and_find_sp(ctx):
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
+        kept = unrevoked_drops(ctx["PREVIOUS_GRANTED_CATALOGS"], ctx.get("DATA_CATALOGS"), catalog)
+        if kept:  # a dropped catalog not yet revoked stays in the record, so the next confirmed run can revoke it
+            data_env.update(granted_catalog_env(ctx.get("DATA_CATALOGS"), catalog, kept))
+            wanted_yaml = write_yaml(release_env)
         app_url = _noted_app_url(app_url, current)
         described = _apply_description(api, api_get, app_name, description, current)
         print(f"  ⚠️ {described}" if described else f"App description: ✅ {description}")
