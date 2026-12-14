@@ -1,0 +1,7 @@
+C70-DOCSINFO-REQ806 FIXED-PARTIAL root cause: first row waited on /usecases (9.9 MB, about 3.4 s server wait) after /results (serial); fixes c68f22f88 (results and use cases asked together, pending artifacts read with results, first paint from results alone, use cases merge in); fail-first test w63Scale600.ui.test.mjs (6541 ms before, 3460 ms after); build c68f22f88 on App inspire-c75-fix806 (my-aws), walk run 621628077700420, session 600 uc
+R01-desktop FAIL 1440x900 cold open 3488 ms (bar 3000; before the fix 8487 ms, then 5102 ms with the parallel-only fix); clicks: none, hash route #/review/<session>; no console error
+R01-laptop FAIL 1280x800 cold open 19202 ms; 403 GET /api/inspire/value/totals plus a console error; the 19 s is a warehouse queue wait seen in the same run (the value/totals and sessions reads), not the use case read
+R02-desktop FAIL 1440x900 switch to the other 600 session 16983 ms; 403 on /api/inspire/value/totals
+R02-laptop PASS 1280x800 switch 2341 ms, no console error or 4xx/5xx
+NOT DONE: the 3000 ms bar is not met on every row; remaining cost is the results read (about 1.6 s warehouse wait, 327 KB) and warehouse queue time on shared warehouse 7c313dcbcd3119c1 when several reads queue; the 403 on value/totals for the walk identity is a separate issue (not worked on); screenshots in the workspace folder walks_c75/walk806_20261214T202606Z/shots, not committed
+BLOCKED walk did not reach 3000 ms on all rows within the time budget
