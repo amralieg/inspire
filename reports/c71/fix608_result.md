@@ -2,3 +2,4 @@ REQ-608-type FIXED Review type filter is visible chips (All Types plus up to 4 t
 REQ-608-selects-class NOT-FIXED Closing grep of 48 selects in src: the other fully static selects with 5 or fewer options (ResultsPage Databricks AI instruction, Quality bar, Value, inside More filters; StepAdjustments how/dir; ImplementWizard What to create) are left because decided tests (resultsValueFilter, quality-bar-filter) drive them as selects and may not be edited. Needs Amr/coordinator decision.
 REQ-608-primary-action BLOCKED not examined (no code proof of home/monitor/run empty states yet).
 REQ-608-live-walk BLOCKED no scratch App install or live walk run; DONE proof is still open.
+BLOCKED live walk, primary-action check and other selects not done; code fix at c1c9e3311
