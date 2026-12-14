@@ -50,7 +50,7 @@ export async function screenFacts(page, { root = '' } = {}) {
       const label = (el.getAttribute('aria-label') || el.innerText || el.value || el.getAttribute('placeholder') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 60);
       if (aboveFold(el)) controls.push(label);
       const isButton = el.matches('button, [role="button"], a[href]');
-      if (isButton && (el.getAttribute('data-variant') === 'primary' || reds.includes(getComputedStyle(el).backgroundColor))) primaries.push(label);
+      if (isButton && ((el.getAttribute('data-variant') ?? el.getAttribute('data-tone')) === 'primary' || reds.includes(getComputedStyle(el).backgroundColor))) primaries.push(label);
     }
     const more = [...(base || document.body).querySelectorAll('button[aria-haspopup="menu"]')]
       .filter((el) => !outside(el) && shown(el) && /^More\b/.test((el.getAttribute('aria-label') || el.innerText || '').trim()));

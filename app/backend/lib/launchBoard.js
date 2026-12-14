@@ -29,12 +29,13 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
 
   // work() resolves { status, body } (never rejects: a throw is stored as a 500). Returns the entry; a second call with a live key joins it.
   // joinDone false: only a launch still running is joined (a route keyed by what was sent, not by a session id, may be pressed again once it ended).
-  function start(key, owner, work, { joinDone = true } = {}) {
+  function start(key, owner, work, { joinDone = true, tag } = {}) {
     sweep();
     const known = byKey.get(key) && byId.get(byKey.get(key));
     // A launch that ended in a refusal or failure started nothing, so the same launch may be tried again.
-    if (known && !(known.done && (known.result.status >= 400 || !joinDone))) return known;
-    const entry = { id: crypto.randomUUID(), key, owner, done: false, result: null, doneAt: 0, startedAt: now() };
+    // tag: a finished launch is also joined by the same press again (same tag), while a new press of the same ask (another tag) starts a new one.
+    if (known && !(known.done && (known.result.status >= 400 || !(joinDone || (tag !== undefined && known.tag === tag))))) return known;
+    const entry = { id: crypto.randomUUID(), key, owner, tag, done: false, result: null, doneAt: 0, startedAt: now() };
     entry.settled = Promise.resolve().then(work).catch((err) => ({ status: 500, body: { error: String((err && err.message) || err) } })).then((result) => {
       entry.result = result;
       entry.done = true;
