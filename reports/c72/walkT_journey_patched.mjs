@@ -71,10 +71,10 @@ async function wizard(ctx, launchRun) {
     await page.locator('[data-wiz-path=discover]').click(); await visible(page.locator('[data-wiz-step=start]'));
   });
   await row(ctx, 'W02_path', 'Wizard: Path step (Discover use cases from data)', async () => {
-    await next(); await visible(page.locator('[data-wiz-step=kind]'));
+    await next(); await visible(page.getByText('Data: which data should Inspire use?'));
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
-    await page.locator('[data-wiz-kind=choose]').click(); await next(); await settle(page, 3000);
+    await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     for (const t of TABLES) await page.getByRole('checkbox', { name: t, exact: true }).check();
