@@ -1,0 +1,3 @@
+INSTALL PASS origin/dev 6bbd22fcc (tag v1.6.2-rc.1 dry build, offline) installed on scratch App inspire-c76-walkgenapp (my-adp) with the workspace installer, installer run 249530231502059 SUCCESS, App RUNNING, own schema inspire_c76_walkgenapp; served bundle index-CJWa6a3o.js and index-DW2VG1eW.css are the files of the local build (run 887232868404473 row J01_home).
+DISCOVER PASS walk run 887232868404473 (1440x900): wizard rows J01-M01 all PASS, 0 console errors, 0 4xx/5xx; Discover session 1797287425848185543 job run 752703722508492 TERMINATED SUCCESS on 3 sample tables.
+DISCOVER2 PASS walk run 555451853583914: session 1797287761247374427 on own copy of the 3 sample tables (schema owned by this lane), used for R02.
