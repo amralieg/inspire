@@ -2000,12 +2000,6 @@ def _scan_grant(sp, cat):
     return f"GRANT {', '.join(SCAN_GRANTS)} ON CATALOG `{cat}` TO `{sp}`"
 
 
-def _write_grant(sp, cat):
-    """C73-INSTALL-SPGRANT: the App creates its own result schemas in the install catalog, so where that catalog is also a data catalog
-    (schema mode) the read grant is followed by CREATE SCHEMA there. Read-only data catalogs never get it."""
-    return f"GRANT CREATE SCHEMA ON CATALOG `{cat}` TO `{sp}`"
-
-
 def _scan_revoke(sp, cat):
     return f"REVOKE {', '.join(SCAN_GRANTS)} ON CATALOG `{cat}` FROM `{sp}`"
 
@@ -2101,11 +2095,11 @@ def _grant_data_catalogs(ctx, sp):
     else:
         print(f"Inspire's App gets read access on no catalog besides `{catalog}`. To let it read your data, pick the catalogs in {W_DATA} "
               "and run this installer again.")
-    grants = [_scan_grant(sp, cat) for cat in targets] + [_write_grant(sp, cat) for cat in targets if cat == catalog]
+    grants = [_scan_grant(sp, cat) for cat in targets]
     failed = _run_scan_grants(w, warehouse_id, grants)
     if grants:
         print(f"  Catalog grants: {len(grants) - len(failed):,} of {len(grants):,} ran {'✅' if not failed else '⚠️'}")
-    ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]  # a refused CREATE SCHEMA stays in READ_REFUSED below
+    ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
     _revoke_dropped_catalogs(ctx, sp, targets)
     if failed:

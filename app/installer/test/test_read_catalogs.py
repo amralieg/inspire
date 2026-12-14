@@ -195,15 +195,6 @@ class ConsentAndGrantTest(unittest.TestCase):
         self.assertTrue(grants)
         self.assertFalse([g for g in grants if re.search(r"USE_CATALOG|USE_SCHEMA|CREATE_TABLE|CREATE_SCHEMA", g)], grants)
 
-    def test_c73_the_app_gets_create_schema_only_on_the_install_catalog_it_writes_to_never_on_a_read_only_data_catalog(self):
-        """C73-INSTALL-SPGRANT: the data-catalog step itself grants CREATE SCHEMA on the install catalog in schema mode (the App creates its schemas there)."""
-        ran = []
-        ctx = {"w": object(), "WAREHOUSE_ID": "wh", "CATALOG": "ops", "SCHEMA_MODE": True, "DATA_CATALOGS": ["ops", "sales"]}
-        with mock.patch.object(setup, "_grant_error", lambda w, wh, sql: ran.append(sql) or ""), contextlib.redirect_stdout(io.StringIO()):
-            setup._grant_data_catalogs(ctx, "SP")
-        self.assertIn("GRANT CREATE SCHEMA ON CATALOG `ops` TO `SP`", ran)
-        self.assertEqual([g for g in ran if "CREATE SCHEMA" in g], ["GRANT CREATE SCHEMA ON CATALOG `ops` TO `SP`"], "never on the read-only `sales`")
-
     def test_system_and_samples_get_no_read_grant_even_when_the_plan_lists_them(self):
         grants, _, _, _ = self.grant_read(["sales"], listed=("ops", "sales", "samples", "system"))
         self.assertFalse([g for g in grants if "`samples`" in g or "`system`" in g], grants)

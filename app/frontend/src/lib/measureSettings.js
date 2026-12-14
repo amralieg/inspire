@@ -30,16 +30,6 @@ export function specWithMeasure(spec, answers) {
   return next;
 }
 
-// The first seed of a new build spec from the saved answers (REQ-435, REQ-457). A new spec already carries the default hold back, so a saved one replaces
-// that untouched default (a hold back the person changed stays); money falls back to `defaultMoney` and the KPI is taken only when the spec has none.
-export function specSeededFromSaved(spec, answers, defaultMoney) {
-  const withMoney = withMoneyRule(spec, answers?.money || defaultMoney);
-  const next = !kpiTargetOf(withMoney) && answers?.kpi?.name ? withKpiTarget(withMoney, answers.kpi.name) : withMoney;
-  const h = next.holdout;
-  const untouched = !isMap(h) || (h.enabled === true && h.share === HOLDOUT_SHARE_DEFAULT);
-  return isMap(answers?.holdout) && untouched ? { ...next, holdout: answers.holdout } : next;
-}
-
 // One read-only row per setting, in the order of the Measure decisions (REQ-473: no method, movement or sign question).
 export function measureRows(spec) {
   const parts = [...moneyPartsOf(), 'kpi', 'holdout'];

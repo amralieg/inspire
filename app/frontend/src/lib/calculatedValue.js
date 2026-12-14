@@ -44,21 +44,18 @@ export async function saveAnswers(apiPutJson, where, useCaseId, table, answers) 
 // run saves new answers (a new version) and returns { version, yearly }; it throws the server's one line of why when the save fails.
 export function useCalculatedValues({ apiFetch, apiPostJson, apiPutJson, inspireDatabase, warehouseId, sessionId }) {
   const [byId, setById] = useState({});
-  const [answeredById, setAnsweredById] = useState({}); // REQ-UPG-01: every saved answer set, with or without a yearly (byId keeps only those with a yearly)
   const [loaded, setLoaded] = useState(false);
   const api = useRef({ apiFetch, apiPostJson, apiPutJson });
   useEffect(() => { api.current = { apiFetch, apiPostJson, apiPutJson }; }, [apiFetch, apiPostJson, apiPutJson]);
   useEffect(() => {
     let live = true;
     setById({});
-    setAnsweredById({});
     setLoaded(false);
     fetchSavedAnswers(api.current.apiFetch, { inspireDatabase, warehouseId, sessionId }).then((answers) => {
       if (!live) return;
       // REQ-443: a value a background run absorbed before this read came back is newer, so it stays.
       const read = Object.fromEntries(Object.entries(answers).filter(([, a]) => a?.yearly).map(([id, a]) => [id, { status: 'ready', yearly: a.stale ? { ...a.yearly, stale: true } : a.yearly, version: a.version, answers: a.answers }]));
       setById((prev) => ({ ...read, ...prev }));
-      setAnsweredById(Object.fromEntries(Object.entries(answers).filter(([, a]) => a?.answers).map(([id, a]) => [id, { answers: a.answers, version: a.version }])));
       setLoaded(true);
     });
     return () => { live = false; };
@@ -82,7 +79,5 @@ export function useCalculatedValues({ apiFetch, apiPostJson, apiPutJson, inspire
   }, [ids]);
   // REQ-443: a value a background run saved while this page was away or open: the same keep as run.
   const absorb = useCallback((useCaseId, got) => keep(useCaseId, got, got.answers), []);
-  // The saved answers of a use case (seed for the Calculate value dialog): the calculated value's, else any saved without a yearly.
-  const savedOf = useCallback((id) => byId[id] || answeredById[id] || null, [byId, answeredById]);
-  return { byId, savedOf, loaded, run, history, undo, absorb };
+  return { byId, loaded, run, history, undo, absorb };
 }
