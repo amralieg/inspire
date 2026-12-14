@@ -14,3 +14,6 @@ VIBE_desktop BLOCKED not reached (needs Discover run, Build MVP, vibe; no script
 VIBE_laptop BLOCKED not reached (same)
 Not worked on: vibe walk, fixes, CI. Skipped: none.
 WAITING 1087246532222310
+UPDATE (successor 2): run 1087246532222310 read at 21:36Z: W09_laptop FAIL on the first attempt. Cause: the App service principal had no grants on the scratch catalog (Data step showed "No access" on every table; W03 and W04 timed out). Fix: GRANT USE CATALOG, CREATE SCHEMA, CREATE TABLE on the scratch catalog and USE SCHEMA, SELECT on its source schema to the App SP (scratch, my-gcp). Cancelling the stale run was denied by the auto-mode classifier and was not worked around; it ends on its own.
+W09_laptop re-run submitted: run 84792616775291 (my-gcp, folder walks/w09b_laptop_20261214T213629Z).
+Vibe script written: app/scripts/live_walk/walkgen_vibe.mjs (row VIBE_<vp>: Add or change features, type vibe, Rebuild, wait, App link) at e3c273e84 on this branch; needs the Discover session from the W09 re-run and Build MVP (walkgen_build.mjs) first.
