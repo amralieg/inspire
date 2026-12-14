@@ -9,4 +9,4 @@ C70-DOCSINFO-REQ806 BLOCKED no session with about 600 use cases is readable on t
 REQ-070 FAIL live check "CI on dev: 0 failures": gh run list on dev shows the 6 latest runs (Nov 11) failure/cancelled, none on d337aecc6 or any head since; no green run exists to point at. Not worked: running the full suites (coordinator's serverless CI).
 Side effects: the two Discover runs the refusal walk launched (Inspire runs 401898509766886, 158889812455972) were cancelled by me (CANCELED). Neutral schema fw10_refusal_data (3 small tables, 3 grants) left in the Inspire catalog; App inspire-fw10-adp left running. Not touched: any other App, my-uae.
 Not worked on: code fixes, merge to dev, other rows.
-DONE 1fc8b6307e7761066c341658c8778091c3ada38a
+DONE 3f8d5cdc7
