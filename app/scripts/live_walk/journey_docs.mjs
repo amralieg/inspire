@@ -100,9 +100,10 @@ async function generate(ctx, id, title, kinds, trigger, opts) {
   const { page } = ctx;
   await row(ctx, `${id}_wizard`, `${title}: wizard to review page`, async () => { await trigger(); meta[`${id}_btn`] = await (await wizard(ctx, kinds, opts)).innerText(); });
   await row(ctx, `${id}_make`, `${title}: Generate and wait`, async () => {
+    const t0 = Date.now(); // REQ-806 scale walk: the seconds from pressing Generate until the files are ready
     await dlg(page).getByRole('button', { name: /Generate \d+ files?/ }).click();
     await page.waitForTimeout(3000);
-    const t0 = Date.now(); const r = await waitDone(ctx, id);
+    const r = await waitDone(ctx, id); meta[`${id}_generateMs`] = Date.now() - t0;
     const states = await page.locator('[data-doc-file-state]').evaluateAll((l) => l.map((x) => `${x.dataset.docFile}=${x.dataset.docFileState}`));
     meta[`${id}_states`] = states;
     const failed = states.filter((s) => !s.endsWith('=done'));
@@ -159,14 +160,32 @@ async function viewOne(ctx, id, name) {
 // ---- cell 1: desktop light, with writes ----
 const c1 = await newCtx('desktop', 'light');
 const { page } = c1;
+// --scale: C70-DOCSINFO-REQ806 on a session of many use cases: Review paints (first use case row visible) under the 3000 ms bar, then only the overall PDF is made; no other row
+if (a.scale) {
+  await row(c1, 'S01_paint', 'Review of a large session paints (3000 ms bar)', async () => {
+    // cold: a fresh page load straight into Review (App shell and assets included); warm: the shell is loaded, Review is opened from the Home page
+    let t0 = Date.now();
+    await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
+    meta.coldPaintMs = Date.now() - t0; await settle(page, 3000);
+    await page.goto(`${APP}/#/home`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
+    t0 = Date.now();
+    await page.evaluate((s) => { location.hash = `#/review/${s}`; }, session);
+    await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
+    const ms = Date.now() - t0; meta.paintMs = ms; await settle(page, 3000);
+    const n = (await page.getByRole('checkbox', { name: /^Select / }).count()) - 1; meta.rowsRendered = n;
+    return { paintMs: ms, rowsRendered: n, rag: ms <= 3000 ? 'PASS' : 'FAIL', error: ms <= 3000 ? undefined : `Review took ${ms} ms, bar 3000 ms` };
+  });
+}
 await row(c1, 'D01_overview', 'Review > Overview > Documents panel (before generating)', async () => {
   await openOverview(c1);
   meta.beforeFiles = await page.locator('[data-doc-file]').evaluateAll((l) => l.map((x) => x.dataset.docFile));
   meta.overallLabels = await page.locator('[data-overall-doc]').evaluateAll((l) => l.map((x) => x.dataset.overallDoc + ':' + x.querySelector('h4')?.innerText));
 });
 // overall documents (Excel, PDF, PowerPoint) for all use cases
-if (!a['read-only']) await generate(c1, 'D02_overall', 'Overall docs (Excel, PDF, PowerPoint)', ['xlsx', 'pdf', 'pptx'],
+if (!a['read-only']) await generate(c1, 'D02_overall', a.scale ? 'Overall PDF' : 'Overall docs (Excel, PDF, PowerPoint)', a.scale ? ['pdf'] : ['xlsx', 'pdf', 'pptx'],
   async () => { await page.locator('[data-overall-doc] button', { hasText: 'Generate' }).first().click(); });
+if (a.scale) { writeFileSync(`${out}/writes.txt`, meta.writes.join('\n')); saveMeta(); await browser.close(); process.exit(res.rows.some((r) => r.rag === 'FAIL') ? 1 : 0); }
 // per use case: one use case, all five kinds (infographic and Word are per use case only)
 if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic, Word, PowerPoint, PDF, Excel)', ['infographic', 'docx', 'pptx', 'pdf', 'xlsx'],
   async () => {
