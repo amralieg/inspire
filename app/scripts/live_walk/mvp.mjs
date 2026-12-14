@@ -1,6 +1,7 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N]. Own file; journey.mjs untouched.
-import { stepToBuild, BUILD_BUTTON } from './mvpWizard.mjs';
+import { writeFileSync } from 'node:fs';
+import { stepToBuild, BUILD_BUTTON, classifyRefusal } from './mvpWizard.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -21,6 +22,7 @@ async function row(id, title, fn) {
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
   Object.assign(r, since(log, m));
+  if (a['expect-refusal'] && id === 'B03_start') { r.expected = [...r.badResponses.filter((x) => /^403 /.test(x)), ...r.consoleErrors.filter((x) => /status of 403/.test(x))]; r.badResponses = r.badResponses.filter((x) => !/^403 /.test(x)); r.consoleErrors = r.consoleErrors.filter((x) => !/status of 403/.test(x)); }
   const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
   r.rag = r.error || dirty ? 'FAIL' : (r.rag || 'PASS');
   r.seconds = Math.round((Date.now() - t0) / 1000);
@@ -48,6 +50,13 @@ await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, asyn
 await row('B03_start', 'All Good, Build it Now starts the MVP', async () => {
   await dlg.getByRole('button', { name: BUILD_BUTTON }).first().click();
   await page.waitForTimeout(5000);
+  if (a['expect-refusal']) { // R02: the walk user cannot SELECT the use case's table: the page must say so in person-side words
+    const t = await page.locator('body').innerText(); writeFileSync(`${out}/r02_text_${viewport}.txt`, t);
+    const lines = t.split('\n').filter((x) => /can.t read|cannot read|read access|ask the owner|SELECT/i.test(x)).map((x) => x.trim().slice(0, 300));
+    const { person, appSide } = classifyRefusal(t);
+    meta.refusalLines = lines;
+    return { person, appSide, rag: person && !appSide ? 'PASS' : 'FAIL', error: person && !appSide ? undefined : `person=${person} appSide=${appSide}` };
+  }
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
 });
 await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => {
@@ -65,6 +74,28 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
   meta.openUrl = page.url().replace(APP, '');
 });
+if (a.r01) {
+  const decide = async (p) => { const d = p.locator('[data-focus-decide]'); await d.first().waitFor({ state: 'visible', timeout: 90000 }); return d; };
+  let gp = page;
+  await row('R01_card', 'Generated App: record card shows a decision action', async () => {
+    const pages = ctx.context.pages(); gp = pages[pages.length - 1]; await gp.waitForLoadState('domcontentloaded').catch(() => {}); await settle(gp, 4000);
+    meta.genUrl = gp.url().replace(APP, '<app>');
+    writeFileSync(`${out}/gen_text_${viewport}.txt`, await gp.locator('body').innerText());
+    writeFileSync(`${out}/gen_controls_${viewport}.txt`, (await gp.evaluate(() => [...document.querySelectorAll('button, a, [role=tab]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 60)}`).join('\n'))));
+    const d = await decide(gp);
+    meta.choices = await d.first().locator('button').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label')));
+    if (!meta.choices.length) throw new Error('decision group has no buttons');
+  });
+  await row('R01_decide', 'Clicking a decision records it and the UI shows it', async () => {
+    const d = await decide(gp);
+    const choice = d.first().getByRole('button', { name: /Mark done|Approve|Accept/ }).first();
+    meta.clicked = await choice.getAttribute('aria-label'); const calls = []; gp.on('response', (r) => { if (r.request().method() !== 'GET') calls.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
+    await choice.click(); await gp.waitForTimeout(4000); meta.decisionCalls = calls;
+    const saved = await gp.locator('svg[aria-label=Saved]').count(); const t = await gp.locator('body').innerText(); writeFileSync(`${out}/gen_after_${viewport}.txt`, t);
+    meta.savedMark = saved;
+    if (!saved && !/done|saved|recorded/i.test(t)) throw new Error('no sign that the decision was recorded');
+  });
+}
 res.meta = meta; res.save();
 await browser.close();
 console.log(`MVP_UC=${uc}`);

@@ -15,3 +15,8 @@ export async function stepToBuild(page, dlg, max = 14) {
   }
   return (await build.count()) > 0;
 }
+// R02 (C70-READREFUSAL-WORDING): the refusal must be worded for the person ("You can't read N source table(s); ask the owner for SELECT"), never as "The App can't read".
+export function classifyRefusal(t) {
+  const person = /You can.t read \d+ source tables?/.test(t), appSide = /The App can.t read/.test(t);
+  return { person, appSide, pass: person && !appSide };
+}
