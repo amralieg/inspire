@@ -1,14 +1,21 @@
-# walk634 result (REQ-634, App inspire-w800-c74 on my-aws)
+# walk634 result (REQ-634, App inspire-w800-c74 on my-aws) - WIP, handed over at rollover D-22
 
-Checked without a browser: build job 1064750874996604 (AI005UC007, session 1797266725431393350) finished SUCCESS with status ready_with_warnings. It made App inspire-live-walk-finance and a Genie space, with dashboard_id null and alert_id null, and its notebook preview wrote 0 rows. So it was not built with Dashboard and Alert on, and the brief says to build a new MVP through the wizard. No job of the App's service principal (7e624a1d-9c22-4cc7-885a-cccb570b1360) was running; the 3 active runs belong to the user's CI.
+Existing MVP (build job 1064750874996604, AI005UC007): App inspire-live-walk-finance and a Genie space exist; dashboard_id and alert_id are null and the preview wrote 0 rows. It was not built with Dashboard and Alert on, so a new MVP is needed.
+No job of the App's service principal was running when checked. A PAT in a browser was declined; the walks use the serverless harness (walk SP) from scratch/c75_walkhigh2.
 
-R01 BLOCKED generated App 1440x900: the App URL answers 302 to the workspace OIDC login. A signed-in browser needs a token from the my-aws PAT profile, and permission to use it was not given (the question was answered "3", which is not an option). Nothing was clicked or screenshotted.
-R02 BLOCKED generated App 1280x800: same reason.
-R03 BLOCKED dashboard 1440x900: same reason. The existing MVP has no dashboard (dashboard_id null), so a new MVP with Dashboard on is needed first.
-R04 BLOCKED dashboard 1280x800: same reason.
-R05 BLOCKED alert exists and is scheduled: the existing MVP has alert_id null, so it was not built with Alert on. A new MVP needs the wizard, which needs the signed-in browser.
+R01 BLOCKED generated App 1440x900: no MVP with Dashboard and Alert on exists yet; the App walk has not run. Script: app/scripts/live_walk/walk634_gen.mjs (T-APP-01..05).
+R02 BLOCKED generated App 1280x800: same.
+R03 BLOCKED dashboard 1440x900: no dashboard exists yet (dashboard_id null). The same script walks it with --dash ID --warehouse ID.
+R04 BLOCKED dashboard 1280x800: same.
+R05 BLOCKED alert exists and is scheduled: alert_id null; the script checks it with --alert ID, and its schedule check may need adjusting to the alerts API shape.
 
-Not worked on: building the new MVP, walking the App, the dashboard and the alert.
-To unblock: allow the my-aws credential for headless Chrome, or sign in once in a browser the walk can use.
+Serverless run 82485433573690 (walkgen_build.mjs, my-aws, results in the workspace folder walks634/build634_20261214T194232Z): finished rc=0 but printed MVP_NOT_STARTED. The script ticked Dashboard and Alert in the wizard, but the loop used up its 16 steps without reaching the "All Good, Build it Now" button (step15 still shows Next). The URL stayed on the review page. Console errors, page errors and 4xx/5xx were all empty.
 
-BLOCKED browser sign-in to the App needs a token from the my-aws profile, not approved
+Left to do:
+1. Find why the wizard ran past step 15 in walkgen_build.mjs (read the step*.txt dumps in that folder) and raise the step limit or handle the blocking step.
+2. Re-run it, wait for the build job, then read dashboard_id, alert_id and app_url from the implement table (session 1797266725431393350, AI005UC007).
+3. Run walk634_gen.mjs through submit_walk.py with WALK_APP set to the generated App URL, and commit each row as it is walked.
+
+Not worked on: R01-R05 walks, and any product fixes.
+
+WIP 13951839a plus the commit holding this file
