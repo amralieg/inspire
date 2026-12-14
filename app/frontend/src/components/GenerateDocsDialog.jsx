@@ -64,10 +64,10 @@ export default function GenerateDocsDialog({ useCases, values, businessName, sum
 
   const footer = (
     <>
-      <button type="button" onClick={() => (at === 0 ? onClose() : setPageId(pages[at - 1]))} className={btn}>{at === 0 ? 'Cancel' : <><ArrowLeft size={14} aria-hidden /> Back</>}</button>
+      <button data-variant="secondary" type="button" onClick={() => (at === 0 ? onClose() : setPageId(pages[at - 1]))} className={btn}>{at === 0 ? 'Cancel' : <><ArrowLeft size={14} aria-hidden /> Back</>}</button>
       {pageId === 'review'
-        ? <button type="button" onClick={generate} disabled={!plan.length || busy} title={busy ? 'Documents are being made. Wait for them to finish or stop them first.' : undefined} className={primary}>✦ Generate {plan.length} {plan.length === 1 ? 'file' : 'files'}</button>
-        : <button type="button" onClick={() => setPageId(pages[at + 1])} disabled={!options.kinds.length} className={primary}>Next <ArrowRight size={14} aria-hidden /></button>}
+        ? <button data-variant="secondary" type="button" onClick={generate} disabled={!plan.length || busy} title={busy ? 'Documents are being made. Wait for them to finish or stop them first.' : undefined} className={primary}>✦ Generate {plan.length} {plan.length === 1 ? 'file' : 'files'}</button>
+        : <button data-variant="secondary" type="button" onClick={() => setPageId(pages[at + 1])} disabled={!options.kinds.length} className={primary}>Next <ArrowRight size={14} aria-hidden /></button>}
     </>
   );
 

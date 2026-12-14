@@ -421,7 +421,7 @@ function FoldLine({ label, what, summary, onOpen }) {
   return (
     <div className="border-t border-border pt-3 flex items-start justify-between gap-3">
       <p data-fold-line={label} className="text-[12px] text-text-secondary min-w-0"><span className="font-semibold text-text-primary">{label}: </span>{summary}</p>
-      <button type="button" data-fold-open="" aria-expanded={false} aria-label={`${CHANGE_LABEL} ${what}`} onClick={onOpen}
+      <button data-variant="secondary" type="button" data-fold-open="" aria-expanded={false} aria-label={`${CHANGE_LABEL} ${what}`} onClick={onOpen}
         className="inline-flex min-h-6 shrink-0 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus">
         {CHANGE_LABEL}
       </button>
@@ -435,7 +435,7 @@ function SettingRow({ label, value, children, changeLabel = label, help = '', de
     <div data-setting={label} className="border-t border-border pt-2 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] text-text-secondary min-w-0"><span className="text-text-tertiary">{label}:</span> <span className="text-text-primary">{value}</span>{help && <span className="block text-xs text-text-tertiary">{help}</span>}</p>
-        <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : CHANGE_LABEL} ${changeLabel}`} onClick={() => setOpen((v) => !v)}
+        <button data-variant="secondary" type="button" aria-expanded={open} aria-label={`${open ? 'Close' : CHANGE_LABEL} ${changeLabel}`} onClick={() => setOpen((v) => !v)}
           className="inline-flex min-h-6 shrink-0 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus">
           {open ? 'Close' : CHANGE_LABEL}
         </button>
@@ -1494,7 +1494,7 @@ export default function ImplementWizard({
         <div data-wizard-load-error="" role="alert" className="min-h-[356px] space-y-3 p-8 text-sm text-text-secondary">
           <p>The use case did not load in time. Check your connection, then try again.</p>
           <p>go/inspire keeps waiting: the wizard opens by itself if the use case arrives.</p>
-          <button type="button" className="font-semibold underline" onClick={() => { setLoadStalled(false); setLoading(true); setLoadTry((n) => n + 1); }}>Try again</button>
+          <button data-variant="secondary" type="button" className="font-semibold underline" onClick={() => { setLoadStalled(false); setLoading(true); setLoadTry((n) => n + 1); }}>Try again</button>
         </div>
       </Overlay>
     );
@@ -1628,7 +1628,7 @@ export default function ImplementWizard({
         {draftBack && (
           <div role="note" aria-label="Your draft" data-wizard-draft="" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
-            <button type="button" data-wizard-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
+            <button data-variant="secondary" type="button" data-wizard-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
           </div>
         )}
         {stepIndex === 0 && (
@@ -1733,7 +1733,7 @@ export default function ImplementWizard({
                   only to override it.
                 </p>
                 {Object.values(spec.data.column_roles).some(Boolean) && (
-                  <button type="button" data-draft-change="" className="text-xs text-db-red-fg shrink-0" onClick={() => patch('data.column_roles', {})}>
+                  <button data-variant="secondary" type="button" data-draft-change="" className="text-xs text-db-red-fg shrink-0" onClick={() => patch('data.column_roles', {})}>
                     {RESET_ROLES_LABEL}
                   </button>
                 )}
@@ -1972,7 +1972,7 @@ export default function ImplementWizard({
                   return (
                     <div key={item.id} data-output={item.id} data-blocked={cannot ? '' : undefined} onClick={cardClick} className={`border rounded-lg p-3 space-y-2 ${on ? 'border-db-red/50 bg-db-red-50/40' : 'border-border'} ${cannot && !on ? 'border-dashed bg-bg cursor-not-allowed' : 'cursor-pointer'}`}>
                       <div className="relative">
-                        <button type="button" role="checkbox" aria-checked={on} data-output-card={item.id} disabled={(cannot || lockedWhileChecking) && !on} onClick={() => toggleOutput(item.id, !on)} className="flex w-full items-start gap-3 text-start glow-focus">
+                        <button data-variant="secondary" type="button" role="checkbox" aria-checked={on} data-output-card={item.id} disabled={(cannot || lockedWhileChecking) && !on} onClick={() => toggleOutput(item.id, !on)} className="flex w-full items-start gap-3 text-start glow-focus">
                           <span className="flex-1">
                             <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                               <Icon size={14} /> {item.label}
@@ -2149,7 +2149,7 @@ export default function ImplementWizard({
                   </Field>
                   <div className="flex flex-wrap gap-1">
                     {(spec.sharing.principals || []).map((p) => (
-                      <button data-draft-change=""
+                      <button data-variant="secondary" data-draft-change=""
                         key={`${p.type}:${p.name}`}
                         type="button"
                         className="text-xs border border-border rounded-full px-2 py-0.5"
@@ -2160,7 +2160,7 @@ export default function ImplementWizard({
                     ))}
                   </div>
                   {principals.map((p) => (
-                    <button data-draft-change=""
+                    <button data-variant="secondary" data-draft-change=""
                       key={`${p.type}:${p.name}`}
                       type="button"
                       className="block text-xs text-text-secondary hover:text-db-red-fg"
@@ -2297,9 +2297,9 @@ export default function ImplementWizard({
                       {hiddenErrors(row).map((e, i) => <span key={i} data-picked-error="" className="block text-error-fg">{e}</span>)}
                     </dd>
                     <dd>
-                      {hiddenRow(row) ? <button type="button" data-picked-advanced={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
+                      {hiddenRow(row) ? <button data-variant="secondary" type="button" data-picked-advanced={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label} in Advanced`} onClick={() => changeInAdvanced(row)}>Change in Advanced</button>
-                      : (row.step !== SUMMARY_STEP.id || row.part) && <button type="button" data-picked-change={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
+                      : (row.step !== SUMMARY_STEP.id || row.part) && <button data-variant="secondary" type="button" data-picked-change={row.step} className="inline-flex min-h-6 items-center text-xs font-medium text-db-red-fg hover:underline glow-focus outline-offset-2"
                         aria-label={`Change ${row.label}`} onClick={() => changeStep(row.step, row.part)}>Change</button>}
                     </dd>
                   </div>
@@ -2385,7 +2385,7 @@ export default function ImplementWizard({
               <span>{REBUILD_AS_IS_NOTE}</span>
             </label>
             {onOpenBuild && (
-              <button type="button" className="shrink-0 text-xs font-semibold text-db-red-fg hover:underline" onClick={() => onOpenBuild(plan.use_case_id)}>
+              <button data-variant="secondary" type="button" className="shrink-0 text-xs font-semibold text-db-red-fg hover:underline" onClick={() => onOpenBuild(plan.use_case_id)}>
                 Go to the Build page
               </button>
             )}
@@ -2426,7 +2426,7 @@ export default function ImplementWizard({
                     return (
                       <li key={`${table}-${text}-${i}`} data-scope-chip={table} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary">
                         <span>{text} on {table}</span>
-                        <button type="button" aria-label={`Remove row filter ${text} on ${table}`} data-scope-chip-remove=""
+                        <button data-variant="secondary" type="button" aria-label={`Remove row filter ${text} on ${table}`} data-scope-chip-remove=""
                           onClick={() => setDataScope(withoutTableRow(dataScope, table, i))} className="hover:text-db-red-fg">
                           <X size={14} />
                         </button>
@@ -2435,12 +2435,12 @@ export default function ImplementWizard({
                   }))}
                 </ul>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" data-whole-data="" aria-pressed={wholeChosen} disabled={wholeChosen}
+                  <button data-variant="secondary" type="button" data-whole-data="" aria-pressed={wholeChosen} disabled={wholeChosen}
                     onClick={() => setDataScope(wholeTableScopes(dataScope))}
                     className="px-2.5 py-1 rounded-md border border-border font-semibold text-text-primary disabled:text-db-red-fg disabled:border-db-red-fg">Whole data</button>
                   {wholeChosen && <span data-whole-data-note="">Whole data: the build reads every row of each table. The columns stay as Discover read them.</span>}
                   {scopeChosen && (
-                    <button type="button" data-discover-filters-restore="" onClick={() => setDataScope(null)} className="font-semibold text-db-red-fg hover:underline">Use the Discover filters again</button>
+                    <button data-variant="secondary" type="button" data-discover-filters-restore="" onClick={() => setDataScope(null)} className="font-semibold text-db-red-fg hover:underline">Use the Discover filters again</button>
                   )}
                 </div>
               </div>
@@ -2469,7 +2469,7 @@ export default function ImplementWizard({
         {lastStep && (accessVerdict === 'error' || accessVerdict === 'unknown') && (
           <div role="alert" data-access-verdict={accessVerdict} className="flex items-center justify-between gap-3 bg-error-bg border border-error/20 rounded-md px-3 py-2 text-xs text-error-fg">
             <span>{ACCESS_UNKNOWN}</span>
-            <button type="button" data-access-retry="" className="font-semibold underline" onClick={checkAgain}>Try again</button>
+            <button data-variant="secondary" type="button" data-access-retry="" className="font-semibold underline" onClick={checkAgain}>Try again</button>
           </div>
         )}
         {waitingTables.length > 0 && <WaitingForAccess tables={waitingTables} onRetry={submit} />}
@@ -2479,11 +2479,11 @@ export default function ImplementWizard({
           </div>
         )}
         {missingSourcePick(missingTables) && (
-          <button type="button" data-pick-replacement="" className="self-start text-xs font-semibold text-primary underline"
+          <button data-variant="secondary" type="button" data-pick-replacement="" className="self-start text-xs font-semibold text-primary underline"
             onClick={() => { changeStep(missingSourcePick(missingTables).step); openFoldSection('data'); setDataChoice('sources'); }}>{missingSourcePick(missingTables).label}</button>
         )}
         <div className="flex items-center justify-between gap-3">
-          <button
+          <button data-variant="secondary"
             type="button"
             className={`inline-flex min-h-6 items-center gap-1 text-xs text-text-secondary ${stepIndex === 0 ? 'invisible' : ''}`}
             disabled={stepIndex === 0 || busy}
@@ -2559,7 +2559,7 @@ const ACCESS_SHORT = { user: 'each person sees only their own rows', sp: 'everyo
 
 function SegmentButton({ on, disabled = false, onClick, option, children }) {
   return (
-    <button
+    <button data-variant="secondary"
       type="button"
       data-option={option}
       aria-pressed={on}
@@ -2608,7 +2608,7 @@ function AppNameField({ name, nameCheck, onName }) {
       ) : nameCheck?.ok === false ? (
         <p className="text-xs text-error-fg">
           {nameCheck.detail}.{' '}
-          <button data-draft-change="" type="button" className="text-db-red-fg underline" onClick={() => onName(nameCheck.suggested || nextAppName(name))}>Use {nameCheck.suggested || nextAppName(name)}</button>
+          <button data-variant="secondary" data-draft-change="" type="button" className="text-db-red-fg underline" onClick={() => onName(nameCheck.suggested || nextAppName(name))}>Use {nameCheck.suggested || nextAppName(name)}</button>
         </p>
       ) : (
         <p className="text-xs text-text-tertiary">{nameCheck?.ok ? nameCheck.detail : 'Up to 30 lowercase letters, digits and dashes.'}</p>
@@ -2925,7 +2925,7 @@ function NewPlace({ catalog, onCreate }) {
         </select>
         <input dir="auto" aria-label={`New ${want} name`} placeholder={`${want} name`} className={`${inputBase} w-48 py-1`} value={name}
           onChange={(e) => setName(e.target.value)} />
-        <button type="button" disabled={!name.trim() || Boolean(problem) || state.busy} onClick={create}
+        <button data-variant="secondary" type="button" disabled={!name.trim() || Boolean(problem) || state.busy} onClick={create}
           className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1 text-xs font-semibold text-text-primary disabled:opacity-50">
           {state.busy && <Loader2 size={14} className="animate-spin" />}Create
         </button>
@@ -3028,8 +3028,8 @@ export function StakeQuestions({ spec, setSpec, moneyParts, moneyActive, setMone
                 <BusyNote className="text-[12px] text-text-secondary" text="Reading this table to pre-fill the money rule" />
               )}
               <div className="flex items-center justify-between pt-1">
-                {moneyActive > 0 ? <button type="button" data-money-back="" onClick={() => setMoneyPart(moneyActive - 1)} className="text-xs text-text-secondary">Previous decision</button> : <span />}
-                {nextPart && <button type="button" data-money-next="" aria-label={`Next: ${MONEY_PART_LABEL[nextPart]}`} onClick={() => setMoneyPart(moneyActive + 1)} className="text-xs font-medium text-db-red-fg">Next</button>}
+                {moneyActive > 0 ? <button data-variant="secondary" type="button" data-money-back="" onClick={() => setMoneyPart(moneyActive - 1)} className="text-xs text-text-secondary">Previous decision</button> : <span />}
+                {nextPart && <button data-variant="secondary" type="button" data-money-next="" aria-label={`Next: ${MONEY_PART_LABEL[nextPart]}`} onClick={() => setMoneyPart(moneyActive + 1)} className="text-xs font-medium text-db-red-fg">Next</button>}
               </div>
             </div>
           )}
@@ -3236,7 +3236,7 @@ function AppFeaturesStep({ spec, onOption, best = {} }) {
             const Icon = FEATURE_ICONS[o.id] || Pencil;
             return (
               <div key={o.id} className="space-y-2">
-                <button type="button" role="checkbox" aria-checked={on} data-option-card={o.id} onClick={() => onOption(o.id, !on)}
+                <button data-variant="secondary" type="button" role="checkbox" aria-checked={on} data-option-card={o.id} onClick={() => onOption(o.id, !on)}
                   className={`relative flex min-h-14 w-full flex-col items-start gap-1 rounded-lg border p-4 text-start transition-smooth glow-focus ${on ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
                   <Icon size={20} aria-hidden className="text-db-red-fg" />
                   <span className="block text-sm font-bold text-text-primary">{o.label}</span>
@@ -3396,8 +3396,8 @@ function SourceRefusal({ unread, busy, onGrant, onCheck }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <p data-source-refused="" className="text-xs text-warning-fg">{SOURCE_REFUSED_REASON}</p>
-      {onGrant && unread?.can_grant && <button type="button" disabled={busy} onClick={onGrant} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-solid disabled:opacity-70">{busy ? 'Granting with your sign-in' : APP_READ_ACTION}</button>}
-      {onCheck && <button type="button" data-source-check="" onClick={onCheck} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-db-red-fg border border-db-red/50">{APP_READS_CHECK}</button>}
+      {onGrant && unread?.can_grant && <button data-variant="secondary" type="button" disabled={busy} onClick={onGrant} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-solid disabled:opacity-70">{busy ? 'Granting with your sign-in' : APP_READ_ACTION}</button>}
+      {onCheck && <button data-variant="secondary" type="button" data-source-check="" onClick={onCheck} className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-db-red-fg border border-db-red/50">{APP_READS_CHECK}</button>}
       {sourceRequestObjects(unread).length > 0 && <RequestAccessBar objects={sourceRequestObjects(unread)} onSent={() => {}} />}
     </div>
   );
@@ -3439,7 +3439,7 @@ function AppPagesStep({ spec, look, onPage, view: lookView, onView, open = false
               const locked = Boolean(p.off) || (!pickable && !p.option);
               return (
                 <div key={p.id} data-app-page={p.id} className={`rounded-lg border p-2 ${shownPage === p.id ? 'border-db-red bg-db-red-50' : 'border-border'}`}>
-                  <button type="button" aria-pressed={shownPage === p.id} disabled={!p.on} onClick={() => setPageId(p.id)}
+                  <button data-variant="secondary" type="button" aria-pressed={shownPage === p.id} disabled={!p.on} onClick={() => setPageId(p.id)}
                     className="flex min-h-14 w-full items-center gap-1.5 text-start text-[12px] font-semibold text-text-primary disabled:text-text-tertiary glow-focus">
                     {(() => { const Icon = PAGE_ICONS[p.id] || AppWindow; return <Icon size={16} aria-hidden data-choice-icon="" className="shrink-0 text-db-red-fg" />; })()}
                     {p.label}
@@ -3493,7 +3493,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
           const Icon = LOOK_GROUP_ICONS[t.id];
           const pick = { style: chosen.style.toUpperCase(), palette: `${lookLabel('palette', chosen.palette)}, ${lookLabel('theme', chosen.theme)}`, layout: `${lookLabel('layout', chosen.layout)} layout`, charts: picked ? 'Your pick' : 'Suggested' }[t.id];
           return (
-            <button key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls={`app-look-panel-${t.id}`}
+            <button data-variant="secondary" key={t.id} type="button" role="tab" id={`app-look-tab-${t.id}`} data-tab={t.id} aria-label={t.label} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} aria-controls={`app-look-panel-${t.id}`}
               onClick={() => setTab(t.id)} className={`flex min-h-10 flex-wrap items-center gap-x-2 rounded-lg border px-3 py-2 text-start transition-smooth glow-focus ${tab === t.id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
               <span className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Icon data-choice-icon="" size={16} aria-hidden="true" className="shrink-0 text-db-red-fg" />{t.label}</span>
               <span data-group-pick="" className="text-xs text-text-secondary">{pick}</span>
@@ -3594,7 +3594,7 @@ function AppLookStep({ spec, look, lookError, onLookRetry, palette, title, stake
           {dates === false && <p data-chart-trend-off="" className="text-xs text-text-secondary">{APP_TREND_NO_DATE}</p>}
           <div className="flex items-center gap-3">
             <p id="app-charts-min" className="text-xs text-text-tertiary">{picked ? APP_CHARTS_MIN_NOTE : appChartPickText(look, dates)}</p>
-            {picked && <button data-draft-change="" type="button" className="text-xs font-medium text-db-red-fg glow-focus" onClick={onInspireCharts}>{APP_CHARTS_RESET}</button>}
+            {picked && <button data-variant="secondary" data-draft-change="" type="button" className="text-xs font-medium text-db-red-fg glow-focus" onClick={onInspireCharts}>{APP_CHARTS_RESET}</button>}
           </div>
         </fieldset>
       </div>
@@ -3623,7 +3623,7 @@ function SourceTableBlocks({ tables, spec, setSpec }) {
       {filterTablesOutside(spec.data.filters, tables).map((table) => (
         <div key={table} data-filters-outside={table} className="border border-border rounded-lg p-3 flex items-center justify-between gap-3">
           <p className="text-xs text-text-secondary">Row filters on {table}, which is no longer a source table.</p>
-          <button type="button" data-draft-change="" className="text-xs text-db-red-fg shrink-0" onClick={() => setSpec((prev) => withoutTableFilters(prev, table))}>
+          <button data-variant="secondary" type="button" data-draft-change="" className="text-xs text-db-red-fg shrink-0" onClick={() => setSpec((prev) => withoutTableFilters(prev, table))}>
             Remove these filters
           </button>
         </div>
@@ -3698,7 +3698,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h2 className="text-lg font-semibold leading-snug text-text-primary break-words">{title}</h2>
                   {onDetails && (
-                    <button type="button" data-use-case-details-open="" onClick={onDetails} className="inline-flex min-h-6 items-center text-[12px] font-medium text-db-red-fg hover:underline glow-focus">{USE_CASE_DETAILS_LABEL}</button>
+                    <button data-variant="secondary" type="button" data-use-case-details-open="" onClick={onDetails} className="inline-flex min-h-6 items-center text-[12px] font-medium text-db-red-fg hover:underline glow-focus">{USE_CASE_DETAILS_LABEL}</button>
                   )}
                   {facts.length > 0 && (
                     <ul aria-label="About this use case" className="flex flex-wrap gap-1.5">
@@ -3711,7 +3711,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                   )}
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="inline-flex size-6 shrink-0 items-center justify-center text-text-tertiary hover:text-text-primary" aria-label="Close">
+              <button data-variant="secondary" type="button" onClick={onClose} className="inline-flex size-6 shrink-0 items-center justify-center text-text-tertiary hover:text-text-primary" aria-label="Close">
                 <X size={16} />
               </button>
             </div>
@@ -3727,7 +3727,7 @@ function Overlay({ title, uc, steps, stepsReady = true, step, part = null, reach
                     className={`shrink-0 whitespace-nowrap rounded-full ${i === step ? 'bg-db-red-50 text-db-red-fg font-semibold' : i < step ? 'text-text-primary' : 'text-text-tertiary'}`}
                   >
                     {stepsReady && onGo && i !== step && reach[i] ? (
-                      <button type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
+                      <button data-variant="secondary" type="button" data-step-go={item.id} onClick={() => onGo(item.id)} className="inline-flex items-center gap-1 px-1 py-1 rounded-full hover:underline glow-focus">{label}</button>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-1 py-1" aria-disabled={i === step ? undefined : 'true'}>{label}</span>
                     )}

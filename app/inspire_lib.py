@@ -2056,6 +2056,19 @@ def _redact_model_name(inner: str, match) -> bool:
         _REDACT_MODEL_CONTEXT_RE.search(match.string[max(0, match.start() - 60):match.start()]))
 
 
+_REDACT_DEPLOY_NAME_RE = _redact_re.compile(r"[\w][\w./-]{0,99}")
+_REDACT_DEPLOY_LEAD_RE = _redact_re.compile(r"(?i)\b(?:command|file)\s+$")
+_REDACT_DEPLOY_TAIL_RE = _redact_re.compile(r"\s+not found\b")
+
+
+def _redact_deploy_name(inner: str, match) -> bool:
+    """C67-MVP-BUILD-FAIL: the command or file a Databricks App deploy error says is not found is a name of the App, not a data value.
+    It stays visible only when it is name-shaped and sits between the word command or file and `not found`."""
+    return bool(_REDACT_DEPLOY_NAME_RE.fullmatch(inner)) and bool(
+        _REDACT_DEPLOY_LEAD_RE.search(match.string[max(0, match.start() - 20):match.start()])
+        and _REDACT_DEPLOY_TAIL_RE.match(match.string, match.end()))
+
+
 def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
     text = str(text or "")
     named = [found.group(name) for found in _REDACT_DENIAL_RE.finditer(text) for name in ("who", "quoted") if found.group(name)]
@@ -2090,7 +2103,7 @@ def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
         mark, inner = match.group(0)[0], match.group(1)
         if mark == '"' and _REDACT_SINGLE_QUOTED_RE.search(inner) and _REDACT_EXCEPTION_LEAD_RE.search(match.string[max(0, match.start() - 80):match.start()]):
             return match.group(0)
-        if not inner.strip() or _redact_known(inner, known, segments) or _redact_model_name(inner, match) or (
+        if not inner.strip() or _redact_known(inner, known, segments) or _redact_model_name(inner, match) or _redact_deploy_name(inner, match) or (
                 _REDACT_NAME_SHAPE_RE.fullmatch(inner) and _REDACT_COLUMN_CALL_RE.search(match.string[max(0, match.start() - 300):match.start()])) or (mark == '"' and (
                 _REDACT_SQL_TYPE_RE.fullmatch(inner.strip()) or _REDACT_SPARK_SETTING_RE.fullmatch(inner.strip())
                 or any(start <= match.start() < end for start, end in messages))) or _redact_code_value(inner):
@@ -4365,6 +4378,7 @@ def execute_sql(spark: SparkSession, query: str, logger: logging.Logger, args: d
         raise
 
 PROMPT_CACHE_BREAK = "<<<INSPIRE_CACHE_BREAK>>>"
+LLM_CHAT_RETRY_TIMEOUT_S = 30  # SDK retry window for a transient 429/5xx on one chat call (the SDK backs off ~1-10 s per retry; 1 s allowed no retry); a dead endpoint still fails inside it
 LLM_CHAT_HTTP_TIMEOUT_S = 1800  # ceiling for one chat-API request when the caller passes no attempt budget
 _LLM_CHAT_CLIENTS = {}
 _LLM_CHAT_CLIENTS_LOCK = threading.Lock()
@@ -4426,7 +4440,7 @@ def _llm_chat_client(timeout_seconds):
     with _LLM_CHAT_CLIENTS_LOCK:
         client = _LLM_CHAT_CLIENTS.get(seconds)
         if client is None:
-            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=1))
+            client = _LLM_CHAT_CLIENTS[seconds] = WorkspaceClient(config=Config(http_timeout_seconds=seconds, retry_timeout_seconds=min(LLM_CHAT_RETRY_TIMEOUT_S, seconds)))
     return client
 
 
@@ -4444,13 +4458,25 @@ def _llm_chat_invoke(endpoint, body, timeout_seconds=None) -> dict:
         headers={"Accept": "application/json", "Content-Type": "application/json"})
 
 
+def chat_content_text(content) -> str:
+    """Text of a chat content value in any shape: str, a content block dict, or a list of blocks and strings."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        if content.get("type", "text") != "text":
+            return ""
+        return chat_content_text(content.get("text") if content.get("text") is not None else content.get("content"))
+    if isinstance(content, (list, tuple)):
+        return "".join(chat_content_text(part) for part in content)
+    return str(content)
+
+
 def _chat_response_text(response) -> str:
     choices = response.get("choices") if isinstance(response, dict) else None
     message = (choices[0].get("message") if choices and isinstance(choices[0], dict) else None) or {}
-    content = message.get("content") if isinstance(message, dict) else None
-    if isinstance(content, list):
-        return "".join(str(block.get("text") or "") for block in content if isinstance(block, dict) and block.get("type", "text") == "text")
-    return "" if content is None else str(content)
+    return chat_content_text(message.get("content") if isinstance(message, dict) else None)
 
 
 def _ai_query_rows(spark_session, endpoint, prompt_text, max_output_tokens, temperature=None, response_format=None, logger=None,
@@ -13017,6 +13043,16 @@ def inspire_assets_path_setting() -> str:
         return ""
 
 
+# C66-AGENT-NAMEERR: InspireAssets.gone() runs while this file loads (the result_history asset read), so this helper is bound before it.
+# REQ-469: defined before InspireAssets, whose refused-read message is built while the library is still loading.
+_IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
+
+
+def implement_is_permission_denied(error) -> bool:
+    return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
+            or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
+
+
 class InspireAssets:
     _SHARED = {}
     _SHARED_LOCK = threading.Lock()
@@ -13285,7 +13321,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "742b0ba684549947610d1ba01908cc36d253ec364817dfef8072969ce7be97ee", "size": 2047264}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "2a07ebac319e43b883c1a6f56a57d4eb0c7fe6c7c0982f676d714ae70d034397", "size": 299857}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "dd08d03a4f7abd9006854666c9b1915be38b541c375b8ed8151d35214eeb04ce", "size": 2047804}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -14440,7 +14476,7 @@ def inspire_outcome_problem(outcome):
         return ""
     if status != "written":
         return (f"stopped without writing: run_use_case() returned the status {status!r}, which is neither 'written' nor "
-                f"'stopped'; it must return {INSPIRE_OUTCOME_SHAPE}")
+                f"'stopped' (its keys: {', '.join(sorted(str(k) for k in outcome)) or 'none'}); it must return {INSPIRE_OUTCOME_SHAPE}")
     lacking = [name for name in ("rows_written", "as_of_date", "run_id") if outcome.get(name) in (None, "")]
     try:
         int(outcome.get("rows_written"))
@@ -14450,6 +14486,17 @@ def inspire_outcome_problem(outcome):
         return (f"stopped without writing: run_use_case() said it wrote rows but its outcome lacks {', '.join(lacking)}; it must "
                 f"return {INSPIRE_OUTCOME_SHAPE}")
     return ""
+
+
+def inspire_outcome_vocabulary(outcome):
+    # Databricks AI sometimes returns its own build result ('built') instead of the run outcome; read it as the outcome it means.
+    if not isinstance(outcome, dict) or outcome.get("status") != "built":
+        return outcome
+    if str(outcome.get("stop_reason") or "").strip():
+        return dict(outcome, status="stopped")
+    if all(outcome.get(name) not in (None, "") for name in ("rows_written", "as_of_date", "run_id")):
+        return dict(outcome, status="written")
+    return outcome
 
 
 def inspire_schema_names():
@@ -14514,7 +14561,7 @@ def inspire_run_use_case(use_case, session, seconds=None):
     timer.daemon = True
     timer.start()
     try:
-        return use_case()
+        return inspire_outcome_vocabulary(use_case())
     except BaseException as error:
         if not fired:
             raise
@@ -16142,7 +16189,7 @@ class AIAgent:
                         chunk = json.loads(line[5:])
                         final = chunk if chunk.get("usage") else final
                         choices = chunk.get("choices") or [{}]
-                        delta = (choices[0].get("delta") or {}).get("content") or ""
+                        delta = chat_content_text((choices[0].get("delta") or {}).get("content"))
                         if delta:
                             parts.append(delta)
                             if on_chunk:
@@ -16651,6 +16698,8 @@ _INSPIRE_KPI_DOWN_RE = re.compile(r"\b(decrease|decreasing|down|lower|minimi[sz]
 def inspire_money_range(low, high) -> str:
     """`low-high` with one precision for both ends: when an end has three digits (103K), neither end shows a decimal."""
     ends = [inspire_money_short(low), inspire_money_short(high)]
+    if INSPIRE_NUMBER_UNKNOWN in ends:
+        return INSPIRE_NUMBER_UNKNOWN
     if any(re.match(r"-?\d{3}", end) and end[-1] in "KMB" for end in ends):
         ends = []
         for amount in (float(low), float(high)):
@@ -16660,7 +16709,7 @@ def inspire_money_range(low, high) -> str:
 
 
 def _inspire_percent(share) -> str:
-    return inspire_number_text(share * 100)
+    return inspire_number_text(share * 100 if _inspire_finite(share) else None)
 
 
 def inspire_text_currency(text) -> str:
@@ -17238,6 +17287,12 @@ def _inspire_value_measured(base: dict, spec: dict, value: float, baseline: dict
         return {**base, "status": INSPIRE_VALUE_NOT_MEASURED, "measure": f"{name} ({reason})",
                 "text": f"Value not measured yet: {name} cannot be priced because {reason} ({', '.join(calculated['problems'])})."}
     value_low, value_high = (calculated["scenarios"][key]["change"] for key in ("low", "high"))
+    if not (_inspire_finite(value_low) and _inspire_finite(value_high)):
+        # A working-capital or stock value has no annual change to show: it is not measured, never a crash that kills the run.
+        reason = ("its value is a balance or a one-off release, not a yearly change"
+                  if mechanism == "working_capital" or "stock_not_annual" in calculated["flags"] else "its value could not be priced")
+        return {**base, "status": INSPIRE_VALUE_NOT_MEASURED, "measure": f"{name} ({reason})",
+                "text": f"Value not measured yet: {name} cannot be priced because {reason}."}
     down = _inspire_kpi_down(spec)
     move = f"{'falls' if down else 'rises'} {_inspire_percent(low)}-{_inspire_percent(high)}%"
     amount = f"{currency + ' ' if currency else ''}{inspire_money_range(value_low, value_high)} {period}" if cash else \
@@ -25792,7 +25847,15 @@ IMPLEMENT_DIGEST_APP_LINE = "Open the Impact page of the App"
 IMPLEMENT_DIGEST_RELINK_PLAN = "point the weekly impact email at the new go/inspire address"
 IMPLEMENT_REVIEW_LABEL = "Open in go/inspire Review"
 IMPLEMENT_DIGEST_RESULT = "{{QUERY_RESULT_TABLE}}"
-IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": ""}
+IMPLEMENT_APP_RUNTIME_PACKAGES = ("fastapi", "uvicorn")  # the shell's app.yaml runs `uvicorn app:app`; the Apps platform installs only what requirements.txt names
+IMPLEMENT_APP_DELTA_REQUIREMENTS = {"requirements.txt": "".join(f"{name}\n" for name in IMPLEMENT_APP_RUNTIME_PACKAGES)}  # D-C68-4: the plan carries what the writer installs
+
+
+def implement_app_requirements(text) -> str:
+    """requirements.txt as the App installs it: the lines the file holds, then each runtime package it does not name (C67-MVP-BUILD-FAIL)."""
+    lines = [line for line in str(text or "").splitlines() if line.strip()]
+    named = {re.split(r"[\s\[<>=!~;@]", line.strip(), 1)[0].lower().replace("_", "-") for line in lines}
+    return "\n".join(lines + [name for name in IMPLEMENT_APP_RUNTIME_PACKAGES if name not in named]) + "\n"
 IMPLEMENT_LAKEBASE_PROJECT = "inspire-apps"
 IMPLEMENT_LAKEBASE_BRANCH = f"projects/{IMPLEMENT_LAKEBASE_PROJECT}/branches/production"
 IMPLEMENT_LAKEBASE_ENDPOINT = f"{IMPLEMENT_LAKEBASE_BRANCH}/endpoints/primary"
@@ -30978,6 +31041,7 @@ def implement_app_alert_folder(base: str, app_name: str) -> str:
 
 IMPLEMENT_MVP_DIR = "mvp"
 IMPLEMENT_NOTEBOOKS_DIR = "notebooks"
+IMPLEMENT_ROOT_DIR = "mvp"  # made by the schema-mode installer under the App folder, with CAN_MANAGE for the App only; the App folder stays CAN_READ
 IMPLEMENT_KEPT_FOLDER_KINDS = ("NOTEBOOK", "FILE", "DIRECTORY")
 _IMPLEMENT_UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 
@@ -33428,14 +33492,6 @@ def implement_attempts_message(reasons: list) -> str:
     told = runs[0][2] if len(runs) == 1 else "; ".join(
         f"attempt {first}: {reason}" if first == last else f"attempts {first} to {last}: {reason}" for first, last, reason in runs)
     return f"go/inspire tried {inspire_plural(len(reasons), 'time')} and could not build it: {told}"
-
-
-_IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
-
-
-def implement_is_permission_denied(error) -> bool:
-    return (type(error).__name__ == "PermissionDenied" or str(getattr(error, "error_code", "") or "") == "PERMISSION_DENIED"
-            or bool(_IMPLEMENT_PERMISSION_DENIED_RE.search(str(error))))
 
 
 _IMPLEMENT_FOLDER_DENIED_RE = re.compile(r"does not have \w+ permissions? on \d+", re.IGNORECASE)
@@ -40238,6 +40294,14 @@ class DatabricksInspire:
         self._workspace_mkdirs_with_retry(os.path.dirname(path))
         self.w_client.workspace.import_(path=path, content=content, format=import_format, overwrite=overwrite)
 
+    def _discover_kept_app_docs(self, folder: str) -> set:
+        """The docs_<session id> folders the go/inspire App saved into this Discover folder; empty when none or when the folder cannot be listed."""
+        try:
+            return {item.path for item in self.w_client.workspace.list(folder)
+                    if re.fullmatch(r"docs_\d+", os.path.basename(str(item.path).rstrip("/")))}
+        except Exception:
+            return set()
+
     def _discover_clean_output(self):
         try:
             mvps = self._implement_business_dir()
@@ -40252,6 +40316,15 @@ class DatabricksInspire:
                                 f"{self.business_name}, so Discover deletes only its own notebooks, docs and log there and keeps every MVP")
         for path in targets:
             try:
+                kept = self._discover_kept_app_docs(path) if path == self.session_output_dir else set()
+                if kept:
+                    # C66-DOCS-EXPORT404: the go/inspire App saves each run's documents into docs_<session id> beside this Discover output;
+                    # a later Discover of the same business must not delete another run's documents (View answered 404 for a "Saved" deck).
+                    for child in self.w_client.workspace.list(path):
+                        if child.path not in kept:
+                            self.w_client.workspace.delete(child.path, recursive=True)
+                    self.logger.info(f"Deleted the earlier Discover output in {path}; kept the App's run documents {sorted(kept)}")
+                    continue
                 self.w_client.workspace.delete(path, recursive=True)
                 self.logger.info(f"Deleted existing session directory: {path}" if path == self.session_output_dir
                                  else f"Deleted the earlier Discover output {path}")
@@ -65146,13 +65219,25 @@ class JobLauncher:
             return {"available": None, "route": "", "base": "", "model": "", "fix": "",
                     "reason": f"go/inspire could not check Databricks AI: {redact_error(error, max_chars=300)}"}
 
+    def _implement_output_root(self, app_folder: str) -> str:
+        """The folder every MVP is built in: the `mvp` folder the installer made under the App folder when the App's principal cannot manage
+        the App folder itself (schema mode, C67-MVP-BUILD-FAIL); the App folder otherwise."""
+        output = os.path.join(app_folder, IMPLEMENT_ROOT_DIR)
+        try:
+            found = self.w_client.workspace.get_status(output)
+        except Exception as error:
+            if not implement_is_not_found(error):
+                self.logger.debug(f"[IMPLEMENT-FOLDER] {output} could not be read, so MVPs are built in {app_folder}: {redact_error(error)[:300]}")
+            return app_folder
+        return output if "DIRECTORY" in str(getattr(found, "object_type", "")).upper() else app_folder
+
     def _implement_root(self) -> str:
         if not getattr(self, "_implement_root_dir", ""):
             path = JobLauncher.get_current_notebook_path()
             if not path:
                 raise RuntimeError("go/inspire could not read the path of the notebook it runs as, so it does not know the folder of the "
                                    "go/inspire App that holds every MVP")
-            self._implement_root_dir = canonical_workspace_path(os.path.dirname(str(path).rstrip("/")))
+            self._implement_root_dir = self._implement_output_root(canonical_workspace_path(os.path.dirname(str(path).rstrip("/"))))
         return self._implement_root_dir
 
     def _implement_business_dir(self) -> str:
@@ -72077,6 +72162,8 @@ class JobLauncher:
 
     def _implement_write_app_files(self, source: str, files: dict):
         made = set()
+        if "requirements.txt" in files:
+            files = dict(files, **{"requirements.txt": implement_app_requirements(files["requirements.txt"])})
         for relative, text in files.items():
             target = f"{source}/{relative.replace(os.sep, '/')}"
             folder = target.rsplit("/", 1)[0]

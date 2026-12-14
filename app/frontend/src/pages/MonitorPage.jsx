@@ -51,6 +51,7 @@ import { useFollowEnd } from '../lib/followEnd';
 import TechnicalDetails, { PlainMessage } from '../components/TechnicalDetails';
 import BusyNote from '../components/BusyNote';
 import { withStartDeadline } from '../lib/startDeadline';
+import { followLaunch } from '../lib/launchPoll';
 import { aiWording } from '../lib/aiWording';
 import { promptCacheText, sessionRead } from '../lib/runPlanClient';
 import { pollEvery } from '../lib/visiblePoll';
@@ -73,6 +74,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const [recordWaiting, setRecordWaiting] = useState(false);
   const [runUnrecorded, setRunUnrecorded] = useState(false);
   const unrecordedSinceRef = useRef(null);
+  const againInFlight = useRef(false);
   // REQ-592: the prompt-cache line of this session (null: no ledger rows, no line); a failed read leaves the line off.
   const [promptCache, setPromptCache] = useState(null);
   const [planRunId, setPlanRunId] = useState(null);
@@ -321,14 +323,18 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const platformDetail = isFailed && platformMessage && platformMessage !== String(statusDetail || '').trim() && !statusDetails.includes(platformMessage) ? platformMessage : '';
   const elapsedMs = runElapsedMs(runInfo, now);
   const runAgain = async () => {
+    if (againInFlight.current) return; // C69-DOUBLE-LAUNCH: one press at a time
+    againInFlight.current = true;
     setAgain({ busy: true, error: '' });
     const sid = newSessionId();
     try {
-      const data = await withStartDeadline((signal) => apiFetch(`/api/run/${actRunId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), { label: 'The run' });
+      const data = await withStartDeadline(async (signal) => followLaunch(await apiFetch(`/api/run/${actRunId}/again`, { method: 'POST', signal, body: JSON.stringify({ session_id: sid }) }), (url, opts) => apiFetch(url, opts), { signal }), { label: 'The run' });
       setAgain({ busy: false, error: '' });
-      onRunAgain(sid, data.run_id, Array.isArray(data.warnings) ? data.warnings : [], Array.isArray(data.warning_details) ? data.warning_details : []);
+      onRunAgain(data.session_id ? String(data.session_id) : sid, data.run_id, Array.isArray(data.warnings) ? data.warnings : [], Array.isArray(data.warning_details) ? data.warning_details : []);
     } catch (e) {
       setAgain({ busy: false, error: e.message || String(e) });
+    } finally {
+      againInFlight.current = false;
     }
   };
   const pickFailure = (choice) => {
@@ -529,7 +535,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
                   {outcome.emptyTables.slice(0, 10).join(', ')}
                   {outcome.emptyTables.length > 10 ? ` and ${outcome.emptyTables.length - 10} more` : ''}.{' '}
                   {onGenerateData
-                    ? <button type="button" onClick={onGenerateData} className="font-semibold underline">Add sample rows on the Generate data page</button>
+                    ? <button data-variant="secondary" type="button" onClick={onGenerateData} className="font-semibold underline">Add sample rows on the Generate data page</button>
                     : 'Add sample rows on the Generate data page'}, then run again.
                 </p>
               )}
@@ -645,7 +651,7 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
             <ConsultantSavedBox className="w-full" counts={savedCounts} got={consultantSaved({ use_cases: savedCounts.use_cases, mvps: savedCounts.mvps, docs: savedCounts.docs }, consultantPrefs().overrides)} />
             <ActivityFeed steps={isStaleSession ? [] : steps} live={stepsLive} />
             {totalCount > 0 && (
-              <button type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"
+              <button data-variant="secondary" type="button" onClick={() => setStepsOpen(true)} aria-haspopup="dialog"
                 className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-start shadow-sm hover:bg-bg-subtle/50 transition-smooth">
                 <Layers size={16} className="shrink-0 text-text-secondary" aria-hidden="true" />
                 <span className="min-w-0 flex-1">

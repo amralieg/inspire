@@ -266,6 +266,19 @@ def _redact_model_name(inner: str, match) -> bool:
         _REDACT_MODEL_CONTEXT_RE.search(match.string[max(0, match.start() - 60):match.start()]))
 
 
+_REDACT_DEPLOY_NAME_RE = _redact_re.compile(r"[\w][\w./-]{0,99}")
+_REDACT_DEPLOY_LEAD_RE = _redact_re.compile(r"(?i)\b(?:command|file)\s+$")
+_REDACT_DEPLOY_TAIL_RE = _redact_re.compile(r"\s+not found\b")
+
+
+def _redact_deploy_name(inner: str, match) -> bool:
+    """C67-MVP-BUILD-FAIL: the command or file a Databricks App deploy error says is not found is a name of the App, not a data value.
+    It stays visible only when it is name-shaped and sits between the word command or file and `not found`."""
+    return bool(_REDACT_DEPLOY_NAME_RE.fullmatch(inner)) and bool(
+        _REDACT_DEPLOY_LEAD_RE.search(match.string[max(0, match.start() - 20):match.start()])
+        and _REDACT_DEPLOY_TAIL_RE.match(match.string, match.end()))
+
+
 def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
     text = str(text or "")
     named = [found.group(name) for found in _REDACT_DENIAL_RE.finditer(text) for name in ("who", "quoted") if found.group(name)]
@@ -300,7 +313,7 @@ def inspire_redact_text(text, seen, known: str, secrets=()) -> str:
         mark, inner = match.group(0)[0], match.group(1)
         if mark == '"' and _REDACT_SINGLE_QUOTED_RE.search(inner) and _REDACT_EXCEPTION_LEAD_RE.search(match.string[max(0, match.start() - 80):match.start()]):
             return match.group(0)
-        if not inner.strip() or _redact_known(inner, known, segments) or _redact_model_name(inner, match) or (
+        if not inner.strip() or _redact_known(inner, known, segments) or _redact_model_name(inner, match) or _redact_deploy_name(inner, match) or (
                 _REDACT_NAME_SHAPE_RE.fullmatch(inner) and _REDACT_COLUMN_CALL_RE.search(match.string[max(0, match.start() - 300):match.start()])) or (mark == '"' and (
                 _REDACT_SQL_TYPE_RE.fullmatch(inner.strip()) or _REDACT_SPARK_SETTING_RE.fullmatch(inner.strip())
                 or any(start <= match.start() < end for start, end in messages))) or _redact_code_value(inner):

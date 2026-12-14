@@ -121,3 +121,257 @@ test('C47-CUJ-B-BUG-17: a launch row stores the run currency, and one read retur
   assert.match(st.sql, /^SELECT CAST\(session_id AS STRING\) AS session_id, currency FROM .*session_id IN \(:s0, :s1\) AND currency <> ''/);
   assert.equal(L.sessionCurrenciesStatement(TABLE, 'Main.Inspire', []), null);
 });
+
+// C65-RUNLAUNCH-SYNC: a slow workspace must not hold POST /api/run past the Apps proxy limit. The request answers 202 with a launch id,
+// the launch finishes in the background, GET /api/run/launch/:id returns the answer the request would have had, and a second press joins it.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const jobCreates = () => S.state.calls.filter((c) => c.path === '/api/2.1/jobs/create');
+
+test('a slow job create answers 202 with a launch id inside the bound, finishes on its own, and a second press starts no second run', async () => {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 1500 });
+    const body = runParams('5101');
+    const started = Date.now();
+    const first = await S.request('POST', '/api/run', { person: 'slow@example.com', body });
+    assert.ok(Date.now() - started < 1200, `the request was held ${Date.now() - started} ms`);
+    assert.equal(first.status, 202, first.text.slice(0, 300));
+    assert.equal(first.data.state, 'starting');
+    assert.match(first.data.message, /still starting your run/);
+    const again = await S.request('POST', '/api/run', { person: 'slow@example.com', body });
+    assert.equal(again.status, 202);
+    assert.equal(again.data.launch_id, first.data.launch_id, 'the second press joins the launch that is running');
+    assert.equal((await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'other@example.com' })).status, 404, 'only the launcher reads it');
+    let done = null;
+    for (let i = 0; i < 40 && !done; i += 1) {
+      const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'slow@example.com' });
+      if (got.status !== 202) done = got;
+      else await sleep(100);
+    }
+    assert.ok(done, 'the launch finished');
+    assert.equal(done.status, 200, done.text.slice(0, 300));
+    assert.equal(done.data.run_id, '501');
+    assert.equal(jobCreates().length, 1, 'one job, one run');
+    assert.equal(S.state.launches.length, 1, 'recorded once');
+    const after = await S.request('POST', '/api/run', { person: 'slow@example.com', body });
+    assert.equal(after.data.run_id, '501', 'a press after it finished returns the same run');
+    assert.equal(jobCreates().length, 1);
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+});
+
+// C69-DOUBLE-LAUNCH: the page makes a new session id on every press, so a launch keyed by the session id never joined a second press: two runs from one Start.
+test('C69-DOUBLE-LAUNCH: two presses of Start, each with its own session id, make one run while it starts', async () => {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 1000 });
+    const person = 'double@example.com';
+    const first = await S.request('POST', '/api/run', { person, body: runParams('5201') });
+    const second = await S.request('POST', '/api/run', { person, body: runParams('5202') });
+    assert.equal(first.status, 202);
+    assert.equal(second.data.launch_id, first.data.launch_id, 'a press with another session id joins the launch that is running');
+    let done = null;
+    for (let i = 0; i < 40 && !done; i += 1) {
+      const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person });
+      if (got.status !== 202) done = got;
+      else await sleep(100);
+    }
+    assert.ok(done && done.status === 200, 'the launch finished');
+    assert.equal(done.data.session_id, '5201', 'the joined press is told the session id the run really uses');
+    const other = await S.request('POST', '/api/run', { person, body: { params: { ...runParams('5204').params, '00_business_name': 'Another Co' } } });
+    assert.notEqual(other.data.launch_id, first.data.launch_id, 'a different ask is a different launch');
+    assert.equal(jobCreates().length, 2, 'one job per ask, never two for one press');
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+});
+
+test('a slow launch that fails ends with the plain failure on the launch id, and the same launch may be tried again', async () => {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 600, createFailure: 'denied' });
+    const first = await S.request('POST', '/api/run', { person: 'slow@example.com', body: runParams('5102') });
+    assert.equal(first.status, 202);
+    await sleep(1200);
+    const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'slow@example.com' });
+    assert.ok(got.status >= 400, got.text.slice(0, 300));
+    assert.ok(got.data.error, 'the failure is in words');
+    assert.equal(S.state.launches.length, 0);
+    S.state.createFailure = '';
+    S.state.jobCreateDelayMs = 0;
+    const retry = await S.request('POST', '/api/run', { person: 'slow@example.com', body: runParams('5102') });
+    assert.equal(retry.status, 200, retry.text.slice(0, 300));
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+});
+
+test('a normal launch still answers 200 with the run, recorded once', async () => {
+  S.reset({ notebookPresent: true });
+  const got = await S.request('POST', '/api/run', { person: 'fast@example.com', body: runParams('5103') });
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.run_id, '501');
+  assert.equal(S.state.launches.length, 1);
+  assert.equal(jobCreates().length, 1);
+});
+
+// C67-START-SYNC-ROUTES: every other start route that waits on the workspace answers on the same board. Each case holds the workspace's job create past the answer
+// bound: the request must answer 202 { state: 'starting', launch_id } inside the bound (on 98483c0e1 it waits for the workspace), a second press with the same body
+// joins that launch, GET /api/run/launch/:id returns the answer the route would have had, and exactly one job is created.
+async function followed(first, person) {
+  let done = null;
+  for (let i = 0; i < 60 && !done; i += 1) {
+    const got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person });
+    if (got.status !== 202) done = got;
+    else await sleep(100);
+  }
+  assert.ok(done, 'the launch finished');
+  return done;
+}
+
+async function slowStart(path, body, { person = 'slow@example.com', reset = {}, setup = () => {} } = {}) {
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+  try {
+    S.reset({ notebookPresent: true, jobCreateDelayMs: 1500, ...reset });
+    setup();
+    const started = Date.now();
+    const first = await S.request('POST', path, { person, body });
+    assert.ok(Date.now() - started < 1200, `${path} was held ${Date.now() - started} ms by the workspace`);
+    assert.equal(first.status, 202, first.text.slice(0, 300));
+    assert.equal(first.data.state, 'starting');
+    assert.ok(first.data.launch_id);
+    const again = await S.request('POST', path, { person, body });
+    assert.equal(again.data.launch_id, first.data.launch_id, 'the second press joins the launch that is running');
+    assert.equal((await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: 'other@example.com' })).status, 404, 'only the launcher reads it');
+    const done = await followed(first, person);
+    assert.equal(done.status, 200, done.text.slice(0, 300));
+    assert.equal(jobCreates().length, 1, 'one job');
+    return done;
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
+}
+
+test('C67-START-SYNC-ROUTES: plan/start answers 202 while the first run starts, and the poll returns the plan with its run', async () => {
+  const PLAN = { runs: [{ run_no: 1, name: 'Sales', why: 'w', tables: [{ table: 'main.sales.orders' }] }, { run_no: 2, name: 'Ops', why: 'w', tables: [{ table: 'main.ops.shift' }] }] };
+  const done = await slowStart('/api/inspire/plan/start', { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE, business_name: 'Example Co', plan: PLAN,
+    params: { '00_business_name': 'Example Co', '01_uc_metadata': 'main', '03_discovery_type': 'Standard Discovery' }, profile_id: '' });
+  assert.ok(done.data.plan_id);
+  assert.equal(done.data.runs[0].status, 'running');
+  assert.ok(done.data.runs[0].run_id);
+});
+
+test('C67-START-SYNC-ROUTES: match/start answers 202 while the match run starts, and the poll returns the session and run', async () => {
+  const done = await slowStart('/api/inspire/match/start', { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE, business_name: 'Example Co',
+    use_cases: [{ input_no: 1, name: 'Forecast demand', description: 'weekly' }], params: { '01_uc_metadata': 'main.sales' } });
+  assert.ok(done.data.session_id);
+  assert.ok(done.data.run_id);
+});
+
+test('C67-START-SYNC-ROUTES: match/accept answers 202 while the accept run starts, and the poll returns the run', async () => {
+  const done = await slowStart('/api/inspire/match/accept', { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE, session_id: '8804',
+    params: { '00_business_name': 'Example Co', '01_uc_metadata': 'main.sales' } }, { reset: { sessionLaunchers: { 8804: 'slow@example.com' } } });
+  assert.ok(done.data.run_id);
+});
+
+test('C67-START-SYNC-ROUTES: runplans/launch answers 202 while the selected run starts, and the poll returns the stored runs', async () => {
+  const plan = (n) => ({ plan_version: 1, plan_id: `p-slow-${n}`, session_id: '8801', run_type: 'Discover', order: n, domain: `Dom${n}`, core_tables: [`main.dom${n}.a`], planned_at: '2026-11-28T10:00:00Z' });
+  const done = await slowStart('/api/inspire/runplans/launch', { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE,
+    params: { '00_business_name': 'Example Co', '15_operation': 'Discover Use Cases' }, runs: [{ selected: true, plan: plan(1) }] });
+  assert.ok(done.data);
+});
+
+test('C67-START-SYNC-ROUTES: runplans/start answers 202 while the queued run launches, and the poll returns its status', async () => {
+  const COLUMNS = ['plan_id', 'session_id', 'plan_json', 'status', 'job_run_id', 'updated_at', 'owner', 'launch_json'];
+  const rows = [];
+  const value = (body, name) => ((body.parameters || []).find((p) => p.name === name) || {}).value;
+  const hook = (sql, body) => {
+    if (!/__inspire_run_plans/.test(sql)) return null;
+    if (/^\s*CREATE\s+TABLE/i.test(sql)) return S.sqlResult(['ok'], [['1']]);
+    if (/^\s*INSERT\s+INTO/i.test(sql)) {
+      for (let i = 0; value(body, `plan_id${i}`) !== undefined; i += 1) {
+        rows.push({ plan_id: value(body, `plan_id${i}`), session_id: value(body, `session_id${i}`), plan_json: value(body, `plan_json${i}`), status: value(body, `status${i}`), job_run_id: null,
+          owner: value(body, `owner${i}`) ?? null, launch_json: value(body, `launch_json${i}`) ?? '{}', updated_at: new Date().toISOString() });
+      }
+      return S.sqlResult(['num_affected_rows'], [['1']]);
+    }
+    if (/^\s*UPDATE\b/i.test(sql)) {
+      const row = rows.find((r) => r.plan_id === value(body, 'plan_id'));
+      for (const key of ['status', 'job_run_id', 'launch_json']) if (row && value(body, key) !== undefined) row[key] = value(body, key);
+      if (row) row.updated_at = new Date().toISOString();
+      return S.sqlResult(['num_affected_rows'], [[row ? '1' : '0']]);
+    }
+    if (/^\s*(SELECT|WITH)\b/i.test(sql)) return S.sqlResult(COLUMNS, rows.map((r) => COLUMNS.map((c) => r[c] ?? null)));
+    return null;
+  };
+  const person = 'slow@example.com';
+  S.reset({ notebookPresent: true });
+  S.state.sqlHook = hook;
+  const plan = { plan_version: 1, plan_id: 'p-slow-start', session_id: '8803', run_type: 'Discover', order: 1, domain: 'Dom1', core_tables: ['main.dom1.a'], planned_at: '2026-11-28T10:00:00Z' };
+  const stored = await S.request('POST', '/api/inspire/runplans/launch', { person, body: { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE,
+    params: { '00_business_name': 'Example Co', '15_operation': 'Discover Use Cases' }, runs: [{ selected: false, plan }] } });
+  assert.equal(stored.status, 200, stored.text.slice(0, 300));
+  assert.equal(jobCreates().length, 0, 'a deferred run starts nothing');
+  const planId = rows[0].plan_id;
+  const done = await slowStart('/api/inspire/runplans/start', { inspire_database: S.APP_DB, warehouse_id: S.APP_WAREHOUSE, plan_id: planId, session_id: '8803' }, { person, reset: { notebookPresent: true }, setup: () => { S.state.sqlHook = hook; } });
+  assert.equal(done.data.plan_id, planId);
+  assert.equal(done.data.status, 'running');
+});
+
+test('C67-START-SYNC-ROUTES: demo-data/start answers 202 while the pipeline job starts, and the poll returns the run', async () => {
+  const done = await slowStart('/api/demo-data/start', { business_name: 'Example Co', description: 'a small bakery chain', inspire_database: S.APP_DB, session_id: '8802' },
+    { person: 'boss@example.com', reset: { managers: ['boss@example.com'], importOk: true, folders: { '/Shared': { writers: '*' } } } });
+  assert.equal(done.data.ok, true);
+  assert.ok(done.data.inspire_run_id);
+});
+
+// The Implement routes run on their own fake workspace (support/implementApp), with the launch board's one follow route mounted as the App mounts it.
+const http = require('node:http');
+const IA = require('./support/implementApp');
+const LB = require('../lib/launchBoard');
+const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };
+const SPEC = { use_case_id: 'N01-U01', use_case_name: 'Predict churn', config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' }, outputs: { dashboard: true, inspire_url: 'https://inspire.example.com' } };
+const SPEC_ROUTES = [
+  ['implement/submit', '/api/inspire/implement/submit', { ...DB, spec: SPEC }],
+  ['generate-genie', '/api/inspire/generate-genie', { ...DB, use_case_ids: ['N01-U01'], notebook_path: '/Shared/nb' }],
+];
+
+for (const [name, route, body] of SPEC_ROUTES) {
+  test(`C67-START-SYNC-ROUTES: ${name} answers 202 while the build job starts, a second press joins it, and the poll returns the run`, async () => {
+    process.env.INSPIRE_LAUNCH_ANSWER_MS = '200';
+    const { app, jobs } = IA.makeApp({ triggerDelayMs: 1500 }, { mount: (a) => a.get('/api/run/launch/:launchId', LB.follow) });
+    const srv = await IA.listen(app);
+    // serverApp replaces the global fetch with its fake workspace, so these calls go over node:http.
+    const send = (path, method = 'POST') => new Promise((resolve, reject) => {
+      const req = http.request(srv.url + path, { method, headers: { 'Content-Type': 'application/json' } }, (res) => {
+        let text = '';
+        res.on('data', (c) => { text += c; });
+        res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(text) }));
+      });
+      req.on('error', reject);
+      req.end(method === 'POST' ? JSON.stringify(body) : undefined);
+    });
+    try {
+      const started = Date.now();
+      const first = await send(route);
+      assert.ok(Date.now() - started < 1200, `${route} was held ${Date.now() - started} ms by the workspace`);
+      assert.equal(first.status, 202, JSON.stringify(first.data).slice(0, 300));
+      assert.equal(first.data.state, 'starting');
+      assert.equal((await send(route)).data.launch_id, first.data.launch_id, 'the second press joins the launch that is running');
+      let done = null;
+      for (let i = 0; i < 60 && !done; i += 1) {
+        const got = await send(`/api/run/launch/${first.data.launch_id}`, 'GET');
+        if (got.status !== 202) done = got;
+        else await sleep(100);
+      }
+      assert.ok(done, 'the launch finished');
+      assert.equal(done.status, 200, JSON.stringify(done.data).slice(0, 300));
+      assert.equal(String(done.data.run_id), '99');
+      assert.equal(jobs.length, 1, 'one build job');
+    } finally {
+      delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+      await srv.close();
+    }
+  });
+}

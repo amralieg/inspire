@@ -75,8 +75,10 @@ export function holeOf(rect, view, pad = TOUR_PAD) {
 }
 
 export function placeTour(hole, pop, view, dir = 'ltr') {
-  const clampX = (x) => Math.min(Math.max(x, TOUR_EDGE), Math.max(view.width - pop.width - TOUR_EDGE, TOUR_EDGE));
-  const clampY = (y) => Math.min(Math.max(y, TOUR_EDGE), Math.max(view.height - pop.height - TOUR_EDGE, TOUR_EDGE));
+  // view.left / view.top: where the visible part starts inside the fixed layer (a phone page wider than the screen is scrolled sideways), so the card is never placed off the visible edge.
+  const x0 = (view.left || 0) + TOUR_EDGE, y0 = (view.top || 0) + TOUR_EDGE;
+  const clampX = (x) => Math.min(Math.max(x, x0), Math.max((view.left || 0) + view.width - pop.width - TOUR_EDGE, x0));
+  const clampY = (y) => Math.min(Math.max(y, y0), Math.max((view.top || 0) + view.height - pop.height - TOUR_EDGE, y0));
   const across = dir === 'rtl' ? hole.left + hole.width - pop.width : hole.left;
   const below = hole.top + hole.height + TOUR_GAP;
   if (below + pop.height <= view.height - TOUR_EDGE) return { left: clampX(across), top: below, side: 'below' };

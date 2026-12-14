@@ -91,13 +91,13 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
       <h4 className="text-base font-semibold text-text-primary">Runs to start</h4>
       <p className="text-sm text-text-secondary">One run per domain; a large domain splits into subdomain runs. Runs are ranked by business fit and all are selected; use Deselect all or Select recommended (the top 3) to narrow them. Drag or use the arrows to reorder (Alt+Up / Alt+Down on a focused row), then tick any others you want now; unselected runs go to the Runs page as Deferred.</p>
       <div className="flex gap-2">
-        {[['Select all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: true })) })], ['Deselect all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: false })) })], ['Select recommended', selectRecommended]].map(([label, fn]) => <button key={label} type="button" onClick={() => change(fn(state))} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
+        {[['Select all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: true })) })], ['Deselect all', (s) => ({ ...s, runs: s.runs.map((r) => ({ ...r, selected: false })) })], ['Select recommended', selectRecommended]].map(([label, fn]) => <button data-variant="secondary" key={label} type="button" onClick={() => change(fn(state))} className="rounded-lg border border-border px-2 py-1 text-xs">{label}</button>)}
       </div>
       <ol className="space-y-2">
         {foldRuns(state.runs, expanded).shown.map((r, i) => (
           <li key={r.id} data-run-row={r.id} draggable onDragStart={() => setDragFrom(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} onDragEnd={() => setDragFrom(-1)} onKeyDown={(e) => onRowKey(e, i, r.id)}
             className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-3">
-            <button type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
+            <button data-variant="secondary" type="button" data-run-handle aria-label={`Reorder run ${i + 1}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag, or Alt+Up / Alt+Down" className="inline-flex size-7 shrink-0 cursor-grab select-none items-center justify-center rounded text-text-secondary">⋮⋮</button>
             <input type="checkbox" checked={r.selected} aria-label={`Run ${r.domain}${r.subdomains.length ? ` ${r.subdomains.join(' ')}` : ''}`} disabled={!r.coreTables.length} onChange={() => change(toggleRun(state, r.id))} className="mt-0.5 size-6 shrink-0" />
             <div data-run-info className="min-w-0 flex-1 text-sm text-text-primary">
               <p><b>{i + 1}. {[r.domain, ...r.subdomains].join(' / ')}</b> · {plural(r.coreTables.length, 'core table')}{r.contextTables.length ? ` + ${r.contextTables.length} shared hubs` : ''}{!isMatch && i < RECOMMENDED_RUNS && state.runs.length > RECOMMENDED_RUNS && <span data-run-recommended className="ms-2 rounded-full border border-border px-2 py-0.5 text-xs">Top domain: start here</span>}{formatEstimate(secsOf(r)) && <span data-run-estimate className="ms-2 text-text-secondary">{formatEstimate(secsOf(r))}</span>}</p>
@@ -107,13 +107,13 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
               ) : r.signalText ? <p className="text-text-secondary">Signal: {r.signalText}</p> : null}
               {offerOf(r) && (
                 <p data-merge-offer={offerOf(r).domain} className="text-text-secondary">{offerOf(r).domain} has only {plural(offerOf(r).tableCount, 'table')}.{' '}
-                  <button type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
+                  <button data-variant="secondary" type="button" className="inline-flex min-h-6 items-center text-db-red-fg underline underline-offset-2" onClick={() => setDraft({ domains: mergeDomains(input, offerOf(r).domain, offerOf(r).into).domains })}>Merge into {offerOf(r).into}</button>
                 </p>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1 text-xs">
               {[['up', -1, ChevronUp], ['down', 1, ChevronDown]].map(([dir, d, Icon]) => (
-                <button key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
+                <button data-variant="secondary" key={dir} type="button" aria-label={`Move run ${i + 1} ${dir}`} disabled={i + d < 0 || i + d >= state.runs.length} onClick={() => move(i, i + d, r.id)} className="inline-flex size-7 items-center justify-center rounded border border-border disabled:opacity-40"><Icon size={14} aria-hidden /></button>
               ))}
               {isMatch ? <span className="rounded-full border border-border px-2 py-0.5">Match Run</span> : (
                 <span data-run-mode={r.selected ? 'now' : 'deferred'} className={`font-semibold ${r.selected ? 'text-db-red-fg' : 'text-text-secondary'}`}>{r.selected ? 'Runs now' : 'Waits'}</span>
@@ -124,8 +124,8 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
               <div className="mt-2">
                 <RunTables rows={rowsOf(r.coreTables)} label={`Search tables in ${runName(r)}`} rowAttr="data-run-table-row" actions={(t) => (
                   <>
-                    {state.runs.filter((o) => o.id !== r.id).map((o) => <button key={o.id} type="button" data-run-chip aria-label={`Move ${t.name} to run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)}
-                    <button type="button" aria-label={`Exclude ${t.name}`} onClick={() => change(moveTable(state, t.name, ''))} className="rounded-lg border border-border px-2 py-1 text-xs">Exclude</button>
+                    {state.runs.filter((o) => o.id !== r.id).map((o) => <button data-variant="secondary" key={o.id} type="button" data-run-chip aria-label={`Move ${t.name} to run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)}
+                    <button data-variant="secondary" type="button" aria-label={`Exclude ${t.name}`} onClick={() => change(moveTable(state, t.name, ''))} className="rounded-lg border border-border px-2 py-1 text-xs">Exclude</button>
                   </>
                 )} />
               </div>
@@ -133,7 +133,7 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
           </li>
         ))}
       </ol>
-      {foldRuns(state.runs, expanded).hidden > 0 && <button type="button" data-runs-expand onClick={() => setExpanded(true)} className="rounded-lg border border-border px-2 py-1 text-xs">{plural(foldRuns(state.runs, expanded).hidden, 'more run')} (expand)</button>}
+      {foldRuns(state.runs, expanded).hidden > 0 && <button data-variant="secondary" type="button" data-runs-expand onClick={() => setExpanded(true)} className="rounded-lg border border-border px-2 py-1 text-xs">{plural(foldRuns(state.runs, expanded).hidden, 'more run')} (expand)</button>}
       {unreadable.length > 0 && (
         <details data-unreadable-left-out="" className="rounded-xl border border-border bg-surface p-3 text-sm">
           <summary className="cursor-pointer font-semibold text-text-primary">{leftOutText(unreadable.length)}</summary>
@@ -145,10 +145,10 @@ export default function RunsPlanStep({ draft, setDraft, onReady, apiFetch, setti
         <div data-left-out="" className="space-y-2 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold text-text-primary">Left out: {plural(state.leftOut.length, 'table')}</p>
-            <button type="button" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)} className="rounded-lg border border-border px-2 py-1 text-xs">{showLeft ? 'Hide' : 'View'}</button>
+            <button data-variant="secondary" type="button" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)} className="rounded-lg border border-border px-2 py-1 text-xs">{showLeft ? 'Hide' : 'View'}</button>
           </div>
           {showLeft && <RunTables rows={rowsOf(state.leftOut)} label="Search tables left out" rowAttr="data-left-out-row" actions={(t) => (
-            state.runs.map((o) => <button key={o.id} type="button" data-run-chip aria-label={`Include ${t.name} in run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)
+            state.runs.map((o) => <button data-variant="secondary" key={o.id} type="button" data-run-chip aria-label={`Include ${t.name} in run ${runName(o)}`} onClick={() => change(moveTable(state, t.name, o.id))} className="rounded-lg border border-border px-2 py-1 text-xs">→ {runName(o)}</button>)
           )} />}
         </div>
       )}

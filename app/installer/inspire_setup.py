@@ -1181,6 +1181,24 @@ def step_cleanup(ctx):
     print("  Clean ✅")
 
 
+AGENT_SIDECAR_DIR = "agent_notebooks"
+
+
+def _write_agent_sidecars(source_folder, agent):
+    """The workspace turns the .ipynb files in the App's source folder into notebook objects, which the deployed App does not carry:
+    its auto-publish then failed with ENOENT. Write each notebook beside the App as a plain .json file (it stays a file); the App reads it from there."""
+    folder = os.path.join(source_folder, AGENT_SIDECAR_DIR)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        for name in AGENT_NOTEBOOKS:
+            dest = os.path.join(folder, f"{name}.json")
+            with open(dest, "wb") as handle:
+                handle.write(agent[name])
+            print(f"Agent notebook copy for the App: ✅ {dest}")
+    except OSError as exc:
+        print(f"  ⚠️ Could not write the agent notebook copies in {folder} ({_error_words(exc)}): Start may fail with ENOENT until the installer runs again")
+
+
 def step_schema_and_notebooks(ctx):
     w = ctx["w"]
     warehouse_id = ctx["WAREHOUSE_ID"]
@@ -1258,6 +1276,7 @@ def step_schema_and_notebooks(ctx):
         if resp.status_code not in (200, 201):
             raise RuntimeError(f"❌ Agent publish failed for {dest}: {resp.status_code} {_api_message(resp)}")
         print(f"Published to: ✅ {dest}")
+    _write_agent_sidecars(source_folder, agent)
     notebook_path = notebook_dest
 
     try:
@@ -1500,6 +1519,8 @@ def step_deploy_source(ctx):
     app_yaml_path = ctx["APP_YAML_PATH"]
     wanted_yaml = ctx["WANTED_YAML"]
     app_url = ctx.get("app_url", "")
+    if ctx.get("SCHEMA_MODE") and ctx.get("NEW_SP_APP_ID"):
+        print(f"  {_mvp_folder_access(api, ctx['NOTEBOOK_PATH'], ctx['NEW_SP_APP_ID'])}")
 
     unread = unasked = None
     for attempt in range(1, APP_DEPLOY_TRIES + 1):
@@ -1690,13 +1711,19 @@ def _new_apps_access_check(ctx, sp):
                        "go/inspire stopped before it deploys the new App version, so the App keeps its last working version. "
                        "Then run this installer again.")
 
+def _read_catalogs(ctx):
+    """C69-INST-SCHEMA-SAMECAT: the picked data catalogs that get read grants. The install catalog is left out only when the App owns it (normal mode);
+    in schema mode the App holds rights only on its schema, so a source catalog equal to the install catalog still needs its read grants."""
+    return [cat for cat in ctx.get("DATA_CATALOGS") or [] if ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"]]
+
+
 def _grant_account_users(ctx):
     """REQ-456, REQ-458: new Apps hold only what account users hold, so account users get USE SCHEMA on the Inspire schema and USE CATALOG on
     every data catalog the person picked. Neither opens data by itself: the App's own schema and table grants stay per App. Returns the refusals."""
     catalog, schema = ctx["CATALOG"], ctx["SCHEMA"]
     grants = [f"GRANT USE CATALOG ON CATALOG `{catalog}` TO `{NEW_APPS_ACCOUNT_USERS}`",
               f"GRANT USE SCHEMA ON SCHEMA `{catalog}`.`{schema}` TO `{NEW_APPS_ACCOUNT_USERS}`"]
-    others = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
+    others = _read_catalogs(ctx)
     # catalog-level USE SCHEMA inherits to every schema of the catalog and opens no data; SELECT is never granted to account users
     grants += [f"GRANT {p} ON CATALOG `{cat}` TO `{NEW_APPS_ACCOUNT_USERS}`" for cat in others for p in ("USE CATALOG", "USE SCHEMA")]
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], grants)
@@ -1835,7 +1862,7 @@ def _lakebase_project_access(api, sp, project):
     )
 
 
-def _app_folder_access(api, folder, sp):
+def _app_folder_access(api, folder, sp, level="CAN_MANAGE"):
     found = api("GET", f"/api/2.0/workspace/get-status?path={folder}")
     object_id = found.json().get("object_id") if found.status_code == 200 else None
     if not object_id:
@@ -1844,8 +1871,13 @@ def _app_folder_access(api, folder, sp):
     resp = api(
         "PATCH",
         f"/api/2.0/permissions/directories/{object_id}",
-        {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
+        {"access_control_list": [{"service_principal_name": sp, "permission_level": level}]},
     )
+    if level == "CAN_READ":
+        if resp.status_code == 200:
+            return f"CAN_READ on {folder}, so runs open the App's notebooks: ✅"
+        return (f"⚠️ {sp} cannot read the notebooks in {folder} yet ({_api_message(resp)}). "
+                f"A workspace admin can give {sp} Can Read on that folder")
     if resp.status_code == 200:
         return f"CAN_MANAGE on {folder}, so Implement can save every MVP there: ✅"
     return (f"⚠️ {sp} cannot save MVPs in {folder} yet ({_api_message(resp)}). "
@@ -1889,6 +1921,20 @@ def _shared_output_access(api, notebook_path, sp):
         return True, f"CAN_MANAGE on {folder} for {sp}, the folder a run falls back to when a person's own folder cannot take the App: ✅"
     return False, (f"{sp} cannot write {folder} ({_api_message(resp)}), so a run has no folder the App can always write. "
                    f"A workspace admin can give {sp} Can Manage on it")
+
+
+MVP_FOLDER_NAME = "mvp"  # the folder every Implement build writes to; the agent's IMPLEMENT_ROOT_DIR is the same name (C67-MVP-BUILD-FAIL)
+
+
+def _mvp_folder_access(api, notebook_path, sp):
+    """Schema mode: Implement creates nested folders for every MVP, which needs CAN_MANAGE on the folder it writes to. The notebook folder keeps its
+    read-only grant in schema mode (C66-INST-SCHEMA-NOREAD), so the App's principal gets CAN_MANAGE only on its own `mvp` folder under it."""
+    folder = posixpath.join(posixpath.dirname(notebook_path), MVP_FOLDER_NAME)
+    made = api("POST", "/api/2.0/workspace/mkdirs", {"path": folder})
+    if made.status_code != 200:
+        return (f"⚠️ {folder} could not be created ({_api_message(made)}), so Implement has no folder to build MVPs in. "
+                f"A workspace admin can create it and give {sp} Can Manage on it")
+    return _app_folder_access(api, folder, sp)
 
 
 def _shown(names, limit=SCAN_SHOWN):
@@ -1950,7 +1996,7 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     The record is the earlier install's own list (INSPIRE_GRANTED_CATALOGS). The REVOKE names only SCAN_GRANTS for the App's
     principal, so any other grant on the catalog (another privilege, another principal) stays. It runs only after the person confirms in W_REVOKE. A refused revoke is printed, never fatal.
     """
-    dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and cat != ctx["CATALOG"]]
+    dropped = [cat for cat in ctx.get("PREVIOUS_GRANTED_CATALOGS") or [] if cat not in targets and (ctx.get("SCHEMA_MODE") or cat != ctx["CATALOG"])]
     if not dropped:
         return []
     if _get_widget_value(W_REVOKE) != REVOKE_YES:
@@ -2002,7 +2048,7 @@ def _leave_out_unmanaged_catalogs(ctx, sp):
         return []
     left = []
     for cat in ctx.get("DATA_CATALOGS") or []:
-        if cat == ctx["CATALOG"]:
+        if cat == ctx["CATALOG"] and not ctx.get("SCHEMA_MODE"):
             continue
         try:
             full, held = _catalog_privileges(ctx, cat)
@@ -2029,7 +2075,7 @@ def _grant_data_catalogs(ctx, sp):
     without the read access the person asked for. Catalogs the person cannot grant on were already left out by the All pick.
     """
     w, warehouse_id, catalog = ctx["w"], ctx["WAREHOUSE_ID"], ctx["CATALOG"]
-    targets = [cat for cat in ctx.get("DATA_CATALOGS") or [] if cat != catalog]
+    targets = _read_catalogs(ctx)
     if targets:
         print(f"Inspire's App will get read access ({CONSENT_PRIVILEGES}) on: {_plain_list(targets)}")
     else:
@@ -2127,6 +2173,18 @@ def _blocking_read_grants(failed):
     return blocking
 
 
+def _own_folder_read_access(ctx, api, sp):
+    """Schema mode keeps every folder under the person's own home, never /Shared: the App's principal gets CAN_READ on the notebook folder
+    and on the assets folder, so a run opens its notebook and reads its assets (C66-INST-SCHEMA-NOREAD)."""
+    own = lambda folder: str(folder or "").startswith(("/Users/", "/Workspace/Users/"))
+    lines = []
+    if own(ctx.get("APP_FOLDER")):
+        lines.append(_app_folder_access(api, ctx["APP_FOLDER"], sp, "CAN_READ"))
+    if own(ctx.get("ASSETS_PARENT")):
+        lines.append(_assets_folder_access(api, ctx.get("ASSETS_PATH"), sp, ctx["ASSETS_PARENT"]))
+    return lines
+
+
 def _schema_mode_access(ctx):
     """Schema mode (REQ-113, REQ-418): the App's service principal reads and writes everything, for every person (D-SL-10B). The person owns
     the schema, so the schema-level grants run with their own sign-in. The catalog-level grants are the catalog owner's to give: they are asked
@@ -2146,7 +2204,12 @@ def _schema_mode_access(ctx):
     if sp:
         # REQ-456, REQ-458: the same new-App access as every install (overrides REQ-113's no-stop contract for these grants)
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
+        _leave_out_unmanaged_catalogs(ctx, sp)
         account_failed = _grant_account_users(ctx)
+        _grant_data_catalogs(ctx, sp)  # C69-INST-SCHEMA-SAMECAT: schema mode never gave the App read access on the picked data catalogs
+        # C66-INST-SCHEMA-NOREAD: this early return skipped the two folder grants, so a run could not open the notebook or the assets
+        for line in _own_folder_read_access(ctx, api, sp):
+            print(f"  {line}")
     ctx["LAKEBASE_NOTE"] = "an install into a chosen schema does not grant Lakebase to the App's principal, so Lakebase is not wired for Apps that Implement builds"
     ctx["LAKEBASE_SUMMARY"] = f"⚠️ {ctx['LAKEBASE_NOTE']}"
     shared_ok, shared_said = _own_output_access(api, ctx["NOTEBOOK_PATH"])
@@ -2801,7 +2864,9 @@ def run(env):
     try:
         ctx = build_runtime_context(env)
         if not ctx.get("ready"):
-            return None
+            # C66-INST-NODEPLOY: the banner says which picker is empty; returning quietly let the job end SUCCESS with no deployment.
+            raise RuntimeError("The install stopped before it changed anything: a notebook parameter has no value (see the banner above). "
+                               "Nothing was deployed. Set the parameters, then run this installer again.")
         for step in (step_preflight, step_bundle, step_assets, step_cleanup, step_schema_and_notebooks,
                      step_create_app_and_find_sp, step_grant_permissions, step_deploy_source, step_render_done):
             step(ctx)

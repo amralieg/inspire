@@ -85,7 +85,7 @@ export default function MatchMonitorBoxes({ settings, sessionId, runId, apiFetch
             </p>
             {verdict ? <p className="mt-1 text-xs text-text-secondary">{verdict} . {report.confidence}% sure</p> : null}
             {pieces.length ? (
-              <button type="button" aria-expanded={!!open[u.input_no]} className="mt-1 block text-xs text-db-red-fg"
+              <button data-variant="secondary" type="button" aria-expanded={!!open[u.input_no]} className="mt-1 block text-xs text-db-red-fg"
                 onClick={() => setOpen((o) => ({ ...o, [u.input_no]: !o[u.input_no] }))}>{open[u.input_no] ? 'Hide pieces' : `Show ${pieces.length} pieces`}</button>
             ) : null}
             {open[u.input_no] ? <ul className="mt-2 grid gap-2">{pieces.map((p) => <Piece key={p.piece_no} report={report} piece={p} />)}</ul> : null}

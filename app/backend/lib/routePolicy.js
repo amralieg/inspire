@@ -172,6 +172,7 @@ const ROUTE_POLICY = {
   'POST /api/run': anyone('launch a run', 'launches the run as the App, which owns the job and its tracking tables'),
   // The App writes the output; this check also shares the person's own folder with the App, with the person's sign-in (OUTPUT_WRITE_SCOPES).
   'POST /api/output-folder/check': reads('check that the App can write to an output folder', { outputWrite: true, scopes: OUTPUT_WRITE_SCOPES }),
+  'GET /api/run/launch/:launchId': anyone('read a launch that is still starting', 'answers a launch this person started, held by the App in memory; it reads nothing from the workspace'),
   'GET /api/run/:runId': recorded('read a run', 'reads the state of a run the App launched and recorded in its own database'),
   'GET /api/run/:runId/output': recorded('read a run output', 'reads the output of a run the App launched and recorded in its own database'),
   'GET /api/run/:runId/cancel': anyone('read the cancel verdict', 'answers the cancel route verdict, changes nothing and reads nothing from the workspace'),

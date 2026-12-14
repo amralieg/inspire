@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SOURCE_GONE_NOTICE, autoValueItems, discoverReviewDue, runBulk, runReviewAfter, runProgress, valueWorker } from './valueBulk.js';
 import { saveAnswers } from './calculatedValue.js';
 import { runCurrencyOf } from './runCurrency.js';
@@ -49,7 +49,8 @@ export function ValueBulkRunProvider({ children }) {
       clearTimeout(timer); timer = 0;
       const next = latest; latest = null;
       if (!next || L.token !== token) return;
-      setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev));
+      // REQ-619 d: the progress of a background run is a transition, so a click on the page (Show all, a tab) renders first and is never queued behind a run's render.
+      startTransition(() => setRun((prev) => (prev ? { ...prev, rows: onlyRows ? prev.rows.map((r) => ({ ...(next.find((n) => n.id === r.id) || r), extra: r.extra })) : next, gots: { ...L.gots } } : prev)));
     };
     const merge = (next) => { latest = next; timer ||= setTimeout(flush, 150); };
     runBulk({ items, worker, onUpdate: merge, signal: L.ctl.signal, afterRun: L.worker?.afterRun || null }).then(() => {

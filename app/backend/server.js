@@ -91,7 +91,7 @@ const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../fronte
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
 const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
-const { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
+const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
 const TL = require('./lib/appTableLabels');
 const { replyContent } = require('./lib/appFeedback');
@@ -116,6 +116,7 @@ const RP = require('./lib/routePolicy');
 const LC = require('./lib/launchChoice');
 const { crossSiteGuard } = require('./lib/crossSite');
 const L = require('./lib/launchLedger');
+const LB = require('./lib/launchBoard');
 const BP = require('./lib/businessProfiles');
 const { workspacePathProblem, rejectUnsafeQueryPath, fsApiPath, attachmentHeader } = require('./lib/workspacePaths');
 const { CACHE_REVALIDATE, compressedStatic, staticHeaders } = require('./lib/assetTypes');
@@ -216,11 +217,11 @@ function hasDatabricksPlatformAuth() {
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
 const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-const { publishAgent, agentFingerprint, agentFolderOf } = require('./lib/agentPublish');
+const { publishAgent, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
-const BUNDLED_NOTEBOOK_PATH = path.join(APP_DIR, BUNDLED_NOTEBOOK_FILE);
+const BUNDLED_NOTEBOOK_PATH = agentFilePath(APP_DIR, BUNDLED_NOTEBOOK_FILE);
 const IS_IPYNB = true;
 
 // ═══════════════════════════════════════════════════
@@ -1871,17 +1872,26 @@ function effectiveOnce(req) {
 
 // REQ-420: the catalogs the App's service principal can read right now, or null when it cannot be asked. `listing` is the catalog
 // list the person's own token read, the only list the App checks.
-async function appCatalogGrants(req, listing = null, until = 0, only = null) {
+async function appCatalogGrants(req, listing = null, until = 0, only = null, ahead = null) {
   const token = await appOwnToken();
   if (!token) return null;
   // SEC-02 (F5): the App never lists catalogs for a person's pick; a listing the person's own token produced is the one that is checked.
-  return spGrantedCatalogs(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID, listing, until, only);
+  return spGrantedCatalogs(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID, listing, until, only, ahead);
+}
+
+// REQ-471: the grant reads of appCatalogGrants, started page by page while the catalogs are still being listed (null when the App has no credential).
+async function appGrantsAhead(req) {
+  const token = await appOwnToken();
+  // the App's own grants (heldOn reads, REQ-420), read ahead of the listing
+  return token ? readAhead(effectiveOnce(req), req.dbHost, token, SP_CLIENT_ID) : null;
 }
 
 // REQ-521: "Show everything" also lists the objects the person may only browse, each marked readable:false.
 const wantsUnreadable = (req) => ['1', 'true'].includes(String(req.query.include_unreadable || '').toLowerCase());
 
 // One picker request ends inside this budget (the Apps proxy cuts at about 60 s): what is read by then is answered, labelled partial.
+// REQ-471: after the catalogs are listed the grant reads get this long; a catalog not read by then is listed without the go/inspire state.
+const grantWaitMs = () => (Number(process.env.INSPIRE_GRANT_WAIT_MS) > 0 ? Number(process.env.INSPIRE_GRANT_WAIT_MS) : 3000);
 const pickerBudgetMs = () => (Number(process.env.INSPIRE_PICKER_BUDGET_MS) > 0 ? Number(process.env.INSPIRE_PICKER_BUDGET_MS) : 40000);
 const PICKER_PARTIAL = { partial: true, partial_note: 'Stopped at the time budget: which catalogs and schemas go/inspire can read is not known yet. Try again in a minute.' };
 
@@ -1896,8 +1906,10 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     let raw = [];
     let restCut = false;
     let restErr = null;
+    // REQ-471: the App's grant reads start page by page while the catalogs are still being listed (hundreds of catalogs list ~60 at a time).
+    const ahead = await appGrantsAhead(req);
     try {
-      const listed = await answeredWithin(listCatalogs(dbFetch, req.dbHost, token, { browse: showUnreadable }), pickerBudgetMs(), LATE);
+      const listed = await answeredWithin(listCatalogs(dbFetch, req.dbHost, token, { browse: showUnreadable, onPage: ahead && ahead.onPage }), pickerBudgetMs(), LATE);
       if (listed === LATE) throw new Error('the catalog list passed the time budget');
       ({ items: raw, truncated: restCut } = listed);
     } catch (e) {
@@ -1936,7 +1948,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     console.log(`   📚 catalogs: REST=${raw.length} merged=${catalogs.length} warehouse=${warehouseId ? 'yes' : 'no'} (${source})`);
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
-    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, deadline), Math.max(deadline - Date.now(), 0), LATE);
+    const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, Math.min(deadline, Date.now() + grantWaitMs()), null, ahead), Math.max(deadline - Date.now(), 0), LATE);
     const granted = grantRead === LATE ? null : grantRead;
     if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {
@@ -1991,8 +2003,9 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
       });
     }
     const countAfterRest = byKey.size;
+    // REQ-387 / C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS is always merged when a warehouse is set, but never holds the answer past the picker budget (a cold warehouse takes minutes).
     if (warehouseId) {
-      const sqlRows = await listSchemasSql(req.dbHost, token, warehouseId, catalog);
+      const sqlRows = await answeredWithin(listSchemasSql(req.dbHost, token, warehouseId, catalog), pickerBudgetMs(), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
@@ -2291,11 +2304,18 @@ app.get('/api/demo-data/templates', (_req, res) => {
   });
 });
 
+// REQ-C65-RUNLAUNCH: a launch answers inside the Apps proxy limit. launchDiscover runs on (launchBoard); the request waits LAUNCH_ANSWER_MS for it
+// and otherwise answers 202 with a launch id, which GET /api/run/launch/:launchId resolves to the same status and body the request would have had.
+// The same person and key (session id) join the launch already running, so a second press never starts a second run.
+const { board: launchBoard, launcherKey } = LB;
+
+// C67-START-SYNC-ROUTES: every other start route that waits on the workspace answers the same way, on this one board (LB.answered).
+
 /**
  * Two-step Databricks pipeline: generate demo UC tables → run Inspire discovery.
  * Body: { description, business_name, inspire_database?, cluster_id?, session_id?, plant_kind_signals? }
  */
-app.post('/api/demo-data/start', requireToken, async (req, res) => {
+app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (req, res) => {
   try {
     const {
       description = '',
@@ -2394,7 +2414,7 @@ app.post('/api/demo-data/start', requireToken, async (req, res) => {
     console.error('demo-data/start failed:', err.message);
     PM_ERROR.sendFailure(res, code, err.message, err.capabilities ? { capabilities: err.capabilities } : undefined);
   }
-});
+}));
 
 // ═══════════════════════════════════════════════════
 //  Submit notebook run
@@ -2438,23 +2458,30 @@ app.post('/api/run', requireToken, async (req, res) => {
   const params = (req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
   const profileId = String(req.body.profile_id || '').trim();
   if (profileId && !BP.isProfileId(profileId)) return res.status(400).json({ error: 'profile_id must be a profile id go/inspire gave out' });
-  // REQ-793 (C65-RUNLAUNCH-SYNC): the launch answers within the same bound as the run check (one helper: runCheckJobs). Past it the answer is `launch_pending`
-  // with the run's id, the launch goes on in the background, and the wizard asks again with the same body (that ask joins the launch, so no second run starts).
-  const launchKey = runCheckKey(req, { ...params, notebook_path, cluster_id, profileId });
-  const sent = await runLaunches.answer(launchKey, () => launchAnswer(req, { params, notebook_path, cluster_id, profileId }));
-  if (!sent) return res.json({ launch_pending: true, pending_id: String(params['14_session_id'] || launchKey.slice(0, 16)), pending: [RUN_LAUNCH_PENDING], retry_after_ms: 3000 });
-  return sent.value ? sent.value(res) : PM_ERROR.sendFailure(res, 500, String((sent.error && sent.error.message) || sent.error));
+  // C69-DOUBLE-LAUNCH: the page makes a new session id on every press, so the key is what the press asked for (everything but the session id), never the id: a second press joins the first.
+  const { '14_session_id': pressedSession, ...asked } = params;
+  const key = `run:${crypto.createHash('sha256').update(JSON.stringify([asked, notebook_path || '', cluster_id || '', profileId])).digest('hex')}`;
+  return launchAnswered(req, res, key, { params, notebook_path, cluster_id, profileId }, { joinDone: false, tag: String(pressedSession || '') });
 });
 
-const runLaunches = RCJ.createCheckJobs(); // a launch answer is collected once, never reused
-const RUN_LAUNCH_PENDING = 'your run';
-// launchDiscover writes its answer to `res`; the answer is kept as a send, so the request that collects it (now or on a later ask) writes it.
-async function launchAnswer(req, args) {
-  const kept = { code: 200, body: undefined };
-  const capture = { headers: {}, status(code) { kept.code = code; return this; }, json(body) { kept.body = body; return this; }, get(name) { return this.headers[name]; }, set(name, value) { this.headers[name] = value; return this; } };
-  await launchDiscover(req, capture, args);
-  return (res) => res.status(kept.code).json(kept.body);
+async function launchAnswered(req, res, key, args, join = {}) {
+  const owner = launcherKey(req);
+  const entry = launchBoard.start(`${owner}|${key}`, owner, async () => {
+    let status = 200;
+    let sent = null;
+    const out = { status(code) { status = code; return out; }, json(data) { sent = data; return out; } };
+    await launchDiscover(req, out, args);
+    // C69-DOUBLE-LAUNCH: a press that joins this launch learns the session id the run really uses (the first press's, not its own).
+    if (status < 400 && sent && typeof sent === 'object') sent = { ...sent, session_id: String(args.params['14_session_id'] || '') };
+    return { status, body: sent };
+  }, join);
+  const result = await launchBoard.within(entry, LB.answerMs());
+  // REQ-793 (C65-RUNLAUNCH-SYNC): the 202 also says `launch_pending` with the launch's id, so the wizard asks again with the same body (that ask joins this launch, so no second run starts).
+  if (!result) return res.status(202).json({ ...LB.startingBody(entry), launch_pending: true, pending_id: entry.id, pending: ['your run'], retry_after_ms: 3000 });
+  return res.status(result.status).json(result.body);
 }
+
+app.get('/api/run/launch/:launchId', requireToken, LB.follow);
 
 // The job a recorded run belongs to, from Inspire's own launch record (App database). Null when it is not recorded.
 async function runJobIdOf(req, runId) {
@@ -2500,7 +2527,7 @@ app.post('/api/run/:runId/again', requireToken, async (req, res) => {
     if (!response.ok) return await refuseRunAgain(req, res, response);
     const again = LC.runAgainOf(parseExactJson(await response.text()), req.params.runId, sessionId);
     if (again.problem) return res.status(409).json({ error: `${again.problem}.` });
-    return launchDiscover(req, res, again);
+    return launchAnswered(req, res, `again:${req.params.runId}`, again, { joinDone: false, tag: sessionId }); // C69-DOUBLE-LAUNCH: not keyed by the session id the page makes per press
   } catch (err) {
     const code = err.statusCode && Number.isFinite(err.statusCode) ? err.statusCode : 500;
     return PM_ERROR.sendFailure(res, code, err.message);

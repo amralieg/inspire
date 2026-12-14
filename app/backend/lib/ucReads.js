@@ -51,7 +51,7 @@ async function answer(dbFetch, host, token, path, options) {
   return { ok: response.ok, status: Number(response.status), data: data && typeof data === 'object' ? data : {} };
 }
 
-async function pages(dbFetch, host, token, path, params, key, maxPages) {
+async function pages(dbFetch, host, token, path, params, key, maxPages, onPage) {
   const items = [];
   let pageToken = '';
   for (let page = 0; page < maxPages; page += 1) {
@@ -60,7 +60,9 @@ async function pages(dbFetch, host, token, path, params, key, maxPages) {
     const response = await dbFetch(host, token, `${path}?${qs}`);
     const data = await bodyOf(response);
     if (!response.ok) throw failed({ status: response.status, data });
-    items.push(...(Array.isArray(data[key]) ? data[key] : []));
+    const got = Array.isArray(data[key]) ? data[key] : [];
+    items.push(...got);
+    if (onPage) onPage(got); // REQ-471: a page is handed on as it arrives, so work on it overlaps the next page's read
     pageToken = data.next_page_token || '';
     if (!pageToken) return { items, truncated: false };
   }
@@ -77,8 +79,8 @@ function whole(listed, what, noun) {
 }
 
 // REQ-521: `browse` also returns the objects the caller holds only BROWSE on, each with browse_only: true.
-function listCatalogs(dbFetch, host, token, { browse = false } = {}) {
-  return pages(dbFetch, host, token, `${UC}/catalogs`, [['max_results', '1000'], ...(browse ? [['include_browse', 'true']] : [])], 'catalogs', 40);
+function listCatalogs(dbFetch, host, token, { browse = false, onPage } = {}) {
+  return pages(dbFetch, host, token, `${UC}/catalogs`, [['max_results', '1000'], ...(browse ? [['include_browse', 'true']] : [])], 'catalogs', 40, onPage);
 }
 
 function listSchemas(dbFetch, host, token, catalog, { browse = false } = {}) {
@@ -273,8 +275,7 @@ function runUnreadableText(names) {
 
 // Table reads name no id in the sentence; the tables themselves are returned as `unreadable` for Details.
 function runUnreadableTablesText(names) {
-  return `The App can't read ${names.length === 1 ? 'this source table' : `${names.length} source tables`}. `
-    + 'Pick tables the App can read, or ask your data owner for access';
+  return `You can't read ${names.length} source ${names.length === 1 ? 'table' : 'tables'}; ask the owner for SELECT`;
 }
 
 function skippedTablesText(names) {

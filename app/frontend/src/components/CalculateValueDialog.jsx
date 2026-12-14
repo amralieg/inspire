@@ -308,7 +308,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
         return (
           <div className="space-y-3 py-6 text-center">
             <PlainMessage text={factsState.error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />
-            {!factsState.final && <button type="button" className={btn} onClick={() => setFactsTry((n) => n + 1)}>{VALUE_LABELS.retry}</button>}
+            {!factsState.final && <button data-variant="secondary" type="button" className={btn} onClick={() => setFactsTry((n) => n + 1)}>{VALUE_LABELS.retry}</button>}
           </div>
         );
       }
@@ -334,7 +334,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       return (
         <div className="space-y-3 py-6 text-center">
           <PlainMessage text={planState.error} role="alert" dir="auto" className="rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg" />
-          {!planState.final && <button type="button" className={btn} onClick={() => setAsk((a) => ({ ...a, id: a.id + 1 }))}>{VALUE_LABELS.retry}</button>}
+          {!planState.final && <button data-variant="secondary" type="button" className={btn} onClick={() => setAsk((a) => ({ ...a, id: a.id + 1 }))}>{VALUE_LABELS.retry}</button>}
         </div>
       );
     }
@@ -412,14 +412,14 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       footer={(
         <div data-wizard-footer="" className="contents">
           <span data-preview-state={preview.status} className="me-auto min-h-[34px] truncate text-sm leading-[34px] text-text-secondary">{footerBusy || calcWaiting ? <BusyNote inline text="Calculating..." size={14} /> : footerNote}</span>
-          {trail.length > 0 && !(last && busy) && <button type="button" className={btn} onClick={back}>Back</button>}
+          {trail.length > 0 && !(last && busy) && <button data-variant="secondary" type="button" className={btn} onClick={back}>Back</button>}
           {last ? (
-            done ? <button type="button" onClick={onClose} className={primary}>Close</button>
-              : <button type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
+            done ? <button data-variant="secondary" type="button" onClick={onClose} className={primary}>Close</button>
+              : <button data-variant="secondary" type="button" disabled={!accepted || busy} onClick={acceptAndSave} aria-describedby={accepted ? undefined : 'story-tick-hint'} className={primary}>{busy ? 'Saving...' : 'Accept and save'}</button>
           ) : (
             <>
-              <button type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
-              {!last && <button type="button" disabled={nextOff} onClick={onNext} className={primary}>Next</button>}
+              <button data-variant="secondary" type="button" disabled={calcOff} title={calcWhy} onClick={calculateNow} className={btn}>Calculate now</button>
+              {!last && <button data-variant="secondary" type="button" disabled={nextOff} onClick={onNext} className={primary}>Next</button>}
             </>
           )}
         </div>

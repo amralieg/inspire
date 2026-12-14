@@ -13,7 +13,7 @@ export function SidebarFilterPanel({ title, subtitle, icon, open, onToggle, allL
   const allActive = value === 'all';
   return (
     <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-      <button
+      <button data-variant="secondary"
         type="button"
         onClick={onToggle}
         aria-expanded={open}
@@ -41,7 +41,7 @@ export function SidebarFilterPanel({ title, subtitle, icon, open, onToggle, allL
       )}
       {open && options.length > 6 && (
         <div className="p-1.5 space-y-0.5">
-          <button
+          <button data-variant="secondary"
             type="button"
             onClick={() => onChange('all')}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-start transition-smooth ${
@@ -59,7 +59,7 @@ export function SidebarFilterPanel({ title, subtitle, icon, open, onToggle, allL
           {options.map((o) => {
             const active = value === o.value;
             return (
-              <button
+              <button data-variant="secondary"
                 key={o.value}
                 type="button"
                 onClick={() => onChange(active ? 'all' : o.value)}

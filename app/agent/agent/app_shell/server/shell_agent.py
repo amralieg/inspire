@@ -1022,6 +1022,12 @@ def topic_by_rule(question: str, known: set, anchored: bool, scoped=frozenset(),
     return ""
 
 
+def suggested_question(page: dict, question) -> bool:
+    """True when the question is, word for word, one the App offers as a suggestion chip: the page's own questions, its kind question or a fixed agent chip."""
+    offered = [page.get("kind_question"), *AGENT_CHIPS, *(page.get("questions") or [])]
+    return plain_question(question).lower() in {plain_question(q).lower() for q in offered if isinstance(q, str) and q.strip()}
+
+
 def clean_question(raw) -> str:
     text = " ".join(str(raw or "").split()) if isinstance(raw, str) else ""
     if not text or len(text) > QUESTION_CHARS:
@@ -1805,6 +1811,9 @@ class Agent:
 
     def on_topic(self, ws, who: str, turn: Turn, job: dict) -> bool:
         page = job["page"]
+        if suggested_question(page, job["question"]):   # REQ-C47-004: a question the App itself offers as a chip is never refused
+            print(f"[AGENT-TOPIC FIRED] page={page.get('id')} verdict=RELATED by=chip anchored=False", flush=True)
+            return True
         element = job["view"].get("element") if isinstance(job["view"].get("element"), dict) else {}
         context = element.get("context")
         shown = cut(json.dumps(context, ensure_ascii=False, default=str), TOPIC_CHARS) if context not in (None, "", {}, []) else ""

@@ -7,7 +7,7 @@ export default function SaveButton({ busy = false, busyLabel = 'Saving…', disa
   const reason = disabled && !busy && why ? why : '';
   return (
     <>
-      <button {...rest} type={type} className={className} disabled={disabled || busy} aria-busy={busy || undefined} data-saving={busy ? '' : undefined}
+      <button data-variant="secondary" {...rest} type={type} className={className} disabled={disabled || busy} aria-busy={busy || undefined} data-saving={busy ? '' : undefined}
         title={reason || rest.title} aria-describedby={reason ? reasonId : rest['aria-describedby']}>
         {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}{busy ? busyLabel : children}
       </button>

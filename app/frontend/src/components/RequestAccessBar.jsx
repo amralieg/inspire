@@ -20,7 +20,7 @@ function CopyBlock({ name, statements }) {
   return (
     <div data-access-request-copy={name} className="rounded-md bg-bg-subtle p-2 space-y-1">
       <pre className="whitespace-pre-wrap break-all font-mono text-xs text-text-primary">{text}</pre>
-      <button type="button" onClick={copy} className="px-2 py-0.5 rounded-md text-xs font-semibold border border-border hover:border-border-strong">{copied ? 'Copied' : 'Copy'}</button>
+      <button data-variant="secondary" type="button" onClick={copy} className="px-2 py-0.5 rounded-md text-xs font-semibold border border-border hover:border-border-strong">{copied ? 'Copied' : 'Copy'}</button>
     </div>
   );
 }
@@ -63,16 +63,16 @@ export default function RequestAccessBar({ objects, onSent }) {
     setReadNow((had) => new Set([...had, ...(got?.results || []).filter((r) => r.readable).map((r) => r.full_name)]));
   };
   const refused = results.find((r) => !r.sent && r.url);
-  const tryAgain = (picked, primary) => <button type="button" onClick={() => recheck(picked)} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
+  const tryAgain = (picked, primary) => <button data-variant="secondary" type="button" onClick={() => recheck(picked)} disabled={busy} className={`px-3 py-1.5 rounded-md text-xs font-semibold border ${primary ? 'border-db-red bg-db-red-50 text-db-red-fg' : 'border-border hover:border-border-strong'} disabled:opacity-60`}>Try again</button>;
   if (!objects.length && !results.length && !failure) return null;
   return (
     <div className="mb-3 space-y-1">
       <div className="flex flex-wrap gap-2">
       {refused && (
-        <button type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
+        <button data-variant="secondary" type="button" onClick={() => window.open(refused.url, '_blank')} className="px-3 py-1.5 rounded-md text-xs font-semibold border border-db-red bg-db-red-50 text-db-red-fg">Open the Permissions page</button>
       )}
       {!refused && objects.length > 0 && (
-        <button
+        <button data-variant="secondary"
           type="button"
           onClick={send}
           disabled={busy}

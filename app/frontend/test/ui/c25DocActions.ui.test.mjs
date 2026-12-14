@@ -5,6 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
+import fs from 'node:fs';
+import { jsPDF } from 'jspdf';
 import { toDocuments, closeBrowser, openUi, toView } from './uiSupport.mjs';
 import { REVIEW_RESULTS, REVIEW_SESSIONS, REVIEW_STATE } from './reviewFixtures.js';
 import { DOC_KINDS } from '../../src/lib/docgen/docOptions.js';
@@ -179,6 +181,69 @@ test('G3: a Documents PPTX View shows its slide titles in the App', async () => 
     for (const t of SLIDES) await viewer.getByText(t).first().waitFor();
     assert.equal(await viewer.locator('iframe').count(), 0, 'a deck is not an iframe');
     assert.equal(page.url(), before);
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-574/620 (docsinfo) G2: the View modal shows the PDF's first page drawn on a canvas with ink on it, not a blank white frame; the native viewer stays in the modal.
+const inkPdf = () => { const d = new jsPDF(); d.setFontSize(28); d.text('Churn catalog', 20, 40); d.setFillColor(200, 30, 30); d.rect(20, 60, 120, 40, 'F'); return Buffer.from(d.output('arraybuffer')); };
+
+test('G4: View on a PDF draws its first page with content (canvas, not an empty white frame)', async () => {
+  const pdf = asset('Acme-dbx_inspire.pdf');
+  const ink = inkPdf();
+  const be = backend([pdf]);
+  const mount = (app) => { app.get('/api/workspace/export', (_req, res) => res.type('application/pdf').send(ink)); be.mount(app); }; // the first route wins
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount });
+  const { page } = ui;
+  try {
+    await toDocuments(page);
+    await page.getByText(pdf.name).first().waitFor({ timeout: 20000 });
+    await page.locator(`[data-doc-file="${pdf.name}"]`).first().getByRole('button', { name: `View ${pdf.name}`, exact: true }).click();
+    const viewer = page.locator('[data-doc-viewer]');
+    await viewer.waitFor();
+    const canvas = viewer.locator('canvas[data-pdf-page="1"]');
+    await canvas.waitFor({ timeout: 30000 });
+    let dark = 0;
+    await poll(async () => {
+      dark = await canvas.evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200 || d[i + 1] < 200) n += 1; return n; });
+      return dark > 200;
+    }, 'the first page has ink on it', 30000);
+    assert.ok(dark > 200, `the first page is not blank (${dark} inked pixels)`);
+    assert.equal(await viewer.locator('details[data-pdf-native] iframe').count(), 1, 'the browser viewer stays one click away');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally {
+    await ui.close();
+  }
+});
+
+// REQ-574/620 (docsinfo) G1: Overview > Documents offers the infographic for all use cases and for one; each download is a valid SVG with icon and diagram shapes.
+test('G5: the Documents panel downloads the infographic of all use cases and of one use case as a valid SVG', async () => {
+  const be = backend([]);
+  const ui = await openUi('results', { ...REVIEW_STATE, sessions: SESSIONS, results: REVIEW_RESULTS }, '', { mount: be.mount });
+  const { page } = ui;
+  const check = async (download) => {
+    assert.match(download.suggestedFilename(), /\.svg$/);
+    const svg = fs.readFileSync(await download.path(), 'utf8');
+    const out = await page.evaluate((text) => {
+      const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+      return { error: !!doc.querySelector('parsererror'), root: doc.documentElement.nodeName, shapes: doc.querySelectorAll('path, circle, rect, polygon, line, ellipse').length, text: doc.querySelectorAll('text').length };
+    }, svg);
+    assert.deepEqual([out.error, out.root], [false, 'svg'], 'well-formed SVG');
+    assert.ok(out.shapes >= 5 && out.text >= 1, `the picture has shapes (${out.shapes}) and words (${out.text})`);
+  };
+  try {
+    await toDocuments(page);
+    const box = page.locator('[data-overview-infographic]');
+    await box.waitFor({ timeout: 20000 });
+    const [all] = await Promise.all([page.waitForEvent('download'), box.locator('[data-infographic="all"]').click()]);
+    await check(all);
+    assert.equal(await box.locator('[data-infographic="one"]').isDisabled(), true, 'one use case needs a pick');
+    await box.locator('[data-infographic-pick]').selectOption({ index: 1 });
+    const [one] = await Promise.all([page.waitForEvent('download'), box.locator('[data-infographic="one"]').click()]);
+    await check(one);
+    assert.notEqual(one.suggestedFilename(), all.suggestedFilename());
     assert.deepEqual(ui.pageErrors, []);
   } finally {
     await ui.close();

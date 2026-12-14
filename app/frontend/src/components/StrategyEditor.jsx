@@ -121,7 +121,7 @@ function LevelEditor({ model, setModel }) {
               className={`${inputClass} w-32`}
             />
             {levels.length > 1 && (
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => remove(index)}
                 disabled={index < depth}
@@ -135,7 +135,7 @@ function LevelEditor({ model, setModel }) {
           </div>
         ))}
         {levels.length < STRATEGY_MAX_DEPTH && (
-          <button type="button" onClick={() => setLevels([...levels, ''])} className={smallButton}>
+          <button data-variant="secondary" type="button" onClick={() => setLevels([...levels, ''])} className={smallButton}>
             <Plus size={14} /> Level
           </button>
         )}
@@ -221,10 +221,10 @@ function PasteImport({ model, setModel, onDone }) {
         </div>
       )}
       <div className="flex gap-1.5">
-        <button type="button" onClick={apply} disabled={!rows.length} className={`${smallButton} disabled:opacity-40`}>
+        <button data-variant="secondary" type="button" onClick={apply} disabled={!rows.length} className={`${smallButton} disabled:opacity-40`}>
           Use this
         </button>
-        <button type="button" onClick={onDone} className={smallButton}>Cancel</button>
+        <button data-variant="secondary" type="button" onClick={onDone} className={smallButton}>Cancel</button>
         {rows.length > 0 && !isEmptyStrategy(model) && (
           <span className="text-caption text-text-tertiary self-center">Replaces the entries{preview.sponsors.length ? ' and sponsors' : ''} below.</span>
         )}
@@ -285,7 +285,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
       {pasting ? (
         <PasteImport model={model} setModel={(change) => { setModel(change); setSelected(null); }} onDone={() => setPasting(false)} />
       ) : (
-        <button type="button" onClick={() => setPasting(true)} className={smallButton}>
+        <button data-variant="secondary" type="button" onClick={() => setPasting(true)} className={smallButton}>
           <ClipboardPaste size={14} /> Paste a list or table
         </button>
       )}
@@ -300,7 +300,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
           title="Strategy entries"
           hint={`${countEntries(model.strategy)} of ${STRATEGY_MAX_ENTRIES} · ${levels.map((l, i) => l.trim() || `Level ${i + 1}`).join(' › ')}`}
           footer={
-            <button type="button" onClick={addTopLevel} className={smallButton}>
+            <button data-variant="secondary" type="button" onClick={addTopLevel} className={smallButton}>
               <Plus size={14} /> {layerName(1)}
             </button>
           }
@@ -326,7 +326,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
                     </span>
                     <span className="ms-auto flex items-center gap-1">
                       {depth < maxDepth && (
-                        <button
+                        <button data-variant="secondary"
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -338,7 +338,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
                           <Plus size={14} /> {layerName(depth + 1)}
                         </button>
                       )}
-                      <button
+                      <button data-variant="secondary"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -369,7 +369,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
           hint={currentLabel}
           footer={
             current && (
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => editCurrent({ kpis: [...current.kpis, { name: '', unit: '', direction: '', definition: '' }] })}
                 className={smallButton}
@@ -393,7 +393,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
                     placeholder="KPI name, e.g. Repeat purchase rate"
                     className={inputClass}
                   />
-                  <button
+                  <button data-variant="secondary"
                     type="button"
                     onClick={() => editCurrent({ kpis: current.kpis.filter((_, i) => i !== k) })}
                     className={smallButton}
@@ -436,7 +436,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
           hint={currentLabel}
           footer={
             current && (
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => editCurrent({ key_results: [...current.key_results, { statement: '', kpi: '' }] })}
                 className={smallButton}
@@ -462,7 +462,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
                     placeholder="e.g. Raise repeat purchase rate from 18% to 24%"
                     className={inputClass}
                   />
-                  <button
+                  <button data-variant="secondary"
                     type="button"
                     onClick={() => editCurrent({ key_results: current.key_results.filter((_, i) => i !== r) })}
                     className={smallButton}
@@ -556,7 +556,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
                   </select>
                 )}
               </div>
-              <button
+              <button data-variant="secondary"
                 type="button"
                 onClick={() => setModel((m) => ({ ...m, sponsors: m.sponsors.filter((_, i) => i !== index) }))}
                 className={`${smallButton} col-span-1 justify-center`}
@@ -566,7 +566,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
               </button>
             </div>
           ))}
-          <button
+          <button data-variant="secondary"
             type="button"
             onClick={() => setModel((m) => ({ ...m, sponsors: [...m.sponsors, { role: '', name: '', reports_to: '', owns: [] }] }))}
             className={smallButton}
@@ -577,7 +577,7 @@ export default function StrategyEditor({ value, onChange, onProblems, domains = 
       </div>
 
       {!isEmptyStrategy(model) && (
-        <button
+        <button data-variant="secondary"
           type="button"
           onClick={() => {
             setModel(emptyStrategy());

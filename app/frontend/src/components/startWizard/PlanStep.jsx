@@ -90,7 +90,7 @@ export default function PlanStep({ draft, setDraft, settings, apiFetch, onReady 
       {!loading && error && (
         <div role="alert" className="space-y-2">
           <PlainMessage text={error} className="text-sm text-error-fg" />
-          <button type="button" onClick={sort} className="rounded-lg border border-border px-3 py-1.5 text-sm">Sort again</button>
+          <button data-variant="secondary" type="button" onClick={sort} className="rounded-lg border border-border px-3 py-1.5 text-sm">Sort again</button>
         </div>
       )}
       {!loading && !error && plan && (
@@ -105,8 +105,8 @@ export default function PlanStep({ draft, setDraft, settings, apiFetch, onReady 
                     <p className="text-sm text-text-secondary">{plural(run.tables.length, 'table')}</p>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="rounded-lg border border-border px-2 py-1 text-sm disabled:opacity-40">Move up</button>
-                    <button type="button" disabled={i === plan.runs.length - 1} onClick={() => move(i, 1)} className="rounded-lg border border-border px-2 py-1 text-sm disabled:opacity-40">Move down</button>
+                    <button data-variant="secondary" type="button" disabled={i === 0} onClick={() => move(i, -1)} className="rounded-lg border border-border px-2 py-1 text-sm disabled:opacity-40">Move up</button>
+                    <button data-variant="secondary" type="button" disabled={i === plan.runs.length - 1} onClick={() => move(i, 1)} className="rounded-lg border border-border px-2 py-1 text-sm disabled:opacity-40">Move down</button>
                   </div>
                 </div>
                 {run.why && <p className="mt-2 text-sm text-text-secondary">{run.why}</p>}
@@ -128,7 +128,7 @@ export default function PlanStep({ draft, setDraft, settings, apiFetch, onReady 
             </div>
           )}
           <p className="text-sm text-text-primary">{plural(plan.runs.length, 'run')}, {plural(tableCount, 'table')}. Run 1 starts first.</p>
-          <button type="button" onClick={sort} className="rounded-lg border border-border px-3 py-1.5 text-sm">Sort again</button>
+          <button data-variant="secondary" type="button" onClick={sort} className="rounded-lg border border-border px-3 py-1.5 text-sm">Sort again</button>
         </>
       )}
     </section>

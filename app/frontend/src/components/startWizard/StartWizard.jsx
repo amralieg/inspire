@@ -81,7 +81,7 @@ function WizHeader({ titleId, title, onClose, steps, index, heading, stepId }) {
     <div className="shrink-0 space-y-3 border-b border-border px-5 pt-5 pb-3">
       <div className="flex items-start gap-3">
         <h2 id={titleId} className="min-w-0 flex-1 text-base font-bold text-text-primary">{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
+        <button data-variant="secondary" type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="shrink-0 rounded-md p-1.5 text-text-secondary hover:bg-bg-subtle"><X size={16} /></button>
       </div>
       <Pills steps={steps} index={index} />
       <h3 data-wiz-heading="" className="flex items-center gap-2 text-base font-bold text-text-primary"><StepIcon id={stepId} size={16} />{heading}</h3>
@@ -95,7 +95,7 @@ function StartStep({ onNoData, setSlot }) {
       <div ref={setSlot} />
       {onNoData && (
         <p>
-          <button type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-primary-fg underline">Try it on sample tables</button>
+          <button data-variant="secondary" type="button" data-wiz-no-data="" onClick={onNoData} className="inline-flex min-h-6 items-center text-sm font-semibold text-db-red-fg underline">Try it on sample tables</button>
         </p>
       )}
     </section>
@@ -107,7 +107,7 @@ function PathStep({ draft, setDraft }) {
     <section data-wiz-step="path" className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[PATH_DISCOVER, PATH_MATCH].map((id) => (
-          <button key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
+          <button data-variant="secondary" key={id} type="button" data-wiz-path={id} aria-pressed={draft.path === id} onClick={() => setDraft({ path: id, dataChoice: id === PATH_MATCH ? DATA_CHOOSE : DATA_FIND })}
             className={`rounded-lg border p-4 text-start transition-smooth glow-focus ${draft.path === id ? 'border-db-red/40 bg-db-red-50' : 'border-border bg-surface hover:border-border-strong'}`}>
             {id === PATH_DISCOVER ? <Sparkles size={20} aria-hidden className="mb-2 text-db-red-fg" /> : <ListChecks size={20} aria-hidden className="mb-2 text-db-red-fg" />}
             <span className="block text-sm font-semibold text-text-primary">{PATH_TEXT[id]}</span>
@@ -185,7 +185,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const catalogCache = useRef({});
   const [ready, setReady] = useState({});
   const [locked, setLocked] = useState([]); // catalogs the Data grid shows without access
-  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', summary: {} });
+  const [lp, setLp] = useState({ business: '', hasData: false, profileId: '', launching: false, launchError: '', launchNote: '', summary: {} });
   const [slot, setSlot] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
@@ -387,11 +387,11 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
           {index === 0 ? 'Enter a business name to continue' : step.id === 'path' ? 'Pick one to continue' : last && draft.runPlan ? <span data-runs-footer="">{footerText(draft.runPlan)}</span> : !canNext && !last ? 'Next unlocks when this step finishes' : known}
         </span>
       )}
-      {draftBack && <button type="button" data-wiz-start-over="" onClick={startOver} disabled={busy} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg underline">Start over</button>}
+      {draftBack && <button data-variant="secondary" type="button" data-wiz-start-over="" onClick={startOver} disabled={busy} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold text-primary-fg underline">Start over</button>}
       {error && <PlainMessage text={error} open role="alert" data-wiz-error="" className="me-auto text-xs text-error-fg" />}
       {busy && (
         <span data-wiz-label-progress="" role="status" className="text-xs text-text-secondary">
-          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>Creating the run<Elapsed /></>}
+          {progress?.total > 0 && progress.done < progress.total ? `Labelling tables: ${progress.done} of ${progress.total} tables` : <>{lp.launchNote || 'Creating the run'}<Elapsed /></>}
           <ProgressBar done={progress?.done} total={progress?.total} label="Creating the run" />
         </span>
       )}

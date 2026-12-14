@@ -166,7 +166,7 @@ export default function TableBrowser({
         {catalogs.map((cat) => (
           <div key={cat.name} className="mb-0.5">
             {/* Catalog node */}
-            <button
+            <button data-variant="secondary"
               onClick={() => toggleCatalog(cat.name)}
               className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-md text-sm text-text-primary hover:bg-bg-subtle transition-smooth group"
             >
@@ -188,7 +188,7 @@ export default function TableBrowser({
                   const schKey = `${cat.name}.${sch.name}`;
                   return (
                     <div key={sch.name} className="mb-0.5">
-                      <button
+                      <button data-variant="secondary"
                         onClick={() => toggleSchema(cat.name, sch.name)}
                         className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-sm text-text-secondary hover:text-text-primary hover:bg-bg-subtle transition-smooth"
                       >
@@ -215,7 +215,7 @@ export default function TableBrowser({
                               // Fail closed: a table whose type cannot be read is shown with its plain reason and cannot be picked.
                               const reason = unusableReasonOf(tbl);
                               return (
-                                <button
+                                <button data-variant="secondary"
                                   key={tbl.name}
                                   type="button"
                                   disabled={Boolean(reason)}

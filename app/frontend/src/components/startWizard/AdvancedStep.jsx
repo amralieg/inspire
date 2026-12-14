@@ -38,7 +38,7 @@ export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, sum
               <span className="block text-xs font-semibold text-text-secondary">{label}</span>
               <span className="block break-words text-sm text-text-primary">{value}</span>
             </div>
-            <button type="button" aria-label={`Edit ${label}`} onClick={() => onEditStep?.(id)} className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center text-sm font-semibold text-primary-fg hover:underline">Edit</button>
+            <button data-variant="secondary" type="button" aria-label={`Edit ${label}`} onClick={() => onEditStep?.(id)} className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center text-sm font-semibold text-primary-fg hover:underline">Edit</button>
           </div>
         ))}
       </div>
@@ -49,7 +49,7 @@ export default function AdvancedStep({ draft, setDraft, setSlot, onEditStep, sum
         <div className="mt-3 space-y-4">
           <div className="flex gap-2">
             {TABS.map(([id, label, Icon]) => (
-              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setDraft({ advancedTab: id })}
+              <button data-variant="secondary" key={id} type="button" aria-pressed={tab === id} onClick={() => setDraft({ advancedTab: id })}
                 className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${tab === id ? 'border-db-red/40 bg-db-red-50 font-semibold' : 'border-border bg-surface'}`}><Icon size={14} aria-hidden />{label}</button>
             ))}
           </div>

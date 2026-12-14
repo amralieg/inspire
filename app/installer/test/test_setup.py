@@ -1,5 +1,6 @@
 import base64
 import contextlib
+import inspect
 import io
 import json
 import os
@@ -715,7 +716,7 @@ def postgres_posts(calls):
 class GrantPlanTest(unittest.TestCase):
     def grant(self, data, listed=("main", "sales", "finance", "samples", "system", "inspire_lakebase"), rights=None, owners=None, catalog="main",
               admin="metastore-admins", fail=None, api=None, lakebase=LAKEBASE, schema_mode=False,
-              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False):
+              notebook="/Shared/inspire-ai/dbx_inspire_ai_agent", fresh=None, setting="account users", shows=False, data_all=False, folders=None):
         out = io.StringIO()
         # REQ-456: what a fresh App service principal holds on the catalog: its only group is account users, and the Inspire principal holds its own grants
         fresh = {"account users": ("USE_CATALOG",), "SP": ("USE_CATALOG", "BROWSE", "CREATE_SCHEMA"), **(fresh or {})}
@@ -767,6 +768,7 @@ class GrantPlanTest(unittest.TestCase):
                "USER_EMAIL": "someone@example.com", "USER_GROUPS": ["admins"], "LAKEBASE": lakebase,
                "NOTEBOOK_PATH": notebook, "NEW_APPS_CATALOG_ACCESS": setting}
         ctx["SCHEMA_MODE"] = schema_mode
+        ctx.update(folders or {})
         ctx["DATA_ALL_PICKED"] = data_all
         self.ctx = ctx  # kept even when the step raises, so a stop can be inspected
         with contextlib.redirect_stdout(out), mock.patch.object(setup, "LAKEBASE_POLL_S", 0):
@@ -1956,6 +1958,15 @@ class SchemaModeTest(unittest.TestCase):
         base.update(extra)
         return context(api, **base)
 
+    def test_schema_mode_grants_read_on_a_source_catalog_that_is_the_install_catalog_but_normal_mode_skips_it(self):
+        """C69-INST-SCHEMA-SAMECAT, REQ-0872: in schema mode the App owns only its schema, so a may-read catalog equal to the install catalog still gets the scan GRANT."""
+        scan = SCAN_PREFIX + "`main` TO `SP`"
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=True)
+        self.assertIn(scan, grants)
+        self.assertIn("GRANT USE SCHEMA ON CATALOG `main` TO `account users`", [t for t, _ in executed])
+        grants, _, executed, _ = GrantPlanTest("grant").grant(["main"], schema_mode=False)
+        self.assertNotIn(scan, grants)
+
     def test_schema_mode_needs_only_the_persons_own_rights_and_makes_no_app_grant(self):
         api, calls = recording(app_exists())
         w = Workspace(owner="someone-else", schema=False)
@@ -2074,6 +2085,36 @@ class SchemaModeTest(unittest.TestCase):
         self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": "/Users/someone@example.com/inspire-ai/demos"}), api_calls)
         self.assertIn("Lakebase is not wired", self.ctx["LAKEBASE_SUMMARY"])
         self.assertIn("New Apps can read Build results in `main`", said)
+
+    def test_schema_mode_gives_the_app_principal_can_read_on_its_notebook_folder_and_its_assets_folder(self):
+        """C66-INST-SCHEMA-NOREAD: schema mode returned before the folder grants, so a run could not open the notebook or read the assets."""
+        api, api_calls = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+        home = "/Users/someone@example.com/inspire-ai"
+        person_notebook = f"{home}/inspire-ai/dbx_inspire_ai_agent"
+        _g, _p, _e, said = GrantPlanTest.grant(self, "all", schema_mode=True, api=api, notebook=person_notebook, shows=True,
+                                               folders={"APP_FOLDER": f"{home}/inspire-ai", "ASSETS_PARENT": f"/Workspace{home}/assets",
+                                                        "ASSETS_PATH": f"/Workspace{home}/assets/v1/b"})
+        read = [(m, p) for m, p, b in api_calls if m == "GET" and "get-status" in p]
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={home}/inspire-ai"), read, api_calls)
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={home}/assets"), read, api_calls)
+        patched = [b["access_control_list"][0] for m, p, b in api_calls if m == "PATCH" and "/permissions/directories/" in p]
+        self.assertEqual([a["permission_level"] for a in patched], ["CAN_READ", "CAN_READ"], api_calls)
+        self.assertIn(f"CAN_READ on {home}/inspire-ai", said)
+
+    def test_schema_mode_gives_the_app_principal_can_manage_only_on_its_mvp_output_folder(self):
+        """C67-MVP-BUILD-FAIL: Implement makes nested folders, which needs CAN_MANAGE on the folder it writes to; the notebook folder stays CAN_READ."""
+        api, api_calls = lakebase_api()
+        said = setup._mvp_folder_access(api, "/Users/someone@example.com/inspire-ai/inspire-ai/dbx_inspire_ai_agent", "SPNEW")
+        folder = "/Users/someone@example.com/inspire-ai/inspire-ai/mvp"
+        self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": folder}), api_calls)
+        self.assertIn(("GET", f"/api/2.0/workspace/get-status?path={folder}", None), api_calls)
+        patched = [b["access_control_list"][0] for m, p, b in api_calls if m == "PATCH" and "/permissions/directories/" in p]
+        self.assertEqual([(a["service_principal_name"], a["permission_level"]) for a in patched], [("SPNEW", "CAN_MANAGE")], api_calls)
+        self.assertIn(f"CAN_MANAGE on {folder}", said)
+        deploy = inspect.getsource(setup.step_deploy_source)
+        self.assertIn('ctx.get("SCHEMA_MODE") and ctx.get("NEW_SP_APP_ID")', deploy)
+        self.assertIn("_mvp_folder_access(", deploy)
+
 
 class ServicePrincipalOnlyTest(unittest.TestCase):
     """REQ-418 / D-SL-10B: the installer makes no run-as-me jobs and sets no run-as flag; the App's service principal runs everything."""

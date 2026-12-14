@@ -5451,7 +5451,7 @@ def test_the_app_is_built_from_genie_page_json_checked_at_its_defaults_then_depl
     assert settings["genie"]["space_id"] == "g1" and space_id == "g1" and settings["title"] == "Predict churn"
     assert reads == ["main.s.orders", "main.inspire.churn_out"]
     assert seen["checked"] == [(_without_requirements(files), "wh1")], "the App's own query path runs once, on the files that deploy"
-    assert files["requirements.txt"] == "", "an App on Delta tables deploys an empty requirements.txt, which drops any Lakebase packages"
+    assert files["requirements.txt"] == "fastapi\nuvicorn\n", "an App on Delta tables deploys a requirements.txt that names fastapi and uvicorn, which the shell's app.yaml needs to run"
     assert {"app.py", "shell_core.py", "static/index.html"} <= set(files)
 
 
@@ -5862,3 +5862,22 @@ def test_schedule_without_an_enabled_choice_is_created_unpaused(agent_ns, sdk_st
         update=lambda job_id, new_settings: updates.append(new_settings)))
     inst._implement_schedule("N01-U01", 7, schedule)
     assert updates[0].schedule.pause_status.value == "UNPAUSED"
+
+
+def test_every_app_source_written_to_the_workspace_installs_the_packages_its_command_runs(agent_ns):
+    """C67-MVP-BUILD-FAIL, fail-pre: the shell's app.yaml runs `uvicorn app:app`, and the empty requirements.txt installed nothing, so the
+    deploy failed with: App environment setup failed: command "uvicorn" not found. The one writer adds the runtime packages."""
+    import base64
+    inst = _inspire(agent_ns, FakeSpark())
+    calls = []
+    inst.w_client = type("Client", (), {"workspace": type("Ws", (), {"mkdirs": staticmethod(lambda path: None)})()})()
+    inst._implement_api = lambda method, path, body=None, **_kw: calls.append(body) or {}
+    for held in ("", "psycopg[binary]==3.2.1\nfastapi>=0.100\n"):
+        calls.clear()
+        inst._implement_write_app_files("/W/app", {"app.py": "x", "requirements.txt": held})
+        written = {c["path"]: base64.b64decode(c["content"]).decode() for c in calls}
+        lines = written["/W/app/requirements.txt"].splitlines()
+        assert written["/W/app/app.py"] == "x"
+        assert [l for l in lines if l.split(">")[0].split("=")[0] == "uvicorn"] == ["uvicorn"], lines
+        assert sum(l.startswith("fastapi") for l in lines) == 1, "a package the file already names is not added twice"
+        assert held.splitlines() == [l for l in lines if l in held.splitlines()], "the packages the file held stay"

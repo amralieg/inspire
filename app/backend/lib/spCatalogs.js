@@ -36,7 +36,7 @@ const readsEverything = (held, needed) => (held ? (held.has('ALL_PRIVILEGES') ||
 // Returns { names: Map(lowercase -> { name, missing: [GRANT lines] }) } for every catalog the principal sees, or null when the principal's
 // catalogs cannot be listed (the caller then keeps the person's own list). `listed` is a listing the caller already read with this same
 // token ({ items, truncated }); it is used as is, so the catalogs are not listed twice. `only` (a list of names) reads just those catalogs.
-async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null, until = 0, only = null) {
+async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null, until = 0, only = null, ahead = null) {
   if (!token || !principal) return null;
   // REQ-803 R3: with `only` and no listing yet, the named catalogs' permissions are read while the catalogs are listed, not after.
   const early = only && !listed ? new Map([...new Set(only.map(key))].map((n) => [n, heldOn(dbFetch, host, token, n, principal)])) : null;
@@ -48,16 +48,45 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null,
     }
   }
   const names = new Map();
+  let cut = false;
+  const LATE = Symbol('late');
+  const within = (promise) => (until ? Promise.race([promise, new Promise((r) => setTimeout(r, Math.max(until - Date.now(), 0), LATE))]) : promise);
   await mapLimit((listed.items || []).filter((c) => c && c.name && !String(c.name).startsWith('__') && (!only || only.map(key).includes(key(c.name)))), 16, async (c) => {
-    if (until && Date.now() > until) return; // the caller has stopped waiting: no more probes
-    const held = await (early && early.get(key(c.name)) || heldOn(dbFetch, host, token, c.name, principal));
+    if (until && Date.now() > until) { cut = true; return; } // the caller has stopped waiting: no more probes
+    const held = await within(ahead && ahead.held.get(key(c.name)) || early && early.get(key(c.name)) || heldOn(dbFetch, host, token, c.name, principal));
+    if (held === LATE) { cut = true; return; } // REQ-471: Unity Catalog answers about 25 reads a second; a catalog not read in time is listed without a verdict
     const lacking = held ? CATALOG_READ.filter(([privilege]) => !held.has('ALL_PRIVILEGES') || privilege === 'READ METADATA')
       .filter(([privilege]) => !held.has(privilege.replace(/ /g, '_'))) : [];
     const missing = readStatements(c.name, principal, lacking);
     const reads = readsEverything(held, ['USE_CATALOG', 'USE_SCHEMA', 'SELECT']);
     names.set(key(c.name), { name: c.name, missing, inspireReadable: reads === false && held.has('USE_CATALOG') ? null : reads, schemasDecide: reads === false && held.has('USE_CATALOG') }); // RC3-W2b-04: USE CATALOG only (the install catalog is granted per schema): the schema rows decide
   });
-  return { names, truncated: Boolean(listed.truncated) };
+  if (cut && ahead && ahead.stop) ahead.stop();
+  return { names, truncated: Boolean(listed.truncated) || cut };
+}
+
+// REQ-471: a metastore of hundreds of catalogs is listed a page (about 60) at a time, one page after the other, and the grant reads used to start only
+// after the last page. `ahead.onPage` starts each page's grant reads (at most `limit` in flight) while the next page is read; spGrantedCatalogs then finds them done.
+function readAhead(dbFetch, host, token, principal, limit = 16) {
+  const held = new Map();
+  const queue = [];
+  let active = 0;
+  const pump = () => {
+    while (active < limit && queue.length) {
+      const [name, settle] = queue.shift();
+      active += 1;
+      heldOn(dbFetch, host, token, name, principal).then(settle).finally(() => { active -= 1; pump(); });
+    }
+  };
+  const onPage = (items) => {
+    if (!token || !principal) return;
+    for (const c of items || []) {
+      if (!c || !c.name || String(c.name).startsWith('__') || held.has(key(c.name))) continue;
+      held.set(key(c.name), new Promise((settle) => queue.push([c.name, settle])));
+    }
+    pump();
+  };
+  return { held, onPage, stop: () => { queue.length = 0; } };
 }
 
 // The picker's catalogs: the ones the person sees and the principal can read, partial ones flagged with their missing GRANT lines.
@@ -162,4 +191,4 @@ function droppedCatalogs(scopeCatalogs, granted) {
   return [...new Set(scopeCatalogs.filter((name) => !granted.names.has(key(name))))];
 }
 
-module.exports = { spGrantedCatalogs, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldOn, heldWrites };
+module.exports = { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldOn, heldWrites };

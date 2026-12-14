@@ -10,6 +10,7 @@
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
 const schema = require('../../shared/run_plan.schema.json');
+const LB = require('./launchBoard');
 const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
 const { parseExactJson } = require('./exactJson');
@@ -536,12 +537,12 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
   };
   // advance=1 (the pages' own poll) ticks as the person first: a run the timer could not launch (it has no sign-in to check reads with) starts here.
   app.get('/api/inspire/runplans', requireToken, handle(async (req) => { const ctx = await ctxOf(req, { sessionId: text(req.query && req.query.session_id), includeArchived: text(req.query && req.query.include) === 'archived' }); if (req.query && req.query.advance === '1') await plans.tick(ctx); return plans.listAll(ctx); }));
-  app.post('/api/inspire/runplans/launch', requireToken, handle(async (req) => {
+  app.post('/api/inspire/runplans/launch', requireToken, LB.answered('runplans-launch', handle(async (req) => {
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
       notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
-  }));
-  app.post('/api/inspire/runplans/start', requireToken, handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
+  })));
+  app.post('/api/inspire/runplans/start', requireToken, LB.answered('runplans-start', handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) })))));
   app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
   app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id), direction: text((req.body || {}).direction) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));

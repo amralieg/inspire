@@ -13,7 +13,7 @@ function Part({ driver, typed, setValue, currency }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li className="rounded-md border border-border">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2 text-start">
+      <button data-variant="secondary" type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2 text-start">
         <Chevron size={14} aria-hidden="true" />
         <span className="flex-1 text-sm font-semibold text-text-primary">{driver.label}</span>
         {filled && <span className="text-[10px] font-semibold text-success-fg">Filled</span>}

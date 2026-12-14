@@ -80,7 +80,7 @@ function UseCaseRow({
       </div>
       <div className="text-[13px] font-bold tabular-nums text-text-tertiary max-md:col-start-3 max-md:row-start-1">{index + 1}</div>
       <div className="max-md:col-start-2 max-md:row-start-1">
-        <button type="button" onClick={(e) => { e.stopPropagation(); onToggleFavorite?.(); }} aria-pressed={isFavorite}
+        <button data-variant="secondary" type="button" onClick={(e) => { e.stopPropagation(); onToggleFavorite?.(); }} aria-pressed={isFavorite}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
           className={`inline-flex h-6 w-6 items-center justify-center transition-smooth ${isFavorite ? 'text-db-red-fg' : 'text-text-tertiary hover:text-db-red-fg'}`}>
           <Heart size={16} className={isFavorite ? 'fill-current' : ''} />
@@ -127,16 +127,16 @@ function UseCaseRow({
         </>
       </div>
       <div className="col-span-2 flex flex-col items-center gap-1.5 max-md:col-span-12 max-md:flex-row max-md:items-start">
-        <button type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
+        <button data-variant={(build.primary || build.red) && index === 0 ? "primary" : "secondary"} type="button" disabled={!build.run} onClick={(e) => { e.stopPropagation(); build.run?.(); }} className={`${(build.primary || build.red) && index === 0 ? BTN_PRIMARY : BTN_OUTLINE} max-w-[144px] max-md:max-w-none max-md:flex-1`}>
           <BuildIcon size={14} className={build.busy ? 'animate-spin' : ''} aria-hidden />{build.label}
         </button>
         <div className="flex w-full max-w-[144px] flex-col items-stretch gap-1 max-md:max-w-none max-md:flex-1">
           {/* results#17: Generate docs is a visible outlined button on every row; More holds only the asset links, and only when there are two or more. */}
-          <button type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
+          <button data-variant="secondary" type="button" disabled={!onGenerateDocs} onClick={(e) => { e.stopPropagation(); onGenerateDocs?.(); }} className={`${BTN_OUTLINE} max-w-[144px]`}>
             <FileText size={14} aria-hidden />{docsLabel}
           </button>
           {assetLinks.length === 1 && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); window.open(assetLinks[0].url, '_blank', 'noopener,noreferrer'); }} className={BTN_LINK}>{assetLinks[0].label}</button>
+            <button data-variant="secondary" type="button" onClick={(e) => { e.stopPropagation(); window.open(assetLinks[0].url, '_blank', 'noopener,noreferrer'); }} className={BTN_LINK}>{assetLinks[0].label}</button>
           )}
           {assetLinks.length > 1 && (
             <div data-row-more="" className="flex justify-center" onClick={(e) => e.stopPropagation()}>
@@ -150,7 +150,7 @@ function UseCaseRow({
       <div className="flex self-start justify-center max-md:col-span-6 max-md:justify-end max-md:pb-3"><ValueBox inset yearly={shownYearly(yearly, valueReview)} summary={valueSummary} canCalculate={canCalculate} calculating={calculating} onCalculate={calculate} onEdit={onEdit} onManual={onManual} onHistory={onHistory} reason={(() => { const est = valueEstimateOf(uc); return est && !est.measured ? est.text : valueWhy; })()} onRetry={valueRetry} /></div>
       <div className="flex justify-end max-md:col-start-12 max-md:row-start-1">
         {typeof onToggleArchive === 'function' && (
-          <button type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
+          <button data-variant="secondary" type="button" data-row-archive={isArchived ? 'archived' : 'active'} onClick={(e) => { e.stopPropagation(); onToggleArchive(); }}
             aria-label={isArchived ? 'Move this row back to Active' : 'Move this row to Archived'} title={isArchived ? 'Unarchive: move it back to Active' : 'Archive: hide it from the Active list'}
             className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-text-tertiary transition-smooth hover:text-text-primary">
             {isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}

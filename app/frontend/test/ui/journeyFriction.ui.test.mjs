@@ -65,6 +65,11 @@ test('the Review step names the checks that run together while access is checked
       await sleep(2500);
       await route.continue();
     });
+    // Review reuses the preflight already answered; its own check is the plan, sent on arrival, so hold it too.
+    await page.route(/\/api\/inspire\/implement\/plan/, async (route) => {
+      await sleep(2500);
+      await route.continue();
+    });
     await toSummary(page);
     await page.locator('[data-access-progress]').getByText(/Checking the source tables, where results go and the App's access, \d+ s so far/).waitFor({ timeout: 4000 });
   } finally {

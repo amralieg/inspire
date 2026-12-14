@@ -218,7 +218,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
             <h2 className="text-sm font-semibold text-text-primary">Up next</h2>
             <div className="grid grid-cols-3 gap-2">
               {[0, 1, 2].map((i) => (upNext[i]
-                ? <button key={upNext[i].plan_id} type="button" data-up-next-run={upNext[i].plan_id} onClick={() => setOpenId(upNext[i].plan_id)} className="h-16 overflow-hidden rounded-lg border border-border px-3 py-2 text-start text-[12px] hover:border-primary">
+                ? <button data-variant="secondary" key={upNext[i].plan_id} type="button" data-up-next-run={upNext[i].plan_id} onClick={() => setOpenId(upNext[i].plan_id)} className="h-16 overflow-hidden rounded-lg border border-border px-3 py-2 text-start text-[12px] hover:border-primary">
                   <span className="block truncate font-semibold text-text-primary">{upNext[i].domain || upNext[i].plan_id}</span>
                   <span className="block text-text-secondary">{(upNext[i].core_tables || []).length} core tables</span>
                 </button>
@@ -234,7 +234,7 @@ export default function RunsPage({ settings, sessionId = '', onOpen, onOpenRun, 
           <div role="tablist" aria-label="Runs" className="flex gap-2 border-b border-border">
             {TABS.map((t) => {
               const n = runs.filter((r) => (r.status === 'deferred') === (t.id === 'deferred') && stateOf(r) !== 'archived').length;
-              return <button key={t.id} type="button" role="tab" data-runs-tab={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'border-b-2 border-primary text-text-primary' : 'text-text-secondary'}`}>{t.label} ({n})</button>;
+              return <button data-variant="secondary" key={t.id} type="button" role="tab" data-runs-tab={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'border-b-2 border-primary text-text-primary' : 'text-text-secondary'}`}>{t.label} ({n})</button>;
             })}
           </div>
       {SECTIONS.filter((section) => (section.tab || 'active') === tab).map((section) => {

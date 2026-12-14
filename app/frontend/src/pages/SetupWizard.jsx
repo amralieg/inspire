@@ -348,7 +348,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                 <>
                   <div className="flex gap-2 mb-4">
                     {['pat', 'sp'].map(mode => (
-                      <button
+                      <button data-variant="secondary"
                         key={mode}
                         onClick={() => update('authMode', mode)}
                         className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-medium border transition-colors ${
@@ -415,7 +415,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                 <>
                   <p className="text-xs text-text-secondary mb-2">Select a SQL warehouse for executing queries:</p>
                   {warehouses.map(wh => (
-                    <button
+                    <button data-variant="secondary"
                       key={wh.id}
                       onClick={() => update('warehouseId', wh.id)}
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-start transition-colors ${
@@ -543,7 +543,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
                   )}
 
                   {!verification.ok && (
-                    <button onClick={runVerification} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 mt-2 border border-border text-text-secondary text-xs rounded-xl hover:bg-bg-subtle transition-colors">
+                    <button data-variant="secondary" onClick={runVerification} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 mt-2 border border-border text-text-secondary text-xs rounded-xl hover:bg-bg-subtle transition-colors">
                       <RefreshCw size={14} /> Re-check after fixing
                     </button>
                   )}
@@ -554,7 +554,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
 
           {/* Navigation */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
-            <button
+            <button data-variant="secondary"
               onClick={() => setStep(s => prevStep(s))}
               disabled={step === 0}
               className="flex items-center gap-1.5 px-4 py-2 text-sm text-text-secondary hover:text-text-primary disabled:opacity-30 transition-colors"
@@ -563,7 +563,7 @@ export default function SetupWizard({ settings, update, onComplete }) {
             </button>
 
             <div className="flex items-center gap-3">
-              <button
+              <button data-variant="secondary"
                 onClick={onComplete}
                 className="text-xs text-text-tertiary hover:text-text-secondary transition-colors"
               >

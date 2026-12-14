@@ -81,6 +81,7 @@ import { DISCOVERY_AI_ENHANCED, DISCOVERY_MODE_TEXT, DISCOVERY_PRIVACY, DISCOVER
 import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
+import { followLaunch } from '../lib/launchPoll';
 import { askRunCheck, RUN_CHECK_POLL_MAX_MS } from '../lib/runCheckAsk';
 
 /* ─── Constants — notebook v1.2.0 widget `05_use_cases_quality` ─── */
@@ -299,7 +300,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // ── Launch state ──
   const [launching, setLaunching] = useState(false);
+  const launchInFlight = useRef(false); // C69-DOUBLE-LAUNCH: state lags a double click, so one press at a time is held here
   const [launchError, setLaunchError] = useState('');
+  const [launchNote, setLaunchNote] = useState(''); // C65-RUNLAUNCH-SYNC: what a launch that answered 202 is waiting on, in words
   const [launchId, setLaunchId] = useState(null); // REQ-585 9: the pending launch's session id; useServerCount reads how many tables the App has labelled for it
   const labelCount = useServerCount(settings, launchId);
   const labelProgress = labelCount.total > 0 ? labelCount : null;
@@ -938,6 +941,15 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
 
   // The launch itself: the grant check, then the run. A profile id links the run to its profile once it is submitted.
   const launchNow = async (profileId = '') => {
+    if (launchInFlight.current) return;
+    launchInFlight.current = true;
+    try {
+      await launchNowOnce(profileId);
+    } finally {
+      launchInFlight.current = false;
+    }
+  };
+  const launchNowOnce = async (profileId = '') => {
     setLaunching(true);
     setLaunchError('');
     const finalParams = { ...params };
@@ -954,23 +966,25 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       // REQ-585 9: while the launch request is pending, ask how many tables the App has labelled so far.
       setLaunchId(finalParams['14_session_id']);
       try {
-        // REQ-793 (C65-RUNLAUNCH-SYNC): a slow scope answers launch_pending with the run's id; the same body is asked again until the run exists
-        const data = await withStartDeadline((signal) => askRunCheck(apiFetch, JSON.stringify({
+        // REQ-793 + C65-RUNLAUNCH: a slow scope answers launch_pending (202, with the launch id); the same body is asked again and joins that launch, and followLaunch keeps following a launch that still says `starting`
+        const data = await withStartDeadline(async (signal) => followLaunch(await askRunCheck(apiFetch, JSON.stringify({
           notebook_path: notebookPath,
           params: finalParams,
           warehouse_id: warehouseId,
           profile_id: profileId || undefined,
-        }), { signal, path: '/api/run', pendingKey: 'launch_pending', raise: true }), { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
+        }), { signal, path: '/api/run', pendingKey: 'launch_pending', raise: true }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote }), { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
         if (data?.launch_pending) throw new Error('go/inspire is still starting the run. It may still have started, so check the Monitor page before you start it again.');
+        const runSession = data.session_id ? String(data.session_id) : finalParams['14_session_id']; // C69-DOUBLE-LAUNCH: a joined launch belongs to the first press's session
         clearWizardDraft(draftKey);
-        rememberRunCurrency(finalParams['14_session_id'], finalParams.currency);
+        rememberRunCurrency(runSession, finalParams.currency);
         update('inspireDatabase', finalParams['02_inspire_database']);
-        onLaunched?.(finalParams['14_session_id'], data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
+        onLaunched?.(runSession, data.run_id, Array.isArray(data.warnings) ? data.warnings : [],
           Array.isArray(data.warning_details) ? data.warning_details : []);
       } catch (err) {
         setLaunchError(parseApiErrorMessage(err.message));
       } finally {
         setLaunchId(null);
+        setLaunchNote('');
         setLaunching(false);
       }
     };
@@ -1028,9 +1042,9 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const wizOnState = wiz?.onState;
   const wizTableScope = useMemo(() => launchTableScope(tableScopes, scope, useCaseLabelOf(dataFilterLabel, tableScopes, scopeTables)), [tableScopes, scope, dataFilterLabel, scopeTables]); // RC6-DIS-01: what Review lists
   useEffect(() => {
-    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, labelProgress,
+    wizOnState?.({ business: wizBusiness, currency: params.currency, hasData: wizHasData, profileId: wizProfile, launching, launchError, launchNote, labelProgress,
       summary: { tableScope: wizTableScope, quality: params['05_use_cases_quality'], discovery: params['03_discovery_type'], scope: params['01_uc_metadata'], goals: [params['06_business_domains'] && `Domains: ${params['06_business_domains']}`, params['07_business_priorities'] && `Priorities: ${params['07_business_priorities']}`, params['08_generation_instructions'] && 'Instructions set'].filter(Boolean).join('; ') }, tables: scopeTables });
-  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
+  }, [wizOnState, wizTableScope, scopeTables, wizBusiness, params.currency, wizHasData, wizProfile, launching, launchError, launchNote, labelProgress, params['05_use_cases_quality'], params['03_discovery_type'], params['01_uc_metadata'], params['06_business_domains'], params['07_business_priorities'], params['08_generation_instructions']]);
 
   // Get Started asks to save the settings as a profile. A loaded profile whose settings are unchanged runs without asking.
   const handleLaunch = () => {
@@ -1236,7 +1250,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   </select>
                   {/* Most used: no usage field on a profile, so the first 3 in the list's own order. */}
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary"><span>Most used:</span>
-                    {profiles.slice(0, 3).map((p) => <button key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
+                    {profiles.slice(0, 3).map((p) => <button data-tone="secondary" key={p.profile_id} type="button" disabled={profileBusy || launching} onClick={() => pickProfile(p.profile_id)}
                       className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary hover:bg-bg-subtle">{p.name}</button>)}
                   </div>
                   </div>
@@ -1284,7 +1298,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                         <span key={`${i}-${t}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-text-primary text-xs font-medium border border-border">
                           <UcIcon kind="table" size={14} />
                           {t.split('.').pop()}
-                          <button aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${t}`} onClick={() => setPickedChildren(selectedSchemas, selectedTables.filter((x) => x !== t))} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                           {tableScopeOf(tableScopes, t) && (
                             <span data-table-scope-summary={t} className="text-text-secondary ms-0.5">{tableScopeSummary(tableScopeOf(tableScopes, t))}</span>
                           )}
@@ -1293,14 +1307,14 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                       {selectedSchemas.map((s, i) => (
                         <span key={`${i}-${s}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           {s}
-                          <button aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${s}`} onClick={() => setPickedChildren(selectedSchemas.filter((x) => x !== s), selectedTables)} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                       {selectedCatalogs.filter((c) => !inspireBlocked.has(c)).map((c, i) => (
                         <span key={`${i}-${c}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary text-xs font-medium border border-border">
                           <UcIcon kind="catalog" size={14} />
                           {c}
-                          <button aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
+                          <button data-tone="secondary" aria-label={`Remove ${c}`} onClick={() => { setSelectedCatalogs((p) => p.filter((x) => x !== c)); setWholeCatalogs((p) => p.filter((x) => x !== c)); setSelectedSchemas((p) => p.filter((x) => !x.startsWith(c + '.'))); }} className="hover:text-text-primary ms-0.5 inline-flex size-6 items-center justify-center"><X size={14} /></button>
                         </span>
                       ))}
                     </div>
@@ -1308,7 +1322,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                 )}
 
                 {/* Collapsible picker toggle */}
-                <button
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setPickerExpanded(!pickerExpanded)}
                   className="flex items-center gap-2 mb-2 min-h-6 text-xs font-semibold text-text-secondary hover:text-text-primary transition-smooth"
@@ -1375,7 +1389,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             {c.partial ? (
                               <div data-catalog-partial={c.name} className="px-2.5 pb-1.5 text-xs text-warning-fg">
                                 go/inspire can read only part of this catalog.{' '}
-                                <button type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
+                                <button data-tone="secondary" type="button" className="font-semibold underline" onClick={() => raisePermissions(grantOfCatalog(catalogPermissions, c))}>Show the missing grant</button>
                               </div>
                             ) : null}
                           </>
@@ -1438,7 +1452,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                                                 {loadingTables && <Loader2 data-tables-loading="" size={14} className="animate-spin text-text-tertiary" />}
                       </div>
                       {pickableTables.length > 0 && (
-                        <button
+                        <button data-tone="secondary"
                           type="button"
                           onClick={toggleAllTables}
                           className="mb-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-smooth border border-border hover:border-border-strong text-text-secondary hover:text-db-red-fg"
@@ -1504,7 +1518,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   const active = params['03_discovery_type'] === opt.key;
                   const Icon = opt.icon;
                   return (
-                    <button
+                    <button data-tone="secondary"
                       key={opt.key}
                       type="button"
                       data-discovery-option={opt.key}
@@ -1555,7 +1569,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                   {BUSINESS_PRIORITIES.map((bp) => {
                     const active = !!priorityChecks[bp.key];
                     return (
-                      <button
+                      <button data-tone="secondary"
                         key={bp.key}
                         type="button"
                         onClick={() => toggleBuiltInPriority(bp.key)}
@@ -1580,7 +1594,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     >
                       <Target size={14} className="text-db-red-fg shrink-0" />
                       <span className="truncate" title={name}>{name}</span>
-                      <button
+                      <button data-tone="secondary"
                         type="button"
                         aria-label={`Remove ${name}`}
                         onClick={() => removeCustomPriority(name)}
@@ -1606,7 +1620,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     aria-label="Add your own business priority"
                     className="flex-1 px-3 py-2 text-sm border border-border rounded-lg bg-surface text-text-primary placeholder:text-text-tertiary glow-focus transition-smooth"
                   />
-                  <button
+                  <button data-tone="secondary"
                     type="button"
                     onClick={addCustomPriority}
                     disabled={!customPriorityDraft.trim()}
@@ -1633,7 +1647,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   );
   const strategyBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-strategy">
-                <button
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setShowStrategy(!showStrategy)}
                   aria-expanded={showStrategy}
@@ -1675,7 +1689,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   const findScope = useMemo(() => (Array.isArray(wiz?.found) ? pickedScope([...new Set(wiz.found.map((x) => x.split('.')[0]))], [], wiz.found, []) : null), [wiz?.found]); // eslint-disable-line react-hooks/exhaustive-deps
   const dataFilterBlock = (
               <div className="border border-border rounded-xl overflow-hidden" data-testid="launch-data-filters">
-                <button
+                <button data-tone="secondary"
                   type="button"
                   onClick={() => setShowDataFilters(!showDataFilters)}
                   aria-expanded={showDataFilters}
@@ -1751,7 +1765,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                     {QUALITY_OPTIONS.map((q) => {
                       const active = params['05_use_cases_quality'] === q;
                       return (
-                        <button
+                        <button data-tone="secondary"
                           key={q}
                           type="button"
                           onClick={() => updateParam('05_use_cases_quality', q)}
@@ -1825,7 +1839,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
     settings: (
       <>
         {discoveryField}
-        <button type="button" data-wiz-more-settings="" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}
+        <button data-tone="secondary" type="button" data-wiz-more-settings="" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}
           className="text-sm font-semibold text-primary-fg hover:underline">
           More settings
         </button>
@@ -1857,7 +1871,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             ['Recent runs', History, () => { setShowRecentRuns(true); setExperimentsOverviewExpanded(true); }],
             ['How go/inspire keeps your data private', Shield, () => setShowPrivacyNote(true)],
           ].map(([label, Icon, onClick]) => (
-            <button key={label} type="button" aria-label={label} title={label} onClick={onClick}
+            <button data-tone="secondary" key={label} type="button" aria-label={label} title={label} onClick={onClick}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:border-border-strong glow-focus transition-smooth">
               <Icon size={16} aria-hidden="true" />
             </button>
@@ -1865,7 +1879,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
         {draftBack && (
           <div role="note" aria-label="Your draft" data-launch-draft="" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-info-bg px-3 py-2 text-[12px] text-text-primary">
             <span>{DRAFT_BACK_NOTE}</span>
-            <button type="button" data-launch-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
+            <button data-tone="secondary" type="button" data-launch-start-over="" onClick={startOver} className="text-[12px] font-medium text-db-red-fg underline-offset-2 hover:underline glow-focus">{DRAFT_START_OVER}</button>
           </div>
         )}
       </div>
@@ -1876,7 +1890,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
           className="mb-8 rounded-xl border border-border bg-surface/80 backdrop-blur-sm shadow-sm overflow-hidden"
           aria-label="Discovery Overview"
         >
-          <button
+          <button data-tone="secondary"
             type="button"
             onClick={() => setExperimentsOverviewExpanded((v) => !v)}
             className="flex w-full items-center gap-3 px-5 py-3 border-b border-border bg-bg-subtle/50 text-start transition-colors hover:bg-bg-subtle/80"
@@ -1974,7 +1988,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
+                          <button data-tone="secondary"
                             type="button"
                             onClick={() => onQuickViewToggle(s.session_id)}
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -1993,7 +2007,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
                             />
                           </button>
                           {typeof onOpenResults === 'function' && (
-                            <button
+                            <button data-tone="secondary"
                               type="button"
                               onClick={() => onOpenResults(sidStr)}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:border-db-red/40 hover:text-db-red-fg transition-colors"
@@ -2106,7 +2120,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             SECTION 2: ADVANCED (Collapsible)
            ═══════════════════════════════════════════════ */}
         <section className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
-          <button
+          <button data-tone="secondary"
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
             aria-expanded={showAdvanced}
@@ -2226,6 +2240,7 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
             )}
           </Button>
         </div>
+        {launching && launchNote && <p id="launch-note" data-launch-note="" role="status" className="text-xs text-text-secondary mt-2 text-center">{launchNote}</p>}
         {launchBlock && !launching && <p id="launch-block" data-launch-block="" role="status" className="text-xs text-text-secondary mt-2 text-center">{launchBlock}</p>}
         {saveAsk && (
           <ModalDialog titleId="launch-save-profile-title" title="Save these settings as a business profile?"
@@ -2398,7 +2413,7 @@ function PickerList({ items, selected, onToggle, getKey, getLabel, extraOf = () 
               <div key={key} className={need.length ? 'flex items-start' : undefined}>
               {requestBox}
               <div className={need.length ? 'min-w-0 flex-1' : undefined}>
-              <button
+              <button data-tone="secondary"
                 type="button"
                 title={label}
                 disabled={Boolean(reason)}
