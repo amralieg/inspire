@@ -10,3 +10,4 @@ RED COMPARISON BLOCKED: dev baseline 1052861646591303 (my-adp) was still RUNNING
 
 CI 23667892916842 (my-adp, head 83e7b4af4): INTERNAL_ERROR, 71/174 tasks SUCCESS, 16 reds vs dev 1052861646591303, almost all 40-120 s timeouts (frontend_8 'a valid PNG logo previews' 40137 ms; shell_7 'a malformed link opens the page with its defaults' 120023 ms): a slow run per the coordinator. Per-task comparison against dev NOT done by me (coordinator stopped the wait); not claimed.
 MERGED origin/dev into the branch (no rebase, no conflicts); bundle and notebook cmp unchanged; noCompanyNames 9/9; test_redact+test_starter 60 OK (skipped=2). Coordinator submits CI on another profile.
+DONE da2a7f1d5d134a4c74f1f93ab88be8bcab403cce
