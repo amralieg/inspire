@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BarChart3, BookOpen, Calculator, Check, ClipboardList, File, FileSpreadsheet, FileText, Files, Globe, Image as ImageIcon, LayoutTemplate, Layers, LayoutGrid, Lightbulb, ListChecks, MessageCircleQuestion, Moon, Plus, Presentation, RectangleHorizontal, RectangleVertical, ShieldAlert, Sparkles, Star, Sun, Target, TrendingUp, Upload, X } from 'lucide-react';
-import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsOffered, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
+import { checkLogo, logoTypeOf, CONTENT_BLOCKS, EXCEL_COLUMNS, EXCEL_GROUPS, kindsForLayout, kindsOnLayout, LAYOUT_CHOICES, layoutOf, LOGO_TYPES, ORIENTATIONS, orderedColumns, recommendedLayout, VIBE_EXAMPLES } from '../lib/docgen/docOptions.js';
 import Recommended from './Recommended';
 import { INFOGRAPHIC_STYLES } from '../lib/docgen/infographicApi.js';
 import { DOC_PALETTES, DOC_STYLES, DOC_THEMES, resolveTheme } from '../lib/docgen/docStyles.js';
@@ -52,10 +52,10 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
 
 export function DocumentsPage({ options, set, single = false }) {
   const each = options.layout === 'each';
-  const offered = kindsOffered(options.layout);
+  const offered = kindsForLayout(options.layout); // the three overall cards stay Excel, PDF and PowerPoint (decided docs#7); the selection infographic is the checkbox below
   // C28 (REQ-570): overall documents are Excel, PDF and PowerPoint; one document per use case also offers the infographic and Word.
   const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout), selectionInfographic: false });
-  const pickKind = (id) => set(id === 'infographic' && !each ? { kinds: toggle(options.kinds, id), selectionInfographic: !options.kinds.includes(id) } : { kinds: toggle(options.kinds, id) }); // REQ-620
+  const pickSelectionInfographic = () => { const on = !options.selectionInfographic; set({ selectionInfographic: on, kinds: on ? [...options.kinds.filter((k) => k !== 'infographic'), 'infographic'] : options.kinds.filter((k) => k !== 'infographic') }); }; // REQ-620
   return (
     <div className="space-y-3">
       {!single && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Documents for">
@@ -65,13 +65,13 @@ export function DocumentsPage({ options, set, single = false }) {
             className={`${card(options.layout === v)} inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold text-text-primary`}><Icon size={16} aria-hidden />{label}</button>
         ))}
       </div>}
-      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. Tick Infographic for one picture per selected use case.'}</p>}
+      {!single && <p className="text-xs text-text-secondary">{each ? 'Each use case gets its own files, and the infographic is made one per use case.' : 'The overall documents are Excel, PDF and PowerPoint. "Each use case" also makes an infographic.'}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {Object.entries(KIND_INFO).filter(([id]) => offered.includes(id)).map(([id, info]) => {
           const { label, hint, Icon } = info;
           const on = options.kinds.includes(id);
           return (
-            <button data-variant="secondary" key={id} type="button" role="checkbox" aria-checked={on} data-doc-kind={id} onClick={() => pickKind(id)} className={`${card(on)} flex items-start gap-3`}>
+            <button data-variant="secondary" key={id} type="button" role="checkbox" aria-checked={on} data-doc-kind={id} onClick={() => set({ kinds: toggle(options.kinds, id) })} className={`${card(on)} flex items-start gap-3`}>
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-primary-solid text-white' : 'bg-bg-subtle text-text-secondary'}`}><Icon size={20} aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-text-primary">{label}</span>
@@ -81,6 +81,7 @@ export function DocumentsPage({ options, set, single = false }) {
           );
         })}
       </div>
+      {!each && <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary"><input type="checkbox" data-selection-infographic checked={options.selectionInfographic === true} onChange={pickSelectionInfographic} />Also make one picture per selected use case</label>}
     </div>
   );
 }
