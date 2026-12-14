@@ -1,0 +1,4 @@
+C70-CLS5K-S12-DOMAINS FIXED root cause: DatabricksInspire._join_edges (unmeasured, used by _join_adjacency) paired every table sharing a key-like column: 12.5M pairs, 57-61 s at 5,000 tables. Now pairs only where an end has no fk_graph edge (shared_for_isolated); adjacency output unchanged (equivalence test). Code commit fe593441f on lane/c71_s12dom. Fail-first: a04_domain_graph_scale_test.py new 5,000-table test 60.9 s on origin/dev (FAIL), passes after; 51 tests of a04_domain_graph_scale/a04_domain_graph/req413_table_coverage pass.
+C70-CLS5K-S09 BLOCKED not measured: the cls5k2 report and harness (stage ids S09/S12) are not in the repo or on this Arclet; S12 was mapped to the domain-graph code by profiling, not by the harness. noCompanyNames and appShellPin pass; cmp of notebooks ok.
+NOTE no live walk or serverless run done (no UI change); backend scopeDomains.js investigated and left untouched (wizard already pools requests).
+DONE fe593441f
