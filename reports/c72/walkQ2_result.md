@@ -7,4 +7,4 @@ C70-DOCS-WSLIST-404 PASS Docs tab file list (D04_list) loaded 14 generated files
 C70-CASEPLAN-400 PASS Docs overall and single-use-case wizard then Make (D02_overall_make, D03_single_make) generated the plan and files with no 400; run 256408589719521; shot D02_overall_make_desktop_light.png (row mapping as above)
 C66-DOCS-EXPORT404 PASS all 14 downloads D04_dl01..dl14 succeeded (xlsx, pdf, pptx, docx, json, csv, md), no 404; also read-only views M01_docs, M0201..M0204 at 1280x800 light and dark PASS; shot D04_dl01_desktop_light.png
 Not covered: 1280x800 for the review rows (a matrix rerun, run 508197111062004, FAILED R02/R03: harness state, the first walk had already saved a value so no use case offered Calculate, "picked use case: all"; not a product signal). Not worked on: product changes, other Apps, Monitor with zero use cases.
-DONE
+DONE 841a571
