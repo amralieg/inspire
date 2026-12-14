@@ -125,3 +125,20 @@ def test_combined_scoring_overrides_the_llm_arithmetic_and_keeps_it_only_when_in
     assert computed["Strategic Alignment"] is None, "pre-selection scoring never records a strategic alignment"
     assert computed["Business Priority Alignment"] == "" and computed["Strategic Goals Alignment"] == ""
     assert kept["Priority"] == 9.9 and kept["Priority Score"] == 9.9
+
+
+def test_c77_score_mismatch_inspire_score_is_4_99_before_the_alignment_pass_and_5_21_after_it(agent_ns):
+    """C77-SCORE-MISMATCH: a walk read 4.99 (selection pick) and 5.21 (stored inspire_score) for one use case. Both obey
+    0.65 x (Quality Score x 2) + 0.35 x Priority; the 0.22 gap is the alignment pass, which swaps the blind Value weights
+    for the aligned ones (Strategic Alignment 25%) and then recomputes Priority and the Inspire Score."""
+    compute = agent_ns["compute_value_priority"]
+    obj = make_inspire(agent_ns)
+    uc = _uc(roi=2.8, ttv=4.5, reuse=3.5, sa=4.75)
+    uc.update(zip(agent_ns["FEASIBILITY_FACTOR_KEYS"], (4.5, 5.0, 4.8, 4.5, 4.0, 4.5, 4.5, 4.5)))
+    uc.update({"scoring_status": "scored", "Quality Score": 2.0})
+    uc["Value"], uc["Feasibility"], uc["Priority"] = compute(uc)
+    assert (uc["Value"], uc["Priority"]) == (3.04, 6.83)
+    assert obj._compute_inspire_score(uc) == 4.99
+    uc["Value"], uc["Feasibility"], uc["Priority"] = compute(uc, with_alignment=True)
+    assert (uc["Value"], uc["Feasibility"], uc["Priority"]) == (3.47, 4.54, 7.47)
+    assert obj._compute_inspire_score(uc) == 5.21
