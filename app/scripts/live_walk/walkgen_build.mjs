@@ -26,6 +26,7 @@ for (let k = 0; k < 16 && !started; k++) {
   }
   const ca = dlg.getByRole('button', { name: /^Check again$/ }); if (await ca.count()) { await ca.first().click().catch(() => {}); await page.waitForTimeout(8000); await dump(k + 'b'); }
   for (let w = 0; w < 100 && (await dlg.getByRole('button', { name: /^Checking the data/ }).count()); w++) await page.waitForTimeout(3000); // the data check can take minutes: its button is not Next yet
+  for (let w = 0; w < 60 && !(await dlg.getByRole('button', { name: /^(Next|All Good, Build it Now|Checking the data)/ }).count()); w++) await page.waitForTimeout(3000); // the wizard loads its steps first
   const n = dlg.getByRole('button', { name: /^Next/ });
   for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
   if (!(await n.count())) { for (let w = 0; w < 60 && !(await fin.count()); w++) await page.waitForTimeout(3000); if (await fin.count()) { k--; continue; } console.log('NO NEXT at step', k); break; }
