@@ -84,3 +84,41 @@ test('a first-run database with no use case table answers genie-progress as 0 of
   assert.equal(got.data.selected_total, 0);
   assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND|SELECT/);
 });
+
+// C75-VALUETOTALS-403: the scope read of the one session check failed (busy or refused read as the App) and was read as an empty scope, so a person
+// who can open the session got 403 "you did not launch it" with no table named on value/totals and every route that shares refuseHiddenSession.
+// The scope is read again as the person; a read that fails every time is an error, never the "you did not launch it" refusal.
+const scopeReadFailing = (failures) => {
+  const base = global.fetch;
+  let left = failures;
+  global.fetch = async (url, opts = {}) => {
+    let statement = '';
+    try { statement = String(JSON.parse(opts.body).statement || ''); } catch { statement = ''; }
+    if (/^\s*SELECT session_id, catalogs, schemas_str, tables_str FROM/.test(statement) && /LIMIT 1/.test(statement) && left > 0) {
+      left -= 1;
+      return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message: '[INSUFFICIENT_PERMISSIONS] scope read refused' } } });
+    }
+    return base(url, opts);
+  };
+  return () => { global.fetch = base; };
+};
+const SHARED_CHECK = ['/api/inspire/value', '/api/inspire/value/totals', '/api/inspire/value/estimates', '/api/inspire/run-figures'];
+for (const route of SHARED_CHECK) {
+  test(`C75-VALUETOTALS-403 ${route}: a colleague who can read the scope is not refused when the first scope read fails`, async () => {
+    await W.seed();
+    const restore = scopeReadFailing(1);
+    try {
+      const got = await S.request('GET', one(route), { person: W.COLLEAGUE });
+      assert.equal(got.status, 200, `${route}: ${got.text.slice(0, 240)}`);
+    } finally { restore(); }
+  });
+}
+test('C75-VALUETOTALS-403: a scope read that always fails is an error, not "you did not launch it"', async () => {
+  await W.seed();
+  const restore = scopeReadFailing(99);
+  try {
+    const got = await S.request('GET', one('/api/inspire/value/totals'), { person: W.COLLEAGUE });
+    assert.notEqual(got.data && got.data.request, 'person', `the refusal must not be the Request for Access: ${got.text.slice(0, 240)}`);
+    assert.match(got.text, /scope read refused/);
+  } finally { restore(); }
+});
