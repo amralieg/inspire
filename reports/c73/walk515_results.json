@@ -1,0 +1,953 @@
+{
+ "walk": "walk_o",
+ "session": "1797246268521677652",
+ "app": "https://inspire-fw10-aws-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-14T14:14:38.245Z",
+ "rows": [
+  {
+   "id": "R515_run_board_desktop",
+   "title": "Monitoring board of the finished run",
+   "viewport": "desktop",
+   "completed": true,
+   "noUseCaseBanner": false,
+   "rag": "PASS",
+   "shot": "shots/R515_run_board_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/monitor/1797246268521677652",
+   "seconds": 12,
+   "overflowX": false
+  },
+  {
+   "id": "R515_run_open_review_desktop",
+   "title": "Open in Review from the board lands on the use cases",
+   "viewport": "desktop",
+   "shot": "shots/R515_run_open_review_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 5,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_list_desktop",
+   "title": "Review: use case list",
+   "viewport": "desktop",
+   "count": 3,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_list_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 5,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_detail_desktop",
+   "title": "Review: use case detail opens",
+   "viewport": "desktop",
+   "shot": "shots/R515_uc_detail_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 4,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_filter_search_desktop",
+   "title": "Filter: search narrows and clears",
+   "viewport": "desktop",
+   "n1": 1,
+   "n2": 0,
+   "n3": 3,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_search_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_filter_chips_desktop",
+   "title": "Filter: Type, Tier and archive views",
+   "viewport": "desktop",
+   "type": [
+    "All Types=3",
+    "Risk=1",
+    "Opportunity=2"
+   ],
+   "tier": [
+    "Invest 1=1",
+    "Plan 0=0",
+    "Explore 1=1",
+    "Investigate 1=1"
+   ],
+   "archive": [
+    "Active=3",
+    "Archived 0=0"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_chips_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 35,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_filter_more_desktop",
+   "title": "Filter: More filters panel selects",
+   "viewport": "desktop",
+   "seen": [
+    "Technique:Entity Matching=1",
+    "Kind:family:know_entities=3",
+    "Quality:High=1",
+    "Databricks AI instruction:yes=0",
+    "Quality bar:meets=1",
+    "MVP:has=0",
+    "Value:calculated=3"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_more_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 13,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_totals_desktop",
+   "title": "Value totals on the run (Review header and Overview)",
+   "viewport": "desktop",
+   "panels": 1,
+   "state": [
+    "calculated"
+   ],
+   "amounts": [
+    "$307K",
+    "BUSINESS VALUE $307K 3 reviewed calculations · 0 provisional estimates Per year",
+    "$307K"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_value_totals_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 8,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_uc_desktop",
+   "title": "Value on a use case (card/detail value box)",
+   "viewport": "desktop",
+   "boxes": 1,
+   "rag": "PASS",
+   "shot": "shots/R515_value_uc_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 15,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_list_desktop",
+   "title": "Overview > Documents panel lists the session documents",
+   "viewport": "desktop",
+   "files": [
+    "Retail_walk_strategy.pdf",
+    "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+    "Retail walk-dbx_inspire.json",
+    "Retail walk-dbx_inspire.csv",
+    "readme.md",
+    "AI001UC003 - segment_customers_by_region.ipynb",
+    "AI001UC001 - detect_duplicate_customer_records.ipynb",
+    "AI001UC002 - prioritize_regional_outreach_targets.ipynb"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_docs_list_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl01_desktop",
+   "title": "Download Retail_walk_strategy.pdf",
+   "viewport": "desktop",
+   "name": "Retail_walk_strategy.pdf",
+   "size": 73962,
+   "head": "25504446",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl01_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl02_desktop",
+   "title": "Download generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+   "viewport": "desktop",
+   "name": "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+   "size": 90027,
+   "head": "32303236",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl02_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl03_desktop",
+   "title": "Download Retail walk-dbx_inspire.json",
+   "viewport": "desktop",
+   "name": "Retail walk-dbx_inspire.json",
+   "size": 72862,
+   "head": "7b0a2020",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl03_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl04_desktop",
+   "title": "Download Retail walk-dbx_inspire.csv",
+   "viewport": "desktop",
+   "name": "Retail walk-dbx_inspire.csv",
+   "size": 12860,
+   "head": "efbbbf22",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl04_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl05_desktop",
+   "title": "Download readme.md",
+   "viewport": "desktop",
+   "name": "readme.md",
+   "size": 30853,
+   "head": "23205265",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl05_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl06_desktop",
+   "title": "Download AI001UC003 - segment_customers_by_region.ipynb",
+   "viewport": "desktop",
+   "name": "AI001UC003 - segment_customers_by_region.ipynb",
+   "size": 6620,
+   "head": "23204461",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl06_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl07_desktop",
+   "title": "Download AI001UC001 - detect_duplicate_customer_records.ipynb",
+   "viewport": "desktop",
+   "name": "AI001UC001 - detect_duplicate_customer_records.ipynb",
+   "size": 6600,
+   "head": "23204461",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl07_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl08_desktop",
+   "title": "Download AI001UC002 - prioritize_regional_outreach_targets.ipynb",
+   "viewport": "desktop",
+   "name": "AI001UC002 - prioritize_regional_outreach_targets.ipynb",
+   "size": 6625,
+   "head": "23204461",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl08_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_view01_desktop",
+   "title": "View Retail_walk_strategy.pdf",
+   "viewport": "desktop",
+   "sample": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 1",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_view01_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 36,
+   "overflowX": false
+  },
+  {
+   "id": "R515_run_board_laptop",
+   "title": "Monitoring board of the finished run",
+   "viewport": "laptop",
+   "completed": true,
+   "noUseCaseBanner": false,
+   "rag": "PASS",
+   "shot": "shots/R515_run_board_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/monitor/1797246268521677652",
+   "seconds": 12,
+   "overflowX": false
+  },
+  {
+   "id": "R515_run_open_review_laptop",
+   "title": "Open in Review from the board lands on the use cases",
+   "viewport": "laptop",
+   "shot": "shots/R515_run_open_review_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 5,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_list_laptop",
+   "title": "Review: use case list",
+   "viewport": "laptop",
+   "count": 3,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_list_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 5,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_detail_laptop",
+   "title": "Review: use case detail opens",
+   "viewport": "laptop",
+   "shot": "shots/R515_uc_detail_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 4,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_filter_search_laptop",
+   "title": "Filter: search narrows and clears",
+   "viewport": "laptop",
+   "n1": 1,
+   "n2": 0,
+   "n3": 3,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_search_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_filter_chips_laptop",
+   "title": "Filter: Type, Tier and archive views",
+   "viewport": "laptop",
+   "type": [
+    "All Types=3",
+    "Risk=1",
+    "Opportunity=2"
+   ],
+   "tier": [
+    "Invest 1=1",
+    "Plan 0=0",
+    "Explore 1=1",
+    "Investigate 1=1"
+   ],
+   "archive": [
+    "Active=3",
+    "Archived 0=0"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_chips_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 35,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_filter_more_laptop",
+   "title": "Filter: More filters panel selects",
+   "viewport": "laptop",
+   "seen": [
+    "Technique:Entity Matching=1",
+    "Kind:family:know_entities=3",
+    "Quality:High=1",
+    "Databricks AI instruction:yes=0",
+    "Quality bar:meets=1",
+    "MVP:has=0",
+    "Value:calculated=3"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_more_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 12,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_totals_laptop",
+   "title": "Value totals on the run (Review header and Overview)",
+   "viewport": "laptop",
+   "panels": 1,
+   "state": [
+    "calculated"
+   ],
+   "amounts": [
+    "$307K",
+    "BUSINESS VALUE $307K 3 reviewed calculations · 0 provisional estimates Per year",
+    "$307K"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_value_totals_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 8,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_uc_laptop",
+   "title": "Value on a use case (card/detail value box)",
+   "viewport": "laptop",
+   "boxes": 1,
+   "rag": "PASS",
+   "shot": "shots/R515_value_uc_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797246268521677652",
+   "seconds": 14,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_list_laptop",
+   "title": "Overview > Documents panel lists the session documents",
+   "viewport": "laptop",
+   "files": [
+    "Retail_walk_strategy.pdf",
+    "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+    "Retail walk-dbx_inspire.json",
+    "Retail walk-dbx_inspire.csv",
+    "readme.md",
+    "AI001UC003 - segment_customers_by_region.ipynb",
+    "AI001UC001 - detect_duplicate_customer_records.ipynb",
+    "AI001UC002 - prioritize_regional_outreach_targets.ipynb"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_docs_list_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl01_laptop",
+   "title": "Download Retail_walk_strategy.pdf",
+   "viewport": "laptop",
+   "name": "Retail_walk_strategy.pdf",
+   "size": 73962,
+   "head": "25504446",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl01_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl02_laptop",
+   "title": "Download generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+   "viewport": "laptop",
+   "name": "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+   "size": 90027,
+   "head": "32303236",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl02_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl03_laptop",
+   "title": "Download Retail walk-dbx_inspire.json",
+   "viewport": "laptop",
+   "name": "Retail walk-dbx_inspire.json",
+   "size": 72862,
+   "head": "7b0a2020",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl03_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl04_laptop",
+   "title": "Download Retail walk-dbx_inspire.csv",
+   "viewport": "laptop",
+   "name": "Retail walk-dbx_inspire.csv",
+   "size": 12860,
+   "head": "efbbbf22",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl04_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl05_laptop",
+   "title": "Download readme.md",
+   "viewport": "laptop",
+   "name": "readme.md",
+   "size": 30853,
+   "head": "23205265",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl05_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl06_laptop",
+   "title": "Download AI001UC003 - segment_customers_by_region.ipynb",
+   "viewport": "laptop",
+   "name": "AI001UC003 - segment_customers_by_region.ipynb",
+   "size": 6620,
+   "head": "23204461",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl06_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl07_laptop",
+   "title": "Download AI001UC001 - detect_duplicate_customer_records.ipynb",
+   "viewport": "laptop",
+   "name": "AI001UC001 - detect_duplicate_customer_records.ipynb",
+   "size": 6600,
+   "head": "23204461",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl07_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_dl08_laptop",
+   "title": "Download AI001UC002 - prioritize_regional_outreach_targets.ipynb",
+   "viewport": "laptop",
+   "name": "AI001UC002 - prioritize_regional_outreach_targets.ipynb",
+   "size": 6625,
+   "head": "23204461",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_dl08_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 1,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_view01_laptop",
+   "title": "View Retail_walk_strategy.pdf",
+   "viewport": "laptop",
+   "sample": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 1",
+   "rag": "PASS",
+   "shot": "shots/R515_docs_view01_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797246268521677652",
+   "seconds": 36,
+   "overflowX": false
+  }
+ ],
+ "meta": {
+  "facts": {
+   "desktop": {
+    "board": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\ninspire_test_nonadmin\nAI: ready\nMonitor\n\nFollow go/inspire as it reads your data and writes your use cases.\n\nOpen in Review\nMore\n\nPrompt cache: 0% cached · $0 saved\n\nSetup\nUnderstand the business\nRead the data\nWrite use cases\nGroup into domains\nScore and rank\nBuild Databricks AI instructions\nWrite documents\nCompleted\n\ngo/inspire finished this run.\n\nThe use cases are ready to review. 34 steps processed.\n\n1 of 3 use cases meet your Good bar\n\nDiscovery: summary figures kept from the AI\nNo strategy given, so go/inspire uses common business goals\nUse cases\n3 use cases\nCustomer\n3\nAI001UC001\n7.81\n\nDetect Duplicate Customer Records\n\nCustomer\nQuality High\n\nAI001UC002\n6.86\n\nPrioritize Regional Outreach Targets\n\nCustomer\nQuality Low\n\nAI001UC003\n6.6\n\nSegment Customers by Region\n\nCustomer\nQuality Low\n\nDISCOVERY EFFORT SAVED\n$4.5K\n18 hours at $250 an hour\nTypical rates; change them in Settings\nWhat go/inspire is doing\n\ngo/inspire is working on databricks ai check\n\ngo/inspire has completed databricks ai check\n\ngo/inspire is working on database setup\n\ngo/inspire has completed database setup\n\nUnderstanding Business Priorities\n\ngo/inspire has completed understanding business priorities\n\ngo/inspire is working on context extraction\n\ngo/inspire has completed context extraction\n\ngo/inspire is working on filter business tables\n\ngo/inspire has completed filter business tables\n\ngo/inspire is working on reading data evidence\n\ngo/inspire has completed reading data evidence\n\ngo/inspire is working on use case ai-p1 1-u1\n\ngo/inspire has completed use case ai-p1 1-u1\n\ngo/inspire is working on writing use cases\n\ngo/inspire has completed writing use cases\n\nGenerating Use Cases\n\ngo/inspire has completed generating use cases\n\ngo/inspire",
+    "boardCount": 3,
+    "ucCount": 3,
+    "ucFirst": [
+     "Detect Duplicate Customer Records",
+     "Segment Customers by Region",
+     "Prioritize Regional Outreach Targets"
+    ],
+    "listText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nDomains\n\n1 domain\n\nAll Domains\nCustomer\n3 use cases\n1 high pri\nStrategy\n\n3 tied to a goal · 0 not tied\n\nAll use cases\n3\nImprove Customer Experience\n2 use cases\nIncrease Revenue\n2 use cases\nProtect Revenue\n1 use case\nEnable Data-Driven Decisions\n1 use case\nBeneficiaries\n\n3 roles · who benefits\n\nSponsors\n\n3 sponsors · executive / owner\n\nAll sponsors\n3\nChief Data Officer\n1 use case\nChief Marketing Officer\n1 use case\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nInvest\n1\nPlan\n0\nExplore\n1\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nDetect Duplicate Customer Records\nInvest\nMEETS YOUR QUALITY BAR\n\nDuplicate customer records in name and region inflate customer counts and corrupt segmentation, leading to misdirected outreach and inaccurate reporting derived from customer id. Analytics Technique: Entity Matching.\n\nKnow customers, products and suppliers · Entity mat",
+    "detailText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nDomains\n\n1 domain\n\nAll Domains\nCustomer\n3 use cases\n1 high pri\nStrategy\n\n3 tied to a goal · 0 not tied\n\nAll use cases\n3\nImprove Customer Experience\n2 use cases\nIncrease Revenue\n2 use cases\nProtect Revenue\n1 use case\nEnable Data-Driven Decisions\n1 use case\nBeneficiaries\n\n3 roles · who benefits\n\nSponsors\n\n3 sponsors · executive / owner\n\nAll sponsors\n3\nChief Data Officer\n1 use case\nChief Marketing Officer\n1 use case\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nInvest\n1\nPlan\n0\nExplore\n1\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nDetect Duplicate Customer Records\nInvest\nMEETS YOUR QUALITY BAR\n\nDuplicate customer records in name and region inflate customer counts and corrupt segmentation, leading to misdirected outreach and inaccurate reporting derived from customer id. Analytics Technique: Entity Matching.\n\nKnow customers, products and suppliers · Entity matching\nEntity Matching\n\nCustomer\n· Customer Profiles\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n7.3\nscore\nAVOID RISK\n$235K\nReviewed calculation\nPer year\nEdit\n✓ REVIEWED\n2\nSegment Customers by Region\nExplore\nBELOW YOUR BAR\n\nWhy it is below your bar: scored Low, below the Good bar\n\nRetail walk lacks a structured view of how customers cluster across region and signup date cohorts, limiting targeted outreach and resource allocation by geography. Analytics Technique: Segmentation.\n\nKnow customers, products and suppliers · Segmentation\nSegmentation\n\nCustomer\n· Customer Profiles\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n4.9\nscore\nREDUCE COST\n$112K\nReviewed calculation\nPer year\nEdit\n✓ REVIEWED\n3\nPrioritize Regional Outreach Targets\nInvestigate\nBELOW YOUR BAR\n\nWhy it is below your bar: scored Low, below the Good bar\n\nCustomer sign-ups recorded in signup date vary by region, but Retail walk has no view of which regions are growing, stagnating, or declining in new customer acquisition over time. Analytics Tech",
+    "search": {
+     "term": "Detect",
+     "n1": 1,
+     "n2": 0,
+     "n3": 3
+    },
+    "chips": {
+     "type": [
+      "All Types=3",
+      "Risk=1",
+      "Opportunity=2"
+     ],
+     "tier": [
+      "Invest 1=1",
+      "Plan 0=0",
+      "Explore 1=1",
+      "Investigate 1=1"
+     ],
+     "archive": [
+      "Active=3",
+      "Archived 0=0"
+     ]
+    },
+    "afterChips": 3,
+    "more": [
+     "Technique:Entity Matching=1",
+     "Kind:family:know_entities=3",
+     "Quality:High=1",
+     "Databricks AI instruction:yes=0",
+     "Quality bar:meets=1",
+     "MVP:has=0",
+     "Value:calculated=3"
+    ],
+    "afterMore": 3,
+    "valuePanels": 1,
+    "valueText": [
+     "BUSINESS VALUE AT STAKE · PER YEAR $307K 3 reviewed calculations · 0 provisional estimates An estimate, not a promise. Why?"
+    ],
+    "valueState": [
+     "calculated"
+    ],
+    "overviewText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 3 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI001UC001 Detect Duplicate Customer Records\nAI001UC002 Prioritize Regional Outreach Targets\nAI001UC003 Segment Customers by Region\nDownload\nEXECUTIVE SUMMARY\n\nThe opportunity. Retail walk can capture $307K a year from 3 AI use cases; the top 3 carry 100% of it. These are estimates to prioritize, not promised results.\n\nThe story. Retail Walk stands at a pivotal moment, where the strategic application of AI and Databricks AI can transform raw customer data into a genuine competitive advantage. In the retail sector, understanding who your customers are, where they are, and how to reach them is the foundation of sustainable growth, and this catalog delivers precisely that capability. Concrete examples of this potential include Detect Duplicate Customer Records, which ensures that every downstream decision rests on a clean, trustworthy data foundation, and Prioritize Regional Outreach Targets, which equips sales leadership with a ranked, data-driven view of acquisition momentum rather than relying on intuition or manual effort. Together, these use cases illustrate how Databricks AI can convert fragmented data into actionable intelligence that drives revenue and operational efficiency. By investing in this portfolio of AI-powered capabilities, Retail Walk positions itself to move faster, serve customers more precisely, and allocate resources with far greater confidence across every region it serves.\n\nWhat go/inspire did. go/inspire read the metadata of 1 schema and drew on 1 table to produce 3 AI use cases across 1 business domain; 1 of 3 are rated High quality or better.\n\nWhere to start. 1. Detect Duplicate Customer Records (Customer, $235.5K a year, go/inspire Score 7.3) 2. Segment Customers by Region (Custome",
+    "overviewValue": [
+     "$307K",
+     "BUSINESS VALUE $307K 3 reviewed calculations · 0 provisional estimates Per year",
+     "$307K"
+    ],
+    "ucValueBoxes": 1,
+    "ucValueText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nDomains\n\n1 domain\n\nAll Domains\nCustomer\n3 use cases\n1 high pri\nStrategy\n\n3 tied to a goal · 0 not tied\n\nAll use cases\n3\nImprove Customer Experience\n2 use cases\nIncrease Revenue\n2 use cases\nProtect Revenue\n1 use case\nEnable Data-Driven Decisions\n1 use case\nBeneficiaries\n\n3 roles · who benefits\n\nSponsors\n\n3 sponsors · executive / owner\n\nAll sponsors\n3\nChief Data Officer\n1 use case\nChief Marketing Officer\n1 use case\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nInvest\n1\nPlan\n0\nExplore\n1\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nDetect Duplicate Customer Records\nInvest\nMEETS YOUR QUALITY BAR\n\nDuplicate customer records in name and region inflate customer counts and corrupt segmentation, leading to misdirected outreach and inaccurate reporting derived from customer id. Analytics Technique: Entity Matching.\n\nKnow customers, products and suppliers · Entity mat",
+    "docsListed": [
+     "Retail_walk_strategy.pdf",
+     "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+     "Retail walk-dbx_inspire.json",
+     "Retail walk-dbx_inspire.csv",
+     "readme.md",
+     "AI001UC003 - segment_customers_by_region.ipynb",
+     "AI001UC001 - detect_duplicate_customer_records.ipynb",
+     "AI001UC002 - prioritize_regional_outreach_targets.ipynb"
+    ],
+    "docsText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 3 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI001UC001 Detect Duplicate Customer Records\nAI001UC002 Prioritize Regional Outreach Targets\nAI001UC003 Segment Customers by Region\nDownload\nOVERALL DOCUMENTS\nExcel\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nPDF\nGenerate\nRetail_walk_strategy.pdf\nPDF\nDec 14, 2026\n72 KB\nView\nOpen\nDownload\nPowerPoint\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nOther files\ngeneration_log_plan_1797246268521677652-customer-customer-profiles.txt\nText\nDec 14, 2026\n88 KB\nDownload\nRetail walk-dbx_inspire.json\nJSON\nDec 14, 2026\n71 KB\nDownload\nRetail walk-dbx_inspire.csv\nCSV\nDec 14, 2026\n13 KB"
+   },
+   "laptop": {
+    "board": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\ninspire_test_nonadmin\nAI: ready\nMonitor\n\nFollow go/inspire as it reads your data and writes your use cases.\n\nOpen in Review\nMore\n\nPrompt cache: 0% cached · $0 saved\n\nSetup\nUnderstand the business\nRead the data\nWrite use cases\nGroup into domains\nScore and rank\nBuild Databricks AI instructions\nWrite documents\nCompleted\n\ngo/inspire finished this run.\n\nThe use cases are ready to review. 34 steps processed.\n\n1 of 3 use cases meet your Good bar\n\nDiscovery: summary figures kept from the AI\nNo strategy given, so go/inspire uses common business goals\nUse cases\n3 use cases\nCustomer\n3\nAI001UC001\n7.81\n\nDetect Duplicate Customer Records\n\nCustomer\nQuality High\n\nAI001UC002\n6.86\n\nPrioritize Regional Outreach Targets\n\nCustomer\nQuality Low\n\nAI001UC003\n6.6\n\nSegment Customers by Region\n\nCustomer\nQuality Low\n\nDISCOVERY EFFORT SAVED\n$4.5K\n18 hours at $250 an hour\nTypical rates; change them in Settings\nWhat go/inspire is doing\n\ngo/inspire is working on databricks ai check\n\ngo/inspire has completed databricks ai check\n\ngo/inspire is working on database setup\n\ngo/inspire has completed database setup\n\nUnderstanding Business Priorities\n\ngo/inspire has completed understanding business priorities\n\ngo/inspire is working on context extraction\n\ngo/inspire has completed context extraction\n\ngo/inspire is working on filter business tables\n\ngo/inspire has completed filter business tables\n\ngo/inspire is working on reading data evidence\n\ngo/inspire has completed reading data evidence\n\ngo/inspire is working on use case ai-p1 1-u1\n\ngo/inspire has completed use case ai-p1 1-u1\n\ngo/inspire is working on writing use cases\n\ngo/inspire has completed writing use cases\n\nGenerating Use Cases\n\ngo/inspire has completed generating use cases\n\ngo/inspire",
+    "boardCount": 3,
+    "ucCount": 3,
+    "ucFirst": [
+     "Detect Duplicate Customer Records",
+     "Segment Customers by Region",
+     "Prioritize Regional Outreach Targets"
+    ],
+    "listText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nDomains\n\n1 domain\n\nAll Domains\nCustomer\n3 use cases\n1 high pri\nStrategy\n\n3 tied to a goal · 0 not tied\n\nAll use cases\n3\nImprove Customer Experience\n2 use cases\nIncrease Revenue\n2 use cases\nProtect Revenue\n1 use case\nEnable Data-Driven Decisions\n1 use case\nBeneficiaries\n\n3 roles · who benefits\n\nSponsors\n\n3 sponsors · executive / owner\n\nAll sponsors\n3\nChief Data Officer\n1 use case\nChief Marketing Officer\n1 use case\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nInvest\n1\nPlan\n0\nExplore\n1\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nDetect Duplicate Customer Records\nInvest\nMEETS YOUR QUALITY BAR\n\nDuplicate customer records in name and region inflate customer counts and corrupt segmentation, leading to misdirected outreach and inaccurate reporting derived from customer id. Analytics Technique: Entity Matching.\n\nKnow customers, products and suppliers · Entity mat",
+    "detailText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nDomains\n\n1 domain\n\nAll Domains\nCustomer\n3 use cases\n1 high pri\nStrategy\n\n3 tied to a goal · 0 not tied\n\nAll use cases\n3\nImprove Customer Experience\n2 use cases\nIncrease Revenue\n2 use cases\nProtect Revenue\n1 use case\nEnable Data-Driven Decisions\n1 use case\nBeneficiaries\n\n3 roles · who benefits\n\nSponsors\n\n3 sponsors · executive / owner\n\nAll sponsors\n3\nChief Data Officer\n1 use case\nChief Marketing Officer\n1 use case\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nInvest\n1\nPlan\n0\nExplore\n1\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nDetect Duplicate Customer Records\nInvest\nMEETS YOUR QUALITY BAR\n\nDuplicate customer records in name and region inflate customer counts and corrupt segmentation, leading to misdirected outreach and inaccurate reporting derived from customer id. Analytics Technique: Entity Matching.\n\nKnow customers, products and suppliers · Entity matching\nEntity Matching\n\nCustomer\n· Customer Profiles\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n7.3\nscore\nAVOID RISK\n$235K\nReviewed calculation\nPer year\nEdit\n✓ REVIEWED\n2\nSegment Customers by Region\nExplore\nBELOW YOUR BAR\n\nWhy it is below your bar: scored Low, below the Good bar\n\nRetail walk lacks a structured view of how customers cluster across region and signup date cohorts, limiting targeted outreach and resource allocation by geography. Analytics Technique: Segmentation.\n\nKnow customers, products and suppliers · Segmentation\nSegmentation\n\nCustomer\n· Customer Profiles\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n4.9\nscore\nREDUCE COST\n$112K\nReviewed calculation\nPer year\nEdit\n✓ REVIEWED\n3\nPrioritize Regional Outreach Targets\nInvestigate\nBELOW YOUR BAR\n\nWhy it is below your bar: scored Low, below the Good bar\n\nCustomer sign-ups recorded in signup date vary by region, but Retail walk has no view of which regions are growing, stagnating, or declining in new customer acquisition over time. Analytics Tech",
+    "search": {
+     "term": "Detect",
+     "n1": 1,
+     "n2": 0,
+     "n3": 3
+    },
+    "chips": {
+     "type": [
+      "All Types=3",
+      "Risk=1",
+      "Opportunity=2"
+     ],
+     "tier": [
+      "Invest 1=1",
+      "Plan 0=0",
+      "Explore 1=1",
+      "Investigate 1=1"
+     ],
+     "archive": [
+      "Active=3",
+      "Archived 0=0"
+     ]
+    },
+    "afterChips": 3,
+    "more": [
+     "Technique:Entity Matching=1",
+     "Kind:family:know_entities=3",
+     "Quality:High=1",
+     "Databricks AI instruction:yes=0",
+     "Quality bar:meets=1",
+     "MVP:has=0",
+     "Value:calculated=3"
+    ],
+    "afterMore": 3,
+    "valuePanels": 1,
+    "valueText": [
+     "BUSINESS VALUE AT STAKE · PER YEAR $307K 3 reviewed calculations · 0 provisional estimates An estimate, not a promise. Why?"
+    ],
+    "valueState": [
+     "calculated"
+    ],
+    "overviewText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 3 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI001UC001 Detect Duplicate Customer Records\nAI001UC002 Prioritize Regional Outreach Targets\nAI001UC003 Segment Customers by Region\nDownload\nEXECUTIVE SUMMARY\n\nThe opportunity. Retail walk can capture $307K a year from 3 AI use cases; the top 3 carry 100% of it. These are estimates to prioritize, not promised results.\n\nThe story. Retail Walk stands at a pivotal moment, where the strategic application of AI and Databricks AI can transform raw customer data into a genuine competitive advantage. In the retail sector, understanding who your customers are, where they are, and how to reach them is the foundation of sustainable growth, and this catalog delivers precisely that capability. Concrete examples of this potential include Detect Duplicate Customer Records, which ensures that every downstream decision rests on a clean, trustworthy data foundation, and Prioritize Regional Outreach Targets, which equips sales leadership with a ranked, data-driven view of acquisition momentum rather than relying on intuition or manual effort. Together, these use cases illustrate how Databricks AI can convert fragmented data into actionable intelligence that drives revenue and operational efficiency. By investing in this portfolio of AI-powered capabilities, Retail Walk positions itself to move faster, serve customers more precisely, and allocate resources with far greater confidence across every region it serves.\n\nWhat go/inspire did. go/inspire read the metadata of 1 schema and drew on 1 table to produce 3 AI use cases across 1 business domain; 1 of 3 are rated High quality or better.\n\nWhere to start. 1. Detect Duplicate Customer Records (Customer, $235.5K a year, go/inspire Score 7.3) 2. Segment Customers by Region (Custome",
+    "overviewValue": [
+     "$307K",
+     "BUSINESS VALUE $307K 3 reviewed calculations · 0 provisional estimates Per year",
+     "$307K"
+    ],
+    "ucValueBoxes": 1,
+    "ucValueText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nDomains\n\n1 domain\n\nAll Domains\nCustomer\n3 use cases\n1 high pri\nStrategy\n\n3 tied to a goal · 0 not tied\n\nAll use cases\n3\nImprove Customer Experience\n2 use cases\nIncrease Revenue\n2 use cases\nProtect Revenue\n1 use case\nEnable Data-Driven Decisions\n1 use case\nBeneficiaries\n\n3 roles · who benefits\n\nSponsors\n\n3 sponsors · executive / owner\n\nAll sponsors\n3\nChief Data Officer\n1 use case\nChief Marketing Officer\n1 use case\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nInvest\n1\nPlan\n0\nExplore\n1\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nDetect Duplicate Customer Records\nInvest\nMEETS YOUR QUALITY BAR\n\nDuplicate customer records in name and region inflate customer counts and corrupt segmentation, leading to misdirected outreach and inaccurate reporting derived from customer id. Analytics Technique: Entity Matching.\n\nKnow customers, products and suppliers · Entity mat",
+    "docsListed": [
+     "Retail_walk_strategy.pdf",
+     "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+     "Retail walk-dbx_inspire.json",
+     "Retail walk-dbx_inspire.csv",
+     "readme.md",
+     "AI001UC003 - segment_customers_by_region.ipynb",
+     "AI001UC001 - detect_duplicate_customer_records.ipynb",
+     "AI001UC002 - prioritize_regional_outreach_targets.ipynb"
+    ],
+    "docsText": "go/inspire\nv1.6.2-rc.9\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nRetail walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nRetail walk Use Cases Catalog\n\nRetail walk\n· Completed Dec 14, 2026 11:14\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.7\nVALUE CALCULATED\n3 of 3\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$307K\n3 reviewed calculations · 0 provisional estimates\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$4.5K\n18 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n3\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 3 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI001UC001 Detect Duplicate Customer Records\nAI001UC002 Prioritize Regional Outreach Targets\nAI001UC003 Segment Customers by Region\nDownload\nOVERALL DOCUMENTS\nExcel\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nPDF\nGenerate\nRetail_walk_strategy.pdf\nPDF\nDec 14, 2026\n72 KB\nView\nOpen\nDownload\nPowerPoint\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nOther files\ngeneration_log_plan_1797246268521677652-customer-customer-profiles.txt\nText\nDec 14, 2026\n88 KB\nDownload\nRetail walk-dbx_inspire.json\nJSON\nDec 14, 2026\n71 KB\nDownload\nRetail walk-dbx_inspire.csv\nCSV\nDec 14, 2026\n13 KB"
+   }
+  },
+  "files": [
+   {
+    "vp": "desktop",
+    "name": "Retail_walk_strategy.pdf",
+    "size": 73962,
+    "head": "25504446",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+    "size": 90027,
+    "head": "32303236",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "Retail walk-dbx_inspire.json",
+    "size": 72862,
+    "head": "7b0a2020",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "Retail walk-dbx_inspire.csv",
+    "size": 12860,
+    "head": "efbbbf22",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "readme.md",
+    "size": 30853,
+    "head": "23205265",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "AI001UC003 - segment_customers_by_region.ipynb",
+    "size": 6620,
+    "head": "23204461",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "AI001UC001 - detect_duplicate_customer_records.ipynb",
+    "size": 6600,
+    "head": "23204461",
+    "ok": true
+   },
+   {
+    "vp": "desktop",
+    "name": "AI001UC002 - prioritize_regional_outreach_targets.ipynb",
+    "size": 6625,
+    "head": "23204461",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "Retail_walk_strategy.pdf",
+    "size": 73962,
+    "head": "25504446",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "generation_log_plan_1797246268521677652-customer-customer-profiles.txt",
+    "size": 90027,
+    "head": "32303236",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "Retail walk-dbx_inspire.json",
+    "size": 72862,
+    "head": "7b0a2020",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "Retail walk-dbx_inspire.csv",
+    "size": 12860,
+    "head": "efbbbf22",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "readme.md",
+    "size": 30853,
+    "head": "23205265",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "AI001UC003 - segment_customers_by_region.ipynb",
+    "size": 6620,
+    "head": "23204461",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "AI001UC001 - detect_duplicate_customer_records.ipynb",
+    "size": 6600,
+    "head": "23204461",
+    "ok": true
+   },
+   {
+    "vp": "laptop",
+    "name": "AI001UC002 - prioritize_regional_outreach_targets.ipynb",
+    "size": 6625,
+    "head": "23204461",
+    "ok": true
+   }
+  ]
+ },
+ "finished": "2026-12-14T14:19:58.200Z"
+}
