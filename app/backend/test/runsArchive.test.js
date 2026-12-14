@@ -74,7 +74,11 @@ test('RUN-2: archive moves done, failed and cancelled runs to archived; restore 
 });
 
 test('RUN-2: archive refuses running, queued, deferred and planned runs with 409 and plain words; restore refuses a run that is not archived', async () => {
-  const w = world([row(1, 'running', { job_run_id: '801' }), row(2, 'queued'), row(3, 'deferred'), row(4, 'planned'), row(5, 'done')]);
+  const w = world([row(1, 'running', { job_run_id: '801' }), row(2, 'queued'), row(3, 'deferred'), row(4, 'planned'), row(5, 'done'), row(6, 'archived', { launch_json: JSON.stringify({ archived_from: 'done' }) })]);
+  // REQ-616 R04: a second Archive click on a run another tab already archived is a conflict the page explains with the true reason, not "Cancel it first".
+  const again = await post('archive', 'p-6');
+  assert.equal(again.status, 409, again.text);
+  assert.equal(again.data.error, 'This run is already archived.');
   for (const n of [1, 2, 3, 4]) {
     const a = await post('archive', `p-${n}`);
     assert.equal(a.status, 409, a.text);

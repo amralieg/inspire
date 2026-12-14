@@ -721,7 +721,7 @@ export default function ResultsPage({
   const bulkWorking = useMemo(() => new Set((bulkHere?.rows || []).filter((r) => r.state === 'working').map((r) => r.id)), [bulkHere]);
   // D00-5b: the backend says on the run's row whether this person may save into it; a reader makes no owners-only call (a row without the flag is editable).
   const mayEdit = sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit !== false;
-  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase: showcase || !mayEdit, inspireDb, warehouseId, sessionId: selectedSessionId });
+  useAutoValue({ useCases: builtUseCases, calculated, apiPostJson, apiPutJson, showcase, mayEdit: sessions.find((s) => String(s.session_id) === String(selectedSessionId))?.mayEdit === true, inspireDb, warehouseId, sessionId: selectedSessionId });
   const scrollToCard = useCallback((id) => {
     const el = document.querySelector(`[data-use-case-no="${String(id).replace(/"/g, '')}"]`);
     if (!el) return;
