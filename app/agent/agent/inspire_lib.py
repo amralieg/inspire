@@ -22641,7 +22641,7 @@ def implement_app_focus_prompt(use_case: dict, spec: dict, page: dict, columns: 
               "act on it or set it aside), each mapped to the nearest allowed action; the card offers them on every step, so write each label as a "
               "verb a person clicks.",
               "- An answer template names a number only through the {value} slot, which the page rounds and writes with units; never write a "
-              "raw figure, a decimal tail or a 0 stand-in for missing data, because a missing value shows as \"Not recorded\".",
+              "raw figure, a decimal tail or a 0 stand-in for missing data, because a missing value shows with this label: Not recorded.",
               "- The queue names the open records, ordered by one of the columns above, with an optional cohort column.",
               f"- The spec has version 1, technique_kind {kind}, a tour of 1 to 5 stops, a queue, the steps and the decide object.",
               "- " + NO_EM_DASH_RULE]
