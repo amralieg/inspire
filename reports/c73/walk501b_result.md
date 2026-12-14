@@ -5,4 +5,4 @@ R02 PASS opened use case "Detect Duplicate Customer Records" detail at both view
 R03 PASS value dialog opened read-only (no Recalculate or Accept) at both viewports, 0 console errors, 0 4xx/5xx, shots REQ-501_R03_value_*.png
 Not proven: the Discover job end state on the Monitor (the job line was never parsed, "job=?"); use cases exist, so Discover produced results. Served asset hash not re-checked here (proven in c72 step 1).
 Left behind: App inspire-fw10-aws, workspace folder walk501, schema amr_ali_cat_02.walk501. Not worked on: any other App, product code.
-DONE c92cbe80e
+DONE 178fb8038
