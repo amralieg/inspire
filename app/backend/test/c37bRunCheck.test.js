@@ -112,6 +112,50 @@ test('REQ-793: a pending 5,000-table check still ends with the policied-table re
   assert.match(last.text, /row filter|column mask/i, last.text);
 });
 
+// REQ-793 (C65-RUNLAUNCH-SYNC): POST /api/run answers within the same bound as the check. A slow scope answers `launch_pending` with the run's id, the launch
+// goes on in the background, and the same ask joins it (one run), ending with the run id. A small scope still launches directly.
+async function askLaunch(opts, answerMs) {
+  const workspace = await fakeWorkspace(workspaceFor(opts, { personGets: [] }), { delay: (c) => (path(c) === '/api/2.0/sql/statements' ? opts.latency.sql : opts.latency.rest) });
+  const inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, DATABRICKS_APP_NAME: 'inspire',
+    INSPIRE_RUN_CHECK_ANSWER_MS: String(answerMs) });
+  const asks = [];
+  try {
+    const body = JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': opts.scope } });
+    for (let i = 0; i < 60; i += 1) {
+      const sent = Date.now();
+      const resp = await fetch(`${inspire.url}/api/run`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...SIGNED_IN }, body });
+      const data = await resp.json();
+      asks.push({ ms: Date.now() - sent, status: resp.status, data, text: JSON.stringify(data) });
+      if (!data.launch_pending) break;
+    }
+    return { asks, calls: workspace.calls };
+  } finally {
+    await inspire.stop();
+    await workspace.close();
+  }
+}
+
+test('REQ-793: POST /api/run on a slow scope answers launch_pending with the run id inside the bound, then the same ask ends with one run', async () => {
+  const many = Array.from({ length: 600 }, (_v, i) => `c.s${i % 20}.t${i}`);
+  const picked = Array.from({ length: 20 }, (_v, i) => `c.s${i}`).join(',');
+  const got = await askLaunch({ tables: many, scope: picked, layout: true, latency: { rest: 150, sql: 900 } }, 1000);
+  const last = got.asks[got.asks.length - 1];
+  assert.ok(got.asks.length >= 2, `${got.asks[0].ms}ms ${got.asks[0].text.slice(0,300)} the launch took longer than one bound, so the wizard saw pending first (${got.asks.length} asks)`);
+  for (const a of got.asks) assert.ok(a.ms < 3500, `an ask took ${a.ms} ms, the bound is 1000 ms`);
+  assert.equal(got.asks[0].data.launch_pending, true, got.asks[0].text);
+  assert.ok(got.asks[0].data.pending_id, 'the pending answer names the launch');
+  assert.equal(new Set(got.asks.filter((a) => a.data.launch_pending).map((a) => a.data.pending_id)).size, 1, 'every ask joins the same launch');
+  assert.equal(last.status, 200, last.text);
+  assert.ok(last.data.run_id && !last.data.launch_pending, last.text);
+  assert.equal(got.calls.filter((c) => /jobs\/run-now|jobs\/runs\/submit/.test(path(c))).length, 1, 'one run for every ask');
+});
+
+test('REQ-793: POST /api/run on a small scope still launches directly', async () => {
+  const got = await launch({ route: '/api/run' });
+  assert.equal(got.status, 200, got.text);
+  assert.ok(got.data.run_id && !got.data.launch_pending, got.text);
+});
+
 // C65-CLS5K (REQ-793), the live walk on a 5,000-table pick: every ask answered pending after 20.01 s (the answer budget is 15 s) and the check never
 // settled inside the walk's 120 s, so Next stayed off on Classify. Measured on a live workspace: a policy read 0.31-0.34 s (no 429 at 128 wide), a
 // LIMIT 0 probe statement 1.1-2.8 s for 50 tables and 3.4 s for 500. The model here: REST 320 ms, a statement 1 s + 4.6 ms per table, and the

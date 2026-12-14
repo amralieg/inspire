@@ -10,11 +10,12 @@ const pause = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', () => { clearTimeout(timer); reject(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true });
 });
 
-export async function askRunCheck(apiFetch, body, { signal, onPending, maxMs = RUN_CHECK_POLL_MAX_MS, now = Date.now } = {}) {
+// REQ-793 (C65-RUNLAUNCH-SYNC): the launch (POST /api/run) answers `launch_pending` the same way and is asked again through this same helper.
+export async function askRunCheck(apiFetch, body, { signal, onPending, maxMs = RUN_CHECK_POLL_MAX_MS, now = Date.now, path = '/api/run/check', pendingKey = 'check_pending', raise = false } = {}) {
   const until = now() + maxMs;
   for (;;) {
-    const got = await apiFetch('/api/run/check', { raise: false, method: 'POST', body, signal });
-    if (!got || !got.check_pending || now() >= until) return got;
+    const got = await apiFetch(path, { raise, method: 'POST', body, signal });
+    if (!got || !got[pendingKey] || now() >= until) return got;
     if (onPending) onPending(got);
     await pause(Math.min(Math.max(Number(got.retry_after_ms) || POLL_MS, 500), 10000), signal);
   }

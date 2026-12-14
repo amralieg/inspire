@@ -82,7 +82,7 @@ import { WIZARD } from '../lib/layout';
 import { raisePermissions, grantOfCatalog } from '../lib/permissionBus';
 import { withStartDeadline } from '../lib/startDeadline';
 import { followLaunch } from '../lib/launchPoll';
-import { askRunCheck } from '../lib/runCheckAsk';
+import { askRunCheck, RUN_CHECK_POLL_MAX_MS } from '../lib/runCheckAsk';
 
 /* ─── Constants — notebook v1.2.0 widget `05_use_cases_quality` ─── */
 const QUALITY_OPTIONS = ['Good', 'High', 'Ultra High'];
@@ -966,16 +966,21 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       // REQ-585 9: while the launch request is pending, ask how many tables the App has labelled so far.
       setLaunchId(finalParams['14_session_id']);
       try {
-        const data = await withStartDeadline(async (signal) => followLaunch(await apiFetch('/api/run', {
-          method: 'POST',
-          signal,
-          body: JSON.stringify({
-            notebook_path: notebookPath,
-            params: finalParams,
-            warehouse_id: warehouseId,
-            profile_id: profileId || undefined,
-          }),
-        }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote }), { label: 'The launch' });
+        // REQ-793 + C65-RUNLAUNCH: a slow scope answers launch_pending (202, with the launch id); the same body is asked again and joins that launch, and followLaunch keeps following a launch that still says `starting`
+        const launchBody = JSON.stringify({
+          notebook_path: notebookPath,
+          params: finalParams,
+          warehouse_id: warehouseId,
+          profile_id: profileId || undefined,
+        });
+        const data = await withStartDeadline(async (signal) => {
+          // a launch that answers `starting` is followed by its id (no second request); one that answers `launch_pending` without an id is asked again with the same body, which joins it
+          for (;;) {
+            const got = await followLaunch(await apiFetch('/api/run', { method: 'POST', signal, body: launchBody }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote });
+            if (!got?.launch_pending) return got;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(Math.max(Number(got.retry_after_ms) || 3000, 500), 10000)));
+          }
+        }, { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
         const runSession = data.session_id ? String(data.session_id) : finalParams['14_session_id']; // C69-DOUBLE-LAUNCH: a joined launch belongs to the first press's session
         clearWizardDraft(draftKey);
         rememberRunCurrency(runSession, finalParams.currency);
