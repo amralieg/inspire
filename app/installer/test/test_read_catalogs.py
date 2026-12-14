@@ -324,6 +324,16 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         self.assertLess(len(out.splitlines()), 40)
         self.assertLess(len("\n".join(setup._grants_failed_summary())), 5000)
 
+    def test_a_dropped_catalog_not_yet_revoked_stays_in_the_record_so_a_later_confirmed_run_revokes_it(self):
+        with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_NO):
+            kept = setup.unrevoked_drops(["a", "b", "c", "ops"], ["a", "b"], "ops")
+        self.assertEqual(kept, ["c"])
+        text = setup.write_app_yaml_deploy("/tmp/feat420_app.yaml", "ops._inspire", "wh", "/n", "sp", None, None,
+                                           setup.granted_catalog_env(["a", "b"], "ops", kept))
+        self.assertEqual(setup.catalogs_recorded_in_app_yaml(text), ["a", "b", "c"], "run 2 without confirm must not lose c")
+        with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_YES):
+            self.assertEqual(setup.unrevoked_drops(["a", "b", "c"], ["a", "b"], "ops"), [], "a confirmed run records only the picks")
+
     def test_the_record_is_the_granted_list_in_app_yaml_and_falls_back_to_the_older_pick_list(self):
         import os as _os
         import tempfile as _t
