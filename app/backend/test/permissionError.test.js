@@ -44,3 +44,13 @@ test('a message that is not a permission refusal maps to nothing', () => {
 test('a volume refusal maps to nothing (volumes are not in the grant set)', () => {
   assert.equal(permissionFor("[PERMISSION_DENIED] User does not have READ VOLUME on Volume 'c.s.v'.", PERSON), null);
 });
+
+// C74-VALUE-ANSWERS-403: a hidden session's refusal names its real reason; "cannot read every table" only when a table is unreadable.
+test('sessionRefusalText: unreadable tables keep the table sentence; a check that could not run says why (C74-VALUE-ANSWERS-403)', () => {
+  const { sessionRefusalText, SESSION_REFUSAL } = require('../lib/permissionError');
+  assert.equal(sessionRefusalText({ unreadable: ['main.s.t'], permissions: [] }), SESSION_REFUSAL);
+  const unchecked = sessionRefusalText({ unreadable: [], permissions: [], message: 'go/inspire could not check that you can read every table of this scope, so it is not shown.' });
+  assert.match(unchecked, /could not check/);
+  assert.doesNotMatch(unchecked, /cannot read every table it covers/);
+  assert.doesNotMatch(sessionRefusalText({ unreadable: [], permissions: [] }), /cannot read every table it covers/);
+});

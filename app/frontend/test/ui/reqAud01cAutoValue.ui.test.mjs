@@ -18,7 +18,7 @@ const SAVED = { version: 1, saved_at: '2026-11-20T10:00:00Z', answers: { shape: 
 
 const mountMonitor = ({ saved, plans, puts }) => (app) => {
   app.get('/api/inspire/session', (_req, res) => res.json({ session: { session_id: '42', business_name: 'Acme Retail', create_at: ago(30 * MINUTE), completed_percent: 40, completed_on: null,
-    last_updated: ago(MINUTE), processing_status: 'processing' } }));
+    last_updated: ago(MINUTE), processing_status: 'processing', mayEdit: true } })); // the backend always answers mayEdit
   app.get('/api/inspire/steps', (req, res) => res.json({ steps: req.query.since ? [] : steps }));
   app.get('/api/inspire/value/answers', (_req, res) => res.json({ answers: saved }));
   app.post('/api/inspire/value/case-plan', (req, res) => { plans.push(req.body); res.json({ plan: PLAN }); });
