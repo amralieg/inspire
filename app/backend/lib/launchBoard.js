@@ -29,9 +29,11 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
 
   // work() resolves { status, body } (never rejects: a throw is stored as a 500). Returns the entry; a second call with a live key joins it.
   // joinDone false: only a launch still running is joined (a route keyed by what was sent, not by a session id, may be pressed again once it ended).
-  function start(key, owner, work, { joinDone = true, tag } = {}) {
+  function start(key, owner, work, { joinDone = true, tag, joinOnlyTold = false } = {}) {
     sweep();
-    const known = byKey.get(key) && byId.get(byKey.get(key));
+    let known = byKey.get(key) && byId.get(byKey.get(key));
+    // joinOnlyTold: a route with its own one-at-a-time guard (409) joins a launch only once the page was told it is starting; two presses together reach the guard.
+    if (known && joinOnlyTold && !known.done && !known.told) known = null;
     // A launch that ended in a refusal or failure started nothing, so the same launch may be tried again.
     // tag: a finished launch is also joined by the same press again (same tag), while a new press of the same ask (another tag) starts a new one.
     if (known && !(known.done && (known.result.status >= 400 || !(joinDone || (tag !== undefined && known.tag === tag))))) return known;
@@ -63,13 +65,15 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
     return entry && entry.owner === owner ? entry : null;
   };
 
-  return { start, within, get };
+  const clear = () => { byId.clear(); byKey.clear(); };
+
+  return { start, within, get, clear };
 }
 
 // C67-START-SYNC-ROUTES: the one wrapper for every start route that waits on the workspace. handler is the route's own (req, res) handler, run on the board with a
 // recording res; the request waits answerMs() for it and otherwise answers 202 { state:'starting', launch_id }, which GET /api/run/launch/:launchId resolves.
 // keyOf(req) names the launch (same person and same key join the running one). A handler that throws is a 500 on the board, as Express would answer.
-function answeredRoute(board, { ownerOf, keyOf, joinDone = false }, handler) {
+function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold = false }, handler) {
   return async (req, res) => {
     const owner = ownerOf(req);
     const entry = board.start(`${owner}|${keyOf(req)}`, owner, async () => {
@@ -78,8 +82,9 @@ function answeredRoute(board, { ownerOf, keyOf, joinDone = false }, handler) {
       const out = { req, status(code) { status = code; return out; }, json(data) { body = data; return out; }, send(data) { body = data; return out; }, set() { return out; }, setHeader() { return out; } };
       await handler(req, out);
       return { status, body };
-    }, { joinDone });
+    }, { joinDone, joinOnlyTold });
     const result = await board.within(entry, answerMs());
+    if (!result) entry.told = true;
     if (!result) return res.status(202).json(startingBody(entry));
     return res.status(result.status).json(result.body);
   };
@@ -91,7 +96,7 @@ const bodyKey = (name) => (req) => `${name}:${crypto.createHash('sha256').update
 // The one board of this App, and the wrapper every start route uses (name: the route; keyOf: what makes two presses the same launch).
 const board = createLaunchBoard();
 const launcherKey = (req) => String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase();
-const answered = (name, handler, keyOf = bodyKey(name)) => answeredRoute(board, { ownerOf: launcherKey, keyOf }, handler);
+const answered = (name, handler, keyOf = bodyKey(name), opts = {}) => answeredRoute(board, { ownerOf: launcherKey, keyOf, ...opts }, handler);
 
 // GET /api/run/launch/:launchId, the one follow route: the same status and body the start request would have had, or 202 while it still starts.
 // Only the launcher reads it; a restart of the App empties the board.
