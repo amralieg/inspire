@@ -147,4 +147,21 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(r.smallTargets, [], `Build Set rule ${theme}: ${JSON.stringify(r.smallTargets)}`);
     } finally { await ui.close(); }
   });
+
+  // fix608c: the Home page and the empty Start page (outside the wizard dialog): exactly one filled primary, no low contrast.
+  test(`REQ-608 probe, Home, ${theme}: 1 filled primary and 0 lowContrast`, async () => {
+    const ui = await openUi('landing', {}, '', { mount, init: sized(theme) });
+    try {
+      await ui.page.locator('[data-landing-actions]').first().waitFor();
+      check(`Home ${theme}`, await probe(ui.page));
+    } finally { await ui.close(); }
+  });
+
+  test(`REQ-608 probe, Start empty, ${theme}: 1 filled primary (the step chip is not one)`, async () => {
+    const ui = await openUi('choose', EMPTY, '', { mount, init: sized(theme) });
+    try {
+      await ui.page.locator('[data-start-new]').first().waitFor({ timeout: 25000 });
+      check(`Start ${theme}`, await probe(ui.page));
+    } finally { await ui.close(); }
+  });
 }
