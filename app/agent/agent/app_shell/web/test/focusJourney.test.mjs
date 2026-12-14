@@ -93,7 +93,7 @@ test('(c0) Mark done, Not an issue, Snooze and Assign show on every step of the 
   await at(page, 'Item 1 of 3');
   for (const id of ['s1', 's2', 's3']) {
     assert.equal(await stepId(page), id);
-    for (const name of ['Mark done', 'Not an issue', 'Snooze', 'Assign']) assert.equal(await button(page, name).isVisible(), true, `${name} on ${id}`);
+    for (const name of ['Mark done', 'Not an issue', 'Snooze for later', 'Assign to someone']) assert.equal(await button(page, name).isVisible(), true, `${name} on ${id}`);
     if (id !== 's3') await button(page, 'Next').click();
   }
   await context.close();
