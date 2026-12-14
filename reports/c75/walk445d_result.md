@@ -1,0 +1,1 @@
+R00 PASS /api/defaults: envSkipsSetupWizard=true autoSetup=true agentVersion v1.6.2-rc.9, builtAt 2026-12-14T22:41Z, build sha field null (offline package; build is origin/dev cec109642 per walk445), served bundle index-CJWa6a3o.js, desktop, no console/4xx/5xx; App inspire-c76-walk445 (my-gcp), install run 890413817460783 SUCCESS, walk run 323176999222982
