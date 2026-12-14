@@ -612,7 +612,14 @@ export default function ResultsPage({
     }
   };
 
+  const loadToken = useRef(0);
+  const joinUsecases = (q, token) => {
+    apiFetch(`/api/inspire/usecases?${q}`).then((ucData) => {
+      if (token === loadToken.current && ucData.usecases?.length > 0) setUsecases(ucData.usecases);
+    }).catch(() => { /* silent */ });
+  };
   const loadResults = async (sid, run) => {
+    const token = ++loadToken.current;
     setLoading(true);
     setError('');
     setResults(null);
@@ -638,16 +645,11 @@ export default function ResultsPage({
       // Try final results_json first
       const data = await apiFetch(`/api/inspire/results?${q}`);
       if (data.results) {
-        // Await usecases before committing results so the first paint includes notebook_path / genie fields from __inspire_usecases when present.
-        let loadedUsecases = null;
-        try {
-          const ucData = await apiFetch(`/api/inspire/usecases?${q}`);
-          if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
-        } catch { /* silent */ }
+        // REQ-806: the rows paint from results at once; the __inspire_usecases fields (notebook_path / genie) join when that read lands.
         setResults(data.results);
         setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
-        setUsecases(loadedUsecases);
+        joinUsecases(q, token);
         return 'found';
       }
       if (sid && data.found === false) {
@@ -658,13 +660,8 @@ export default function ResultsPage({
       // No final results — try progressive results from __inspire_step
       const stepData = await apiFetch(`/api/inspire/step-results?${q}`);
       if (stepData.results && stepData.results._use_case_count > 0) {
-        let loadedUsecases = null;
-        try {
-          const ucData = await apiFetch(`/api/inspire/usecases?${q}`);
-          if (ucData.usecases?.length > 0) loadedUsecases = ucData.usecases;
-        } catch { /* silent */ }
         setResults(stepData.results);
-        setUsecases(loadedUsecases);
+        joinUsecases(q, token);
         setIsProgressive(true);
         return 'found';
       }

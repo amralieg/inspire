@@ -39,3 +39,21 @@ test('REQ-806: a 600 use case Review paints its first row within 3 s, no task ru
     assert.ok(await longest() < LONG_TASK_MS, `a task of Overview or Documents ran ${await longest()} ms`);
   } finally { await ui.close(); }
 });
+
+// REQ-806 (C70-DOCSINFO): opened from the list, Review reads results and use case rows from the server; the 600 row use case read is slow (3.5 s here),
+// and the first row must not wait on it (the rows paint from results, the use case fields join when they arrive).
+const SLOW_UC_MS = 3500;
+test('REQ-806: a 600 use case Review opened through the server paints its first row within 3 s while the use case read is still running', async () => {
+  const slowMount = (app) => {
+    mount(app);
+    app.get('/api/inspire/results', (_req, res) => res.json({ results: RESULTS, found: true, pending_artifacts: [] }));
+    app.get('/api/inspire/usecases', (_req, res) => setTimeout(() => res.json({ usecases: [], count: 0 }), SLOW_UC_MS));
+  };
+  const ui = await openUi('results', { ...REVIEW_STATE, results: undefined }, '', { mount: slowMount });
+  try {
+    const t0 = Date.now();
+    await ui.page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
+    const paint = Date.now() - t0;
+    assert.ok(paint < 3000, `the first row shows ${paint} ms after the page opened (the use case read takes ${SLOW_UC_MS} ms)`);
+  } finally { await ui.close(); }
+});
