@@ -1,0 +1,3 @@
+walk616g: both noeffect re-walk runs were still RUNNING at write time (about 4.5 min in, my-gcp): desktop 1082821137743326, laptop 685034606182516. No per-row verdicts yet; RUN-ReadAgain 403 status unknown until they end.
+NOT DONE: export of results.json and screenshots, per-row PASS/FAIL lines, NOOP-DEFECT classification, 403 check, any selector fix.
+WAITING 1082821137743326 next: when both runs are TERMINATED (also 685034606182516), databricks workspace export-dir the folders ne_desktop_20261214T235027Z and ne_laptop_20261214T235036Z under the c78_walk616f walk base, read results.json, one line per row per viewport with control and screenshot, Haiku scout for shots, then DONE
