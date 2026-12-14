@@ -5,7 +5,7 @@ import { withStartDeadline } from '../lib/startDeadline';
 import { nameOfUseCase } from '../lib/useCaseFields';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { moneyPartsOf } from '../lib/moneyParts.js';
-import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specWithMeasure } from '../lib/measureSettings.js';
+import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specSeededFromSaved, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
 import RequestAccessBar from '../components/RequestAccessBar';
 import { fetchSavedAnswers } from '../lib/calculatedValue';
@@ -671,14 +671,7 @@ export default function ImplementWizard({
   useEffect(() => {
     if (mode !== 'mvp' || spec.money || scopeProfile.state === 'loading' || !saved.loaded) return;
     const answers = saved.answers;
-    setSpec((prev) => {
-      if (prev.money) return prev;
-      const money = answers?.money || defaultMoneyRule(scopeProfile.profile, Boolean(valueEstimateOf(uc)));
-      const next = withMoneyRule(prev, money);
-      const withKpi = !kpiTargetOf(next) && answers?.kpi?.name ? withKpiTarget(next, answers.kpi.name) : next;
-      // REQ-457: the saved hold-back lands in the build spec the same way, when the spec has none.
-      return !withKpi.holdout && answers?.holdout ? { ...withKpi, holdout: answers.holdout } : withKpi;
-    });
+    setSpec((prev) => (prev.money ? prev : specSeededFromSaved(prev, answers, answers?.money ? null : defaultMoneyRule(scopeProfile.profile, Boolean(valueEstimateOf(uc))))));
   // A whole-spec set (the context load, a draft, Start over) can land in the same render as this seed and drop it; spec.money is then undefined
   // before and after, so keying on spec.money alone never re-ran this and Build stayed off. Keyed on the spec, every replacement re-seeds.
   }, [mode, spec, scopeProfile.state, scopeProfile.profile, saved, uc]);

@@ -31,10 +31,11 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
   const summary = totals?.use_cases?.[id] || null;
   if (!totals) return null;
   const saved = calculated.byId[id] || null;
-  const status = summary?.status || (saved ? (saved.yearly?.calculated ? 'calculated' : 'estimated') : 'none');
+  const answered = calculated.savedOf(id); // REQ-UPG-01 (D-C73-2): saved answers without a yearly still seed the dialog and earn Edit
+  const status = (summary?.status !== 'none' && summary?.status) || (saved ? (saved.yearly?.calculated ? 'calculated' : 'estimated') : 'none'); // REQ-UPG-01: totals say none for upgraded saved answers; the box shows the saved value, so the status follows it
   // FX-52 (D51): Inspire's own estimate, an out-of-date one or none at all is not a value the person calculated: ask them to.
   const loading = !saved && !calculated.loaded && !summary;
-  const none = !loading && !saved && ['none', 'estimated', 'not_estimated'].includes(status);
+  const none = !loading && !saved && !(answered && status === 'estimated') && ['none', 'estimated', 'not_estimated'].includes(status);
   const editable = !none && (status === 'calculated' || status === 'estimated');
   return (
     <section data-mvp-value="" aria-label="Value of this use case" className="max-w-full rounded-xl border border-border bg-surface px-4 pb-5 pt-3">
@@ -50,7 +51,7 @@ export default function MvpValuePanel({ uc, sessionId, settings, apiFetch, apiPo
       {status === 'measured' && measure && <div className="mt-3"><MeasureSettings measure={measure} /></div>}
       {calc && (
         <CalculateValueDialog uc={uc} table={tableOfUseCase(uc)} apiPostJson={apiPostJson} apiFetch={apiFetch} inspireDatabase={inspireDatabase} warehouseId={warehouseId}
-          sessionId={sessionId} saved={saved?.answers || null} version={saved?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
+          sessionId={sessionId} saved={answered?.answers || null} version={answered?.version || null} values={values} measure={measure} onClose={() => setCalc(false)} />
       )}
     </section>
   );
