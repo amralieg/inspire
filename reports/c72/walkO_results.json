@@ -1,0 +1,444 @@
+{
+ "walk": "walk_o",
+ "session": "1797227231241369686",
+ "app": "https://inspire-fw2-aws-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-14T08:38:25.650Z",
+ "rows": [
+  {
+   "id": "R515_run_board_desktop",
+   "title": "Monitoring board of the finished run",
+   "viewport": "desktop",
+   "completed": true,
+   "noUseCaseBanner": false,
+   "rag": "PASS",
+   "shot": "shots/R515_run_board_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/monitor/1797227231241369686",
+   "seconds": 12,
+   "overflowX": false
+  },
+  {
+   "id": "R515_run_open_review_desktop",
+   "title": "Open in Review from the board lands on the use cases",
+   "viewport": "desktop",
+   "shot": "shots/R515_run_open_review_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 6,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_list_desktop",
+   "title": "Review: use case list",
+   "viewport": "desktop",
+   "count": 7,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_list_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 5,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_detail_desktop",
+   "title": "Review: use case detail opens",
+   "viewport": "desktop",
+   "shot": "shots/R515_uc_detail_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 4,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_filter_search_desktop",
+   "title": "Filter: search narrows and clears",
+   "viewport": "desktop",
+   "n1": 1,
+   "n2": 0,
+   "n3": 7,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_search_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_filter_chips_desktop",
+   "title": "Filter: Type, Tier and archive views",
+   "viewport": "desktop",
+   "error": "locator.selectOption: options[0]: expected object, got undefined",
+   "shot": "shots/R515_uc_filter_chips_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 5,
+   "overflowX": false,
+   "rag": "FAIL"
+  },
+  {
+   "id": "R515_uc_filter_more_desktop",
+   "title": "Filter: More filters panel selects",
+   "viewport": "desktop",
+   "seen": [
+    "Technique:Extraction=1",
+    "Kind:family:measure_explain=1",
+    "Quality:Medium=1",
+    "Databricks AI instruction:yes=0",
+    "Quality bar:meets=1",
+    "MVP:has=0",
+    "Value:calculated=7"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_more_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 12,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_totals_desktop",
+   "title": "Value totals on the run (Review header and Overview)",
+   "viewport": "desktop",
+   "panels": 1,
+   "state": [
+    "calculated"
+   ],
+   "amounts": [
+    "$96.4K",
+    "BUSINESS VALUE $96.4K 7 reviewed calculations · 0 provisional estimates Per year",
+    "$96.4K"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_value_totals_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797227231241369686",
+   "seconds": 8,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_uc_desktop",
+   "title": "Value on a use case (card/detail value box)",
+   "viewport": "desktop",
+   "boxes": 1,
+   "rag": "PASS",
+   "shot": "shots/R515_value_uc_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 14,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_list_desktop",
+   "title": "Overview > Documents panel lists the session documents",
+   "viewport": "desktop",
+   "files": [],
+   "rag": "FAIL",
+   "error": "no document listed",
+   "shot": "shots/R515_docs_list_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797227231241369686",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_run_board_laptop",
+   "title": "Monitoring board of the finished run",
+   "viewport": "laptop",
+   "completed": true,
+   "noUseCaseBanner": false,
+   "rag": "PASS",
+   "shot": "shots/R515_run_board_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/monitor/1797227231241369686",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_run_open_review_laptop",
+   "title": "Open in Review from the board lands on the use cases",
+   "viewport": "laptop",
+   "shot": "shots/R515_run_open_review_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 5,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_list_laptop",
+   "title": "Review: use case list",
+   "viewport": "laptop",
+   "count": 7,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_list_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 5,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_detail_laptop",
+   "title": "Review: use case detail opens",
+   "viewport": "laptop",
+   "shot": "shots/R515_uc_detail_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 4,
+   "overflowX": false,
+   "rag": "PASS"
+  },
+  {
+   "id": "R515_uc_filter_search_laptop",
+   "title": "Filter: search narrows and clears",
+   "viewport": "laptop",
+   "n1": 1,
+   "n2": 0,
+   "n3": 7,
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_search_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 10,
+   "overflowX": false
+  },
+  {
+   "id": "R515_uc_filter_chips_laptop",
+   "title": "Filter: Type, Tier and archive views",
+   "viewport": "laptop",
+   "error": "locator.selectOption: options[0]: expected object, got undefined",
+   "shot": "shots/R515_uc_filter_chips_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 5,
+   "overflowX": false,
+   "rag": "FAIL"
+  },
+  {
+   "id": "R515_uc_filter_more_laptop",
+   "title": "Filter: More filters panel selects",
+   "viewport": "laptop",
+   "seen": [
+    "Technique:Extraction=1",
+    "Kind:family:measure_explain=1",
+    "Quality:Medium=1",
+    "Databricks AI instruction:yes=0",
+    "Quality bar:meets=1",
+    "MVP:has=0",
+    "Value:calculated=7"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_uc_filter_more_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 12,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_totals_laptop",
+   "title": "Value totals on the run (Review header and Overview)",
+   "viewport": "laptop",
+   "panels": 1,
+   "state": [
+    "calculated"
+   ],
+   "amounts": [
+    "$96.4K",
+    "BUSINESS VALUE $96.4K 7 reviewed calculations · 0 provisional estimates Per year",
+    "$96.4K"
+   ],
+   "rag": "PASS",
+   "shot": "shots/R515_value_totals_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797227231241369686",
+   "seconds": 8,
+   "overflowX": false
+  },
+  {
+   "id": "R515_value_uc_laptop",
+   "title": "Value on a use case (card/detail value box)",
+   "viewport": "laptop",
+   "boxes": 1,
+   "rag": "PASS",
+   "shot": "shots/R515_value_uc_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797227231241369686",
+   "seconds": 13,
+   "overflowX": false
+  },
+  {
+   "id": "R515_docs_list_laptop",
+   "title": "Overview > Documents panel lists the session documents",
+   "viewport": "laptop",
+   "files": [],
+   "rag": "FAIL",
+   "error": "no document listed",
+   "shot": "shots/R515_docs_list_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797227231241369686",
+   "seconds": 10,
+   "overflowX": false
+  }
+ ],
+ "meta": {
+  "facts": {
+   "desktop": {
+    "board": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\ninspire_test_nonadmin\nAI: ready\nMonitor\n\nFollow go/inspire as it reads your data and writes your use cases.\n\nOpen in Review\nMore\n\nPrompt cache: 0% cached · $0 saved\n\nSetup\nUnderstand the business\nRead the data\nWrite use cases\nGroup into domains\nScore and rank\nBuild Databricks AI instructions\nWrite documents\nCompleted\n\ngo/inspire finished this run.\n\nThe use cases are ready to review. 38 steps processed.\n\n1 of 7 use cases meet your Good bar\n\nDiscovery: summary figures kept from the AI\nNo strategy given, so go/inspire uses common business goals\nUse cases\n7 use cases\nEvent\n7\nAI012UC001\n6.16\n\nExtract Themes from Event Notes\n\nEvent\nQuality Medium\n\nAI012UC002\n6.85\n\nPrioritize High-Attendance Event Formats\n\nEvent\nQuality Low\n\nAI012UC003\n6.85\n\nDetect Abnormal Attendance Drops\n\nEvent\nQuality Low\n\nAI012UC004\n6.77\n\nForecast Future Event Attendance\n\nEvent\nQuality Low\n\nAI012UC005\n6.75\n\nSegment Events by Participation\n\nEvent\nQuality Low\n\nAI012UC006\n6.63\n\nClassify Events by Operational Status\n\nEvent\nQuality Low\n\nAI012UC007\n6.04\n\nMap Events Across Locations\n\nEvent\nQuality Low\n\nDISCOVERY EFFORT SAVED\n$10.5K\n42 hours at $250 an hour\nTypical rates; change them in Settings\nWhat go/inspire is doing\n\ngo/inspire is working on databricks ai check\n\ngo/inspire has completed databricks ai check\n\ngo/inspire is working on database setup\n\ngo/inspire has completed database setup\n\ngo/inspire is working on context extraction\n\ngo/inspire has completed context extraction\n\nUnderstanding Business Priorities\n\ngo/inspire has completed understanding business priorities\n\ngo/inspire is working on filter business tables\n\ngo/inspire has completed filter business tables\n\ngo/inspire is working on reading data evidence\n\ngo/inspire has completed reading d",
+    "boardCount": 7,
+    "ucCount": 7,
+    "ucFirst": [
+     "Extract Themes from Event Notes",
+     "Segment Events by Participation",
+     "Prioritize High-Attendance Event Formats",
+     "Forecast Future Event Attendance",
+     "Map Events Across Locations"
+    ],
+    "listText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nDomains\n\n1 domain\n\nAll Domains\nEvent\n7 use cases\nStrategy\n\n7 tied to a goal · 0 not tied\n\nAll use cases\n7\nBoost Productivity\n3 use cases\nImprove Customer Experience\n3 use cases\nEnable Data-Driven Decisions\n6 use cases\nProtect Revenue\n1 use case\nBeneficiaries\n\n7 roles · who benefits\n\nSponsors\n\n1 sponsor · executive / owner\n\nAll sponsors\n7\nClub President\n7 use cases\nAll Types\nImprovement\nOpportunity\nRisk\nProblem\nInvest\n1\nPlan\n1\nExplore\n4\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nExtract Themes from Event Notes\nInvest\nMEETS YOUR QUALITY BAR\n\nThe free-text notes column on events contains unstructured observations about event content and issues, but no structured summary exists to guide future event content decisions. Analytics Technique: Extraction.\n\nText and agents · Reason codes from comments\nInformational\nExtraction\n\nEvent\n· Event Planning\n\nBuild MVP",
+    "detailText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nDomains\n\n1 domain\n\nAll Domains\nEvent\n7 use cases\nStrategy\n\n7 tied to a goal · 0 not tied\n\nAll use cases\n7\nBoost Productivity\n3 use cases\nImprove Customer Experience\n3 use cases\nEnable Data-Driven Decisions\n6 use cases\nProtect Revenue\n1 use case\nBeneficiaries\n\n7 roles · who benefits\n\nSponsors\n\n1 sponsor · executive / owner\n\nAll sponsors\n7\nClub President\n7 use cases\nAll Types\nImprovement\nOpportunity\nRisk\nProblem\nInvest\n1\nPlan\n1\nExplore\n4\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nExtract Themes from Event Notes\nInvest\nMEETS YOUR QUALITY BAR\n\nThe free-text notes column on events contains unstructured observations about event content and issues, but no structured summary exists to guide future event content decisions. Analytics Technique: Extraction.\n\nText and agents · Reason codes from comments\nInformational\nExtraction\n\nEvent\n· Event Planning\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n6.1\nscore\nREDUCE COST\n$54K\nReviewed calculation\nPer year\nEdit\nDATA CHANGED\nCheck the numbers\n2\nSegment Events by Participation\nPlan\nBELOW YOUR BAR\n\nWhy it is below your bar: its tables have no join path\n\nEvents vary widely in attendance but planners lack a data-driven way to group them by participation level, type, and location to allocate resources appropriately. Analytics Technique: Segmentation.\n\nKnow customers, products and suppliers · Segmentation\nSegmentation\n\nEvent\n· Event Planning\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n5.0\nscore\nGROW REVENUE\n$45.5K\nReviewed calculation\nPer year\nEdit\n✓ REVIEWED\nCheck the numbers\n3\nPrioritize High-Attendance Event Formats\nExplore\nBELOW YOUR BAR\n\nWhy it is below your bar: its tables have no join path\n\nThe club cannot identify which type or location combinations consistently draw the highest attendance over time, making it hard to prioritize future event formats. Analytics Technique: Trend Analysis.\n\nMeasure and explain · Lea",
+    "search": {
+     "term": "Extract",
+     "n1": 1,
+     "n2": 0,
+     "n3": 7
+    },
+    "more": [
+     "Technique:Extraction=1",
+     "Kind:family:measure_explain=1",
+     "Quality:Medium=1",
+     "Databricks AI instruction:yes=0",
+     "Quality bar:meets=1",
+     "MVP:has=0",
+     "Value:calculated=7"
+    ],
+    "afterMore": 7,
+    "valuePanels": 1,
+    "valueText": [
+     "BUSINESS VALUE AT STAKE · PER YEAR $96.4K 7 reviewed calculations · 0 provisional estimates 1 shared value counted once An estimate, not a promise. Why?"
+    ],
+    "valueState": [
+     "calculated"
+    ],
+    "overviewText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 7 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI012UC001 Extract Themes from Event Notes\nAI012UC002 Prioritize High-Attendance Event Formats\nAI012UC003 Detect Abnormal Attendance Drops\nAI012UC004 Forecast Future Event Attendance\nAI012UC005 Segment Events by Participation\nAI012UC006 Classify Events by Operational Status\nAI012UC007 Map Events Across Locations\nDownload\nEXECUTIVE SUMMARY\n\nThe opportunity. LiveWalk can capture $231K a year from 7 AI use cases; the top 3 carry 57% of it. These are estimates to prioritize, not promised results.\n\nThe story. LiveWalk stands at the forefront of event-driven engagement, and the use cases identified in this catalog position the organization to fundamentally transform how it plans, delivers, and optimizes its event portfolio through the strategic application of Databricks AI. Across the Event domain, opportunities such as Prioritize High-Attendance Event Formats and Detect Abnormal Attendance Drops illustrate how AI can convert raw attendance and operational data into decisive, real-time intelligence that empowers program managers and engagement teams alike. Rather than relying on intuition or manual review, LiveWalk can build a continuously learning system that surfaces the right insights at the right moment. Databricks AI provides LiveWalk with a unified platform to operationalize these capabilities at scale, turning fragmented event data into a strategic asset. The result is a more agile organization capable of delivering higher-impact events, reducing operational blind spots, and deepening audience engagement across every format and venue.\n\nWhat go/inspire did. go/inspire read the metadata of 1 schema and drew on 2 tables to produce 7 AI use cases across 1 business domain.\n\nWhere to start. 1. ",
+    "overviewValue": [
+     "$96.4K",
+     "BUSINESS VALUE $96.4K 7 reviewed calculations · 0 provisional estimates Per year",
+     "$96.4K"
+    ],
+    "ucValueBoxes": 1,
+    "ucValueText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nDomains\n\n1 domain\n\nAll Domains\nEvent\n7 use cases\nStrategy\n\n7 tied to a goal · 0 not tied\n\nAll use cases\n7\nBoost Productivity\n3 use cases\nImprove Customer Experience\n3 use cases\nEnable Data-Driven Decisions\n6 use cases\nProtect Revenue\n1 use case\nBeneficiaries\n\n7 roles · who benefits\n\nSponsors\n\n1 sponsor · executive / owner\n\nAll sponsors\n7\nClub President\n7 use cases\nAll Types\nImprovement\nOpportunity\nRisk\nProblem\nInvest\n1\nPlan\n1\nExplore\n4\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nExtract Themes from Event Notes\nInvest\nMEETS YOUR QUALITY BAR\n\nThe free-text notes column on events contains unstructured observations about event content and issues, but no structured summary exists to guide future event content decisions. Analytics Technique: Extraction.\n\nText and agents · Reason codes from comments\nInformational\nExtraction\n\nEvent\n· Event Planning\n\nBuild MVP",
+    "docsListed": [],
+    "docsText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 7 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI012UC001 Extract Themes from Event Notes\nAI012UC002 Prioritize High-Attendance Event Formats\nAI012UC003 Detect Abnormal Attendance Drops\nAI012UC004 Forecast Future Event Attendance\nAI012UC005 Segment Events by Participation\nAI012UC006 Classify Events by Operational Status\nAI012UC007 Map Events Across Locations\nDownload\nOVERALL DOCUMENTS\nExcel\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nPDF\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nPowerPoint\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes "
+   },
+   "laptop": {
+    "board": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\ninspire_test_nonadmin\nAI: ready\nMonitor\n\nFollow go/inspire as it reads your data and writes your use cases.\n\nOpen in Review\nMore\n\nPrompt cache: 0% cached · $0 saved\n\nSetup\nUnderstand the business\nRead the data\nWrite use cases\nGroup into domains\nScore and rank\nBuild Databricks AI instructions\nWrite documents\nCompleted\n\ngo/inspire finished this run.\n\nThe use cases are ready to review. 38 steps processed.\n\n1 of 7 use cases meet your Good bar\n\nDiscovery: summary figures kept from the AI\nNo strategy given, so go/inspire uses common business goals\nUse cases\n7 use cases\nEvent\n7\nAI012UC001\n6.16\n\nExtract Themes from Event Notes\n\nEvent\nQuality Medium\n\nAI012UC002\n6.85\n\nPrioritize High-Attendance Event Formats\n\nEvent\nQuality Low\n\nAI012UC003\n6.85\n\nDetect Abnormal Attendance Drops\n\nEvent\nQuality Low\n\nAI012UC004\n6.77\n\nForecast Future Event Attendance\n\nEvent\nQuality Low\n\nAI012UC005\n6.75\n\nSegment Events by Participation\n\nEvent\nQuality Low\n\nAI012UC006\n6.63\n\nClassify Events by Operational Status\n\nEvent\nQuality Low\n\nAI012UC007\n6.04\n\nMap Events Across Locations\n\nEvent\nQuality Low\n\nDISCOVERY EFFORT SAVED\n$10.5K\n42 hours at $250 an hour\nTypical rates; change them in Settings\nWhat go/inspire is doing\n\ngo/inspire is working on databricks ai check\n\ngo/inspire has completed databricks ai check\n\ngo/inspire is working on database setup\n\ngo/inspire has completed database setup\n\ngo/inspire is working on context extraction\n\ngo/inspire has completed context extraction\n\nUnderstanding Business Priorities\n\ngo/inspire has completed understanding business priorities\n\ngo/inspire is working on filter business tables\n\ngo/inspire has completed filter business tables\n\ngo/inspire is working on reading data evidence\n\ngo/inspire has completed reading d",
+    "boardCount": 7,
+    "ucCount": 7,
+    "ucFirst": [
+     "Extract Themes from Event Notes",
+     "Segment Events by Participation",
+     "Prioritize High-Attendance Event Formats",
+     "Forecast Future Event Attendance",
+     "Map Events Across Locations"
+    ],
+    "listText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nDomains\n\n1 domain\n\nAll Domains\nEvent\n7 use cases\nStrategy\n\n7 tied to a goal · 0 not tied\n\nAll use cases\n7\nBoost Productivity\n3 use cases\nImprove Customer Experience\n3 use cases\nEnable Data-Driven Decisions\n6 use cases\nProtect Revenue\n1 use case\nBeneficiaries\n\n7 roles · who benefits\n\nSponsors\n\n1 sponsor · executive / owner\n\nAll sponsors\n7\nClub President\n7 use cases\nAll Types\nImprovement\nOpportunity\nRisk\nProblem\nInvest\n1\nPlan\n1\nExplore\n4\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nExtract Themes from Event Notes\nInvest\nMEETS YOUR QUALITY BAR\n\nThe free-text notes column on events contains unstructured observations about event content and issues, but no structured summary exists to guide future event content decisions. Analytics Technique: Extraction.\n\nText and agents · Reason codes from comments\nInformational\nExtraction\n\nEvent\n· Event Planning\n\nBuild MVP",
+    "detailText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nDomains\n\n1 domain\n\nAll Domains\nEvent\n7 use cases\nStrategy\n\n7 tied to a goal · 0 not tied\n\nAll use cases\n7\nBoost Productivity\n3 use cases\nImprove Customer Experience\n3 use cases\nEnable Data-Driven Decisions\n6 use cases\nProtect Revenue\n1 use case\nBeneficiaries\n\n7 roles · who benefits\n\nSponsors\n\n1 sponsor · executive / owner\n\nAll sponsors\n7\nClub President\n7 use cases\nAll Types\nImprovement\nOpportunity\nRisk\nProblem\nInvest\n1\nPlan\n1\nExplore\n4\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nExtract Themes from Event Notes\nInvest\nMEETS YOUR QUALITY BAR\n\nThe free-text notes column on events contains unstructured observations about event content and issues, but no structured summary exists to guide future event content decisions. Analytics Technique: Extraction.\n\nText and agents · Reason codes from comments\nInformational\nExtraction\n\nEvent\n· Event Planning\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n6.1\nscore\nREDUCE COST\n$54K\nReviewed calculation\nPer year\nEdit\nDATA CHANGED\nCheck the numbers\n2\nSegment Events by Participation\nPlan\nBELOW YOUR BAR\n\nWhy it is below your bar: its tables have no join path\n\nEvents vary widely in attendance but planners lack a data-driven way to group them by participation level, type, and location to allocate resources appropriately. Analytics Technique: Segmentation.\n\nKnow customers, products and suppliers · Segmentation\nSegmentation\n\nEvent\n· Event Planning\n\nBuild MVP\nGenerate docs\nGO/INSPIRE\n5.0\nscore\nGROW REVENUE\n$45.5K\nReviewed calculation\nPer year\nEdit\n✓ REVIEWED\nCheck the numbers\n3\nPrioritize High-Attendance Event Formats\nExplore\nBELOW YOUR BAR\n\nWhy it is below your bar: its tables have no join path\n\nThe club cannot identify which type or location combinations consistently draw the highest attendance over time, making it hard to prioritize future event formats. Analytics Technique: Trend Analysis.\n\nMeasure and explain · Lea",
+    "search": {
+     "term": "Extract",
+     "n1": 1,
+     "n2": 0,
+     "n3": 7
+    },
+    "more": [
+     "Technique:Extraction=1",
+     "Kind:family:measure_explain=1",
+     "Quality:Medium=1",
+     "Databricks AI instruction:yes=0",
+     "Quality bar:meets=1",
+     "MVP:has=0",
+     "Value:calculated=7"
+    ],
+    "afterMore": 7,
+    "valuePanels": 1,
+    "valueText": [
+     "BUSINESS VALUE AT STAKE · PER YEAR $96.4K 7 reviewed calculations · 0 provisional estimates 1 shared value counted once An estimate, not a promise. Why?"
+    ],
+    "valueState": [
+     "calculated"
+    ],
+    "overviewText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 7 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI012UC001 Extract Themes from Event Notes\nAI012UC002 Prioritize High-Attendance Event Formats\nAI012UC003 Detect Abnormal Attendance Drops\nAI012UC004 Forecast Future Event Attendance\nAI012UC005 Segment Events by Participation\nAI012UC006 Classify Events by Operational Status\nAI012UC007 Map Events Across Locations\nDownload\nEXECUTIVE SUMMARY\n\nThe opportunity. LiveWalk can capture $231K a year from 7 AI use cases; the top 3 carry 57% of it. These are estimates to prioritize, not promised results.\n\nThe story. LiveWalk stands at the forefront of event-driven engagement, and the use cases identified in this catalog position the organization to fundamentally transform how it plans, delivers, and optimizes its event portfolio through the strategic application of Databricks AI. Across the Event domain, opportunities such as Prioritize High-Attendance Event Formats and Detect Abnormal Attendance Drops illustrate how AI can convert raw attendance and operational data into decisive, real-time intelligence that empowers program managers and engagement teams alike. Rather than relying on intuition or manual review, LiveWalk can build a continuously learning system that surfaces the right insights at the right moment. Databricks AI provides LiveWalk with a unified platform to operationalize these capabilities at scale, turning fragmented event data into a strategic asset. The result is a more agile organization capable of delivering higher-impact events, reducing operational blind spots, and deepening audience engagement across every format and venue.\n\nWhat go/inspire did. go/inspire read the metadata of 1 schema and drew on 2 tables to produce 7 AI use cases across 1 business domain.\n\nWhere to start. 1. ",
+    "overviewValue": [
+     "$96.4K",
+     "BUSINESS VALUE $96.4K 7 reviewed calculations · 0 provisional estimates Per year",
+     "$96.4K"
+    ],
+    "ucValueBoxes": 1,
+    "ucValueText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nDomains\n\n1 domain\n\nAll Domains\nEvent\n7 use cases\nStrategy\n\n7 tied to a goal · 0 not tied\n\nAll use cases\n7\nBoost Productivity\n3 use cases\nImprove Customer Experience\n3 use cases\nEnable Data-Driven Decisions\n6 use cases\nProtect Revenue\n1 use case\nBeneficiaries\n\n7 roles · who benefits\n\nSponsors\n\n1 sponsor · executive / owner\n\nAll sponsors\n7\nClub President\n7 use cases\nAll Types\nImprovement\nOpportunity\nRisk\nProblem\nInvest\n1\nPlan\n1\nExplore\n4\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# ↕\nUSE CASE ↕\nMVP\n↕\n/\nDOCS\n↕\nSCORE ↕\nVALUE A YEAR ▼\n1\nExtract Themes from Event Notes\nInvest\nMEETS YOUR QUALITY BAR\n\nThe free-text notes column on events contains unstructured observations about event content and issues, but no structured summary exists to guide future event content decisions. Analytics Technique: Extraction.\n\nText and agents · Reason codes from comments\nInformational\nExtraction\n\nEvent\n· Event Planning\n\nBuild MVP",
+    "docsListed": [],
+    "docsText": "go/inspire\nv1.6.2\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLiveWalk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLiveWalk Use Cases Catalog\n\nLiveWalk\n· Completed Dec 14, 2026 05:58\nLatest Run\n·\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n5.1\nVALUE CALCULATED\n7 of 7\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE · PER YEAR\n$96.4K\n7 reviewed calculations · 0 provisional estimates\n\n1 shared value counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED · THIS RUN\n$10.5K\n42 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n7\nOverview\nStory\nDocuments\nRun finished\n\nEvery step of the run finished.\n\n1 of 7 use cases meet your Good bar\n\nInfographic\nOne picture with icons and diagrams, as an SVG file. Made on request.\nAll use cases\nOne use case...\nAI012UC001 Extract Themes from Event Notes\nAI012UC002 Prioritize High-Attendance Event Formats\nAI012UC003 Detect Abnormal Attendance Drops\nAI012UC004 Forecast Future Event Attendance\nAI012UC005 Segment Events by Participation\nAI012UC006 Classify Events by Operational Status\nAI012UC007 Map Events Across Locations\nDownload\nOVERALL DOCUMENTS\nExcel\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nPDF\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.\n\nPowerPoint\nGenerate\n\nNot made yet. Nothing is saved in the run folder until you generate documents; Download makes "
+   }
+  },
+  "files": []
+ },
+ "finished": "2026-12-14T08:41:16.046Z"
+}
