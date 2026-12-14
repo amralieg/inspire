@@ -1,8 +1,9 @@
-R01_desktop WAITING C72-GENAPP-NODECISION 1440x900 run 966800635783360 (my-adp, App inspire-c76-walkgenapp, session 1797287425848185543, branch commit e96af9fc9), results in walks_c77_walkgenapp3/r01d_20261214T232030Z
-R01_laptop WAITING C72-GENAPP-NODECISION 1280x800 run 111411497512269, results in walks_c77_walkgenapp3/r01l_20261214T232040Z
-R02_desktop WAITING C70-READREFUSAL-WORDING 1440x900 run 176371093343653 (session 1797287761247374427, --expect-refusal 1), results in walks_c77_walkgenapp3/r02d_20261214T232051Z
-R02_laptop WAITING C70-READREFUSAL-WORDING 1280x800 run 524497462917221, results in walks_c77_walkgenapp3/r02l_20261214T232101Z
+R01_desktop FAIL first submit run 966800635783360: ERR_MODULE_NOT_FOUND, mvpWizard.mjs imported frontend/src/lib/implementWizard.js, absent in the serverless job (walk-script defect, no rows produced); resubmitted run 361299065079273
+R01_laptop FAIL first submit run 111411497512269: same import error; resubmitted run 962011513536715
+R02_desktop FAIL first submit run 176371093343653: same import error; resubmitted run 671503275673386 (--wait-min 2)
+R02_laptop FAIL first submit run 524497462917221: same import error; resubmitted run 542560477085400 (--wait-min 2)
+NOTE fix 5090bdc93: labels inlined in mvpWizard.mjs, test walkmvprefusal.test.mjs (3/3 pass) pins them to the product constants and fails if mvpWizard.mjs imports outside live_walk. Closing grep: no live_walk script imports from ../../.
+WAITING 361299065079273,962011513536715,671503275673386,542560477085400 read results.json and shots in walks_c77_walkgenapp3/<r01d|r01l|r02d|r02l>_20261214T2329*; R01 B04 may poll up to 25 min
 NOTE walk-script fix (dry-run test walkmvprefusal.test.mjs, 2/2 pass; noCompanyNames 9/9): this branch's mvp.mjs lacked the --r01 and --expect-refusal rows that only existed in the walkgenapp2 copy; ported them, refusal check factored into classifyRefusal() in mvpWizard.mjs. Not run locally: walkmvpwizard.test.mjs (no playwright installed here; coordinator CI).
 NOTE session 1797287761247374427 (Live Preview, 0 of 6 value calculated) not pre-checked: a direct App API call with a minted token was denied by the permission classifier, so I did not retry it. If B02 on R02 shows Build MVP unavailable, rerun R02 on a Finished session; R01 uses the session whose B01 already showed Build MVP.
 NOT WORKED ON: served-asset-hash check and 1280x800 screenshots review (after runs finish); B04 polls up to 25 min per walk (no --wait-min given); any product code; my-uae, my-aws. Active-runs check on my-adp: 32 active runs, none created by the App service principal.
-WAITING 966800635783360,111411497512269,176371093343653,524497462917221 read shots and results.json in the four folders; mark rows B02 to B04, R01_card, R01_decide, R02 PASS/FAIL
