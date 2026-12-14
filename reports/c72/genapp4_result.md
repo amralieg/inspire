@@ -9,3 +9,4 @@ REQ-800.leftovers.post MVP notebook PASS GONE (event folder of the session lists
 REQ-800.leftovers.post 13 tables of schema _inspire_student_club_walk_ai001uc006 PASS LEFT by design (tables list returns all 13; dialog and result text: result tables and history are kept)
 NOTE warehouse b00d5326d5075fa1 (inspire-gen-c70-wh) RUNNING: the scratch App's own, not an MVP resource. Nothing deleted by me.
 Not worked on: other rows, fixing the Discover job leftover, merge to dev.
+DONE 7c9890280aa1b01cc716fd41422a8f36be8f45ce
