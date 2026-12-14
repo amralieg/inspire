@@ -5,3 +5,4 @@ Issue ISS-E2E-01 (Medium): build_assets.py reads wheel URLs from the PyPI JSON a
 Skipped steps: none destructive. Unblock: someone with the allowlist decision adds files.pythonhosted.org (request link prepared: https://devportal.cloud.databricks.com/tools/arca-egress-allowlist?domain=files.pythonhosted.org), or the coordinator supplies a pre-built inspire-assets.tar for 971037cca, or build_assets.py is changed to download wheels from the proxy.
 Not worked on: the whole walk (install, setup skipped, Discover run, Review, Generate documents, Build MVP), the fix for ISS-E2E-01.
 BLOCKED install of 971037cca needs inspire-assets.tar (files.pythonhosted.org blocked by the egress firewall)
+WIP 05302993b left: build inspire-assets.tar for 971037cca (wheel host files.pythonhosted.org blocked), build release files, install on new App inspire-c75-walke2e (my-aws), then walk install, Discover, Review, Generate documents, Build MVP at 1440x900 and 1280x800
