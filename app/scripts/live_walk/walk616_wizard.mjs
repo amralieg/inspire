@@ -9,8 +9,8 @@ const state = () => page.evaluate(() => ({
   url: location.hash,
   dialogs: document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]').length,
   heads: [...document.querySelectorAll('h1,h2,h3')].map((h) => h.innerText.trim().slice(0, 40)).join('|'),
-  buttons: [...document.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 2 && !b.disabled).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean),
-  fields: [...document.querySelectorAll('input,select,textarea')].filter((e) => e.getBoundingClientRect().width > 2).map((e) => e.getAttribute('aria-label') || e.name || e.type).slice(0, 30),
+  buttons: [...(document.querySelector('[role=dialog],[aria-modal=true],dialog[open]') || document).querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 2 && !b.disabled).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean),
+  fields: [...(document.querySelector('[role=dialog],[aria-modal=true],dialog[open]') || document).querySelectorAll('input,select,textarea')].filter((e) => e.getBoundingClientRect().width > 2).map((e) => e.getAttribute('aria-label') || e.name || e.type).slice(0, 30),
 }));
 async function row(id, desc, m, ok, evidence) {
   const d = since(log, m); const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
@@ -31,7 +31,9 @@ if (await open.count()) {
 res.rows.push({ id: `${VP}_W02_controls`, verdict: 'INFO', buttons: st.buttons, fields: st.fields }); res.save();
 // Step forward through Next/Continue; never launch.
 for (let i = 3; i < 12; i++) {
-  const btns = page.getByRole('button', { name: /^(next|continue|review|choose|use my data|use existing|skip)\b/i });
+  const dlg = page.locator('[role=dialog],[aria-modal=true],dialog[open]').first();
+  const name = dlg.getByLabel('Business Name'); if (await name.count() && !(await name.first().inputValue().catch(() => 'x'))) await name.first().fill('Walk test business').catch(() => {});
+  const btns = dlg.getByRole('button', { name: /(next|continue|choose|select|use |skip|data|configure|catalog|schema|table|profile|advanced|show)/i });
   let target = null;
   for (let k = 0; k < await btns.count(); k++) { const t = (await btns.nth(k).innerText().catch(() => '')).trim(); if (!LAUNCH.test(t) && await btns.nth(k).isEnabled().catch(() => false)) { target = { loc: btns.nth(k), t }; break; } }
   if (!target) { res.rows.push({ id: `${VP}_W${i}_end`, verdict: 'INFO', note: 'no further Next-style button', buttons: st.buttons }); break; }
