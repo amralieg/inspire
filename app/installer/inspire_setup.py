@@ -2208,7 +2208,7 @@ def _schema_mode_access(ctx):
     if warehouse_id:
         _ensure_value_ledger(w, warehouse_id, catalog, schema)
     schema_sql = [sql for sql in _grant_plan(sp, catalog, schema, set()) if " ON SCHEMA " in sql] if sp else []
-    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE")] if sp else []
+    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE", "CREATE SCHEMA")] if sp else []
     failed = {sql: error for sql in schema_sql + catalog_sql if (error := _grant_error(w, warehouse_id, sql))}
     print(f"  The App's service principal reads `{catalog}`.`{schema}` with its own access. "
           f"Grants: {len(schema_sql) + len(catalog_sql) - len(failed)} of {len(schema_sql) + len(catalog_sql)} ran {'✅' if not failed else '⚠️'}")

@@ -2086,6 +2086,14 @@ class SchemaModeTest(unittest.TestCase):
         self.assertIn("Lakebase is not wired", self.ctx["LAKEBASE_SUMMARY"])
         self.assertIn("New Apps can read Build results in `main`", said)
 
+    def test_c71_schema_mode_grants_the_app_principal_create_schema_on_the_catalog_so_the_new_apps_probe_passes(self):
+        """C71-INST-CREATESCHEMA: schema mode granted only USE CATALOG and BROWSE, but the new-Apps probe needs CREATE SCHEMA for the App's
+        principal on the catalog, so a person who could grant it still stopped the first install on it."""
+        api, _ = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+        person_notebook = "/Users/someone@example.com/inspire-ai/inspire-ai/dbx_inspire_ai_agent"
+        _, _, executed, _ = GrantPlanTest.grant(self, "all", schema_mode=True, api=api, notebook=person_notebook, shows=True)
+        self.assertIn("GRANT CREATE SCHEMA ON CATALOG `main` TO `SP`", [sql for sql, _ in executed])
+
     def test_schema_mode_gives_the_app_principal_can_read_on_its_notebook_folder_and_its_assets_folder(self):
         """C66-INST-SCHEMA-NOREAD: schema mode returned before the folder grants, so a run could not open the notebook or read the assets."""
         api, api_calls = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
