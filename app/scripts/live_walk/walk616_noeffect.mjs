@@ -1,7 +1,7 @@
 // REQ-616 R03: per-click outcome for each control the generic walk rated NO-EFFECT. Each control is clicked on a fresh page; the row
 // records what changed (hash, scroll, theme, dialogs, headings, page text, the control's own text/aria state, API requests), and whether it is a
 // current-page marker (aria-current) or a real no-op. A no-op control that is not a current-page marker is a defect.
-import { dismissBlockers, servedAssets, labelMatches } from './walk616_lib.mjs';
+import { dismissBlockers, servedAssets, labelMatches, isCurrentMarker, freshPage } from './walk616_lib.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
@@ -42,7 +42,7 @@ const snap = (el) => el.evaluate((e) => {
   const d = document; const own = e.closest('button,a,[role=button],[role=tab],summary') || e;
   let h = 0; const t = d.body.innerText; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
   return {
-    hash: location.hash, scroll: Math.round(window.scrollY), main: Math.round((d.querySelector('main') || d.body).scrollTop || 0),
+    hash: location.hash, scroll: Math.round(window.scrollY) + Math.round((d.querySelector('[data-landing-slides]') || {}).scrollTop || 0), main: Math.round((d.querySelector('main') || d.body).scrollTop || 0),
     theme: [d.documentElement.className, d.documentElement.getAttribute('data-theme'), (localStorage.getItem('inspire_theme') || '')].join('|'),
     dialogs: d.querySelectorAll('[role=dialog],[aria-modal=true],dialog[open]').length, textHash: h, textLen: t.length,
     heads: [...d.querySelectorAll('h1,h2,h3')].map((x) => x.innerText.trim().slice(0, 30)).join('|'),
@@ -57,7 +57,7 @@ res.rows.push({ id: `${VP}_served_assets`, verdict: 'INFO', assets: await served
 for (const [id, route, path, label] of T) {
   if (only && !only.includes(id)) continue;
   const m = mark(log); reqs.length = 0;
-  await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
+  await freshPage(page, `${APP}/${route}`); await settle(page, 5000);
   let ok = true;
   let failedAt = ''; const dismissed = [];
   const clear = async () => { const t = await dismissBlockers(page); if (t) dismissed.push(t); };
@@ -79,7 +79,7 @@ for (const [id, route, path, label] of T) {
   if (s0.ownText !== s1.ownText || s0.ownLabel !== s1.ownLabel) kinds.push('control-label-flipped'); if (s0.ownAria !== s1.ownAria) kinds.push('aria-state');
   if (s1.gone) kinds.push('control-gone');
   if (reqs.length) kinds.push(`requests:${[...new Set(reqs)].join(';').slice(0, 120)}`);
-  const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
+  const current = isCurrentMarker(s0.ownAria); const d = since(log, m);
   const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
   const verdict = bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
   res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label), kinds, dismissedPermissionModal: dismissed, before: s0, after: s1, ...d }); res.save();

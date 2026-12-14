@@ -73,3 +73,23 @@ test('a Permission Required modal is closed and reported before a click', async 
   assert.equal(await dismissBlockers({ locator: () => ({ filter: () => ({ count: async () => 0 }) }) }), '');
   assert.match(fs.readFileSync(path.join(dir, 'walk616_noeffect.mjs'), 'utf8'), /dismissedPermissionModal/);
 });
+
+test('walk616f: a selected radio card or pressed toggle is a current marker, a plain button is not', async () => {
+  const { isCurrentMarker } = await lib();
+  assert.ok(isCurrentMarker('aria-checked=true'));
+  assert.ok(isCurrentMarker('aria-current=page'));
+  assert.ok(isCurrentMarker('aria-pressed=true'));
+  assert.ok(!isCurrentMarker('aria-checked=false'));
+  assert.ok(!isCurrentMarker(''));
+});
+
+test('walk616f: every noeffect row starts on a fresh page and measures the landing scroller', async () => {
+  const L = await lib();
+  const calls = [];
+  await L.freshPage({ goto: async (u) => { calls.push(u); } }, 'https://app.example/#/start');
+  assert.deepEqual(calls, ['about:blank', 'https://app.example/#/start']); // a hash-only goto keeps the modal of the row before
+  const ne = fs.readFileSync(path.join(dir, 'walk616_noeffect.mjs'), 'utf8');
+  assert.match(ne, /freshPage\(page, `\$\{APP\}\/\$\{route\}`\)/);
+  assert.match(ne, /\[data-landing-slides\]/); // the Home section buttons scroll that container, not the window
+  assert.ok(!/await page\.goto\(`\$\{APP\}\/\$\{route\}`/.test(ne));
+});

@@ -36,3 +36,11 @@ export async function dismissBlockers(page) {
   await page.waitForTimeout(500);
   return text;
 }
+
+// A control that already shows the state it sets (the current page, the selected radio card, a pressed toggle) cannot change anything by a second click: not a defect.
+export const isCurrentMarker = (ariaState) => /aria-current|aria-checked=true|aria-selected=true|aria-pressed=true/.test(ariaState || '');
+// A hash-only goto to the page already open does not reload it, so a modal or panel opened by the row before survives into the next row. Leave the page first.
+export async function freshPage(page, url) {
+  await page.goto('about:blank');
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+}
