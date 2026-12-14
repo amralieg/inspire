@@ -3607,7 +3607,16 @@ async function baselinesOf(req, warehouse_id, specRows) {
   const parts = [...ids].filter(([table]) => found.has(`${table}_summary`)).map(([table, list]) => `(SELECT ${lit(table)} AS t, use_case_id, kpi_baseline, records, kpi_name, kpi_direction FROM ${quoteTable(`${table}_summary`)} `
     + `WHERE use_case_id IN (${[...new Set(list)].map(lit).join(', ')}) QUALIFY ROW_NUMBER() OVER (PARTITION BY use_case_id ORDER BY updated_at DESC NULLS LAST) = 1)`);
   const out = new Map();
-  if (parts.length) for (const r of await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))) out.set(`${r.t}|${r.use_case_id}`, r);
+  if (!parts.length) return out;
+  // opus800 (REQ-800 W04): information_schema lists a summary table the caller may not SELECT (an MVP of another person's run); one refused
+  // table must not refuse the whole totals read. One statement when all are readable; on a denial, each table alone and the refused ones give no baseline.
+  const keep = (rows) => { for (const r of rows) out.set(`${r.t}|${r.use_case_id}`, r); };
+  try { keep(await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))); } catch (err) {
+    if (!PM_ERROR.accessDenied(err)) throw err;
+    for (const part of parts) {
+      try { keep(await readValueRows(req, warehouse_id, part)); } catch (one) { if (!PM_ERROR.accessDenied(one)) throw one; }
+    }
+  }
   return out;
 }
 
