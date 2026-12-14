@@ -15,6 +15,7 @@ const DEF = VDC.DEFINITION;
 const { GROUP_MIN_RECORDS, GROUP_MAX_GROUPS } = GR;
 const OTHER = 'Other';
 const OPS = ['=', '!=', '>', '>=', '<', '<=', 'is_not_null'];
+const NULL_WORDS = new Set(['null', 'none', 'nil', 'nan', 'n/a', 'na', '(null)', '<null>']);
 const AGGS = ['avg', 'sum_per_year'];
 const NUMERIC = /^(tinyint|smallint|int|integer|bigint|long|float|double|decimal|numeric|short|byte)/i;
 const VERBS = { time_saved: 'REDUCE COST', productivity: 'REDUCE COST', cost_cut: 'REDUCE COST', revenue_uplift: 'GROW REVENUE', risk_avoided: 'AVOID RISK', brand_perception: 'GROW REVENUE', external_factor: 'GROW REVENUE' };
@@ -125,8 +126,13 @@ function planFrom(data, columns, groupBy = '') {
   const noun = text(got.case_noun, 40).toLowerCase();
   if (noun) plan.case_noun = noun;
   const f = got.case_filter;
-  if (f && typeof f === 'object' && known.has(String(f.column)) && OPS.includes(f.op) && (f.op === 'is_not_null' || (f.value !== undefined && f.value !== null && text(f.value, 200) !== ''))) {
-    plan.case_filter = f.op === 'is_not_null' ? { column: f.column, op: f.op, value: null } : { column: f.column, op: f.op, value: text(f.value, 200) };
+  if (f && typeof f === 'object' && known.has(String(f.column)) && OPS.includes(f.op)) {
+    // C70-CASEPLAN-400: a model that means "has a value" writes `!= null` with the word as text; compared with a DATE or number column that text fails the read (CAST_INVALID_INPUT).
+    // The word for no value is the one filter it means (is_not_null) or no filter; it is never a value to compare with.
+    const given = f.value === undefined || f.value === null ? '' : text(f.value, 200);
+    const noValue = NULL_WORDS.has(given.toLowerCase());
+    if (f.op === 'is_not_null' || (f.op === '!=' && noValue)) plan.case_filter = { column: f.column, op: 'is_not_null', value: null };
+    else if (given !== '' && !noValue) plan.case_filter = { column: f.column, op: f.op, value: given };
   }
   const groupings = (Array.isArray(got.groupings) ? got.groupings : []).filter((g) => g && known.has(String(g.column)))
     .map((g) => ({ column: String(g.column), label: text(g.label, 60) || `By ${String(g.column).replace(/_/g, ' ')}` })).slice(0, 5);
