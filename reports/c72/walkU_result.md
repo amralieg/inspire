@@ -13,3 +13,4 @@ ISSUE Medium first install of a NEW App fails: "App compute did not reach ACTIVE
 ISSUE Medium Classify is not deterministic on identical tables: the same 5,000 empty tables with the same neutral columns came out 4400 in / 600 out, 5000 in / 0 out and 4700 in / 300 out in three walks (reasons "Technical table (platform, logs or audit)" vs "Business table (transactional)"); the user's scope shrinks by chance.
 ISSUE Low Classify "Next" unlock varies 0 to 112.8 s after the totals line shows (desktop 2: totals at 45.5 s, Next at 158.9 s, no run/check in flight); cause not found, suspect the step's ready flag in app/frontend/src/components/startWizard/ClassifyTreeStep.jsx while classification settles; timing was under load from two other walks.
 Not worked on: any product fix, other rows, other Apps, my-uae. Left running: App inspire-fw9-gcp, its warehouse and the two scratch schemas (not deleted).
+DONE a462665f777dc7ac51c5fbc2a099d4154a845cb8
