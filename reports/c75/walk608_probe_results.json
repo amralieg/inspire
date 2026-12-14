@@ -1,0 +1,924 @@
+{
+ "walk": "walk608",
+ "app": "inspire-c76-walk608",
+ "started": "2026-12-14T22:16:21.894Z",
+ "rows": [
+  {
+   "id": "home_desktop",
+   "screen": "home",
+   "title": "Home",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 1
+   },
+   "primaries": 1,
+   "detail": {
+    "duplicates": [
+     "2x Get Started"
+    ]
+   },
+   "shot": "shots/home_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/home",
+   "rag": "PASS"
+  },
+  {
+   "id": "start_desktop",
+   "screen": "start",
+   "title": "Start (runs list)",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 8,
+    "duplicates": 12
+   },
+   "primaries": 1,
+   "detail": {
+    "wrapped": [
+     "Businesses 1 (2 lines)",
+     "Runs 4 (2 lines)",
+     "Use cases 67 (2 lines)",
+     "Domains 2 (2 lines)",
+     "DISCOVERY EFFORT SAVED $3K 12 consultant hours (4 lines)"
+    ],
+    "duplicates": [
+     "2x TOTALS IN THIS GO/INSPIRE DATABASE",
+     "4x amrali_cat",
+     "4x 1 domain",
+     "4x 0 MVPs built",
+     "4x 0 building"
+    ]
+   },
+   "shot": "shots/start_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "wiz_start_desktop",
+   "screen": "wiz_start",
+   "title": "Wizard step Start",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 1
+   },
+   "primaries": 1,
+   "detail": {
+    "duplicates": [
+     "2x Try it on sample tables"
+    ]
+   },
+   "shot": "shots/wiz_start_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "wiz_path_desktop",
+   "screen": "wiz_path",
+   "title": "Wizard step Path",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {},
+   "shot": "shots/wiz_path_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "wiz_choose_desktop",
+   "screen": "wiz_choose",
+   "title": "Wizard step Choose data",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 1,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {
+    "wrapped": [
+     "Let me choose Pick the catalogs, schemas or tables (2 lines)"
+    ]
+   },
+   "shot": "shots/wiz_choose_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "launch_desktop",
+   "screen": "launch",
+   "title": "Launch",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 2,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 1
+   },
+   "primaries": 1,
+   "detail": {
+    "smallTargets": [
+     "Show the missing grant 141x16",
+     "Show the missing grant 141x16"
+    ],
+    "duplicates": [
+     "2x Show the missing grant"
+    ]
+   },
+   "shot": "shots/launch_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/launch",
+   "rag": "PASS"
+  },
+  {
+   "id": "generate_desktop",
+   "screen": "generate",
+   "title": "Generate data",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 1,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {
+    "smallTargets": [
+     "Back 53x20"
+    ]
+   },
+   "shot": "shots/generate_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/generate-data",
+   "rag": "PASS"
+  },
+  {
+   "id": "runs_desktop",
+   "screen": "runs",
+   "title": "Runs",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 1,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 5
+   },
+   "primaries": 2,
+   "detail": {
+    "smallTargets": [
+     "Discovery cost: show the hours 58x16"
+    ],
+    "duplicates": [
+     "6x Open",
+     "2x Cancel",
+     "4x Archive",
+     "4x Delete",
+     "2x Run again"
+    ]
+   },
+   "shot": "shots/runs_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/runs",
+   "rag": "PASS"
+  },
+  {
+   "id": "demo_start_desktop",
+   "screen": "demo_start",
+   "title": "Demo start",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 12,
+    "duplicates": 2
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Businesses 1 (2 lines)",
+     "Runs 1 (2 lines)",
+     "Use cases 17 (2 lines)",
+     "Domains 12 (2 lines)",
+     "Best of Best 17 (2 lines)"
+    ],
+    "duplicates": [
+     "2x About this value",
+     "2x TOTALS IN THIS GO/INSPIRE DATABASE"
+    ]
+   },
+   "shot": "shots/demo_start_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/start",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_monitor_desktop",
+   "screen": "demo_monitor",
+   "title": "Demo monitor",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 1,
+    "duplicates": 0
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Every step 2 stages \u00b7 3 steps (2 lines)"
+    ]
+   },
+   "shot": "shots/demo_monitor_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/monitor",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_review_desktop",
+   "screen": "demo_review",
+   "title": "Demo review",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 3,
+    "wrapped": 32,
+    "duplicates": 4
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "hiddenUnderFooter": [
+     "",
+     "Grow Sales to Pick the Right Next Store Sites",
+     ""
+    ],
+    "wrapped": [
+     "Domains 12 domains (2 lines)",
+     "Customers and credit 2 use cases 2 high pri (2 lines)",
+     "Procurement 1 use case 1 high pri (2 lines)",
+     "Replenishment 1 use case 1 high pri (2 lines)",
+     "Finance 1 use case 1 high pri (2 lines)"
+    ],
+    "duplicates": [
+     "17x Add to favorites",
+     "17x Open MVP",
+     "17x Generate docs",
+     "17x Move this row to Archived"
+    ]
+   },
+   "shot": "shots/demo_review_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/review",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_build_desktop",
+   "screen": "demo_build",
+   "title": "Demo build",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 1,
+    "duplicates": 0
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Stop the running job (2 lines)"
+    ]
+   },
+   "shot": "shots/demo_build_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/build",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_run_desktop",
+   "screen": "demo_run",
+   "title": "Demo run",
+   "viewport": "desktop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 17,
+    "duplicates": 0
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Lapse call list MVP App (2 lines)",
+     "Collections call list MVP App (2 lines)",
+     "Freight exceptions MVP App (2 lines)",
+     "Store order cockpit MVP App (2 lines)",
+     "Margin scenario lab MVP App (2 lines)"
+    ]
+   },
+   "shot": "shots/demo_run_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/run",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "home_laptop",
+   "screen": "home",
+   "title": "Home",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 1
+   },
+   "primaries": 1,
+   "detail": {
+    "duplicates": [
+     "2x Get Started"
+    ]
+   },
+   "shot": "shots/home_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/home",
+   "rag": "PASS"
+  },
+  {
+   "id": "start_laptop",
+   "screen": "start",
+   "title": "Start (runs list)",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 8,
+    "duplicates": 12
+   },
+   "primaries": 1,
+   "detail": {
+    "wrapped": [
+     "Businesses 1 (2 lines)",
+     "Runs 4 (2 lines)",
+     "Use cases 67 (2 lines)",
+     "Domains 2 (2 lines)",
+     "DISCOVERY EFFORT SAVED $3K 12 consultant hours (4 lines)"
+    ],
+    "duplicates": [
+     "2x TOTALS IN THIS GO/INSPIRE DATABASE",
+     "4x amrali_cat",
+     "4x 1 domain",
+     "4x 0 MVPs built",
+     "4x 0 building"
+    ]
+   },
+   "shot": "shots/start_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "wiz_start_laptop",
+   "screen": "wiz_start",
+   "title": "Wizard step Start",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 1
+   },
+   "primaries": 1,
+   "detail": {
+    "duplicates": [
+     "2x Try it on sample tables"
+    ]
+   },
+   "shot": "shots/wiz_start_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "wiz_path_laptop",
+   "screen": "wiz_path",
+   "title": "Wizard step Path",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {},
+   "shot": "shots/wiz_path_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "wiz_choose_laptop",
+   "screen": "wiz_choose",
+   "title": "Wizard step Choose data",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 1,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {
+    "wrapped": [
+     "Let me choose Pick the catalogs, schemas or tables (2 lines)"
+    ]
+   },
+   "shot": "shots/wiz_choose_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/start",
+   "rag": "PASS"
+  },
+  {
+   "id": "launch_laptop",
+   "screen": "launch",
+   "title": "Launch",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {},
+   "shot": "shots/launch_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/launch",
+   "rag": "PASS"
+  },
+  {
+   "id": "generate_laptop",
+   "screen": "generate",
+   "title": "Generate data",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 1,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 0
+   },
+   "primaries": 1,
+   "detail": {
+    "smallTargets": [
+     "Back 53x20"
+    ]
+   },
+   "shot": "shots/generate_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/generate-data",
+   "rag": "PASS"
+  },
+  {
+   "id": "runs_laptop",
+   "screen": "runs",
+   "title": "Runs",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 0,
+    "plainChoices": 0,
+    "smallTargets": 1,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 4
+   },
+   "primaries": 3,
+   "detail": {
+    "smallTargets": [
+     "Discovery cost: show the hours 58x16"
+    ],
+    "duplicates": [
+     "6x Open",
+     "5x Archive",
+     "5x Delete",
+     "3x Run again"
+    ]
+   },
+   "shot": "shots/runs_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/runs",
+   "rag": "PASS"
+  },
+  {
+   "id": "demo_start_laptop",
+   "screen": "demo_start",
+   "title": "Demo start",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 12,
+    "duplicates": 2
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Businesses 1 (2 lines)",
+     "Runs 1 (2 lines)",
+     "Use cases 17 (2 lines)",
+     "Domains 12 (2 lines)",
+     "Best of Best 17 (2 lines)"
+    ],
+    "duplicates": [
+     "2x About this value",
+     "2x TOTALS IN THIS GO/INSPIRE DATABASE"
+    ]
+   },
+   "shot": "shots/demo_start_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/start",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_monitor_laptop",
+   "screen": "demo_monitor",
+   "title": "Demo monitor",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 1,
+    "duplicates": 0
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Every step 2 stages \u00b7 3 steps (2 lines)"
+    ]
+   },
+   "shot": "shots/demo_monitor_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/monitor",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_review_laptop",
+   "screen": "demo_review",
+   "title": "Demo review",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 1,
+    "wrapped": 32,
+    "duplicates": 4
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "hiddenUnderFooter": [
+     "Customers and credit 2 use cases 2 high pri"
+    ],
+    "wrapped": [
+     "Domains 12 domains (2 lines)",
+     "Customers and credit 2 use cases 2 high pri (2 lines)",
+     "Procurement 1 use case 1 high pri (2 lines)",
+     "Replenishment 1 use case 1 high pri (2 lines)",
+     "Finance 1 use case 1 high pri (2 lines)"
+    ],
+    "duplicates": [
+     "17x Add to favorites",
+     "17x Open MVP",
+     "17x Generate docs",
+     "17x Move this row to Archived"
+    ]
+   },
+   "shot": "shots/demo_review_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/review",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_build_laptop",
+   "screen": "demo_build",
+   "title": "Demo build",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 0,
+    "duplicates": 0
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ]
+   },
+   "shot": "shots/demo_build_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/build",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  },
+  {
+   "id": "demo_run_laptop",
+   "screen": "demo_run",
+   "title": "Demo run",
+   "viewport": "laptop",
+   "counts": {
+    "hiddenChoices": 1,
+    "plainChoices": 0,
+    "smallTargets": 0,
+    "lowContrast": 0,
+    "unnamed": 0,
+    "longLists": 0,
+    "hiddenUnderFooter": 0,
+    "wrapped": 17,
+    "duplicates": 0
+   },
+   "primaries": 2,
+   "detail": {
+    "hiddenChoices": [
+     "select(3): Retail and supply chain | NYC Taxi Operations | TPC-DS Retail"
+    ],
+    "wrapped": [
+     "Lapse call list MVP App (2 lines)",
+     "Collections call list MVP App (2 lines)",
+     "Freight exceptions MVP App (2 lines)",
+     "Store order cockpit MVP App (2 lines)",
+     "Margin scenario lab MVP App (2 lines)"
+    ]
+   },
+   "shot": "shots/demo_run_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/demo/kinds-retail/run",
+   "rag": "FAIL",
+   "why": [
+    "hiddenChoices 1"
+   ]
+  }
+ ],
+ "finished": "2026-12-14T22:18:56.588Z"
+}
