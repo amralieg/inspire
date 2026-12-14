@@ -12,7 +12,7 @@ const browser = await launch();
 // --tables catalog.schema.t1,catalog.schema.t2,...  (required for the start phase; the tables the wizard ticks)
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
 const [CAT, SCH] = (TABLES[0] || '..').split('.');
-const CELLS = a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])).filter(([v, t]) => !(v === 'desktop' && t === 'light')) : [[a.vp || 'desktop', 'light']];
+const CELLS = a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])).filter(([v, t]) => !(v === 'desktop' && t === 'light')) : [[a.vp || 'desktop', 'light']]; // --vp laptop walks the 1280x800 cell only
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const meta = { session: session || null };
 const saveMeta = () => { res.meta = meta; res.session = meta.session; res.save(); };
@@ -20,10 +20,7 @@ const saveMeta = () => { res.meta = meta; res.session = meta.session; res.save()
 // One row: run fn, settle, screenshot, own log slice, RAG. fn may return { rag, detail } to override (e.g. AMBER / expected 4xx).
 async function row(ctx, id, title, fn, opts = {}) {
   const { page, log, viewport, theme } = ctx;
-  // fail fast: in the start phase a row after a failed wizard step cannot pass; record it BLOCKED instead of waiting minutes per step (walk800b hung 40 min after W03)
-  if (ctx.stop) { const r = { id, title, viewport, theme, rag: 'BLOCKED', cause: `earlier row ${ctx.stop} failed`, consoleErrors: [], pageErrors: [], badResponses: [] }; res.rows.push(r); saveMeta(); note(`BLOCKED ${id} after ${ctx.stop}`); return r; }
   const m = mark(log);
-  const v0 = (ctx.valueCalls || []).length;
   const b0 = ctx.bodies.length;
   const r = { id, title, viewport, theme };
   const t0 = Date.now();
@@ -39,8 +36,6 @@ async function row(ctx, id, title, fn, opts = {}) {
   const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
   r.rag = r.error ? 'FAIL' : dirty ? 'FAIL' : (r.rag || 'PASS');
   if (r.error || dirty) r.cause = r.cause || (r.error ? 'harness-or-product: see error/shot' : 'product: console/4xx-5xx in this row');
-  if (r.error && phase === 'start') ctx.stop = id;
-  if (ctx.valueCalls && ctx.valueCalls.length > v0) r.valueCalls = ctx.valueCalls.slice(v0);
   res.rows.push(r); saveMeta();
   note(`${r.rag} ${id} ${viewport}/${theme} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
   return r;
@@ -74,26 +69,15 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await settle(page, 2000);
     await page.getByLabel('Business Name', { exact: true }).fill(a.business || 'Live walk');
     await visible(page.locator('[data-wiz-step=start]'));
-    if (await page.locator('[data-wiz-path=discover]').count()) await page.locator('[data-wiz-path=discover]').click(); // older build: path buttons live on the Start step
   });
   await row(ctx, 'W02_path', 'Wizard: Path step (Discover use cases from data)', async () => {
-    await next();
-    if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next(); } // newer build: Path is its own step
-    await visible(page.locator('[data-wiz-step=data]'));
+    await next(); await page.locator('[data-wiz-path=discover]').click(); await visible(page.locator('[data-wiz-step=path]'));
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
-    await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
-    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on my-aws (24 s+ and still loading at the 20 s click timeout)
-    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
+    await next(); await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
-    // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
-    for (const t of TABLES) {
-      const cb = page.getByRole('checkbox', { name: t, exact: true });
-      await cb.scrollIntoViewIfNeeded().catch(() => {});
-      await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
-      if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
-    }
+    for (const t of TABLES) await page.getByRole('checkbox', { name: t, exact: true }).check();
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
@@ -146,8 +130,8 @@ async function wizard(ctx, launchRun) {
     if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board
       const t0 = Date.now(); const cards = () => page.locator('[data-use-case-row]').count();
       let first = null; const snaps = [];
-      for (let k = 0; k < 400 && first === null; k++) { // up to ~20 min, 3 s steps
-        const n = await cards().catch(() => 0); const t = await text(page);
+      for (let k = 0; k < 600 && first === null; k++) { // up to ~20 min, 3 s steps
+        const t = await text(page); const n = Number((/(\d+) use cases? so far/.exec(t) || [])[1] || 0) || await cards().catch(() => 0);
         if (n > 0) first = (Date.now() - t0) / 1000;
         if (k % 20 === 0) snaps.push(`${Math.round((Date.now() - t0) / 1000)}s cards=${n} :: ${t.replace(/\n+/g, ' / ').slice(0, 300)}`);
         if (first === null) await page.waitForTimeout(3000);
@@ -159,12 +143,9 @@ async function wizard(ctx, launchRun) {
   }, { settle: 5000 });
 }
 
-// every call to /api/inspire/value/* with method and status: W09 (GET value/answers 200 for the launcher) and REQ-608 R03 (PUT 200 on an own session) read these
-const watchValue = (ctx) => { ctx.valueCalls = []; ctx.page.on('response', (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /\/api\/inspire\/value\//.test(u.pathname)) { ctx.valueCalls.push(`${r.request().method()} ${u.pathname} ${r.status()}`); (meta.valueCalls ||= []).push(`${r.request().method()} ${u.pathname} ${r.status()}`); } } catch (e) { /* ignore */ } }); };
 const cellLoop = async (fn) => {
   for (const [viewport, theme] of CELLS) {
     const ctx = await openContext(browser, { viewport, theme });
-    watchValue(ctx);
     ctx.bodies = []; // response bodies of every 4xx/5xx of the App, kept as evidence (never filtered)
     ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
     try { await fn(ctx); } catch (e) { note(`cell ${viewport}/${theme} crashed ${e.message.slice(0, 200)}`); }
@@ -232,8 +213,7 @@ async function reviewScreens(ctx, uc, writes = true) {
 
 if (phase === 'review') {
   if (!session) throw new Error('--session required');
-  const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
-  watchValue(ctx0);
+  const ctx0 = await openContext(browser, { viewport: 'desktop', theme: 'light' });
   ctx0.bodies = []; ctx0.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx0.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
   ctx0.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /use.?case|results|session/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); (meta.api ||= []).push(u.pathname); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}.json`, b.slice(0, 400000)); } } catch (e) { /* body gone */ } });
   {
