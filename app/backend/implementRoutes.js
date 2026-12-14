@@ -215,7 +215,6 @@ function registerImplementRoutes(app, deps) {
   }
   const visibleIds = async (req, ids) => new Set((await visibleOf(req, [...new Set(ids.map(String))].filter(Boolean).map((id) => ({ session_id: id }))))
     .map((s) => String(s.session_id)));
-  const sessionRefusedText = 'You cannot open this session: you did not launch it and you cannot read every table it covers. Ask for access to the tables below.';
   // SEC-07 (c23): the database and warehouse a route reads or writes with the App's identity are the App's own (runDefaults) unless the caller is an
   // App manager. What a non-manager named in the query or body is replaced, so every route below (tracking reads, answers, docs, runs) shares one
   // target. A deps without isManager, or a check that throws, pins everyone (fail closed).
@@ -249,7 +248,7 @@ function registerImplementRoutes(app, deps) {
       return next(readErr);
     }
     if (!hidden) return next();
-    return PM_ERROR.sendFailure(res, 403, sessionRefusedText, { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
+    return PM_ERROR.sendFailure(res, 403, PM_ERROR.sessionRefusalText(hidden), { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
   });
   const liveCache = C.createLiveCache();
   const missingControlLogs = new Map();
