@@ -38,7 +38,7 @@ function createCheckJobs({ answerMs = answerMsOf(), keepMs = KEEP_MS, reuseMs = 
     if (got && !job.reuse && jobs.get(key) === job) jobs.delete(key);
     return got;
   }
-  return { answer, size: () => jobs.size };
+  return { answer, size: () => jobs.size, clear: () => jobs.clear() };
 }
 
 module.exports = { createCheckJobs, answerMsOf, ANSWER_MS, WORK_MS, KEEP_MS, REUSE_MS };
