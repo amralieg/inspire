@@ -2,3 +2,4 @@ REQ-420(a) FIXED a dropped catalog that was not revoked (person had not confirme
 REQ-420(b) PASS already on dev: catalogList.test.js + spCatalogs.test.js 6/6 (list comes from the SP's live grants, Load all removed). No new test: none fails on dev.
 REQ-420(c) PASS already on dev: LaunchPage droppedCatalogNames effect + note; installerCatalogs.ui.test.mjs 5/5. No new test: none fails on dev.
 REQ-420 BLOCKED live walk not done (coordinator runs it). Open: revoke still waits for the W_REVOKE "Yes" widget (default No, decided test test_nothing_is_revoked_until_the_person_confirms); a catalog the SP already read before Inspire's GRANT is still recorded as Inspire's, so a confirmed revoke would remove that grant (not fixed: needs a pre-grant read before app.yaml is written).
+DONE 86b6ea34e
