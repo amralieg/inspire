@@ -168,6 +168,8 @@ export const sessionDocsFolderListed = (rootFiles, sessionId) => {
   const hit = (Array.isArray(rootFiles) ? rootFiles : []).find((f) => f && f.is_directory && String(f.name || String(f.path || '').split('/').pop()) === `docs_${sessionId}`);
   return hit ? hit.path : '';
 };
+// The demo never asks the workspace: its bundle was recorded with the docs_<id> list, so the demo asks for that one path and the bundle answers it.
+export const docsFolderToList = ({ generationPath, rootFiles, sessionId, showcase }) => (showcase ? sessionDocsFolder(generationPath, sessionId) : sessionDocsFolderListed(rootFiles, sessionId));
 export const sessionOwnFiles = (files, sessionId) => (Array.isArray(files) ? files : []).filter((f) => {
   const m = /\/docs_(\d+)(?:\/[^/]+)?$/.exec(String(f?.path || ''));
   return !m || m[1] === String(sessionId);
