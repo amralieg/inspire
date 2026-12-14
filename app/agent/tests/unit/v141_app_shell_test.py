@@ -987,6 +987,8 @@ def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_a
     import threading
     for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
         monkeypatch.setitem(sys.modules, name, None)
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, "127.0.0.1")  # a CI runner's proxy settings must not intercept the loopback server
     seen = []
 
     class Handler(http.server.BaseHTTPRequestHandler):
