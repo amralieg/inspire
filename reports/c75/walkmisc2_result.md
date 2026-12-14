@@ -6,3 +6,4 @@ R01 PASS REQ-C65-006 final run 1016063701595932, both 1440x900 and 1280x800: ope
 R02 PASS C70-DOCS-WSLIST-404 run 1016063701595932, both 1440x900 and 1280x800: opened #/review/92 (run folder lists only results.xlsx, no docs_<id>), clicked the Overview tab; Overview shown; /api/workspace/list asked only for the run folder (2 requests), 0 requests for docs_<id>, 0 workspace-list 4xx; 0 console errors, 0 4xx/5xx; shots walkmisc2_shots/R02_desktop.png, R02_laptop.png. Limit: the run and its folder are seeded in the browser, not a real run.
 R03 REQ-506 NOT-ON-DEV (work is on int/rc14, not in dev 82d019cfd); not walked, per the resume note.
 NOT WORKED ON: R03; a Build MVP walk; real (unseeded) runs; dark theme. No tests run locally (no node_modules); only app/scripts/live_walk files added, no product code changed, proxy patches not committed.
+DONE c4e90d0e6
