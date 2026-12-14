@@ -9,3 +9,4 @@
 - Fetch: `databricks workspace export-dir <folder> <local> --profile P`.
 - Rows in `results.json` carry consoleErrors, pageErrors, badResponses; a row is PASS only when all are empty.
 - Never print the token; never commit hosts, tokens or workspace names.
+- One-row walks (REQ-1085, `rowwalk.mjs`): `walk812`, `walkc65006`, `walkcaseplan400`, `walkvaluenodata`, `walkdocsexport404`, `walkstartsync`, `walkaud03`, `walk593a`, `walk634`. Each exports a spec; `expect()` returns failures, so a missing element is FAIL. Row args are listed at the top of each script (`--session`, `--uc`, `--unreadable`, `--genapp`...). Dry-run tests with fixture pages: `test/*.test.mjs` (also run by `frontend/test/liveWalkDryRun.test.mjs`).
