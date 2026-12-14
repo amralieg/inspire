@@ -882,6 +882,15 @@ class GrantPlanTest(unittest.TestCase):
         self.assertIn(("PATCH", "/api/2.0/permissions/directories/1",
                        {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}]}), calls)
 
+    def test_schema_mode_gives_the_app_can_manage_on_the_warehouse_like_every_other_install(self):
+        """REQ-800: Implement probes the App principal for CAN MANAGE on the warehouse; the schema-mode early return skipped the grant,
+        so a build refused with "go/inspire cannot manage <warehouse>"."""
+        for schema_mode in (False, True):
+            api, calls = lakebase_api(catalog=((404, {}),), make_catalog=REFUSED_CATALOG)
+            self.grant([], listed=("main",), api=api, schema_mode=schema_mode)
+            self.assertIn(("PATCH", "/api/2.0/permissions/sql/warehouses/wh",
+                           {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}]}), calls, f"schema_mode={schema_mode}")
+
     def test_a_refused_shared_output_grant_stops_the_install_before_the_deploy_and_names_the_folder(self):
         base, _calls = lakebase_api(catalog=((404, {}),), make_catalog=REFUSED_CATALOG)
 

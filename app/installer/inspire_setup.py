@@ -2185,6 +2185,16 @@ def _own_folder_read_access(ctx, api, sp):
     return lines
 
 
+def _grant_app_warehouse_manage(ctx, sp):
+    """The App principal needs CAN_MANAGE on the warehouse, in every install mode: Implement probes it before a build (REQ-800)."""
+    if not (sp and ctx.get("WAREHOUSE_ID")):
+        return
+    resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
+                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
+    print("  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
+          f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}")
+
+
 def _schema_mode_access(ctx):
     """Schema mode (REQ-113, REQ-418): the App's service principal reads and writes everything, for every person (D-SL-10B). The person owns
     the schema, so the schema-level grants run with their own sign-in. The catalog-level grants are the catalog owner's to give: they are asked
@@ -2202,6 +2212,7 @@ def _schema_mode_access(ctx):
         print(f"  ⚠️ {sql}: {error}")
     ctx["SCHEMA_MODE_CATALOG_ASK"] = [sql for sql in catalog_sql if sql in failed]
     if sp:
+        _grant_app_warehouse_manage(ctx, sp)
         # REQ-456, REQ-458: the same new-App access as every install (overrides REQ-113's no-stop contract for these grants)
         print(f"  {_catalog_access_for_new_apps(ctx, sp)}")
         _leave_out_unmanaged_catalogs(ctx, sp)
@@ -2390,15 +2401,7 @@ def step_grant_permissions(ctx):
 
     if new_sp_app_id and warehouse_id:
         sp = new_sp_app_id
-        resp = api(
-            "PATCH",
-            f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
-            {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
-        )
-        print(
-            "  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
-            f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}"
-        )
+        _grant_app_warehouse_manage(ctx, sp)
         visible, owners = set(ctx["available_catalogs"]), {}
         try:
             for cat in w.catalogs.list():
