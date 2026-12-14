@@ -123,6 +123,7 @@ import BulkCalculateDialog from '../components/BulkCalculateDialog';
 import UninstallManyDialog from '../components/UninstallManyDialog';
 import { builtOnly } from '../lib/uninstallMany';
 import { tableOfUseCase, useCalculatedValues } from '../lib/calculatedValue';
+import { runValueTotal } from '../lib/runValueTotal';
 import { kindFilterLabel, kindFilterOptions, matchesKindFilter } from '../lib/useCaseKind';
 import { MVP_FILTERS, START_MVP_LABEL, implementState, mvpFilterMatches, mvpsLiveCount, notebookRunEnded, notebookStatus, versionActive } from '../lib/implementWizard';
 import { buildUseCaseList } from '../lib/useCaseList';
@@ -1244,7 +1245,7 @@ export default function ResultsPage({
   })();
   const summaryParagraphs = executiveSummaryOf(results);
   // REQ-811: the Overview tells the labelled story the documents tell (REQ-808), from the use cases, their values and the agent's summary.
-  const execParas = useMemo(() => (summaryParagraphs.length && builtUseCases.length ? execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs })) : summaryParagraphs), [results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
+  const execParas = useMemo(() => (summaryParagraphs.length && builtUseCases.length ? execSummaryParas(buildDocModel({ businessName: runBusiness(selectedSession), useCases: builtUseCases, values: docValuesOf({ byId: calculated.byId, totals: valueTotals }), summary: summaryParagraphs }), { runTotal: runValueTotal(valueTotals) }) : summaryParagraphs), [results, builtUseCases, calculated.byId, valueTotals, selectedSession]); // eslint-disable-line react-hooks/exhaustive-deps
   const domainsSummary = typeof results?.domains_summary === 'string' ? results.domains_summary.trim() : '';
 
   // Auto-load artifacts to discover notebook paths and document previews (server PAT counts as auth)

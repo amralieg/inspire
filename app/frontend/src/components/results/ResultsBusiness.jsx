@@ -48,6 +48,9 @@ export default function ResultsBusiness({
 }) {
   return (
     <>
+        {/* REQ-530: the chart opens the Story, above the executive summary prose (the chart was below the fold at 1440x900). */}
+        {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
+
             {(summaryParagraphs.length > 0 || domainsSummary) && (
             <div
               id="executive-summary"
@@ -125,8 +128,6 @@ export default function ResultsBusiness({
             )}
 
 
-        {/* REQ-510 L5: the chart comes first, so the page opens on one picture and the value breakdown follows below the fold. */}
-        {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
 
 
         {showRunValue && results && valueTotals?.run && (
