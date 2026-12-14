@@ -121,6 +121,22 @@ class InstallerRedactCase(unittest.TestCase):
         self.assertIn("Nothing was deployed", str(failure))
         self.assertIsNone(setup.run({"dbutils": None, "displayHTML": None}), "run() itself returns None; the entry point fails the job")
 
+    def test_an_empty_picker_runs_no_step_and_fails_the_job_through_the_entry_point(self):
+        """C66-INST-NODEPLOY: the entry point fails on run()'s own stop flag, not on any None a stand-in run returns."""
+        setup = support.load_setup()
+        steps = []
+        setup.build_runtime_context = lambda env: {"ready": False}
+        setup.step_preflight = lambda ctx: steps.append("preflight")
+        self.ns["acquire"] = lambda folder, notebook, settings: {"manifest": {"version": "9.9.9"}, "files": {}, "source": "test"}
+        self.ns["load_entry"] = lambda release: setup.run
+        installed, failure, _, _ = self.install()
+        self.assertEqual(steps, [], "no install step runs when a picker is empty")
+        self.assertIsNone(installed)
+        self.assertIn("Nothing was deployed", str(failure))
+        self.ns["load_entry"] = lambda release: (lambda env: None)
+        installed, failure, _, _ = self.install()
+        self.assertIsNone(failure, "a run() stand-in that returns None without the stop flag is not a failure")
+
     def test_what_the_install_writes_to_stderr_holds_no_token(self):
         self.setup_failure(lambda setup: RuntimeError("Deploy failed"))
         self.assertIn("warning from a library", self.stderr, "stderr still carries the warning")

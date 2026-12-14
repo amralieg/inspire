@@ -2884,7 +2884,8 @@ def run(env):
     try:
         ctx = build_runtime_context(env)
         if not ctx.get("ready"):
-            return None  # the banner already says which picker is empty; the entry point (inspire_installer.py) fails the job (C66-INST-NODEPLOY)
+            env["stopped_before_install"] = True  # the banner already says which picker is empty; the entry point (inspire_installer.py) fails the job (C66-INST-NODEPLOY)
+            return None
         for step in (step_preflight, step_bundle, step_assets, step_cleanup, step_schema_and_notebooks,
                      step_create_app_and_find_sp, step_grant_permissions, step_deploy_source, step_render_done):
             step(ctx)
