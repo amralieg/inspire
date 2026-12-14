@@ -2,3 +2,4 @@ C78-DEV-RED-REDACT FIXED root cause: stale test FIXTURE, not a product regressio
 Fix (fixture only, for Opus review): support.py stub gains HTTPError(*args, response=None) and models.Response. No assertion, threshold or expected value changed; test_redact.py untouched.
 Tests: test_redact.py with requests blocked: before 1 failed 9 passed, after 10 passed; with real requests 10 passed.
 Closing grep: only other stub-dependent use is test_setup.py ConnectTimeout (not touched, outside brief).
+DONE dad3ed8021
