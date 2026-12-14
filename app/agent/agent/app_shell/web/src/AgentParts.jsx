@@ -6,6 +6,7 @@ import WaitingForAccess from './WaitingForAccess.jsx';
 import { SaveButton } from './saving.jsx';
 import './styles/agent.css';
 import { PlainNote } from './ui.jsx';
+import { ACTION_LABELS } from './focus.js';
 
 export const RATINGS = [{ id: 'POSITIVE', label: 'Helpful' }, { id: 'NEGATIVE', label: 'Not helpful' }];
 
@@ -82,7 +83,6 @@ export function Rate({ message, onRate, disabled }) {
   );
 }
 
-const OFFER_BUTTONS = [['done', 'Mark done'], ['not_an_issue', 'Not an issue'], ['snooze', 'Snooze'], ['assign', 'Assign']];
 const OFFER_ASK = {
   not_an_issue: { label: 'Reason', type: 'text', key: 'reason' },
   snooze: { label: 'Snooze until', type: 'date', key: 'until' },
@@ -114,7 +114,7 @@ export function Offers({ message, genie }) {
             <tr key={r.record_key} data-offer={r.record_key}>
               <td>{r.label}</td><td>{r.status}</td>
               <td className="ag-offer-acts">
-                {OFFER_BUTTONS.map(([action, label]) => (
+                {ACTION_LABELS.map(([action, label]) => (
                   <button key={action} type="button" className="btn btn--sm" onClick={() => start(action, r.record_key)}>{label}</button>
                 ))}
                 <button type="button" className="btn btn--sm" onClick={() => genie.openRecord(k, r.record_key)}>Open record</button>
