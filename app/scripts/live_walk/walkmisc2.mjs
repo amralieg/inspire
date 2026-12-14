@@ -20,9 +20,10 @@ async function seed(ctx, listed) {
   await page.route('**/api/inspire/value/answers*', (r) => json(r, { answers: {}, history: [] }));
   await page.route('**/api/inspire/value/estimates*', (r) => json(r, { estimates: [] }));
   await page.route('**/api/inspire/value/yearly*', (r) => json(r, { rows: [] }));
-  await page.route('**/api/inspire/value', (r) => json(r, { totals: [] }));
+  await page.route('**/api/inspire/value?*', (r) => json(r, { totals: [] }));
   await page.route('**/api/inspire/implement/usecase-assets*', (r) => json(r, { assets: [] }));
   await page.route('**/api/inspire/implement/history*', (r) => json(r, { history: [] }));
+  await page.route('**/api/inspire/docs/save*', (r) => json(r, { saved: [] }));
   await page.route('**/api/workspace/list*', (r) => {
     const p = new URL(r.request().url()).searchParams.get('path') || '';
     listed.push(p);
@@ -62,7 +63,7 @@ for (const viewport of ['desktop', 'laptop']) {
   page.on('response', (r) => { if (r.url().includes('/api/workspace/list') && r.status() >= 400) bad.push(`${r.status()} ${decodeURIComponent(new URL(r.url()).searchParams.get('path') || '')}`); });
   try {
     await page.goto(`${APP}/#/review/92`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
-    const tab = page.getByRole('link', { name: /^Overview/ }).or(page.getByRole('button', { name: /^Overview/ })).first();
+    const tab = page.getByText('Overview', { exact: true }).first();
     if (await tab.count()) { await tab.click(); await settle(page, 3000); }
     const docs = page.locator('[data-overview-panel="documents"]');
     if (await docs.count()) { await docs.click(); await settle(page, 3000); }
