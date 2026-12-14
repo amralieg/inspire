@@ -17,3 +17,22 @@
 - install 2 PASS: build ad377d236 (totals fix) installed on inspire-w800-c74 by installer run 407106675673040 SUCCESS, deployment 16:42Z (frontend unchanged, served hash stays index-MWs2bP1k.js); fresh start walk run 4760582182866 submitted 16:42Z (1440x900, launches Discover as the walk user)
 - start walk 3 run 4760582182866 (1440x900, build ad377d236): J01, J02, W01-W08 PASS (W04 Classify now 0 console errors, 0 4xx/5xx; W08 GET value/totals 200 = totals fix proven live), M01 Monitor PASS; Discover launched by the walk user: session 1797266725431393350, run 1118181798572667
 - REQ-800 W09 PASS 1440x900 run 4760582182866: Start clicked, Monitor opened, GET /api/inspire/value/answers 200 for the launcher, 0 console errors, 0 4xx/5xx; shot shots/W09_launch_desktop_light.png in walks/o800_start3_20261214T164229Z
+
+## Per REQ (RAG)
+- REQ-800 W09 PASS 1440x900 (run 4760582182866, build ad377d236, GET value/answers 200 for the launcher). 1280x800 not walked for W09.
+- REQ-800 R01_list WAITING 1118181798572667 (Discover of the walk user's session 1797266725431393350 still RUNNING at 16:50Z)
+- REQ-800 R02_detail WAITING 1118181798572667
+- REQ-800 R03_value WAITING 1118181798572667
+- REQ-608 R03 WAITING 1118181798572667: the session is the walk user's own, and new. The App auto-values the launcher's rows on load (useAutoValue, mayEdit true), so the proof is the owner's PUT /api/inspire/value/answers 200 recorded per row (valueCalls in results.json) plus R03 Accept and save.
+- C74-REVIEW-PUT-ONLOAD and C74-VALUE-ANSWERS-403 (fixputload, included): built and installed; walk start rows 0 4xx/5xx. Review rows not yet walked.
+- New product fix (REQ-800 W04): commit ad377d236, value/totals no longer 403 on one unreadable MVP summary table; proven live by start walk 3 (W04 to W08 clean).
+
+## Pending (background chain on this Arclet, not persisted)
+- When run 1118181798572667 ends, ~/c74opus800/chain.sh submits journey.mjs --phase review --session 1797266725431393350 at --vp desktop and --vp laptop (folders walks/o800_rev2_desktop_* and walks/o800_rev2_laptop_*). If the Arclet stops first, the coordinator runs: python3 app/scripts/live_walk/submit_walk.py --profile my-aws --app <App URL> --base <walks folder> journey.mjs o800_rev2_<vp> --phase review --session 1797266725431393350 --vp <vp>
+- Read rows R01_list, R02_detail, R03_value: PASS only with 0 consoleErrors, 0 badResponses; REQ-608 R03 PASS when the row's valueCalls show PUT /api/inspire/value/answers 200.
+
+## Not worked on
+- my-uae, my-adp, my-gcp walks; dark theme; full CI (coordinator); W09 at 1280x800; the 4xx-free home page for a walk user on other Apps' sessions.
+- Skipped steps: none destructive; no messages to other people.
+
+WAITING 1118181798572667
