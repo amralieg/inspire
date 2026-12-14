@@ -58700,14 +58700,16 @@ Only include entries for subdomains that need renaming. Start your response with
     _JOIN_SIGNAL_TOKENS = frozenset({"approved", "approval", "approver", "email"})
 
     @classmethod
-    def _join_edges(cls, business_fqtns, table_columns, fk_graph, evidence=None, measured=True) -> list:
+    def _join_edges(cls, business_fqtns, table_columns, fk_graph, evidence=None, measured=True, shared_for_isolated=False) -> list:
         """REQ-573 R8.1: the one join graph. One edge per (table pair, source) between tables in scope:
         {left, right (lowercase, left < right), source (fk | co_join | lineage | name), weight (INSPIRE_DOMAIN_EDGE_WEIGHTS),
         columns ("t.col = t.col", empty for lineage), via (fk_graph | history | co_use | shared_column)}.
         fk: a declared FK-graph link (a person's join counts as declared). co_join: a join mined from query history.
         lineage: tables read together (system.access.table_lineage). name: a naming-inferred FK link, or a key-like column two
         tables share with one type family, and only when evidence["join_matches"] measured a match rate of at least
-        INSPIRE_NAME_EDGE_MIN_RATE for that column pair. measured=False drops that overlap check (REQ-413 adjacency)."""
+        INSPIRE_NAME_EDGE_MIN_RATE for that column pair. measured=False drops that overlap check (REQ-413 adjacency).
+        shared_for_isolated (with measured=False; C70-CLS5K-S12-DOMAINS): a shared-column pair is built only when one end has no
+        fk_graph edge, so a key column every table carries costs isolated x members pairs, not the n*(n-1)/2 of all of them."""
         scope = {str(f).lower() for f in business_fqtns}
         evidence = evidence or {}
         matched = set()
@@ -58758,11 +58760,19 @@ Only include entries for subdomains that need renaming. Start your response with
                         and owners[col_a][a] == owners[col_a][b]:
                     add(a, col_a, b, col_b, "name", "shared_column")
         else:
+            linked = {t for (a, b, _s, via) in found if via == "fk_graph" for t in (a, b)} if shared_for_isolated else None
             for col_name, members in owners.items():
                 names = sorted(members)
-                for x, a in enumerate(names):
-                    for b in names[x + 1:]:
-                        add(a, col_name, b, col_name, "name", "shared_column")
+                if linked is None:
+                    for x, a in enumerate(names):
+                        for b in names[x + 1:]:
+                            add(a, col_name, b, col_name, "name", "shared_column")
+                    continue
+                free = {n for n in names if n not in linked}
+                for a in sorted(free):
+                    for b in names:
+                        if b != a and (b not in free or a < b):
+                            add(a, col_name, b, col_name, "name", "shared_column")
         order = {source: n for n, source in enumerate(INSPIRE_DOMAIN_EDGE_WEIGHTS)}
         return [{"left": a, "right": b, "source": source, "weight": INSPIRE_DOMAIN_EDGE_WEIGHTS[source],
                  "columns": sorted(cols), "via": via}
@@ -58777,7 +58787,7 @@ Only include entries for subdomains that need renaming. Start your response with
         known = {f.lower(): f for f in business_fqtns}
         adjacency = {f: set() for f in business_fqtns}
         sources = {}
-        edges = cls._join_edges(business_fqtns, table_columns, fk_graph, None, measured=False)
+        edges = cls._join_edges(business_fqtns, table_columns, fk_graph, None, measured=False, shared_for_isolated=True)
         for edge in edges:
             a, b = known.get(edge["left"]), known.get(edge["right"])
             if edge.get("via") == "fk_graph" and a and b and a != b:
