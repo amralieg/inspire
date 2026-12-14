@@ -235,13 +235,14 @@ export const OVERALL_DOC_FORMATS = [
   { id: 'pdf', label: 'PDF', extensions: ['pdf'] },
   { id: 'pptx', label: 'PowerPoint', extensions: ['pptx'] },
 ];
-const INFOGRAPH_NAME = /infograph/i;
+const INFOGRAPH_NAME = /_infograph_/i; // the generator's `<id> <name>_infograph_<lang>.pdf`; any other name with infograph stays hidden as before
+const ANY_INFOGRAPH = /infograph/i;
 const INFOGRAPHIC_FORMAT_ROW = (files) => ({ id: 'infographic', label: 'Infographics', extensions: [], files });
 const safeId = (id) => String(id ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
-  const own = (name) => ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
+  const own = (name) => (ANY_INFOGRAPH.test(name) && !INFOGRAPH_NAME.test(name)) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));
   const all = (Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && !own(String(f.name || '')));
   const infographs = all.filter((f) => INFOGRAPH_NAME.test(String(f.name || '')));
   const list = all.filter((f) => !infographs.includes(f));
