@@ -612,7 +612,9 @@ export default function ResultsPage({
     }
   };
 
+  const loadSeq = useRef(0);
   const loadResults = async (sid, run) => {
+    loadSeq.current += 1;
     setLoading(true);
     setError('');
     setResults(null);
@@ -640,14 +642,13 @@ export default function ResultsPage({
       // Try final results_json first
       const data = await apiFetch(`/api/inspire/results?${q}`);
       if (data.results) {
-        // Await usecases before committing results so the first paint includes notebook_path / genie fields from __inspire_usecases when present.
-        let loadedUsecases = null;
-        const ucData = await usecasesAsked;
-        if (ucData?.usecases?.length > 0) loadedUsecases = ucData.usecases;
+        // REQ-806: the first row paints from the results alone; the use case rows (about 10 MB for 600 use cases) merge in when they arrive, for this run only.
         setResults(data.results);
         setRunPath(String(data.generation_path || ''));
         setPendingArtifacts(Array.isArray(data.pending_artifacts) ? data.pending_artifacts : []);
-        setUsecases(loadedUsecases);
+        setLoading(false);
+        const mine = ++loadSeq.current;
+        usecasesAsked.then((ucData) => { if (mine === loadSeq.current && ucData?.usecases?.length > 0) setUsecases(ucData.usecases); });
         return 'found';
       }
       if (sid && data.found === false) {

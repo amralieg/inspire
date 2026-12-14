@@ -43,16 +43,17 @@ test('REQ-806: a 600 use case Review paints its first row within 3 s, no task ru
 // REQ-806 (C75 fix806): a session opened from the list reads its results and its use case rows at the same time. Each read takes 1700 ms here (a busy warehouse), so
 // two reads in a row put the first row past the 3000 ms bar and two at once keep it under.
 const READ_MS = 1700;
+const USECASES_MS = 6000; // the use case rows of 600 use cases are about 10 MB: the first row must not wait for them
 const slowReads = (app) => {
   mount(app);
-  for (const path of ['/api/inspire/results', '/api/inspire/usecases']) app.get(path, async (_req, _res, next) => { await new Promise((r) => setTimeout(r, READ_MS)); next(); });
+  for (const [path, ms] of [['/api/inspire/results', READ_MS], ['/api/inspire/usecases', USECASES_MS]]) app.get(path, async (_req, _res, next) => { await new Promise((r) => setTimeout(r, ms)); next(); });
 };
-test('REQ-806: a 600 use case session opened over two slow reads paints its first row within 3 s (the reads run together)', async () => {
+test('REQ-806: a 600 use case session opened over two slow reads paints its first row within 3 s (it does not wait for the use case rows)', async () => {
   const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS }, '', { mount: slowReads, init: probe });
   try {
     const t0 = Date.now();
     await ui.page.locator('[data-use-case-row]').first().waitFor({ timeout: 60000 });
     const paint = Date.now() - t0;
-    assert.ok(paint < 3000, `the first row shows ${paint} ms after the page opened with two ${READ_MS} ms reads`);
+    assert.ok(paint < 3000, `the first row shows ${paint} ms after the page opened with a ${READ_MS} ms results read and a ${USECASES_MS} ms use case read`);
   } finally { await ui.close(); }
 });
