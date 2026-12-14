@@ -24,6 +24,8 @@ for (let k = 0; k < 16 && !started; k++) {
     const c = dlg.locator(`[data-output-card="${o}"]`);
     if (await c.count() && (await c.first().getAttribute('aria-checked')) !== 'true' && !(await c.first().isDisabled())) { await c.first().click(); await page.waitForTimeout(1500); }
   }
+  const em = dlg.locator('input:not([type=checkbox])'); // an alert needs a recipient: Next stays blocked without one
+  if (await dlg.locator('[data-output-card="alert"]').count() && await em.count() && !(await em.first().inputValue().catch(() => 'x'))) { await em.first().fill('walk-alert@example.com'); await page.waitForTimeout(800); }
   await dump(k);
   const fin = dlg.getByRole('button', { name: /^All Good, Build it Now$/ });
   if (await fin.count()) {
