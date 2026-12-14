@@ -50,6 +50,23 @@ test('C65-CLS5K: POST /api/run/check over 5,000 tables in 100 schemas answers 20
   assert.match(refused.text, /row filter|column mask/i, refused.text);
 });
 
+// C76-PRELAUNCH-504-100T: 100 tables picked one by one at a workspace that answers a REST call in 300 ms and a statement in 600 ms. The check read the
+// tables 8 at a time (13 round trips), then the App's write privileges (8 round trips), then the policies 16 at a time (7 round trips), one stage after
+// another: 8.5 s here (4.6 s after), a 504 past the bound; 100 serial table reads were 66 s live. The 50 s launch bound is scaled to 7 s here.
+test('C76-PRELAUNCH-504-100T: POST /api/run/check over 100 picked tables at 300 ms a call answers 200 inside a 7 s check bound, and still refuses', async () => {
+  const picked = Array.from({ length: 100 }, (_v, i) => `c.s${i % 10}.t${i}`);
+  const opts = { route: '/api/run/check', tables: picked, scope: picked.join(','), layout: true, latency: { rest: 300, sql: 600 }, env: { INSPIRE_LAUNCH_CHECK_MS: '7000' } };
+  const got = await launch(opts);
+  assert.equal(got.status, 200, got.text);
+  assert.ok(Array.isArray(got.data.permissions) && !got.data.check_pending, got.text);
+  // every picked table is still read once, and the user's pick is the scope checked (no table dropped to save time)
+  const reads = got.calls.filter((c) => /^\/api\/2\.1\/unity-catalog\/tables\/[^/]+$/.test(path(c)));
+  assert.deepEqual(reads.map((c) => decodeURIComponent(path(c).split('/').pop())).sort(), [...picked].sort());
+  assert.equal(got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length, 100);
+  const refused = await launch({ ...opts, policied: [picked[77]] });
+  assert.match(refused.text, /row filter|column mask/i, refused.text);
+});
+
 // REQ-793 (C65-CLS5K): under the wizard's load the 5,000-table check outlasted the App proxy (504 at 50 s, then at 100 s), so Next stayed off on
 // Classify. The check now answers `check_pending` within a fixed bound, goes on in the background, and every later ask joins the same check: the
 // wizard's asks cost O(1) workspace round trips each (no ask starts a second check), and the settled answer still refuses a policied table.

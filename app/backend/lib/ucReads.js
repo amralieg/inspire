@@ -12,6 +12,9 @@ const IMPLEMENT_OUTPUT_LABELS = require('./implementOutputLabels.json');
 const RUN_NO_APP_TOKEN = "go/inspire has no credential for its App to check what the run can read. Reload the App and try again.";
 const UNREADABLE_SHOWN = 10;
 const SCHEMAS_AT_ONCE = 8;
+// C76-PRELAUNCH-504-100T: a picked table is one UC GET (about 0.5 s live); 8 at a time made 100 tables 13 round trips before any other launch
+// check could start. 64 is two waves, inside the 128-wide UC reads the policy pool already makes live with no 429 (sourceAccess POLICY_SCOPE_PARALLEL).
+const TABLE_READS_AT_ONCE = 64;
 const SYSTEM_SCHEMA = 'information_schema';
 const UC = '/api/2.1/unity-catalog';
 const PROBE_PREFIX = '.inspire_write_check_';
@@ -218,13 +221,17 @@ async function onePlan(entry, check) {
 }
 
 async function readPlan(dbFetch, host, token, reads, listed) {
-  const tables = await atMost(SCHEMAS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t)));
-  const schemas = await atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
-    const [catalog, schema] = s.split('.');
-    return schemaPlan(dbFetch, host, token, catalog, schema, listed);
-  });
-  const catalogs = await atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed));
-  const files = merged(await atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))));
+  // C76-PRELAUNCH-504-100T: the tables, schemas, catalogs and files of a pick do not depend on each other, so they are read side by side.
+  const [tables, schemas, catalogs, filePlans] = await Promise.all([
+    atMost(TABLE_READS_AT_ONCE, reads.tables || [], (t) => onePlan(t, () => tableReadable(dbFetch, host, token, t))),
+    atMost(SCHEMAS_AT_ONCE, reads.schemas || [], (s) => {
+      const [catalog, schema] = s.split('.');
+      return schemaPlan(dbFetch, host, token, catalog, schema, listed);
+    }),
+    atMost(SCHEMAS_AT_ONCE, reads.catalogs || [], (c) => catalogPlan(dbFetch, host, token, c, listed)),
+    atMost(SCHEMAS_AT_ONCE, reads.files || [], (f) => onePlan(f, () => fileReadable(dbFetch, host, token, f))),
+  ]);
+  const files = merged(filePlans);
   const scope = merged([...catalogs, ...schemas, ...tables]);
   return {
     entries: I.uniqueTables(scope.entries),

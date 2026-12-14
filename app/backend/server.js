@@ -3043,6 +3043,13 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
     modelRead.catch(() => {});
     const readsRead = runReadPlan(dbFetch, req, discoverReads(params));
     readsRead.catch(() => {});
+    // C76-PRELAUNCH-504-100T: the write guard reads only the App's privileges (8 at a time: a burst draws 429s), so it starts with the read plan
+    // on the picked scope; it is used only when the read plan keeps that scope as picked, and runs again on the scope the read plan narrowed.
+    const guardOf = (scope) => writeGuardRefusal(req, scope, !preview).catch((err) => {
+      console.warn(`write guard: ${err.message || err}`);
+      return null;
+    });
+    const pickedGuard = guardOf(params['01_uc_metadata']);
     isManager(req).catch(() => {}); // the App's ACL is read once for the whole check (managerMemo); asking now keeps it off the path to the first probe
     const dropped = await droppedRead;
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
@@ -3055,10 +3062,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
         console.warn(`launcher read check: ${err.message || err}`);
         return { ...UNCHECKED_SCOPE, message: LAUNCH_UNCHECKED_MESSAGE };
       }) : null,
-      open ? writeGuardRefusal(req, scope, !preview).catch((err) => {
-        console.warn(`write guard: ${err.message || err}`);
-        return null;
-      }) : null,
+      open ? (reads.scope ? guardOf(scope) : pickedGuard) : null,
       modelRead,
     ];
     const nothing = { permissions: [], warnings: [] };
