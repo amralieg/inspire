@@ -14,7 +14,6 @@ SCAN_SKIPPED = ("samples", "system", "__databricks_internal", "information_schem
 # READ METADATA lets the App read a table's ABAC policies, row filters and column masks (its source check). A catalog grant covers its tables.
 SCAN_GRANTS = ("USE CATALOG", "USE SCHEMA", "SELECT", "BROWSE", "READ METADATA", "READ VOLUME")
 CONSENT_PRIVILEGES = "USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME"
-CREATE_GRANT = "CREATE SCHEMA"
 SCAN_GRANT_WORKERS = 8
 SCAN_PROGRESS_FROM = 50
 SCAN_PROGRESS_STEPS = 10
@@ -2005,15 +2004,6 @@ def _scan_revoke(sp, cat):
     return f"REVOKE {', '.join(SCAN_GRANTS)} ON CATALOG `{cat}` FROM `{sp}`"
 
 
-def _create_grant(sp, cat):
-    """C71-INST-CREATESCHEMA: a run creates its result schema in a catalog the person picked, so the App needs CREATE SCHEMA there too."""
-    return f"GRANT {CREATE_GRANT} ON CATALOG `{cat}` TO `{sp}`"
-
-
-def _create_revoke(sp, cat):
-    return f"REVOKE {CREATE_GRANT} ON CATALOG `{cat}` FROM `{sp}`"
-
-
 def _revoke_dropped_catalogs(ctx, sp, targets):
     """REQ-420: a catalog an earlier install granted and this one no longer picks loses exactly the grants Inspire made on it.
 
@@ -2034,7 +2024,6 @@ def _revoke_dropped_catalogs(ctx, sp, targets):
     revokes = [_scan_revoke(sp, cat) for cat in dropped]
     print(f"Inspire's App loses the read access this installer gave it on: {_plain_list(dropped)}")
     failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
-    _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], [_create_revoke(sp, cat) for cat in dropped])  # a refusal here is not fatal either
     ctx["READ_REVOKED"] = [cat for cat in dropped if _scan_revoke(sp, cat) not in failed]
     if failed:
         refused = [cat for cat in dropped if _scan_revoke(sp, cat) in failed]
@@ -2106,9 +2095,6 @@ def _grant_data_catalogs(ctx, sp):
     else:
         print(f"Inspire's App gets read access on no catalog besides `{catalog}`. To let it read your data, pick the catalogs in {W_DATA} "
               "and run this installer again.")
-    failed_create = _run_scan_grants(w, warehouse_id, [_create_grant(sp, cat) for cat in targets])
-    for sql, error in failed_create.items():
-        print(f"  ⚠️ {sql}: {error}")
     grants = [_scan_grant(sp, cat) for cat in targets]
     failed = _run_scan_grants(w, warehouse_id, grants)
     if grants:
@@ -2222,7 +2208,7 @@ def _schema_mode_access(ctx):
     if warehouse_id:
         _ensure_value_ledger(w, warehouse_id, catalog, schema)
     schema_sql = [sql for sql in _grant_plan(sp, catalog, schema, set()) if " ON SCHEMA " in sql] if sp else []
-    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE")] if sp else []
+    catalog_sql = [f"GRANT {p} ON CATALOG `{catalog}` TO `{sp}`" for p in ("USE CATALOG", "BROWSE", "CREATE SCHEMA")] if sp else []
     failed = {sql: error for sql in schema_sql + catalog_sql if (error := _grant_error(w, warehouse_id, sql))}
     print(f"  The App's service principal reads `{catalog}`.`{schema}` with its own access. "
           f"Grants: {len(schema_sql) + len(catalog_sql) - len(failed)} of {len(schema_sql) + len(catalog_sql)} ran {'✅' if not failed else '⚠️'}")
