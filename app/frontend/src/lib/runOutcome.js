@@ -94,6 +94,15 @@ export function unfinishedStepsOf(results) {
   return lines;
 }
 
+// C71-MONITOR-NOUC: the run figures are read from the use-case table, so a read made while the run is live (0 so far) is stale once
+// the run finishes. The read is repeated whenever the session's state changes (progress, completion, status), so a finished run is
+// counted from the finished table and never from the first read.
+export const figuresKeyOf = (session) => (session ? [session.processing_status, session.completed_on, session.completed_percent].map((v) => String(v ?? '')).join('|') : '');
+
+export function liveCountsOf(figures) {
+  return figures && Number.isFinite(Number(figures.total)) && figures.meets != null ? { found: Number(figures.total), meets: Number(figures.meets) } : null;
+}
+
 export function runOutcomeOf(results, counts = null) {
   const r = results && typeof results === 'object' ? results : {};
   const bar = r.quality_bar && typeof r.quality_bar === 'object' ? r.quality_bar : null;

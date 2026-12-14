@@ -39,7 +39,7 @@ import StageDurationsDialog from '../components/monitor/StageDurationsDialog';
 import { nameOfUseCase, hasShippedGenieCode } from '../lib/useCaseFields';
 import { buildUseCaseList } from '../lib/useCaseList';
 import RequestAccessBar from '../components/RequestAccessBar';
-import { nextStepOf, runOutcomeOf } from '../lib/runOutcome';
+import { figuresKeyOf, liveCountsOf, nextStepOf, runOutcomeOf } from '../lib/runOutcome';
 import { qualityBarCountText } from '../lib/qualityBarWording';
 import { useValueRead } from '../lib/useValueLedger';
 import { valueQuery } from '../lib/valueLedger';
@@ -271,8 +271,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   const phases = useMemo(() => runPhasesOf(isStaleSession ? [] : steps), [steps, isStaleSession]);
   const percent = isStaleSession ? 0 : Math.max(session?.completed_percent || 0, Math.min(99, runPhasePercent(phases))); // C38-01: the session percent lags while other plans of the session run
   // REQ-165: the count is the server's run figures, the one Review shows; the page shows no count while they load, and the stored quality bar stands in only if they fail.
-  const figures = useValueRead(apiFetch, sessionId && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '');
-  const liveBar = figures && Number.isFinite(Number(figures.total)) && figures.meets != null ? { found: Number(figures.total), meets: Number(figures.meets) } : null;
+  const figures = useValueRead(apiFetch, sessionId && inspireDatabase && warehouseId ? `/api/inspire/run-figures?${valueQuery(inspireDatabase, warehouseId, { session_id: String(sessionId) })}` : '', figuresKeyOf(session));
+  const liveBar = liveCountsOf(figures);
   const outcome = runOutcomeOf(session?.results_json, liveBar);
   const runFailed = runEndedBadly(runInfo) || (!isStaleSession && sessionFailed(session));
   const isStopped = runStopped(runInfo);
