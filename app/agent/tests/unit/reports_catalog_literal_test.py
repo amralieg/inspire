@@ -9,7 +9,6 @@ import pathlib
 import subprocess
 
 APP = pathlib.Path(__file__).resolve().parents[3]  # app/
-REPO = APP.parent
 # Loaded under its own name so the module cache the leak-gate test fills (with its planted private names) is left alone.
 _spec = importlib.util.spec_from_file_location("ledger_publish_reports_guard", APP / "scripts" / "ledger_publish.py")
 lp = importlib.util.module_from_spec(_spec)
@@ -20,12 +19,12 @@ PLANTED = "walk read " + "_".join(["adb", "fe", "uae", "123"]) + ".bronze.orders
 NEUTRAL_ONLY = "walk read main.bronze.orders and my_catalog.silver.items\n" + '{"catalog": "example_catalog"}\n' + "see foo.test.js and 0.7.9\n"
 
 
-def tracked_report_files(root=REPO):
+def tracked_report_files(root=APP):
     out = subprocess.run(["git", "ls-files", "reports/"], cwd=root, capture_output=True, text=True, check=True).stdout
     return [root / name for name in out.splitlines() if name]
 
 
-def scan(files, root=REPO):
+def scan(files, root=APP):
     found = []
     for path in files:
         for number, kind in lp.find_catalog_literals(path.read_text(encoding="utf-8", errors="replace")):
