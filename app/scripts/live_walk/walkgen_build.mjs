@@ -30,6 +30,7 @@ for (let k = 0; k < 16 && !started; k++) {
   const fin = dlg.getByRole('button', { name: /^All Good, Build it Now$/ });
   if (await fin.count()) {
     for (let w = 0; w < 60 && (await fin.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+    if (await fin.first().isDisabled().catch(() => false)) { await dump('blocked'); throw new Error('BUILD BUTTON DISABLED: ' + (await dlg.first().innerText().catch(() => '')).split('\n').filter((l) => /cannot|needs access|blocked|not allowed/i.test(l)).join(' | ')); }
     await fin.first().click(); started = true; await page.waitForTimeout(8000); await dump('final'); break;
   }
   const ca = dlg.getByRole('button', { name: /^Check again$/ }); if (await ca.count()) { await ca.first().click().catch(() => {}); await page.waitForTimeout(8000); await dump(k + 'b'); }
