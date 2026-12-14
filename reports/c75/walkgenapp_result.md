@@ -1,3 +1,8 @@
 INSTALL PASS origin/dev 6bbd22fcc (tag v1.6.2-rc.1 dry build, offline) installed on scratch App inspire-c76-walkgenapp (my-adp) with the workspace installer, installer run 249530231502059 SUCCESS, App RUNNING, own schema inspire_c76_walkgenapp; served bundle index-CJWa6a3o.js and index-DW2VG1eW.css are the files of the local build (run 887232868404473 row J01_home).
 DISCOVER PASS walk run 887232868404473 (1440x900): wizard rows J01-M01 all PASS, 0 console errors, 0 4xx/5xx; Discover session 1797287425848185543 job run 752703722508492 TERMINATED SUCCESS on 3 sample tables.
 DISCOVER2 PASS walk run 555451853583914: session 1797287761247374427 on own copy of the 3 sample tables (schema owned by this lane), used for R02.
+R01 C72-GENAPP-NODECISION BLOCKED-pending: walk run 1011159142497259 (1440x900, session 1797287425848185543: Build MVP, Open MVP, record card decision, click) still RUNNING at hand-off; results land in workspace folder walks_c76_walkgenapp/r01d_20261214T224040Z (rows B01-B04, R01_card, R01_decide). 1280x800 not yet submitted.
+R02 C70-READREFUSAL-WORDING BLOCKED-pending: walk runs 934589915484003 (1440x900) and 600841602114050 (1280x800) RUNNING at hand-off, on session 1797287761247374427 after REVOKE of the walk user's SELECT on the lane's own source schema; expects "You can't read N source table(s); ask the owner for SELECT", not "The App can't read". Results in walks_c76_walkgenapp/r02desktop_20261214T224055Z and r02laptop_20261214T224100Z.
+NOT WORKED ON: R01 at 1280x800; reading any of the three results.
+Harness: app/scripts/live_walk/mvp.mjs takes --r01 1 and --expect-refusal 1. App: inspire-c76-walkgenapp on my-adp, build 6bbd22fcc.
+WAITING 1011159142497259
