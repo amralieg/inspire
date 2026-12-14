@@ -119,6 +119,7 @@ class InstallerRedactCase(unittest.TestCase):
         self.assertIsNone(installed)
         self.assertIsInstance(failure, RuntimeError)
         self.assertIn("Nothing was deployed", str(failure))
+        self.assertIsNone(setup.run({"dbutils": None, "displayHTML": None}), "run() itself returns None; the entry point fails the job")
 
     def test_what_the_install_writes_to_stderr_holds_no_token(self):
         self.setup_failure(lambda setup: RuntimeError("Deploy failed"))
