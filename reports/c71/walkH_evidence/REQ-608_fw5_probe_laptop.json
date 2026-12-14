@@ -1,0 +1,146 @@
+[
+ {
+  "name": "home",
+  "hiddenChoices": [],
+  "plainChoices": [],
+  "dialog": {
+   "top": 0,
+   "left": 0,
+   "width": 1280,
+   "height": 800
+  },
+  "footer": {
+   "top": 4713,
+   "left": 383,
+   "width": 515,
+   "height": 87
+  },
+  "action": {
+   "top": 565,
+   "left": 24,
+   "width": 170,
+   "height": 52
+  },
+  "primaries": [
+   "Discover",
+   "Switch to dark mode"
+  ],
+  "duplicates": [
+   "2x Get Started"
+  ],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [
+   "1.07 Business Value",
+   "1.07 Get Started",
+   "1.07 data strategist.",
+   "1.07 Ready to build.",
+   "1.07 go/inspire finds the questions."
+  ],
+  "smallTargets": [],
+  "unnamed": []
+ },
+ {
+  "name": "start",
+  "hiddenChoices": [],
+  "plainChoices": [],
+  "dialog": {
+   "top": 0,
+   "left": 0,
+   "width": 1280,
+   "height": 800
+  },
+  "footer": {
+   "top": 426,
+   "left": 45,
+   "width": 1190,
+   "height": 36
+  },
+  "action": {
+   "top": 426,
+   "left": 543,
+   "width": 193,
+   "height": 36
+  },
+  "primaries": [
+   "01\nStart",
+   "Start New Discovery"
+  ],
+  "duplicates": [
+   "2x Start New Discovery"
+  ],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [],
+  "smallTargets": [],
+  "unnamed": []
+ },
+ {
+  "name": "wiz1",
+  "hiddenChoices": [
+   "menu: "
+  ],
+  "plainChoices": [],
+  "dialog": {
+   "top": 32,
+   "left": 38,
+   "width": 1203,
+   "height": 736
+  },
+  "footer": {
+   "top": 704,
+   "left": 39,
+   "width": 1201,
+   "height": 63
+  },
+  "action": {
+   "top": 717,
+   "left": 1075,
+   "width": 76,
+   "height": 38
+  },
+  "primaries": [],
+  "duplicates": [
+   "2x Try it on sample tables"
+  ],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [],
+  "smallTargets": [],
+  "unnamed": []
+ },
+ {
+  "name": "wiz2",
+  "hiddenChoices": [],
+  "plainChoices": [],
+  "dialog": {
+   "top": 32,
+   "left": 38,
+   "width": 1203,
+   "height": 736
+  },
+  "footer": {
+   "top": 704,
+   "left": 39,
+   "width": 1201,
+   "height": 63
+  },
+  "action": {
+   "top": 717,
+   "left": 1087,
+   "width": 64,
+   "height": 38
+  },
+  "primaries": [],
+  "duplicates": [],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [],
+  "smallTargets": [],
+  "unnamed": []
+ }
+]

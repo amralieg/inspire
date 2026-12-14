@@ -1,0 +1,170 @@
+[
+ {
+  "name": "home",
+  "hiddenChoices": [],
+  "plainChoices": [],
+  "dialog": {
+   "top": 0,
+   "left": 0,
+   "width": 1280,
+   "height": 800
+  },
+  "footer": {
+   "top": 4713,
+   "left": 383,
+   "width": 515,
+   "height": 87
+  },
+  "action": {
+   "top": 565,
+   "left": 24,
+   "width": 170,
+   "height": 52
+  },
+  "primaries": [
+   "Discover",
+   "Switch to dark mode"
+  ],
+  "duplicates": [
+   "2x Get Started"
+  ],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [
+   "1.07 Business Value",
+   "1.07 Get Started",
+   "1.07 data strategist.",
+   "1.07 Ready to build.",
+   "1.07 go/inspire finds the questions."
+  ],
+  "smallTargets": [],
+  "unnamed": []
+ },
+ {
+  "name": "start",
+  "hiddenChoices": [
+   "menu: Download run LiveWalk",
+   "menu: More for LiveWalk, 1m ago",
+   "menu: Download run LiveWalk",
+   "menu: More for LiveWalk, 25m ago",
+   "menu: Download run Walk Co 956604",
+   "menu: More for Walk Co 956604, 14h ago",
+   "menu: Download run Walk Co 956604",
+   "menu: More for Walk Co 956604, 14h ago",
+   "menu: Download run Walk Co 956604",
+   "menu: More for Walk Co 956604, 14h ago"
+  ],
+  "plainChoices": [],
+  "dialog": {
+   "top": 0,
+   "left": 0,
+   "width": 1280,
+   "height": 2209
+  },
+  "footer": {
+   "top": 627,
+   "left": 765,
+   "width": 233,
+   "height": 62
+  },
+  "action": {
+   "top": 627,
+   "left": 765,
+   "width": 233,
+   "height": 62
+  },
+  "primaries": [
+   "01\nStart",
+   "Start New Discovery",
+   "Recent"
+  ],
+  "duplicates": [
+   "2x TOTALS IN THIS GO/INSPIRE DATABASE",
+   "5x amr_ali_cat",
+   "2x 1 good quality",
+   "4x 0 high priority",
+   "4x 1 domain",
+   "5x 0 MVPs built",
+   "5x 0 building",
+   "5x 0 failed",
+   "5x Open run",
+   "5x Download",
+   "2x 0 good quality",
+   "3x More for Walk Co 956604, 14h ago",
+   "2x Walk Co 956604"
+  ],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [],
+  "smallTargets": [],
+  "unnamed": []
+ },
+ {
+  "name": "wiz1",
+  "hiddenChoices": [
+   "menu: "
+  ],
+  "plainChoices": [],
+  "dialog": {
+   "top": 32,
+   "left": 38,
+   "width": 1203,
+   "height": 736
+  },
+  "footer": {
+   "top": 704,
+   "left": 39,
+   "width": 1201,
+   "height": 63
+  },
+  "action": {
+   "top": 717,
+   "left": 1075,
+   "width": 76,
+   "height": 38
+  },
+  "primaries": [],
+  "duplicates": [
+   "2x Try it on sample tables"
+  ],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [],
+  "smallTargets": [],
+  "unnamed": []
+ },
+ {
+  "name": "wiz2",
+  "hiddenChoices": [],
+  "plainChoices": [],
+  "dialog": {
+   "top": 32,
+   "left": 38,
+   "width": 1203,
+   "height": 736
+  },
+  "footer": {
+   "top": 704,
+   "left": 39,
+   "width": 1201,
+   "height": 63
+  },
+  "action": {
+   "top": 717,
+   "left": 1087,
+   "width": 64,
+   "height": 38
+  },
+  "primaries": [],
+  "duplicates": [],
+  "longLists": [],
+  "wrapped": [],
+  "hiddenUnderFooter": [],
+  "lowContrast": [],
+  "smallTargets": [],
+  "unnamed": []
+ }
+]
