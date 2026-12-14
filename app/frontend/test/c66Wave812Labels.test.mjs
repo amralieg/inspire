@@ -26,7 +26,7 @@ test('a label away from its bubble carries a leader line from the bubble edge', 
 });
 
 // REQ-812 (walkN): size is the yearly value, every bubble has a leader, ticks never stack, and a clipped "Build first" cannot happen.
-import { bubbleRadius, axisTicks } from '../src/lib/valueMapTags.js';
+import { bubbleRadius, hitRadius, axisTicks } from '../src/lib/valueMapTags.js';
 import { tierPlot } from '../../shared/useCaseTier.mjs';
 
 test('bubble radius grows with the yearly value, not the feasibility', () => {
@@ -34,6 +34,13 @@ test('bubble radius grows with the yearly value, not the feasibility', () => {
   const rs = amounts.map((a) => bubbleRadius(a, 54000));
   rs.slice(1).forEach((r, i) => assert.ok(r > rs[i], `r(${amounts[i + 1]}) must exceed r(${amounts[i]})`));
   assert.ok(bubbleRadius(null, 54000) <= rs[0], 'no value is the smallest bubble');
+});
+
+test('bubble AREA is proportional to yearly value (REQ-812, no radius offset) and the hit target stays 24 px', () => {
+  const [v1, v2] = [2200, 90100];
+  const r1 = bubbleRadius(v1, v2), r2 = bubbleRadius(v2, v2);
+  assert.ok(Math.abs((r1 / r2) ** 2 / (v1 / v2) - 1) < 0.02, `area ratio ${(r1 / r2) ** 2} vs ${v1 / v2}`);
+  assert.ok(hitRadius(r1) >= 12 && hitRadius(r2) >= 12, 'hit circle radius >= 12 (24 px)');
 });
 
 test('leaders mode: every bubble, even a lone one, has its label on a leader line and labels stay clear', () => {

@@ -4,8 +4,10 @@ const HEIGHT = 14;
 const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 // REQ-812: bubble size is the yearly value (area grows with it), never the feasibility. A use case with no value is the smallest bubble.
-export const R_MIN = 12, R_MAX = 26;
-export const bubbleRadius = (amount, maxValue) => (amount > 0 && maxValue > 0 ? R_MIN + Math.sqrt(Math.min(1, amount / maxValue)) * (R_MAX - R_MIN) : R_MIN);
+// Drawn radius is R_MAX*sqrt(v/max) so AREA is proportional to value; the 24 px click target is a separate transparent circle (hitRadius), never a bigger drawn radius.
+export const R_MIN = 12, R_MAX = 26, R_NONE = 4; // R_MIN is the hit target (24 px); R_NONE the drawn hollow dot of a use case with no value
+export const bubbleRadius = (amount, maxValue) => (amount > 0 && maxValue > 0 ? Math.sqrt(Math.min(1, amount / maxValue)) * R_MAX : R_NONE);
+export const hitRadius = (r) => Math.max(r, R_MIN);
 
 // REQ-812: x-axis ticks that never stack or touch: whole scores on the plot's own range, at least `gap` px apart; when fewer than two fit, the range ends and middle.
 export function axisTicks(plot, width, gap = 40) {

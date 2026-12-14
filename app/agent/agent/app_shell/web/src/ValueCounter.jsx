@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getValueCounter, getValueLeaders } from './api.js';
+import { getValueCounter, getValueLeaders, RECORD_ACTED } from './api.js';
 import { chipLines, counterLines, counterTitle } from './valueCounter.js';
 import Leaders from './Leaders.jsx';
 import ValueInfo from './ValueInfo.jsx';
@@ -39,6 +39,12 @@ export function ValueChip({ page }) {
   const [counter, setCounter] = useState(null);
   const [leaders, setLeaders] = useState(null);
   const [open, setOpen] = useState(false);
+  const [acted, setActed] = useState(0);
+  useEffect(() => {
+    const again = () => setActed((n) => n + 1);
+    window.addEventListener(RECORD_ACTED, again);
+    return () => window.removeEventListener(RECORD_ACTED, again);
+  }, []);
   useEffect(() => {
     let live = true;
     getValueCounter(page.id).then((c) => {
@@ -47,7 +53,7 @@ export function ValueChip({ page }) {
       if (c && c.shown) getValueLeaders(page.id).then((l) => { if (live) setLeaders(l); }).catch(() => { if (live) setLeaders(null); });
     }).catch(() => { if (live) setCounter(null); });
     return () => { live = false; };
-  }, [page.id]);
+  }, [page.id, acted]);
   const lines = chipLines(counter, leaders);
   return (
     <span className="value-chip-wrap">
