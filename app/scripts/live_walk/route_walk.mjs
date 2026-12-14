@@ -96,7 +96,9 @@ if (!skip.includes('launch')) await row('R04d_runplans_launch_start', 'POST runp
   const p1 = matchPlan(`${biz} A`, 1, sid); const p2 = matchPlan(`${biz} B`, 2, sid);
   const l = await post('/api/inspire/runplans/launch', { ...where, params: {}, runs: [{ selected: true, plan: p1 }, { selected: false, plan: p2 }] });
   const got = JSON.stringify(l.body).slice(0, 400);
-  await shows('runs', `${biz} B`);
+  await shows('runs', `${biz} A`); // the run that started now is under Active
+  await page.getByRole('tab', { name: /^Deferred/ }).or(page.getByText(/^Deferred \(/)).first().click();
+  await page.waitForFunction((n) => document.body.innerText.includes(n), `${biz} B`, { timeout: 30000 }); // the deferred run waits under Deferred
   const s = await post('/api/inspire/runplans/start', { ...where, plan_id: p2.plan_id, session_id: p2.session_id });
   await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 3000);
   return { launchMs: l.ms, startMs: s.ms, launched: got, started: JSON.stringify(s.body).slice(0, 300) };
