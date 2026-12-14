@@ -506,3 +506,17 @@ test('C65-CLS5K: 5,000 picked tables in 100 schemas are all sorted in the first 
   assert.equal(pending, 0, `${pending} of 5,000 tables were left for a follow-up request (${peak} model calls at once)`);
   assert.equal(out.partial, false);
 });
+
+// C78-AUD03-W05-TECHTABLE: the model called two plain picked tables technical, "1 in, 2 out" left the wizard's Next disabled. A table the person ticked is theirs to keep.
+test('C78-AUD03-W05-TECHTABLE: a table picked in Let me choose stays in when the model says technical; an unpicked one is still out (must-fail on the base)', async () => {
+  const { classifyScope } = load();
+  const w = world();
+  const picks = ['main.sales.job_log', 'main.sales.orders'];
+  const out = await classifyScope(w.deps, { catalogs: ['main'], picks, chosen: true });
+  const log = find(out.catalogs, 'main.sales.job_log'); // TABLE_VERDICT job_log = p|x (technical)
+  assert.equal(log.in, true, 'the picked technical table is in');
+  assert.equal(log.reason, 'Picked by you');
+  assert.equal(find(out.catalogs, 'main.sales.orders').in, true);
+  const unchosen = await classifyScope(world().deps, { catalogs: ['main'], picks });
+  assert.equal(find(unchosen.catalogs, 'main.sales.job_log').in, false, 'without Let me choose the model verdict still stands');
+});

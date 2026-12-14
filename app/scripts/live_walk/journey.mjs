@@ -1,6 +1,7 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { waitNext, includeExcluded } from './nextGate.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
@@ -65,9 +66,8 @@ async function home(ctx) {
 // Wizard: Start, Path, Data, Classify, Links, Filters, Domains, Review & start. launch=true presses Start at the end, else Cancel.
 async function wizard(ctx, launchRun) {
   const { page } = ctx;
-  const next = async () => {
-    const b = page.getByRole('button', { name: 'Next', exact: true });
-    for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000); // domains grouping can take minutes
+  const next = async (stepName) => {
+    const b = await waitNext(page, { step: stepName });
     await b.click(); await settle(page, 2500);
   };
   await row(ctx, 'W01_start', 'Start New Discovery wizard: Start step', async () => {
@@ -77,8 +77,8 @@ async function wizard(ctx, launchRun) {
     if (await page.locator('[data-wiz-path=discover]').count()) await page.locator('[data-wiz-path=discover]').click(); // older build: path buttons live on the Start step
   });
   await row(ctx, 'W02_path', 'Wizard: Path step (Discover use cases from data)', async () => {
-    await next();
-    if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next(); } // newer build: Path is its own step
+    await next('W01_start');
+    if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next('W02_path'); } // newer build: Path is its own step
     await visible(page.locator('[data-wiz-step=data]'));
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
@@ -97,10 +97,13 @@ async function wizard(ctx, launchRun) {
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
-  await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
-  await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
+  await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next('W03_data'); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000);
+    const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
+    if (moved.length) { note(`W04_classify: included ${moved.length} excluded table(s): ${moved.join(', ')}`); await settle(page, 1500); }
+  });
+  await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
-    await next(); await visible(page.locator('[data-wiz-step=filters]'));
+    await next('W05_links'); await visible(page.locator('[data-wiz-step=filters]'));
     if (!a.filters) return; // --filters COLUMN=VALUE [--label TEXT]: REQ-130 adds a row filter ("is not") and a use-case label
     const [col, val] = String(a.filters).split('=');
     for (const n of [/^Focus on part of your data/, /^Name the use cases for/]) { const b = page.getByRole('button', { name: n }).first(); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); await page.waitForTimeout(800); }
@@ -120,13 +123,13 @@ async function wizard(ctx, launchRun) {
     return { filterChips: chips, label: lab, rag: chips >= 1 && (!a.label || lab === String(a.label)) ? 'PASS' : 'FAIL' };
   });
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
-    await next(); await visible(page.locator('[data-wiz-step=domains]'));
+    await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000);
     if (await b.isDisabled()) throw new Error('domains grouping never finished (10 min)');
   }, { settle: 3000 });
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
-    await next(); await visible(page.locator('[data-wiz-step=review]'));
+    await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
