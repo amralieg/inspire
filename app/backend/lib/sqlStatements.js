@@ -41,6 +41,17 @@ const SLOW_WAREHOUSE_MESSAGE =
 const WAREHOUSE_BUSY_MESSAGE = 'The SQL warehouse is busy; try again in a minute.';
 const requestDeadline = new AsyncLocalStorage();
 const queryTagStore = new AsyncLocalStorage();
+// REQ-806 (C75 fix806o): one page sends 15 or more warehouse reads at once (values, figures, history, the runs list), and the Review's first
+// read queued behind them on the warehouse (16.5 s for a 2 s read). A person's reads run at most PERSON_SQL_SLOTS at a time; the rest wait
+// in the App, in order. The first-paint read of a page (runFirstPaint) never waits for a slot, so it reaches a warehouse our own reads do not fill.
+const PERSON_SQL_SLOTS = 6;
+const sqlLane = new AsyncLocalStorage();
+function runWithSqlLane(person, fn) {
+  return sqlLane.run({ person: String(person || '').trim().toLowerCase(), first: false }, fn);
+}
+function runFirstPaint(fn) {
+  return sqlLane.run({ ...(sqlLane.getStore() || {}), first: true }, fn);
+}
 const QUERY_TAG_MAX = 128;
 
 function sqlQueryTags(tags) {
@@ -84,7 +95,24 @@ function isDeltaWriteConflict(message) {
   return DELTA_WRITE_CONFLICT_RE.test(String(message || ''));
 }
 
-function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, fetchExternal = fetch } = {}) {
+function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, fetchExternal = fetch, personSlots = PERSON_SQL_SLOTS } = {}) {
+  const lanes = new Map(); // person -> { busy, waiting }: the statements of that person in flight and the ones waiting for a slot
+  async function inLane(run) {
+    const lane = sqlLane.getStore();
+    if (!lane || lane.first || !lane.person) return run();
+    let held = lanes.get(lane.person);
+    if (!held) { held = { busy: 0, waiting: [] }; lanes.set(lane.person, held); }
+    if (held.busy < personSlots) held.busy += 1;
+    else await new Promise((go) => held.waiting.push(go)); // a freed slot is handed over, so busy stays counted
+    try {
+      return await run();
+    } finally {
+      const next = held.waiting.shift();
+      if (next) next();
+      else if (--held.busy === 0) lanes.delete(lane.person);
+    }
+  }
+
   async function cancelStatement(host, token, statementId) {
     try {
       const resp = await dbFetch(host, token, `/api/2.0/sql/statements/${statementId}/cancel`, { method: 'POST' });
@@ -194,7 +222,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
   return async function executeSql(host, token, warehouseId, sql, parameters = null, options = {}) {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await runOnce(host, token, warehouseId, sql, parameters, options);
+        return await inLane(() => runOnce(host, token, warehouseId, sql, parameters, options));
       } catch (err) {
         if (attempt >= CONFLICT_ATTEMPTS || !isDeltaWriteConflict(err.message)) throw err;
         const ceiling = conflictDelayCeiling(attempt);
@@ -263,6 +291,9 @@ module.exports = {
   CONFLICT_ATTEMPTS,
   CONFLICT_WINDOW_MS,
   runWithRequestDeadline,
+  runWithSqlLane,
+  runFirstPaint,
+  PERSON_SQL_SLOTS,
   readDeadline,
   PAGE_SQL_DEADLINE_MS,
   ACCESS_CHECK_DEADLINE_MS,

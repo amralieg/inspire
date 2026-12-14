@@ -73,6 +73,7 @@ async function startApp(warehouseUrl) {
       const resp = await fetch(`${inspire.url}${route}`, { headers: { 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
       return { status: resp.status, body: await resp.json() };
     },
+    url: inspire.url,
     stop: inspire.stop,
   };
 }
@@ -213,4 +214,41 @@ test('GET /api/inspire/step-results answers no summary while results_json has no
     assert.equal(status, 200);
     assert.equal(body.results.executive_summary, '', JSON.stringify(session));
   }
+});
+
+// REQ-806 (C75 fix806o): the Review of 600 use cases paints its first row from this answer. It goes out gzip'd (it was 327 KB of plain JSON).
+const wire = (url) => new Promise((resolve, reject) => {
+  http.get(url, { headers: { 'accept-encoding': 'gzip', 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } }, (resp) => {
+    let bytes = 0;
+    resp.on('data', (chunk) => { bytes += chunk.length; });
+    resp.on('end', () => resolve({ status: resp.statusCode, encoding: resp.headers['content-encoding'] || '', bytes }));
+  }).on('error', reject);
+});
+test('GET /api/inspire/results of 600 use cases goes out gzip\'d, at most a quarter of its plain JSON', async () => {
+  const useCases = Array.from({ length: 600 }, (_, i) => ({ No: `N${Math.floor(i / 20) + 1}-U${(i % 20) + 1}`, 'Use Case Name': `Forecast demand for line ${i + 1}`,
+    Statement: `Predict the weekly demand of product line ${i + 1} from orders, returns and promotions, so stock follows it.`, inspire_score: String(1 + (i % 9)) }));
+  const domains = Array.from({ length: 30 }, (_, d) => ({ name: `Domain ${d + 1}`, use_cases: useCases.slice(d * 20, d * 20 + 20) }));
+  reset(null, { domains, ...FIXTURE.results_json });
+  const plain = JSON.stringify((await app.get(`/api/inspire/results?${QUERY}`)).body).length;
+  const got = await wire(`${app.url}/api/inspire/results?${QUERY}`);
+  assert.equal(got.status, 200);
+  assert.equal(got.encoding, 'gzip', 'the answer is gzip\'d for a browser that accepts it');
+  assert.ok(got.bytes * 4 <= plain, `${got.bytes} bytes on the wire for ${plain} bytes of JSON`);
+});
+
+// REQ-806 (C75 fix806o): the session check runs beside the results read, so the first row waits for one warehouse answer, not two in a row.
+test('GET /api/inspire/results asks for the results while the session check is still out, and answers only after the check', async () => {
+  reset(null, { domains: [], ...FIXTURE.results_json });
+  warehouse.state.delayMs = 300;
+  try {
+    const t0 = Date.now();
+    const got = await app.get(`/api/inspire/results?${QUERY}`);
+    const took = Date.now() - t0;
+    assert.equal(got.status, 200, JSON.stringify(got.body));
+    const sent = warehouse.state.statements.map((s) => s.statement);
+    const scope = sent.findIndex((sql) => /schemas_str, tables_str FROM/.test(sql));
+    const read = sent.findIndex((sql) => sql.startsWith('SELECT results_json, completed_on, session_id'));
+    assert.ok(scope >= 0 && read >= 0, 'the session check and the results read both ran');
+    assert.ok(took < 2 * 300 - 100, `the results read waited for the session check (${took} ms for 300 ms reads)`);
+  } finally { warehouse.state.delayMs = 0; }
 });

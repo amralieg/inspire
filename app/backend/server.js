@@ -59,7 +59,8 @@ const withRates = async (value, specRows = []) => {
 const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
-const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, isTransientSqlFailure } = require('./lib/sqlStatements');
+const { gzipJson } = require('./lib/jsonGzip');
+const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, runWithSqlLane, runFirstPaint, isTransientSqlFailure } = require('./lib/sqlStatements');
 const { raceLaunchCheck, launchCheckMs, previewCheckMs } = require('./lib/launchDeadline');
 const RCJ = require('./lib/runCheckJobs');
 const { answerMs, fetchWithin } = require('./lib/answerWithin');
@@ -147,6 +148,7 @@ app.all('/run/:id/{*rest}', hostedRun.viewerGate, (req, res, next) => requireTok
 app.get('/run/:id', hostedRun.redirect);
 app.use(showcaseWriteGuard);
 app.use(express.json({ limit: '50mb', reviver: keepLongInteger }));
+app.use('/api', gzipJson); // REQ-806: large JSON answers go out gzip'd
 
 // SEC-07 (c23): the Inspire database (tracking tables) is the App's own. A request that names another one (query, body or launch params) gets the
 // default instead, unless the caller manages the App. This runs before every route and its policy gate, so no route reads a caller's choice.
@@ -638,7 +640,7 @@ async function requireToken(req, res, next) {
     if (!req.dbHost) {
       return res.status(400).json({ error: 'Databricks host not configured.' });
     }
-    runWithRequestDeadline(next);
+    runWithSqlLane(RP.forwardedPerson(req.headers), () => runWithRequestDeadline(next)); // REQ-806: a person's reads share their own warehouse slots
   } catch (err) {
     console.error(`🔒 requireToken error: ${err.message}`);
     next(err);
@@ -4344,7 +4346,10 @@ async function readPendingArtifacts(req, warehouseId, table, sessionId) {
       .map((e) => ({ kind: e.kind, use_case_id: e.use_case_id == null || e.use_case_id === '' ? null : String(e.use_case_id) }));
   } catch { return []; }
 }
-app.get('/api/inspire/results', requireToken, async (req, res) => {
+// REQ-806 (C75 fix806o): the Review paints its first row from this answer, so its reads take the first-paint lane (they never wait behind the
+// page's other reads) and the session check runs beside the reads, not before them: nothing is sent until the check lets the person see it.
+app.get('/api/inspire/results', requireToken, (req, res) => runFirstPaint(() => sendResults(req, res)));
+async function sendResults(req, res) {
   try {
     const { inspire_database, warehouse_id, session_id } = req.query;
     if (invalidSessionId(session_id)) return res.status(400).json({ error: 'session_id must be numeric.' });
@@ -4360,8 +4365,9 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
 
     let sql;
+    let hiddenAsked = null;
     if (session_id) {
-      if (await refuseHiddenSession(req, res, session_id)) return;
+      hiddenAsked = refuseHiddenSession(req, res, session_id);
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${session_id} LIMIT 1`;
     } else {
       // Get the latest completed session this person may see (SEC-02 F4): the newest ones are checked in order.
@@ -4374,8 +4380,12 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
 
     // REQ-806: the pending-artifacts read of a named session goes out with the results read, not after it.
     const pendingAsked = session_id ? readPendingArtifacts(req, warehouse_id, table, session_id) : null;
-    const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
-    const rows = sqlResultToObjects(result);
+    const resultAsked = executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
+    if (hiddenAsked) {
+      resultAsked.catch(() => {}); // a hidden session answers 403 whatever its read did
+      if (await hiddenAsked) return;
+    }
+    const rows = sqlResultToObjects(await resultAsked);
 
     if (rows.length === 0) {
       return res.json({ results: null, found: false, message: session_id ? `No run ${session_id} in this go/inspire Database.` : 'No completed session found.' });
@@ -4410,7 +4420,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     if (isReadDenied(err.message)) return PM_ERROR.sendFailure(res, 403, err.message);
     PM_ERROR.sendFailure(res, 500, err.message);
   }
-});
+}
 
 // ═══════════════════════════════════════════════════
 //  Business profiles (REQ-364 to REQ-366): named copies of the Start form, shared by everyone on the App.

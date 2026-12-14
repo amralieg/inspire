@@ -6,6 +6,9 @@ const { fileNames } = require('./support/sourceFiles');
 const {
   createExecuteSql,
   runWithRequestDeadline,
+  runWithSqlLane,
+  runFirstPaint,
+  PERSON_SQL_SLOTS,
   readDeadline,
   PAGE_SQL_DEADLINE_MS,
   ACCESS_CHECK_DEADLINE_MS,
@@ -445,4 +448,34 @@ test('C69-SNAPSHOT-COLS: an unreadable result chunk fails the read instead of re
     return { ok: true, json: async () => ({ statement_id: 's9', status: { state: 'SUCCEEDED' }, manifest: { total_chunk_count: 3, chunks: [{ chunk_index: 0 }, { chunk_index: 1 }, { chunk_index: 2 }] }, result: { data_array: [['0']] } }) };
   };
   await assert.rejects(createExecuteSql(dbFetch)('h', 't', 'wh', 'SELECT 1'), /chunk 2 could not be read/);
+});
+
+// REQ-806 (C75 fix806o): a page sends 15 or more reads at once and the Review's first read queued behind them on the warehouse. A person's reads
+// run PERSON_SQL_SLOTS at a time; the first-paint read never waits for a slot.
+test('a person runs at most PERSON_SQL_SLOTS statements at a time, and a first-paint read starts while they are all busy', async () => {
+  let inflight = 0;
+  let most = 0;
+  const started = [];
+  const release = [];
+  const dbFetch = async (_h, _t, _p, options = {}) => {
+    started.push(JSON.parse(options.body).statement);
+    inflight += 1; most = Math.max(most, inflight);
+    await new Promise((go) => release.push(go));
+    inflight -= 1;
+    return { ok: true, json: async () => ({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'x' }] } }, result: { data_array: [['1']] } }), text: async () => '' };
+  };
+  const executeSql = createExecuteSql(dbFetch);
+  const tick = () => new Promise((r) => setImmediate(r));
+  const reads = runWithSqlLane('person@example.com', () => Promise.all(Array.from({ length: PERSON_SQL_SLOTS + 4 }, (_, i) => executeSql('h', 't', 'w', `SELECT ${i}`))));
+  for (let i = 0; i < 5; i += 1) await tick();
+  assert.equal(started.length, PERSON_SQL_SLOTS, `${started.length} statements went to the warehouse at once`);
+  const first = runWithSqlLane('person@example.com', () => runFirstPaint(() => executeSql('h', 't', 'w', 'SELECT results_json')));
+  for (let i = 0; i < 5; i += 1) await tick();
+  assert.ok(started.includes('SELECT results_json'), 'the first-paint read waited for a slot');
+  const other = runWithSqlLane('other@example.com', () => executeSql('h', 't', 'w', 'SELECT other'));
+  for (let i = 0; i < 5; i += 1) await tick();
+  assert.ok(started.includes('SELECT other'), 'another person waited for this person\'s slots');
+  while (started.length < PERSON_SQL_SLOTS + 6 || release.length) { while (release.length) release.shift()(); await tick(); }
+  await Promise.all([reads, first, other]);
+  assert.equal(most, PERSON_SQL_SLOTS + 2);
 });

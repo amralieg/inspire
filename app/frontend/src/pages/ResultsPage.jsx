@@ -1,3 +1,4 @@
+import { readOnce, reviewReadQuery } from '../lib/firstRead.js';
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment, startTransition } from 'react';
 import { noteRunCurrencies } from '../lib/runCurrency';
 import {
@@ -632,15 +633,11 @@ export default function ResultsPage({
     setFilterBizPriority('all');
     lastArtifactsLoadKeyRef.current = '';
     try {
-      const q = new URLSearchParams({
-        inspire_database: inspireDb,
-        warehouse_id: warehouseId,
-      });
-      if (sid) q.set('session_id', sid);
+      const q = reviewReadQuery(inspireDb, warehouseId, sid);
       // REQ-806: the use case rows are asked at the same time as the results, never after them: two warehouse reads in a row doubled the time to the first row of a 600 use case run.
-      const usecasesAsked = apiFetch(`/api/inspire/usecases?${q}`).catch(() => null);
-      // Try final results_json first
-      const data = await apiFetch(`/api/inspire/results?${q}`);
+      const usecasesAsked = readOnce(apiFetch, `/api/inspire/usecases?${q}`).catch(() => null);
+      // Try final results_json first (a Review opened by its link started this read at boot: lib/firstRead)
+      const data = await readOnce(apiFetch, `/api/inspire/results?${q}`);
       if (data.results) {
         // REQ-806: the first row paints from the results alone; the use case rows (about 10 MB for 600 use cases) merge in when they arrive, for this run only.
         setResults(data.results);

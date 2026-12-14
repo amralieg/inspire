@@ -1,3 +1,4 @@
+import { reviewReadQuery, startRead } from './lib/firstRead.js';
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, Component, Suspense, lazy } from 'react';
 import { ThemeProvider } from './ThemeContext';
 import Header from './components/Header';
@@ -288,6 +289,15 @@ export default function App() {
 
         // 5. Apply all settings at once (single state update).
         setSettings(resolved);
+        // REQ-806: a Review opened by its link reads its results now, while the Review page code downloads (lib/firstRead).
+        const opened = hashLink(startHash);
+        if (opened?.page === REVIEW_TAB && opened.valid && opened.sessionId && resolved.inspireDatabase && resolved.warehouseId) {
+          const read = makeApiFetch({ token: resolved.token, databricksHost: resolved.databricksHost });
+          const q = reviewReadQuery(resolved.inspireDatabase, resolved.warehouseId, opened.sessionId);
+          startRead(read, `/api/inspire/results?${q}`);
+          startRead(read, `/api/inspire/usecases?${q}`);
+          LATER_PAGES.results();
+        }
 
         // 6. Persist to localStorage for next load
         for (const [key, val] of Object.entries(resolved)) {
