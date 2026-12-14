@@ -12,13 +12,16 @@ R-aws-J01..W08 PASS 1280x800 run 450139136304832 (no launch, 0 console errors, 0
 R-adp-J01..W08 PASS 1440x900 run 864190888973018; M01 PASS
 R-adp-W09 FAIL product 1440x900 run 864190888973018: 403 GET /api/inspire/value/answers {"permissions":[],"unreadable":[]} "you did not launch it and you cannot read every table it covers" right after the walk launched session 1797255045415451489; the unreadable list is empty, so the message or the launcher check is wrong for the walk SP (ISSUE Medium, unproven)
 R-adp-J01..W08 PASS 1280x800 run 250635319437050 (no launch, 0 console errors, 0 4xx/5xx)
-R-aws-review BLOCKED run 583589423812231 (--wait on session 1797257639595213338) still waiting for the Discover job at 14:36Z; 0 review rows yet. Results land in walkT3_aws_review_20261214T141808Z.
-R-adp-review BLOCKED run 713811242562538 (--wait on session 1797255045415451489) same; first review attempt 483337540551597 (no --wait) failed at the Review list, no use cases yet. Results land in walkT3_adp_review2_20261214T141814Z.
-R-review-1280x800 BLOCKED not started, needs a finished Discover run (re-run with --phase review --vp laptop).
-Left running (mine, scratch): the two --wait review runs above; they end by themselves (95 min cap). Apps untouched.
 Not worked on: my-uae, product code, vibe feature, uninstall, Docs, Build MVP and the 6-cell matrix.
-Next for the coordinator: when the two review runs end, read their results.json; then run review at --vp laptop.
-R-aws-review WAITING 583589423812231 (session 1797257639595213338, no review rows yet at 14:43Z)
-R-adp-review WAITING 713811242562538 (session 1797255045415451489, no review rows yet at 14:43Z)
-Dev moved to 5f380d04e (valnodata, grantfix); the Apps still serve the older builds above, so the review rows are on those builds.
-WAITING 583589423812231
+R-aws-R01_list PASS 1440x900 run 680252135081045 (Review list, session 1797257639595213338, Discover finished 14:31Z; 0 console errors, 0 4xx/5xx)
+R-aws-R02_detail PASS 1440x900 same run (use case Detect Unapproved Expense Patterns opened)
+R-aws-R03_value PASS 1440x900 same run (value dialog opened read-write)
+R-aws-R01_list PASS 1280x800 run 861562001278673 (0 console errors, 0 4xx/5xx)
+R-aws-R02_detail PASS 1280x800 same run
+R-aws-R03_value PASS 1280x800 same run
+R-adp-R01..R03 BLOCKED run 326311109494964 (1440x900): Review list showed no selectable use case (waited for checkbox 'Select ...' 20 s, TimeoutError); /api/inspire/session returned no session body for 1797255045415451489 ('Inspire is getting ready'). Earlier --wait run 713811242562538 cancelled. Cause unproven (Discover on my-adp did not produce use cases for the walk SP, or the walk SP cannot read the session: same family as the W09 403). Needs a Discover run read as the App owner. ISSUE Medium.
+R-adp-R 1280x800 BLOCKED same cause, not run.
+Runs cancelled by me: 583589423812231 (my-aws --wait, stuck after Discover finished), 713811242562538 (my-adp --wait). Nothing left running; my-uae untouched.
+Builds walked: my-aws index-C2eAZrSE.js and my-adp index-BMETRRNC.js, both older than dev 5f380d04e (valnodata, grantfix not walked).
+Not worked on: dev 5f380d04e rebuild and re-install, my-adp Discover diagnosis, vibe feature, uninstall, Docs, Build MVP, 6-cell matrix.
+BLOCKED my-adp review rows R01..R03 at both viewports (no use cases readable for the walk SP); my-aws start and review phases PASS at 1440x900 and 1280x800 except harness-only W02 (fixed) and my-adp W09 403
