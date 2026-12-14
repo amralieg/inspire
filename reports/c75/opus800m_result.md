@@ -4,3 +4,4 @@ frontend_41 REQ-441 Retry on a failed value row FIXED fails on branch (Retry but
 frontend_36 Monitor case-plan queueing, no saved value FIXED fails on branch (no case-plan requests; plans [] vs N01-U01,N01-U03), passes after fix, commit 26cb2dba4
 root-cause note: 78455bf23 gates useAutoValue on session.mayEdit === true (real backend always sends it); the two tests' mocked session rows omitted it. Fix adds mayEdit:true to the mock rows only, no assertion changed. D-1: Opus review APPROVE. Neighbouring d00ReaderNo403, c49UndoNonOwner, c65wk1_REQ-441a-443 pass 9/9.
 not done: no live walk, no CI submit (coordinator runs it); dev-side pass of the two tests not run separately (they have no mayEdit gate on dev)
+DONE d43a125fc
