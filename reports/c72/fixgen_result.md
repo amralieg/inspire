@@ -22,3 +22,15 @@ Tests (extended existing files, no decided test edited):
 
 NOT done: app_shell.b64 (the embedded shell) not regenerated, it needs the web build (npm) and the installer walk; focusJourney.test.mjs and d506_value_chip.test.mjs need playwright (not on this host), left for serverless CI; no live walk, so no PASS on REQ-445.goal yet. The value counter only moves where the page has a value rule; a page with none still shows no amount.
 DONE 75716e6a0
+
+---
+Follow-up fixgen2 (Opus review of 75716e6a0), C72-GENAPP-NODECISION REQ-445
+1 High: app_shell.b64 regenerated (embed write from app/agent, plus the generated notebooks the check named); embed check passes ("app_shell.b64 and the notebook pins match the repo", "generated notebooks current"); bundle script re-run, both agent notebooks cmp equal.
+2 Medium: api.js undoRecords wraps the call with acted(), so records/undo fires inspire:record-acted and the chip moves back.
+3 Medium: behaviour tests added: focusJourney (c0) Mark done / Not an issue / Snooze / Assign visible on s1, s2, s3; d506_value_chip re-reads after a saved act and after an undo ($0 so far -> +$1,000 -> $0 so far, through the real api.js). Both are playwright tests, not runnable on this host (no browser): left for serverless CI, syntax-checked only.
+4 Low: plainNumber: whole numbers under 10000 print as is (2024, not "2K"); fractions under 1 keep 2 significant digits (0.0004, not 0). focus.test.mjs covers both.
+5 Low DRY: fillAnswer uses format.js NOT_RECORDED ("Not recorded"); NOT_AVAILABLE removed; ACTION_LABELS in focus.js feeds FALLBACK_CHOICES and AgentParts (OFFER_BUTTONS removed); designer prompt and its test say "Not recorded".
+6 Very Low: stale comments fixed (Focus.jsx:2 "a decision on every step"; focus.js stepsOf note).
+Lines (src +15/-16, tests +63/-4; generated b64 and notebooks excluded).
+Tests run locally: focus.test.mjs 13/13; noCompanyNames 9/9. Before/after: focus.test.mjs fails on the old source (import of ACTION_LABELS missing; old plainNumber gives "2K" and "0"), passes now. The python designer test could not run here (pytest missing); only its prompt wording changed.
+NOT done: no live walk, so no PASS on the playwright rows; npm run build in app/frontend not run (the change is in the app_shell web, built by the embed write).

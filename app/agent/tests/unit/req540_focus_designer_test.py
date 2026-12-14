@@ -231,4 +231,4 @@ def test_the_prompt_asks_for_click_decisions_and_people_numbers(agent_ns, tmp_pa
     prompt = _calls(asked, "implement_app_focus")[0]["prompt"]
     assert "actions the use case and the user's directives state" in prompt
     assert "offers them on every step" in prompt
-    assert "{value} slot" in prompt and "not available" in prompt
+    assert "{value} slot" in prompt and "Not recorded" in prompt

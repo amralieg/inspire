@@ -78,7 +78,8 @@ test('every getRecords limit the web shell asks for is within the server list_ro
 });
 
 // C72-GENAPP-NODECISION REQ-445: every card offers a decision, and its numbers are for people.
-import { choicesOf, fillAnswer, NOT_AVAILABLE } from '../src/focus.js';
+import { ACTION_LABELS, FALLBACK_CHOICES, choicesOf, fillAnswer } from '../src/focus.js';
+import { NOT_RECORDED } from '../src/format.js';
 
 test('a card whose spec has no usable decision still offers the record actions (must fail before: only Back, Next, Skip)', () => {
   assert.deepEqual(choicesOf({}).map((c) => c.action), ['done', 'not_an_issue', 'snooze', 'assign']);
@@ -97,9 +98,27 @@ test('the answer line rounds a raw float and never prints a long decimal tail (m
   assert.equal(line, 'Alpha drew 0.16 members.');
 });
 
-test('the answer line says not available for a missing value, never an empty gap or 0 (must fail before)', () => {
+test('the answer line says the App\'s one missing-data word for a missing value, never an empty gap or 0 (must fail before)', () => {
   for (const row of [{ m: null }, { m: '' }, {}, { m: 'n/a' }]) {
-    assert.equal(fillAnswer('{record} drew {value} members.', row, { value: 'm' }, 'Alpha'), `Alpha drew ${NOT_AVAILABLE} members.`, JSON.stringify(row));
+    assert.equal(fillAnswer('{record} drew {value} members.', row, { value: 'm' }, 'Alpha'), `Alpha drew ${NOT_RECORDED} members.`, JSON.stringify(row));
   }
   assert.equal(fillAnswer('{value}', { m: 0 }, { value: 'm' }, 'A'), '0', 'a real zero stays 0');
+});
+
+test('a year or an id is never "2K" and a small non-zero value never shows as 0 (must fail before)', () => {
+  const one = (m) => fillAnswer('{value}', { m }, { value: 'm' }, 'A');
+  assert.equal(one(2024), '2024');
+  assert.equal(one(1500), '1500');
+  assert.equal(one(1234567), '1.2M', 'a big amount still compacts');
+  assert.equal(one(0.0004), '0.0004');
+  assert.notEqual(one(0.0004), '0');
+  assert.equal(one(0), '0');
+});
+
+test('one action list feeds the stand-in decisions and the Genie offer buttons (must fail before: a second copy)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const parts = readFileSync(new URL('../src/AgentParts.jsx', import.meta.url), 'utf8');
+  assert.ok(!/OFFER_BUTTONS/.test(parts) && /ACTION_LABELS/.test(parts));
+  assert.deepEqual(FALLBACK_CHOICES.map((c) => c.label), ACTION_LABELS.map(([, label]) => label));
+  assert.ok(!/not available/i.test(readFileSync(new URL('../src/focus.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), 'one missing-data word: NOT_RECORDED');
 });

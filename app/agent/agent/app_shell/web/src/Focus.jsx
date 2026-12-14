@@ -1,5 +1,5 @@
 // REQ-542 (W-4): the One-by-One wizard. It renders page.focus_spec (the AI wrote it; the App makes no model call while you look):
-// one record at a time, one plain question per step, a visual block, a compare toggle, a decision on the last step.
+// one record at a time, one plain question per step, a visual block, a compare toggle, a decision on every step.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { actRecords, askGenie as sendAsk, getRecords } from './api.js';
 import { genieAnswer, genieOn } from './genieAsk.js';
