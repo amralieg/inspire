@@ -1,0 +1,1034 @@
+{
+ "walk": "walk616",
+ "app": "scratch App inspire-w616-c74",
+ "started": "2026-12-14T15:12:08.300Z",
+ "rows": [
+  {
+   "id": "P001",
+   "verdict": "PAGE",
+   "route": "#/",
+   "path": [],
+   "url": "/#/home",
+   "controls": [
+    "button:Discover",
+    "button:Analyze",
+    "button:How it works",
+    "button:Agent",
+    "button:What you get",
+    "button:Try it",
+    "button:Switch to dark mode",
+    "button:Get Started",
+    "a:go/inspire GitHub Issues page"
+   ]
+  },
+  {
+   "id": "C2",
+   "verdict": "PASS",
+   "desc": "#/ > Discover",
+   "after": "/#/home"
+  },
+  {
+   "id": "C3",
+   "verdict": "PASS",
+   "desc": "#/ > Analyze",
+   "after": "/#/home"
+  },
+  {
+   "id": "C4",
+   "verdict": "PASS",
+   "desc": "#/ > How it works",
+   "after": "/#/home"
+  },
+  {
+   "id": "C5",
+   "verdict": "PASS",
+   "desc": "#/ > Agent",
+   "after": "/#/home"
+  },
+  {
+   "id": "C6",
+   "verdict": "PASS",
+   "desc": "#/ > What you get",
+   "after": "/#/home"
+  },
+  {
+   "id": "C7",
+   "verdict": "PASS",
+   "desc": "#/ > Try it",
+   "after": "/#/home"
+  },
+  {
+   "id": "C8",
+   "verdict": "PASS",
+   "desc": "#/ > Switch to dark mode",
+   "after": "/#/home"
+  },
+  {
+   "id": "C9",
+   "verdict": "PASS",
+   "desc": "#/ > Get Started",
+   "after": "/#/start"
+  },
+  {
+   "id": "S10",
+   "verdict": "SKIPPED",
+   "desc": "#/ > go/inspire GitHub Issues page",
+   "reason": "external link"
+  },
+  {
+   "id": "P011",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:03 Review",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:View all runs",
+    "button:Value across all runs",
+    "button:Start New Discovery",
+    "button:About this value",
+    "button:Change",
+    "button:TOTALS IN THIS GO/INSPIRE DATABASE",
+    "button:Show the 1 business",
+    "button:Show the 2 runs",
+    "button:Show the runs that found the 65 use cases",
+    "button:Show the runs that found the 1 domain",
+    "button:Recent",
+    "button:Value",
+    "button:Open the demo",
+    "button:Live walk Latest for Live walk amrali_cat 1h ago Discover Us",
+    "div:DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+    "button:25 use cases",
+    "button:8 good quality",
+    "button:15 high priority",
+    "button:1 domain",
+    "button:0 MVPs built",
+    "button:0 building",
+    "button:0 failed",
+    "button:Open run Live walk",
+    "button:Download run Live walk",
+    "button:More for Live walk, 1h ago",
+    "button:Live walk amrali_cat 1h ago Discover Use Cases Finished 21 u",
+    "div:DISCOVERY EFFORT SAVED $31.5K 126 consultant hours",
+    "button:21 use cases",
+    "button:7 good quality",
+    "button:11 high priority"
+   ]
+  },
+  {
+   "id": "C12",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C13",
+   "verdict": "PASS",
+   "desc": "#/start > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C14",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review",
+   "after": "/#/review"
+  },
+  {
+   "id": "C15",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C16",
+   "verdict": "PASS",
+   "desc": "#/start > Switch to light mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C17",
+   "verdict": "PASS",
+   "desc": "#/start > View all runs",
+   "after": "/#/review"
+  },
+  {
+   "id": "C18",
+   "verdict": "PASS",
+   "desc": "#/start > Value across all runs",
+   "after": "/#/start"
+  },
+  {
+   "id": "C19",
+   "verdict": "PASS",
+   "desc": "#/start > Start New Discovery",
+   "after": "/#/start"
+  },
+  {
+   "id": "C20",
+   "verdict": "PASS",
+   "desc": "#/start > About this value",
+   "after": "/#/start"
+  },
+  {
+   "id": "C21",
+   "verdict": "PASS",
+   "desc": "#/start > Change",
+   "after": "/#/start"
+  },
+  {
+   "id": "C22",
+   "verdict": "PASS",
+   "desc": "#/start > TOTALS IN THIS GO/INSPIRE DATABASE",
+   "after": "/#/start"
+  },
+  {
+   "id": "C23",
+   "verdict": "PASS",
+   "desc": "#/start > Recent",
+   "after": "/#/start"
+  },
+  {
+   "id": "C24",
+   "verdict": "PASS",
+   "desc": "#/start > Value",
+   "after": "/#/start"
+  },
+  {
+   "id": "C25",
+   "verdict": "PASS",
+   "desc": "#/start > Open the demo",
+   "after": "/#/demo/kinds-retail/review"
+  },
+  {
+   "id": "C26",
+   "verdict": "PASS",
+   "desc": "#/start > Live walk Latest for Live walk amrali_cat 1h ago Discover Us",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C27",
+   "verdict": "PASS",
+   "desc": "#/start > DISCOVERY EFFORT SAVED $37.5K 150 consultant hours",
+   "after": "/#/start"
+  },
+  {
+   "id": "C28",
+   "verdict": "PASS",
+   "desc": "#/start > 25 use cases",
+   "after": "/#/start"
+  },
+  {
+   "id": "C29",
+   "verdict": "PASS",
+   "desc": "#/start > 8 good quality",
+   "after": "/#/start"
+  },
+  {
+   "id": "C30",
+   "verdict": "PASS",
+   "desc": "#/start > 15 high priority",
+   "after": "/#/start"
+  },
+  {
+   "id": "C31",
+   "verdict": "PASS",
+   "desc": "#/start > 1 domain",
+   "after": "/#/start"
+  },
+  {
+   "id": "C32",
+   "verdict": "PASS",
+   "desc": "#/start > 0 MVPs built",
+   "after": "/#/start"
+  },
+  {
+   "id": "P033",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "go/inspire"
+   ],
+   "url": "/#/home",
+   "controls": [
+    "button:Discover",
+    "button:Analyze",
+    "button:How it works",
+    "button:Agent",
+    "button:What you get",
+    "button:Try it",
+    "button:Switch to dark mode",
+    "button:Get Started",
+    "a:go/inspire GitHub Issues page"
+   ]
+  },
+  {
+   "id": "C34",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Discover",
+   "after": "/#/home"
+  },
+  {
+   "id": "C35",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Analyze",
+   "after": "/#/home"
+  },
+  {
+   "id": "C36",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > How it works",
+   "after": "/#/home"
+  },
+  {
+   "id": "C37",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Agent",
+   "after": "/#/home"
+  },
+  {
+   "id": "C38",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > What you get",
+   "after": "/#/home"
+  },
+  {
+   "id": "C39",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Try it",
+   "after": "/#/home"
+  },
+  {
+   "id": "C40",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Switch to dark mode",
+   "after": "/#/home"
+  },
+  {
+   "id": "C41",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started",
+   "after": "/#/start"
+  },
+  {
+   "id": "S42",
+   "verdict": "SKIPPED",
+   "desc": "#/start > go/inspire > go/inspire GitHub Issues page",
+   "reason": "external link"
+  },
+  {
+   "id": "P043",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "go/inspire",
+    "Get Started"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:Start New Discovery"
+   ]
+  },
+  {
+   "id": "C44",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C45",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C46",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C47",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C48",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C49",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C50",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > Switch to light mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C51",
+   "verdict": "PASS",
+   "desc": "#/start > go/inspire > Get Started > Start New Discovery",
+   "after": "/#/start"
+  },
+  {
+   "id": "P052",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review"
+   ],
+   "url": "/#/review/1797255020022197370",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to dark mode"
+   ]
+  },
+  {
+   "id": "C53",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C54",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C55",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C56",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C57",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C58",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C59",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > Switch to dark mode",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "P060",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review",
+    "go/inspire"
+   ],
+   "url": "/#/home",
+   "controls": [
+    "button:Discover",
+    "button:Analyze",
+    "button:How it works",
+    "button:Agent",
+    "button:What you get",
+    "button:Try it",
+    "button:Switch to light mode",
+    "button:Get Started",
+    "a:go/inspire GitHub Issues page"
+   ]
+  },
+  {
+   "id": "C61",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > Discover",
+   "after": "/#/home"
+  },
+  {
+   "id": "C62",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > Analyze",
+   "after": "/#/home"
+  },
+  {
+   "id": "C63",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > How it works",
+   "after": "/#/home"
+  },
+  {
+   "id": "C64",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > Agent",
+   "after": "/#/home"
+  },
+  {
+   "id": "C65",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > What you get",
+   "after": "/#/home"
+  },
+  {
+   "id": "C66",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > Try it",
+   "after": "/#/home"
+  },
+  {
+   "id": "C67",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > Switch to light mode",
+   "after": "/#/home"
+  },
+  {
+   "id": "C68",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > go/inspire > Get Started",
+   "after": "/#/start"
+  },
+  {
+   "id": "S69",
+   "verdict": "SKIPPED",
+   "desc": "#/start > 03 Review > go/inspire > go/inspire GitHub Issues page",
+   "reason": "external link"
+  },
+  {
+   "id": "P070",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review",
+    "01 Start"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to dark mode",
+    "button:Start New Discovery"
+   ]
+  },
+  {
+   "id": "C71",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C72",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C73",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C74",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C75",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C76",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C77",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > Switch to dark mode",
+   "after": "/#/start"
+  },
+  {
+   "id": "C78",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 01 Start > Start New Discovery",
+   "after": "/#/start"
+  },
+  {
+   "id": "P079",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review",
+    "02 Monitor"
+   ],
+   "url": "/#/monitor/1797255020022197370",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:More",
+    "div:Loading Loading the run...",
+    "button:Jump to latest"
+   ]
+  },
+  {
+   "id": "C80",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C81",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C82",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C83",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C84",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C85",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C86",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > Switch to light mode",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C87",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > More",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C88",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > Loading Loading the run...",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C89",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 02 Monitor > Jump to latest",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "P090",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review",
+    "04 Build"
+   ],
+   "url": "/#/build/1797255020022197370",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to dark mode"
+   ]
+  },
+  {
+   "id": "C91",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C92",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C93",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C94",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C95",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C96",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C97",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 04 Build > Switch to dark mode",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "P098",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review",
+    "05 Run"
+   ],
+   "url": "/#/run",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:Read the deployed use cases again"
+   ]
+  },
+  {
+   "id": "C99",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C100",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C101",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C102",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C103",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C104",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C105",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > Switch to light mode",
+   "after": "/#/run"
+  },
+  {
+   "id": "C106",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > 05 Run > Read the deployed use cases again",
+   "after": "/#/run"
+  },
+  {
+   "id": "P107",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "03 Review",
+    "Switch to dark mode"
+   ],
+   "url": "/#/review/1797255020022197370",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode"
+   ]
+  },
+  {
+   "id": "C108",
+   "verdict": "PASS",
+   "desc": "#/start > 03 Review > Switch to dark mode > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "P109",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "05 Run"
+   ],
+   "url": "/#/run",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:Read the deployed use cases again"
+   ]
+  },
+  {
+   "id": "C110",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C111",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C112",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C113",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C114",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C115",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "C116",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > Switch to light mode",
+   "after": "/#/run"
+  },
+  {
+   "id": "C117",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > Read the deployed use cases again",
+   "after": "/#/run"
+  },
+  {
+   "id": "P118",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "05 Run",
+    "go/inspire"
+   ],
+   "url": "/#/home",
+   "controls": [
+    "button:Discover",
+    "button:Analyze",
+    "button:How it works",
+    "button:Agent",
+    "button:What you get",
+    "button:Try it",
+    "button:Switch to dark mode",
+    "button:Get Started",
+    "a:go/inspire GitHub Issues page"
+   ]
+  },
+  {
+   "id": "C119",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > Discover",
+   "after": "/#/home"
+  },
+  {
+   "id": "C120",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > Analyze",
+   "after": "/#/home"
+  },
+  {
+   "id": "C121",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > How it works",
+   "after": "/#/home"
+  },
+  {
+   "id": "C122",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > Agent",
+   "after": "/#/home"
+  },
+  {
+   "id": "C123",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > What you get",
+   "after": "/#/home"
+  },
+  {
+   "id": "C124",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > Try it",
+   "after": "/#/home"
+  },
+  {
+   "id": "C125",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > Switch to dark mode",
+   "after": "/#/home"
+  },
+  {
+   "id": "C126",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > go/inspire > Get Started",
+   "after": "/#/start"
+  },
+  {
+   "id": "S127",
+   "verdict": "SKIPPED",
+   "desc": "#/start > 05 Run > go/inspire > go/inspire GitHub Issues page",
+   "reason": "external link"
+  },
+  {
+   "id": "P128",
+   "verdict": "PAGE",
+   "route": "#/start",
+   "path": [
+    "05 Run",
+    "01 Start"
+   ],
+   "url": "/#/start",
+   "controls": [
+    "button:go/inspire",
+    "button:01 Start",
+    "button:02 Monitor",
+    "button:03 Review",
+    "button:04 Build",
+    "button:05 Run",
+    "button:Switch to light mode",
+    "button:Start New Discovery"
+   ]
+  },
+  {
+   "id": "C129",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start > go/inspire",
+   "after": "/#/home"
+  },
+  {
+   "id": "C130",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start > 01 Start",
+   "after": "/#/start"
+  },
+  {
+   "id": "C131",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start > 02 Monitor",
+   "after": "/#/monitor/1797255020022197370"
+  },
+  {
+   "id": "C132",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start > 03 Review",
+   "after": "/#/review/1797255020022197370"
+  },
+  {
+   "id": "C133",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start > 04 Build",
+   "after": "/#/build/1797255020022197370"
+  },
+  {
+   "id": "C134",
+   "verdict": "PASS",
+   "desc": "#/start > 05 Run > 01 Start > 05 Run",
+   "after": "/#/run"
+  },
+  {
+   "id": "UNCLICKABLE",
+   "verdict": "INFO",
+   "items": []
+  }
+ ],
+ "finished": "2026-12-14T15:37:16.264Z"
+}
