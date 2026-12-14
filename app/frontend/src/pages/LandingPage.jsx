@@ -554,7 +554,7 @@ function LandingActions({ onStart, large = false, className = '', style }) { // 
   return (
     <div role="group" aria-label="Get started" data-landing-actions="" className={`flex flex-wrap items-center gap-3 ${className}`} style={style}>
       <button
-        type="button"
+        type="button" data-variant={large ? 'secondary' : 'primary'}
         onClick={onStart}
         className={`group inline-flex items-center gap-2.5 font-bold transition-[opacity,transform] duration-300 ${large ? 'text-db-red-fg underline underline-offset-4' : 'bg-linear-to-r from-primary-solid to-primary-solid-hover text-white rounded-xl hover:-translate-y-0.5'} ${size}`}
         style={large ? undefined : { boxShadow: START_GLOW }}
