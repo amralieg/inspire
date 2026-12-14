@@ -2973,13 +2973,13 @@ async function visibleSessionListUncached(req, warehouse_id, parsedDb, cap) {
   }
 }
 
-const SESSION_REFUSAL = 'You cannot open this session: you did not launch it and you cannot read every table it covers. Ask for access to the tables below.';
+const { SESSION_REFUSAL, sessionRefusalText } = PM_ERROR;
 // SEC-02 (F4): answers 403 {request:'person'} and returns true when the session is hidden from this person. Every route that names a session
 // calls it before it reads anything of that session.
 async function refuseHiddenSession(req, res, sessionId) {
   const hidden = await sessionHidden(req, sessionId);
   if (!hidden) return false;
-  PM_ERROR.sendFailure(res, 403, SESSION_REFUSAL, { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
+  PM_ERROR.sendFailure(res, 403, sessionRefusalText(hidden), { request: 'person', permissions: hidden.permissions || [], unreadable: hidden.unreadable || [] });
   return true;
 }
 
@@ -3471,7 +3471,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
     // SEC-01 (W7): a session whose scope the person cannot read is not opened: 403, no session content, a table-level SELECT to ask for.
     const hidden = await sessionHiddenFrom(req, session.session_id, session);
     if (hidden) {
-      return PM_ERROR.sendFailure(res, 403, 'You cannot open this session: you did not launch it and you cannot read every table it covers. Ask for access to the tables below.',
+      return PM_ERROR.sendFailure(res, 403, sessionRefusalText(hidden),
         { request: 'person', permissions: hidden.permissions, unreadable: hidden.unreadable });
     }
 
@@ -3520,6 +3520,7 @@ app.get('/api/inspire/session', requireToken, async (req, res) => {
 
     await overlayKilledRun(req, session);
     await attachRunCurrencies(req, inspire_database, [session]);
+    await attachEditRights(req, inspire_database, session);
     res.json({ session });
   } catch (err) {
     // Table might not exist yet — return null session
@@ -4528,6 +4529,14 @@ async function attachSessionProfiles(req, inspireDatabase, sessions) {
 }
 
 // List all sessions (for results page - pick which session to view)
+// D00-5b / C74-REVIEW-PUT-ONLOAD: what this person may do to a session row (the run-wide save rule: launcher or App manager). The list and the single
+// session read answer it alike, so every page that writes with no click (the auto value run) asks the row, never guesses.
+async function attachEditRights(req, inspire_database, s, managerMemo = new Map()) {
+  const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} }, managerMemo: { value: managerMemo } });
+  s.mayEdit = (await routePolicy.verdictFor('POST /api/inspire/docs/save', asked)).allowed === true;
+  s.mayRename = (await routePolicy.verdictFor('POST /api/inspire/usecase-name', asked)).allowed === true; // D-C52-20: the launcher may rename its use cases
+}
+
 app.get('/api/inspire/sessions', requireToken, async (req, res) => {
   try {
     const { inspire_database, warehouse_id } = req.query;
@@ -4572,11 +4581,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
 
     // D00-5b (RC7W-W2-03, RC7W-W5-06): mayEdit is the answer of the run-wide save rule (launcher or App manager), so a reader's Review page makes no owners-only call.
     const managerMemo = new Map();
-    await Promise.all(sessions.map(async (s) => {
-      const asked = Object.create(req, { query: { value: { inspire_database, session_id: String(s.session_id) } }, body: { value: {} }, managerMemo: { value: managerMemo } });
-      s.mayEdit = (await routePolicy.verdictFor('POST /api/inspire/docs/save', asked)).allowed === true;
-      s.mayRename = (await routePolicy.verdictFor('POST /api/inspire/usecase-name', asked)).allowed === true; // D-C52-20: the launcher may rename its use cases
-    }));
+    await Promise.all(sessions.map((s) => attachEditRights(req, inspire_database, s, managerMemo)));
 
     res.json({ sessions, truncated });
   } catch (err) {
