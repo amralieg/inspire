@@ -5,3 +5,5 @@ REQ-UPG-01-open-usecase PASS #/review/1797234864338951397, clicked the N01-U01 r
 REQ-UPG-01-settings-selection FAIL-UNPROVEN clicked Edit on the value box in that panel (button[aria-label="Edit value"], forced click): the value dialog with "How the MVP measures it" did not open, so money 1250 USD / kpi revenue / holdout 0.15 are NOT shown in the UI; no data-measure-row elements found. Not a confirmed product bug: the click may need a different target or the v1 answers shape may not render in the shape-2 dialog
 REQ-UPG-01-profile-selected FAIL-UNPROVEN "Upgrade profile" text not found on #/monitor, #/runs or #/start at either viewport (profile exists via API, upg2); the seeded session shows no "Profile:" badge, so where the UI shows/selects it is unknown
 Not worked: a third walk (time budget 1200s reached); opening the dialog by the card's Calculate/Edit control in the list row; any code change.
+Next: a walk that clicks the list-row value Edit and reads [data-measure-row], plus the Start profile picker.
+BLOCKED settings-selection and profile rows unproven in the UI (value dialog did not open); time budget reached
