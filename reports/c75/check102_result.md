@@ -10,3 +10,4 @@ Still present: MoneyRuleEditor.jsx (ImplementWizard.jsx:3019, `data-money-part` 
 Verdict: REQ-102 "fixed / equation / data figure / vibe box chosen on the Measure step" is superseded by REQ-473. The LIVE-PASS in the ledger no longer holds for the current build. Whether the value wizard still offers these methods is not walked here (non-goal: no fixes). Suggest the ledger mark REQ-102 SUPERSEDED-BY REQ-473 or re-scope it to the value wizard.
 
 Not done: my-adp walk, screenshots, viewport checks.
+DONE 4699a17ce
