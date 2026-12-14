@@ -132,3 +132,13 @@ test('queueOf offers every open signal when the filter names action_status and t
   assert.equal(queueOf(rows, queue).length, 7, 'N open signals give N records, never "Nothing needs you"');
   assert.deepEqual(queueOf(rows, { ...queue, filter: "action_status = 'done'" }).map((r) => r.record_key), ['X']);
 });
+
+// REQ-445 / C72-GENAPP-NODECISION: a generated row DOES carry the `action_status` column, holding null until someone acts, so the filter
+// must fall back to the record status when the column is null, not only when it is absent. Fails on the absent-column-only rule (0 of 7).
+test('queueOf offers every open signal when the rows carry action_status as null', () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({ record_key: `S${i}`, value: i, action_status: null, _inspire_status: null }));
+  rows.push({ record_key: 'X', value: 99, action_status: null, _inspire_status: 'Done' });
+  rows.push({ record_key: 'Y', value: 98, action_status: 'open', _inspire_status: null });
+  const queue = { filter: "action_status = 'open'", order: null, cohort_column: null };
+  assert.equal(queueOf(rows, queue).length, 8, '7 null-status signals plus the row whose own column says open');
+});

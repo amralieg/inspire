@@ -7,7 +7,7 @@ import { DISMISSED, DONE, statusKind } from './records.js';
 const CLAUSE = /^\s*([A-Za-z_][\w]*)\s*(=|!=|>=|<=|>|<)\s*('([^']*)'|"([^"]*)"|-?\d+(?:\.\d+)?)\s*$/;
 const num = (v) => (v === null || v === '' || typeof v === 'boolean' ? NaN : Number(v));
 
-// queue.filter is "column op value" clauses joined by AND. The columns "status" and "action_status" (what the AI writes for it) read the record's action status when the row has no such column.
+// queue.filter is "column op value" clauses joined by AND. The columns "status" and "action_status" (what the AI writes for it) read the record's action status when the row has no such column or holds null there (generated rows carry action_status as null until someone acts).
 const STATUS_COLUMNS = ['status', 'action_status'];
 function clauseTest(text) {
   const m = CLAUSE.exec(text);
@@ -16,7 +16,7 @@ function clauseTest(text) {
   const quoted = single ?? double;
   const want = quoted ?? Number(raw);
   return (row) => {
-    const have = STATUS_COLUMNS.includes(column) && !Object.prototype.hasOwnProperty.call(row, column) ? statusKind(row._inspire_status) : row[column];
+    const have = STATUS_COLUMNS.includes(column) && row[column] == null ? statusKind(row._inspire_status) : row[column];
     if (have == null) return false;
     const both = typeof want === 'number' && Number.isFinite(num(have));
     const a = both ? num(have) : String(have);
