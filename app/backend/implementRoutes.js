@@ -2148,7 +2148,7 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       sendError(res, err);
     }
-  }));
+  }, undefined, { joinOnlyTold: true }));
 
   // REQ-802: the one place an Uninstall version is queued from a use case's newest built version (REQ-460 holders and the bulk Uninstall use it).
   // Returns null when the use case has nothing built.
