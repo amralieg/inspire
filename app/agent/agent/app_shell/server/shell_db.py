@@ -192,13 +192,16 @@ class UrlSession:
     """The one HTTP client of the App, on the standard library: the Apps runtime installs only what requirements.txt names, so the
     shell never imports requests or the Databricks SDK (C66-C47004-CHIP: every /api route answered 500 on ModuleNotFoundError)."""
 
+    def __init__(self, opener):
+        self.opener = opener
+
     def request(self, method, url, headers=None, params=None, data=None, timeout=60):
         if params:
             url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params, doseq=True)
         body = data.encode("utf-8") if isinstance(data, str) else data
         call = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
         try:
-            with urllib.request.urlopen(call, timeout=timeout) as answer:
+            with self.opener.open(call, timeout=timeout) as answer:
                 return Reply(answer.status, answer.headers, answer.read())
         except urllib.error.HTTPError as error:
             return Reply(error.code, error.headers, error.read())
@@ -206,7 +209,7 @@ class UrlSession:
 
 def service_principal_headers(env, session=None, clock=time.time):
     """The App's own OAuth client-credentials token (DATABRICKS_CLIENT_ID / DATABRICKS_CLIENT_SECRET, set by the Apps platform), refreshed a minute before it ends."""
-    session, lock, cached = session or UrlSession(), threading.Lock(), {"token": "", "until": 0.0}
+    session, lock, cached = session or Workspace(env.get('DATABRICKS_HOST', ''), None).session, threading.Lock(), {"token": "", "until": 0.0}
 
     def headers() -> dict:
         with lock:
@@ -231,7 +234,7 @@ class Workspace:
         self.sleep, self.clock = sleep, clock
         self.blocked = ()
         self.query_tags = list(query_tags or [])
-        self.session = session or UrlSession()
+        self.session = session or UrlSession(urllib.request.build_opener())  # the one network site of the shell: the workspace host
 
     def call(self, method: str, path: str, body=None, params=None, timeout: int = 60) -> dict:
         for attempt in range(1, BUSY_ATTEMPTS + 1):
