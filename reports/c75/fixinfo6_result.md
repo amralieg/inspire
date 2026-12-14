@@ -1,2 +1,2 @@
 fixinfo6-mainBundle FIXED root cause: committed app/frontend/dist held stale duplicate hashed assets (two ImplementPage-*, two LaunchPage-*, plus others), so "exactly one later file holds the panel" and the launch-page lookup failed; no source change pulled a page into the main bundle (main file 927852 B, 0 panel markers). Fix: clean rebuild committed in 20fac9077 (npm run build, test and budget untouched). Local: mainBundle.ui.test.mjs 4/4 pass; noCompanyNames 9/9; notebook cmp ok, bundle-agent-notebook no diff. CI not submitted.
-DONE b7e754610
+DONE a3ee2b6c5
