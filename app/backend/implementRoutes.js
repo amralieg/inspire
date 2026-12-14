@@ -3973,8 +3973,7 @@ function registerImplementRoutes(app, deps) {
             continue; // English keeps its deterministic text when the model cannot be reached
           }
           reached = true;
-          const reply = asked.got.data && asked.got.data.choices && asked.got.data.choices[0] && asked.got.data.choices[0].message;
-          got = DT.readTranslations((reply && reply.content) || '', chunkKeys);
+          got = DT.readTranslations(FB.replyContent(asked.got.data), chunkKeys); // C70: a model's content may be a list of parts (reasoning block, then text)
         }
         for (const k of chunkKeys) {
           if (typeof got[k] === 'string') out[k] = got[k];
@@ -3988,7 +3987,7 @@ function registerImplementRoutes(app, deps) {
   });
 
   // C28 (REQ-571): the story of one use case as an infographic. The model picks the scenario and writes the slot text; the reply is validated
-  // (lib/infographicPick.mjs, shared with the browser), junk is asked once more, then refused with 502 and the browser draws its own fallback.
+  // (lib/infographicPick.mjs, shared with the browser), junk is asked once more, then answered 200 with the use case's own pick (source 'fallback'); the browser then draws its richer fallback.
   app.post('/api/inspire/docs/infographic-pick', requireToken, async (req, res) => {
     try {
       appReadToken(req);
@@ -4005,21 +4004,28 @@ function registerImplementRoutes(app, deps) {
       const orientation = req.body?.orientation || '';
       if (orientation && !['landscape', 'portrait'].includes(orientation)) throw I.badRequest('orientation must be landscape or portrait.');
       const messages = IG.buildMessages({ useCase, vibe: (vibe || '').trim(), scenario, orientation });
-      let reached = false;
+      let reached = false; let maxTokens = FB.JSON_ANSWER_MAX_TOKENS;
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        const asked = await askChatModelOnce(req, messages, FB.JSON_ANSWER_MAX_TOKENS);
+        // C70-INFOGRAPHIC-502: a reasoning model's thinking counts against max_tokens and cut the JSON (finish_reason length, empty or half a
+        // reply: 2 of 6 live runs). Picking a concept needs no deep reasoning: reasoning_effort low (`low`, for the families that take it), and a
+        // reply cut by the limit is asked again with four times the room (the same prompt would be cut the same way).
+        const asked = await askChatModelOnce(req, messages, maxTokens, true);
         if (!asked.got) {
           if (!reached) throw I.badRequest(`No model could design the infographic: ${asked.reason}`, 503);
           continue;
         }
         reached = true;
-        const reply = asked.got.data && asked.got.data.choices && asked.got.data.choices[0] && asked.got.data.choices[0].message;
-        for (const obj of DT.objectsIn((reply && reply.content) || '')) {
+        const choice = asked.got.data && asked.got.data.choices && asked.got.data.choices[0];
+        if (choice && choice.finish_reason === 'length') maxTokens = FB.JSON_ANSWER_MAX_TOKENS * 4;
+        // C70-INFOGRAPHIC-502 (root cause): a Claude endpoint answers with a LIST of parts (a reasoning block, then the text, fenced); indexOf on that
+        // list found no '{' so every valid pick was read as nothing. FB.replyContent joins the text parts.
+        for (const obj of DT.objectsIn(FB.replyContent(asked.got.data))) {
           const pick = IG.validatePick(obj, scenario);
-          if (pick) return res.json({ pick });
+          if (pick) return res.json({ pick, source: 'model' });
         }
       }
-      throw I.badRequest('The model did not return a usable infographic.', 502);
+      // C70-INFOGRAPHIC-502: a model that fails twice gives the page the use case's own pick (200), never a 502 and never a blank.
+      return res.json({ pick: IG.fallbackFromUseCase(useCase, scenario), source: 'fallback' });
     } catch (err) {
       return sendError(res, err);
     }

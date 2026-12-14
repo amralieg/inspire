@@ -28,7 +28,8 @@ function policyPath(table, pageToken = '') {
 const PROBE_CHUNK = 50;
 const POLICY_PARALLEL = 16;
 // A scope of thousands of tables answers the policy reads through one rolling pool this wide (a slice of 16 waited for its slowest read).
-const POLICY_SCOPE_PARALLEL = 64;
+// C65-CLS5K: live, one read took 0.31-0.34 s at 64 and at 128 wide with no 429, so 4,900 reads take about 13 s at 128 (25 s at 64).
+const POLICY_SCOPE_PARALLEL = 128;
 async function inPool(items, size, fn) {
   const out = new Array(items.length);
   let next = 0;

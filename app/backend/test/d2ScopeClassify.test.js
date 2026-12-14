@@ -469,3 +469,40 @@ test('c46-SCALE-01: 5,000 tables in 60 schemas: follow-ups on pending tables ask
   assert.equal(parentAsks, 0, 'no catalog or schema prompt in a follow-up on tables');
   assert.ok(calls <= 4, `${calls} follow-up calls`);
 });
+
+// C65-CLS5K (REQ-793): live, 100 picked schemas of 50 tables (5,000) took three classify requests (45 s, 45 s, 37 s) before Classify's Next unlocked,
+// because the table calls ran 4 at a time: a 300-table model call takes about 18 s, so a 45 s request finished 8 of the 17 calls (2,400 tables) and
+// cut the rest. Here time runs 10x faster (a 4.5 s request, a model call of 20 ms + 6 ms per item, so 300 tables take 1.82 s). The first request now
+// sorts every table, so Next waits for one request, not three.
+test('C65-CLS5K: 5,000 picked tables in 100 schemas are all sorted in the first classify request at the live model pace', async () => {
+  const { classifyScope } = load();
+  const schemas = Array.from({ length: 100 }, (_, i) => `s${String(i).padStart(3, '0')}`);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let peak = 0;
+  let live = 0;
+  const deps = {
+    query: async (sql) => {
+      if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'c', comment: '' }];
+      if (/\.schemata/i.test(sql)) return schemas.map((s) => ({ catalog_name: 'c', schema_name: s, comment: '' }));
+      if (/\.tables/i.test(sql)) return schemas.flatMap((s) => Array.from({ length: 50 }, (_, k) => ({ table_catalog: 'c', table_schema: s, table_name: `t${k}`, table_type: 'MANAGED', comment: '' })));
+      return [];
+    },
+    ask: async (prompt) => {
+      const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+      live += 1; peak = Math.max(peak, live);
+      await sleep(20 + 6 * lines.length);
+      live -= 1;
+      if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|p|b`).join('\n');
+      if (/SCHEMAS of/.test(prompt)) return lines.map(([, n]) => `${n}|b`).join('\n');
+      return lines.map(([, n]) => `${n}|p|m`).join('\n');
+    },
+    now: Date.now,
+  };
+  const out = await classifyScope(deps, { picks: schemas.map((s) => `c.${s}`), chosen: true, budgetMs: 4500 });
+  let tables = 0;
+  let pending = 0;
+  walk(out.catalogs, (n) => { if (n.level === 'table') { tables += 1; if (n.pending) pending += 1; } });
+  assert.equal(tables, 5000);
+  assert.equal(pending, 0, `${pending} of 5,000 tables were left for a follow-up request (${peak} model calls at once)`);
+  assert.equal(out.partial, false);
+});
