@@ -42,7 +42,10 @@ fi
 RELEASE_DIR="$APP_ROOT/dist/release"
 echo "==> 1) Build the release into $RELEASE_DIR"
 rm -rf "$RELEASE_DIR"
-python3 "$APP_ROOT/installer/release.py" build --assets "$INSPIRE_ASSETS_DIR" --out "$RELEASE_DIR"
+# release.py build requires --tag, and the tag must name the __AGENT_VERSION__ the build carries (REQ-1081).
+INSPIRE_TAG="${INSPIRE_TAG:-$(grep -rhoE '^__AGENT_VERSION__ = "v[0-9]\.[0-9]\.[0-9]"' "$APP_ROOT/agent/agent/inspire_lib.py" | head -1 | cut -d'"' -f2)}"
+: "${INSPIRE_TAG:?Set INSPIRE_TAG (vX.Y.Z) or fix the __AGENT_VERSION__ lookup}"
+python3 "$APP_ROOT/installer/release.py" build --assets "$INSPIRE_ASSETS_DIR" --out "$RELEASE_DIR" --tag "$INSPIRE_TAG"
 
 USER_EMAIL="$( "${DB[@]}" current-user me -o json | python3 -c "import json,sys; print(json.load(sys.stdin)['userName'])")"
 FOLDER="/Workspace/Users/${USER_EMAIL}/inspire-install"
