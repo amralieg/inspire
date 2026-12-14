@@ -1,0 +1,270 @@
+go/inspire
+v1.6.2-rc.7
+01
+Start
+02
+Monitor
+03
+Review
+04
+Build
+05
+Run
+inspire_test_nonadmin
+AI: ready
+Monitor
+
+Follow go/inspire as it reads your data and writes your use cases.
+
+Open Job Run
+Try again
+More
+
+Prompt cache: 0% cached · $0 saved
+
+Setup
+Understand the business
+Read the data
+Write use cases
+Group into domains
+Score and rank
+Build Databricks AI instructions
+Write documents
+No use cases produced
+
+The run produced no use cases. Open the run log to see which step failed, then run again.
+
+11m 38s
+Databricks job: Finished
+
+LiveWalk, started Dec 14, 2026, 4:52 AM
+
+Discovery: summary figures kept from the AI
+No strategy given, so go/inspire uses common business goals
+
+What you can do
+
+Next step: point the run at tables that hold your business data, or pick a lower Use Cases Quality under Advanced Settings when you start it, then run again.
+
+Copy what to send
+
+Copies the run and its error, to send to whoever looks after go/inspire.
+
+Arriving now
+14 use cases so far, before dedup (duplicates may remain)
+AI-P1_1-U1
+
+Segment Events by Participation
+
+AI-P1_1-U2
+
+Detect Unusual Attendance Drops
+
+AI-P1_1-U3
+
+Forecast Event Attendance Demand
+
+AI-P1_1-U4
+
+Extract Themes from Event Notes
+
+AI-P1_1-U5
+
+Prioritize Events by Member Reach
+
+AI-P1_1-U6
+
+Spot Members At Risk of Disengagement
+
+1
+
+Segment Events by Participation
+
+2
+
+Detect Unusual Attendance Drops
+
+3
+
+Forecast Event Attendance Demand
+
+4
+
+Extract Themes from Event Notes
+
+5
+
+Prioritize Events by Member Reach
+
+6
+
+Spot Members at Risk of Disengagement
+
+7
+
+Classify Event Status Exceptions
+
+AI-P1_1-U7
+
+Classify Event Status Exceptions
+
+DISCOVERY EFFORT SAVED
+$21K
+84 hours at $250 an hour
+Typical rates; change them in Settings
+What go/inspire is doing
+
+go/inspire is working on databricks ai check
+
+go/inspire has completed databricks ai check
+
+go/inspire is working on database setup
+
+go/inspire has completed database setup
+
+go/inspire is working on context extraction
+
+go/inspire has completed context extraction
+
+Understanding Business Priorities
+
+go/inspire has completed understanding business priorities
+
+go/inspire is working on filter business tables
+
+go/inspire has completed filter business tables
+
+go/inspire is working on reading data evidence
+
+go/inspire has completed reading data evidence
+
+go/inspire is working on use case ai-p1 1-u1
+
+go/inspire has completed use case ai-p1 1-u1
+
+go/inspire is working on use case ai-p1 1-u2
+
+go/inspire has completed use case ai-p1 1-u2
+
+go/inspire is working on use case ai-p1 1-u3
+
+go/inspire has completed use case ai-p1 1-u3
+
+go/inspire is working on use case ai-p1 1-u4
+
+go/inspire has completed use case ai-p1 1-u4
+
+go/inspire is working on use case ai-p1 1-u5
+
+go/inspire has completed use case ai-p1 1-u5
+
+go/inspire is working on use case ai-p1 1-u6
+
+go/inspire has completed use case ai-p1 1-u6
+
+go/inspire is working on writing use cases
+
+go/inspire has completed writing use cases
+
+Generating Use Cases
+
+go/inspire has completed generating use cases
+
+go/inspire is working on use case ai-p1 1-u7
+
+go/inspire has completed use case ai-p1 1-u7
+
+go/inspire is working on domain/subdomain clustering
+
+go/inspire has completed domain/subdomain clustering
+
+go/inspire is working on global semantic dedup
+
+go/inspire has completed global semantic dedup
+
+Reviewing and Removing Duplicates
+
+go/inspire has completed reviewing and removing duplicates
+
+go/inspire is working on use cases review
+
+go/inspire has completed use cases review
+
+go/inspire is working on g+q integrity checks
+
+go/inspire has completed g+q integrity checks
+
+go/inspire is working on combined value+quality scoring
+
+go/inspire has completed combined value+quality scoring
+
+Ranking Use Cases
+
+go/inspire has completed ranking use cases
+
+go/inspire is working on inspire score
+
+go/inspire has completed inspire score
+
+Checking the Data Signal
+
+go/inspire has completed checking the data signal
+
+go/inspire is working on data signal check
+
+go/inspire has completed data signal check
+
+go/inspire is working on quality bar
+
+go/inspire has completed quality bar
+
+go/inspire is working on strategy alignment
+
+go/inspire has completed strategy alignment
+
+Aligning Use Cases to the Strategy
+
+go/inspire has completed aligning use cases to the strategy
+
+go/inspire is working on best of best
+
+go/inspire has completed best of best
+
+Writing the Full Text of Selected Use Cases
+
+go/inspire has completed writing the full text of selected use cases
+
+go/inspire is working on phase l production checks
+
+go/inspire has completed phase l production checks with caution: Phase L: 18/19 checks passed
+
+Building Executive Summary
+
+go/inspire has completed building executive summary
+
+go/inspire is working on generation
+
+go/inspire has completed generation
+
+go/inspire is working on markdown catalog
+
+go/inspire has completed markdown catalog
+
+go/inspire is working on csv catalog
+
+go/inspire has completed csv catalog
+
+go/inspire is working on phase o run-artifact persist
+
+go/inspire has completed phase o run-artifact persist
+
+go/inspire is working on selection funnel
+
+go/inspire has completed selection funnel
+
+go/inspire pipeline completed
+
+Completed
+
+Every step
+16 stages · 38 steps

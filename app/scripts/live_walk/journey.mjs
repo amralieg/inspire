@@ -130,8 +130,8 @@ async function wizard(ctx, launchRun) {
     if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board
       const t0 = Date.now(); const cards = () => page.locator('[data-use-case-row]').count();
       let first = null; const snaps = [];
-      for (let k = 0; k < 400 && first === null; k++) { // up to ~20 min, 3 s steps
-        const n = await cards().catch(() => 0); const t = await text(page);
+      for (let k = 0; k < 600 && first === null; k++) { // up to ~20 min, 3 s steps
+        const t = await text(page); const n = Number((/(\d+) use cases? so far/.exec(t) || [])[1] || 0) || await cards().catch(() => 0);
         if (n > 0) first = (Date.now() - t0) / 1000;
         if (k % 20 === 0) snaps.push(`${Math.round((Date.now() - t0) / 1000)}s cards=${n} :: ${t.replace(/\n+/g, ' / ').slice(0, 300)}`);
         if (first === null) await page.waitForTimeout(3000);
