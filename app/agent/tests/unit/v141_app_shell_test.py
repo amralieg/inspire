@@ -7,6 +7,8 @@ import sys
 
 import pytest
 
+from v120_artifacts_support import TEST_HOST
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SERVER = os.path.join(ROOT, "agent", "app_shell", "server")
 if SERVER not in sys.path:
@@ -988,7 +990,7 @@ def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_a
     for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
         monkeypatch.setitem(sys.modules, name, None)
     for name in ("no_proxy", "NO_PROXY"):
-        monkeypatch.setenv(name, "127.0.0.1")  # a CI runner's proxy settings must not intercept the loopback server
+        monkeypatch.setenv(name, TEST_HOST)  # a CI runner's proxy settings must not intercept the test server
     seen = []
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -1011,10 +1013,10 @@ def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_a
         def log_message(self, *args):
             pass
 
-    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    server = http.server.HTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5: serverless refuses TCP to the loopback literal, the runner exports its own IPv4
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        host = f"http://127.0.0.1:{server.server_port}"
+        host = f"http://{TEST_HOST}:{server.server_port}"
         ws = shell_db.Workspace(host, lambda: {"Authorization": "Bearer person"})
         assert ws.call("GET", "/api/2.0/ok", params={"a": "1"}) == {"ok": True}
         with pytest.raises(shell_db.QueryError, match="HTTP 403: no access"):
@@ -1027,3 +1029,10 @@ def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_a
         assert shell_core.sp_workspace_factory().auth_headers() == {"Authorization": "Bearer sp-token"}
     finally:
         server.shutdown()
+
+
+def test_the_no_requests_shell_test_binds_the_runners_test_host_not_the_loopback_literal():
+    # C77: serverless refuses TCP to 127.0.0.1 (Connection refused on python_12of16), so a test server binds TEST_HOST (sync Q-C22-5).
+    import inspect
+    source = inspect.getsource(test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_apps_runtime_does_not_install)
+    assert "127.0.0.1" not in source and source.count("TEST_HOST") >= 3
