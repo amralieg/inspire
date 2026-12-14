@@ -35,6 +35,12 @@ test('a reader (mayEdit false): no value/answers PUT and no docs/save POST', asy
   try { await wait(8000); assert.deepEqual([be.calls.puts.length, be.calls.saves.length], [0, 0]); } finally { await ui.close?.(); }
 });
 
+// C74-REVIEW-PUT-ONLOAD: a row that does not say mayEdit (not answered yet) is not a yes: opening Review writes nothing.
+test('a session row with no mayEdit answer: no value/answers PUT on load (C74-REVIEW-PUT-ONLOAD)', async () => {
+  const { be, ui } = await open(undefined);
+  try { await wait(8000); assert.equal(be.calls.puts.length, 0); } finally { await ui.close?.(); }
+});
+
 test('the launcher (mayEdit true): the auto-value PUT still happens', async () => {
   const { be, ui } = await open(true);
   try {
