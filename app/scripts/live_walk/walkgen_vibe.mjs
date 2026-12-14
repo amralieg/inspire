@@ -1,4 +1,4 @@
-// REQ-800 vibe step: on an MVP that is built, open "Add or change features", type one vibe, click Rebuild, wait for the rebuild, report the App link.
+// REQ-800 vibe step: on an MVP that is built, open "Add or change features", type one vibe, click Add vibe, click Rebuild, wait for the rebuild, report the App link.
 // --session ID [--uc ID] --out DIR [--vp desktop|laptop] [--vibe "text"] [--wait-min 40]. Row id VIBE_<vp>. Rerun walkgen_app.mjs on the printed link to prove the App still works.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, mark, since, APP } from './walklib.mjs';
@@ -14,6 +14,7 @@ try {
   await open.click();
   const dlg = page.locator('[data-vibe-features-dialog]'); await dlg.waitFor({ timeout: 30000 });
   const box = dlg.locator('textarea').first(); await box.fill(vibe); await page.waitForTimeout(1500); await shot('typed');
+  await dlg.getByRole('button', { name: 'Add vibe' }).click(); await dlg.locator('[data-rebuild]').waitFor({ timeout: 30000 }); await page.waitForTimeout(1000); await shot('added');
   const rb = dlg.locator('[data-rebuild]'); for (let i = 0; i < 20 && (await rb.isDisabled()); i++) await page.waitForTimeout(2000);
   await rb.click(); await page.waitForTimeout(6000); await shot('rebuilding');
   const waits = [];
