@@ -8,8 +8,8 @@ ap.add_argument("--app", required=True)
 ap.add_argument("--base", required=True, help="workspace folder that receives scripts and results")
 ap.add_argument("script")
 ap.add_argument("name")
-ap.add_argument("extra", nargs="*")
-a = ap.parse_args()
+ap.add_argument("extra", nargs="*", default=[])
+a, rest = ap.parse_known_args(); a.extra += rest
 ws = f"{a.base}/{a.name}_{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
 here = os.path.dirname(os.path.abspath(__file__))
 subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
