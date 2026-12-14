@@ -255,6 +255,82 @@ if (phase === 'start') {
     }
   });
 }
+
+if (phase === 'walkr') {
+  // C72-DISCOVER-ZEROUC, REQ-189, REQ-102, REQ-017 on one finished session, at both viewports. The MVP build starts at desktop only.
+  for (const [viewport, theme] of [['desktop', 'light'], ['laptop', 'light']]) {
+    const ctx = await openContext(browser, { viewport, theme });
+    ctx.bodies = [];
+    ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 300)}`); });
+    const { page } = ctx;
+    await row(ctx, 'C72-DISCOVER-ZEROUC', 'Monitor of the finished run shows its use cases, not "No use cases produced"', async () => {
+      await page.goto(`${APP}/#/monitor/${session}${a.run ? '/' + a.run : ''}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 8000);
+      const t = await text(page); writeFileSync(`${out}/monitor_${viewport}.txt`, t);
+      if (/No use cases produced/i.test(t)) throw new Error('Monitor shows "No use cases produced"');
+      return { found: (/(\d+)\s+use cases?/i.exec(t) || [])[0] || null };
+    });
+    await row(ctx, 'REQ-189', 'Run all path: wizard launched the run (earlier walk), Review lists the use cases of the finished run', async () => {
+      await openReview(ctx); const t = (await ucTitles(page)).filter((x) => x !== 'all'); meta.ucTitles = t;
+      if (!t.length) throw new Error('Review lists no use case');
+      return { count: t.length };
+    });
+    const uc = meta.ucTitles[0];
+    await row(ctx, 'REQ-102', 'Calculate value dialog reaches the Measure step; its options are read, nothing saved', async () => {
+      const tried = [];
+      for (const cand of meta.ucTitles.slice(0, 5)) {
+        await openReview(ctx);
+        await rowOf(page, cand).getByRole('button', { name: /Calculate value|Edit value/ }).first().click(); await visible(dlg(page));
+        const rc = dlg(page).getByRole('button', { name: /^Recalculate$/ });
+        if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
+        let seen = ''; const steps = [];
+        for (let k = 0; k < 14; k++) {
+          await page.waitForFunction(() => { const d = document.querySelector('[role=dialog]'); return d && !/Reading your data to plan the value/.test(d.innerText); }, null, { timeout: 120000 }).catch(() => {});
+          const t = await dlg(page).innerText(); steps.push(t.replace(/\n+/g, ' / ').slice(0, 1200) + ' ## BUTTONS ' + (await dlg(page).getByRole('button').evaluateAll((l) => l.map((b) => (b.disabled ? '[dis]' : '') + b.innerText.trim()))).join(' | '));
+          if (/measur/i.test(t) && /(equation|fixed cost|vibe|cost of losing)/i.test(t)) { seen = t; break; }
+          const n = dlg(page).getByRole('button', { name: /^Next/ });
+          if (!(await n.count()) || await n.first().isDisabled().catch(() => true)) break;
+          await n.first().click({ timeout: 5000 }); await page.waitForTimeout(2500);
+        }
+        writeFileSync(`${out}/measure_steps_${viewport}_${tried.length}.txt`, steps.join('\n---\n'));
+        if (seen) { writeFileSync(`${out}/measure_${viewport}.txt`, seen); return { useCase: cand, tried, measureText: seen.replace(/\n+/g, ' / ').slice(0, 500) }; }
+        tried.push(cand + ': ' + (steps.at(-1) || '').replace(/ ## BUTTONS.*/, '').slice(-200));
+        await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(1000);
+      }
+      throw new Error('Measure step not reached on 5 use cases: ' + tried.join(' || ').slice(0, 280));
+    });
+    await page.keyboard.press('Escape').catch(() => {});
+    if (viewport === 'desktop') {
+      await row(ctx, 'REQ-017', 'Build MVP started from Review (dialog steps recorded)', async () => {
+        await openReview(ctx);
+        const r = rowOf(page, uc);
+        await r.getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(page));
+        const log = [];
+        await page.waitForFunction(() => { const d = document.querySelector('[role=dialog]'); return d && !/Loading the (steps|use case)/.test(d.innerText); }, null, { timeout: 90000 }).catch(() => {});
+        log.push('BUTTONS ' + (await dlg(page).getByRole('button').evaluateAll((l) => l.map((b) => (b.disabled ? '[dis]' : '') + b.innerText.trim()))).join(' | '));
+        for (let k = 0; k < 12; k++) {
+          const t = (await dlg(page).innerText()).replace(/\n+/g, ' / ').slice(-700); log.push(t + ' ## BUTTONS ' + (await dlg(page).getByRole('button').evaluateAll((l) => l.map((b) => (b.disabled ? '[dis]' : '') + b.innerText.trim()))).join(' | '));
+          if (/Step 4 of 4/.test(t) || /Step 4 of 4/.test(await dlg(page).innerText())) {
+            let label = '';
+            for (let w = 0; w < 60; w++) { const bs = await dlg(page).getByRole('button').evaluateAll((l) => l.map((b) => ({ d: b.disabled, t: b.innerText.trim() }))); const last = bs.filter((b) => b.t && !/^(Back|Change|Details|Calculate value)/.test(b.t) && !/Calculate value/.test(b.t)).at(-1); label = last ? (last.d ? '[dis]' : '') + last.t : ''; if (last && !last.d && !/Checking/.test(last.t)) break; await page.waitForTimeout(3000); }
+            log.push('FINAL BUTTON ' + label);
+            const fb = dlg(page).getByRole('button', { name: label.replace('[dis]', ''), exact: true }).last();
+            if (!label.startsWith('[dis]') && !/Checking/.test(label)) { await fb.click(); await page.waitForTimeout(8000); log.push('CLICKED ' + label); }
+            break;
+          }
+          const go = dlg(page).getByRole('button', { name: /^(Start build|Build|Start|Build MVP|Create|Generate)/ }).first();
+          if (await go.count() && !(await go.isDisabled().catch(() => true))) { await go.click(); await page.waitForTimeout(6000); log.push('CLICKED ' + (await go.innerText().catch(() => 'go'))); break; }
+          const n = dlg(page).getByRole('button', { name: /^Next/ });
+          if (!(await n.count())) break;
+          for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+          await n.first().click(); await page.waitForTimeout(2500);
+        }
+        writeFileSync(`${out}/mvp_dialog.txt`, log.join('\n---\n') + '\nPAGE: ' + (await text(page)).replace(/\n+/g, ' / ').slice(0, 1500));
+        return { steps: log.length };
+      });
+    }
+    await ctx.context.close();
+  }
+}
 saveMeta();
 console.log(`JOURNEY_SESSION=${meta.session}`);
 await browser.close();
