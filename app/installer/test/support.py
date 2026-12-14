@@ -192,7 +192,21 @@ def load_setup():
         import requests
     except ImportError:
         requests = types.ModuleType("requests")
-        requests.exceptions = types.SimpleNamespace(HTTPError=type("HTTPError", (Exception,), {}))
+        # mirrors the parts of requests the tests build: HTTPError(msg, response=...) and models.Response (C78-DEV-RED-REDACT)
+        class HTTPError(Exception):
+            def __init__(self, *args, response=None, **kwargs):
+                super().__init__(*args)
+                self.response = response
+
+        class Response:
+            def __init__(self):
+                self.status_code, self.url, self.headers, self._content = None, "", {}, b""
+
+            def json(self):
+                return json.loads(self._content)
+
+        requests.exceptions = types.SimpleNamespace(HTTPError=HTTPError)
+        requests.models = types.SimpleNamespace(Response=Response)
         requests.utils = types.SimpleNamespace(quote=lambda s: s)
         sys.modules["requests"] = requests
     spec = importlib.util.spec_from_file_location("inspire_setup_under_test", INSTALLER_DIR / "inspire_setup.py")
