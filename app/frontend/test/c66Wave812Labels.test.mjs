@@ -59,3 +59,10 @@ test('x-axis ticks of a narrow score range do not stack or sit under 40px apart'
   ticks.slice(1).forEach((t, i) => assert.ok(Math.abs(plot.nx(t) - plot.nx(ticks[i])) * 792 >= 39, `ticks ${ticks[i]} and ${t} are too close`));
   ticks.forEach((t) => assert.ok(plot.nx(t) >= -0.001 && plot.nx(t) <= 1.001));
 });
+
+// REQ-812 (fix812b): serverless runners render the bold 12px tag ~8.8 px per character; labels placed with a narrower width touched there.
+test('labels stay apart when the font is as wide as 9 px per character', () => {
+  const wide = (g) => [g.x - (g.t.length * 9 + 2) / 2, g.y - 12, g.x + (g.t.length * 9 + 2) / 2, g.y + 2];
+  const tags = placeTags(cluster, W, H, { leaders: true });
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(wide(g), wide(h)), `${g.t} overlaps ${h.t} at 9 px per character`)));
+});
