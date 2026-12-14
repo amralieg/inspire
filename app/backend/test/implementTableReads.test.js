@@ -98,7 +98,7 @@ test('columns and values of every table, the use case\u2019s own included, are r
 
 const { RUN_NO_APP_TOKEN } = require('../lib/ucReads');
 const cannotRead = (names) => `The App can't read ${names}. Pick tables and files the App can read, or ask your data owner for access`; // file paths
-const tableCannotRead = () => "The App can't read this source table. Pick tables the App can read, or ask your data owner for access";
+const tableCannotRead = () => "You can't read 1 source table; ask the owner for SELECT";
 const insertedSpec = (made) => JSON.parse(made.sqlCalls.find((c) => /^INSERT/.test(String(c.sql)) && String(c.sql).includes('__inspire_implement'))
   .parameters.find((p) => p.name === 'spec').value);
 const DB = { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42' };

@@ -10,7 +10,7 @@ const PERSON_EMAIL = ['pat.lee', 'example.com'].join('@');
 const APP_ENV = { NODE_ENV: 'production', DATABRICKS_CLIENT_ID: 'inspire-client', DATABRICKS_CLIENT_SECRET: 'inspire-secret', INSPIRE_WAREHOUSE_ID: 'wh' };
 const { RUN_NO_APP_TOKEN } = require('../lib/ucReads');
 const cannotRead = (names) => `The App can't read ${names}. Pick tables and files the App can read, or ask your data owner for access`; // file paths
-const tableCannotRead = () => "The App can't read this source table. Pick tables the App can read, or ask your data owner for access";
+const tableCannotRead = () => "You can't read 1 source table; ask the owner for SELECT";
 const scopeOf = (workspace) => launched(workspace)[0].body.tasks[0].notebook_task.base_parameters['01_uc_metadata'];
 
 const SEES = {
@@ -341,11 +341,11 @@ test('a whole catalog list reads in pages of 1,000, skips the warehouse when Uni
   }, { '/api/2.1/unity-catalog/catalogs': paged });
 });
 
-test('table reads say this source table or N source tables and never name the id in the sentence; the ids stay in unreadable (must-exclude for files)', () => {
+test('table reads say N source tables and never name the id in the sentence; the ids stay in unreadable (must-exclude for files)', () => {
   const U = require('../lib/ucReads');
   assert.equal(U.runUnreadableTablesText(['hr.p.salaries']), tableCannotRead());
   assert.equal(U.runUnreadableTablesText(['main.s.a', 'main.s.b']),
-    "The App can't read 2 source tables. Pick tables the App can read, or ask your data owner for access");
+    "You can't read 2 source tables; ask the owner for SELECT");
   assert.doesNotMatch(U.runUnreadableTablesText(['main.s.a', 'main.s.b']), /main\.s\./);
   assert.equal(U.runUnreadableText(['/Workspace/Users/someone/strategy.json']), cannotRead('/Workspace/Users/someone/strategy.json'));
 });
