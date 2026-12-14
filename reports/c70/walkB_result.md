@@ -1,12 +1,9 @@
-REQ-E2E-01 BLOCKED build dev 8674b5d57f9 installed on my-aws App inspire-fw2-aws (deployment 2026-12-13T22:54Z SUCCEEDED, bundle serves index-BDhd-m9j.js); the App redirects to browser OAuth and no logged-in browser or permitted token exists on this Arclet, so no click walk. Ledger row is OPEN with a full-chain Discover to MVP definition: not walkable in one 60-min slot
-REQ-812 BLOCKED same cause (needs authenticated browser); fix commits f61577a79, 1712eb91d; ledger row says OPEN awaiting Amr OK on the wireframe, so the row is not DEV
-REQ-C47-004 BLOCKED same cause; fix 652b7fff4 (chip guard); no ledger row found by that id
-REQ-C65-005 BLOCKED no ledger row and no commit carry this id on origin/dev: no acceptance check to walk
-REQ-AUD-03 BLOCKED same cause; ledger row says BUILT, needs one walk scenario per access-matrix cell
-C68-DATA-ACCESS-ALL BLOCKED same cause; fix c69e4eb90 (merge 303454e6f)
-C68-DATA-EXPAND-SCHEMAS BLOCKED same cause; fix e1f7e0122 (merge 303454e6f)
-C66-DOCS-EXPORT404 BLOCKED same cause; fix 299c7e63a
-C66-C47004-CHIP BLOCKED same cause; no commit names this id, probably 652b7fff4 (REQ-C47-004)
-C66-W09-ENOENT BLOCKED same cause; fix 0cf32b90e; partial evidence only: the install wrote agent_notebooks/ and inspire_discover/inspire_generate notebooks beside the App, no ENOENT at install, Start not clicked
-Skipped: no destructive step. Left behind: scratch volume folder /Volumes/amr_ali_cat/bench_mirror_stage/stage/walkb (370 MB tar, delete is Amr's call) and the install folder inspire_install/8674b5d57f_20261213T225153Z. Ask script: ~/c70/walkB/amr-asks.sh
-BLOCKED browser login to the scratch App needs Amr (OAuth); rebuild with release.py build + build_assets.py cache seeded from the rc.6 assets worked offline
+INSTALL dev 8674b5d57f9 on my-aws App inspire-fw2-aws (https://inspire-fw2-aws-7474654331476930.aws.databricksapps.com), served asset index-BDhd-m9j.js = the local build (walk run 1025975210791771). Walks run as the walk SP (my-aws runs: probe 1025975210791771, docsgen 805027370269840, docsro 1060292473584157).
+C66-DOCS-EXPORT404 PENDING docs for session 956604 generated and listed with no 404 (docsgen D04_list, D0501-D0504 PASS), but the defect needs a later Discover of the same business first: the Start row below launches it, then the Docs list is re-walked. docsro on a session without docs failed on a harness wait (Review list), coordinator says fixed on a branch, not rerun
+C70-INFOGRAPHIC-502 FAIL docsgen run 805027370269840 D03_single_make: POST /api/inspire/docs/infographic-pick 502 {"error":"The model did not return a usable infographic."}. Cause: the handler asks the chat model twice and every reply fails IG.validatePick; suspect files app/backend/implementRoutes.js:4022 (throw) and app/backend/lib/infographicPick.mjs (validatePick, buildMessages); the walk SP's model reply was not captured, so whether the model answered badly or the validator is too strict is unproven
+disc_review 261628857918786 (App inspire-gen-c70, not my App) M02_monitor_done FAIL: harness, not product. Discover job ended "Finished" (no console or 4xx/5xx errors, R01 to R03 PASS) but journey.mjs line 215 passes only /Succe|Terminated/ so the label "Finished" reads as FAIL; suspect file harness/journey.mjs:215
+C68-DATA-ACCESS-ALL PENDING first run counted text outside the wizard (tautology), rerun scoped to [data-wiz-step] in wizstart 671843850581845
+C68-DATA-EXPAND-SCHEMAS PENDING same rerun (first run: schemas of the catalog listed in 8 to 10 s at 1440x900 and 1280x800)
+C66-W09-ENOENT PENDING same rerun (Start)
+REQ-E2E-01 PENDING REQ-812 PENDING REQ-C47-004 PENDING C66-C47004-CHIP PENDING REQ-C65-005 PENDING REQ-AUD-03 PENDING not yet walked
+WAITING 671843850581845
