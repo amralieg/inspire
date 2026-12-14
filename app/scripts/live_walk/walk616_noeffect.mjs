@@ -1,10 +1,13 @@
 // REQ-616 R03: per-click outcome for each control the generic walk rated NO-EFFECT. Each control is clicked on a fresh page; the row
 // records what changed (hash, scroll, theme, dialogs, headings, page text, the control's own text/aria state, API requests), and whether it is a
 // current-page marker (aria-current) or a real no-op. A no-op control that is not a current-page marker is a defect.
+import { labelMatches } from './walk616_lib.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
 const browser = await launch(); const { page, log } = await openContext(browser, { viewport: VP, theme: 'light' });
+// --empty-runs: a fresh state with no runs. The walk SP shares one database, so the walk answers GET /api/inspire/sessions with an empty list instead of deleting runs; the page then renders its own empty state (ResultsPage.jsx, RunsPage.jsx RunsEmpty).
+if (a['empty-runs']) await page.route((u) => u.pathname === '/api/inspire/sessions', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sessions: [] }) }));
 const reqs = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api')) reqs.push(`${r.method()} ${u.pathname}`); });
 const THEME = /^Switch to (light|dark) mode$/i;
 // [id, route, path of labels clicked first, control label (string or regexp)]
@@ -24,13 +27,14 @@ const T = [
 ];
 const only = a.only ? String(a.only).split(',') : null;
 const SEL = 'button, a[href], [role=tab], [role=button], summary';
+const visibleControls = () => page.evaluate((S) => [...document.querySelectorAll(S)].filter((e) => e.getBoundingClientRect().width > 2).map((e) => (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean).slice(0, 40), SEL).catch(() => []);
 const pick = async (label) => {
   const all = page.locator(SEL); const n = await all.count(); const hits = [];
   for (let i = 0; i < n; i++) {
     const el = all.nth(i);
     const [txt, vis] = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return [(e.getAttribute('aria-label') || e.innerText || e.title || '').trim().replace(/\s+/g, ' '), r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden']; }).catch(() => ['', false]);
     if (!vis) continue;
-    if (typeof label === 'string' ? txt === label || txt.replace(/\s+/g, ' ').endsWith(label) && txt.length <= label.length + 4 : label.test(txt)) hits.push(el);
+    if (labelMatches(txt, label)) hits.push(el);
   }
   return hits.length ? hits[0] : null;
 };
@@ -53,9 +57,13 @@ for (const [id, route, path, label] of T) {
   const m = mark(log); reqs.length = 0;
   await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
   let ok = true;
-  for (const p of path) { const el = await pick(p); if (!el) { ok = false; break; } await el.click({ timeout: 8000 }).catch(() => { ok = false; }); await settle(page, 1200); }
+  let failedAt = '';
+  for (const p of path) { const el = await pick(p); if (!el) { ok = false; failedAt = `path control not found: ${p}`; break; } await el.click({ timeout: 8000 }).catch((e) => { ok = false; failedAt = `path click failed: ${p}: ${String(e.message).split('\n')[0].slice(0, 80)}`; }); if (!ok) break; await settle(page, 1200); }
   const el = ok ? await pick(label) : null;
-  if (!el) { res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label) }); res.save(); console.log(id, 'NOT-FOUND'); continue; }
+  if (!el) {
+    const seen = await visibleControls(); await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
+    res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label), failedAt: failedAt || 'target control not found after the path', hash: await page.evaluate(() => location.hash), visibleControls: seen }); res.save(); console.log(id, 'NOT-FOUND', failedAt); continue;
+  }
   const s0 = await snap(el); reqs.length = 0;
   await el.click({ timeout: 8000 }).catch(() => {}); await settle(page, 1200);
   const el2 = (await pick(label)) || (typeof label === 'string' ? null : await pick(THEME)) || (await pick(THEME));

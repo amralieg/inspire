@@ -1,8 +1,10 @@
 // REQ-616: Start wizard own-data path (profile/catalog picker to the existing-data config), never pressing launch. One row per step, outcome asserted.
+import { FIXTURE_PROFILE, profileCardName, fixtureProfileBody, trackInflight, awaitIdle } from './walk616_lib.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_own', viewport: VP });
 const browser = await launch(); const { page, log, context } = await openContext(browser, { viewport: VP, theme: 'light' });
+const checks = trackInflight(page); // wait for each /api/run/check answer before the next click
 const DLG = '[role=dialog],[aria-modal=true],dialog[open]';
 const state = () => page.evaluate((D) => {
   const root = document.querySelector(D) || document;
@@ -24,6 +26,9 @@ async function row(id, desc, m, ok, evidence) {
 const info = (id, st) => { res.rows.push({ id: `${VP}_${id}`, verdict: 'INFO', url: st.url, heads: st.heads, buttons: st.buttons, fields: st.fields, text: st.text }); res.save(); };
 let m = mark(log);
 await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+// Fixture (not a row): one saved profile so O03 has a card to pick. A profile is saved by the Start screen only together with a launch, which this walk never presses, so the walk posts the same /api/inspire/profiles body the launch sends.
+const fx = await page.evaluate(async (b) => { const r = await fetch('/api/inspire/profiles', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, text: (await r.text()).slice(0, 160) }; }, fixtureProfileBody()).catch((e) => ({ status: 0, text: String(e.message).slice(0, 160) }));
+res.rows.push({ id: `${VP}_O00_fixture_profile`, verdict: fx.status === 200 ? 'INFO' : 'FAIL', desc: 'fixture: save one profile through the App endpoint', evidence: `POST /api/inspire/profiles ${fx.status} ${fx.text}` }); res.save(); console.log('O00_fixture_profile', fx.status);m = mark(log);
 let st = await state();
 await page.getByRole('button', { name: /start new discovery/i }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 1500);
 let s2 = await state(); await row('O01_open_wizard', 'click Start New Discovery', m, s2.dialogs > st.dialogs, `dialogs ${st.dialogs}->${s2.dialogs}`); info('O01_controls', s2); st = s2;
@@ -32,11 +37,10 @@ const name = dlg.getByLabel('Business Name'); if (await name.count()) await name
 m = mark(log);
 await dlg.getByRole('button', { name: /no profile|profile/i }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 1500);
 s2 = await state(); await row('O02_profile_picker', 'click profile picker', m, s2.buttons.join() !== st.buttons.join() || s2.text !== st.text, `buttons ${s2.buttons.join(',').slice(0, 200)}`); info('O02_controls', s2); st = s2;
-const opts = page.locator(`${DLG} [role=option], ${DLG} [role=menuitem], [role=listbox] [role=option]`);
-const cnt = await opts.count(); let picked = '';
-for (let k = 0; k < cnt; k++) { const t = (await opts.nth(k).innerText().catch(() => '')).trim(); if (t && !/^no profile/i.test(t)) { picked = t.slice(0, 40); m = mark(log); await opts.nth(k).click({ timeout: 8000 }).catch(() => {}); break; } }
+const card = dlg.getByRole('button', { name: profileCardName() }); const cnt = await card.count(); let picked = '';
+if (cnt) { picked = FIXTURE_PROFILE; m = mark(log); await card.first().click({ timeout: 8000 }).catch(() => {}); }
 await settle(page, 2500); s2 = await state();
-await row('O03_pick_profile', `pick profile option (${cnt} options)`, m, !!picked && (s2.text !== st.text || s2.buttons.join() !== st.buttons.join()), `picked ${picked ? 'first non-default' : 'none'}; buttons ${s2.buttons.join(',').slice(0, 200)}`); info('O03_controls', s2); st = s2;
+await row('O03_pick_profile', `pick saved profile card (${cnt} cards named ${FIXTURE_PROFILE})`, m, !!picked && (s2.text !== st.text || s2.buttons.join() !== st.buttons.join()), `picked ${picked || 'none'}; buttons ${s2.buttons.join(',').slice(0, 200)}`); info('O03_controls', s2); st = s2;
 const nextState = async () => { const n = page.locator(DLG).first().getByRole('button', { name: /^next$/i }); return { n: await n.count(), enabled: await n.first().isEnabled().catch(() => false) }; };
 async function path(card, tag) {
   // back to Path step: reopen the wizard fresh
@@ -52,7 +56,7 @@ async function path(card, tag) {
   await row(`${tag}_P1_pick_card`, `click card "${card}"`, m, ns.enabled, `Next enabled ${ns.enabled}; footer ${st.text.slice(-120)}`);
   if (!ns.enabled) return;
   for (let i = 2; i < 14; i++) {
-    m = mark(log); before = st;
+    await awaitIdle(page, checks); m = mark(log); before = st;
     await d.getByRole('button', { name: /^next$/i }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 2500); st = await state();
     const step = (st.text.match(/(\d)\. [A-Za-z &]+(?=.*?(?:Cancel|Back|$))/) || [''])[0];
     await row(`${tag}_S${i}_next`, `click Next (step ${i})`, m, st.text !== before.text, `fields ${st.fields.join(';').slice(0, 160)}; buttons ${st.buttons.join(',').slice(0, 160)}`); info(`${tag}_S${i}_controls`, st);
