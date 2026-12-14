@@ -59,6 +59,7 @@ export const NOT_IN_DEMO = {
   'GET /api/dbc/info': 'the Configure page reads the agent notebook file; the demo has no Configure page',
   'GET /api/health': 'setup checks the App health before the demo can open',
   'GET /api/run/:p': 'Monitor and Launch follow a job run they started; the demo run started no job in this workspace',
+  'GET /api/run/launch/:p': 'a page follows a launch it just pressed Start on until the run exists; the demo launches nothing, so there is no launch to follow',
   'GET /api/run/:p/output': 'the run status panel reads the output of a job run it started; the demo starts none',
   'GET /api/run/:p/cancel': 'Monitor asks whether you may stop a job run only while it follows one; the demo hands Monitor no run, so it offers no Stop',
   'GET /api/inspire/log': 'Monitor reads the live run log only outside the demo; the demo Monitor page offers no run log',
