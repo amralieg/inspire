@@ -18,4 +18,7 @@ R-review-1280x800 BLOCKED not started, needs a finished Discover run (re-run wit
 Left running (mine, scratch): the two --wait review runs above; they end by themselves (95 min cap). Apps untouched.
 Not worked on: my-uae, product code, vibe feature, uninstall, Docs, Build MVP and the 6-cell matrix.
 Next for the coordinator: when the two review runs end, read their results.json; then run review at --vp laptop.
-BLOCKED review phase not walked: Discover runs had not finished by the 14:45Z due time
+R-aws-review WAITING 583589423812231 (session 1797257639595213338, no review rows yet at 14:43Z)
+R-adp-review WAITING 713811242562538 (session 1797255045415451489, no review rows yet at 14:43Z)
+Dev moved to 5f380d04e (valnodata, grantfix); the Apps still serve the older builds above, so the review rows are on those builds.
+WAITING 583589423812231
