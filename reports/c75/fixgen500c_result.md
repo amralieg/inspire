@@ -4,3 +4,4 @@ Fix (test only): the server, the host URL and no_proxy use TEST_HOST from v120_a
 Local: v141 file 109 passed, 1 failed (test_a_renamed_column_is_fixed_once..., already failing on origin/dev locally, not touched); passes with and without INSPIRE_TEST_HOST. noCompanyNames 9/9, notebook cmp identical, bundle script leaves no diff. NOT proven on serverless: the real proof is the python_12of16 shard re-run by the coordinator.
 Closing grep: grep -n "127.0.0.1" app/agent/tests/unit/v141_app_shell_test.py -> only the guard's own assertion string. Same literal remains in tests/unit/req615_python_walker_test.py:104 (on dev, not part of this red, left alone).
 Lines: +12/-3 test (v141), 0 src.
+DONE 7ae61e5e8
