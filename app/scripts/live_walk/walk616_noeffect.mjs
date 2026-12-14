@@ -40,11 +40,9 @@ const T_ROUTES = [
 ];
 // R02: the 7 controls under the About this value and Change panels that the c74 walk could not find.
 const T_PANELS = [
-  ['ABOUT-Close', '#/start', ['About this value'], /^(Close|Done|Hide)/], ['ABOUT-Panel-Tab', '#/start', ['About this value'], { sel: '[role=tab]' }],
-  ['ABOUT-Panel-Button', '#/start', ['About this value'], { sel: '[role=dialog] button, [aria-modal=true] button, aside button' }],
-  ['ABOUT-Panel-Link', '#/start', ['About this value'], { sel: '[role=dialog] a[href], [aria-modal=true] a[href], aside a[href]' }],
-  ['CHANGE-Panel-Button', '#/start', ['Change'], { sel: '[role=dialog] button, [aria-modal=true] button, aside button' }],
-  ['CHANGE-Panel-Tab', '#/start', ['Change'], { sel: '[role=tab]' }], ['CHANGE-Panel-Option', '#/start', ['Change'], { sel: '[role=radio], [role=option], [role=menuitem]' }],
+  ['ABOUT-01Start', '#/start', ['About this value'], '01 Start'], ['ABOUT-Theme', '#/start', ['About this value'], THEME],
+  ['ABOUT-Heading', '#/start', ['About this value'], 'About this value'], ['ABOUT-Change', '#/start', ['About this value'], 'Change'],
+  ['CHANGE-01Start', '#/start', ['Change'], '01 Start'], ['CHANGE-Theme', '#/start', ['Change'], THEME], ['CHANGE-Change', '#/start', ['Change'], 'Change'],
 ];
 const SETS = { routes: T_ROUTES, panels: T_PANELS };
 if (a.set && SETS[a.set]) T.splice(0, T.length, ...SETS[a.set]);
@@ -59,7 +57,10 @@ const pick = async (label) => {
     if (!vis) continue;
     if (typeof label === 'string' ? txt === label || txt.replace(/\s+/g, ' ').endsWith(label) && txt.length <= label.length + 4 : label.test(txt)) hits.push(el);
   }
-  return hits.length ? hits[0] : null;
+  if (hits.length) return hits[0];
+  // Fallback by accessible name (role locators see names the innerText match above misses, e.g. an icon inside the control).
+  const by = page.getByRole('button', typeof label === 'string' ? { name: label, exact: true } : { name: label }).filter({ visible: true });
+  return (await by.count()) ? by.first() : null;
 };
 const snap = (el) => el.evaluate((e) => {
   const d = document; const own = e.closest('button,a,[role=button],[role=tab],summary') || e;
