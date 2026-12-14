@@ -491,5 +491,35 @@ class DeployScriptTest(unittest.TestCase):
         self.assertEqual(len([line for line in cli if line.startswith("jobs submit")]), 1)
 
 
+class WorkflowTagTest(unittest.TestCase):
+    """Every release.py build call in the workflows, scripts and docs passes --tag."""
+
+    ROOT = pathlib.Path(__file__).resolve().parents[3]
+
+    def build_calls(self, path):
+        text = path.read_text()
+        text = re.sub(r"\\\n\s*", " ", text)
+        return [ln for ln in text.splitlines() if re.search(r"release\.py\"?\s+build\b", ln)]
+
+    def test_workflow_build_call_has_tag(self):
+        calls = self.build_calls(self.ROOT / ".github/workflows/release-build.yml")
+        self.assertTrue(calls, "release-build.yml has no release.py build call")
+        for ln in calls:
+            self.assertRegex(ln, r'--tag "\$TAG"', ln)
+
+    def test_workflow_refuses_empty_tag_before_build(self):
+        text = (self.ROOT / ".github/workflows/release-build.yml").read_text()
+        guard = text.find('[ -n "$TAG" ]')
+        self.assertGreaterEqual(guard, 0)
+        self.assertLess(guard, text.find("release.py build"))
+
+    def test_no_release_build_call_lacks_tag(self):
+        files = list((self.ROOT / ".github").rglob("*.yml")) + list((self.ROOT / "app/scripts").glob("*.sh"))
+        files += [self.ROOT / "app/README.md", self.ROOT / "app/deployment.md"]
+        for f in files:
+            for ln in self.build_calls(f):
+                self.assertIn("--tag", ln, f"{f.name}: {ln}")
+
+
 if __name__ == "__main__":
     unittest.main()
