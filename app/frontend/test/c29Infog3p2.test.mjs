@@ -127,6 +127,9 @@ test('(d) the browser falls back on junk or a failed route, and uses a good AI p
     const r = await pickInfographic(uc, { post: async () => res }); assert.equal(r.source, 'fallback'); assert.deepEqual(r.pick, fallbackPick(uc));
   }
   assert.equal((await pickInfographic(uc, { post: async () => { throw new Error('502'); } })).source, 'fallback');
+  // C70-INFOGRAPHIC-502: the route answers 200 with its own pick marked source 'fallback'; the browser then draws its richer fallback, not that pick.
+  const routeFb = await pickInfographic(uc, { post: async () => ({ pick: pickOf('hub'), source: 'fallback' }) });
+  assert.equal(routeFb.source, 'fallback'); assert.deepEqual(routeFb.pick, fallbackPick(uc));
   const ai = await pickInfographic(uc, { post: async () => ({ pick: pickOf('hub') }) });
   assert.equal(ai.source, 'ai'); assert.equal(ai.pick.scenario, 'hub');
 });
