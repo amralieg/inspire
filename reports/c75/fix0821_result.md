@@ -1,0 +1,12 @@
+# fix0821 result (REQ-0821, High)
+
+REQ-0821 BLOCKED no defect reproduced; nothing changed in code or tests. Evidence below. No fix is claimed and no time-to-first-use-case effect is claimed (0 s expected from this change: nothing was changed).
+
+- REQ-0821 ledger row: absent. `grep REQ-0821` finds no row in app/docs/requirements/ledger.md on origin/dev, on any c75-c78 remote branch, or in the sibling clones under /home/amr.ali/c7*. The run evidence it cites is therefore unavailable to this builder (the ledger and the "484 s median" figure are not in git). reports/c70/req590_ttfuc.md measures 5.3 min (318 s) median for v1.6.2 and names no MERGE failure.
+- Sites checked (all MERGE statements that carry a candidate): (1) InspireCandidateLedger._write, `__inspire_candidates`; (2) InspireScanDeltaBackend._merge_ledger, `__inspire_candidate_ledger`; (3) InspireScanDeltaBackend.cache_put, `__inspire_scan_cache`.
+- Reproduction on serverless (my-gcp warehouse, scratch schema, dropped afterwards): the exact SQL emitted by dev code for site 1 (CREATE TABLE, first MERGE with NULL merged_into and NULL provisional_rank, second MERGE with updates, quotes and backslashes in names) SUCCEEDED (3/3 statements). 12 concurrent sessions, each 3 stage writes of up to 30 rows to one table: 0 write warnings, 0 conflicts, 23 s average per session of three REST round trips each. 8 concurrent site-2 claims on one table: 0 errors.
+- Live evidence (my-adp, a deployed Discover table `__inspire_candidates`): DESCRIBE HISTORY shows MERGE commits by two jobs (versions 12-21, clustered by session_id), 508 and 454 distinct candidate rows for two sessions, schema equals INSPIRE_CANDIDATE_COLUMNS (no drift). The log of a v1.6.2 Discover run holds no "Candidate table ... could not be written" warning and no write-conflict line.
+- Not tested (unknown): runs whose `__inspire_candidates` table was created by another principal (PERMISSION_DENIED on MODIFY); runs on my-aws and my-uae; the task-level log of any run named in REQ-0821. system.query.history does not list notebook statements, so a failed MERGE leaves no trace there.
+- Smallest next step: send the run ids behind "fails in every run" (or the REQ-0821 row text); a log line "Candidate table <name> could not be written (<error>)" names the failing statement and error, and the root cause follows from it.
+
+BLOCKED REQ-0821 ledger row and its cited runs are not in git, and no candidate MERGE failure reproduces on serverless
