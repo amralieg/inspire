@@ -27,9 +27,13 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
     const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
     const far = [];
-    for (const d of leaders ? [20, 32, 46, 62, 80] : [26, 42, 58, 76]) {
-      for (let k = 0; k < 12; k++) {
-        const a = (k * Math.PI) / 6;
+    // Rings go as far out as the chart is tall, so a cluster of any size finds a free spot before the fallback; the first free ring wins.
+    const rings = leaders ? [20, 32, 46, 62, 80] : [26, 42, 58, 76];
+    for (let d = rings[rings.length - 1] + 14; d <= H; d += 14) rings.push(d);
+    for (const d of rings) {
+      const n = d > 80 ? 24 : 12;
+      for (let k = 0; k < n; k++) {
+        const a = (k * 2 * Math.PI) / n;
         far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true });
       }
     }
