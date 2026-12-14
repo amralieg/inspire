@@ -1,0 +1,5 @@
+C70-CASEPLAN-400 FIXED lane/c70_walkfix 61ac4c944: model filter fix kept unchanged.
+C70-DOCS-WSLIST-404 FIXED lane/c70_walkfix 61ac4c944: root cause was not a demo workspace call; the showcase fixture's run-folder list never shows docs_<id>, so the lane's gate skipped that list and the recording held 1 list, not 2 (the replay test then failed as it needs the saved demo). Demo now asks its bundle for the docs_<id> list (docsFolderToList, showcase prop from ResultsPage); live runs still list it only when the run folder shows it.
+SHOWCASE-RECORD PASS showcase.ui.test.mjs 13/13 pass (was 11 pass, 2 fail on 5a9c1f977); c25W3DocsScope.ui.test.mjs 5/5 pass with a new fail-first case; noCompanyNames 9/9; notebook cmp and bundle script no diff; npm run build ok. Closing grep: sessionDocsFolder|loadFolder( sites show only the Overview effect lists docs_<id>; GenerateDocsPanel only builds a save path. Touched ResultsPage.jsx (1 line, passes showcase), outside the owned list but required.
+LIVE-WALK BLOCKED not run: the brief's DONE proof needs a scratch App install; coordinator runs CI on serverless.
+DONE 61ac4c944
