@@ -1,0 +1,2 @@
+REQ-C65-005 BLOCKED no ask text exists: app/docs/requirements/ledger.md has no row; git log --all -S"REQ-C65-005" finds only walk-result commits (58f825e98, 115289bae), which themselves report "no ledger row"; the sibling REQ-C65-006 commits do not describe it; no other c64 report mentions it. Nothing to walk or build without an acceptance check; no App installed.
+BLOCKED REQ-C65-005 has no ask text in the repo ledger or git history; the coordinator needs to supply Amr's original ask
