@@ -420,6 +420,76 @@ class DeployScriptTest(unittest.TestCase):
         self.assertNotIn("import-dir", self.SCRIPT.read_text())
         self.assertNotIn(".part", self.SCRIPT.read_text())
 
+    def run_script(self, args=(), env=None, big=False):
+        """Run the whole script against a fake CLI and a fake release build; returns (result, CLI calls, build calls)."""
+        self.runs = getattr(self, "runs", 0) + 1
+        release_dir = support.build_release(self.tmp, name=f"fake{self.runs}")
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        cli_log, build_log = self.tmp / "cli.log", self.tmp / "build.log"
+        (bin_dir / "databricks").write_text('#!/usr/bin/env bash\n[[ " $* " == *" current-user "* ]] && echo \'{"userName": "me@example.test"}\'\n'
+                                            '[[ " $* " == *" current-user "* ]] || echo "${@:3}" >> "$CLI_LOG"\n')
+        (bin_dir / "python3").write_text(
+            '#!/usr/bin/env bash\nif [[ "$1" == *installer/release.py ]]; then\n'
+            '  echo "$@|$npm_config_replace_registry_host|${INSPIRE_ASSETS_PYPI:-}" >> "$BUILD_LOG"\n'
+            '  mkdir -p "${@: -3:1}" && cp -r "$FAKE_RELEASE/." "${@: -3:1}"\n  exit 0\nfi\n'
+            f'exec "{sys.executable}" "$@"\n')
+        (bin_dir / "pip3").write_text("#!/usr/bin/env bash\necho https://mirror.example/pypi/simple\n")
+        for name in ("databricks", "python3", "pip3"):
+            (bin_dir / name).chmod(0o755)
+        base = {k: v for k, v in os.environ.items() if not k.startswith(("INSPIRE_", "npm_config_", "DATABRICKS_"))}
+        run = subprocess.run(["bash", str(self.SCRIPT), *args], capture_output=True, text=True, env=dict(
+            base, PATH=f"{bin_dir}:{os.environ['PATH']}", CLI_LOG=str(cli_log), BUILD_LOG=str(build_log), FAKE_RELEASE=str(release_dir),
+            DATABRICKS_CONFIG_PROFILE="p", INSPIRE_ASSETS_DIR=str(self.tmp), INSPIRE_WAREHOUSE_ID="wh", INSPIRE_CATALOG="c",
+            **({"INSPIRE_IMPORT_LIMIT_BYTES": "10000"} if big else {}), **(env or {})))
+        read = lambda path: path.read_text().splitlines() if path.exists() else []
+        return run, read(cli_log), read(build_log)
+
+    def test_the_release_tag_is_required_checked_and_passed_to_the_build(self):
+        for args, env in (((), {}), (("--tag", "latest"), {}), (("--tag=v1.3"), {}), (("--tag",), {}), (("--bogus",), {})):
+            run, cli, build = self.run_script(args, env)
+            self.assertEqual((run.returncode, build, cli), (2, [], []), (args, run.stderr))
+        run, cli, build = self.run_script(("--tag", "v1.4.0-rc.1"))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len(build), 1)
+        self.assertIn("build --assets", build[0])
+        self.assertIn("--tag v1.4.0-rc.1|", build[0])
+        run, _, build = self.run_script((), {"INSPIRE_RELEASE_TAG": "v1.4.0"})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("--tag v1.4.0|", build[-1])
+
+    def test_the_frontend_build_gets_the_registry_settings_from_pip_without_a_built_in_host(self):
+        _, _, build = self.run_script(("--tag", "v1.4.0"))
+        self.assertTrue(build[0].endswith("|always|https://mirror.example/pypi"), build[0])
+        _, _, build = self.run_script(("--tag", "v1.4.0"), {"INSPIRE_ASSETS_PYPI": "https://own.example", "npm_config_replace_registry_host": "never"})
+        self.assertTrue(build[-1].endswith("|never|https://own.example"), build[-1])
+        self.assertNotIn("https://", self.SCRIPT.read_text().replace("https://mirror", "").split("set -euo pipefail")[1])
+
+    def test_a_file_over_the_import_limit_goes_through_the_volume_and_a_copy_run(self):
+        run, cli, _ = self.run_script(("--tag", "v1.4.0"), {"INSPIRE_STAGE_VOLUME": "/Volumes/c/s/v/dir/"}, big=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        imported = [line.split()[2].rsplit("/", 1)[1] for line in cli if line.startswith("workspace import")]
+        copied = [line.split() for line in cli if line.startswith("fs cp")]
+        self.assertEqual([c[3] for c in copied], ["dbfs:/Volumes/c/s/v/dir/inspire-assets.tar"])
+        self.assertNotIn("inspire-assets.tar", imported)
+        self.assertEqual(imported[:3], ["inspire_installer", "inspire_installer_test.json", "manifest.json"])
+        stage_run = [i for i, line in enumerate(cli) if line.startswith("jobs submit") and i < len(cli) - 1]
+        self.assertEqual(len(stage_run), 1)
+        self.assertGreater(stage_run[0], max(i for i, line in enumerate(cli) if line.startswith("fs cp")))
+        self.assertIn("workspace import /Workspace/Users/me@example.test/inspire-install/inspire_stage_files", "\n".join(cli))
+
+    def test_a_large_file_without_a_volume_stops_before_any_import(self):
+        run, cli, _ = self.run_script(("--tag", "v1.4.0"), big=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("INSPIRE_STAGE_VOLUME", run.stderr)
+        self.assertFalse([line for line in cli if line.startswith(("fs cp", "jobs submit"))])
+
+    def test_small_files_need_no_volume_and_no_copy_run(self):
+        run, cli, _ = self.run_script(("--tag", "v1.4.0"))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertFalse([line for line in cli if line.startswith("fs cp")])
+        self.assertEqual(len([line for line in cli if line.startswith("jobs submit")]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
