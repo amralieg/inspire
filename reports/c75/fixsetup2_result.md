@@ -8,4 +8,5 @@ FIX PASS local: python3 -m unittest test_redact test_starter in app/installer/te
 CI BLOCKED: ci/submit_ci.py exists nowhere (not in the clone of origin, origin/dev, other branches, or on disk after the Arclet wipe), so label c75_fixsetup2 was not submitted. No CI run id.
 RED COMPARISON BLOCKED: dev baseline 1052861646591303 (my-adp) was still RUNNING at the time of checking; the red list of 873957591798681 (frontend_*, frontslow, funit_1-3of6, backend_1-4of4, checks_1of1, installer_1of1) was not yet compared per task/line. Not done, not claimed.
 
-BLOCKED ci/submit_ci.py missing from the repo and disk; need the script (or its path) to submit CI, then compare reds with dev run 1052861646591303
+CI 23667892916842 (my-adp, head 83e7b4af4): INTERNAL_ERROR, 71/174 tasks SUCCESS, 16 reds vs dev 1052861646591303, almost all 40-120 s timeouts (frontend_8 'a valid PNG logo previews' 40137 ms; shell_7 'a malformed link opens the page with its defaults' 120023 ms): a slow run per the coordinator. Per-task comparison against dev NOT done by me (coordinator stopped the wait); not claimed.
+MERGED origin/dev into the branch (no rebase, no conflicts); bundle and notebook cmp unchanged; noCompanyNames 9/9; test_redact+test_starter 60 OK (skipped=2). Coordinator submits CI on another profile.
