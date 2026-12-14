@@ -30,7 +30,7 @@ export function rowOf(type, fullName, label, raw) {
   return { type, fullName, label, accessible, unknown, settled, state, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
-export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
+export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache, refused = [] }) {
   const [rows, setRows] = useState(null);
   const [secs, setSecs] = useState(0);
   const own = useRef({});
@@ -128,6 +128,9 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
     if (Array.isArray(sub) && sub.length) return sub.some((k) => k.accessible) ? { ...r, unknown: false, settled: 'partly' } : { ...r, unknown: false, ...rowOf('CATALOG', r.fullName, r.label, { inspire_readable: false }) };
     return waited ? { ...r, unknown: false, settled: 'retry' } : r;
   };
+  // REQ-C70-READREFUSAL-WORDING: a table the run check refused (403 unreadable) is not readable by the App, whatever the listing probe said earlier
+  const refusedSet = new Set(refused.map((t) => String(t).toLowerCase()));
+  const refuse = (r) => (refusedSet.has(r.fullName.toLowerCase()) ? { ...r, accessible: false, unknown: false, settled: '', state: 'app', need: ['inspire'] } : r);
   const parentOf = (n) => n.slice(0, Math.max(0, n.lastIndexOf('.')));
   const covered = (n) => picked.some((p) => p === n || n.startsWith(`${p}.`));
   const change = (name) => {
@@ -150,7 +153,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   };
 
   const line = (raw, depth) => {
-    const row = settle(raw);
+    const row = refuse(settle(raw));
     const canOpen = deep && CHILD[row.type];
     const sub = kids[row.fullName];
     const note = sent[row.fullName];

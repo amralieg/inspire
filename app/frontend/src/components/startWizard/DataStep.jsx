@@ -2,7 +2,7 @@
 // (find) or the Object | Access grid (choose) under one sticky selection bar: counts, a one-line warning with "Why?", and "View all".
 // What the person ticks is draft.chosen (the highest fully-ticked catalog, catalog.schema or catalog.schema.table names); the launch reads it
 // (LaunchPage takes it as wiz.chosen). The shell draws the heading and the business name; every prop after apiFetch is optional.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { DATA_CHOOSE, DATA_FIND, PATH_MATCH, leaveOut, PRODUCTION_CATALOG_ADVICE, TABLE_SELECTION_WARN_THRESHOLD, usableChosen } from '../../lib/startWizard';
 import { devWarningLines } from '../../lib/devNames';
@@ -44,11 +44,14 @@ function SelectionBar({ chosen, count, checks }) {
 }
 
 // REQ-AUD-04: the run check's unreadable tables as one notice with Request access and Leave them out; the launch check stays the last guard.
-export function AccessNote({ tables, count, onLeave }) {
+export function AccessNote({ tables, count, onLeave, checks = [] }) {
   const bad = count - tables.length;
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: 'nearest' }); }, [tables.join(',')]); // C70-READREFUSAL-WORDING: the refusal is in view, not below the grid
   return (
-    <div data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
+    <div ref={ref} data-data-access-note="" role="status" className="space-y-2 rounded-lg border border-border bg-surface p-3 text-sm text-warning-fg">
       <p>{typeof count === 'number' && bad >= 0 ? `You can read ${shown(bad)} of ${plural(count, 'table')}. ` : ''}{tables.length} need access: {tables.join(', ')}. Request Access first, or choose other tables you can read.</p>
+      {checks.map((t) => <PlainMessage key={t} text={t} data-wiz-check="" className="whitespace-pre-line" />)}
       <RequestAccessBar objects={tables.map((t) => ({ type: 'table', full_name: t }))} onSent={() => {}} />
       <button data-variant="secondary" type="button" onClick={onLeave} className="glow-focus inline-flex min-h-6 items-center text-xs font-semibold underline">Leave them out</button>
     </div>
@@ -69,9 +72,9 @@ export default function DataStep({ draft, setDraft, apiFetch, settings, onReady,
     <section data-wiz-step="data" className="w-full space-y-4">
       {!match && <KindChoice draft={draft} setDraft={setDraft} />}
       {choice === DATA_FIND && apiFetch && <ScopeStep embedded draft={draft} setDraft={setDraft} settings={settings} apiFetch={apiFetch} onReady={onReady} />}
-      {choice === DATA_CHOOSE && shown.length > 0 && <AccessNote tables={shown} count={count} onLeave={() => setDraft(leaveOut(draft, shown))} />}
-      {choice === DATA_CHOOSE && <SelectionBar chosen={usable} count={count} checks={checks} />}
-      {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} onLoaded={loaded} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
+      {choice === DATA_CHOOSE && shown.length > 0 && <AccessNote tables={shown} count={count} checks={checks} onLeave={() => setDraft(leaveOut(draft, shown))} />}
+      {choice === DATA_CHOOSE && <SelectionBar chosen={usable} count={count} checks={shown.length ? [] : checks} />}
+      {choice === DATA_CHOOSE && apiFetch && <CatalogGrid apiFetch={apiFetch} warehouseId={settings?.warehouseId || ''} deep cache={catalogCache} onLoaded={loaded} refused={shown} head="Object" picked={chosen} onChange={(next) => setDraft({ chosen: next })} />}
     </section>
   );
 }
