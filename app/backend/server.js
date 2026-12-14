@@ -60,6 +60,7 @@ const VA_ANSWERS = require('./lib/valueAnswers');
 const VR_REVIEW = require('./lib/valueReview');
 const { normalizeUseCaseName, renameStatement } = require('./lib/useCaseName');
 const { gzipJson } = require('./lib/jsonGzip');
+const { createKept, LAUNCH_FACTS_KEPT_MS } = require('./lib/keptAnswers');
 const { createExecuteSql, lookupWithRetry, runWithRequestDeadline, runWithSqlLane, runFirstPaint, isTransientSqlFailure } = require('./lib/sqlStatements');
 const { raceLaunchCheck, launchCheckMs, previewCheckMs } = require('./lib/launchDeadline');
 const RCJ = require('./lib/runCheckJobs');
@@ -2884,6 +2885,7 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
     launchersOf(req, ids),
   ]);
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  if (launchers) for (const [id, scope] of scopes) keepLaunchFacts(launchFactsKey(parsedDb, id), scope, launchers.get(id)); // REQ-806: the Review's check of a listed run reads nothing
   const checked = new Map();
   // RC11KF-K15-01: the scopes of the runs the person did not launch are checked together before the per-run verdicts read them.
   if (launchers && forwardedTokenOf(req)) {
@@ -2913,22 +2915,46 @@ async function requestedInspireDb(req) {
   return { inspireDatabase: asked || DEFAULT_INSPIRE_DB, warehouseId: warehouse };
 }
 
+// REQ-806 (C76 fix806o): a run's scope and launcher are written once, when it starts, so a found pair is kept (keyed by Inspire Database and
+// run) and the launcher is read beside the scope, not after it: the Review's session check waited for two warehouse reads in a row.
+const launchFacts = createKept({ keptMs: LAUNCH_FACTS_KEPT_MS, max: 5000 });
+const launchFactsKey = (parsed, sid) => (parsed && isInt64Id(sid) ? `${parsed.catalog}.${parsed.schema}|${sid}` : '');
+function keepLaunchFacts(key, scope, launcher) {
+  if (key && scope && launcher) launchFacts.set(key, { scope, launcher }); // only a found pair: a run with no launch record is read again
+}
+
 async function sessionHidden(req, sessionId, { tables } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
+  let key = '';
+  let launcherAsked = null;
   try {
     const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
     const parsed = splitInspireDatabase(inspireDatabase);
-    const token = await appOwnToken();
-    if (isInt64Id(sid) && parsed && warehouseId && token) {
-      const rows = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId,
-        `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`));
-      scope = rows[0] || null;
+    key = launchFactsKey(parsed, sid);
+    const kept = launchFacts.get(key);
+    if (kept) {
+      scope = kept.scope;
+      launcherAsked = Promise.resolve(kept.launcher);
+    } else {
+      if (RP.forwardedPerson(req.headers)) {
+        launcherAsked = readLaunchRecord(req, { kind: 'session', inspireDatabase, sessionId: sid });
+        launcherAsked.catch(() => {}); // awaited below; a failure there fails the check closed
+      }
+      const token = await appOwnToken();
+      if (isInt64Id(sid) && parsed && warehouseId && token) {
+        const rows = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId,
+          `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsed.catalog}\`.\`${parsed.schema}\`.\`__inspire_session\` WHERE session_id = ${sid} LIMIT 1`));
+        scope = rows[0] || null;
+      }
     }
   } catch {
     scope = null;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  if (!launcherAsked) return sessionHiddenFrom(req, sid, scope || {}, { tables }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  const launcher = await launcherAsked.catch((err) => { throw launchRecordUnreadable(`session ${sid}`, err); });
+  keepLaunchFacts(key, scope, launcher);
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, launcher });
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
@@ -4773,7 +4799,7 @@ if (fs.existsSync(STATIC_DIR)) {
 // Pre-warm SP token BEFORE listening so the first request already has a valid token.
 const PORT = process.env.PORT || 8080;
 
-module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
+module.exports = { app, registeredRoutes: routePolicyRoutes.registered, getToken, triggerInspireNotebookJob, tokenFor, appOwnToken, appWriteTokenOf, sessionHidden, forgetSessionChecks: () => { sessionAllowed.clear(); launchFacts.clear(); SHARED_LISTS.clear(); launchBoard.clear(); runChecks.clear(); } };
 
 if (require.main === module) (async () => {
   redactCrashes();
