@@ -24,3 +24,31 @@ test('a label away from its bubble carries a leader line from the bubble edge', 
   far.forEach((g) => { const c = cluster.find((o) => o.t === g.t); assert.ok(Math.hypot(g.line[0] - c.cx, g.line[1] - c.cy) <= c.r + 0.5); });
   assert.equal(placeTags([cluster[0]], W, H)[0].line, null, 'a lone bubble keeps its label beside it, no line');
 });
+
+// REQ-812 (walkN): size is the yearly value, every bubble has a leader, ticks never stack, and a clipped "Build first" cannot happen.
+import { bubbleRadius, axisTicks } from '../src/lib/valueMapTags.js';
+import { tierPlot } from '../../shared/useCaseTier.mjs';
+
+test('bubble radius grows with the yearly value, not the feasibility', () => {
+  const amounts = [9600, 20000, 31000, 54000];
+  const rs = amounts.map((a) => bubbleRadius(a, 54000));
+  rs.slice(1).forEach((r, i) => assert.ok(r > rs[i], `r(${amounts[i + 1]}) must exceed r(${amounts[i]})`));
+  assert.ok(bubbleRadius(null, 54000) <= rs[0], 'no value is the smallest bubble');
+});
+
+test('leaders mode: every bubble, even a lone one, has its label on a leader line and labels stay clear', () => {
+  const lone = placeTags([cluster[0]], W, H, { leaders: true });
+  assert.ok(lone[0].line, 'a lone bubble still has a leader');
+  const tags = placeTags(cluster, W, H, { leaders: true });
+  assert.equal(tags.filter((g) => g.line).length, cluster.length);
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(box(g), box(h)), `${g.t} overlaps ${h.t}`)));
+});
+
+test('x-axis ticks of a narrow score range do not stack or sit under 40px apart', () => {
+  const facts = [7.2, 8.1, 8.8, 9.4].map((score, i) => ({ score, feasibility: 5, amount: 1000 * (i + 1) }));
+  const plot = tierPlot(facts);
+  const ticks = axisTicks(plot, 792);
+  assert.ok(ticks.length >= 2);
+  ticks.slice(1).forEach((t, i) => assert.ok(Math.abs(plot.nx(t) - plot.nx(ticks[i])) * 792 >= 39, `ticks ${ticks[i]} and ${t} are too close`));
+  ticks.forEach((t) => assert.ok(plot.nx(t) >= -0.001 && plot.nx(t) <= 1.001));
+});

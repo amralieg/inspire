@@ -90,3 +90,17 @@ test('REQ-808/810/820: the one-slide short form keeps all five labelled paragrap
     if (got.includes('Where to start')) assert.deepEqual(got, labels);
   }
 });
+
+// REQ-530 (walkN): one total for the Overview. The summary reads the run's counted total, the same the header and the value map read.
+import { runValueTotal } from '../src/lib/runValueTotal.js';
+test('REQ-530: the opportunity line uses the run total, not a raw sum', () => {
+  const valueTotals = { run: { totals: [{ currency: 'USD', amount: 96400 }] }, use_cases: { A1: { status: 'estimated', currency: 'USD', amount: 60000, counted_amount: 60000 }, A2: { status: 'estimated', currency: 'USD', amount: 90000, counted: false, counted_amount: 0 }, A3: { status: 'calculated', currency: 'USD', amount: 36400, counted_amount: 36400 } } };
+  const total = runValueTotal(valueTotals);
+  assert.deepEqual(total, { amount: 96400, currency: 'USD', n: 2 });
+  const [raw] = execSummaryParas(model);
+  const [o] = execSummaryParas(model, { runTotal: total });
+  assert.match(o, /a year from 2 AI use cases/);
+  assert.match(o, /96[.,]4/);
+  assert.notEqual(o, raw);
+  assert.equal(runValueTotal({ run: { totals: [] } }), null);
+});

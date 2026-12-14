@@ -42,7 +42,7 @@ export function domainsListOf(useCases) {
 // The executive summary (REQ-808), five short labelled paragraphs, answer first: the opportunity, the story, what Inspire did, where to start, the next step.
 // Every number and name comes from the use cases, their values and the session summary. Paragraphs are plain strings.
 export const EXEC_LABEL = /^(The opportunity|The story|What go\/inspire did|Where to start|Next step)\. /; // the lead-in a renderer sets apart from the body
-export function execSummaryParas(model, { statements = true } = {}) {
+export function execSummaryParas(model, { statements = true, runTotal = null } = {}) {
   const list = listOf(model).map((u) => ({ u, f: ucFacts(u) }));
   const n = list.length; const name = String(model?.businessName || '').trim() || 'the business';
   if (!n) return [`No use cases were found for ${name} in this run.`];
@@ -52,11 +52,13 @@ export function execSummaryParas(model, { statements = true } = {}) {
   const valued = list.filter((x) => x.f.amount !== null); const cur = valued[0]?.f.currency; const same = valued.filter((x) => x.f.currency === cur);
   const byValue = [...same].sort((a, b) => b.f.amount - a.f.amount || byScore(a, b));
   const top = (byValue.length ? [...byValue, ...list.filter((x) => !same.includes(x)).sort(byScore)] : [...list].sort(byScore)).slice(0, 3);
-  const total = same.reduce((a, x) => a + x.f.amount, 0);
-  const share = total > 0 ? Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100) : 0;
+  // REQ-530: the run's counted total (runValueTotal) wins over a plain sum, so the summary reads the number the header and the value map read.
+  const total = runTotal ? runTotal.amount : same.reduce((a, x) => a + x.f.amount, 0);
+  const nValued = runTotal ? runTotal.n : same.length; const totalCur = runTotal ? runTotal.currency : cur;
+  const share = total > 0 ? Math.min(100, Math.round((top.filter((x) => same.includes(x)).reduce((a, x) => a + x.f.amount, 0) / total) * 100)) : 0;
   const out = [];
   out.push(total > 0
-    ? `The opportunity. ${name} can capture ${moneyText(cur, total, model.language)} a year from ${plural(same.length, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
+    ? `The opportunity. ${name} can capture ${moneyText(totalCur, total, model.language)} a year from ${plural(nValued, 'AI use case', 'AI use cases')}; the top ${top.length === 1 ? 'one carries' : `${top.length} carry`} ${share}% of it. These are estimates to prioritize, not promised results.`
       + `${valued.length < n ? ` ${plural(n - valued.length, 'use case has', 'use cases have')} no value yet.` : ''}`
     : `The opportunity. ${name} has ${plural(n, 'AI use case', 'AI use cases')}; the strongest is ${top[0].f.name}${top[0].f.score !== null ? ` (go/inspire Score ${fmt(top[0].f.score)})` : ''}. They cover ${joinWords(domains.slice(0, 3).map((d) => d.domain))}. No use case has a value yet; the value wizard works out the yearly value.`);
   const outside = (Array.isArray(model?.outside) ? model.outside : []).map((x) => String(x).toLowerCase());

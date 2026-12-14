@@ -124,10 +124,8 @@ export default function ResultsBusiness({
               />
             )}
 
-
-        {/* REQ-510 L5: the chart comes first, so the page opens on one picture and the value breakdown follows below the fold. */}
+        {/* REQ-657: summary, then figure tiles, then the value map. */}
         {allUseCases.length > 0 && <ValueMap useCases={allUseCases} valueTotals={valueTotals} openUseCase={openUseCase} onRunValueRow={onRunValueRow} />}
-
 
         {showRunValue && results && valueTotals?.run && (
           <RunValuePanel run={valueTotals.run} counts={runCounts} useCases={valueTotals.use_cases}

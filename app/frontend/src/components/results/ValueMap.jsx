@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
 import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
 import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
-import { placeTags } from '../../lib/valueMapTags';
+import { axisTicks, bubbleRadius, placeTags } from '../../lib/valueMapTags';
+import { runValueTotal } from '../../lib/runValueTotal';
 import { docValuesOf } from '../../lib/docgen/docValues';
 import { stakeShort } from '../../lib/targetKpi';
-import { inspireScoreFromUc, nameOfUseCase, scoreOf, trackingIdOf } from '../../lib/useCaseFields';
+import { inspireScoreFromUc, nameOfUseCase, trackingIdOf } from '../../lib/useCaseFields';
 
 // No chart palette in index.css, so the domains take a fixed ordered list of semantic tokens, each at least 3:1 on the surface in both themes.
 const COLORS = ['primary', 'info-fg', 'success-fg', 'warning-fg', 'neutral', 'info'].map((t) => `var(--color-${t})`);
@@ -14,7 +15,7 @@ const W_MAX = 900, L = 84, R = 24, T = 24, B = 56, FLOOR = 24;
 
 const money = (amount, currency) => stakeShort(amount, { kind: 'money', unit: currency || 'USD' });
 
-/** REQ-511: the value map. x = Inspire score, y = yearly value, size = feasibility, colour = domain. Plain SVG, no chart library. */
+/** REQ-511: the value map. x = Inspire score, y = yearly value, size = yearly value, colour = domain. Plain SVG, no chart library. */
 export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValueRow }) {
   const [hidden, setHidden] = useState(null);
   const [tip, setTip] = useState(null);
@@ -31,6 +32,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
+  const total = runValueTotal(valueTotals); // REQ-530: the same total the header and the Executive summary read
   const W = Math.min(W_MAX, Math.max(280, box)), H = box < W_MAX ? 280 : 380;
   const PLOT_W = W - L - R, PLOT_H = H - T - B;
   const { points, domains, maxValue, plot } = useMemo(() => {
@@ -43,8 +45,7 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
       const amount = e && e.status !== 'none' && Number(e.amount) > 0 ? Number(e.amount) : null;
       const domain = uc._domain || 'Other';
       if (!names.includes(domain)) names.push(domain);
-      const feas = scoreOf(uc, 'feasibility_score', 'Feasibility_Score', 'Feasibility Score');
-      return { uc, id, no: displayId(String(uc?.No ?? id ?? '')), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc) ?? 0, amount, currency: e?.currency || 'USD', feas, domain, yv: plot.yOf(facts[i]) };
+      return { uc, id, no: displayId(String(uc?.No ?? id ?? '')), name: nameOfUseCase(uc), score: inspireScoreFromUc(uc) ?? 0, amount, currency: e?.currency || 'USD', domain, yv: plot.yOf(facts[i]) };
     });
     return { points: rows, domains: names, maxValue: Math.max(0, ...rows.map((r) => r.amount || 0)), plot };
   }, [useCases, valueTotals]);
@@ -58,13 +59,14 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
   const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain color is never the only signal (W65)
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
-  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: p.feas != null ? 12 + (Math.min(10, Math.max(0, p.feas)) / 10) * 6 : 12 })), W, H);
+  const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true });
   const tipP = tip && visible.find((p) => p.no === tip);
 
   return (
     <section role="region" aria-label="Value map" data-value-map="" className="bg-surface border border-border/70 rounded-xl p-4 mb-4 shadow-elevated">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-db-red-fg">Value map</h2>
+        {total && <p data-map-total="" className="text-sm text-text-secondary">{money(total.amount, total.currency)} a year from {total.n} use {total.n === 1 ? 'case' : 'cases'}</p>}
         <div role="group" aria-label="Domains" className="flex flex-wrap gap-2">
           {domains.map((d) => (
             <button data-variant="secondary" key={d} type="button" dir="auto" aria-pressed={hidden === d} onClick={() => setHidden(hidden === d ? null : d)}
@@ -88,16 +90,16 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
           return <text key={n} x={L + 6} y={T + PLOT_H - FLOOR - ((lo + hi) / 2) * (PLOT_H - FLOOR) + 4} fontSize="12" fill={AXIS}>{n}</text>;
         })}
         <rect x={x(7)} y={T} width={x(10) - x(7)} height={y(maxValue * 0.5) - T} fill="var(--color-success)" fillOpacity="0.08" stroke="var(--color-success)" strokeDasharray="4 4" />
-        <text x={x(7) + 8} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
+        <text x={Math.min(x(7) + 8, W - R - 68)} y={T - 10} fontSize="12" fill="var(--color-success-fg)">Build first</text>
         <line x1={L} x2={W - R} y1={floorY + 10} y2={floorY + 10} stroke="var(--color-border-strong)" strokeDasharray="3 3" />
         <text x={L - 16} y={floorY + 14} fontSize="12" textAnchor="end" fill={AXIS}>No value</text>
         <line x1={L} x2={L} y1={T} y2={H - B} stroke="var(--color-border-strong)" />
-        {[0, 2, 4, 6, 8, 10].map((s) => <text key={s} x={x(s)} y={H - B + 32} fontSize="12" textAnchor="middle" fill={AXIS}>{s}</text>)}
+        {axisTicks(plot, PLOT_W).map((s) => <text key={s} x={x(s)} y={H - B + 32} fontSize="12" textAnchor="middle" fill={AXIS}>{s}</text>)}
         <text x={L + PLOT_W / 2} y={H - 6} fontSize="12" textAnchor="middle" fill={AXIS}>go/inspire score</text>
         {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f)}</text>)}
         <text transform={`translate(14 ${T + PLOT_H / 2}) rotate(-90)`} fontSize="12" textAnchor="middle" fill={AXIS}>Yearly value</text>
         {visible.map((p, i) => {
-          const r = p.feas != null ? 12 + (Math.min(10, Math.max(0, p.feas)) / 10) * 6 : 12; // results#15: 24 px hit area at least
+          const r = bubbleRadius(p.amount, maxValue); // results#15: 24 px hit area at least (R_MIN 12)
           const c = colorOf(p.domain);
           return (
             <circle key={`${p.id || p.no}:${i}`} data-map-point="" data-use-case-no={p.no} data-valued={p.amount != null ? 'true' : 'false'}
