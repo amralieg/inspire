@@ -14,4 +14,6 @@ ISSUE Medium installer run 348408066031871: default "All catalogs you can use" t
 Left running: App inspire-fw9-aws (scratch, mine), Discover launch walk run 281615598757906. No generated App or MVP exists yet, so nothing to uninstall.
 Not worked on: every row after Install; fixes; merge.
 Next for the coordinator: when run 281615598757906 ends, export /Workspace/Users/amr.ali@databricks.com/walks/walkT_start_20261214T090432Z (results.json, session id on the JOURNEY_SESSION line of walk.log), then run journey.mjs --phase review --session <id> --wait; harness is in the walkT folder harness/ (walkT_s1.mjs added). Tables list: amr_ali_cat.student_club.{attendance,budget,event,expense,income,major,member,zip_code}.
-WAITING 281615598757906
+C67-START-SYNC-ROUTES FAIL (harness, not product) first launch walk 281615598757906 never launched Discover: journey.mjs W02 clicked [data-wiz-path=discover] after Next, but the installed build shows the path buttons on the Start step, so Next stayed disabled and every later row timed out (shots/fail_W02..W07 in walk folder walkT_start_20261214T090432Z); the run was cancelled. Cause: harness journey.mjs lines ~65-77 out of date vs frontend/src/components/startWizard/StartWizard.jsx:110. One 401 POST /api/inspire/plan/advance seen at W07 (ISSUE Low, unexplained).
+Relaunched start phase with the patched harness: run 420634767235701, walk folder walkT_start2_20261214T101309Z (cap 30 min).
+WAITING 420634767235701
