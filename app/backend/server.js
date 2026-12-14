@@ -2605,8 +2605,10 @@ async function droppedCatalogRefusal(req, params) {
 // refusal names a table-level SELECT. The check fails closed: a scope that cannot be probed in full (no warehouse, no App token to list it,
 // more tables than SCOPE_PROBE_CEILING, a listing or a probe that fails for any reason) is a refusal, and only a successful probe counts as readable.
 const SCOPE_PROBE_CEILING = 5000;
-const SCOPE_PROBE_CHUNK = 50;
-const SCOPE_PROBE_PARALLEL = 12; // a 5,000-table scope is 100 statements: at 4 at a time the person's probe and the App's probe each took 25 waves
+// C65-CLS5K (REQ-793): live, a 500-table LIMIT 0 statement took 3.4 s and a 50-table one 1.1-2.8 s, so 5,000 tables are 10 statements per reader, not 100
+// that queue on a warehouse the wizard's listings and Classify also use. A refused chunk is bisected down to its tables as before.
+const SCOPE_PROBE_CHUNK = 500;
+const SCOPE_PROBE_PARALLEL = 12; // a 5,000-table scope is 10 statements: one wave per reader
 const UNCHECKED_SCOPE = { status: 403, request: 'person', permissions: [], unreadable: [] };
 // SEC-02 (c23): the check fails closed for a launch as well as for a session. A launch with no sign-in token of the person, a scope that cannot be
 // listed or probed in full, or a probe that fails for any reason other than a plain denial is a refusal with a clear reason. Outside a Databricks
@@ -2744,7 +2746,9 @@ async function appScopeRefusal(req, scope) {
   const { tables } = await scopeToProbe(req, scope, warehouseId);
   if (!tables.length) return null;
   const token = await appOwnToken().catch(() => '');
-  // REQ-803 R3: the tables Discover's own probe (discoverAppAccess) just read with this token are not probed again.
+  // REQ-803 R3: the tables Discover's own probe (discoverAppAccess) just read with this token are not probed again. C65-CLS5K: it waits for that
+  // probe only (req.appProbesSettled), not for the policy reads of the rest, which run side by side with this probe.
+  if (req.appProbesSettled) await req.appProbesSettled;
   const proven = token ? provenReadable(req, token, warehouseId) : null;
   const unproven = token ? tables.filter((t) => !proven.has(t)) : tables;
   const probed = !token ? { lost: [], notChecked: true } : unproven.length ? await probeScopeTables(req, token, warehouseId, unproven) : { lost: [], notChecked: false };
@@ -3057,11 +3061,15 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
     const [lost, writes, model] = await Promise.all(side);
     if (lost) return { reads: { ...reads, refusal: lost }, access: nothing, model: [] };
     if (writes) return { reads: { ...reads, refusal: writes }, access: nothing, model: [] };
-    const access = open ? await discoverAppAccess(req, scope) : nothing; // after the person's refusals: a refused launch makes no App read (T-593L7b-03)
-    const appLost = open ? await appScopeRefusal(req, scope).catch((err) => {
+    // after the person's refusals: a refused launch makes no App read (T-593L7b-03). C65-CLS5K (REQ-793): the App's scope probe and its policy reads
+    // start together (the probe waits only for discoverAppAccess's first-table probe), so 5,000 tables wait for the slower of the two, not their sum.
+    if (open) req.appProbesSettled = new Promise((resolve) => { req.settleAppProbes = resolve; });
+    const appLostRead = open ? appScopeRefusal(req, scope).catch((err) => {
       console.warn(`app read check: ${err.message || err}`);
       return { ...UNCHECKED_SCOPE, request: 'inspire', message: LAUNCH_UNCHECKED_MESSAGE };
     }) : null;
+    const access = open ? await discoverAppAccess(req, scope) : nothing;
+    const appLost = open ? await appLostRead : null;
     if (appLost) { // the grants discoverAppAccess named join the probe's, once each (SEC-01 AT3 reads them there)
       const key = (p) => (p.statements || []).join('\n');
       const own = new Set((appLost.permissions || []).map(key));
@@ -3191,6 +3199,14 @@ async function launchDiscover(req, res, { params, notebook_path, cluster_id, pro
 const discoverAccess = createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken: appOwnToken });
 
 async function discoverAppAccess(req, scope) {
+  try {
+    return await discoverAppAccessOf(req, scope);
+  } finally {
+    if (req.settleAppProbes) req.settleAppProbes(); // every way out lets appScopeRefusal go on
+  }
+}
+
+async function discoverAppAccessOf(req, scope) {
   // REQ-593: the picked scope is listed with the signed-in person's own token; the reads that decide the grants are the App's (REQ-418).
   const token = personTokenOf(req);
   const { catalogs, schemas, tables: picked } = ucMetadataParts(scope);
@@ -3208,6 +3224,7 @@ async function discoverAppAccess(req, scope) {
     const restRead = discoverAccess.policiedOf(req, every.slice(APP_READ_PROBES));
     restRead.catch(() => {});
     const found = await discoverAccess.sourceAccess(req, DEFAULT_WAREHOUSE_ID, tables, 'discover', { wholeCatalogs: catalogs });
+    if (req.settleAppProbes) req.settleAppProbes(); // C65-CLS5K: the App's scope probe may start (it skips the tables just proven)
     const policiedRest = await restRead;
     const warnings = [];
     const permissions = [];
