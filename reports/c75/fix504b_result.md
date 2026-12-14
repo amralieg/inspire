@@ -37,3 +37,5 @@ Live on my-gcp, one UC table GET takes about 0.48 s (0.65 s including CLI spawn)
 src +22 / -11 (ucReads.js +14/-7, server.js +8/-4); tests +19 / -2.
 
 Skipped: nothing destructive was needed.
+
+DONE 2119f8d0976e8959896a8a5fe0aecbaf70bd6efc
