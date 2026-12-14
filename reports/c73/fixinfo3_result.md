@@ -1,0 +1,5 @@
+INFOGRAPHIC-HANG BLOCKED not reproduced: ci_task.sh and submit_ci.py are not on this Arclet or in the repo, so shard 53 could not be rebuilt. Ran locally with --test-timeout=120000, all green and none hangs: showcaseBundles.ui (whole file, 40 tests, ~14 min), fx114GenerateDocsWizard.ui, fx113DocGen.ui, c24BDocs.ui, c38ExcelName.ui, req525_docsThemeBackground.ui, c28Dialog, upg05OtherFiles, c34InfogSpread. Coordinator: send the shard-53 file list (or the CI log tail) and I will run those files.
+INFOGRAPHIC-OPENMVP BLOCKED not reproduced: the test passes on 98c2f77e2 alone (37 s) and on 98c2f77e2 merged with origin/dev 4a951f4b3 (37 s). The lane diff vs dev is 5 docs-dialog/overview/artifactFiles/docOptions files (none loaded by Build or the MVP App) plus 2 tests, so no code path links it to Open MVP. The test takes 37 of its 60 s waits on an idle box, so a loaded CI shard is the likely cause, but this is unproven.
+Merge: origin/dev merged into the branch; dist conflicts resolved by rebuilding dist.
+NOT done: no live walk, no CI run, no fix commit (no root cause found).
+BLOCKED root cause not reproducible locally; need shard-53 file list or CI logs
