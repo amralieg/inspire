@@ -10,3 +10,4 @@ Harness note: journey.mjs --phase review (run 662567188895889) failed R02 and R0
 Not worked on: root cause of R05, a fail-first test and fix (none written, no product defect proven).
 Next step for R05: open the Calculate value dialog by hand-coded walk, log the dialog text after 'Calculate now', and check /api for the saved value; then retry the Edit flow.
 Pushed WIP at the time budget; ledger rows REQ-812 PASS (R04), REQ-UPG-01 FAIL (R05 unproven).
+BLOCKED R05 provisional value never appeared after Calculate now (cause undiagnosed); R04 PASS
