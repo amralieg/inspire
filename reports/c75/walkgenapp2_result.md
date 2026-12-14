@@ -1,0 +1,11 @@
+B01 PASS R01 desktop walk run 1011159142497259 (1440x900, session 1797287425848185543, App inspire-c76-walkgenapp on my-adp, build 6bbd22fcc): Review list shows a Build MVP button, 0 console errors, 0 4xx/5xx, shot B01_list_build_mvp_desktop_light.png in walks_c76_walkgenapp/r01d_20261214T224040Z.
+B02 FAIL R01 desktop: Build MVP wizard "never reached Start Use Case MVP" (clicked Build MVP on "Merge Duplicate Customer Records"), 0 console, 0 4xx/5xx.
+B03 FAIL R01 desktop: click on Start Use Case MVP timed out after 20000 ms (wizard never opened).
+B04 FAIL R01 desktop: MVP cell stayed "Build MVP" for 20 min of polling, never became Open MVP.
+R01_card FAIL R01 desktop (C72-GENAPP-NODECISION): decision card never appeared, waitFor timed out at 90000 ms; no MVP existed to open.
+R01_decide FAIL R01 desktop (C72-GENAPP-NODECISION): decision click not reached, waitFor timed out at 90000 ms.
+R02_desktop FAIL C70-READREFUSAL-WORDING 1440x900 run 934589915484003 (session 1797287761247374427): B01 PASS, B02 and B03 click timeouts at 20000 ms, B04 stayed Build MVP; refusal wording never rendered, no r02_text file written, so neither "You can't read N source table(s); ask the owner for SELECT" nor "The App can't read" was observed. Screenshot B02 shows the Review page of "Live walk two" in Live Preview, 0 of 6 value calculated, 0 MVPs.
+R02_laptop FAIL C70-READREFUSAL-WORDING 1280x800 run 600841602114050 (same session): same rows and same failure as desktop, refusal wording never rendered.
+R01_laptop WAITING 1280x800 run 493336917035514 submitted with mvp.mjs --r01 1 --vp laptop --session 1797287425848185543, results in walks_c76_walkgenapp/r01laptop_20261214T231036Z. Expect the same B02 failure: the same session on desktop never reached the wizard.
+NOT WORKED ON: any code fix (non-goal); no served-asset-hash check and no 1280x800 screenshots yet (the harness does not record the hash); no check that the App's service principal had no running job beyond reading the active-runs list on my-adp (no run created by the App's SP was seen).
+WAITING 493336917035514 read r01laptop_20261214T231036Z; the wizard-never-opens failure (B02 on both sessions) needs a root cause before any rerun
