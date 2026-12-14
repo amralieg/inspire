@@ -71,6 +71,19 @@ for (const viewport of VPS) {
   });
   await row(ctx, 'R05', 'REQ-UPG-01 provisional value Edit: dialog opens, manual edit saves, reload keeps the edit', async () => {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
+    // a fresh run has no value yet: save a provisional estimate through the Calculate value dialog (Calculate now), which makes the row offer Edit value
+    if (!(await page.locator('[data-value-edit]').count())) {
+      await page.getByRole('button', { name: /Calculate value/ }).first().click();
+      const d = page.locator('[role=dialog]'); await d.waitFor({ state: 'visible', timeout: 20000 });
+      const now = d.getByRole('button', { name: /^Calculate now$/ });
+      for (let k = 0; k < 60 && (await now.isDisabled().catch(() => true)); k++) await page.waitForTimeout(3000);
+      await now.click();
+      const close = d.getByRole('button', { name: /^Close$/ });
+      await Promise.race([close.waitFor({ timeout: 180000 }), d.waitFor({ state: 'hidden', timeout: 180000 })]).catch(() => {});
+      if (await close.count()) await close.first().click();
+      await settle(page, 3000);
+      meta.provisionalCreated = true;
+    }
     const edit = page.locator('[data-value-edit]').first();
     await edit.waitFor({ state: 'visible', timeout: 30000 });
     const rowText = async () => (await edit.evaluate((b) => { let e = b; for (let i = 0; i < 4 && e.parentElement; i++) e = e.parentElement; return e.innerText; })).replace(/\s+/g, ' ').slice(0, 200);
