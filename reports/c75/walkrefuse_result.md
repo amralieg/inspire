@@ -3,4 +3,4 @@ C70-READREFUSAL-WORDING BLOCKED-WIP wording fix c95dd90ef is an ancestor of orig
 - Walk 1 (run 999410730966864 desktop, 182900368443946 laptop) FAIL by harness: table not listed without BROWSE, checkbox timeout, no console or 4xx/5xx errors.
 - Fix to the setup: GRANT BROWSE ON CATALOG semtel to the walk identity (metadata only). Walk 2 submitted with refusal.mjs (from origin/scratch/c75_walkhigh2): desktop run 454570037775006, laptop run 959900292963482; results not yet read. Results land in the workspace walks folder wr2_desktop_20261214T200521Z and wr2_laptop_20261214T200528Z.
 LEFT: read both runs' refusal_text.txt and results.json (rag, refusalVisible, blamesApp), screenshots R01_refusal per viewport; if the text blames the App, fix wording with a fail-first test and re-walk. CLEANUP OWED: DROP SCHEMA semtel.c75_wr_hidden CASCADE and REVOKE BROWSE ON CATALOG semtel from the walk identity.
-WIP 
+WIP 8d5e0b0ee
