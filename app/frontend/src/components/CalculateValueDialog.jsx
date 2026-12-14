@@ -104,8 +104,11 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     const kept = ask.id === 1 && saved?.calculated && saved.plan?.drivers?.length && saved.plan.groups ? saved.plan : null;
     if (asked.current.key !== ask.id) asked.current = { key: ask.id, promise: kept ? Promise.resolve({ plan: kept }) : apiPostJson(CASE_PLAN_ROUTE, { ...base, scope: ask.scope, currency: ask.currency }) };
     asked.current.promise
-      .then((got) => {
+      .then((first) => {
+        let got = first;
         if (!live) return;
+        // C72-VALUE-NODATA: a table with no rows still goes on, with a plan of editable assumptions: the person's own input wins.
+        if (got?.skipped && got.manual_plan) got = { plan: got.manual_plan };
         if (got?.skipped) throw Object.assign(new Error(got.reason || 'go/inspire found no records to plan a value on.'), { status: 422 });
         if (!got?.plan) throw new Error('go/inspire got no plan back for this use case.');
         setPlanState({ status: 'ready', plan: got.plan, error: '' });
