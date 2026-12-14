@@ -4372,6 +4372,8 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       sql = `SELECT results_json, completed_on, session_id, generation_path FROM ${table} WHERE session_id = ${String(visible[0].session_id).replace(/\D/g, '')} LIMIT 1`;
     }
 
+    // REQ-806: the pending-artifacts read of a named session goes out with the results read, not after it.
+    const pendingAsked = session_id ? readPendingArtifacts(req, warehouse_id, table, session_id) : null;
     const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
     const rows = sqlResultToObjects(result);
 
@@ -4391,7 +4393,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       results = { ...cleaned, executive_summary: executiveSummaryOf(cleaned) };
     }
 
-    const pending_artifacts = await readPendingArtifacts(req, warehouse_id, table, rows[0].session_id);
+    const pending_artifacts = await (pendingAsked || readPendingArtifacts(req, warehouse_id, table, rows[0].session_id));
     res.json({
       results,
       found: true,
