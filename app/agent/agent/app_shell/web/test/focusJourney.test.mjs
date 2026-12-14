@@ -312,3 +312,11 @@ test('(k) a forecast-contract page that carries a focus spec offers One by one o
   assert.equal(await wizard(page).count(), 1, 'the wizard opens at item 1');
   await context.close();
 });
+
+test('(REQ-445) a spec whose queue.filter names action_status still offers every open record, never "Nothing needs you"', async () => {
+  const { page, context } = await openFocus({ spec: { ...ALLOCATION, queue: { ...ALLOCATION.queue, filter: "action_status = 'open'" } } });
+  await wizard(page).waitFor();
+  await at(page, 'Item 1 of 3');
+  assert.equal(await page.getByText('Nothing needs you').count(), 0);
+  await context.close();
+});

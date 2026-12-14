@@ -122,3 +122,13 @@ test('one action list feeds the stand-in decisions and the Genie offer buttons (
   assert.deepEqual(FALLBACK_CHOICES.map((c) => c.label), ACTION_LABELS.map(([, label]) => label));
   assert.ok(!/not available/i.test(readFileSync(new URL('../src/focus.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), 'one missing-data word: NOT_RECORDED');
 });
+
+// REQ-445 / C72-GENAPP-NODECISION: the AI writes queue.filter against the record's action status as `action_status`, a column the
+// rows of a generated App do not carry (the status lives in _inspire_status). The list counts 7 signals to decide, so One by one must offer 7.
+test('queueOf offers every open signal when the filter names action_status and the rows carry only _inspire_status', () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({ record_key: `S${i}`, value: i, _inspire_status: i % 2 ? null : 'New' }));
+  rows.push({ record_key: 'X', value: 99, _inspire_status: 'Done' });
+  const queue = { filter: "action_status = 'open'", order: { column: 'value', direction: 'desc' }, cohort_column: null };
+  assert.equal(queueOf(rows, queue).length, 7, 'N open signals give N records, never "Nothing needs you"');
+  assert.deepEqual(queueOf(rows, { ...queue, filter: "action_status = 'done'" }).map((r) => r.record_key), ['X']);
+});
