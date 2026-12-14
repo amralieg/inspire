@@ -2475,7 +2475,7 @@ async function launchAnswered(req, res, key, args, join = {}) {
     if (status < 400 && sent && typeof sent === 'object') sent = { ...sent, session_id: String(args.params['14_session_id'] || '') };
     return { status, body: sent };
   }, join);
-  const result = await launchBoard.within(entry, LB.answerMs());
+  const result = await launchBoard.within(entry, Math.min(LB.answerMs(), RCJ.answerMsOf())); // the same bound as the run check (REQ-793)
   // REQ-793 (C65-RUNLAUNCH-SYNC): the 202 also says `launch_pending` with the launch's id, so the wizard asks again with the same body (that ask joins this launch, so no second run starts).
   if (!result) return res.status(202).json({ ...LB.startingBody(entry), launch_pending: true, pending_id: entry.id, pending: ['your run'], retry_after_ms: 3000 });
   return res.status(result.status).json(result.body);

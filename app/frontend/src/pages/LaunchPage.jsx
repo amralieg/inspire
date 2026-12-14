@@ -967,13 +967,20 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
       setLaunchId(finalParams['14_session_id']);
       try {
         // REQ-793 + C65-RUNLAUNCH: a slow scope answers launch_pending (202, with the launch id); the same body is asked again and joins that launch, and followLaunch keeps following a launch that still says `starting`
-        const data = await withStartDeadline(async (signal) => followLaunch(await askRunCheck(apiFetch, JSON.stringify({
+        const launchBody = JSON.stringify({
           notebook_path: notebookPath,
           params: finalParams,
           warehouse_id: warehouseId,
           profile_id: profileId || undefined,
-        }), { signal, path: '/api/run', pendingKey: 'launch_pending', raise: true }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote }), { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
-        if (data?.launch_pending) throw new Error('go/inspire is still starting the run. It may still have started, so check the Monitor page before you start it again.');
+        });
+        const data = await withStartDeadline(async (signal) => {
+          // a launch that answers `starting` is followed by its id (no second request); one that answers `launch_pending` without an id is asked again with the same body, which joins it
+          for (;;) {
+            const got = await followLaunch(await apiFetch('/api/run', { method: 'POST', signal, body: launchBody }), (url, opts) => apiFetch(url, opts), { signal, onWaiting: setLaunchNote });
+            if (!got?.launch_pending) return got;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(Math.max(Number(got.retry_after_ms) || 3000, 500), 10000)));
+          }
+        }, { label: 'The launch', ms: RUN_CHECK_POLL_MAX_MS + 60000 });
         const runSession = data.session_id ? String(data.session_id) : finalParams['14_session_id']; // C69-DOUBLE-LAUNCH: a joined launch belongs to the first press's session
         clearWizardDraft(draftKey);
         rememberRunCurrency(runSession, finalParams.currency);
