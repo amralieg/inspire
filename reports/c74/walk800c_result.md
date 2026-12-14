@@ -13,3 +13,4 @@ R03_value PASS 1280x800 run 597835397070056: Recalculate, Accept and save, 0 con
 REQ-608-R03 PASS 1280x800 run 597835397070056: R03_value valueCalls show 9x PUT /api/inspire/value/answers 200, no non-200 value call
 R04_valuemap FAIL 1280x800 run 597835397070056 (product, REQ-812): 66 points, 66 tags, 66 leaders, 62 valued bubbles, 0 console errors, 0 4xx/5xx; same defects as desktop in shot R04_valuemap_laptop_light.png: hover tip text clipped at the right edge ("...score 5.8, do"), tags overlap in the dense cluster (UC028/UC023/UC010/UC014 area, UC052 over UC022). Not fixed (brief).
 Not worked on: dark theme, other Apps, R04 code fix, full CI. Skipped steps: none.
+DONE 0bd7012f0
