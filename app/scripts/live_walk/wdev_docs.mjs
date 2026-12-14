@@ -46,7 +46,7 @@ async function newCtx(viewport, theme) {
     const u = new URL(r.url()); if (u.host !== host) return;
     const req = r.request();
     if (r.status() >= 400) ctx.bodies.push(`${r.status()} ${req.method()} ${u.pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`);
-    if (req.method() !== 'GET' && viewport === 'desktop') {
+    if (req.method() !== 'GET') {
       let post = ''; try { post = (req.postData() || '').slice(0, 200).replace(/"content":"[^"]{40,}/g, '"content":"<..>'); } catch (e) { /* binary */ }
       meta.writes.push(`${r.status()} ${req.method()} ${u.pathname} ${post.slice(0, 420)}`);
     }
@@ -158,7 +158,7 @@ async function viewOne(ctx, id, name) {
 }
 
 // ---- cell 1: desktop light, with writes ----
-const c1 = await newCtx('desktop', 'light');
+const c1 = await newCtx(a.vp || 'desktop', 'light');
 const { page } = c1;
 await row(c1, 'D01_overview', 'Review > Overview > Documents panel (before generating)', async () => {
   await openOverview(c1);
