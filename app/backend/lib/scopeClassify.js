@@ -145,6 +145,8 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
   const parents = new Set(pickList.flatMap((p) => p.split('.').map((_, i, a) => a.slice(0, i).join('.')).filter(Boolean)));
   const under = (fqn) => !pickList.length || pickSet.has(fqn) || fqn.split('.').some((_, i, a) => i && i < a.length && pickSet.has(a.slice(0, i).join('.')));
   const parentOfPick = (fqn) => parents.has(fqn);
+  // User input wins (CLAUDE.md section 6): a schema or table the person ticked in Let me choose is never put out by a model verdict.
+  const byPick = (fqn, verdict) => (chosen && !verdict.in && pickSet.has(fqn) ? { ...verdict, in: true, reason: 'Picked by you' } : verdict);
   const only_ = (catalog, column) => { // ' AND <column> IN (...)' for the schemas the picks name under this catalog; '' unless the person chose the data (a follow-up of a whole-catalog first call shares that call's cached read), or when a pick is the whole catalog
     const mine = pickList.map((p) => p.split('.')).filter((a) => a[0] === catalog);
     return !chosen || !mine.length || mine.some((a) => a.length < 2) ? '' : ` AND ${column} IN (${[...new Set(mine.map((a) => a[1]))].map((n) => `'${n.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`).join(', ')})`;
@@ -225,7 +227,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     // every schema called technical in a catalog kept as business leaves nothing to pick (BUG-C52-CLASSIFY): that verdict is unsure, kept
     const none = got.reply != null && asked.length === cat.children.length && asked.every((s) => verdicts[s.name] === 't');
     asked.forEach((s) => {
-      if (none) Object.assign(s, unsureOf(false)); else if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, schemaVerdict(verdicts[s.name], big));
+      if (none) Object.assign(s, unsureOf(false)); else if (got.late) { Object.assign(s, { in: true, reason: PENDING, pending: true }); skipped.schemas += 1; } else Object.assign(s, byPick(s.fqn, schemaVerdict(verdicts[s.name], big)));
       if (!s.in) leftOut(s, 'Schema');
     });
   });
@@ -244,7 +246,7 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     const got = await ask(treePrompt(batch));
     const labels = got.reply != null ? parseTables(got.reply, batch) : {};
     slice.forEach((t) => {
-      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, tableVerdict(labels[t.fqn], big));
+      if (got.late) { Object.assign(t, { in: true, reason: PENDING, pending: true }); skipped.tables += 1; } else Object.assign(t, byPick(t.fqn, tableVerdict(labels[t.fqn], big)));
     });
   }, TABLE_AT_ONCE);
 
