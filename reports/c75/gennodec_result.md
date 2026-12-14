@@ -1,0 +1,10 @@
+# gennodec result (my-gcp), WIP handed over at coordinator rollover D-22
+Root cause (C72-GENAPP-NODECISION, REQ-445): the AI-written focus spec had queue.filter "action_status = 'open'". focus.js clauseTest mapped only the column "status" to the record's action status (_inspire_status). Generated rows carry no action_status column, so every row failed the filter and One by One showed "Nothing needs you" next to "Signals to decide 7".
+Fix: commit ca7f86aca on scratch/c75_gennodec. focus.js STATUS_COLUMNS = status, action_status, both read the record status when the row lacks that column. Fail-first tests: focus.test.mjs (queueOf, 0 !== 7 before, passes after) and focusJourney.test.mjs (REQ-445 journey, failed on the pre-fix build, passes after rebuild). Focus tests: 19/19 journey, 38/38 across focus, focusJourney, focusSpec. Embed check OK, gen_notebooks current, cmp OK, noCompanyNames 9/9. No new validator added.
+Closing grep: the filter is evaluated only in focus.js clauseTest (focusSpec.js and focus_spec.py validate only that a filter string exists).
+Redeploy: static dist of this build imported into c75-gen-dbg (my-gcp) and deployed (SUCCEEDED, 19:34Z). Serverless walk submitted: run 430080596626491 (walkgen_card.mjs, results folder walks/c75_nodec_20261214T193519Z in the workspace). Result NOT read yet.
+C72-GENAPP-NODECISION WIP fix pushed, walk not read (run 430080596626491)
+REQ-445 WIP same; PASS needs the walk at 1440x900 and 1280x800 showing One by one offers 7 records and a decision button.
+Separate finding (not fixed): empty series cells (Next period, Forecast, Range) and "No cycle yet" in All records come from a different cause: the MVP job produced no forecast rows and no review cycle is started (gen500 evidence, job 712033786302926). Not covered by this fix.
+Left: read run 430080596626491 results (export the folder), write PASS/FAIL per row, rerun if a row fails; the notebook-side build of the generated App is still not walked on an installed build.
+WIP ca7f86aca
