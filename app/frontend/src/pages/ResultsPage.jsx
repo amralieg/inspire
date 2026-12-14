@@ -1946,8 +1946,25 @@ export default function ResultsPage({
                     />
                   </div>
 
-                  {/* Type filter */}
-                  {types.length > 0 && (
+                  {/* REQ-608: 5 or fewer choices (All plus up to 4 types) are visible chips, never a hidden select. */}
+                  {types.length > 0 && types.length < 5 && (
+                    <div className="flex items-center gap-1" role="group" aria-label="Type">
+                      {['all', ...types].map((t) => {
+                        const active = filterType === t;
+                        return (
+                          <button data-variant="secondary" dir="auto" key={t} type="button" data-type-filter={t} aria-pressed={active}
+                            onClick={() => setFilterType(t)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-caption font-medium transition-smooth border ${
+                              active ? 'border-db-red/30 bg-db-red-50 text-db-red-fg' : 'border-transparent text-text-secondary hover:bg-bg-subtle'
+                            }`}
+                          >
+                            {t === 'all' ? 'All Types' : t}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {types.length >= 5 && (
                     <select
                       aria-label="Type"
                       value={filterType}
