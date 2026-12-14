@@ -1,0 +1,36 @@
+// Wizard Next gate for the live walks: wait for Next, but a disabled Next that shows a reason (data-tree-min, role=alert) fails at once, naming it.
+// The classifier may put a table the walk needs in Excluded; the user can include it (Include selected), so the walk does the same: user input wins.
+export const BLOCKER = '[data-tree-min],[role=alert]';
+
+export async function blockReason(page) {
+  const texts = await page.locator(BLOCKER).allInnerTexts().catch(() => []);
+  return texts.map((t) => String(t).trim()).filter(Boolean).join(' | ');
+}
+
+// Polls a disabled Next; throws "Next is disabled: <reason>" the first time a reason is on screen, "Next stayed disabled" after steps polls.
+export async function waitNext(page, { steps = 120, ms = 5000, step = 'wizard' } = {}) {
+  const b = page.getByRole('button', { name: 'Next', exact: true });
+  for (let k = 0; await b.isDisabled(); k++) {
+    const why = await blockReason(page);
+    if (why) throw new Error(`Next is disabled on ${step}: ${why}`);
+    if (k >= steps) throw new Error(`Next stayed disabled on ${step} for ${(steps * ms) / 1000} s with no reason on screen`);
+    await page.waitForTimeout(ms); // domains grouping can take minutes
+  }
+  return b;
+}
+
+// Classify step: tick every Excluded row the walk's tables sit in and press Include selected. Returns the fqns moved.
+export async function includeExcluded(page, tables) {
+  const list = page.locator('[data-tree-list=out]');
+  const moved = [];
+  for (const t of tables) {
+    const parts = String(t).split('.');
+    for (const fqn of [parts.join('.'), parts.slice(0, 2).join('.'), parts[0]]) { // the table, else its excluded schema, else its excluded catalog
+      const item = list.locator(`[data-tree-item="${fqn}"]`);
+      if (!(await item.count())) continue;
+      await item.getByRole('checkbox').check(); moved.push(fqn); break;
+    }
+  }
+  if (moved.length) await list.getByRole('button', { name: 'Include selected', exact: true }).click();
+  return moved;
+}
