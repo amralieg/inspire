@@ -3,4 +3,6 @@ Branch scratch/c74_upgwalk from origin/dev 5f380d04efe34d87276383366021ffeeb771a
 REQ-UPG-01-upgrade PASS install run 712689168082432 (workspace installer); served bundle index-B5ESOW2j.js == build, agentVersion v1.6.2-rc.7, envSkipsSetupWizard true; App https://inspire-upg2-c72-8259555029405006.gcp.databricksapps.com. First install try (run 618508803384351) failed on my wrong --schema (needs catalog.schema); nothing deployed.
 Walk runs (my-gcp serverless, walk SP, submitted 15:39Z): desktop 1440x900 run 795662356215764; laptop 1280x800 run 762594097339603.
 Rows pending: settings-selection, provisional-edit, create-schema, profile-monitor/runs/start, new-run (per viewport).
-WAITING 795662356215764
+Walk v1 (runs above) was my script's fault: #/build/<session>/<uc> shows the use case list, nothing selected, so provisional-edit and settings-selection saw no panel (create-schema row GREEN both viewports: no 403, no Permission modal). Profile rows dropped (not in upg7-9 scope; the 'Upgrade profile' text I used has no source).
+Walk v2 (script clicks the use case title first, submitted 15:46Z): desktop run 768701041847407; laptop run 344392548863562.
+WAITING 768701041847407
