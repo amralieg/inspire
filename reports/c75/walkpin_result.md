@@ -1,0 +1,9 @@
+REQ-593a BLOCKED no pinned build: new App inspire-c75-walkpin not installed (asset build blocked, see CAUSE); no existing scratch App on my-gcp records a build SHA to check with merge-base; no walk done
+REQ-C47-004 BLOCKED same cause; no walk done
+C66-C47004-CHIP BLOCKED same cause; MVP rebuild walk not started
+REQ-445 BLOCKED same cause; no walk done
+CHECKED fixes 652b7fff4 77e5c3ecc 703fe10e8 fa9b795b8 are ancestors of origin/dev 6d8a4ea76 (git merge-base --is-ancestor). 115289bae is a walk commit, not an ancestor of dev, not a fix.
+CHECKED my-gcp, my-aws, my-adp pass databricks auth describe. Existing my-gcp Apps with a deploy after 77e5c3ecc (inspire-w616-c74, inspire-whi-c74, inspire-upg2-c72) are other builders' walk Apps (not reinstalled by me) and their bundle folders carry no SHA, so merge-base cannot be proven.
+CAUSE app/agent/release/build_assets.py (needed for the assets tar the installer requires) fetches wheels from files.pythonhosted.org and CLIs from public hosts. pypi.org does not resolve; the internal pypi-proxy JSON API answers 200 but points at files.pythonhosted.org URLs, which reset the connection ("Connection reset by peer"), i.e. blocked by the egress firewall. I did not route around it. A release-tag assets tar download from GitHub was denied by the auto-mode classifier; I did not retry it.
+NEEDS (a) allowlist of files.pythonhosted.org (and the CLI/licence hosts build_assets uses) for the human to approve, or (b) an already built inspire-assets.tar whose pins match dev, or (c) a scratch App another builder installed with its build SHA recorded. Then: rc_release.py build from origin/dev, rc_install.py onto inspire-c75-walkpin (my-gcp), walks at 1440x900 and 1280x800.
+BLOCKED no pinned build possible: assets build blocked by egress firewall (files.pythonhosted.org)
