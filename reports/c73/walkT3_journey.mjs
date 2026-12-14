@@ -74,7 +74,7 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W02_path', 'Wizard: Path step (Discover use cases from data)', async () => {
     await next();
     if (await page.locator('[data-wiz-step=path]').count()) { await page.locator('[data-wiz-path=discover]').click(); await next(); } // newer build: Path is its own step
-    await visible(page.getByText('Data: which data should Inspire use?'));
+    await visible(page.locator('[data-wiz-step=data]'));
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
