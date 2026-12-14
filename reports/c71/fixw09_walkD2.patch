@@ -1,0 +1,21 @@
+--- walkD2.mjs	2026-12-14 01:57:51.032180117 +0000
++++ walkD2.mjs	2026-12-14 01:57:51.044355773 +0000
+@@ -36,8 +36,16 @@
+     r.boxes = boxes; await dump('data_step');
+     for (const t of ['shop_orders', 'shop_customers', 'shop_products']) await page.getByRole('checkbox', { name: new RegExp(`walk_c70_data\\.${t}`) }).first().check().catch(() => {});
+     await settle(page, 1500); await next(); await dump('after_data');
+-    for (let i = 0; i < 5; i++) { const nb = page.getByRole('button', { name: 'Next', exact: true }); if (!(await nb.count()) || !(await nb.first().isEnabled())) break; await next(); await dump(`step_${i}`); }
+-    const start = page.getByRole('button', { name: /^Start/ }).first(); r.startBtn = (await start.count()) ? await start.innerText() : null;
++    // C66-W09-ENOENT: Classify (step 4) locks Next until the classification ends; wait for Next to unlock (up to 240 s a step) and stop only when Start discovery is there.
++    for (let i = 0; i < 6; i++) {
++      if (await page.getByRole('button', { name: /^Start (discovery|matching)/ }).count()) break;
++      const nb = page.getByRole('button', { name: 'Next', exact: true });
++      await nb.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
++      const t0 = Date.now(); while (Date.now() - t0 < 240000 && (!(await nb.count()) || !(await nb.first().isEnabled()))) await page.waitForTimeout(2000);
++      if (!(await nb.count()) || !(await nb.first().isEnabled())) { r.stuckAt = i; await dump(`stuck_${i}`); break; }
++      await next(); await dump(`step_${i}`);
++    }
++    const start = page.getByRole('button', { name: /^Start (discovery|matching)/ }).first(); r.startBtn = (await start.count()) ? await start.innerText() : null;
+     if (r.startBtn) { await start.click(); await settle(page, 15000); await dump('after_start'); }
+     r.posts = posts; r.url = page.url();
+     r.rag = posts.some((p) => /runplans\/launch/.test(p) && p.startsWith('202')) ? 'PASS' : 'FAIL';
