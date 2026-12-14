@@ -12,5 +12,7 @@ Fix (walk only, no product change):
 
 Tests (local, 1 file): app/scripts/live_walk/test/walkmvpwizard.test.mjs, 3 cases. With the old locator: pass 1, fail 2. With the fix: pass 3, fail 0. Also noCompanyNames.test.js 9/9 pass; notebook cmp ok; bundle script leaves no diff. No frontend change, so no npm build. The existing Build MVP wizard tests (backend/test) cover the product; none cover the walk, hence the new walk test file. Re-walk (my-adp) still to be run by the coordinator to confirm B02 to B04.
 
-Lines (src, tests): +36 / -7 in src (mvpWizard.mjs new, mvp.mjs 76 lines added from walke2e5 branch with edits), +20 / -0 tests.
+Lines (src, tests): src +87 / -0 (mvpWizard.mjs 17 new; mvp.mjs 70, added to dev from the walke2e5 branch with the fix applied), tests +18 / -0 (walkmvpwizard.test.mjs).
 Not worked on: re-walk on serverless, MVP laptop row, any other REQ.
+
+DONE d68cdaf52
