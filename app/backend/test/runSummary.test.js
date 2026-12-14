@@ -35,3 +35,17 @@ test('no App code reads a summary from the step rows any more', () => {
   for (const gone of ['inspireResultsTextField', 'mergeFreshResultsJson']) assert.equal(page.includes(gone), false, gone);
   assert.match(page, /const summaryParagraphs = executiveSummaryOf\(results\);/);
 });
+
+test('REQ-590: the run status carries the time the first use case landed, and it does not move as later steps arrive', () => {
+  const step = (at, use_cases) => ({ step_id: at, status: 'ended_success', result_json: { event_at: at, use_cases } });
+  const uc = (name) => ({ id: name, name });
+  assert.equal(S.firstUseCaseAt([]), null);
+  assert.equal(S.firstUseCaseAt(null), null);
+  assert.equal(S.firstUseCaseAt([step('2026-01-01T10:00:00Z', [])]), null);
+  assert.equal(S.firstUseCaseAt([step('2026-01-01T10:00:00Z', [uc('Example')])]), null, 'a placeholder name is not a use case');
+  const first = step('2026-01-01T10:09:00Z', [uc('Predict customer churn')]);
+  const later = step('2026-01-01T10:20:00Z', [uc('Forecast demand by region')]);
+  assert.equal(S.firstUseCaseAt([later, step('2026-01-01T10:01:00Z', []), first]), '2026-01-01T10:09:00Z');
+  assert.equal(S.firstUseCaseAt([first]), S.firstUseCaseAt([first, later]));
+  assert.equal(S.firstUseCaseAt([{ status: 'ended_success', last_updated: '2026-01-01T10:05:00Z', result_json: { use_cases: [uc('Score supplier risk')] } }]), '2026-01-01T10:05:00Z');
+});

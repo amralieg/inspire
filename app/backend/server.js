@@ -89,7 +89,7 @@ const { createLabelProgress, registerLabelProgressRoute } = require('./lib/label
 const { loadSessionList, loadSessionOverviews, runFigures, sessionListCap, SESSION_LIST_CAP, PORTFOLIO_RUN_CAP } = require('./lib/reviewFigures');
 const { LIVE_STEP_STATUSES, liveDomainsOf, liveUseCasesOf } = require('../frontend/src/lib/liveUseCases.js');
 const { isInspireOwnName, isInspireOwnSchema } = require('../frontend/src/lib/inspireOwnObjects.js');
-const { executiveSummaryOf, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
+const { executiveSummaryOf, firstUseCaseAt, parseResultsJson, runResultsStatement } = require('./lib/runSummary');
 const { appReadPermissions, permissionRequired, readStatementsFor } = require('./lib/permissions');
 const { spGrantedCatalogs, readAhead, grantedCatalogList, inspireStateOf, schemaInspireStates, PICKER_PROBE_CAP, partialPermission, droppedCatalogs, pickableRows, heldWrites } = require('./lib/spCatalogs');
 const { modelCheck, selfCheckRecord, MODEL_CHECK_ROUTE, invokeChatModel, appChatModels, gatewayModels, chatByRank } = require('./lib/modelAccess');
@@ -3838,6 +3838,7 @@ app.get('/api/inspire/step-results', requireToken, async (req, res) => {
       _progressive: true,
       _use_case_count: allUcs.length,
       _step_count: steps.length,
+      first_use_case_at: firstUseCaseAt(steps), // REQ-590: when the first use case landed on the board (null until one has)
     };
 
     console.log(`   📊 step-results: ${plural(allUcs.length, 'use case')} from ${plural(steps.length, 'step')}, ${plural(domains.length, 'domain')}`);
