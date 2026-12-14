@@ -2,4 +2,6 @@ INFOGRAPHIC-HANG BLOCKED not reproduced: ci_task.sh and submit_ci.py are not on 
 INFOGRAPHIC-OPENMVP BLOCKED not reproduced: the test passes on 98c2f77e2 alone (37 s) and on 98c2f77e2 merged with origin/dev 4a951f4b3 (37 s). The lane diff vs dev is 5 docs-dialog/overview/artifactFiles/docOptions files (none loaded by Build or the MVP App) plus 2 tests, so no code path links it to Open MVP. The test takes 37 of its 60 s waits on an idle box, so a loaded CI shard is the likely cause, but this is unproven.
 Merge: origin/dev merged into the branch; dist conflicts resolved by rebuilding dist.
 NOT done: no live walk, no CI run, no fix commit (no root cause found).
-BLOCKED root cause not reproducible locally; need shard-53 file list or CI logs
+
+SHARD-53 NOT-REPRODUCED: the split (ls test/ui/*.test.mjs sorted, index %64==52, 581 files) gives the coordinator's 9 files. Run as the real command `node --test --test-shard=53/64 --test-timeout=120000 --test-global-setup=test/ui/prebundle.mjs 'test/ui/*.test.mjs'` on 8 cores at 704022e9e: 69 tests, 69 pass, 0 fail, 0 cancelled, exit 0, 866 s. Each file also passes alone. showcaseBundles.ui alone takes ~14 min (40 tests, each Build/Review walk 10-30 s), so on fewer cores a 15-16 min wait is slowness, not a hung test; this is unproven without the CI log.
+BLOCKED no hanging test and no failing Open MVP test found locally; need the CI task log of run 906283592287315 shard 53
