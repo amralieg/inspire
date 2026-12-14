@@ -1,0 +1,7 @@
+R01 FIXED v176 offline gate (UrlSession.request/urlopen): the one network site is now Workspace.__init__ (build_opener), already allowed by the gate; test unchanged. v176 file passes locally (commit c1e269ad9).
+R02 FIXED v141 shell loopback test 'Connection refused': urllib honours proxy env, so a runner proxy intercepted 127.0.0.1; the new test (added on this branch) now sets no_proxy for loopback. v141 passes locally except test_a_renamed_column_is_fixed_once..., which also fails on origin/dev locally (pre-existing, not a new red). Embedded shell, notebooks and bundle regenerated; embed check current; cmp of notebook copies identical; noCompanyNames 9/9 pass.
+R03 UNVERIFIED frontend_56of64 c65wk1_REQ-003 ('last chosen option is inside the body', row y=681.75, body 154.75..648) at 1280x800: the branch diff touches no app/frontend file; not reproduced locally (no browser run here). Needs the gate re-run; if red on dev run 975016892679721 too it is pre-existing.
+R04 UNVERIFIED frontend_57of64 fx94BuildBareRoute ('Loading your builds' waitFor 1000ms timeout): same, no frontend change in the diff; looks load/timing related. Not reproduced locally.
+R05 UNVERIFIED funit_1of6 c27PdfSize and c28Crisp: both 'test timed out after 120000ms' (PDF generation), no PDF code in the diff; looks load-related. Not reproduced locally.
+Lines: +8/-3 src (shell_db.py), +2 test, generated files regenerated.
+DONE c1e269ad9
