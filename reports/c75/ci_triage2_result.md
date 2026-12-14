@@ -14,3 +14,5 @@ scratch/c74_opus800 CI 979752966892884 (my-gcp, 5c1aa8c853) NEW-REDS frontend_36
 scratch/c72_fixgen3 CI 752803741288744 (my-gcp, 98a2be49e3) NEW-REDS none after matching: backend_1-4of4, checks_1of1 are baseline reds; frontend_36of64 fails "a double Build from two tabs of one person starts one build", the same test red in baseline frontend_35of64 (shard moved): NOT-CAUSED, dev run 1058177750927259. 98a2be49e3 is an ancestor of the baseline sha.
 
 Not worked on: no walks, no merges, backend reds shared with dev (not investigated), the /tmp collision (not fixed).
+
+DONE 48c407d6b
