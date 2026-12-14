@@ -1,0 +1,5 @@
+C71-INST-CREATESCHEMA FIXED-WIP 7b3596282 on lane/c71_fixcs: grants run before the read grant (GRANT CREATE SCHEMA per picked catalog), REVOKE CREATE SCHEMA per dropped catalog after confirm (app/installer/inspire_setup.py _create_grant/_create_revoke); new test_c71_createschema.py fails before (2 failed), passes after (2 passed); noCompanyNames 9/9 pass; agent notebook cmp ok; full installer suite 361 pass.
+REQ-420 test_a_rerun_with_a_and_b_after_a_b_and_c_revokes_only_the_inspire_read_grants_on_c (test_read_catalogs.py:299) FAIL: it pins revokes == [one REVOKE]; the fix adds a second REVOKE CREATE SCHEMA. BLOCKED
+test_setup.py GrantPlanTest::test_the_whole_plan_is_printed_before_the_first_grant_runs FAIL: it lists every GRANT before the first scan grant; the new CREATE SCHEMA grant is one more. BLOCKED
+Needs: an Opus-approved edit of those two expected lists (add the CREATE SCHEMA statement); I did not touch decided tests. Not run: live walk (non-goal).
+BLOCKED two decided tests pin exact grant/revoke lists; fix is on lane/c71_fixcs 7b3596282
