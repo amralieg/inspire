@@ -1,0 +1,1 @@
+R06 PASS C66-DOCS-EXPORT404 laptop+desktop+phone: predecessor run 211179483826862 (my-gcp, existing scratch App, build f55b171) finished TERMINATED SUCCESS; results.json 37 rows (desktop 17, laptop 10, phone 10) all PASS, 0 console errors, 0 4xx/5xx; docs/save 200, 7 downloads. Predecessor commit 2b80326eb.
