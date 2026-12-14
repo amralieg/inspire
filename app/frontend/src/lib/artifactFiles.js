@@ -246,3 +246,12 @@ export function overallDocsByFormat(files, useCaseIds) {
   return [...OVERALL_DOC_FORMATS.map((format) => ({ ...format, files: filesNewestFirst(list.filter((f) => format.extensions.includes(fileExtension(f)))) })),
     ...(other.length ? [{ id: 'other', label: 'Other files', extensions: [], files: filesNewestFirst(other) }] : [])];
 }
+
+// REQ-574 (C72-INFOGRAPHIC-NOT-IN-DOCLIST): the files one use case owns, listed by name in its Documents row: its infographic, deck, brief, catalog and any other file whose
+// name carries the use case id as a whole token (U1 never matches U10). The overall panel hides the infographic, so this row is the one place it shows.
+export function useCaseFiles(files, id) {
+  const key = String(id ?? '').trim();
+  if (!key) return [];
+  const token = new RegExp(`(^|[^A-Za-z0-9])${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`);
+  return filesNewestFirst((Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && token.test(String(f.name || ''))));
+}

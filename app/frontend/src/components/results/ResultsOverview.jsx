@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
+import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseFiles } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
@@ -39,6 +39,22 @@ function useNewDocs(sessionId, generationPath, loadArtifacts, loadFolder) {
 
 const link = 'min-h-6 text-caption font-medium flex items-center gap-0.5 hover:underline';
 
+function DocFileRow({ f, newDocs, assetFocus, focusRef, viewFile, openFileInTab, downloadFile }) {
+  return (
+    <div data-doc-file={f.name} {...(assetFocus === f.path ? { 'data-asset-focus': f.path, ref: focusRef } : {})}
+      className={`mt-1 flex flex-wrap items-center gap-2 rounded-md px-2 py-1 ${assetFocus === f.path ? 'ring-2 ring-info-fg bg-bg-subtle' : ''}`}>
+      <span className="min-w-0 flex-1 truncate font-mono text-xs text-text-primary">{f.name}</span>
+      {newDocs.has(f.path) && <span data-new-doc={f.path} className="text-caption font-bold uppercase px-1.5 py-0.5 rounded bg-success-bg text-success-fg">NEW</span>}
+      <span data-asset-type="" className="text-caption text-text-secondary">{fileTypeText(f)}</span>
+      {fileDateText(f) && <span data-asset-date="" className="text-caption text-text-tertiary">{fileDateText(f)}</span>}
+      {fileSizeText(f.file_size) && <span className="text-caption text-text-tertiary">{fileSizeText(f.file_size)}</span>}
+      {isViewable(f) && viewFile && <button data-variant="secondary" type="button" aria-label={`View ${f.name}`} onClick={() => viewFile(f.path, f.name)} className={`${link} text-info-fg`}><Eye size={14} /> View</button>}
+      {fileActions(f).open && openFileInTab && <button data-variant="secondary" type="button" aria-label={`Open ${f.name}`} onClick={() => openFileInTab(f.path, f.name)} className={`${link} text-success-fg`}><ExternalLink size={14} /> Open</button>}
+      <button data-variant="secondary" type="button" aria-label={`Download ${f.name}`} onClick={() => downloadFile(f.path, f.name)} className={`${link} text-db-red-fg`}><Download size={14} /> Download</button>
+    </div>
+  );
+}
+
 function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileInTab, downloadFile, onGenerate, pending = false, loading = false }) {
   return (
     <li data-overall-doc={format.id} className="min-w-0 rounded-lg border border-border bg-surface px-3 py-2">
@@ -49,19 +65,7 @@ function OverallDoc({ format, newDocs, assetFocus, focusRef, viewFile, openFileI
       </div>
       {format.files.length === 0 && pending && <p data-pending-artifact="docs" className="mt-1 text-caption text-text-secondary">Documents {PENDING_TEXT}.</p>}
       {format.files.length === 0 && !pending && !loading && <p className="mt-1 text-caption text-text-secondary">Not made yet. Nothing is saved in the run folder until you generate documents; Download makes the file on request.</p>}
-      {format.files.map((f) => (
-        <div key={f.path} data-doc-file={f.name} {...(assetFocus === f.path ? { 'data-asset-focus': f.path, ref: focusRef } : {})}
-          className={`mt-1 flex flex-wrap items-center gap-2 rounded-md px-2 py-1 ${assetFocus === f.path ? 'ring-2 ring-info-fg bg-bg-subtle' : ''}`}>
-          <span className="min-w-0 flex-1 truncate font-mono text-xs text-text-primary">{f.name}</span>
-          {newDocs.has(f.path) && <span data-new-doc={f.path} className="text-caption font-bold uppercase px-1.5 py-0.5 rounded bg-success-bg text-success-fg">NEW</span>}
-          <span data-asset-type="" className="text-caption text-text-secondary">{fileTypeText(f)}</span>
-          {fileDateText(f) && <span data-asset-date="" className="text-caption text-text-tertiary">{fileDateText(f)}</span>}
-          {fileSizeText(f.file_size) && <span className="text-caption text-text-tertiary">{fileSizeText(f.file_size)}</span>}
-          {isViewable(f) && viewFile && <button data-variant="secondary" type="button" aria-label={`View ${f.name}`} onClick={() => viewFile(f.path, f.name)} className={`${link} text-info-fg`}><Eye size={14} /> View</button>}
-          {fileActions(f).open && openFileInTab && <button data-variant="secondary" type="button" aria-label={`Open ${f.name}`} onClick={() => openFileInTab(f.path, f.name)} className={`${link} text-success-fg`}><ExternalLink size={14} /> Open</button>}
-          <button data-variant="secondary" type="button" aria-label={`Download ${f.name}`} onClick={() => downloadFile(f.path, f.name)} className={`${link} text-db-red-fg`}><Download size={14} /> Download</button>
-        </div>
-      ))}
+      {format.files.map((f) => <DocFileRow key={f.path} f={f} {...{ newDocs, assetFocus, focusRef, viewFile, openFileInTab, downloadFile }} />)}
     </li>
   );
 }
@@ -108,7 +112,7 @@ function OverviewDocuments({
       <ul className="grid grid-cols-1 gap-1">
         {withDocs.map((uc, i) => {
           const id = trackingIdOf(uc);
-          const made = files.filter((f) => String(f.name || '').includes(id));
+          const made = useCaseFiles(files, id);
           return (
             <li key={`${id}:${i}`} data-doc-use-case={id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2">
               <span className="font-mono text-caption text-text-tertiary">{id}</span>
@@ -116,6 +120,7 @@ function OverviewDocuments({
               <span data-doc-file-type="" className="text-caption text-text-secondary">{[...new Set(made.map(fileTypeText))].join(', ')}</span>
               <span data-doc-file-date="" className="text-caption text-text-tertiary">{fileDateText(made[0] || { modified_at: Date.parse(uc.docs_generated_at) })}</span>
               <button data-variant="secondary" type="button" aria-label={`Open the documents of ${id}`} onClick={() => openUseCase(uc)} className={`${link} text-info-fg`}><BookOpen size={14} aria-hidden /> Open documents</button>
+              {made.length > 0 && <div data-doc-use-case-files={id} className="basis-full">{made.map((f) => <DocFileRow key={f.path} f={f} {...{ newDocs, assetFocus, focusRef, viewFile, openFileInTab, downloadFile }} />)}</div>}
             </li>
           );
         })}
