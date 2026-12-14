@@ -3077,10 +3077,18 @@ function registerImplementRoutes(app, deps) {
         // The model's filter is only a suggestion once the person has chosen a scope: it is returned, never applied.
         if (chosen) plan = { ...plan, suggested_filter: plan.case_filter, case_filter: null, scope: chosen };
         // A retry that keeps the same filter, grouping and metrics reads the same counts: they are not read twice.
-        const readKey = JSON.stringify([plan.case_filter, plan.grouping, plan.metrics]);
+        let readKey = JSON.stringify([plan.case_filter, plan.grouping, plan.metrics]);
         if (read && read.key === readKey) return { plan, counted: read.counted };
-        const made = VCP.groupedSql(GP, scopes, plan, table, dateColumn, textDate);
-        const rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, made.sql, made.parameters, { rowLimit: VCP.GROUP_MAX_GROUPS, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }));
+        let made = VCP.groupedSql(GP, scopes, plan, table, dateColumn, textDate);
+        let rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, made.sql, made.parameters, { rowLimit: VCP.GROUP_MAX_GROUPS, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }));
+        // C72-VALUE-NODATA: the model's filter is a guess at which rows are the use case's entity (a concept, not a stored value). A guess that empties a table that has rows
+        // is not "no records": the plan is read over the whole table and the guess is returned as suggested_filter, never applied.
+        if (plan.case_filter && !rows.length && Number(scopedPopulation && scopedPopulation.records) > 0) {
+          plan = { ...plan, suggested_filter: plan.case_filter, case_filter: null };
+          readKey = JSON.stringify([plan.case_filter, plan.grouping, plan.metrics]);
+          made = VCP.groupedSql(GP, scopes, plan, table, dateColumn, textDate);
+          rows = sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouseId, made.sql, made.parameters, { rowLimit: VCP.GROUP_MAX_GROUPS, byteLimit: GP.PROFILE_BYTE_LIMIT, waitTimeout: '50s' }));
+        }
         // The records and the days come from the whole filtered table (the C5 count), never from the grouped rows.
         let population = scopedPopulation;
         if (!population) {
@@ -3109,7 +3117,14 @@ function registerImplementRoutes(app, deps) {
       if (!counted.days || !counted.groups.length) {
         const reason = `go/inspire found no ${plan.case_noun} in ${table} to plan a value on.`;
         // D-C50-09: a table that exists with no records is a known refusal answered 200 skipped (no console error); source_missing (the table is gone) stays a coded 422.
-        if (tableColumns.length) return res.json({ skipped: true, reason, code: 'no_records' });
+        // C72-VALUE-NODATA: user input wins: a table with no rows still gives a plan of assumptions (every ask an editable estimate over the period), so the wizard goes on; the bulk path keeps the skipped row.
+        if (tableColumns.length) {
+          const days = period ? period.days : VY.periodOf(req.body?.period_days).days;
+          const base = VCP.defaultPlanOf(useCase, columns, String(req.body?.group_by || '').trim());
+          const drivers = base.drivers.map((d) => ({ ...d, asks: d.asks.map((a) => (a.source === 'data' ? { ...a, source: 'estimate', metric: undefined, why: 'An assumption: the table has no rows to count, so type your own number.', assumed: true } : a)) }));
+          const manual = { ...base, drivers, case_noun: plan.case_noun, model_reason: reason, table, ...dated, days, period_days: days, period_assumed: true, groups: [], use_case_id: useCaseId };
+          return res.json({ skipped: true, reason, code: 'no_records', manual_plan: manual });
+        }
         throw Object.assign(I.badRequest(reason, 422), { details: { code: 'source_missing' } });
       }
       // REQ-472 (c): the model reviews the plan's value and tunes it (up to 3 rounds); a review that could not run, or never approved, sets value_check.
