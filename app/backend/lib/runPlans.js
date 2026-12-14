@@ -322,6 +322,7 @@ function createRunPlans(deps) {
   // own state row and use-case rows and nothing else: the Apps, dashboards and Genie spaces it built stay. Same owner rule as cancel.
   const archive = (ctx) => serial(async () => {
     const row = await mine(ctx, ctx.planId, ctx.owner);
+    if (row.status === 'archived') throw fail(409, 'This run is already archived.');
     if (!FINISHED.includes(row.status)) throw fail(409, 'Only a finished run can be archived. Cancel it first.');
     await setStatus(ctx, row, 'archived', null, null, { archived_from: row.status });
     return { ok: true, status: 'archived' };
