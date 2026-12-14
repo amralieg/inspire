@@ -230,6 +230,43 @@ async function reviewScreens(ctx, uc, writes = true) {
   if (!writes) await page.keyboard.press('Escape').catch(() => {});
 }
 
+// REQ-812 R04_valuemap: the value map on Review/Overview (region, a tag on every use case, leader lines, bubble area grows with value, hover tip, no overflow)
+async function valueMapRow(ctx) {
+  const { page } = ctx;
+  await row(ctx, 'R04_valuemap', 'Review/Overview: value map', async () => {
+    await openReview(ctx);
+    await page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(page, 3000);
+    const reg = page.getByRole('region', { name: 'Value map' }); await visible(reg, 60000);
+    await reg.scrollIntoViewIfNeeded(); await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => {
+      const sec = document.querySelector('[data-value-map]'); const svg = sec.querySelector('svg'); const sb = svg.getBoundingClientRect();
+      const pts = [...sec.querySelectorAll('[data-map-point]')].map((e) => e.getAttribute('data-use-case-no'));
+      const bubbles = [...sec.querySelectorAll('[data-map-bubble]')].map((e) => { const no = e.getAttribute('data-map-bubble'); const hit = sec.querySelector(`[data-map-point][data-use-case-no="${no}"]`); const lab = hit.getAttribute('aria-label'); const mm = /, ([\d.,]+)\s*([kKMBT]?) a year/.exec(lab) || /, [^\d]*([\d.,]+)\s*([kKMBT]?)[^,]* a year/.exec(lab); const mult = { '': 1, k: 1e3, K: 1e3, M: 1e6, B: 1e9, T: 1e12 }; const v = mm ? parseFloat(mm[1].replace(/,/g, '')) * mult[mm[2]] : null; return { no, r: parseFloat(e.getAttribute('r')), v, valued: hit.getAttribute('data-valued') === 'true', label: lab }; });
+      const tags = [...sec.querySelectorAll('[data-map-label]')].map((e) => e.getAttribute('data-map-label'));
+      const leaders = sec.querySelectorAll('[data-map-leader]').length;
+      const out = []; for (const e of sec.querySelectorAll('[data-map-bubble], [data-map-label]')) { const b = e.getBoundingClientRect(); if (b.left < sb.left - 1 || b.right > sb.right + 1 || b.top < sb.top - 1 || b.bottom > sb.bottom + 1) out.push(e.getAttribute('data-map-bubble') || e.getAttribute('data-map-label')); }
+      return { pts, bubbles, tags, leaders, out, docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    });
+    const valued = m.bubbles.filter((b) => b.valued && b.v);
+    const R_MAX = 26; const mx = Math.max(0, ...valued.map((b) => b.v));
+    const radiusBad = valued.filter((b) => Math.abs(b.r - R_MAX * Math.sqrt(b.v / mx)) > 0.06 * R_MAX).map((b) => `${b.no} r=${b.r} want ${(R_MAX * Math.sqrt(b.v / mx)).toFixed(1)}`);
+    const sorted = [...valued].sort((a, b) => a.v - b.v); let mono = true; for (let i = 1; i < sorted.length; i++) if (sorted[i].r < sorted[i - 1].r - 0.01) mono = false;
+    const untagged = m.pts.filter((n) => !m.tags.includes(n));
+    // hover tip: a tooltip rect + text appears on the first point, gone after leaving
+    const first = page.locator('[data-value-map] [data-map-point]').first(); await first.hover({ force: true }); await page.waitForTimeout(500);
+    const tipText = await page.evaluate(() => { const t = [...document.querySelectorAll('[data-value-map] svg text')].filter((e) => /a year|No value yet/.test(e.textContent)); return t.map((e) => e.textContent).join('|').slice(0, 200); });
+    const tipOk = /a year|No value yet/.test(tipText);
+    const fails = [];
+    if (!m.pts.length) fails.push('no points'); if (untagged.length) fails.push(`untagged ${untagged.join(',')}`);
+    if (radiusBad.length) fails.push(`radius ${radiusBad.join(';')}`); if (!mono) fails.push('area not monotonic in value');
+    if (valued.length < 2) fails.push(`only ${valued.length} valued bubble(s): growth not testable`);
+    if (!tipOk) fails.push('no hover tip'); if (m.out.length) fails.push(`overflow ${m.out.join(',')}`); if (m.docOverflow) fails.push('page horizontal overflow');
+    const info = { points: m.pts.length, tags: m.tags.length, leaders: m.leaders, valued: valued.length, maxValue: mx, radii: valued.map((b) => `${b.no}:${b.r.toFixed(1)}`).join(' ').slice(0, 300), tip: tipText };
+    if (fails.length) return { ...info, rag: 'FAIL', cause: `product: ${fails.join('; ')}` };
+    return info;
+  }, { settle: 500 });
+}
+
 if (phase === 'review') {
   if (!session) throw new Error('--session required');
   const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
@@ -256,6 +293,7 @@ if (phase === 'review') {
     const uc = await pickUc(ctx0);
     meta.uc = uc; note(`picked use case: ${uc}`);
     await reviewScreens(ctx0, uc, !a['read-only']); // --read-only: value dialog opened, never Recalculate/Accept
+    await valueMapRow(ctx0);
     saveMeta();
   }
 }
