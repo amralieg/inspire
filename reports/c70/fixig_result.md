@@ -1,0 +1,6 @@
+C70-INFOGRAPHIC-502 FIXED root cause: Claude endpoints return message.content as a LIST of parts (reasoning block + fenced text); DT.objectsIn(list) called list.indexOf('{') = -1, so every valid pick read as nothing. Fix: FB.replyContent joins text parts (same fix at the translate route, closing grep: no raw message.content left in backend). Evidence: 9 captured replies on a neutral use case (opus-5-5 list content, gpt-5-5, glm-5-3), validatePick accepts all 9 once text is extracted; validator not too strict.
+C70-INFOGRAPHIC-502 FIXED second cause: glm-5-3 spent all 4000 tokens reasoning (finish_reason length, 2 of 6 runs empty/cut); route now asks with low effort and 4x max_tokens after a length cut (16000 verified: 4 of 4 whole).
+C70-INFOGRAPHIC-502 FIXED model failure now 200 {pick, source:'fallback'} built from use case fields (user scenario kept); browser draws its own richer fallback on source fallback.
+TESTS backend c28InfogRoute 9/9 pass (6 fail on dev); noCompanyNames 9/9; routeWalkCoverage+c65Wk3Vibe 21/21; bundle/cmp clean. frontend c29Infog3p2 (c),(e) fail identically on unmodified dev (pre-existing, not touched). The old test asserting 502 now asserts 200 fallback (behaviour change the brief demands).
+NOT DONE: no live installed-App walk (coordinator runs CI/walk on serverless); other rows untouched.
+DONE 3b5fe9594
