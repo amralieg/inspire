@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { displayId, ucPartOf } from '../../../../shared/useCaseId.mjs';
 import { TIERS, TIER_PW, TIER_RADII, tierPlot } from '../../../../shared/useCaseTier.mjs';
 import { factsOfUseCases } from '../../lib/docgen/designs/ucCharts.js';
-import { axisTicks, bubbleRadius, placeTags } from '../../lib/valueMapTags';
+import { axisTicks, bubbleRadius, hitRadius, placeTags } from '../../lib/valueMapTags';
 import { runValueTotal } from '../../lib/runValueTotal';
 import { docValuesOf } from '../../lib/docgen/docValues';
 import { stakeShort } from '../../lib/targetKpi';
@@ -99,15 +99,17 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         {maxValue > 0 && [0.5, 1].map((f) => <text key={f} x={L - 8} y={y(maxValue * f) + 4} fontSize="12" textAnchor="end" fill={AXIS}>{money(maxValue * f)}</text>)}
         <text transform={`translate(14 ${T + PLOT_H / 2}) rotate(-90)`} fontSize="12" textAnchor="middle" fill={AXIS}>Yearly value</text>
         {visible.map((p, i) => {
-          const r = bubbleRadius(p.amount, maxValue); // results#15: 24 px hit area at least (R_MIN 12)
+          const r = bubbleRadius(p.amount, maxValue); // drawn radius: area proportional to value; results#15 24 px hit area via the transparent circle
           const c = colorOf(p.domain);
+          const act = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(p); } };
           return (
-            <circle key={`${p.id || p.no}:${i}`} data-map-point="" data-use-case-no={p.no} data-valued={p.amount != null ? 'true' : 'false'}
-              role="button" tabIndex={0} aria-label={label(p)} cx={x(p.score)} cy={y(p.yv)} r={r}
-              fill={p.amount != null ? c : 'transparent'} fillOpacity={p.amount != null ? 0.75 : 0} stroke={c} strokeWidth="2"
-              style={{ cursor: 'pointer' }} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              onMouseEnter={() => setTip(p.no)} onMouseLeave={() => setTip(null)} onFocus={() => setTip(p.no)} onBlur={() => setTip(null)}
-              onClick={() => go(p)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(p); } }} />
+            <g key={`${p.id || p.no}:${i}`} onMouseEnter={() => setTip(p.no)} onMouseLeave={() => setTip(null)} onFocus={() => setTip(p.no)} onBlur={() => setTip(null)} onClick={() => go(p)} onKeyDown={act} style={{ cursor: 'pointer' }}>
+              <circle data-map-point="" data-use-case-no={p.no} data-valued={p.amount != null ? 'true' : 'false'}
+                role="button" tabIndex={0} aria-label={label(p)} cx={x(p.score)} cy={y(p.yv)} r={hitRadius(r)} fill="transparent" stroke="none"
+                className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />
+              <circle data-map-bubble={p.no} cx={x(p.score)} cy={y(p.yv)} r={r} pointerEvents="none"
+                fill={p.amount != null ? c : 'transparent'} fillOpacity={p.amount != null ? 0.75 : 0} stroke={c} strokeWidth="2" />
+            </g>
           );
         })}
         {tags.filter((g) => g.line).map((g, i) => <line key={`${g.no}:l${i}`} data-map-leader={g.no} x1={g.line[0]} y1={g.line[1]} x2={g.line[2]} y2={g.line[3]} stroke="var(--color-text-secondary)" strokeWidth="1" pointerEvents="none" />)}
