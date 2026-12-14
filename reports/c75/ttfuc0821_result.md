@@ -42,3 +42,5 @@ Same definition as reports/c70/req590_ttfuc.md: job run start_time to the first 
 | my-adp | 752703722508492 | 2026-12-14 22:30:37 | 243 |
 | my-adp | 598521840755478 | 2026-12-14 22:36:16 | 232 |
 | my-gcp | 207787510391903 | 2026-12-14 23:10:03 | 225 |
+
+DONE 6a818ff65
