@@ -1,0 +1,6 @@
+fixmvp1015c INSTALL PASS installer run 462976683159878 (my-gcp) SUCCESS; build 86814df6c; App inspire-c84-fixmvp1015b URL https://inspire-c84-fixmvp1015b-8259555029405006.gcp.databricksapps.com; notebook /Shared/inspire-c84-fixmvp1015b/inspire_generate; assets /Workspace/Shared/inspire-ai/assets/v1.6.2/460c644e2478
+fixmvp1015c MVP RUN submitted: run 330983354633488 (my-gcp, env v4, original params of run 1015144291785746 with new notebook_path and assets path); original took ~37 min
+fixmvp1015c DENIED-PENDING predecessor folder delete not yet attempted; command: databricks -p my-gcp workspace delete /Workspace/Shared/inspire-c85-fixmvp1015 --recursive
+fixmvp1015c TO DELETE (D-33) after the run: App inspire-c84-fixmvp1015b, /Workspace/Users/amr.ali@databricks.com/inspire-install-c84-fixmvp1015b, /Shared/inspire-c84-fixmvp1015b, /Workspace/Shared/inspire-ai/apps/inspire-c84-fixmvp1015b, schema amrali_cat.c84_fixmvp1015b_tmp; the assets folder 460c644e2478 is shared with earlier installs (left)
+fixmvp1015c R01 BLOCKED MVP run and App viewport walk (1440x900, 1280x800) pending run 330983354633488
+WAITING 330983354633488 when SUCCESS (result_state SUCCESS, log has IMPLEMENT-REFUSED for the Genie step without RuntimeError): walk the App at both viewports, then do the D-33 deletes above and the predecessor folder delete
