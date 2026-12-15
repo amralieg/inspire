@@ -1103,7 +1103,12 @@ function vectorPdfSink() {
 }
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
-const LAYOUT_PASS = 16; // pages laid out in one browser pass (measured: 16 a pass is about a fifth faster than one)
+export const LAYOUT_PASS = 16; // pages laid out in one browser pass (measured: 16 a pass is about a fifth faster than one)
+// Perf (REQ-806): the pages of svgs laid out LAYOUT_PASS at a time when the layout can lay out many in one pass (pdfLayout), else one at a time.
+async function* layoutPasses(layout, svgs) {
+  const many = layout.many ?? (async (list) => { const got = []; for (const svg of list) got.push(await layout(svg)); return got; });
+  for (let at = 0; at < svgs.length; at += LAYOUT_PASS) yield* await many(svgs.slice(at, at + LAYOUT_PASS));
+}
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
   const pdf = layout ? vectorPdfSink() : null; // started first: it loads while the pages are cut
   await new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -1122,15 +1127,11 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
 
     await pdf.started;
     try {
-      // Perf (REQ-806): the browser lays out LAYOUT_PASS pages in one pass (pdfLayout many); a layout without it reads one page at a time.
-      const many = layout.many ?? (async (list) => { const got = []; for (const svg of list) got.push(await layout(svg)); return got; });
-      for (let at = 0; at < svgs.length; at += LAYOUT_PASS) {
-        for (const page of await many(svgs.slice(at, at + LAYOUT_PASS))) {
-          // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
-          page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
-          pdf.add(page); pages.push(page);
-          if (pages.length % 64 === 0) await pdf.flush();
-        }
+      for await (const page of layoutPasses(layout, svgs)) {
+        // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
+        page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
+        pdf.add(page); pages.push(page);
+        if (pages.length % 64 === 0) await pdf.flush();
       }
     } catch (e) { pdf.close(); throw e; } finally { layout.done?.(); }
     vector = await pdf.done(pages);
@@ -1140,8 +1141,9 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
-    const links = [];
-    try { for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []); } finally { layout?.done?.(); }
+    const links = svgs.map(() => []);
+    const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
+    try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }
     raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl);
     if (raster.length <= maxBytes) return raster;
   }
