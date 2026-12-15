@@ -4,4 +4,11 @@ R574_PDF_1440x900 PASS infographic file AI027UC001 Match Duplicate Nation Record
 R574_UI_1440x900 PASS Documents panel shows the Infographic panel above Overall documents (shots/D04_dl08_desktop_light.png) and the infographic row under the use case (Download works, D04_dl09).
 R574_UI_1280x800 PASS Documents view at laptop (shots/M01_docs_laptop_light.png): Infographic panel and controls fit, no overflow, 0 errors.
 Low (not worked): infographic PDF cards sit 6 px from the bottom edge and the Solution card's "Nation" chip has no chip background where Benefits has one (rendering of the stream, not a console error).
-Gap in 574j: the walk never clicked View on the infographic PDF (viewExt dedupes by extension) and never clicked the SVG buttons of the Infographic panel; the 1280x800 infographic rows were not run. walk574k.mjs covers them.
+Gap in 574j closed by walk574k.mjs, serverless run 427165871499204 TERMINATED SUCCESS (results walks/j574k_infog_20261215T210420Z, 8 rows, 0 console errors, 0 4xx/5xx):
+I01_panel 1440x900 PASS and 1280x800 PASS Infographic panel visible above Overall documents, inside the viewport.
+I02_all 1440x900 PASS and 1280x800 PASS clicked "All use cases": Live_walk_infographic.svg, 61 KB, 15 paths, 74 shapes, 388 texts.
+I03_one 1440x900 PASS and 1280x800 PASS picked first use case, clicked Download: AI027UC001 ..._infograph.svg, 18 KB, 45 paths, 113 shapes; rendered: 4-step illustrated pipeline (data stack, matching hexagon, cluster network, dashboard) with arrows, numbered badges and 4 icon cards.
+I04_viewpdf 1440x900 PASS and 1280x800 PASS clicked View on the infographic PDF: dialog shows the funnel infographic with $148K (shots/I04_viewpdf_laptop_light.png).
+Low (not worked): the one-use-case SVG shows "Not calculated yet" for Value while the PDF of the same use case shows $148K (the SVG button drew it before value was read, or reads a different source); Medium or lower, left for the ledger.
+Cleanup D-33 done: deleted App inspire-c86-walk574h and workspace folder inspire-install-c86-walk574h (holds walks j574_review, j574_docs, j574k_infog). No jobs created (runs 338206067172632, 6253180467603, 990146728141475, 427165871499204 were one-time runs). Local scratch under /tmp/render and /tmp/infograph.png only.
+NOT worked on: other REQ rows, Medium or lower issues, product code. pip install of a PDF library was denied by the classifier, so the PDF was rendered with a 40-line converter of its content stream plus headless Chrome.
