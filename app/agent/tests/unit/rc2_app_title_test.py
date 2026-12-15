@@ -153,3 +153,36 @@ def test_the_title_helper_and_the_restyle_keep_the_extended_title_only_with_a_vi
     pages = [{"id": "p1", "title": f"{NAME} ZEBRAQ"}]
     assert renamed({}, pages, "p1", NAME, True)[0]["title"] == f"{NAME} ZEBRAQ"
     assert renamed({}, pages, "p1", NAME)[1][0]["title"] == NAME
+
+
+ASK = "Add the word QUOKKA to the title of the App"
+
+
+def test_req_189_an_asked_title_word_stays_when_genie_wrote_a_title_without_the_use_case_name(agent_ns, tmp_path):
+    """fix189t: v6 ran the fix189q helper, which kept only a title holding the whole use case name, so Genie's "QUOKKA board" fell back
+    to the plain name and the asked word never reached the App (0 of 2 asks done)."""
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title="QUOKKA board", vibes=ASK)
+    assert built["title"] == "QUOKKA board"
+
+
+def test_req_189_an_asked_title_word_is_added_after_the_name_when_genie_wrote_none(agent_ns, tmp_path):
+    built = _deployed_title(agent_ns, tmp_path, {"No": "N02-U01", "Name": NAME}, genie_title=GENIE_TITLE, vibes=ASK)
+    assert built["title"] == f"{NAME} QUOKKA"
+
+
+def test_req_189_the_app_settings_title_carries_the_asked_word(agent_ns, tmp_path):
+    inst = _inspire(agent_ns, FakeSpark(), local_log_output_dir=str(tmp_path))
+    inst.business_name = ""
+    inst._implement_builder = lambda: "builder@example.com"
+    outputs = {"app_access": "sp", "app_vibes": ASK}
+    context = {"uc_id": "N02-U01", "key": (5150, "N02-U01", 1), "use_case": {"No": "N02-U01", "Name": NAME}, "job_id": 77,
+               "spec": {"outputs": outputs}, "urls": {}}
+    core = type("Core", (), {"SETTINGS_VERSION": 1})
+    written = inst._implement_app_settings(context, {"shell_core": core, "shell_sql": NO_SIBLINGS}, {"id": "n02_u01", "title": "QUOKKA board"}, None, "off", outputs)
+    assert written["title"] == "QUOKKA board"
+
+
+def test_req_189_the_asked_words_are_read_from_the_vibe(agent_ns):
+    words, title = agent_ns["implement_asked_title_words"], agent_ns["implement_app_title"]
+    assert words(ASK) == ["QUOKKA"] and words('Put the word "ZEBRAQ" in the App title') == ["ZEBRAQ"] and words("Make it easier to read") == []
+    assert title("Other", NAME, ASK) == f"{NAME} QUOKKA" and title("Other", NAME, "Make it easier to read") == NAME

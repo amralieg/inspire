@@ -31143,11 +31143,29 @@ def implement_app_planned_tables(files) -> set:
     return implement_app_page_tables(files, lambda page: implement_layout_contract(page.get("layout")) in INSPIRE_PLAN_CONTRACTS)
 
 
-def implement_app_title(written, forced, vibed: bool = False) -> str:
-    """REQ-189: the App title is the use case name (REQ-063), except when the App carries a vibe and the title held or written
-    extends that name (a vibe such as "add a word to the title"): then the extended title stays, so the vibe can be met."""
-    kept = " ".join(str(written or "").split())[:80]
-    return kept if vibed and forced and kept != forced and str(forced).strip().casefold() in kept.casefold() else forced
+IMPLEMENT_TITLE_ASK = re.compile(r"""(?:words?|text|phrase|name)\s+["'\u201c]?(.+?)["'\u201d]?\s+(?:to|in|on|into)\s+(?:the\s+)?(?:app(?:'s|\s+)?\s*)?title""", re.IGNORECASE)
+
+
+def implement_asked_title_words(vibes) -> list:
+    """REQ-189: the words a vibe asks to put in the App title ("Add the word QUOKKA to the title of the App" gives QUOKKA)."""
+    text = vibes if isinstance(vibes, str) else ""
+    return [" ".join(m.group(1).split()) for m in IMPLEMENT_TITLE_ASK.finditer(text) if m.group(1).strip()]
+
+
+def implement_app_title(written, forced, vibes=False) -> str:
+    """REQ-189: the App title is the use case name (REQ-063), except when a vibe asks for words in the title: the asked words then
+    appear verbatim (CLAUDE.md 6.1, user input wins), in the title Genie wrote when it holds them, else after the use case name.
+    A vibe that names no title words (vibes True or other text) keeps a written title that extends the name."""
+    kept, name = " ".join(str(written or "").split())[:80], " ".join(str(forced or "").split())
+    if not vibes or not name:
+        return forced
+    asked = implement_asked_title_words(vibes)
+    if asked:
+        if kept and all(word.casefold() in kept.casefold() for word in asked):
+            return kept
+        missing = [w for w in asked if w.casefold() not in name.casefold()]
+        return f"{name} {' '.join(missing)}".strip()[:80] if missing else name
+    return kept if kept != name and name.casefold() in kept.casefold() else forced
 
 
 def implement_app_renamed(settings: dict, pages: list, own_page_id: str, use_case_name, vibed: bool = False) -> tuple:
@@ -70664,7 +70682,8 @@ class JobLauncher:
 
     def _implement_app_settings(self, context: dict, modules: dict, page: dict, genie, note: str, outputs: dict) -> dict:
         title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages"))
-        title = implement_app_title(page.get("title"), title, bool(implement_vibed_assets(outputs, "app")))
+        title = implement_app_title(page.get("title"), title, " ".join(map(str, implement_vibed_assets(outputs, "app").values())))
+        self.logger.info(f"[IMPLEMENT-APP] {context['uc_id']}: App title written: {title!r}")
         scope_sources = implement_app_scope_sources(self._genie_involved_tables(context["use_case"]), self._implement_scope_columns,
                                                     getattr(self, "logger", None))
         value_basis = self._implement_value_basis(context)
@@ -71181,7 +71200,9 @@ class JobLauncher:
                                                   (context.get("untargeted_prior") or {}).pop(name, None))
                 context["page_spec_vibes"] = vibes
                 title = implement_distinct_title(context["use_case"], context["uc_id"], (context.get("app_host") or {}).get("pages")) if name == "app" else ""
-                title = implement_app_title(page.get("title"), title, bool(vibes)) if title else title
+                asked_title = implement_app_title(page.get("title"), title, vibes) if title else title
+                self.logger.info(f"[IMPLEMENT-APP] {context['uc_id']}: page title written {page.get('title')!r}, use case name {title!r}, kept {asked_title!r}")
+                title = asked_title
                 page = dict(page, title=title) if title else page
                 return kept(work, page, not_done)
 
@@ -71591,7 +71612,7 @@ class JobLauncher:
         settings = dict(self._implement_app_kept_settings(context, host, core), **spec["outputs"]["app_look"],
                         screens=dict(spec["outputs"].get("app_pages") or IMPLEMENT_APP_PAGES, **{key: False for key in removed}))
         settings, pages = implement_app_renamed(settings, host["pages"], self._implement_app_own_page(context, host), spec.get("use_case_name"),
-                                                    bool(implement_vibed_assets(spec["outputs"], "app")))
+                                                    " ".join(map(str, implement_vibed_assets(spec["outputs"], "app").values())))
         try:
             fields, problems, lakebase = self._implement_app_redeploy(context, host, settings, pages, payload, modules,
                                                                       "app_restyle", (settings.get("genie") or {}).get("space_id", ""))
