@@ -1,7 +1,7 @@
-// REQ-070 R04: a double press of Build answers 200 then 409 and starts one build.
+// REQ-070 R04: a double press of Build answers one start (202 when the workspace is slow, 200 when fast; backend/test/launchLedger.test.js:341, wizardScenarios.test.js:117) and one 409.
 // Opens Review of a finished Discover run, Build MVP on the first use case, steps to "All Good, Build it Now", presses it once and sends the same
 // POST /api/inspire/implement/submit a second time the moment the first leaves the page (a double press or a second tab). Row PASS only when the two
-// answers are 200 and 409 (409 is the expected answer, so it is not counted as a bad response), the 409 names the running start, and no other 4xx/5xx or console error happened.
+// answers are one start (200 or 202) and one 409 (409 is the expected answer, so it is not counted as a bad response), the 409 names the running start, and no other 4xx/5xx or console error happened.
 // Usage: --session <run id> [--viewport desktop|laptop]. Prints the two responses; the build is cancelled by the coordinator afterwards (D-33).
 import { writeFileSync } from 'node:fs';
 import * as lib from './walklib.mjs';
@@ -15,7 +15,7 @@ let red = 0;
 for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
   const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
   const id = `R04_${viewport}`;
-  const row = { id, viewport, title: 'Double press of Build: 200 then 409, one build', failures: [], answers: [] };
+  const row = { id, viewport, title: 'Double press of Build: one start (200/202) and one 409, one build', failures: [], answers: [] };
   const sent = [];
   let second;
   page.on('request', (r) => {
@@ -64,15 +64,15 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     try { await fin.click({ timeout: 20000 }); } catch (e) { row.clickRetry = String(e.message).split('\n').slice(0, 6).join(' / ').slice(0, 500); await fin.click({ timeout: 20000, force: true }); }
     for (let w = 0; w < 60 && !(answers.length && second); w++) await page.waitForTimeout(1000);
     await (second || Promise.resolve());
-    for (let w = 0; w < 60 && answers.filter((x) => x.status === 200).length + answers.filter((x) => x.status === 409).length < 2; w++) await page.waitForTimeout(1000);
+    for (let w = 0; w < 60 && answers.filter((x) => x.status === 200 || x.status === 202).length + answers.filter((x) => x.status === 409).length < 2; w++) await page.waitForTimeout(1000);
     await page.waitForTimeout(3000);
   } catch (e) { row.failures.push(`step failed: ${String(e.message).split('\n').slice(0, 4).join(' / ').slice(0, 500)}`); }
-  row.first = answers.find((x) => x.status === 200) || answers[0]; row.second = answers.find((x) => x.status === 409) || answers[1];
+  row.first = answers.find((x) => x.status === 200 || x.status === 202) || answers[0]; row.second = answers.find((x) => x.status === 409) || answers[1];
   const st = answers.map((x) => x.status).sort();
   row.answers = st;
   const brief = (x) => (x ? { status: x.status, keys: Object.keys(x.body || {}), run_id: x.body?.run_id ?? x.body?.job_run_id ?? null, job_id: x.body?.job_id ?? null, error: x.body?.error || x.body?.message || null } : null);
   row.firstBrief = brief(row.first); row.secondBrief = brief(row.second);
-  if (!(st.length === 2 && st[0] === 200 && st[1] === 409)) row.failures.push(`answers were ${st.join(' then ')}, wanted 200 and 409 (any order)`);
+  if (!(st.length === 2 && (st[0] === 200 || st[0] === 202) && st[1] === 409)) row.failures.push(`answers were ${st.join(' then ')}, wanted a 200 or 202 start and a 409 (any order)`);
   const bad = log.badResponses.filter((b) => !(b === `409 POST ${SUBMIT}`));
   row.shot = `shots/${id}.png`;
   await page.screenshot({ path: `${a.out}/${row.shot}` }).catch(() => {});
