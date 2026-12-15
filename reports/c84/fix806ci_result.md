@@ -4,4 +4,4 @@ Runs 1004852283077314 and 264494974501961 (w63) failed with page.goto ERR_CONNEC
 Runner (new, none existed): app/scripts/live_walk/submit_ci.py, ci_job.py, ci_task.sh, ci_loopback.mjs. Usage: submit_ci.py --profile my-gcp --base /Workspace/... --ref <sha> test/ui/<file>
 Assets created: none (no App, job, alert, dashboard, Genie space; only serverless one-off runs). Files left in the workspace folder c84ci under the user's home (not deleted: rm outside own scope).
 NOT worked on: PDF export timing (fix806pdf).
-DONE
+DONE 390862f9f
