@@ -1,0 +1,2 @@
+REQ-1233 PASS (code+unit only, no live walk) asks_one now true for the walk022 prompt "which use case should I start with first?"; fail-first test v294_genie_short_answer_test.py::test_req1233_any_plain_one_question_prompt..., 28 pass in v294+f12; embed check, notebook cmp, noCompanyNames 9/9 ok; closing grep: one ONE_ASK site (shell_agent.py:924), commit 291705821. Lines: src +6/-2, tests +11. Created no Apps/jobs.
+DONE 291705821
