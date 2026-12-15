@@ -115,13 +115,17 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
         {tags.filter((g) => g.line).map((g, i) => <line key={`${g.no}:l${i}`} data-map-leader={g.no} x1={g.line[0]} y1={g.line[1]} x2={g.line[2]} y2={g.line[3]} stroke="var(--color-text-secondary)" strokeWidth="1" pointerEvents="none" />)}
         {tags.map((g, i) => <text key={`${g.no}:${i}`} data-map-label={g.no} x={g.x} y={g.y} fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--color-text-primary)" pointerEvents="none">{g.t}</text>)}
         {tipP && (() => {
-          const tw = Math.min(360, PLOT_W, 14 + label(tipP).length * 6.4);
+          // REQ-812 (fix812d): two lines (name, then value / score / domain); the box is sized from the longer line at a wide-glyph 7.4 px per char and the name is cut to fit the plot, so the text never leaves the box or the chart.
+          const maxChars = Math.floor((PLOT_W - 14) / 7.4);
+          const [first, ...rest] = label(tipP).split(', ');
+          const lines = [first.length > maxChars ? `${first.slice(0, maxChars - 1)}…` : first, rest.join(', ')];
+          const tw = Math.min(PLOT_W, 14 + Math.max(...lines.map((l) => l.length)) * 7.4);
           const tx = Math.min(W - R - tw, Math.max(L, x(tipP.score) - tw / 2));
-          const ty = Math.max(2, y(tipP.yv) - 44);
+          const ty = Math.max(2, y(tipP.yv) - 58);
           return (
             <g pointerEvents="none">
-              <rect x={tx} y={ty} width={tw} height="26" rx="6" fill="var(--color-text-primary)" />
-              <text x={tx + 7} y={ty + 17} fontSize="12" fill="var(--color-surface)">{label(tipP)}</text>
+              <rect x={tx} y={ty} width={tw} height="42" rx="6" fill="var(--color-text-primary)" />
+              {lines.map((l, k) => <text key={k} x={tx + 7} y={ty + 17 + k * 16} fontSize="12" fill="var(--color-surface)">{l}</text>)}
             </g>
           );
         })()}
