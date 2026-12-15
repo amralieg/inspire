@@ -12,3 +12,4 @@ REQ-051 BLOCKED same
 REQ-052 BLOCKED same
 NOT WORKED ON: the MVP build and all 7 row walks at both viewports.
 WAITING 476478245686282 when the Discover job ends: Build MVP on one use case of session 1797298138018922157 (wizard: Recommended, App with Genie, Create a new App, Next, Build; probe script buildmvp_probe_c79.mjs on origin/scratch/c79_walkmvp2), record the MVP build run id, grant the new MVP App's service principal read on the fixture, then walk the 7 rows at 1440x900 and 1280x800.
+WAITING 476478245686282 when Discover ends: Build MVP, then walk 7 rows
