@@ -13321,7 +13321,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e6eef12d0a44ee81c6edf0bced7e57ec0e63ae4ca705714c8fdc640d58bbadf8", "size": 2050564}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "fc74670a0845d2dd69cfe2ab922d0ec741d33fad9e6db7bf68b612009db68de6", "size": 2051072}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -33777,7 +33777,10 @@ IMPLEMENT_STATUS_PAGE_RE = re.compile(r"\bpage [a-z]\w*\d\w*(?![\w-])")  # REQ-2
 IMPLEMENT_APP_PRIVILEGE_RE = re.compile(r"\bCAN (?:MANAGE|USE|VIEW|EDIT|RUN)\b[^.;]{0,40}\bon app\b", re.I)
 
 
-def implement_status_error(message) -> str:
+IMPLEMENT_NO_PAGE_LEFT = "no page is left to show; "
+
+
+def implement_status_error(message, page_name: str = "") -> str:
     # REQ-260: the person-facing text of a build error. Reuses the table-gone and no-access patterns of implement_table_access_reason;
     # no error code, table name or GRANT statement reaches the status line. The raw text stays in the log.
     text = " ".join(str(message or "").split())
@@ -33789,7 +33792,11 @@ def implement_status_error(message) -> str:
         return f"a table it reads is not there now, so it cannot be built; {IMPLEMENT_TRY_AGAIN}"
     if _IMPLEMENT_TABLE_DENIED_RE.search(text) and not IMPLEMENT_APP_PRIVILEGE_RE.search(text):
         return "go/inspire cannot read a table it needs; the owner must grant access, listed under Permission Required"
-    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", IMPLEMENT_STATUS_PAGE_RE.sub("a page", text))).lstrip(" :;,-")
+    # C82-MVP-GENIEFIT: the page that failed is named by its use case, not its id (REQ-237), and the reason after "no page is left to
+    # show" stays, because implement_short_reason keeps only the first sentence.
+    named = f'the "{" ".join(str(page_name or "").split())}" page' if " ".join(str(page_name or "").split()) else "a page"
+    text = text.replace(IMPLEMENT_NO_PAGE_LEFT, IMPLEMENT_NO_PAGE_LEFT[:-2] + ": ")
+    plain = IMPLEMENT_STATUS_TABLE_RE.sub("a table", IMPLEMENT_STATUS_CODE_RE.sub("", IMPLEMENT_STATUS_PAGE_RE.sub(lambda _m: named, text))).lstrip(" :;,-")
     return implement_short_reason(plain) or "no reason was given"
 
 
@@ -64831,19 +64838,19 @@ class JobLauncher:
                     return build_output(name)
                 stays = ([f"{IMPLEMENT_OUTPUT_LABELS[name]}: the version you have now stays as it is, because the new one did not build"]
                          if name in side else [])
-                warnings.extend(turned + stays + [f"{IMPLEMENT_OUTPUT_LABELS[name]}: {implement_status_error(message)}"])
+                warnings.extend(turned + stays + [f"{IMPLEMENT_OUTPUT_LABELS[name]}: {implement_status_error(message, spec.get('use_case_name'))}"])
                 if publish is not None:
                     implement_publish_missed(asset_status, name, key[2], implement_unbuilt_reason(error)[:500])
                     context["publish_missed"] = True
                 asset_status["permissions"] = list(context.get("permissions") or [])
-                asset_status[name] = dict(implement_kept_asset(asset_status.get(name)), state="failed", error=implement_status_error(message)[:2000],
+                asset_status[name] = dict(implement_kept_asset(asset_status.get(name)), state="failed", error=implement_status_error(message, spec.get("use_case_name"))[:2000],
                                           spec_version=key[2],
                                           **({k: (asset_status.get(name) or {})[k] for k in ("vibes_checks", "vibes_split")
                                               if k in (asset_status.get(name) or {})} if publish is not None else {}))
                 if name == "app" and context.get("app_unread"):
                     asset_status[name]["unread"] = context.pop("app_unread")
                 if vibed:
-                    self._implement_check_output_vibes(context, name, vibed, None, failure=implement_status_error(implement_unbuilt_reason(error))[:500],
+                    self._implement_check_output_vibes(context, name, vibed, None, failure=implement_status_error(implement_unbuilt_reason(error), spec.get('use_case_name'))[:500],
                                                        before=before)
                     context["checking"] = True
                 self._implement_emit(uc_id, IMPLEMENT_OUTPUT_LABELS[name], message[:1500], "ended_error", {"spec_version": key[2]})
