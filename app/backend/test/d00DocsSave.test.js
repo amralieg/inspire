@@ -44,3 +44,20 @@ test('a refused folder create is named, not hidden behind the import failure', a
     assert.deepEqual(imports, []);
   } finally { await srv.close(); }
 });
+
+// REQ-620: a refused folder create answers 403 to the browser and the workspace's own answer reaches the App log.
+test('a denied folder create logs the workspace answer', async () => {
+  const warned = [];
+  const realWarn = console.warn;
+  console.warn = (...a) => { warned.push(a.join(' ')); };
+  const workspace = ({ path: p, method }) => (p.startsWith('/api/2.0/workspace/mkdirs') && method === 'POST'
+    ? [{ error_code: 'PERMISSION_DENIED', message: 'No write access to the parent folder' }, 403] : undefined);
+  const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [], workspace });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/docs/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
+      body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', folder: FOLDER, name: 'Acme_a_board_pack.pdf', content_base64: PDF.toString('base64') }) });
+    assert.equal(resp.status, 403);
+  } finally { console.warn = realWarn; await srv.close(); }
+  assert.ok(warned.some((l) => /docs\/save: the workspace refused .*HTTP 403.*No write access to the parent folder/.test(l)), warned.join('\n'));
+});

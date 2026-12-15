@@ -3957,7 +3957,11 @@ function registerImplementRoutes(app, deps) {
         const volume = target.startsWith('/Volumes/');
         const refuseDocSave = async (resp, lead) => {
           const why = await resp.text().catch(() => '');
-          if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
+          // REQ-620: the 403 the browser sees is the same for every refusal, so the workspace's own answer goes to the App log.
+          if (PM_ERROR.accessDenied(why)) {
+            console.warn(`docs/save: the workspace refused ${lead} for ${target.replace(/\/[^/]+$/, '')} (HTTP ${resp.status}): ${why.slice(0, 300)}`);
+            throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
+          }
           let detail = '';
           try { detail = String(JSON.parse(why).message || '').slice(0, 200); } catch { /* not JSON */ }
           throw I.badRequest(`${lead} (HTTP ${resp.status}${detail ? `: ${detail}` : ''}).`, 502);
