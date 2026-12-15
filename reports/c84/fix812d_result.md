@@ -22,3 +22,4 @@ R02 PASS REQ-812 at 1280x800: same checks, same result. Shot reports/c84/fix812d
 LINES vs origin/dev: src +16/-8, tests +66/-0 (plus rebuilt tracked frontend/dist).
 NOT worked on: other chart changes, the c47 phone-label overflow, other rows.
 CLEANUP D-33: deleted App inspire-c84-fix812d (DELETING), workspace folder inspire_install_c84f812d (installer files and walk results), app bundle folder under inspire-ai/apps/inspire-c84-fix812d, schema c84_fix812d (copied session rows). Jobs: only finished serverless run records (installer 284671379191113 and failed 761555259108256, walk 436712383145766). Local folders under c84/fix812d left for the coordinator.
+DONE a3f7875ec
