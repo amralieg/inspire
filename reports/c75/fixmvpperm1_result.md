@@ -5,4 +5,4 @@ EVIDENCE (my-gcp, walk App inspire-c76-walk445, SP 4b51ec9d-7d88-4dfa-abcd-a13bc
 NEXT for the walk: walk setup must grant the App SP READ METADATA next to USE_CATALOG, USE_SCHEMA and SELECT on the source schema and the scratch catalog (the wizard's own Grant button issues it for a person who may grant). The walk SP in walk445g was a non-admin user, so it could not press Grant.
 R01 BLOCKED-CLEARED the cause is found and the scratch App SP now holds READ METADATA; the Build MVP walk itself is not rerun here (non-goal).
 CODE: none changed; must-keep (a real missing SELECT still refuses) is unchanged. NOT WORKED ON: walks, other wizard steps, a UI hint that names READ METADATA.
-DONE
+DONE 075c3f2dc
