@@ -22,6 +22,9 @@ const T = [
   ['ABOUT-Heading', '#/start', ['About this value'], 'About this value'], ['ABOUT-Change', '#/start', ['About this value'], 'Change'],
   ['CHANGE-01Start', '#/start', ['Change'], '01 Start'], ['CHANGE-Theme', '#/start', ['Change'], THEME], ['CHANGE-Change', '#/start', ['Change'], 'Change'],
 ];
+// REQ-616: a control whose label is also the last path label is clicked ONCE (the path click). A second click on a toggle (About this value pins the
+// tooltip on the first click, unpins on the second) is not a defect test; the single click must open the tooltip (aria-expanded=true, role=tooltip visible).
+const ONCE = new Set(['ABOUT-Heading']);
 const only = a.only ? String(a.only).split(',') : null;
 const SEL = 'button, a[href], [role=tab], [role=button], summary';
 const pick = async (label) => {
@@ -52,12 +55,20 @@ for (const [id, route, path, label] of T) {
   if (only && !only.includes(id)) continue;
   const m = mark(log); reqs.length = 0;
   await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
-  let ok = true;
-  for (const p of path) { const el = await pick(p); if (!el) { ok = false; break; } await el.click({ timeout: 8000 }).catch(() => { ok = false; }); await settle(page, 1200); }
+  let ok = true; const once = ONCE.has(id); const walk = once ? path.slice(0, -1) : path;
+  for (const p of walk) { const el = await pick(p); if (!el) { ok = false; break; } await el.click({ timeout: 8000 }).catch(() => { ok = false; }); await settle(page, 1200); }
   const el = ok ? await pick(label) : null;
   if (!el) { res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label) }); res.save(); console.log(id, 'NOT-FOUND'); continue; }
   const s0 = await snap(el); reqs.length = 0;
   await el.click({ timeout: 8000 }).catch(() => {}); await settle(page, 1200);
+  if (once) {
+    const tip = await page.evaluate(() => [...document.querySelectorAll('[data-value-info]')].map((w) => { const b = w.querySelector('button'); const t = w.querySelector('[role=tooltip]'); const r = t && t.getBoundingClientRect(); return { expanded: b && b.getAttribute('aria-expanded'), tipVisible: !!t && !t.hidden && r.width > 2 && r.height > 2, tipText: t ? t.innerText.trim().slice(0, 80) : '' }; }));
+    const open = tip.find((x) => x.expanded === 'true' && x.tipVisible && x.tipText);
+    await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
+    const d1 = since(log, m); const bad1 = d1.consoleErrors.length + d1.pageErrors.length + d1.badResponses.length + d1.failedRequests.length;
+    res.rows.push({ id: `${VP}_${id}`, verdict: bad1 ? 'FAIL' : open ? 'EFFECT' : 'NOOP-DEFECT', route, path, label: String(label), kinds: open ? ['tooltip-open'] : [], tip, hash: s0.hash, ...d1 }); res.save();
+    console.log(id, bad1 ? 'FAIL' : open ? 'EFFECT' : 'NOOP-DEFECT', JSON.stringify(open || tip.slice(0, 1))); continue;
+  }
   const el2 = (await pick(label)) || (typeof label === 'string' ? null : await pick(THEME)) || (await pick(THEME));
   const s1 = el2 ? await snap(el2) : { ...s0, gone: true };
   await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
