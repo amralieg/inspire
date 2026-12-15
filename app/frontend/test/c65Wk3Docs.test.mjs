@@ -110,6 +110,18 @@ test('REQ-574 REQ-571: every use case draws as an infographic in both orientatio
   assert.deepEqual(O.ORIENTATIONS.map((o) => o.id), ['landscape', 'portrait']);
 });
 
+test('REQ-620 C72-SELECTALL-NO-INFOGRAPHIC: select-all offers the infographic under "Each use case" and plans one per selected use case, same planFiles path as a single use case', () => {
+  assert.ok(O.kindsForLayout('each').includes('infographic'), 'the each-use-case format list includes the infographic');
+  assert.deepEqual([...O.kindsForLayout('one')].sort(), ['pdf', 'pptx', 'xlsx'], 'overall PPTX/PDF/Excel unchanged');
+  const d = O.defaultDocOptions('English', ROWS.length);
+  const kinds = O.kindsOnLayout(d.kinds, 'each');
+  assert.ok(kinds.includes('infographic'), 'switching scope ticks it');
+  const info = O.planFiles({ ...d, layout: 'each', kinds, businessName: 'Retail' }, ROWS).filter((f) => f.kind === 'infographic');
+  assert.deepEqual(info.map((f) => f.useCaseIds[0]).sort(), ROWS.map((r) => String(r.No)).sort(), 'one infographic per selected use case');
+  const one = O.planFiles({ ...O.defaultDocOptions('English', 1), kinds: ['infographic'], businessName: 'Retail' }, ROWS.slice(0, 1));
+  assert.equal(one[0].kind, 'infographic', 'a single use case plans through the same path');
+});
+
 test('REQ-620: selecting all use cases plans the PowerPoint, PDF and Excel catalog, and the files built hold every use case', async () => {
   const d = O.defaultDocOptions('English');
   const plan = O.planFiles({ ...d, layout: 'one', kinds: ['pdf', 'pptx', 'xlsx'], businessName: 'Retail' }, ROWS);
