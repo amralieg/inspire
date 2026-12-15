@@ -1,0 +1,5 @@
+# fix800e result (REQ-800, G21, REQ-1088)
+R01 PASS Discover launch walk submitted on App inspire-c84-fix800c (my-gcp, build 2ed422bc4, asset index-B89Kfxt_.js): journey.mjs --phase start --ttfuc over samples.tpch customer, orders, lineitem, nation, serverless run 519321597396651 (results folder /Workspace/Users/<me>/c84_fix800e_walk/disc_20261215T161102Z). Rows J01 to W08 PASS so far (wizard through Review step); launch and first use case not yet recorded at 5 min.
+R02 WAITING G21 preflight timing not yet measured (unknown): needs the session id from that run's results.json (meta.session) and one use case in c78_walkdev.c84_fix800c.
+CLEANUP NOT DONE (timing pending): App inspire-c84-fix800c, folder inspire_install_c84f800c, walk folders c84_fix800d_walk and c84_fix800e_walk, schema c78_walkdev.c84_fix800c.
+WAITING 519321597396651 then confirm sessions>=1 in the App (GET /api/inspire/sessions) and the first use case card, then run walk800_goals.mjs via submit_walk.py --base /Workspace/Users/<me>/c84_fix800e_walk ... walk800_goals.mjs g21 (-- before script args; out dir is set by walk_job) at desktop 1440x900 and laptop 1280x800 (the script does both)
