@@ -35,6 +35,8 @@ import {
   Boxes,
   XCircle,
   Archive,
+  Lightbulb,
+  TrendingUp,
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import BusyNote from '../components/BusyNote';
@@ -172,6 +174,9 @@ import { anyValued, runValueIn } from '../lib/valueFooter';
 import { displayId } from '../../../shared/useCaseId.mjs';
 
 const MAX_LIST_CALLS = 8;
+
+// REQ-608: each type chip carries an icon (the probe's plain-choice rule: icon cards of 56 px).
+const TYPE_ICONS = { all: LayoutGrid, Risk: ShieldAlert, Problem: AlertCircle, Opportunity: Lightbulb, Improvement: TrendingUp };
 
 export default function ResultsPage({
   settings,
@@ -1955,10 +1960,11 @@ export default function ResultsPage({
                         return (
                           <button data-variant="secondary" dir="auto" key={t} type="button" data-type-filter={t} aria-pressed={active}
                             onClick={() => setFilterType(t)}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-caption font-medium transition-smooth border ${
+                            className={`inline-flex min-h-14 items-center gap-1.5 px-3 py-1 rounded-lg text-caption font-medium transition-smooth border ${
                               active ? 'border-db-red/30 bg-db-red-50 text-db-red-fg' : 'border-transparent text-text-secondary hover:bg-bg-subtle'
                             }`}
                           >
+                            {(() => { const TypeIcon = TYPE_ICONS[t] || Layers; return <TypeIcon size={14} aria-hidden="true" />; })()}
                             {t === 'all' ? 'All Types' : t}
                           </button>
                         );

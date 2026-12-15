@@ -170,6 +170,9 @@ test('the Monitor shows an amber Completed with a warning when no use case meets
     assert.match(await card.locator('[data-testid="monitor-empty-tables"]').innerText(),
       /^These tables have no rows yet: airline\.passenger\.bookings, airline\.passenger\.flights\. Add sample rows on the Generate data page, then run again\.$/);
     assert.equal(await card.getByText('go/inspire finished this run.', { exact: true }).count(), 0);
+    // REQ-608: the Generate data link is a 24 px target (the live walk measured 265x16).
+    const link = await card.locator('[data-testid="monitor-empty-tables"] button').boundingBox();
+    assert.ok(link.height >= 24, `link ${Math.round(link.width)}x${Math.round(link.height)}`);
     assert.equal(await page.getByText('Run completed', { exact: true }).count(), 0);
     assert.doesNotMatch(await page.locator('body').innerText(), /\[object Object\]/);
   } finally {

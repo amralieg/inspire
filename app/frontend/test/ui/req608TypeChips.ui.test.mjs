@@ -44,3 +44,21 @@ test('REQ-608: the type filter is chips with no small select, and each type narr
     await ui.close();
   }
 });
+
+// REQ-608 (fix608ui): the live walk's probe on Review passes at both viewports: the type chips are plain visible options (icon, 56 px).
+import fs from 'node:fs';
+const PROBE = fs.readFileSync(new URL('./support/uiFlowProbe.js', import.meta.url), 'utf8');
+for (const [w, h] of [[1440, 900], [1280, 800]]) {
+  test(`REQ-608: Review at ${w}x${h} has no plainChoices (type chips are icon cards)`, async () => {
+    const ui = await openUi('results', { ...REVIEW_STATE, results: RESULTS });
+    const { page } = ui;
+    try {
+      await page.setViewportSize({ width: w, height: h });
+      await rows(page).first().waitFor();
+      await idle(page);
+      await toView(page, 'Use cases');
+      const p = JSON.parse(await page.evaluate(PROBE));
+      assert.deepEqual(p.plainChoices, [], 'type filter chips are icon cards of 56 px');
+    } finally { await ui.close(); }
+  });
+}
