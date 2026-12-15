@@ -49,7 +49,11 @@ if (o.phase === 'build') {
     // the wizard: Build with these choices is offered from the second step on; the last step offers All Good, Build it Now
     for (let k = 0; k < 14; k++) {
       const go = page.getByRole('button', { name: LABELS.buildIt }).or(page.getByRole('button', { name: LABELS.buildNow }));
-      if (await go.count() && await go.first().isEnabled()) { await go.first().click(); break; }
+      await go.first().or(page.getByRole('button', { name: LABELS.next, exact: true }).first()).waitFor({ timeout: 60000 }).catch(() => {}); // the step renders after its data loads
+      if (await go.count()) { // last step: the button stays disabled while the use case schema is created in the background
+        const t0 = Date.now(); while (!(await go.first().isEnabled()) && Date.now() - t0 < 120000) await page.waitForTimeout(3000);
+        meta.step = 'build button'; await go.first().click({ timeout: 20000 }); break;
+      }
       if (await page.getByText('Permission Required').count()) { // the App cannot read its sources: say which, press Check again once, record both
         writeFileSync(`${o.out}/permission_${k}.txt`, await page.locator('div').filter({ hasText: /^Permission Required/ }).last().innerText().catch(() => ''));
         const again = page.getByRole('button', { name: 'Check again' }); if (await again.count()) { await again.first().click(); await page.waitForTimeout(30000); }
