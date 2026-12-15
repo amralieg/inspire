@@ -14,3 +14,11 @@ export function labelProgress(text) {
   const done = Number(m[1]); const total = Number(m[2]);
   return total >= 1 && done <= total ? { done, total } : null;
 }
+// REQ-585 item 8: poll until Next is enabled (the table count settles) for at most timeoutMs; returns true/false. Never asserts after a fixed short wait.
+export async function waitEnabled(isEnabled, { timeoutMs = 90000, stepMs = 2000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  for (let t = 0; ; t += stepMs) {
+    if (await isEnabled()) return true;
+    if (t >= timeoutMs) return false;
+    await sleep(stepMs);
+  }
+}

@@ -1,9 +1,9 @@
 // REQ-585 items 8 and 9 on the live wizard (rows R8A dev badge, R8B dev pick kept with a warning, R9 labelling progress n of N).
-// Usage: --catalog C --schema S [--launch] (launch only on the first viewport, then the run is left for the caller to cancel). Both screens 1440x900 and 1280x800.
+// Usage: --catalog C --schema S [--launch] (launch on each viewport; the caller cancels the runs). Both screens 1440x900 and 1280x800.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { SCREENS } from './rowwalk.mjs';
-import { devPickFailures, labelProgress } from './devWarnings.mjs';
+import { devPickFailures, labelProgress, waitEnabled } from './devWarnings.mjs';
 
 const a = args(); const out = a.out;
 for (const k of ['catalog', 'schema']) if (!a[k]) throw new Error(`--${k} required`);
@@ -13,7 +13,7 @@ const text = (p) => p.locator('body').innerText();
 let red = 0;
 for (const [vi, viewport] of SCREENS.entries()) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
-  const next = async () => { const b = page.getByRole('button', { name: 'Next', exact: true }); for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000); await b.click(); await settle(page, 2500); };
+  const next = async () => { const b = page.getByRole('button', { name: 'Next', exact: true }); for (let k = 0; k < 24 && (await b.isDisabled()); k++) await page.waitForTimeout(5000); await b.click(); await settle(page, 2500); };
   async function row(id, title, fn) {
     const m = mark(log); const r = { id: `${id}_${viewport}`, viewport, title, failures: [] };
     try { r.failures = (await fn()) || []; } catch (e) { r.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
@@ -48,11 +48,11 @@ for (const [vi, viewport] of SCREENS.entries()) {
     await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
     await settle(page, 3000);
     const warn = await page.locator('[data-wiz-selection-warning]').first().innerText().catch(() => '');
-    const nextEnabled = !(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled());
+    const nextEnabled = await waitEnabled(async () => !(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled()));
     writeFileSync(`${out}/R8B_${viewport}.txt`, `${warn}\nnextEnabled=${nextEnabled}\n${(await text(page)).slice(0, 1500)}`);
     return devPickFailures(warn, a.schema, nextEnabled);
   });
-  if (a.launch && vi === 0) {
+  if (a.launch) {
     await row('R9_progress', 'REQ-585 item 9: Start shows "Labelling tables: n of N tables" while the launch is pending', async () => {
       await next(); // Classify
       await next(); // Links
