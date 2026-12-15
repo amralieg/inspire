@@ -1,11 +1,11 @@
 fix1234wiz2 (REQ-1234, REQ-585 R9), builder of Inspire Coordinator 89. Profile my-gcp.
 SUSPECT2 CODE-PROVEN, FAIL-FIRST: StartWizard.jsx useRunCheck started with pending=[] and cleared it on every step's ask, so Next was enabled while the check was still in flight. New test in app/frontend/test/ui/req803RunCheckInflight.ui.test.mjs ("REQ-1234: Next is off while the run check of the pick is in flight") FAILS on fix/c89_fix1234wiz aa0a4403a7 (AssertionError: Next is off while the check is in flight) and passes after the fix (req803, req825, launchPending: 9 of 9). noCompanyNames 9 of 9, notebook copies identical, bundle no diff, npm run build ok. Closing grep: useRunCheck( has one call site (StartWizard.jsx:299). Lines: src +5 -4, tests +17.
 FIX on fix/c89_fix1234wiz: 8 commits-ahead of dev; new commits (src+test) and a393e8e328 (dist). Draft release for walks: scratch-c89_fix1234wiz2fix-fb9a204e2 (build success, from branch scratch-build/c89_fix1234wiz2fix = fix + workflow trigger only).
-R9_dev_1440x900 BLOCKED not yet walked: fresh dev install on my-gcp (draft release scratch-c89_fix1234wiz-fa7b8f0ea = dev c048bab06) running as installer run 1017519074781961, App inspire-c89-wiz2, catalog amrali_cat_02. Test data amrali_cat_02.c89_wiz2_data: 9 tables + 2 views (dev_*), 20000 rows each.
-R9_dev_1280x800 BLOCKED same.
-R9_fix_1440x900 BLOCKED not yet walked.
-R9_fix_1280x800 BLOCKED not yet walked.
-NEXT: when the installer run is TERMINATED SUCCESS: grant the App SP SELECT on the data schema, then in /home/amr.ali/c89/fix1234wiz2 run python3 repo/app/scripts/live_walk/submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks_c89_wiz2 walk1234t.mjs dev -- --catalog amrali_cat_02 --schema c89_wiz2_data (walk1234t.mjs from fix/c89_fix1234wiz); then bash inst.sh relfix fix (download scratch-c89_fix1234wiz2fix-fb9a204e2 into relfix first) and walk again.
+INSTALL: dev build c048bab06 installed on my-gcp (first installer run 1017519074781961 failed: App compute still STARTING after 5 min; rerun 49061379893776 SUCCESS). App https://inspire-c89-wiz2-8259555029405006.gcp.databricksapps.com, SP granted SELECT on amrali_cat_02.c89_wiz2_data.
+R9_dev_1440x900 and R9_dev_1280x800 WAITING: walk1234t run 743048576597770 on my-gcp, results /Workspace/Users/amr.ali@databricks.com/walks_c89_wiz2/dev_20261215T233052Z (one run does both viewports).
+R9_fix_1440x900 and R9_fix_1280x800 not started: fix release scratch-c89_fix1234wiz2fix-fb9a204e2 (fix a393e8e328) is downloaded in /home/amr.ali/c89/fix1234wiz2/relfix; run: bash inst.sh relfix fix (same folder), then submit_walk.py walk1234t.mjs fix -- --catalog amrali_cat_02 --schema c89_wiz2_data.
+Also deletable at cleanup: workspace run folder walks_c89_wiz2 (results of both walks), local cp job runs are one-off.
 CLEANUP D-33 (my-gcp), NOT yet done, to delete: App inspire-c89-wiz2; folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c89-wiz2; walk folder walks_c89_wiz2; schemas amrali_cat_02.c89_wiz2_data, c89_wiz2_inst, c89_wiz2_rel (volume rel inside); no jobs, alerts, dashboards or Genie spaces other than one-off runs.
 NOT worked on: other REQ rows; Medium or lower issues; the walks above.
-WAITING 1017519074781961 installer run on my-gcp (REQ-1088, over 5 min); next: walk dev, reinstall fix release, walk fix, cleanup
+
+WAITING 743048576597770 dev walk on my-gcp; next: read results (Haiku), then reinstall fix release, walk it, clean up D-33 items
