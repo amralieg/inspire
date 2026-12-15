@@ -7,4 +7,4 @@ REQ-409 FAIL same run and viewports, REQ-409_*.png: 403 body has no permissions,
 REQ-1285 FAIL same run and viewports, REQ-1285_*.png: 403 seen, dialog not open (ISS-C85-02 still open, High). Needed fix: the 403 refusal from runReadPlan must carry `permissions` (schema-level GRANT SELECT/USE SCHEMA for the unreadable tables) like the launch check does.
 D-33 cleanup done: App inspire-c85-walk406 (delete issued, state UNAVAILABLE), catalog c85_walk406_cat (gone, verified), workspace folders inspire-install-c85-walk406 and walks_c85_walk406 (gone, verified). Jobs: only one-time submit runs 666549104916042 and 260059012336887, no persistent job. Nothing denied.
 Screenshots lived in the deleted walks folder; results.json is kept in this branch.
-DONE 
+DONE 2ae6feea4
