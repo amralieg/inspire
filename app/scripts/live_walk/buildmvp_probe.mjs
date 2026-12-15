@@ -24,21 +24,20 @@ await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', t
 await dump('review');
 const b = page.getByRole('button', { name: new RegExp(a.btn || '^Build MVP') }).first();
 await b.click(); await settle(page, 3000);
-for (let i = 0; i < 8; i++) {
+const dlg = page.locator('[role=dialog]').first();
+for (let i = 0; i < 10; i++) {
   await page.getByText(/^Loading the (steps|use case)/).first().waitFor({ state: 'hidden', timeout: 45000 }).catch(() => {});
   await dump(`step${i}`);
-  if (a.vibe && (await page.locator('[role=dialog] textarea').count())) { await page.locator('[role=dialog] textarea').first().fill(String(a.vibe)); await page.waitForTimeout(500); }
-  const bb = page.locator('[role=dialog] button[data-variant=primary]');
-  if (!(await page.locator('[role=dialog]').getByRole('button', { name: /^Next/ }).count()) && (await bb.count())) {
-    let t = '';
-    for (let w = 0; w < 60; w++) { t = ((await bb.last().innerText().catch(() => '')) || '').trim(); if (t && !/^Checking/i.test(t) && !(await bb.last().isDisabled().catch(() => true))) break; await page.waitForTimeout(3000); }
-    note(`final button: ${t}`); await dump(`buildbtn${i}`);
-    if (a.build && !/^Checking/i.test(t) && !(await bb.last().isDisabled())) { await bb.last().click(); note('clicked Build'); for (let k = 0; k < 8; k++) { await page.waitForTimeout(10000); await dump(`afterbuild${k}`); } }
+  const fin = dlg.getByRole('button', { name: /Build it Now|^Build( |$)/ });
+  if (await fin.count()) {
+    if (a.vibe && (await dlg.locator('textarea').count())) { await dlg.locator('textarea').first().fill(String(a.vibe)); await page.waitForTimeout(500); }
+    await dump(`buildbtn${i}`);
+    if (a.build && !(await fin.last().isDisabled())) { await fin.last().click(); note('clicked Build'); for (let k = 0; k < 6; k++) { await page.waitForTimeout(10000); await dump(`afterbuild${k}`); } }
     break;
   }
-  const n = page.locator('[role=dialog], body').first().getByRole('button', { name: /^Next/ });
-  await n.first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
-  for (let w = 0; w < 20 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+  const n = dlg.getByRole('button', { name: 'Next', exact: true });
+  for (let w = 0; w < 30 && !(await fin.count()) && (!(await n.count()) || (await n.first().isDisabled().catch(() => true))); w++) await page.waitForTimeout(3000);
+  if (await fin.count()) continue;
   if (!(await n.count()) || (await n.first().isDisabled().catch(() => true))) break;
   await n.first().click(); await settle(page, 2500);
 }
