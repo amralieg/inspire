@@ -1,2 +1,0 @@
-MERGE-01 PASS merged origin/scratch/c81_fix616g (REQ-616) onto origin/dev a35464e58; only app/frontend/dist conflicted (hashed asset renames), resolved by resetting dist to dev and rebuilding with npm run build from merged sources; reports/ removed from the merge; no source conflicts, no dev change or test dropped. Tests: noCompanyNames 9/9, walk616_classes 10/10, gr1StatBox 6/6; notebook cmp equal; bundle-agent-notebook leaves no diff beyond staged. Merge commit be7746982. CI not run (coordinator runs full CI).
-DONE be7746982
