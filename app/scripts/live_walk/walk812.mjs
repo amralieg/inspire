@@ -40,12 +40,14 @@ export const spec = {
       await page.mouse.move(0, 0); // leave the previous point so a stale tip cannot pass this one
       await pts.nth(i).hover({ force: true, timeout: 5000 }).catch(() => {});
       const g = await chart.evaluate((svg) => { const tip = [...svg.querySelectorAll('g[pointer-events="none"] > rect, g[pointer-events="none"] > text')].filter((e) => !e.hasAttribute('data-map-label')); if (!tip.length) return null; const box = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }; return { chart: box(svg), tip: tip.map(box) }; });
-      if (!g) { bad.push(`${i}:no tip`); continue; }
+      const no = await pts.nth(i).getAttribute('data-use-case-no').catch(() => i);
+      if (!g) { bad.push(`${no}:no tip`); continue; }
       tips++;
-      if (g.tip.some((r) => outsideBox(r, g.chart))) bad.push(`${i}`);
+      const o = g.tip.find((r) => outsideBox(r, g.chart));
+      if (o) bad.push(`${no}:outside by ${['left', 'top', 'right', 'bottom'].map((k) => [k, Math.round(k === 'left' || k === 'top' ? g.chart[k] - o[k] : o[k] - g.chart[k])]).filter(([, v]) => v > 1).map(([k, v]) => `${k} ${v}px`).join(' ')}`);
     }
     c.ok(tips > 0, 'hovering a point showed no tooltip');
-    c.ok(bad.length === 0, `tooltips outside the chart box or missing: ${bad.length} of ${Math.min(n, 250)} (first: ${bad.slice(0, 5).join(', ')})`);
+    c.ok(bad.length === 0, `tooltips outside the chart box or missing: ${bad.length} of ${Math.min(n, 250)} (${bad.slice(0, 6).join('; ')})`);
     await page.mouse.move(0, 0);
     await page.locator('[data-value-map]').first().scrollIntoViewIfNeeded().catch(() => {}); // the row screenshot shows the chart
     return c.failures;

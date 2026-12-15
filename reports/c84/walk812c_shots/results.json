@@ -1,0 +1,39 @@
+{
+ "walk": "REQ-812",
+ "title": "Value map wave chart: dashed tier bands, tier names, sized bubbles, labels",
+ "app": "https://inspire-c82-walk527-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T15:35:42.053Z",
+ "rows": [
+  {
+   "id": "REQ-812_desktop",
+   "viewport": "desktop",
+   "title": "Value map wave chart: dashed tier bands, tier names, sized bubbles, labels",
+   "failures": [
+    "value tag boxes intersect (6 pairs, first: AI015UC012/AI015UC019, AI015UC025/AI015UC038, AI015UC025/AI015UC039)",
+    "tooltips outside the chart box or missing: 3 of 42 (AI015UC002:outside by right 5px; AI015UC014:outside by right 59px; AI015UC015:outside by right 47px)"
+   ],
+   "shot": "shots/REQ-812_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-812_laptop",
+   "viewport": "laptop",
+   "title": "Value map wave chart: dashed tier bands, tier names, sized bubbles, labels",
+   "failures": [
+    "value tag boxes intersect (7 pairs, first: AI015UC012/AI015UC019, AI015UC025/AI015UC038, AI015UC025/AI015UC039)",
+    "tooltips outside the chart box or missing: 3 of 42 (AI015UC002:outside by right 4px; AI015UC014:outside by right 50px; AI015UC015:outside by right 41px)"
+   ],
+   "shot": "shots/REQ-812_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  }
+ ],
+ "finished": "2026-12-15T15:36:09.585Z"
+}
