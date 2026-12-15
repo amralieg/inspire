@@ -10,3 +10,5 @@ E2E-01 D01..D0504 docs desktop 1440x900 (25 rows: D01, D02 wizard+make, D03 wiza
 E2E-01 M01_docs, M0201-04 docs read-only laptop and phone x light and dark (20 rows) PASS in the same run 142689208158407
 NOT DONE: MVP walk (not named in this task's rows); Product issues: none found.
 Created assets: none (no App, job, Genie space, dashboard or alert created; walk jobs are one-time submits; results folders under /Workspace/Users/.../walks/ left as evidence).
+Extra docs-laptop run 706227335050507 cancelled (redundant: run 142689208158407 already covers laptop/phone read-only screens).
+DONE 7fb7997bc
