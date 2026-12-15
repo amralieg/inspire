@@ -375,3 +375,13 @@ for (const [name, route, body] of SPEC_ROUTES) {
     }
   });
 }
+
+// C89-WALKSTART5: the demo-data run is recorded in the launch ledger, or GET /api/run/:id refuses it ("recorded" rule) and the page cannot follow it.
+test('C89-WALKSTART5: demo-data/start writes the launch row for its run, naming the launcher', async () => {
+  const done = await slowStart('/api/demo-data/start', { business_name: 'Example Co', description: 'a small bakery chain', inspire_database: S.APP_DB, session_id: '8803' },
+    { person: 'boss@example.com', reset: { managers: ['boss@example.com'], importOk: true, folders: { '/Shared': { writers: '*' } } } });
+  const row = S.state.calls.find((c) => /INSERT INTO .*__inspire_launch/.test(String(c.statement || c.sql || '')));
+  assert.ok(row, 'the demo run has a launch row');
+  assert.equal(done.data.launcher_recorded, true);
+  assert.match(JSON.stringify(row), /boss@example\.com/);
+});

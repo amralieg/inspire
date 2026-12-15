@@ -2399,8 +2399,14 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
       },
     );
 
+    // C89-WALKSTART5: the demo run is a launch like any other, so it is recorded; the page follows it through GET /api/run/:id, which answers only recorded runs.
+    const demoLauncher = RP.forwardedPerson(req.headers);
+    const demoLaunch = await recordLaunchOrStop(req.dbHost, req.dbToken, { runId: pipelineRun.run_id, jobId: pipelineRun.job_id, runType: 'discovery', inspireDatabase: inspireDb,
+      sessionId: pipelineRun.session_id, openedSession: Boolean(demoLauncher) && await sessionIsNew(req.dbHost, req.dbToken, inspireDb, pipelineRun.session_id),
+      launchedBy: demoLauncher || LAUNCHER_UNKNOWN }, req.dbToken);
     res.json({
       ok: true,
+      launcher_recorded: demoLaunch.recorded,
       session_id: pipelineRun.session_id,
       pipeline: pipelineRun.pipeline,
       inspire_run_id: pipelineRun.run_id,
@@ -2408,7 +2414,7 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
       job_run_url: pipelineRun.job_run_url,
       viewer_granted: pipelineRun.viewer_granted,
       ...(pipelineRun.viewer_note ? { viewer_note: pipelineRun.viewer_note } : {}),
-      ...(output.warnings && output.warnings.length ? { warnings: output.warnings } : {}),
+      ...((output.warnings || []).length || demoLaunch.warning ? { warnings: [...(output.warnings || []), ...(demoLaunch.warning ? [demoLaunch.warning] : [])] } : {}),
       steps: [
         { key: 'generate_demo_data', label: 'Generate & store demo data', notebook: pipelineRun.pipeline.step1_notebook },
         {
