@@ -20,13 +20,13 @@ for (const VP of ['desktop', 'laptop']) {
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 120000 }).catch(() => {});
     await page.getByRole('button', { name: 'Expand samples', exact: true }).click({ timeout: 60000 }); await settle(page, 3000);
     await page.getByRole('button', { name: /Expand .*bakehouse$/ }).click({ timeout: 30000 }); await settle(page, 3000);
-    const cb = page.getByRole('checkbox', { name: 'sales_transactions', exact: true });
+    const cb = page.getByRole('checkbox', { name: 'samples.bakehouse.sales_transactions', exact: true });
     await cb.scrollIntoViewIfNeeded().catch(() => {});
     await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); });
     await settle(page, 3000);
     const text = await page.evaluate(() => document.body.innerText);
     row.text = text.slice(0, 3000);
-    const copy = /copy|CREATE TABLE AS SELECT/i.test(text);
+    const copy = /copy the tables with CREATE TABLE \.\.\. AS SELECT/.test(text);
     const grant = await page.getByRole('button', { name: /grant/i }).count();
     row.copySentence = copy; row.grantButtons = grant;
     if (!copy) row.failures.push('no plain copy sentence at pick time');
