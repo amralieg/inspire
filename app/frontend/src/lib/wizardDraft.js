@@ -121,3 +121,11 @@ export const wizDraftKey = ({ host = '', user = '' } = {}) => `inspire_wizard_st
 export const pickDraft = (draft) => Object.fromEntries(WIZ_KEEP.filter((k) => draft[k] !== undefined).map((k) => [k, draft[k]]));
 export const resumeStep = (id) => (WIZ_RESUME.includes(id) ? id : ['links', 'filters', 'domains', 'review'].includes(id) ? 'tree' : 'start');
 export const wizStore = () => { try { return window.sessionStorage; } catch { return null; } };
+
+// REQ-1234: whether the wizard is open is page state, so a reload (a lapsed sign-in renews with one) or a remount of the page closed it
+// at #/start while the draft stayed kept. The open flag lives in the tab's session storage beside the draft, until the wizard closes.
+export const WIZARD_OPEN_KEY = 'inspire_wizard_open';
+export const readWizardOpen = (storage = wizStore()) => { try { return storage?.getItem(WIZARD_OPEN_KEY) === '1'; } catch { return false; } };
+export const writeWizardOpen = (open, storage = wizStore()) => {
+  try { if (open) storage?.setItem(WIZARD_OPEN_KEY, '1'); else storage?.removeItem(WIZARD_OPEN_KEY); } catch { /* storage blocked: the wizard just closes on reload */ }
+};
