@@ -1,0 +1,10 @@
+{
+ "/api/version": {
+  "status": 404,
+  "body": "{\"error\":\"go/inspire has no API route GET /api/version.\"}"
+ },
+ "/api/defaults": {
+  "status": 200,
+  "body": "{\"agentVersion\":\"v1.6.2\",\"databricksHost\":\"https://8259555029405006.6.gcp.databricks.com\",\"warehouseId\":\"2023d0a3a188bd24\",\"inspireDatabase\":\"amrali_cat._inspire\",\"canManage\":false,\"notebookPath\":\"/Shared/inspire-c85-walk616g/inspire_discover\",\"isDatabricksApp\":true,\"autoSetup\":true,\"hasServiceToken\":false,\"hasServerPlatformAuth\":true,\"envSkipsSetupWizard\":true,\"modelAccess\":{\"state\":\"checked\",\"blocked\":false,\"callable\":\"system.ai.deepseek-v4-1-flash-1017-fast\",\"setup\":\"gateway-only\",\"steps\":[],\"limited\":[],\"principal\":\"2edf0f6c-d7c2-4a03-98cc-7058e1b79e72\",\"checkedAt\":\"2026-12-15T17:24:04.607Z\"},\"features\":{\"demoDataApi\":true,\"demoDataUi\":false},\"frontendBuild\":{\"ok\":true,\"jsBundle\":\"index-Bkk2xcEg.js\",\"hasDemoDataUi\":false,\"builtAt\":\"2026-12-15T17:23:24.000Z\"},\"build\":{\"sha\":\"b98db3544ce09cf857c36e5c42abe7d6554af745\",\"shortSha\":\"b98db35\",\"builtAt\":\"2026-12-15T17:08:44.358Z\"}}"
+ }
+}

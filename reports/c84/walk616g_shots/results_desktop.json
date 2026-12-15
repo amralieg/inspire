@@ -1,0 +1,217 @@
+{
+ "walk": "walk616_noeffect",
+ "viewport": "desktop",
+ "app": "https://inspire-c85-walk616g-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T17:25:38.435Z",
+ "rows": [
+  {
+   "id": "desktop_served_assets",
+   "verdict": "INFO",
+   "assets": [
+    "index-Bkk2xcEg.js",
+    "index-DW2VG1eW.css"
+   ]
+  },
+  {
+   "id": "desktop_ABOUT-01Start",
+   "verdict": "NOOP-CURRENT-PAGE",
+   "route": "#/start",
+   "path": [
+    "About this value"
+   ],
+   "label": "01 Start",
+   "kinds": [],
+   "dismissedPermissionModal": [],
+   "before": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": 1559071000,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "01 Start",
+    "ownLabel": "",
+    "ownAria": "aria-current=page",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": false
+   },
+   "after": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": 1559071000,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "01 Start",
+    "ownLabel": "",
+    "ownAria": "aria-current=page",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": true
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_ABOUT-Theme",
+   "verdict": "EFFECT",
+   "route": "#/start",
+   "path": [
+    "About this value"
+   ],
+   "label": "/^Switch to (light|dark) mode$/i",
+   "kinds": [
+    "theme-changed"
+   ],
+   "dismissedPermissionModal": [],
+   "before": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": -1180665736,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "",
+    "ownLabel": "",
+    "ownAria": "",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": false
+   },
+   "after": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "dark||dark",
+    "dialogs": 0,
+    "textHash": -1180665736,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "",
+    "ownLabel": "",
+    "ownAria": "",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": true
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_ABOUT-Heading",
+   "verdict": "NOOP-DEFECT",
+   "route": "#/start",
+   "path": [
+    "About this value"
+   ],
+   "label": "About this value",
+   "kinds": [],
+   "dismissedPermissionModal": [],
+   "before": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": -1180665736,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "",
+    "ownLabel": "About this value",
+    "ownAria": "aria-expanded=true",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": true
+   },
+   "after": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": -1180665736,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "",
+    "ownLabel": "About this value",
+    "ownAria": "aria-expanded=true",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": true
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "desktop_ABOUT-Change",
+   "verdict": "EFFECT",
+   "route": "#/start",
+   "path": [
+    "About this value"
+   ],
+   "label": "Change",
+   "kinds": [
+    "page-text"
+   ],
+   "dismissedPermissionModal": [],
+   "before": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": 331443480,
+    "textLen": 3612,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "Change",
+    "ownLabel": "",
+    "ownAria": "",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": false
+   },
+   "after": {
+    "hash": "#/start",
+    "scroll": 0,
+    "main": 0,
+    "theme": "||light",
+    "dialogs": 0,
+    "textHash": -805869697,
+    "textLen": 3865,
+    "heads": "Welcome back|TOTALS IN THIS GO/INSPIRE DATA|PREVIOUS RUNS",
+    "ownText": "Change",
+    "ownLabel": "",
+    "ownAria": "",
+    "tag": "button",
+    "href": "",
+    "cursor": "default",
+    "focused": true
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-15T17:26:45.158Z"
+}
