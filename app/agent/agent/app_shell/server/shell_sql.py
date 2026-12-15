@@ -4493,7 +4493,7 @@ _DOTTED_GAP = re.compile(r"(?<=[\w`])\s*\.\s*(?=[\w`])")
 
 def reads_table_fit(sql: str, table: str) -> bool:
     """reads_table for the App fit check: one table name however it is written. A name quoted as one piece or part by part, spaced
-    around its dots, wrapped in IDENTIFIER('...'), or preceded by a comment is the same read as the plain name (C82-MVP-GENIEFIT).
+    around its dots, wrapped in an IDENTIFIER call, or preceded by a comment is the same read as the plain name (C82-MVP-GENIEFIT).
     A name with a different table root, or a longer one (table_v2), is still another table. The runs rewrite keeps reads_table."""
     text = _SQL_COMMENTS.sub(lambda m: m.group(1) or " ", str(sql or ""))
     text = _IDENTIFIER_CALL.sub(lambda m: " " + m.group(2).strip(), text)
