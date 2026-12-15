@@ -1886,3 +1886,29 @@ test('plan during a running build answers the running status, not 409 (REQ-C47-C
     await srv.close();
   }
 });
+
+// REQ-800 (fix800g): the context's slow reads overlap. The feature probes are stubbed at 400 ms, the session and warehouse reads at 100 ms; the route used to wait for the feature probes before it
+// started the own-schema and catalog reads, and read the session twice, so the page paid every round in turn.
+test('context answers in the time of its longest chain, not the sum of its rounds', async () => {
+  const { app, state } = makeApp({ contextFeaturesBudgetMs: 250 });
+  state.sessionLatencyMs = 100;
+  state.sqlLatencyMs = 100;
+  // Only the feature probes (the three listings and the Databricks AI check) are slow; the source reads answer at once.
+  state.workspace = async ({ path }) => {
+    if (/page_size=1|gateway|responses|models/.test(path)) await new Promise((done) => setTimeout(done, 400));
+    return undefined;
+  };
+  const srv = await listen(app);
+  try {
+    const t0 = Date.now();
+    const got = await call(srv.url, `/api/inspire/implement/context?${Q}`, { headers: { 'x-forwarded-email': 'amr@x' } });
+    const took = Date.now() - t0;
+    assert.equal(got.status, 200);
+    assert.equal(state.sessionReads, 1, 'the session is read once and shared');
+    assert.equal(got.data.features.genie_code.available, null, 'a probe past the context budget is unchecked, the preflight asks again');
+    console.log(`context took ${took} ms`);
+    assert.ok(took < 550, `the context took ${took} ms: the 400 ms feature probes must overlap the 100 ms reads, not come before them`);
+  } finally {
+    await srv.close();
+  }
+});

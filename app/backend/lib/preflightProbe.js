@@ -1,6 +1,8 @@
 // REQ-800: every external probe of the Review access check shares one budget. A probe still running when the budget ends is named
 // "unknown, why" in the answer (and the build re-checks it) instead of holding the whole route until the Apps proxy cuts it.
 const PREFLIGHT_BUDGET_MS = 18000; // under the 20 s a person waits, on a cold warehouse too
+// REQ-800: the Implement context shares the probes but answers the page in about a second; the preflight re-checks what was left unknown.
+const CONTEXT_FEATURES_BUDGET_MS = 1500;
 const UNKNOWN = Symbol('preflight probe unknown');
 
 function createPreflightProbes(budgetMs = PREFLIGHT_BUDGET_MS, now = Date.now) {
@@ -22,4 +24,4 @@ function createPreflightProbes(budgetMs = PREFLIGHT_BUDGET_MS, now = Date.now) {
   return { probe, unknown, budgetMs };
 }
 
-module.exports = { createPreflightProbes, PREFLIGHT_BUDGET_MS, UNKNOWN };
+module.exports = { createPreflightProbes, PREFLIGHT_BUDGET_MS, CONTEXT_FEATURES_BUDGET_MS, UNKNOWN };

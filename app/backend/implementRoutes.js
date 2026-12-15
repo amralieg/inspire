@@ -46,7 +46,7 @@ const {
 } = require('../frontend/src/lib/implementWizard.js');
 const { canonicalDiscoveryType } = require('../frontend/src/lib/discoveryType.js');
 const { runWithRequestDeadline } = require('./lib/sqlStatements');
-const { createPreflightProbes, PREFLIGHT_BUDGET_MS, UNKNOWN } = require('./lib/preflightProbe');
+const { createPreflightProbes, PREFLIGHT_BUDGET_MS, CONTEXT_FEATURES_BUDGET_MS, UNKNOWN } = require('./lib/preflightProbe');
 const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
@@ -168,6 +168,9 @@ async function jsonOf(dbFetch, host, token, path, opts = {}) {
 
 function registerImplementRoutes(app, deps) {
   const preflightBudgetMs = deps.preflightBudgetMs || PREFLIGHT_BUDGET_MS;
+  // REQ-800: the context's feature probes (the cold Databricks AI check walks gateways one model at a time) get this much; a probe still running answers
+  // "unchecked" and the Review preflight asks again. The probe keeps running and fills the check's cache.
+  const contextFeaturesBudgetMs = deps.contextFeaturesBudgetMs || CONTEXT_FEATURES_BUDGET_MS;
   // REQ-354 follow-up: one delete per Uninstall all run's own build job, per running App (see I.settleUninstallRunJob).
   const uninstallJobCache = new Map();
   const {
@@ -738,26 +741,31 @@ function registerImplementRoutes(app, deps) {
       const warehouseId = warehouseOf(req);
       const { catalog, schema } = dbOf(req, splitInspireDatabase);
       const useCaseId = I.validateUseCaseId(q(req, 'use_case_id'));
-      const [session, useCase, history, person, features] = await Promise.all([
-        loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid),
-        loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
-        loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId),
-        personOf(req),
-        loadFeatures(req),
+      // REQ-800: every read starts at once and each waits only on what it needs. The slow feature probes no longer hold back the own-schema,
+      // carried-asset and source reads, and the session is read once for both the page and the whole catalogs.
+      const sessionP = loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
+      const useCaseP = loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+      const historyP = loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+      const personP = personOf(req);
+      const featuresP = loadFeatures(req, createPreflightProbes(contextFeaturesBudgetMs).probe);
+      const wholeCatalogsP = sessionP.then((one) => wholeCatalogsFrom(one, sid), () => []);
+      const ownSchemaP = Promise.all([sessionP, historyP]).then(([one, rows]) => (rows[0] ? null
+        : useCaseSchemaOf(req, warehouseId, `${catalog}.${schema}`, sid, useCaseId, one.business_name)));
+      const goneAssetsP = historyP.then((rows) => goneMergeAssets(req, I.liveCarriedAssets(rows)));
+      // RC11-D-01, REQ-042: `data` carries the wizard's current swaps and removals, so the verdict reads the sources the build would read now.
+      const verdictP = Promise.all([useCaseP, historyP, ownSchemaP, wholeCatalogsP]).then(([found, rows, own, wholeCatalogs]) => {
+        if (!found) return null;
+        const first = rows[0] || null;
+        const current = q(req, 'data') ? { ...first, spec_json: { ...first?.spec_json, data: parseExactJson(q(req, 'data')) } } : first;
+        return sourceVerdict(req, warehouseId, found, current, q(req, 'result_table') || own?.table || '', { wholeCatalogs });
+      });
+      const [session, useCase, history, person, features, ownSchema, goneAssets, wholeCatalogs, verdict] = await Promise.all([
+        sessionP, useCaseP, historyP, personP, featuresP, ownSchemaP, goneAssetsP, wholeCatalogsP, verdictP,
       ]);
       if (!useCase) return res.status(404).json({ error: `No use case ${useCaseId} in this session.` });
       const latest = history[0] || null;
       const widgets = I.implementWidgets(history, useCase.genie_instruction || useCase.generate_genie_code_instruction || '');
       const assets = I.liveCarriedAssets(history);
-      // RC1-W5-04: the session read for the whole catalogs ran twice, one after the other; one read now runs beside the own-schema probe and the carried-asset check.
-      const [ownSchema, goneAssets, wholeCatalogs] = await Promise.all([
-        latest ? null : useCaseSchemaOf(req, warehouseId, `${catalog}.${schema}`, sid, useCaseId, session.business_name),
-        goneMergeAssets(req, assets),
-        wholeCatalogsOf(req, warehouseId, catalog, schema, sid),
-      ]);
-      // RC11-D-01, REQ-042: `data` carries the wizard's current swaps and removals, so the verdict reads the sources the build would read now.
-      const current = q(req, 'data') ? { ...latest, spec_json: { ...latest?.spec_json, data: parseExactJson(q(req, 'data')) } } : latest;
-      const verdict = await sourceVerdict(req, warehouseId, useCase, current, q(req, 'result_table') || ownSchema?.table || '', { wholeCatalogs });
       const { missing, app_unreadable: appUnreadable, policied } = verdict;
       const family = I.executionFamily(useCase.code_structure_mandate);
       res.json({
@@ -1553,10 +1561,17 @@ function registerImplementRoutes(app, deps) {
   }
 
   // REQ-408: the catalogs the run picked whole (its saved launch scope). Empty when the run has no readable scope, so the dialog asks per schema.
+  function wholeCatalogsFrom(session, sid) {
+    try {
+      return U.ucMetadataParts(notebookParamsFromSessionForGenerateRun(session, sid)['01_uc_metadata']).catalogs;
+    } catch {
+      return [];
+    }
+  }
+
   async function wholeCatalogsOf(req, warehouseId, catalog, schema, sid) {
     try {
-      const session = await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
-      return U.ucMetadataParts(notebookParamsFromSessionForGenerateRun(session, sid)['01_uc_metadata']).catalogs;
+      return wholeCatalogsFrom(await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid), sid);
     } catch {
       return [];
     }
