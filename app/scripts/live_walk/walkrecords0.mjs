@@ -1,10 +1,11 @@
 // C86-VALUE-RECORDS0: on the Data step of Calculate value, the formula bar's "Records counted" box never reads 0: it shows the scope's rows, or "counting…".
-// Usage: --session <run id> [--n 3]. Opens the first n use cases in turn.
+// Usage: [--session <run id>] [--n 3]; without --session it opens the demo run from the home page. Opens the first n use cases in turn.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
-  id: 'C86-VALUE-RECORDS0', title: 'Calculate value Data step: Records counted is the scope rows, never 0', needs: ['session'],
-  route: (a) => `/#/review/${a.session}`,
+  id: 'C86-VALUE-RECORDS0', title: 'Calculate value Data step: Records counted is the scope rows, never 0', needs: [],
+  route: (a) => (a.session ? `/#/review/${a.session}` : '/'),
   async steps(page, a) {
+    if (!a.session) await page.getByText(/Open the demo/).or(page.getByRole('link', { name: /demo/i })).first().click();
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     a.seen = [];
     const names = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
