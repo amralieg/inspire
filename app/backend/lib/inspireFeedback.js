@@ -14,7 +14,7 @@ function badRequest(message) {
 function isMissingTableError(err) {
   const msg = String((err && err.message) || err || '');
   if (/\bwarehouse\b/i.test(msg)) return false;
-  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND)\b/.test(msg) || /\b(?:table|view|schema|relation)\b.*?\bdoes not exist\b/i.test(msg);
+  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(msg) || /\b(?:table|view|schema|relation)\b.*?\bdoes not exist\b/i.test(msg);
 }
 
 function validateFeedbackBody(body) {

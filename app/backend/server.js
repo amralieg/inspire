@@ -2929,7 +2929,11 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
         scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
         failure = null;
         break;
-      } catch (err) { failure = err; }
+      } catch (err) {
+        // A launch that has not created the session table (or its schema or catalog) yet has no scope row: no scope, not a failed read (it was a 500 on run-figures and value/answers).
+        if (isMissingTableError(err)) { failure = null; break; }
+        failure = err;
+      }
     }
     if (failure) throw failure;
   }
@@ -3590,7 +3594,7 @@ async function readValueRows(req, warehouse_id, sql, parameters) {
     return sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, sql, parameters));
   } catch (err) {
     // REQ-180: a catalog that is gone reads as no rows too, like a missing table (it has no baseline to give).
-    if (isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(String((err && err.message) || ''))) return [];
+    if (isMissingTableError(err)) return [];
     throw err;
   }
 }
