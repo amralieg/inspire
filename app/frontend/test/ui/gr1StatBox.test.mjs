@@ -64,3 +64,11 @@ test('5: T-651-01 the value box Edit control shows the text Edit and meets 4.5:1
   const [a, z] = [lum(hex('text-primary')), lum(hex('surface'))].sort((x, y) => y - x);
   assert.ok((a + 0.05) / (z + 0.05) >= 4.5);
 });
+
+test('REQ-616: the About this value icon on a run card can be clicked (its pointer-events wrapper lets it through, like the saved box)', () => {
+  const src = readFileSync(path.join(root, 'src/pages/ChoosePage.jsx'), 'utf8');
+  const aside = (src.match(/<div data-run-aside=""[^>]*className="([^"]*)"/) || [, ''])[1];
+  assert.match(aside, /pointer-events-none/, 'the aside lets the card button under it take clicks');
+  assert.match(aside, /\[&_\[data-saved-open\]\]:pointer-events-auto/, 'the saved box stays clickable');
+  assert.match(aside, /\[&_\[data-value-info\]\]:pointer-events-auto/, 'the info icon is clickable and shows its text on hover');
+});
