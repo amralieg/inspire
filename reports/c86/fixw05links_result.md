@@ -1,0 +1,5 @@
+# fixw05links (High C90-W05-LINKS)
+Diagnosis so far (walk output of run 400151317230582, task 634508293167318): W04_classify PASS at 23:14:19, W05_links FAIL at 23:24:41, 10 min 22 s later. journey.mjs next() polls the Next button for up to 120 x 5 s = 600 s while it is disabled, then click() times out after 20 s. So the click did not hit a missing locator: Next stayed disabled for the whole 600 s on the Classify step (StartWizard.jsx canNext: `ready.tree` from ClassifyTreeStep onReady, or `checked.pending` of useRunCheck). The failed runs' screenshots were deleted by the earlier cleanup, so which of the two held Next needs a live repro.
+Live repro: scratch App inspire-c90-w05links on my-gcp (origin/dev installed via the workspace installer, run 737479582040409), fixture table c78_walkdev.c90_w05.readable_items.
+W03-W09 rows: PENDING install.
+WAITING 737479582040409 install of origin/dev on my-gcp scratch App inspire-c90-w05links; then walk journey.mjs --phase start --tables c78_walkdev.c90_w05.readable_items --vp desktop and laptop, then cleanup
