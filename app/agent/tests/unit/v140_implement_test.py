@@ -1,5 +1,6 @@
 """Start Use Case MVP with Genie: the __inspire_implement spec contract, change classes, artifact checkers, the Databricks AI runner
 and the Implement Use Cases operation flow, offline."""
+import tempfile
 import ast
 import base64
 import copy
@@ -1070,7 +1071,7 @@ _NB_SPEC = {"family": "F", "decision_basis": "measured", "result_table": "main.i
 
 def _flow_inspire(ns, previews):
     inst = _inspire(ns, FakeSpark())
-    inst.local_log_output_dir = "/tmp/inspire_test_implement"
+    inst.local_log_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst._sanitize_name = lambda s: str(s).replace(" ", "_")
     inst._genie_notebook_spec = lambda uc: dict(_NB_SPEC)
     inst.updates = []

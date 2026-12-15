@@ -52,7 +52,8 @@ SETTING_KEYS = ("release", "app_name", "warehouse_id", "catalog", "test_tag", "i
 REACH_TIMEOUT_S = 10
 READ_TIMEOUT_S = 120
 MANIFEST_LIMIT_BYTES = 1 << 20
-STAGE = os.path.join(tempfile.gettempdir(), "inspire_release")
+# One folder per person: a shared fixed /tmp path made the installer fail on a folder another user owns.
+STAGE = os.path.join(tempfile.gettempdir(), f"inspire_release_{os.getuid() if hasattr(os, 'getuid') else 'user'}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}")
 VERSION = re.compile(r"v[0-9]\.[0-9]\.[0-9]")
