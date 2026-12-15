@@ -1,0 +1,8 @@
+Continuation of walkwiz10 (base branch scratch/c81_walkwiz10). Discover run 654939168579914 ended TERMINATED SUCCESS on my-adp (session 1797333296383503462). App https://inspire-c81-walkwiz9-7405617889454112.12.azure.databricksapps.com, build e31ff365ab. Shots under /Workspace/Users/amr.ali@databricks.com/inspire_install/c81_walkwiz9/walk/<run folder>/shots.
+WIZ-B01_review PASS desktop 1440x900 + laptop 1280x800, run 375466419441814 (walkwiz6_build.mjs, folder wz10x_build_20261215T115026Z), Review list loaded, shots B01_review_desktop.png, B01_review_laptop.png
+WIZ-B02..B05 PASS desktop + laptop, same run, Build MVP clicked on the first use case, wizard dialog steps 2-5 captured one shot each (B0n_wizard_<vp>.png)
+WIZ-B06..B13 NOT PRODUCED: run ended rc=0 after step 5 for both viewports (no rows 6-13 in results.json); not yet classified (walk script loop bound vs product wizard having 5 steps); next: read meta.json step 5 buttons
+REV-desktop (journey --phase review --wait) BLOCKED/WAITING run 141419333774867, still RUNNING after ~23 min (--wait loop)
+REV-laptop (journey --phase review --wait --vp laptop) BLOCKED/WAITING run 80487499100212, still RUNNING after ~23 min
+CLEANUP (D-33) NOT DONE, kept until the review runs end: App inspire-c81-walkwiz9, folder inspire_install/c81_walkwiz9, volume files ._install.logs/c81_walkwiz9. No job, Genie space, dashboard or alert created by this builder. Not being worked on: Genie/MVP build rows.
+WAITING 141419333774867 (and 80487499100212): when both end, read api_*/results in their folders under /Workspace/Users/amr.ali@databricks.com/inspire_install/c81_walkwiz9/walk (wz10x_rev_d_20261215T115004Z, wz10x_rev_l_20261215T115015Z), record rows, classify B06+, then CLEANUP (D-33)
