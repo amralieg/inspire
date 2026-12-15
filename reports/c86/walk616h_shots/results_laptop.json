@@ -1,0 +1,43 @@
+{
+ "walk": "walk616_noeffect",
+ "viewport": "laptop",
+ "app": "https://inspire-c86-walk616h-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T19:41:19.912Z",
+ "rows": [
+  {
+   "id": "laptop_ABOUT-Heading",
+   "verdict": "EFFECT",
+   "route": "#/start",
+   "path": [
+    "About this value"
+   ],
+   "label": "About this value",
+   "kinds": [
+    "tooltip-open"
+   ],
+   "tip": [
+    {
+     "expanded": "true",
+     "tipVisible": true,
+     "tipText": "Estimated or calculated value, not a promised value. Databricks does not promise"
+    },
+    {
+     "expanded": "false",
+     "tipVisible": false,
+     "tipText": "Estimated or calculated value, not a promised value. Databricks does not promise"
+    },
+    {
+     "expanded": "false",
+     "tipVisible": false,
+     "tipText": "Estimated or calculated value, not a promised value. Databricks does not promise"
+    }
+   ],
+   "hash": "#/start",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-15T19:41:30.262Z"
+}
