@@ -921,14 +921,16 @@ def counted_line(genie: list) -> str:
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
 
 
-ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b", re.I)
+ONE_ASK = re.compile(r"\b(?:which|what|who)\b[^?.]{0,40}\b(?:is|was|are)\b[^?.]{0,15}\b(?:first|top|best|worst|highest|lowest|biggest|largest|next|most)\b|"
+                     r"\b(?:which|what|who|whom|whose|should|shall|can|could|do|does|would|will)\b[^?.]{0,60}?\b(?:first|best|worst|next)\b", re.I)
+WH_WORD = re.compile(r"\b(?:which|what|who|whom|whose)\b", re.I)
 LIST_ASK = re.compile(r"\b(?:list|table|tables|rank(?:s|ed|ing)?|compare|comparison|versus|vs|breakdown|each|every|all|top\s*\d+|\d+|two|three|four|five|six|ten)\b", re.I)
 
 
 def asks_one(question) -> bool:
     """REQ-1233 REQ-028: a question for the one first, best or top record (which is first) is answered in a line, never with a table of rows."""
     q = str(question or "")
-    return bool(ONE_ASK.search(q)) and not LIST_ASK.search(ONE_ASK.sub(" ", q))
+    return bool(ONE_ASK.search(q)) and len(WH_WORD.findall(q)) == 1 and not LIST_ASK.search(ONE_ASK.sub(" ", q))
 
 
 def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None) -> str:

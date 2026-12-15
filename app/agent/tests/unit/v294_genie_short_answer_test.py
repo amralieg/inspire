@@ -151,3 +151,14 @@ def test_req1233_a_which_is_first_question_gets_a_line_not_a_table_of_five_rows(
 def test_req1233_a_list_question_still_gets_its_table():
     for q in ["Show a table of 5 customer records with their name, match score and status.", "List the top 5 records, which is first?", "Ranked?"]:
         assert "| Rank |" in shell_agent.finish_text(FIRST_TABLE, q), q
+
+
+def test_req1233_any_plain_one_question_prompt_counts_as_one_ask_and_two_questions_stay_two():
+    for q in ["which use case should I start with first?", "What should I do first?", "Who do I call first?",
+              "Which customer is the best fit?", "Can you tell me which record to fix first?"]:
+        assert shell_agent.asks_one(q), q
+        answer = shell_agent.finish_text(FIRST_TABLE, q)
+        assert "|" not in answer and "Jimmy Cross" in answer, q
+    for q in ["Which is first and which is the best?", "What are the top 5 customers?", "List every record I should fix first?"]:
+        assert not shell_agent.asks_one(q), q
+        assert "| Rank |" in shell_agent.finish_text(FIRST_TABLE, q), q
