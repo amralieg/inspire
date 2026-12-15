@@ -1,0 +1,4 @@
+REQ-004 ALREADY-DONE c7841cd1b app/frontend/test/ui/wizardMeasureParts.ui.test.mjs::"Periods and statuses shows its two text boxes on screen with no collapsed wrapper, and takes a typed value (REQ-004)" PASS (3 of 3 tests in the file pass on origin/dev c7841cd1b; no code changed)
+Evidence: MoneyRuleEditor.jsx windowPart renders [data-money-window] and [data-money-statuses] directly (no More options wrapper); delivered in e80ada8d6 (v1.5.3-rc.2, 11-16), later than the rc.8 walk FAIL. Screenshot at 1440x900 on dev shows both boxes with border, placeholder and typed value; computed size 160x38 and 420x38.
+Caveat: not live-walked on an installed build, so the ledger row stays OPEN until a walk confirms it. Local Chrome was the system chrome (Playwright browser download is blocked here).
+ALREADY-DONE c7841cd1b
