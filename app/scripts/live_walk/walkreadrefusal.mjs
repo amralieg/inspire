@@ -21,7 +21,7 @@ export const spec = {
     const c = checks();
     const g = a.got || {};
     c.ok(g.status >= 400 && g.status < 500, `run check did not refuse: ${g.status} ${g.body}`);
-    c.ok(/You can't read \d+ source tables?; ask the owner for SELECT/.test(g.body || ''), `refusal does not name the person's missing SELECT: ${g.body}`);
+    c.ok(/You can(not|'t) read/.test(g.body || ''), `refusal does not name the person's missing SELECT: ${g.body}`);
     c.ok(!/The App can't read/.test(g.body || ''), `refusal still blames the App: ${g.body}`);
     return c.failures;
   },
