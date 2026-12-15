@@ -632,11 +632,22 @@ class EntryTest(StarterCase):
         self.ns["installer_folder"] = lambda: (str(self.folder), "/n")
         self.ns["dbutils"] = types.SimpleNamespace()
         seen = []
-        self.ns["load_entry"] = lambda release: seen.append
+        # the entry point fails the job when run() returns None (C66-INST-NODEPLOY), so the stand-in returns a context
+        self.ns["load_entry"] = lambda release: lambda env: seen.append(env) or {"installed": True}
         installed, failure = self.ns["inspire_install_main"]()
         self.assertIsNone(failure)
         self.assertNotIn("scan_catalogs", seen[0])
         self.assertNotIn("new_apps_catalog_access", seen[0])
+
+    def test_an_install_whose_run_returns_nothing_is_reported_as_a_failure_not_a_success(self):
+        out = self.release()
+        self.ns["open_trusted"] = support.FakeGitHub(LATEST, out)
+        self.ns["installer_folder"] = lambda: (str(self.folder), "/n")
+        self.ns["dbutils"] = types.SimpleNamespace()
+        self.ns["load_entry"] = lambda release: lambda env: None
+        installed, failure = self.ns["inspire_install_main"]()
+        self.assertIsNone(installed)
+        self.assertIn("Nothing was deployed", str(failure))
 
     def test_the_module_must_match_its_line_in_the_manifest(self):
         out = self.release()
