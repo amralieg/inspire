@@ -1,7 +1,7 @@
 // REQ-078 walk: defaults endpoint (wizard skipped), served asset hash, value/estimates and value/totals status, then Review, Build, Build next and the use-case drawer.
 // Usage: --build <short sha> [--session <finished run id>]. One screenshot per row and viewport (shots/<row>_<viewport>.png), a PASS/FAIL per row.
 import * as lib from './walklib.mjs';
-import { finishedSessions } from './walk078pick.mjs';
+import { finishedSessions, liveUseCase, verdictOf } from './walk078pick.mjs';
 
 const a = lib.args();
 const res = lib.results(a.out, { walk: 'walk078', build: a.build || '' });
@@ -13,13 +13,13 @@ for (const viewport of ['desktop', 'laptop']) {
   const shared = {};
   const row = async (id, title, fn) => {
     const m = lib.mark(log); const r = { id: `${id}_${viewport}`, viewport, title, failures: [] };
-    try { const note = await fn(r.failures); if (note) r.note = note; } catch (e) { r.failures.push(`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`); }
+    try { const note = await fn(r.failures, r); if (note) r.note = note; } catch (e) { r.failures.push(`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`); }
     r.shot = `shots/${id}_${viewport}.png`;
     await page.screenshot({ path: `${a.out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
     Object.assign(r, lib.since(log, m));
-    r.rag = !r.failures.length && !r.consoleErrors.length && !r.pageErrors.length && !r.badResponses.length ? 'PASS' : 'FAIL';
-    if (r.rag !== 'PASS') red++;
-    console.log(`${r.rag} ${r.id} ${r.note || ''} failures=${r.failures.join(' | ')} console=${r.consoleErrors.length} bad=${r.badResponses.join(',')}`);
+    r.rag = verdictOf(r);
+    if (r.rag === 'FAIL') red++;
+    console.log(`${r.rag} ${r.id} ${r.note || ''}${r.blocked ? ` blocked=${r.blocked}` : ''} failures=${r.failures.join(' | ')} console=${r.consoleErrors.length} bad=${r.badResponses.join(',')}`);
     res.rows.push(r);
   };
   const getJson = async (path) => { const r = await context.request.get(lib.APP + path); return { status: r.status(), body: await r.json().catch(() => null) }; };
@@ -51,6 +51,7 @@ for (const viewport of ['desktop', 'laptop']) {
     const list = s.body.sessions || s.body.rows || s.body || [];
     const arr = Array.isArray(list) ? list : [];
     const cands = a.session ? [String(a.session)] : finishedSessions(arr);
+    shared.cands = cands;
     shared.sid = '';
     for (const sid of cands.slice(0, 6)) {
       const r = await getJson(`/api/inspire/results?${q}&session_id=${sid}`);
@@ -86,21 +87,27 @@ for (const viewport of ['desktop', 'laptop']) {
     if (!/build/i.test(t) || t.trim().length < 100) f.push('Build screen empty');
   });
 
-  await row('R08', 'Build next section shows value', async (f) => {
-    const sec = page.locator('[data-build-next], [data-build-next-step]');
-    await page.getByRole('heading', { name: /Build next/ }).first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
-    await sec.first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => f.push('Build next section not visible'));
-    if (await sec.count()) { const t = await sec.first().innerText(); if (!/value|\$|estimate/i.test(t)) f.push('Build next shows no value text'); }
+  // R08: Build next shows only on the Build page of a live MVP (REQ-512d removed it from Review), so the walk opens a live use case.
+  await row('R08', 'Build next section shows value', async (f, r) => {
+    const q = `inspire_database=${encodeURIComponent(shared.db)}&warehouse_id=${encodeURIComponent(shared.wh)}`;
+    const histories = [];
+    for (const sid of (shared.cands || []).slice(0, 20)) histories.push([sid, (await getJson(`/api/inspire/implement/history?${q}&session_id=${sid}`)).body]);
+    const live = liveUseCase(histories);
+    if (!live) { r.blocked = `data gap: no live MVP (status ready) in ${histories.length} finished runs on this App`; return `runs_checked=${histories.length}`; }
+    await gotoRoute(`build/${live.sid}/${live.id}`);
+    const sec = page.locator('[data-build-next-step], [data-build-another]');
+    await sec.first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => f.push('Build next section not visible on a live MVP'));
+    if (await sec.count()) { await sec.first().scrollIntoViewIfNeeded(); const t = await sec.first().innerText(); if (!/value|\$|estimate/i.test(t)) f.push(`Build next shows no value text: ${t.slice(0, 160)}`); }
+    return `live=${live.sid}/${live.id}`;
   });
 
+  // R09: the use case drawer opens from Use case details on the Build page (UseCaseDrawer, data-use-case-drawer).
   await row('R09', 'use-case drawer shows value', async (f) => {
-    await gotoRoute(`review/${shared.sid}`);
-    await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
-    const rowEl = page.getByRole('checkbox', { name: /^Select / }).first().locator('xpath=ancestor::*[self::tr or @role="row"][1]');
-    await rowEl.scrollIntoViewIfNeeded();
-    const opener = rowEl.locator('a, button:not([role=checkbox])').first();
-    if (await opener.count()) await opener.click({ timeout: 20000 }); else await rowEl.click({ position: { x: 200, y: 10 }, timeout: 20000 });
-    const d = page.locator('[role=dialog]');
+    await gotoRoute(`build/${shared.sid}`);
+    const opener = page.locator('[data-use-case-details]').first();
+    await opener.waitFor({ state: 'visible', timeout: 60000 });
+    await opener.click({ timeout: 20000 });
+    const d = page.locator('[data-use-case-drawer]');
     await d.first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => f.push('drawer did not open'));
     if (await d.count()) { const t = await d.first().innerText(); if (!/value|\$|estimate/i.test(t)) f.push('drawer shows no value text'); }
   });
