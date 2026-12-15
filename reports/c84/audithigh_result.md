@@ -12,3 +12,4 @@ C78-INSTALL-COMPUTE-WAIT OPEN fix cd991b25a (origin/scratch/c78_fixappwait, not 
 
 Summary: 1 FIXED-ON-DEV (needs a walk), 6 OPEN on dev with a finished fix on a scratch branch (merge to dev closes 5 with CI; the infographic select-all needs a walk after). 0 PARTIAL, 0 STALE. Not worked: merging, walks, Medium and below.
 Created assets: none (no App, job, alert, dashboard or Genie space).
+DONE afcae031c
