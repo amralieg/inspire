@@ -7,3 +7,4 @@ Lines added/removed: src 0/0, tests 0/0. No code change: all three reds are flak
 - 🟡 funit_1of6 c28Crisp a1 (PDF >= 200 DPI, < 4,000,000 bytes): FLAKE (CI timeout, not an assertion). CI log: "test timed out after 120000ms"; the sibling PDF test RC7C-C-01 in the same shard took 116 s. Locally a1 passes in 25 s on the branch and 22 s on dev; the branch changes 0 lines under src/lib/docgen or shared. The DPI and byte bars were never evaluated. Bars unchanged.
 
 Checks: noCompanyNames 9 pass; the two agent notebooks are identical (cmp); bundle-agent-notebook.mjs leaves no diff; no UI change, so no frontend build.
+DONE 808edd258
