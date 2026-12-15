@@ -89,7 +89,7 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     for (const t of TABLES) {
-      const cb = page.getByRole('checkbox', { name: t, exact: true });
+      const cb = page.getByRole('checkbox', { name: new RegExp('(^|\\.)' + t.split('.').pop() + '$') }).first();
       await cb.scrollIntoViewIfNeeded().catch(() => {});
       await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
       if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
