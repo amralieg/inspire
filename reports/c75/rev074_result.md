@@ -2,4 +2,5 @@ R01 PASS decision D-C80-074: no product change needed; the conflict is already r
 R02 PASS decided probe: node --test backend/test/inspireSetup.test.js 16/16 pass, including "an incomplete install shows its banner and fails the job" (local, build c7841cd1b).
 R03 PASS NODEPLOY: python3 -m unittest test_redact test_setup OK; test_redact.InstallerRedactCase.test_a_setup_that_stops_before_any_step_is_a_failure_not_a_success OK (local, build c7841cd1b). Serverless CI proof is the coordinator's.
 R04 NOTE close C74-INSTSETUP-DECIDED as fixed by c9f1706a9; branch origin/fix/c74_fixsetup (07a9146f6, an env-flag variant) is unmerged and superseded, safe to delete by its owner.
+R05 PASS cleanup (D-33): created no App, job, alert, dashboard or Genie space (local-only review and tests); deleted: none; kept: none.
 DONE c7841cd1b
