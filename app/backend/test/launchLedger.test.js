@@ -402,3 +402,16 @@ test('C67-START-SYNC-ROUTES: a real failure inside the bound is still reported, 
   assert.equal(refused.code, 403);
   assert.equal(refused.body.error, 'no access');
 });
+
+// C67-START-SYNC-ROUTES: only the runplans routes are held to the 3000 ms bar; a build submit or the run launch (3 s profile-link wait) keeps the 8 s answer.
+test('C67-START-SYNC-ROUTES: a route that is not held to the bar still waits for a 3.2 s launch and answers it, while the runplans bound answers 202', async () => {
+  const slow = async (req, out) => { await sleep(3200); out.status(200).json({ ok: true }); };
+  const longRes = fakeRes();
+  await LBoard.answeredRoute(LBoard.createLaunchBoard(), { ownerOf: () => 'p', keyOf: () => 'k', answerFor: LBoard.LAUNCH_LONG_ANSWER_MS }, slow)({}, longRes);
+  assert.equal(longRes.code, 200, 'the long bound waits for the launch');
+  const bar = fakeRes();
+  await LBoard.answeredRoute(LBoard.createLaunchBoard(), { ownerOf: () => 'p', keyOf: () => 'k', answerFor: LBoard.LAUNCH_ANSWER_MS }, slow)({}, bar);
+  assert.equal(bar.code, 202);
+  assert.ok(LBoard.LAUNCH_LONG_ANSWER_MS > 3000 && LBoard.answerMs({}, LBoard.LAUNCH_LONG_ANSWER_MS) === LBoard.LAUNCH_LONG_ANSWER_MS);
+  assert.equal(LBoard.answerMs({ INSPIRE_LAUNCH_ANSWER_MS: '60000' }, LBoard.LAUNCH_ANSWER_MS), 60000, 'the env override beats both bounds');
+});
