@@ -2,6 +2,7 @@
 // Usage: --session <id> [--read-only: no Generate, only list/download/view existing files]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
 import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { UC_SELECT } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -56,7 +57,7 @@ async function newCtx(viewport, theme) {
 async function openOverview(ctx, panel = 'documents') {
   const { page } = ctx;
   await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
-  await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
+  await visible(page.getByRole('checkbox', { name: UC_SELECT }), 60000);
   await page.getByRole('tab', { name: /^Overview/ }).first().click(); await settle(page, 2000);
   await page.locator(`[data-overview-panel=${panel}]`).click(); await settle(page, 3000);
   await visible(page.locator('[data-overview-documents]'));
@@ -171,8 +172,8 @@ if (!a['read-only']) await generate(c1, 'D02_overall', 'Overall docs (Excel, PDF
 if (!a['read-only']) await generate(c1, 'D03_single', 'One use case (infographic, Word, PowerPoint, PDF, Excel)', ['infographic', 'docx', 'pptx', 'pdf', 'xlsx'],
   async () => {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
-    await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
-    const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: new RegExp(`^Select .*${a.uc || '.'}`, 'i') }) }).filter({ has: page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }) }).last();
+    await visible(page.getByRole('checkbox', { name: UC_SELECT }), 60000);
+    const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: new RegExp(`^Select (?!all$).*${a.uc || '.'}`, 'i') }) }).filter({ has: page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }) }).last();
     await rowEl.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }).first().click();
   });
 await downloadAll(c1, 'D04');

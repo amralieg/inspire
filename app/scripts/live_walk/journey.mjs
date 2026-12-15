@@ -2,6 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { UC_SELECT, tickTables } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -88,12 +89,7 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
-    for (const t of TABLES) {
-      const cb = page.getByRole('checkbox', { name: t, exact: true });
-      await cb.scrollIntoViewIfNeeded().catch(() => {});
-      await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
-      if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
-    }
+    await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
@@ -174,11 +170,11 @@ const cellLoop = async (fn) => {
 
 // ---------- review phase ----------
 const dlg = (page) => page.locator('[role=dialog]');
-const ucTitles = async (page) => (await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
+const ucTitles = async (page) => (await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
 // the use case for value: the first row that still offers Calculate value (the run values some rows itself), else the first row
 async function openReview(ctx) {
   await ctx.page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(ctx.page, 4000);
-  await visible(ctx.page.getByRole('checkbox', { name: /^Select / }), 60000);
+  await visible(ctx.page.getByRole('checkbox', { name: UC_SELECT }), 60000);
 }
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');

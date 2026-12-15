@@ -1,12 +1,13 @@
 // C70-CASEPLAN-400: in the Value dialog a model/row filter set to the text "null" is treated as is-not-null or no filter; Calculate now must not answer 400.
 // Usage: --session <run id> --uc <use case title>. Run steps: open Calculate value, tick the filter scope, put "null" in the filter value, Calculate now.
 import { checks, main } from './rowwalk.mjs';
+import { UC_SELECT } from './walkpick.mjs';
 export const spec = {
   id: 'C70-CASEPLAN-400', title: 'Value dialog: filter text "null" does not 400', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     const d = page.locator('[role=dialog]');
-    await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await d.waitFor({ timeout: 20000 });
