@@ -1,0 +1,129 @@
+{
+ "walk": "W070",
+ "title": "REQ-070 live rows",
+ "app": "https://inspire-c84-walk070b-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-15T15:23:58.311Z",
+ "rows": [
+  {
+   "id": "W070-A_desktop",
+   "viewport": "desktop",
+   "title": "served build and asset hash",
+   "failures": [],
+   "shot": "shots/W070-A_desktop.png",
+   "version": {
+    "build": {
+     "sha": "a35464e58d321b7e16130e009fcc5d44e5995d9e",
+     "shortSha": "a35464e",
+     "builtAt": "2026-12-15T14:19:34.028Z"
+    },
+    "agentVersion": "v1.6.2"
+   },
+   "scripts": [
+    "/assets/index-B89Kfxt_.js"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "W070-B_desktop",
+   "viewport": "desktop",
+   "title": "dark theme text strength order",
+   "failures": [],
+   "shot": "shots/W070-B_desktop.png",
+   "tokens": {
+    "theme": "dark",
+    "primary": "#f5f5f4",
+    "secondary": "#a3a2a8",
+    "tertiary": "#a2a1a7",
+    "bg": "rgb(35, 35, 39)",
+    "contrast": {
+     "primary": 14.35,
+     "secondary": 6.18,
+     "tertiary": 6.11
+    }
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "W070-C_desktop",
+   "viewport": "desktop",
+   "title": "launch follow route, unknown id",
+   "failures": [],
+   "shot": "shots/W070-C_desktop.png",
+   "answer": {
+    "status": 404,
+    "body": "{\"error\":\"go/inspire does not know this launch any more (the App restarted, or it is not yours). Check the Monitor page before you start it again: it may have started.\"}"
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "W070-A_laptop",
+   "viewport": "laptop",
+   "title": "served build and asset hash",
+   "failures": [],
+   "shot": "shots/W070-A_laptop.png",
+   "version": {
+    "build": {
+     "sha": "a35464e58d321b7e16130e009fcc5d44e5995d9e",
+     "shortSha": "a35464e",
+     "builtAt": "2026-12-15T14:19:34.028Z"
+    },
+    "agentVersion": "v1.6.2"
+   },
+   "scripts": [
+    "/assets/index-B89Kfxt_.js"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "W070-B_laptop",
+   "viewport": "laptop",
+   "title": "dark theme text strength order",
+   "failures": [],
+   "shot": "shots/W070-B_laptop.png",
+   "tokens": {
+    "theme": "dark",
+    "primary": "#f5f5f4",
+    "secondary": "#a3a2a8",
+    "tertiary": "#a2a1a7",
+    "bg": "rgb(35, 35, 39)",
+    "contrast": {
+     "primary": 14.35,
+     "secondary": 6.18,
+     "tertiary": 6.11
+    }
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "W070-C_laptop",
+   "viewport": "laptop",
+   "title": "launch follow route, unknown id",
+   "failures": [],
+   "shot": "shots/W070-C_laptop.png",
+   "answer": {
+    "status": 404,
+    "body": "{\"error\":\"go/inspire does not know this launch any more (the App restarted, or it is not yours). Check the Monitor page before you start it again: it may have started.\"}"
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-15T15:24:15.061Z"
+}
