@@ -151,6 +151,8 @@ TECHNICAL_CONTEXT = {
         "match_table_set_max": 8,
         "discover_deep_calc": True,
         "deep_max_tables": 80,
+        "pass1_head_min_tables": 3,   # REQ-0821: a single Pass 1 batch of this many tables gets a one-table head batch sent first
+        "deep_profile_workers": 4,   # REQ-0821: tables profiled at the same time in _collect_discovery_evidence
         "deep_max_columns_per_table": 80,
         "deep_max_value_columns_per_table": 8,
         "deep_max_joins": 40,
@@ -468,6 +470,8 @@ def _validate_runtime_config():
         "deep_scan_concurrency": (1, 16),
         "match_table_set_max": (1, 50),
         "deep_max_tables": (0, 1000),
+        "deep_profile_workers": (1, 16),
+        "pass1_head_min_tables": (2, 1000),
         "deep_max_columns_per_table": (1, 1000),
         "deep_max_value_columns_per_table": (0, 100),
         "deep_max_joins": (0, 1000),
@@ -41607,18 +41611,38 @@ class DatabricksInspire:
                                         + (1 if discovery_ai_sees_aggregates(discovery_type) else 0))
             try:
                 covered = self._profile_joined_datasets(deep, loader, profiled, columns_by_table, evidence)
-                for index, (c, s, t) in enumerate(profiled, 1):
-                    if (c, s, t) not in covered:
-                        tags = {}
-                        if loader is not None:
-                            tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
-                        profile = self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
-                            scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
-                            on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
-                        if profile is not None:
-                            evidence["profiles"][f"{c}.{s}.{t}".lower()] = profile
-                    if index % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or index == len(profiled):
-                        self._evidence_progress(f"profiled {implement_number_text(index)} of {inspire_plural(len(profiled), 'table')}")
+                def _profile_one(c, s, t):
+                    tags = {}
+                    if loader is not None:
+                        tags = getattr(loader, "_column_tags", {}).get(loader._lkey(c, s, t), {}) or {}
+                    return self._measure_table_once(f"{c}.{s}.{t}", columns_by_table[(c, s, t)], lambda: deep.profile_table(
+                        scoped_source(c, s, t), f"{c}.{s}.{t}", columns_by_table[(c, s, t)], tags),
+                        on_cache_hit=lambda: getattr(deep, "record_cached_read", lambda table: None)(f"{c}.{s}.{t}"))
+
+                # REQ-0821: the per-table reads run on a bounded pool (they were serial, 0.5 to 1.2 s each plus a gap between
+                # statements); the profiles land in table order, so the evidence is the same as the serial read.
+                pending = [key for key in profiled if key not in covered]
+                workers = max(1, min(int(TECHNICAL_CONTEXT["runtime"]["deep_profile_workers"]), len(pending)))
+                done_tables = len(profiled) - len(pending)
+                results, failure = {}, None
+                with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="DeepProfile") as pool:
+                    futures = {key: pool.submit(_profile_one, *key) for key in pending}
+                    for key in pending:
+                        try:
+                            results[key] = futures[key].result()
+                        except BaseException as error:
+                            failure = failure or error
+                            for later in futures.values():
+                                later.cancel()
+                            continue
+                        done_tables += 1
+                        if done_tables % DEEP_EVIDENCE_PROGRESS_TABLES == 0 or done_tables == len(profiled):
+                            self._evidence_progress(f"profiled {implement_number_text(done_tables)} of {inspire_plural(len(profiled), 'table')}")
+                for (c, s, t) in pending:
+                    if results.get((c, s, t)) is not None:
+                        evidence["profiles"][f"{c}.{s}.{t}".lower()] = results[(c, s, t)]
+                if failure is not None:
+                    raise failure
                 for index, (child, child_col, parent, parent_col) in enumerate(joins, 1):
                     if index > 1 and (index - 1) % DEEP_EVIDENCE_PROGRESS_JOINS == 0:
                         self._evidence_progress(f"checked {implement_number_text(index - 1)} of {inspire_plural(len(joins), 'join')}")
@@ -48116,6 +48140,7 @@ Start your response with the CSV header line: use_case_id,domain
                 # Process each batch once (deduplication handles redundancy)
                 # MEMORY OPTIMIZATION: Use file-based storage instead of keeping everything in memory
                 # ADAPTIVE PARALLELISM: Calculate based on batches, tables and columns
+                batches_to_process = self._pass1_dispatch_order(batches_to_process)
                 total_batch_columns = sum(len(cols) for _, cols in batches_to_process)
                 avg_prompt_chars = total_batch_columns * 100  # Estimate ~100 chars per column
 
@@ -75139,6 +75164,25 @@ class JobLauncher:
             augmented_batches.append((batch_num, augmented))
         return {"batches": augmented_batches, "master_details": master_details,
                 "transactional_details": transactional_details, "join_plan": join_plan}
+
+    def _pass1_dispatch_order(self, batches: list) -> list:
+        """REQ-0821: the first use case lands when the first Pass 1 call is parsed, and that call's time grows with its table
+        count. The smallest batch is dispatched first. A run whose only batch holds three or more tables also gets a head batch of
+        its smallest table, numbered after the real batches and sent first, so the first use case no longer waits for the whole
+        answer; the real batch is unchanged and the dedup removes repeats. Batch numbers, contents and the real batch count are
+        untouched."""
+        def size(batch):
+            return (len(batch[1]), batch[0])
+        ordered = sorted(batches, key=size)
+        if len(ordered) == 1:
+            tables = {}
+            for col in ordered[0][1]:
+                tables.setdefault((col[0], col[1], col[2]), []).append(col)
+            if len(tables) >= TECHNICAL_CONTEXT["runtime"]["pass1_head_min_tables"]:
+                smallest = min(tables.values(), key=len)
+                head_number = max(number for number, _cols in ordered) + 1
+                ordered.insert(0, (head_number, list(smallest)))
+        return ordered
 
     def _determine_tables_per_call(self, total_tables: int) -> int:
         """Tables per UC generation call.

@@ -372,3 +372,41 @@ def test_deep_results_json_reports_the_live_summary(agent_ns):
     assert results["discovery_type"] == "AI Enhanced Discovery"
     assert results["data_access"]["tables_read_count"] == 2 and results["data_access"]["rows_sent_to_ai"] == 0
     assert results["usage_signals"]["available"] is False
+
+
+def test_req0821_table_profiling_runs_in_parallel_with_the_same_profiles(agent_ns):
+    """REQ-0821: the per-table reads overlap (bounded pool), and the profiles are the ones the serial read gave."""
+    import threading
+    import time
+    details = BUSINESS_DETAILS + [("main", "s", f"extra{n}", "id", "bigint") for n in range(6)]
+    state = {"now": 0, "peak": 0}
+    gate = threading.Lock()
+
+    def responder(statement):
+        if statement.startswith("SELECT COUNT(*) AS n FROM `main`.`s`.`extra"):
+            with gate:
+                state["now"] += 1
+                state["peak"] = max(state["peak"], state["now"])
+            time.sleep(0.15)
+            with gate:
+                state["now"] -= 1
+            return [Row(n=7)]
+        return _deep_responder(statement)
+
+    obj, _spark = _obj(agent_ns, "Deep", responder)
+    evidence = obj._collect_discovery_evidence(details)
+    assert state["peak"] >= 2, "the table reads must overlap"
+    assert state["peak"] <= agent_ns["TECHNICAL_CONTEXT"]["runtime"]["deep_profile_workers"]
+    assert evidence["profiles"]["main.s.orders"]["rows"] == 1000
+    assert evidence["data_access"]["tables_read_count"] == len({d[2] for d in details})
+
+
+def test_req0821_pass1_sends_the_smallest_batch_first_and_a_head_batch_for_a_single_wide_batch(agent_ns):
+    obj, _spark = _obj(agent_ns, "Deep", _deep_responder)
+    cols = lambda table, n: [("main", "s", table, f"c{i}", "string", "") for i in range(n)]
+    big, small = cols("a", 5) + cols("b", 5), cols("c", 2)
+    assert [n for n, _ in obj._pass1_dispatch_order([(1, big), (2, small)])] == [2, 1]
+    assert obj._pass1_dispatch_order([(1, cols("a", 3) + cols("b", 3)) ]) == [(1, cols("a", 3) + cols("b", 3))], "two tables: unchanged"
+    three = cols("a", 4) + cols("b", 2) + cols("c", 6)
+    ordered = obj._pass1_dispatch_order([(1, three)])
+    assert [n for n, _ in ordered] == [2, 1] and ordered[0][1] == cols("b", 2) and ordered[1][1] == three
