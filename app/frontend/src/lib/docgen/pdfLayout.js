@@ -83,16 +83,20 @@ export function domLayout(doc = globalThis.document) {
       // Perf (W86): setting a canvas font parses it each time, so it is set only when it changes, and the metrics of a font are read once.
       const setFont = (f) => { if (f !== curFont) { ctx.font = f; curFont = f; } };
       const opacityOf = new Map();
+      // Perf (REQ-806): a page reads each element's computed style once (box and its text nodes share it), and its text nodes share one range.
+      const styleOf = new Map();
+      const style = (el) => { let c = styleOf.get(el); if (!c) { c = win.getComputedStyle(el); styleOf.set(el, c); } return c; };
+      const range = fd.createRange();
       const opacity = (el) => {
         if (!el) return 1;
-        if (!opacityOf.has(el)) opacityOf.set(el, opacity(el.parentElement) * (parseFloat(win.getComputedStyle(el).opacity) || 0));
+        if (!opacityOf.has(el)) opacityOf.set(el, opacity(el.parentElement) * (parseFloat(style(el).opacity) || 0));
         return opacityOf.get(el);
       };
       const rel = (r) => ({ x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height });
       const inSvg = (el) => Boolean(el.ownerSVGElement) || el.closest('svg') !== null && el.localName !== 'svg';
 
       const box = (el) => {
-        const cs = win.getComputedStyle(el);
+        const cs = style(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') return;
         // Perf (W86): most elements of a page only hold text or other boxes; one with no fill, no gradient and no border draws nothing, so it is skipped before its rectangle and borders are read.
         if (el.localName !== 'svg' && el.localName !== 'img' && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none' && cs.borderTopWidth === '0px' && cs.borderRightWidth === '0px' && cs.borderBottomWidth === '0px' && cs.borderLeftWidth === '0px') return;
@@ -103,9 +107,9 @@ export function domLayout(doc = globalThis.document) {
           // The picture is drawn on the colour behind it (the rasterizer paints white), so a chart on a card or an art on a dark page keeps its ground.
           let ground = 'rgb(255,255,255)';
           for (let up = el.parentElement; up; up = up.parentElement) {
-            const c = rgba(win.getComputedStyle(up).backgroundColor);
+            const c = rgba(style(up).backgroundColor);
             if (c && c.a > 0.99) { ground = `rgb(${c.r},${c.g},${c.b})`; break; }
-            const g = win.getComputedStyle(up).backgroundImage;
+            const g = style(up).backgroundImage;
             if (/gradient/.test(g)) { const f = rgba(g.slice(g.indexOf('('))); if (f) { ground = `rgb(${f.r},${f.g},${f.b})`; break; } }
           }
           const w = Math.max(1, Math.round(r.w)); const h = Math.max(1, Math.round(r.h));
@@ -142,13 +146,12 @@ export function domLayout(doc = globalThis.document) {
 
       const textOf = (node) => {
         const el = node.parentElement;
-        const cs = win.getComputedStyle(el);
+        const cs = style(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') return;
         const op = opacity(el);
         const color = rgba(cs.color, op);
         if (!color || color.a <= 0) return;
         const words = [];
-        const range = fd.createRange();
         // Perf (W86): a text that sits on one line is read with one range, not one range per word (about 300 words a page, each a forced layout read).
         const first = node.data.search(/\S/);
         if (first < 0) return;
