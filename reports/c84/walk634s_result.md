@@ -1,7 +1,11 @@
 # walk634s (REQ-634 dashboard part)
-Build gap: shared App inspire-c82-walk527 serves b71a83a (build-info.json), older than a35464e58, so the brief asks for a fresh install; not done in this budget (prior installs of the same kind took over 5 min and a fresh MVP takes hours; REQ-1088). The walk below uses the existing generated dashboard "AI002UC002 ..." (published, made by an earlier MVP on an older App), opened from the c82 walk context. Evidence is for the dashboard artifact, not for build a35464e58.
-New: app/scripts/live_walk/walk634dash.mjs + test/walk634dash.test.mjs (8 dry-run tests pass; the 5 negative cases fail on a defective page).
-Not worked on: a35464e58 install, fresh MVP generation, the generated App and Genie space parts, dashboard filters, alert.
-Created resources: none yet (workspace folder /Workspace/Users/<me>/c84walks holds walk scripts and results; removed before DONE).
+Build gap: shared App inspire-c82-walk527 serves b71a83a (build-info.json), older than a35464e58; no install of a35464e58 and no fresh MVP in this budget (REQ-1088). The walk used the existing published generated dashboard AI002UC002 (earlier MVP, older App).
+New: app/scripts/live_walk/walk634dash.mjs + test/walk634dash.test.mjs (8 dry-run tests pass).
+Run 929222193591146 (my-gcp serverless): the job ended INTERNAL_ERROR only because the walk exited red (rc=1); the browser ran and both rows are red for a harness reason, not a dashboard verdict: the walk sends the service-principal bearer on every request, the workspace UI answers 401 and the UI-asset CDN blocks the bearer header by CORS (react-dom script blocked), so the page rendered empty (235 and 323 console errors).
+Resubmit not done: it would fail the same way (not a platform error). Needs a browser session on the workspace host (user login or a cookie session), or a walk that sends the bearer only to the App host.
+Not worked on: a35464e58 install, fresh MVP, generated App and Genie parts, filters, alert.
+Created resources: none left (c84walks folder deleted).
 
-WAITING 929222193591146 serverless dashboard walk on my-gcp: when TERMINATED, export results from the printed folder, record R-DASH desktop and laptop PASS/FAIL with screenshots, delete the c84walks folder.
+REQ-634-dash_desktop BLOCKED 1440x900 harness cannot authenticate to the workspace UI (401 + CORS), run 929222193591146, shots/REQ-634-dash_desktop.png was an empty page
+REQ-634-dash_laptop BLOCKED 1280x800 same cause, run 929222193591146
+BLOCKED dashboard UI needs workspace-session auth; bearer-only walk renders an empty page
