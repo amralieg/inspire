@@ -12,3 +12,4 @@ I04_viewpdf 1440x900 PASS and 1280x800 PASS clicked View on the infographic PDF:
 Low (not worked): the one-use-case SVG shows "Not calculated yet" for Value while the PDF of the same use case shows $148K (the SVG button drew it before value was read, or reads a different source); Medium or lower, left for the ledger.
 Cleanup D-33 done: deleted App inspire-c86-walk574h and workspace folder inspire-install-c86-walk574h (holds walks j574_review, j574_docs, j574k_infog). No jobs created (runs 338206067172632, 6253180467603, 990146728141475, 427165871499204 were one-time runs). Local scratch under /tmp/render and /tmp/infograph.png only.
 NOT worked on: other REQ rows, Medium or lower issues, product code. pip install of a PDF library was denied by the classifier, so the PDF was rendered with a 40-line converter of its content stream plus headless Chrome.
+DONE e96fbd7c0a
