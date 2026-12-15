@@ -1,0 +1,6 @@
+# walkwork3 result
+Build under test: dev 216e52f09 installed by installer run 141303862530271 (TERMINATED SUCCESS); App inspire-c79-walkinst1 on my-gcp RUNNING/ACTIVE. Grants from walkwork2 verified still in place (service principal has READ METADATA, SELECT, USE SCHEMA on c78_walkdev.c79_mvp3).
+walkwork2 run 1080912269821919 FAILED at W03_data (J01, J02, W01, W02 PASS; table checkbox never rendered in 180 s, screenshot: schema c79_mvp3 expanded and empty). Probe run 484698979161976 (TERMINATED SUCCESS): GET /api/tables/c78_walkdev/c79_mvp3 as the walk identity returns 200 with customers and orders, both pickable, so the API is fine and the earlier empty tree was likely a stale first response.
+Resubmitted Discover start: run 440741372973135 (journey.mjs --phase start --tables c78_walkdev.c79_mvp3.customers,c78_walkdev.c79_mvp3.orders), results in /Workspace/Users/amr.ali@databricks.com/walks/ww3start_20261215T014117Z.
+NOT DONE: Discover, Build MVP, the 5 rows (REQ-008, REQ-057, REQ-058, REQ-064, REQ-069) at either viewport. The 5 row scripts do not exist in the repo (only walkwork_probe.mjs); write them once an MVP runs.
+WAITING 440741372973135 export results folder, read JOURNEY_SESSION, then journey.mjs --phase review --session ID --wait, Build MVP, confirm /api/app 200, write the 5 row walks
