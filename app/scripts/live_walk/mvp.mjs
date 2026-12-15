@@ -14,6 +14,8 @@ const { page, log, viewport, theme } = ctx;
 const dlg = page.locator('[role=dialog]');
 // The wizard's last step shows BUILD_IT_LABEL; "Start Use Case MVP with Genie" is only the dialog title and aria-label, never a button in it.
 const FINAL_BUTTON = /All Good, Build it Now/;
+// A failed or earlier build leaves the row button as "Rebuild MVP"; a fresh row says "Build MVP". The walk starts either one.
+const START_BUTTON = /^(Re)?build MVP/i;
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, viewport, theme }; const t0 = Date.now();
@@ -41,7 +43,7 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   meta.uc = uc;
 });
 await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
-  await rowOf(uc).getByRole('button', { name: /^Build MVP/ }).first().click();
+  await rowOf(uc).getByRole('button', { name: START_BUTTON }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   const start = dlg.getByRole('button', { name: FINAL_BUTTON });
   for (let k = 0; k < 14 && !(await start.count()); k++) {
@@ -63,9 +65,10 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
   const t0 = Date.now(); const limit = (Number(a['wait-min']) || 25) * 60000; let label = '';
   while (Date.now() - t0 < limit) {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded' }); await settle(page, 4000);
-    label = await rowOf(uc).getByRole('button', { name: /Build MVP|Open MVP|Building|Rebuild MVP/ }).first().innerText().catch(() => '?');
+    // "Rebuild MVP" is also what a failed build shows, so only Open MVP ends the wait.
+    label = (await rowOf(uc).getByRole('button', { name: /Open MVP/ }).count()) ? 'Open MVP' : await rowOf(uc).getByRole('button', { name: /Build MVP|Building|Rebuild MVP/ }).first().innerText().catch(() => '?');
     note(`mvp cell: ${label}`);
-    if (/Open MVP|Rebuild MVP/.test(label)) break;
+    if (/Open MVP/.test(label)) break;
     await page.waitForTimeout(60000);
   }
   meta.mvpCell = label;

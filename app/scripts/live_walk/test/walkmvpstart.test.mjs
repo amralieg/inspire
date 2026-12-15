@@ -8,3 +8,9 @@ test('the walk does not wait for a dialog button named like the dialog title', (
   assert.doesNotMatch(src, /dlg\.getByRole\('button', \{ name: \/Start Use Case MVP\/ \}\)/);
   assert.ok(START_MVP_LABEL);
 });
+test('the walk starts a failed row ("Rebuild MVP") and only Open MVP ends the wait', () => {
+  const m = src.match(/const START_BUTTON = (\/.*\/\w*);/); assert.ok(m, 'mvp.mjs declares START_BUTTON');
+  const re = eval(m[1]);
+  assert.match('Build MVP', re); assert.match('Rebuild MVP', re); assert.doesNotMatch('Open MVP', re);
+  assert.doesNotMatch(src, /if \(\/Open MVP\|Rebuild MVP\/\.test\(label\)\) break;/);
+});
