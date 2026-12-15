@@ -5,4 +5,4 @@ W03_laptop PASS 1280x800: same view and result; shot W03_data_laptop_light.png; 
 Caveat: the unreadable table (BROWSE-only catalog) is not in the visible list and the summary counts only 1 readable table, so it is not offered as readable; I did not scroll to see whether it is flagged.
 W05_links FAIL (both viewports, NOT in scope): locator.click timeout 20s after W04 Classify; W06-W09 BLOCKED by it. Needs its own walk row/investigation; not diagnosed here.
 Cleanup D-33 done: App inspire-c89-fixw03pick (deleting), workspace folder inspire-install-c89-fixw03pick, walk folders w03pick3_desktop_20261215T230107Z and w03pick3_laptop_20261215T230124Z, schema c78_walkdev.c89_w03 (with readable_items), local /home/amr.ali/c89/fixw03pick*.
-DONE
+DONE 72f39875c
