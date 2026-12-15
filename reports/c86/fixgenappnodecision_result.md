@@ -8,3 +8,4 @@ Lines added/removed (src, tests): ~20/4 (shell_sql.py), ~10/0 (test); generated 
 Live walk: NOT RUN (needs an MVP build). A walk must check, on a generated App from Build MVP at 1440x900 and 1280x800: Screen/Work tab shows the decision list; One by one card shows `[data-focus-decide]` with Mark done/Approve; clicking records it (Saved mark, POST 2xx); All records rows show decision buttons and no "not linked to the records" note; no console errors or 4xx/5xx; served asset hash = build.
 NOT WORKED ON: live walk, other REQ rows, Permission Required dialog of walkhighB.
 CLEANUP D-33: created no App, job, folder, schema, Genie space, dashboard or alert.
+DONE 00cf86549
