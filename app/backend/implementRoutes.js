@@ -1323,11 +1323,11 @@ function registerImplementRoutes(app, deps) {
 
   const NO_READS = { refusal: null, skipped: [], uncheckedWarnings: [] };
 
-  async function sourceCheckOf(req, warehouseId, useCase, spec, history) {
+  async function sourceCheckOf(req, warehouseId, useCase, spec, history, scopeStarted = null) {
     if (!sourcesReadBy(spec, history)) return { refusal: null, reads: NO_READS, app_unreadable: null };
     // REQ-324: the App's probes and the person's read plan are independent, so they run together.
     const tables = I.sourceTables(spec, I.useCaseTables(useCase));
-    const scope = await buildScopeOf(req, warehouseId);
+    const scope = await (scopeStarted || buildScopeOf(req, warehouseId));
     const [sourced, reads] = await Promise.all([sourceAccess(req, warehouseId, tables, 'build', scope), U.runReadPlan(dbFetch, req, { tables })]);
     const blocking = I.blockingMissingTables(sourced.missing, spec, useCase);
     const refusal = sourced.app_unreadable
@@ -1374,6 +1374,7 @@ function registerImplementRoutes(app, deps) {
       const principals = principalsOf(req);
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
+      const scopeStarted = buildScopeOf(req, warehouseId); // REQ-800 (G21): the whole-catalog read does not wait for the use case, so it runs with the first probes
       const builderStarted = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
       // REQ-800 (G21): the two reads that need nothing from the checks start with them, so they do not add a round after the source check.
       const capabilitiesStarted = q(req, 'capabilities') === '1'
@@ -1426,7 +1427,7 @@ function registerImplementRoutes(app, deps) {
       const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((historyNow[0] && historyNow[0].spec_json) || {});
       const checkSpec = I.withResultTable(sent, moved ? moved.to : (resultTable || (sent.config && sent.config.result_table) || ''));
       // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
-      const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow));
+      const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow, scopeStarted));
       const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];
