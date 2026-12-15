@@ -183,7 +183,7 @@ async function openReview(ctx) {
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');
   meta.ucTitles = t;
-  const calc = ctx.page.getByRole('button', { name: /^Calculate value/ });
+  const calc = ctx.page.getByRole('button', { name: /^\+?\s*Calculate value/ });
   meta.rowsOfferingCalculate = await calc.count();
   if (!meta.rowsOfferingCalculate) return t[0];
   const label = await calc.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e ? e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, '') : ''; });
@@ -215,7 +215,7 @@ async function reviewScreens(ctx, uc, writes = true) {
   await row(ctx, 'R03_value', writes ? 'Value: Calculate value on the use case, accept and save' : 'Value: dialog first page (read only)', async () => {
     await openReview(ctx);
     const r = rowOf(page, uc);
-    const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /^Calculate value/ : /Edit value/ }).first();
+    const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /^\+?\s*Calculate value/ : /Edit value/ }).first();
     await calc.click(); await visible(dlg(page));
     if (!writes) return;
     // the Discover run already values every row, so the row offers Edit value; Recalculate there opens the Calculate value wizard
