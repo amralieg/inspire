@@ -1,0 +1,3 @@
+IMPL-LOOKUP-R03 NOT YET WALKED: Discover session 1797375624957310739 (job run 333725763362950 of the App SP, started 23:00Z) still RUNNING at 1% at 23:08Z; too long for REQ-1088.
+NEXT: when run 333725763362950 is TERMINATED, take a use case id from /api/inspire, then walk walkimplookup4.mjs at 1440x900 and 1280x800 (command in reports/c86/fiximplookup5_result.md), record R03 per viewport, then D-33 cleanup (App inspire-c89-fiximplookup4, workspace folders inspire-install-c89-fiximplookup4, walks_c89_fiximplookup5, walks_c89_fiximplookup4, schemas amrali_cat.c89_fiximplookup4_tmp and _data).
+WAITING 333725763362950 Discover job run finishes, then walk R03 at both viewports and clean up
