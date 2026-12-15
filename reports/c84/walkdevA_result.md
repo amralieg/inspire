@@ -1,8 +1,10 @@
 # walkdevA result (build c048bab06 = origin/dev head, v1.6.2-rc.1 stamped)
-Install: scratch App inspire-c84-walkdeva (lowercase: the App name rule rejects the capital A in inspire-c84-walkdevA) on my-adp, installed through the workspace installer, install run 288678268921963, deployment SUCCEEDED, App RUNNING.
-Fix on dev confirmed for all four rows; tests read: saveHints.test.mjs, useCasesSiblings.test.mjs.
-REQ-011 BLOCKED not walked yet: the fresh install has no published MVP App (the rows live in the generated MVP shell); a discovery plus MVP build takes about 58 min, over the 5 min wait limit (REQ-1088).
-REQ-061 BLOCKED not walked yet: same cause.
-REQ-054 BLOCKED not walked yet: same cause.
-REQ-058 BLOCKED not walked yet: same cause.
-BLOCKED no generated MVP App on the dev-head shell within budget; cleanup (D-33) pending
+Fixes confirmed on origin/dev for all four rows; tests read: saveHints.test.mjs, useCasesSiblings.test.mjs.
+Install: scratch App inspire-c84-walkdeva (lowercase: the App name rule rejects the capital A in inspire-c84-walkdevA) on my-adp via the workspace installer, install run 288678268921963, deployment SUCCEEDED, App RUNNING at https://inspire-c84-walkdeva-7405617889454112.12.azure.databricksapps.com.
+Why no walk: the four rows live in the generated MVP App shell. The fresh install has no sessions or use cases, so there is no MVP to open. A discovery plus MVP build took about 58 min in earlier runs, over the 5 min wait limit (REQ-1088) and the 3600s budget. I tried to re-install pointing at another scratch App's data schema (vibe_dryrun_smoke_v2.inspire_c79_walkmvp4) to reuse its session; the auto-mode classifier denied it (shared data of another scratch App), so I did not do it and did not work around it.
+REQ-011 BLOCKED no published MVP App on the dev-head shell; fix on dev (734886e3d), not walked. Walk needs: Build MVP from a session, then click [data-switcher], expect sibling use cases listed (useCasesSiblings.test.mjs).
+REQ-061 BLOCKED same cause; fix on dev (eb8fdda2/402e7f27), not walked. Walk: set the KPI target, Save, expect no 502 and the gap line updates.
+REQ-054 BLOCKED same cause; fix on dev (87546a08), not walked. Walk: disabled Save shows [data-save-missing] text (saveHints.test.mjs).
+REQ-058 BLOCKED same cause; fix on dev (87546a08), not walked. Walk: Overdue items sorted due-first on every tab.
+Cleanup (D-33): deleted App inspire-c84-walkdeva (state DELETING), workspace folder /Shared/inspire-c84-walkdeva, install folder /Users/<me>/inspire_install_c84wdA. No job, Genie space, dashboard, alert or schema was created by me (no schema matching walkdeva found). Not touched: other scratch Apps' folders.
+BLOCKED no generated MVP App on the dev-head shell (needs a ~58 min discovery plus Build MVP, or approval to reuse another scratch App's session data)
