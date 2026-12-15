@@ -1,4 +1,0 @@
-C67-START-SYNC-ROUTES root cause: POST /api/run/check waited the run-check answer bound ANSWER_MS=10000 ms (lib/runCheckJobs.js) before answering check_pending; live 5890/6512 ms. Which awaited call is slowest was not timed (no time left).
-Fix (unverified): server.js caps the check's answer at 2500 ms (RUN_CHECK_ANSWER_CAP_MS); the check goes on in the background and the wizard's next ask collects it. Test added to c37bRunCheck.test.js (5 s statements answer under 3000 ms, then policied-table refusal still reported).
-c37bRunCheck tests: FAIL in my run (not diagnosed: tests hang ~15 min, backend npm ci done after first failure; the first failures were "Cannot find module express"). NOT done: green test run, before/after ms, bundle/leak gates.
-BLOCKED tests hang or fail undiagnosed; WIP pushed, fix unproven
