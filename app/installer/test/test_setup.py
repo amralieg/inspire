@@ -281,6 +281,56 @@ class AppScopesTest(unittest.TestCase):
             self.assertIn(scope, setup.INSPIRE_APP_OWN_SCOPES)
         self.assertNotIn("model-serving", setup.INSPIRE_APP_OWN_SCOPES)
 
+    # REQ-334: a workspace that refuses a user scope stops the install with a clear message; it never installs without user authorization
+    def refusing_api(self, bad="unity-catalog"):
+        calls = []
+
+        def api(method, path, body=None):
+            calls.append((method, path, body))
+            if method == "POST" and path == "/api/2.0/apps" and bad in (body or {}).get("user_api_scopes", []):
+                return Resp(400, {"message": f"The specified scope {bad} is not a valid scope"}, f'{{"message": "The specified scope {bad} is not a valid scope"}}')
+            if method == "POST" and path.endswith("/update"):
+                return Resp(400, {"message": f"The specified scope {bad} is not a valid scope"}, f'{{"message": "The specified scope {bad} is not a valid scope"}}')
+            return Resp(200, {"url": "https://app"})
+        return api, calls
+
+    def test_req_334_a_refused_scope_stops_the_install_and_creates_no_app_without_scopes(self):
+        api, calls = self.refusing_api()
+        resp, note = setup._create_app(api, "inspire-ai", "d", ["sql", "unity-catalog"])
+        self.assertIn("Install stopped", note)
+        self.assertIn("unity-catalog", note)
+        self.assertNotIn("installed without user authorization", note)
+        self.assertEqual([c for c in calls if c[0] == "POST"], [("POST", "/api/2.0/apps", {"name": "inspire-ai", "description": "d",
+                                                                                          "user_api_scopes": ["sql", "unity-catalog"]})])
+
+    def test_req_334_the_create_step_raises_on_a_refused_scope_and_on_a_refused_update(self):
+        for existing in (False, True):
+            api, calls = self.refusing_api(bad="sql")
+            if existing:
+                inner = api
+                api = lambda m, p, b=None: Resp(409, {}, "App already exists") if (m, p) == ("POST", "/api/2.0/apps") else inner(m, p, b)
+            ctx = {"api": api, "api_get": lambda path: {"user_api_scopes": [], "description": "go/inspire v1.4.0", "Resources": []},
+                   "SOURCE_FOLDER": "/Workspace/b", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/Shared/x",
+                   "SP_NAME": "sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/a",
+                   "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+            saved, clock = setup.write_app_yaml_deploy, setup.time
+            setup.write_app_yaml_deploy = lambda *a: ""
+            setup.time = types.SimpleNamespace(sleep=lambda s: None)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(RuntimeError) as raised:
+                    setup.step_create_app_and_find_sp(ctx)
+            finally:
+                setup.write_app_yaml_deploy, setup.time = saved, clock
+            self.assertIn("Install stopped", str(raised.exception), existing)
+            self.assertNotIn("USER_SCOPES_NOTE", ctx)
+            self.assertNotIn("installed without user authorization", out.getvalue())
+
+    def test_req_334_accepted_scopes_are_all_sent_in_the_create_call(self):
+        api, calls = self.refusing_api()
+        resp, note = setup._create_app(api, "inspire-ai", "d", list(setup.INSPIRE_APP_OWN_SCOPES))
+        self.assertEqual(note, "")
+        self.assertEqual(calls[0][2]["user_api_scopes"], list(setup.INSPIRE_APP_OWN_SCOPES))
+
 
 class AssetsTest(unittest.TestCase):
     def setUp(self):

@@ -652,9 +652,10 @@ GENIE_CODE_CODEX_PROBES = 3
 INSPIRE_APP_OWN_SCOPES = ("apps", "catalog.catalogs:read", "catalog.schemas:read", "catalog.tables:read", "files", "sql", "workspace.workspace")
 # RC3-01: iam.access-control:read and iam.current-user:read come with every App; asking for them makes the Apps API refuse the whole user_api_scopes update.
 DEFAULT_APP_SCOPES = ("iam.access-control:read", "iam.current-user:read")
-USER_SCOPES_REFUSED = ("Inspire was installed without user authorization, so it lists no catalogs, schemas or tables, starts no run "
-                       "and the Run tab cannot show pages Inside Inspire, because it reads them only with each person's own sign-in: {why}. "
-                       "A workspace admin allows the scopes {scopes} for Apps, then runs this installer again.")
+# REQ-334: a refused scope stops the install; an App with no user authorization lists no catalogs, schemas or tables and starts no run.
+USER_SCOPES_REFUSED = ("Install stopped: Databricks refused the App user scopes Inspire needs ({why}). Without them the App lists no catalogs, "
+                       "schemas or tables, starts no run and the Run tab cannot show pages Inside Inspire, because it reads them only with each "
+                       "person's own sign-in. A workspace admin allows the scopes {scopes} for Apps, then runs this installer again.")
 APP_DESCRIPTION_NOT_UPDATED = ("The App still describes itself as {before!r} instead of {description!r}, because Databricks refused to change "
                                "its description: {why}. Run this installer again, or change it under Compute > Apps > {app} > Edit.")
 
@@ -877,8 +878,7 @@ def _create_app(api, app_name, description, scopes):
     body = {"name": app_name, "description": description}
     resp = api("POST", "/api/2.0/apps", dict(body, user_api_scopes=scopes) if scopes else body)
     if scopes and _scope_refused(resp.status_code, resp.text):
-        note = USER_SCOPES_REFUSED.format(why=_api_message(resp), scopes=", ".join(scopes))
-        return api("POST", "/api/2.0/apps", body), note
+        return resp, USER_SCOPES_REFUSED.format(why=_api_message(resp), scopes=", ".join(scopes))
     return resp, ""
 
 
@@ -1405,6 +1405,8 @@ def step_create_app_and_find_sp(ctx):
     scopes = _merged_scopes(ctx.get("APP_USER_SCOPES"), INSPIRE_APP_OWN_SCOPES)
     description = app_description(ctx["RELEASE_VERSION"])
     resp, note = _create_app(api, app_name, description, scopes)
+    if note:
+        raise RuntimeError(note)
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
@@ -1420,12 +1422,11 @@ def step_create_app_and_find_sp(ctx):
         described = _apply_description(api, api_get, app_name, description, current)
         print(f"  ⚠️ {described}" if described else f"App description: ✅ {description}")
         note = _apply_user_scopes(api, api_get, app_name, scopes, current)
+        if note:
+            raise RuntimeError(note)
     else:
         raise RuntimeError(f"Create failed: {_api_message(resp)}")
-    if note:
-        ctx["USER_SCOPES_NOTE"] = note
-        print(f"  ⚠️ {note}")
-    elif scopes:
+    if scopes:
         print(f"App user scopes: ✅ {', '.join(scopes)}")
 
     ctx["APP_USERS_SUMMARY"] = _app_users_access(api, app_name)
