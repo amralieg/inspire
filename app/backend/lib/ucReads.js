@@ -7,6 +7,7 @@ const { fsApiPath } = require('./workspacePaths');
 const { redactSecrets } = require('./redact');
 const { splitMetricViews, metricViewSkipLine } = require('./metricViews');
 const PM = require('./permissions');
+const { wantsSchema } = require('./accessRequest');
 const IMPLEMENT_OUTPUT_LABELS = require('./implementOutputLabels.json');
 
 const RUN_NO_APP_TOKEN = "go/inspire has no credential for its App to check what the run can read. Reload the App and try again.";
@@ -293,15 +294,39 @@ function uncheckedText(items) {
 
 // ISS-C85-02 (REQ-406..409, REQ-1285): a refusal for tables the reader cannot read carries the grants that fix it, as `permissions`, so the wizard opens
 // Permission Required from the same payload. The reader is the person whose token ran the check, else the App (its client id).
-function readPermissions(req, names) {
+// REQ-408 / REQ-408b: when more than half of a schema's tables are unreadable, the dialog asks at the schema (USE CATALOG, USE SCHEMA, SELECT ON SCHEMA),
+// the same one rule (accessRequest.wantsSchema) the Request for Access POST uses; a minority stays table-level (SEC-01). `totals` maps schema -> table count.
+function schemaOf(name) {
+  const [catalog, schema, table] = String(name).replace(/`/g, '').split('.');
+  return table ? `${catalog}.${schema}` : '';
+}
+
+async function schemaTotals(dbFetch, req, names) {
+  const need = new Map();
+  for (const n of names) { const s = schemaOf(n); if (s) need.set(s, (need.get(s) || 0) + 1); }
+  const totals = new Map();
+  for (const [schema, count] of need) {
+    if (count < 2 || !req || !req.dbToken) continue;
+    const [catalog, name] = schema.split('.');
+    try { totals.set(schema, (await listTables(dbFetch, req.dbHost, req.dbToken, catalog, name, { browse: true })).items.length); } catch { /* table-level stays */ }
+  }
+  return totals;
+}
+
+function readPermissions(req, names, totals = new Map()) {
   const person = req && req.dbTokenKind === P.PERSON_TOKEN ? String((RP.forwardedPerson(req.headers) || '')).trim() : '';
   const principal = person || String(process.env.DATABRICKS_CLIENT_ID || '').trim();
-  const permission = PM.permissionRequired({ statements: PM.readStatementsFor(names, principal), principal,
+  const count = new Map();
+  for (const n of names) { const s = schemaOf(n); if (s) count.set(s, (count.get(s) || 0) + 1); }
+  const wide = new Set([...count].filter(([s, c]) => c > 1 && wantsSchema(c, totals.get(s) || 0)).map(([s]) => s));
+  const grants = names.flatMap((n) => (wide.has(schemaOf(n)) ? PM.readStatements(schemaOf(n), principal) : PM.readStatements(n, principal)));
+  const statements = wide.size ? [...new Set([...grants, ...[...wide].map((s) => `GRANT SELECT ON SCHEMA ${s.split('.').map((p) => `\`${p}\``).join('.')} TO \`${principal}\``)])] : PM.readStatementsFor(names, principal);
+  const permission = PM.permissionRequired({ statements, principal,
     why: `${person ? 'You' : 'The go/inspire App'} cannot read ${names.join(', ')} yet.` });
   return { request: person ? 'person' : 'inspire', permissions: permission ? [permission] : [] };
 }
 
-const unreadableRefusal = (req, message, names) => ({ status: 403, message, unreadable: names, ...readPermissions(req, names) });
+const unreadableRefusal = async (dbFetch, req, message, names) => ({ status: 403, message, unreadable: names, ...readPermissions(req, names, await schemaTotals(dbFetch, req, names)) });
 
 async function runReadPlan(dbFetch, req, reads) {
   const none = { refusal: null, skipped: [], unchecked: [], scope: null, warnings: [], uncheckedWarnings: [] };
@@ -312,9 +337,9 @@ async function runReadPlan(dbFetch, req, reads) {
   const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads, listingsOf(req));
   if (plan.unchecked.length) console.warn(`run read check: not checked: ${plan.unchecked.join('; ')}`);
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
-  if (plan.files.length) return { ...none, refusal: unreadableRefusal(req, runUnreadableText(plan.files), plan.files) };
+  if (plan.files.length) return { ...none, refusal: await unreadableRefusal(dbFetch, req, runUnreadableText(plan.files), plan.files) };
   if (plan.unreadable.length && !plan.entries.length) {
-    return { ...none, refusal: unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable) };
+    return { ...none, refusal: await unreadableRefusal(dbFetch, req, runUnreadableTablesText(plan.unreadable), plan.unreadable) };
   }
   if (!plan.unreadable.length) return { ...none, unchecked: plan.unchecked, warnings, uncheckedWarnings: warnings };
   return {
@@ -330,7 +355,7 @@ async function runReadPlan(dbFetch, req, reads) {
 async function runReadRefusal(dbFetch, req, reads) {
   const plan = await runReadPlan(dbFetch, req, reads);
   if (plan.refusal) return plan.refusal;
-  return plan.skipped.length ? unreadableRefusal(req, runUnreadableTablesText(plan.skipped), plan.skipped) : null;
+  return plan.skipped.length ? await unreadableRefusal(dbFetch, req, runUnreadableTablesText(plan.skipped), plan.skipped) : null;
 }
 
 const scopeMissing = (got) => SCOPE_RE.test(String(got.data.message || got.data.error || ''));

@@ -45,3 +45,32 @@ test('REQ-408b: exactly half is not a majority', async () => {
   await AR.sendObjectRequest({ call, who: WHO, person: { id: 'p1', principal_type: 'USER_PRINCIPAL' }, objects: objects(TABLES.slice(0, 6)) });
   assert.deepEqual(asked(posts[0]), TABLES.slice(0, 6).map((n) => `TABLE:main.s.${n}`));
 });
+
+// REQ-408 (run check): the Permission Required dialog of a refused run check asks at the schema when most of its tables are unreadable.
+const U = require('../lib/ucReads');
+const PERSON = 'pat@example.com';
+function runCheckWorkspace(total) {
+  const names = Array.from({ length: total }, (_, i) => `t${i + 1}`);
+  const reply = (status, body) => ({ ok: status < 300, status, text: async () => JSON.stringify(body), json: async () => body });
+  return async (host, token, path) => {
+    if (path.startsWith('/api/2.1/unity-catalog/tables?')) return reply(200, { tables: names.map((name) => ({ name, full_name: `main.s.${name}` })) });
+    if (path.startsWith('/api/2.1/unity-catalog/tables/')) return reply(403, { error_code: 'PERMISSION_DENIED', message: 'User does not have SELECT on Table' });
+    return reply(404, {});
+  };
+}
+const person = () => ({ dbHost: 'https://ws.example', dbToken: 'tok', dbTokenKind: 'person', headers: { 'x-forwarded-email': PERSON, 'x-forwarded-access-token': 'tok' } });
+
+test('REQ-408: a run check refused on 3 of 3 tables of a schema offers USE CATALOG, USE SCHEMA and one SELECT ON SCHEMA, no table line', async () => {
+  const refusal = await U.runReadRefusal(runCheckWorkspace(3), person(), { tables: ['main.s.t1', 'main.s.t2', 'main.s.t3'] });
+  const statements = refusal.permissions.flatMap((p) => p.statements);
+  assert.ok(statements.some((s) => /^GRANT SELECT ON SCHEMA `main`\.`s` TO /.test(s)), JSON.stringify(statements));
+  assert.deepEqual(statements.filter((s) => /ON TABLE/.test(s)), []);
+  assert.ok(statements.some((s) => /^GRANT USE CATALOG ON CATALOG `main`/.test(s)) && statements.some((s) => /^GRANT USE SCHEMA ON SCHEMA `main`\.`s`/.test(s)));
+});
+
+test('REQ-408: a run check refused on 2 of 12 tables stays table-level (SEC-01)', async () => {
+  const refusal = await U.runReadRefusal(runCheckWorkspace(12), person(), { tables: ['main.s.t1', 'main.s.t2'] });
+  const statements = refusal.permissions.flatMap((p) => p.statements);
+  assert.equal(statements.filter((s) => /ON TABLE/.test(s)).length, 2, JSON.stringify(statements));
+  assert.deepEqual(statements.filter((s) => /ON SCHEMA `main`\.`s`/.test(s) && /SELECT/.test(s)), []);
+});

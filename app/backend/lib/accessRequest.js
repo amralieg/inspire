@@ -375,5 +375,5 @@ module.exports = {
   builderIdentity,
   MAX_OBJECTS, checkObjects, objectStatements, sendObjectRequest, readableNow,
   RFA_SCOPE, COMMENT, NO_DESTINATION, NO_PRINCIPAL, requestsOf, parseGrant, destinationsPath, destinationLabel, requestBodyOf, resolvePerson,
-  checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope,
+  checkAccessRequest, sendAccessRequest, explorerUrl, linksOf, inScope, wantsSchema,
 };
