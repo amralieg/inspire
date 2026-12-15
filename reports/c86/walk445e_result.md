@@ -1,0 +1,4 @@
+# walk445e (REQ-445 generated App goal part), builder for Coordinator 87, branch scratch/c86_walk445e
+Ledger: REQ-445 row (ledger.md:869) is the owner's ask "not enough, you need to test app vibe of app, uninstall, genie in app, value generated, go deeper in test scenarios"; this walk covers the generated App goal part.
+BUILD: origin/dev c048bab069d8 (contains 77e5c3ecc C72-GENAPP-NODECISION), release files built locally as tag v1.6.2-rc.9 (assets tar reused from cache, app zip 9385453 bytes), staged through a scratch volume and a serverless copy job (run 950141273597554 SUCCESS). Installer run 733136971363963 on my-aws, scratch App inspire-c87-walk445e, local_files=1, catalog amr_ali_cat schema _inspire_c87_walk445e.
+No job of the App's service principal was running before the install (the App did not exist yet).
