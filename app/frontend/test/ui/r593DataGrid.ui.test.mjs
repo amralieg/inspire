@@ -224,7 +224,8 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
     app.get('/api/tables/:catalog/:schema', (req, res) => res.json({ tables: [
       { name: 'orders', full_name: 'alpha.sales.orders', readable: true, pickable: false, request: 'person', inspire_readable: null },
       { name: 'items', full_name: 'alpha.sales.items', readable: true, pickable: true, inspire_readable: null },
-    ], count: 2, metric_views: [] }));
+      { name: 'vault', full_name: 'alpha.sales.vault', readable: false, owner: 'Dana Data', inspire_readable: true }, // C87-593A-REFUSAL: only the App reads it
+    ], count: 3, metric_views: [] }));
   }, ...withDraft({ dataChoice: 'choose' }) });
   try {
     const step = ui.page.locator('[data-wiz-step="data"]');
@@ -236,6 +237,13 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
     assert.equal(await orders.getByRole('button', { name: /Request Access/ }).count(), 1, 'the refused table asks for access');
     assert.equal(await orders.getByRole('checkbox').count(), 0, 'and cannot be ticked');
     assert.equal(await step.locator('[data-grid-row="alpha.sales.items"]').getByRole('checkbox').count(), 1, 'a readable table is still ticked');
+    // C87-593A-REFUSAL: a table the person cannot read stays listed, is never Accessible or tickable even when the App reads it, and says who to ask for SELECT
+    const vault = step.locator('[data-grid-row="alpha.sales.vault"]');
+    await vault.waitFor({ timeout: 15000 });
+    assert.equal(await vault.getByRole('checkbox').count(), 0, 'a table only the App reads cannot be ticked');
+    assert.doesNotMatch(await vault.innerText(), /Accessible/, 'and is not labelled Accessible');
+    assert.match(await vault.innerText(), /No access/);
+    assert.match(await vault.innerText(), /Ask Dana Data for SELECT/);
   } finally { await ui.close(); }
 });
 

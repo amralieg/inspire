@@ -20,9 +20,10 @@ const FLAGS = 'include_unreadable=1';
 // Unprobed (null) falls back to what the person reads. `need` says who must be given access.
 function rowOf(type, fullName, label, raw) {
   const person = raw.readable !== false && raw.request !== 'person'; // request:'person' = the listing's own read probe refused it
-  const app = raw.inspire_readable;
+  const appRead = raw.inspire_readable;
+  const app = person ? appRead : false;
   const accessible = app === true || (app == null && person);
-  return { type, fullName, label, accessible, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
+  return { type, fullName, label, accessible, need: person ? ['inspire'] : appRead === true ? ['person'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
@@ -132,6 +133,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           ) : (
             <span data-grid-status="" title={`Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
               No access ·{' '}
+              {row.type === 'TABLE' && row.need[0] === 'person' && <span data-grid-ask="">Ask {row.owner || 'your data owner'} for {GRANT.TABLE}.{' '}</span>}
               <button type="button" aria-label="Request Access" disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
                 <KeyRound size={14} aria-hidden className="me-1 inline" />Request
               </button>
