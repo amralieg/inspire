@@ -377,6 +377,46 @@ class AssetsTest(unittest.TestCase):
             self.assertEqual(json.loads((self.root / "manifest.json").read_text()), json.loads((self.assets / "manifest.json").read_text()))
             self.assertIn("(5 copied, 0 already there)", said)
 
+    def cli_tar(self, machine):
+        folder = self.tmp / f"cli-{machine}"
+        folder.mkdir()
+        files = {f"cli/genie-code-cli-{machine}.tar.gz": f"genie {machine}".encode() * 50}
+        files.update({k: v for k, v in self.files.items() if k not in files})
+        support.make_assets(folder, files=files)
+        tar = self.tmp / f"{machine}.tar"
+        support.release.write_assets_tar(folder, "v1.3.0", tar, support.release.load_starter())
+        return tar
+
+    def shared_root(self):
+        return pathlib.Path(setup.assets_root_for(str(self.version_root), setup.assets_build_id(self.manifest_files(self.tmp / "cli-x86_64"))))
+
+    def test_c89_a_second_install_that_lists_one_cpu_keeps_the_other_cpus_entry_in_the_shared_manifest(self):
+        """C89-ASSETS-MANIFEST-CLOBBER: an aarch64-only manifest written over the x86_64 one lost the x86_64 entry."""
+        first, second = self.cli_tar("x86_64"), self.cli_tar("aarch64")
+        self.assertEqual(setup.assets_build_id(self.manifest_files(self.tmp / "cli-x86_64")),
+                         setup.assets_build_id(self.manifest_files(self.tmp / "cli-aarch64")))
+        root = self.shared_root()
+        want = {"cli/genie-code-cli-x86_64.tar.gz", "cli/genie-code-cli-aarch64.tar.gz"}
+        self.install(first)
+        self.install(second)
+        self.assertEqual(want - {e["file"] for e in json.loads((root / "manifest.json").read_text())["files"]}, set())
+        self.install(first)
+        self.assertEqual(want - {e["file"] for e in json.loads((root / "manifest.json").read_text())["files"]}, set())
+        self.assertEqual(list(root.glob("*.tmp")), [])
+
+    def test_c89_an_entry_whose_file_on_disk_disagrees_with_its_sha256_fails_loudly_and_a_missing_file_is_dropped(self):
+        first, second = self.cli_tar("x86_64"), self.cli_tar("aarch64")
+        root = self.shared_root()
+        self.install(first)
+        (root / "cli" / "genie-code-cli-x86_64.tar.gz").write_bytes(b"changed")
+        with self.assertRaises(RuntimeError) as caught:
+            self.install(second)
+        self.assertIn("does not match its sha256", str(caught.exception))
+        (root / "cli" / "genie-code-cli-x86_64.tar.gz").unlink()
+        self.install(second)
+        listed = {entry["file"] for entry in json.loads((root / "manifest.json").read_text())["files"]}
+        self.assertNotIn("cli/genie-code-cli-x86_64.tar.gz", listed)
+
     def test_a_tar_whose_file_does_not_match_its_manifest_copies_nothing(self):
         bad = self.tmp / "bad.tar"
         with tarfile.open(self.tar) as source, tarfile.open(bad, "w") as target:
