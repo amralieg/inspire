@@ -5,3 +5,4 @@ Earlier attempt, run 364475580675654 (cancelled): FAIL "502 POST /api/inspire/do
 New: app/scripts/live_walk/walkinfodoc.mjs (commit 2982a86a9 plus fixes). No product code changed, no new product test; c75UseCaseDocFiles.test.mjs not rerun here (coordinator CI).
 D-33 deleted: App inspire-c83-walkinfodoc, workspace folder inspire_install_c83w (release files), three walk result folders under walks/. No jobs created (one-off submitted runs only). Not deleted (outside own folder, skipped): the saved infographic file in the session's run folder docs_1797332363779537507 and the CAN_MANAGE entry of the deleted App's service principal on that run folder (goes away with the App).
 Not worked on: other kinds of documents in the list (deck, brief), downloads of the infographic file.
+DONE 8b8b564b0

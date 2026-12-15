@@ -43,7 +43,7 @@ async function openDocuments(page) {
 const listed = (page, id) => page.locator(`[data-doc-use-case="${id}"] [data-doc-file]`).evaluateAll((l) => l.map((x) => x.dataset.docFile));
 
 async function ucRow(page) {
-  const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: new RegExp(`^Select .*${a.uc || '.'}`, 'i') }) }).filter({ has: page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }) }).last();
+  const rowEl = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: new RegExp(`^Select (?!all)(?=.*${a.uc || '.'})`, 'i') }) }).filter({ has: page.getByRole('button', { name: /^(Re-generate|Generate) docs$/ }) }).last();
   return rowEl;
 }
 
@@ -52,7 +52,7 @@ const p1 = c1.page;
 // 1. make the infographic of one use case
 await row(c1, 'INFODOC_make', 'Generate the infographic of one use case, wait for Saved', async () => {
   await toResults(p1);
-  const label = await p1.getByRole('checkbox', { name: new RegExp(`^Select .*${a.uc || '.'}`, 'i') }).first().getAttribute('aria-label');
+  const label = await p1.getByRole('checkbox', { name: new RegExp(`^Select (?!all)(?=.*${a.uc || '.'})`, 'i') }).first().getAttribute('aria-label');
   meta.uc = label;
   await (await ucRow(p1)).getByRole('button', { name: /^(Re-generate|Generate) docs$/ }).first().click();
   await visible(dlg(p1));
@@ -84,6 +84,8 @@ async function listRow(ctx) {
     const id = (/[A-Z0-9]+-?[A-Z]*\d+[A-Z0-9-]*/.exec((meta.uc || '').replace(/^Select\s*/i, '')) || [''])[0];
     const rows = await ctx.page.locator('[data-doc-use-case]').evaluateAll((l) => l.map((x) => ({ id: x.dataset.docUseCase, files: [...x.querySelectorAll('[data-doc-file]')].map((f) => f.dataset.docFile) })));
     meta.listed = rows;
+    await ctx.page.locator('[data-doc-use-case] [data-doc-file]').first().scrollIntoViewIfNeeded().catch(() => {});
+    meta.served = [...new Set(await ctx.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.replace(/^.*\//, '')).filter((n) => /^index-.*\.(js|css)$/.test(n))))];
     const hit = rows.filter((r) => r.files.some((f) => /infograph/i.test(f)));
     return { rows, rag: hit.length ? 'PASS' : 'FAIL', error: hit.length ? undefined : 'no use case row of Documents lists an infographic file by name', infographicFiles: hit.flatMap((r) => r.files.filter((f) => /infograph/i.test(f))) };
   });
@@ -92,7 +94,7 @@ await listRow(c1);
 // 2. bulk bar: what "Generate docs for N" offers (REQ-620, D-C83-3); nothing is generated
 await row(c1, 'INFODOC_bulk', 'Results bulk bar: Generate docs for N selected, record what it offers', async () => {
   await toResults(p1);
-  const boxes = p1.getByRole('checkbox', { name: /^Select / });
+  const boxes = p1.getByRole('checkbox', { name: /^Select (?!all)/i });
   if ((await boxes.count()) < 2) return { rag: 'BLOCKED', error: 'fewer than two use cases to select' };
   await boxes.nth(0).click(); await boxes.nth(1).click(); await settle(p1, 1000);
   const bar = p1.getByRole('button', { name: /^(Re-generate|Generate) docs for \d+/ });
