@@ -8,7 +8,10 @@ export const spec = {
   async steps(page, a) {
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    // The open use case's own drawer: its "Calculate again" link (a calculated use case) or its Calculate value button; the list row's box sits under the drawer and cannot be clicked.
+    const drawerBtn = page.locator('[data-value-calculate-again]');
+    if (await drawerBtn.count()) await drawerBtn.first().click();
+    else await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
     await page.locator('[data-scope-facts]').waitFor({ timeout: 90000 });
     const all = page.locator('[data-scope-choice=all]');
