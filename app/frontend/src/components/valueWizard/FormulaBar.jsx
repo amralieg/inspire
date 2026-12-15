@@ -11,7 +11,7 @@ const STEP_KEYS = ['data', 'kinds'];
 
 export const defaultSteps = (plan, answers) => [...STEP_KEYS, ...(plan?.drivers || []).filter((d) => answers?.drivers?.[d.id]?.on).map((d) => `kind:${d.id}`), 'market', 'adjustments', 'economics', 'story', 'terms'];
 
-export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }) {
+export function formulaBoxesOf({ plan, answers, yearly, status, steps, current, scope }) {
   const order = steps || defaultSteps(plan, answers);
   const at = order.indexOf(current);
   const y = status === 'error' ? null : yearly;
@@ -22,8 +22,8 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
     const reached = i >= 0 && i <= at;
     return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
   };
-  const vol = totalFormulaOf({ plan, answers, yearly: y }).terms[0];
-  const boxes = [box('volume', 'Records counted', countText(vol.value), `${plan?.case_noun || 'record'}s a year`, vol.source, 'data')];
+  const vol = totalFormulaOf({ plan, answers, yearly: y, scope }).terms[0];
+  const boxes = [box('volume', 'Records counted', countText(vol.value), `${plan?.case_noun || 'record'}s ${plan?.groups?.length || !Number.isFinite(Number(scope?.rows_after)) ? 'a year' : 'in scope'}`, vol.source, 'data')];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const part = partOf(y, d.id);
     boxes.push(box(d.id, d.label, money(part?.amount), part?.base_amount !== undefined && part?.base_amount !== null ? 'adjusted by you' : d.verb || '', answers.drivers[d.id].source || 'input', `kind:${d.id}`, d.id));
@@ -45,8 +45,8 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
   return boxes;
 }
 
-export default function FormulaBar({ plan, answers, yearly, status, steps, current, onEdit }) {
-  const boxes = formulaBoxesOf({ plan, answers, yearly, status, steps, current });
+export default function FormulaBar({ plan, answers, yearly, status, steps, current, scope, onEdit }) {
+  const boxes = formulaBoxesOf({ plan, answers, yearly, status, steps, current, scope });
   const seen = useRef({});
   const last = useRef('');
   for (const b of boxes) { if (seen.current[b.id] !== undefined && seen.current[b.id] !== b.text) last.current = b.id; seen.current[b.id] = b.text; }

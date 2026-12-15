@@ -126,3 +126,15 @@ test('WZ2-H: volume source tag', async () => {
   assert.equal(by(boxes(base), 'volume').source, 'data');
   assert.equal(by(boxes({ ...base, plan: { ...PLAN, groups: [] } }), 'volume').source, 'assumption');
 });
+
+// C86-VALUE-RECORDS0: on the Data step the plan is not asked yet (no groups), so the Records counted box reads the scope's rows, never 0.
+test('C86-VALUE-RECORDS0: Records counted on the Data step shows the scope row count while the plan has no groups', async () => {
+  const { boxes, render } = await load(FILE);
+  const props = { plan: { drivers: [], economic_factors: [] }, answers: { drivers: {} }, yearly: null, status: 'idle', current: 'data', steps: ['data', 'kinds'], scope: { choice: 'all', rows_after: 3456789 } };
+  const v = by(boxes(props), 'volume');
+  assert.equal(v.text, '3,456,789');
+  assert.equal(v.reached, true);
+  assert.match(render(props), /3,456,789/);
+  assert.equal(by(boxes({ ...props, scope: null }), 'volume').text, '0');
+  assert.equal(by(boxes({ ...base }), 'volume').text, '12,000');
+});
