@@ -327,3 +327,28 @@ test('a catalog literal planted in a walk script is found, and a value read from
 test('no REQ-616 walk script hard-codes a catalog, schema or workspace name', () => {
   assert.deepEqual(walkOffenders(), []);
 });
+
+// REQ-1007: committed walk outputs (reports/**, results*.json and *.md) carry no catalog, schema or workspace literal either.
+const REPORT_LITERALS = [
+  /\b[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\b(?=[`'"\s,;)]|$)(?<!\.(?:com|net|org|io|js|mjs|json|md|py)\b)/,
+  /"catalog(?:_name)?"\s*:\s*"[^"]+"/,
+  /\b(?:vibe_\w*|amrali\w*|\w+_cat|airline\w*|hive_metastore|adb-\d+)\b/i,
+];
+const REPORT_FILE = /^reports\/.*(?:results[^/]*\.json|\.md)$/;
+function reportCatalogLiterals(text) {
+  return text.split('\n').map((line, i) => ({ line: i + 1, text: line })).filter(({ text: t }) => REPORT_LITERALS.some((re) => re.test(t))).map(({ line }) => line);
+}
+function reportOffenders(files, read) {
+  return files.filter((rel) => REPORT_FILE.test(rel)).flatMap((rel) => reportCatalogLiterals(read(rel)).map((line) => `${rel}:${line}`));
+}
+
+test('a catalog literal planted in a committed report is found, and a clean report is not', () => {
+  assert.deepEqual(reportOffenders(['reports/c1/a.md', 'reports/c1/x.png'], () => 'PASS R01 clicked Start\nsee app.example.com and notes.md\n'), []);
+  assert.deepEqual(reportOffenders(['reports/c1/results_pass2.json'], () => '{"catalog": "scratch_one"}\n'), ['reports/c1/results_pass2.json:1']);
+  assert.deepEqual(reportOffenders(['reports/c1/b.md'], () => 'ok\nran on `main.sales.orders` today\n'), ['reports/c1/b.md:2']);
+  assert.deepEqual(reportOffenders(['reports/c1/c.md'], () => 'table vibe_run1 failed\n'), ['reports/c1/c.md:1']);
+});
+
+test('no committed walk output under reports/ carries a catalog, schema or workspace literal', () => {
+  assert.deepEqual(reportOffenders(trackedFiles(), (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8')), []);
+});
