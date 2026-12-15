@@ -533,7 +533,8 @@ test('every module the page server imports on a read as the viewer is one go/ins
   const notOnViewerRead = { databricks: 'the service principal sign-in, which a hosted page never gets', psycopg: 'Lakebase', sqlglot: 'Lakebase' };
   const unchecked = [...imported.keys()].filter((m) => !stdlib.has(m) && !H.HOSTED_PYTHON_MODULES.includes(m) && !notOnViewerRead[m]);
   assert.deepEqual(unchecked, [], `imported by the page server but not checked: ${unchecked.map((m) => `${m} (${imported.get(m)})`).join(', ')}`);
-  assert.ok(imported.has('requests') && imported.has('fastapi'), 'the scan reads the page server source');
+  // REQ-C47-004 made the shell stdlib-only (no requests); the probe names two third-party imports the page server still makes.
+  assert.ok(imported.has('fastapi') && imported.has('sqlglot'), 'the scan reads the page server source');
 });
 
 test('the alerts of a page are answered by go/inspire from the raw request before any body parser, never by the page process', async () => {
