@@ -18,12 +18,21 @@ export function axisTicks(plot, width, gap = 40) {
   return out.length >= 2 ? out : [0, 0.5, 1].map((f) => Math.round(at(f) * 10) / 10);
 }
 
-/** circles: [{ no, t, cx, cy, r }]; returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
+/** circles: [{ no, t, cx, cy, r, w? }] (w: measured text width); returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
+/** REQ-812: the width of a bold 12px label in the font the chart really draws (a runner's fallback sans can be wider than any constant); 0 when it cannot be measured. */
+export function measureLabel(text, family) {
+  try {
+    const ctx = (measureLabel.cv ||= document.createElement('canvas')).getContext('2d');
+    ctx.font = `700 12px ${family || 'sans-serif'}`;
+    return ctx.measureText(text).width;
+  } catch { return 0; }
+}
+
 export function placeTags(circles, W, H, { leaders = false } = {}) {
   const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
   const taken = [];
   return circles.map((c) => {
-    const w = c.t.length * LABEL_EM + 6; // widest bold 12px sans (DejaVu on a serverless runner) is ~8.8 px per "UC" digit; a narrower guess let tags touch there
+    const w = (c.w > 0 ? c.w : c.t.length * LABEL_EM) + 6; // c.w is the label's measured width in the font the browser really draws; else the widest bold 12px sans (DejaVu on a serverless runner) is ~8.8 px per "UC" digit; a narrower guess let tags touch there
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
     const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
     const far = [];

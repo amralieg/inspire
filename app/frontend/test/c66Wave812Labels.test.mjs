@@ -66,3 +66,11 @@ test('labels stay apart when the font is as wide as 9 px per character', () => {
   const tags = placeTags(cluster, W, H, { leaders: true });
   tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(wide(g), wide(h)), `${g.t} overlaps ${h.t} at 9 px per character`)));
 });
+
+// REQ-812 (fix812d): the width the browser measured wins over the constant, so a runner whose fallback sans is wider than 9.2 px per character still gets apart labels.
+test('labels placed with a measured width of 12 px per character stay apart at that width', () => {
+  const circles = cluster.map((c) => ({ ...c, w: c.t.length * 12 }));
+  const wide = (g) => [g.x - (g.t.length * 12) / 2, g.y - 12, g.x + (g.t.length * 12) / 2, g.y + 2];
+  const tags = placeTags(circles, W, H, { leaders: true });
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(wide(g), wide(h)), `${g.t} overlaps ${h.t} at 12 px per character`)));
+});
