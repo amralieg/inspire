@@ -69,8 +69,8 @@ if (phase === 'build') {
       await n.click(); await page.waitForTimeout(2500);
     }
     await fin.first().waitFor({ state: 'visible', timeout: 20000 });
-    for (let w = 0; w < 60 && (await fin.first().isDisabled()); w++) await page.waitForTimeout(3000);
-    await fin.first().click();
+    for (let w = 0; w < 60 && !(await fin.first().isEnabled().catch(() => false)); w++) await page.waitForTimeout(3000); // the label changes while access is checked
+    await fin.first().click({ timeout: 15000 }).catch(() => fin.first().evaluate((e) => e.click())); // a sticky banner can cover the button (journey.mjs W03 does the same)
     for (let k = 0; k < 40 && !api.submit; k++) await page.waitForTimeout(3000);
     meta.submitBody = api.submit ? JSON.stringify(api.submit).slice(0, 600) : null;
     meta.buildRunId = runIdFromSubmit(api.submit); meta.buildStarted = new Date().toISOString();
