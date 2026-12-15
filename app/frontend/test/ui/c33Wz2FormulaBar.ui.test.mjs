@@ -14,14 +14,14 @@ async function load(file) {
   const outfile = path.join(dir, `b${(n += 1)}.cjs`);
   try {
     await build({
-      stdin: { contents: `export { createElement } from 'react'; export { renderToStaticMarkup } from 'react-dom/server'; export { default as FormulaBar, formulaBoxesOf } from '${file}'; export { moneyText } from './src/lib/valueWizard.js';`, resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
+      stdin: { contents: `export { createElement } from 'react'; export { renderToStaticMarkup } from 'react-dom/server'; export { default as FormulaBar, formulaBoxesOf } from '${file}'; export { moneyText, recordsOf } from './src/lib/valueWizard.js';`, resolveDir: root, loader: 'jsx', sourcefile: 'entry.jsx' },
       bundle: true, platform: 'node', format: 'cjs', outfile, logLevel: 'silent', jsx: 'automatic', loader: { '.css': 'empty' },
     });
   } catch (err) {
     assert.fail(`${file} could not be built: ${String(err.message).split('\n').slice(0, 2).join(' ')}`);
   }
   const b = createRequire(import.meta.url)(outfile);
-  return { render: (props) => b.renderToStaticMarkup(b.createElement(b.FormulaBar, props)), boxes: b.formulaBoxesOf, money: b.moneyText };
+  return { render: (props) => b.renderToStaticMarkup(b.createElement(b.FormulaBar, props)), boxes: b.formulaBoxesOf, money: b.moneyText, recordsOf: b.recordsOf };
 }
 const FILE = './src/components/valueWizard/FormulaBar.jsx';
 
@@ -125,4 +125,24 @@ test('WZ2-H: volume source tag', async () => {
   const { boxes } = await load(FILE);
   assert.equal(by(boxes(base), 'volume').source, 'data');
   assert.equal(by(boxes({ ...base, plan: { ...PLAN, groups: [] } }), 'volume').source, 'assumption');
+});
+
+// ISS-C86-02: the Data step header read "Records counted 0" while the table had millions of records: a plan that has not counted anything yet is not a count of 0.
+test('ISS-C86-02: no counted groups is "Not set", never a 0 count', async () => {
+  const { boxes } = await load(FILE);
+  for (const plan of [{ case_noun: 'record', drivers: [], economic_factors: [] }, { ...PLAN, groups: [] }]) {
+    const vol = by(boxes({ ...base, plan, yearly: null, status: 'loading', current: 'data' }), 'volume');
+    assert.equal(vol.reached, true);
+    assert.notEqual(vol.text, '0');
+    assert.equal(vol.text, 'Not set');
+  }
+});
+
+test('ISS-C86-02: the bar and the Data step header read one count (recordsOf), exclusions included', async () => {
+  const { boxes, recordsOf } = await load(FILE);
+  const answers = { ...ANSWERS, excluded_groups: ['B'] };
+  const vol = by(boxes({ ...base, answers, current: 'data' }), 'volume');
+  assert.equal(recordsOf(PLAN, answers), 9000);
+  assert.equal(vol.text, '9,000');
+  assert.equal(by(boxes({ ...base, current: 'data' }), 'volume').text, '12,000');
 });

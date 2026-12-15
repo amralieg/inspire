@@ -177,7 +177,14 @@ export const figureText = (kind, value, currency) => {
   if (!Number.isFinite(n)) return '';
   return kind === 'money' ? moneyText(currency, n) : kind === 'pct' ? `${wholeText(n)}%` : wholeText(n);
 };
-export const recordsOf = (plan, answers) => (plan.groups || []).filter((g) => !answers.excluded_groups.includes(g.g)).reduce((s, g) => s + Number(g.records_per_year || 0), 0);
+// ISS-C86-02: the one count of records a year, read by the Data step header, the formula bar and the formula text. Null when no group was counted
+// (the plan is still loading, or the table had none): "not counted" is never shown as 0.
+export const recordsOf = (plan, answers) => {
+  const groups = plan?.groups || [];
+  if (!groups.length) return null;
+  const out = answers?.excluded_groups || [];
+  return groups.filter((g) => !out.includes(g.g)).reduce((s, g) => s + (Number(g.records_per_year) || 0), 0);
+};
 
 // RC7-B-03: a 4xx answer is the same on every try (the server said no to this request), so the dialog offers no Retry for it.
 export const isDeterministicFailure = (err) => Number(err?.status) >= 400 && Number(err?.status) < 500;
