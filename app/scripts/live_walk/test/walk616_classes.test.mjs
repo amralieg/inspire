@@ -54,3 +54,8 @@ test('reach clicks the first copy of a control the page lists twice that a user 
   const spec = { id: 'r', async expect(page) { const { el } = await reach(page, [], 'About this value', settle); return el ? await el.getAttribute('data-n') : null; } };
   assert.equal(await expectOn(spec, '<div style="position:relative"><button aria-label="About this value" data-n="1">i</button><div style="position:absolute;inset:-5px;background:#fff"></div></div><button aria-label="About this value" data-n="2">i</button>'), '2');
 });
+
+test('a tab that is already selected (aria-selected=true) is a reviewed idempotent no-op', () => {
+  assert.equal(classifyNoop({ ownAria: 'aria-selected=true', tag: 'button', ownText: 'Active (25)' }), 'SELECTED');
+  assert.equal(classifyNoop({ ownAria: 'aria-selected=false', tag: 'button', ownText: 'Deferred (3)' }), 'DEFECT');
+});
