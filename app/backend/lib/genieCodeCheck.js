@@ -56,6 +56,12 @@ function refusalOf(got) {
   return { why: message, transient: got.status === 429 || got.status >= 500 };
 }
 
+// REQ-044: the Genie-off sentence is plain words; a UUID, a file path or a traceback is dropped (the server log keeps the raw text).
+const PLAIN_NOISE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|(?<![\w/])(?:\/[\w.-]+){2,}\/?|\b[A-Za-z]:\\\S+/gi;
+function plainWhy(text) {
+  return String(text ?? '').split(/\n\s*Traceback[\s\S]*/)[0].replace(PLAIN_NOISE, '').replace(/\s{2,}/g, ' ').trim();
+}
+
 function said(route, model) {
   return `${model} through the ${route}`;
 }
@@ -65,7 +71,7 @@ function verdictOf(found) {
   if (found.waiting.length) return { available: null, route: '', model: '', reason: GENIE_CODE_UNCHECKED, fix: '' };
   const empty = Object.entries(found.listed).filter(([, count]) => !count).map(([name]) => name);
   const tried = `${found.refused.length} model${found.refused.length === 1 ? '' : 's'}: `
-    + found.refused.map(({ route, model, why }) => `${said(route, model)}: ${why}`).join('; ')
+    + found.refused.map(({ route, model, why }) => `${said(route, model)}: ${plainWhy(why) || 'it did not answer'}`).join('; ')
     + (empty.length ? `; the ${empty.join(' and the ')} ${empty.length === 1 ? 'lists' : 'list'} no model` : '');
   return {
     available: false,
@@ -142,6 +148,7 @@ function createGenieCodeCheck({ now = () => Date.now() } = {}) {
 }
 
 module.exports = {
+  plainWhy,
   GENIE_CODE_ADMIN_FIX,
   GENIE_CODE_GATEWAYS,
   GENIE_CODE_MODEL,
