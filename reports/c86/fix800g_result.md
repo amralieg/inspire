@@ -6,3 +6,4 @@ Expected saving: on a cold cache the 400 ms-per-call AI check chain (2+ serial c
 Not done: live walk; the UI still reads context.features until preflight answers (unchanged).
 R01 PASS (backend fail-first test, local; no live walk) fix/c86_fix800g
 Cleanup: no App, job, folder, schema, space, dashboard or alert created.
+DONE 03b928b0a8
