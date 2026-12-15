@@ -1,0 +1,8 @@
+walk620i (REQ-620 R04/R05, C86-DOCSAVE-FOLDER), my-gcp, App inspire-c86-walk620f, build 42fa66d51 (fix/c86_walk620f)
+INSTALL PASS: release files built from 42fa66d51 (installer/release.py build --tag v1.6.2, assets tar byte-size equal to the previous one, zip copied through a volume by serverless run 97527656588201, sha256 equal to the built zip), workspace installer run 876505705014453 SUCCESS, new deployment 2026-12-15T21:03:22Z SUCCEEDED, no job of the App's service principal was running before. Served asset hash equals the build: index-B89Kfxt_.js and index-DW2VG1eW.css (served page and frontend/dist/index.html agree). App URL https://inspire-c86-walk620f-8259555029405006.gcp.databricksapps.com
+Walk run 154448696612926 submitted (walk620.mjs --session 1797346039730273531 --each-generate, desktop 1440x900 and laptop 1280x800), results folder /Workspace/Users/amr.ali@databricks.com/c86_walk620f/walk620i_20261215T210606Z
+REQ-620_R04 BLOCKED walk running, no row result yet (run 154448696612926)
+REQ-620_R05 BLOCKED walk running, no row result yet (run 154448696612926)
+Created and still to delete at D-33 cleanup: scratch volume amrali_cat.default.w620i_vol; workspace objects w620i_copy and w620i_copy.py under the user folder, plus local copy script; serverless runs only (nothing else).
+Cleanup still pending (needs the walk results first): Apps inspire-w620c and inspire-c86-walk620f; workspace folders c84_walk620c, c86_walk620d, c86_walk620e, c86_walk620f, inspire-install-c86-walk620f.
+WAITING 154448696612926 when it ends: read the row lines in walk620i_20261215T210606Z, read the App log for "docs/save: the workspace refused" (name the upstream cause, fix with a fail-first test on fix/c86_walk620f), then D-33 cleanup
