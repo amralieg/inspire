@@ -8,3 +8,4 @@ R08_laptop PASS (same run, 1280x800, same page, 0 console errors, 0 4xx/5xx, sho
 Same run: R01-R07 and R09 PASS at both viewports.
 D-33 cleanup (my-gcp): DELETED App inspire-c80-walk078 and workspace folder c80_walk078_install (both re-checked gone). No jobs, alerts, dashboards or Genie spaces created by this walk. Shared App inspire-c80-walk634n untouched.
 NOT DONE: revoking the catalog-level grants walk078g added. walk078g's result does not name the two catalogs, and the App's service principal shows 70 catalogs with identical SELECT/USE grants, so I cannot tell which were added by walk078g without a broad revoke. Deleting the App removed that principal's use of them. Command to run once the two catalogs are known: databricks grants update catalog <catalog> --json '{"changes":[{"principal":"48208c9f-7840-4ce0-8915-6d7206fbcaec","remove":["USE_CATALOG","USE_SCHEMA","SELECT"]}]}' --profile my-gcp
+DONE 18842bb50
