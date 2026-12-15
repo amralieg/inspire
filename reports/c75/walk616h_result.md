@@ -71,3 +71,4 @@ Cleared. RUN-05Run, RUN-Theme and RUN-ReadAgain issued GET /api/inspire/implemen
 - PASS laptop CHANGE-Change: click Change > Change; EFFECT; shot laptop_CHANGE-Change.png
 
 NOT DONE: ABOUT rows have no PASS; the one allowed resubmit is used. Selector fix extends app/backend/test/walk616Selectors.test.js (+8 lines), walk scripts +3/-3 (src), no deletions elsewhere.
+BLOCKED ABOUT rows still fail after the one allowed resubmit: the run-row overlay button intercepts the click on the About this value icon; needs the full error text and elementFromPoint to prove a product defect
