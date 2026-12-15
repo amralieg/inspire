@@ -8,3 +8,4 @@ W06 PASS Filters step reached (4 s) at 1280x800; run 699140883246718; App https:
 W07 PASS Domains step reached (6 s) at 1280x800; run 699140883246718; App https://inspire-c79-ttfuc3-8259555029405006.gcp.databricksapps.com
 W08 PASS Review and start reached (10 s) at 1280x800; run 699140883246718; App https://inspire-c79-ttfuc3-8259555029405006.gcp.databricksapps.com
 W09 PASS Start clicked, launched run 412667487707327, Monitor Running, GET /api/inspire/value/answers 200 (20 s) at 1280x800; run 699140883246718; App https://inspire-c79-ttfuc3-8259555029405006.gcp.databricksapps.com
+DONE 6fbeb13d1
