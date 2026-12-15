@@ -17,7 +17,7 @@ Stage medians do not add to the total median (medians of parts). S1 p90 is drive
 
 ## The 2 stages that hold the gap
 
-1. **S5, first use-case call (97 s median, 60% of the adp-vs-gcp difference together with S4 at 91 of 151 s).** The first parse only happens when the whole first batch answer is back; the call writes every use case of the batch before any is parsed. Time tracks the count in that first batch (n=23, correlation 0.78): 2 to 3 use cases take 32 to 39 s, 9 to 13 take 85 to 128 s (gcp 44 to 68 s, adp 93 to 128 s). Site: `app/agent/agent/inspire_lib.py` `_run_core` Pass 1 (`[Batch P1_n] Waiting for LLM response`), one call per table batch, parsed in one piece.
+1. **S5, first use-case call (97 s median; S5 and S4 together are 91 of the 151 s adp-vs-gcp difference, 60%).** The first parse only happens when the whole first batch answer is back; the call writes every use case of the batch before any is parsed. Time tracks the count in that first batch (n=23, correlation 0.78): 2 to 3 use cases take 32 to 39 s, 9 to 13 take 85 to 128 s (gcp 44 to 68 s, adp 93 to 128 s). Site: `app/agent/agent/inspire_lib.py` `_run_core` Pass 1 (`[Batch P1_n] Waiting for LLM response`), one call per table batch, parsed in one piece.
 2. **S4, scan / evidence before the model call (70 s median, p90 108 s; the filter step `Filtering tables` -> `[EVIDENCE FIRED]` is 64 s median, max 181 s).** Table profiling runs serially, per table (row count, column stats, date range, top values, one query each, 0.5 to 1.2 s each, but 2 to 8 s gaps between statements and a progress write per table), then serial join checks, then one usage-signal query (`system.access.table_lineage`, 2 to 3 s, fails with a permission error on the walk app). All of this finishes before the first model call starts. Site: `inspire_lib.py` `_collect_discovery_evidence` (called from `_run_core`), the loops over `profiled` and `joins`, `collect_usage_signals`.
 
 Not named but large (fixed, not in the top 2): S2+S3 together are about 136 s of serial setup with no use-case work: 18 to 20 s of silence from `PROMPT_TEMPLATES ... defined` to the first validation line (notebook/library load, cause not proven from the log), the session MERGE `tag=initialize` (`SessionMutationWriter.submit_and_wait` via `initialize_session`, called in `_run_core`; `Starting tasks:` -> its `SINGLE_WRITER FIRED` is 41 s median, 24 s of it in the gcp example), then the business-context call (11 to 17 s, `claude-opus` class model) which runs before the table scan, not alongside it.
@@ -40,4 +40,4 @@ S5 + S4 + S3 changes together: about 95 to 125 s of the 139 s gap if they hold. 
 - Whether each run had the C65 merge build is still unproven (base report).
 - Haiku subagent not used: logs were read by a script (one extractor, stage markers above), printed as medians only.
 
-DONE 727a10fea
+DONE 3856666fa
