@@ -23,6 +23,7 @@ import { plural } from '../../lib/plural';
 import { footerText } from '../../lib/runPlanner';
 import { WIZ_STAMP, clearWizardDraft, pickDraft, readWizardDraft, resumeStep, wizDraftKey, wizStore, writeWizardDraft } from '../../lib/wizardDraft';
 
+const KNOWN_USERS = new Map(); // host -> the username /api/me named
 const NO_PICKS = [];
 const EMPTY_DRAFT = { path: '', businessName: '', profileId: '', dataChoice: DATA_FIND, catalogs: [], scopeCatalogs: null, advancedTab: 'goals', plan: null, joins: [], useCases: [], useCaseSource: 'paste' };
 
@@ -201,11 +202,12 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const steps = stepsOf(draft.path);
   const step = steps[Math.min(index, steps.length - 1)];
   // RC7W-W1a-03: the draft comes back once /api/me names the user, and is kept as the person goes; "Start over" and a successful start clear it.
-  const [draftKey, setDraftKey] = useState('');
+  // The person /api/me named for this host stays known for the page's life, so a reopened wizard restores its draft at once, not after /api/me answers again.
+  const [draftKey, setDraftKey] = useState(() => (KNOWN_USERS.has(settings.databricksHost) ? wizDraftKey({ host: settings.databricksHost, user: KNOWN_USERS.get(settings.databricksHost) }) : ''));
   const [draftBack, setDraftBack] = useState(false);
   const restored = useRef(false);
   useEffect(() => {
-    const key = (user) => setDraftKey(wizDraftKey({ host: settings.databricksHost, user }));
+    const key = (user) => { KNOWN_USERS.set(settings.databricksHost, user); setDraftKey(wizDraftKey({ host: settings.databricksHost, user })); };
     apiFetch('/api/me', { raise: false }).then((me) => key(me?.person?.username || '')).catch(() => key(''));
   }, [apiFetch, settings.databricksHost]);
   useEffect(() => {
