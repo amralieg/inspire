@@ -6,3 +6,4 @@ ABOUT-Heading PASS 1440x900 and 1280x800: clicked About this value once on #/sta
 Not worked on: other REQ-616 rows, product code, dev/main.
 ## Cleanup (D-33), my-gcp
 Deleted: App inspire-c86-walk616h; schema amrali_cat.c86_walk616h_tmp (volume rel); workspace folders inspire-install-c86-walk616h, walks616h, /Workspace/Shared/inspire-ai/apps/inspire-c86-walk616h. App inspire-c85-walk616g, its schema and folders were already gone. No jobs, Genie spaces, dashboards, alerts created (one-time runs only). Local: ~/c86/walk616h/it kept.
+DONE 756229f78
