@@ -83,7 +83,7 @@ async function wizard(ctx, launchRun) {
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
-    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on my-aws (24 s+ and still loading at the 20 s click timeout)
+    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
