@@ -1,0 +1,6 @@
+# walk078g (REQ-078, REQ-1194, REQ-1088): rows R08 and R09 rewalk 3
+Base c1a6ef537. Run 423333606803194 (walk078f): INTERNAL_ERROR FAILED = the walk script exited rc=1 because rows failed (walk.log "::step done rc=1"); R01-R07 PASS, R08 and R09 FAIL at both viewports.
+Classification: ENVIRONMENT. Evidence: R08 "403 GET /api/inspire/implement/feedback, 403 GET /api/inspire/implement/money" on live=179733034137488128/AI010UC002, and R09 "locator.click: Timeout 20000ms exceeded" (the Permission Required modal intercepts). The walk picked a different live MVP (AI010UC002) than the one granted in walk078e (AI009UC001/002), so the per-table grants did not cover it. Not a walk script fault, not a product defect.
+Fix: granted USE CATALOG, USE SCHEMA, SELECT at catalog level (inherited by every current and future MVP schema) to the App service principal on the two scratch catalogs that hold the MVP schemas (my-gcp).
+Rewalk run 3: 947408277617335 (my-gcp, serverless), same command (walk078.mjs, --build c7841cd1b), results /Workspace/Users/amr.ali@databricks.com/walks/walk078g_20261215T121840Z.
+WAITING 947408277617335 read results.json and shots in the results folder, record R08 R09, then cleanup (App inspire-c80-walk078, folder c80_walk078_install, catalog grants above)
