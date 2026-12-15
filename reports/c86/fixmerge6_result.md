@@ -1,0 +1,3 @@
+RC11K3-K01-01 PASS-code (local only) code head 0f5680afb8: grant probes stop at the same deadline as the wait, so under CI load they returned cut-off rows (spGrants true, no partial) just before the wait fired; now a read ending at or past the deadline counts as late. launchStalled + catalog tests: 3 runs, 58 pass 0 fail. Not yet proven on CI.
+REQ-1234 reload BLOCKED not diagnosed: out of time budget. Next: rebuild frontend dist on this branch (or take fix/c86_fix585r9 40aab345b6 dist), regenerate embed and bundle, rerun req1234WizardReload.ui.test.mjs 3x. No regeneration done here, so the notebook cmp / bundle checks were not run.
+BLOCKED time budget exceeded; (a) open
