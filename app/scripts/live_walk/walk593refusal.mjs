@@ -6,6 +6,8 @@ export const spec = {
   route: () => '/#/home',
   async steps(page, a) {
     const settle = (ms) => page.waitForTimeout(ms);
+    console.log('ASSETS', (await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()))).join(' '));
+    await page.getByRole('button', { name: 'Get Started' }).first().click(); await settle(3000);
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await settle(2000);
     await page.getByLabel('Business Name', { exact: true }).fill('Refusal walk');
     const next = async () => { const b = page.getByRole('button', { name: /^Next/ }).first(); for (let k = 0; k < 60 && (await b.isDisabled()); k++) await settle(1000); await b.click(); await settle(2500); };
@@ -29,6 +31,8 @@ export const spec = {
       c.ok(await row.getByRole('checkbox').count() === 0, 'row can be ticked');
       c.ok(/No access/.test(text), `row does not say No access: ${text.replace(/\s+/g, ' ')}`);
       c.ok(/Ask .* for SELECT/.test(text), `row does not say who to ask for SELECT: ${text.replace(/\s+/g, ' ')}`);
+      const clipped = await row.evaluate((r) => { const box = r.getBoundingClientRect(); return [...r.querySelectorAll('[data-grid-ask],button')].filter((e) => e.getBoundingClientRect().right > box.right + 1 || e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.trim().slice(0, 30)); });
+      c.ok(!clipped.length, `row content is cut off at the right edge: ${clipped.join(' | ')}`);
       console.log('ROW', a.unreadable, text.replace(/\s+/g, ' '));
     }
     if (a.readable) {
