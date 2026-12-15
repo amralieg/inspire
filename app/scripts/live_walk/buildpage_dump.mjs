@@ -1,0 +1,10 @@
+import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
+const a = args(); const out = a.out; const session = a.session; const uc = a.uc || 'AI001UC001';
+const res = results(out, { walk: 'buildpage-dump', session });
+const browser = await launch();
+const { page, log } = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+await page.goto(`${APP}/#/build/${session}/${uc}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 7000);
+const text = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
+console.log('BUILDPAGE', text.slice(0, 3500)); res.rows.push({ id: 'buildpage', text: text.slice(0, 6000) });
+await page.screenshot({ path: `${out}/shots/buildpage.png`, fullPage: true }).catch(() => {});
+res.log = log; res.save(); await browser.close();
