@@ -4,3 +4,4 @@ frontend_54of64 NOT-BRANCH qualityBar.ui "Monitor stays green when the bar is me
 frontend_64of64 NOT-BRANCH c25Scale600.ui "last row title within 3 s": 3098 ms vs 3000 ms timing on a loaded runner; unchanged by the branch (no Use cases tab code touched); passes locally (1/1). No source change.
 installer_1of1 PASS test_starter.py fixed on dev (3c3abc2c3 fixture), merged: 49 passed, 2 skipped.
 CHECKS noCompanyNames 9/9, cmp notebook ok, bundle-agent-notebook no diff, npm run build ok (dist rebuilt).
+DONE 3f41093cfc
