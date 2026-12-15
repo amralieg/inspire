@@ -1,0 +1,216 @@
+{
+ "walk": "C72-VALUE-NODATA-n3",
+ "app": "https://inspire-c80-walk634n-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T11:56:40.735Z",
+ "rows": [
+  {
+   "id": "VALNODATA_desktop_1",
+   "session": "1797334189410593162",
+   "uc": "Answer Sales Data Questions",
+   "failures": [
+    "Data step never rendered",
+    "table holds 0 rows in this workspace: not valid evidence for the fix",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Answer Sales Data Questions Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms and ",
+   "empty": true,
+   "shot": "shots/VALNODATA_desktop_1.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "400 POST /api/inspire/value/scope"
+   ],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_2",
+   "session": "1797334189410593162",
+   "uc": "Answer Sales Data Questions",
+   "failures": [
+    "Data step never rendered",
+    "table holds 0 rows in this workspace: not valid evidence for the fix",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Answer Sales Data Questions Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms and ",
+   "empty": true,
+   "shot": "shots/VALNODATA_desktop_2.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "400 POST /api/inspire/value/scope"
+   ],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_3",
+   "session": "1797334189410593162",
+   "uc": "Answer Sales Questions Instantly",
+   "failures": [
+    "Data step never rendered",
+    "table holds 0 rows in this workspace: not valid evidence for the fix",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Answer Sales Questions Instantly Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms",
+   "empty": true,
+   "shot": "shots/VALNODATA_desktop_3.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "400 POST /api/inspire/value/scope"
+   ],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_4",
+   "session": "1797334189410593162",
+   "uc": "Answer Sales Questions Instantly",
+   "failures": [
+    "Data step never rendered",
+    "table holds 0 rows in this workspace: not valid evidence for the fix",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Answer Sales Questions Instantly Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms",
+   "empty": true,
+   "shot": "shots/VALNODATA_desktop_4.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "400 POST /api/inspire/value/scope"
+   ],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_5",
+   "session": "1797334152515750314",
+   "uc": "Answer Sales Questions Across Order Data",
+   "failures": [
+    "Data step never rendered",
+    "table holds 0 rows in this workspace: not valid evidence for the fix",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Answer Sales Questions Across Order Data Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story",
+   "empty": true,
+   "shot": "shots/VALNODATA_desktop_5.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "400 POST /api/inspire/value/scope"
+   ],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_6",
+   "session": "1797334152515750314",
+   "uc": "Find Orders Similar to Best Customers",
+   "failures": [
+    "step failed: locator.click: Timeout 20000ms exceeded."
+   ],
+   "shot": "shots/VALNODATA_desktop_6.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "FAIL",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_7",
+   "session": "1797334152515750314",
+   "uc": "Benchmark Supplier Fill Performance",
+   "failures": [
+    "step failed: locator.click: Timeout 20000ms exceeded."
+   ],
+   "shot": "shots/VALNODATA_desktop_7.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "FAIL",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_8",
+   "session": "1797334152515750314",
+   "uc": "Detect Discount Leakage on Orders",
+   "failures": [
+    "step failed: locator.click: Timeout 20000ms exceeded."
+   ],
+   "shot": "shots/VALNODATA_desktop_8.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "FAIL",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_laptop_1",
+   "session": "1797334189410593162",
+   "uc": "Recover Stalled Orders",
+   "failures": [
+    "Data step never rendered",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": null,
+   "dataText": "Edit value Current number $3.2M How did I calculate it Manual triage time removed for clerks: 12,000 Times the task is done per year × 1 People who work on it each time × 0 h Hours saved each time × $40 Cost of one hour of work = $120K Cancellations avoided on",
+   "shot": "shots/VALNODATA_laptop_1.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "FAIL",
+   "viewport": "laptop"
+  },
+  {
+   "id": "VALNODATA_laptop_2",
+   "session": "1797334189410593162",
+   "uc": "Detect Supplier Revenue Drift",
+   "failures": [
+    "Data step never rendered",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": null,
+   "dataText": "Edit value Current number $1.5M How did I calculate it Revenue protected from supplier drift: $166B Revenue this touches per year × 0% Expected uplift (%) = $2.5M 60% Share of this value the use case earns = $1.5M Keep this number Let me add manually History R",
+   "shot": "shots/VALNODATA_laptop_2.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "FAIL",
+   "viewport": "laptop"
+  },
+  {
+   "id": "VALNODATA_laptop_3",
+   "session": "1797334189410593162",
+   "uc": "Identify Clerk Performance Gaps",
+   "failures": [
+    "Data step never rendered",
+    "Next stayed disabled"
+   ],
+   "recordsCounted": null,
+   "dataText": "Edit value Current number $1.2M How did I calculate it Order value lift from coaching low-performing clerks: $200M Revenue this touches per year × 1% Expected uplift (%) = $2M 60% Share of this value the use case earns = $1.2M Keep this number Let me add manua",
+   "shot": "shots/VALNODATA_laptop_3.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "FAIL",
+   "viewport": "laptop"
+  }
+ ],
+ "finished": "2026-12-15T12:20:15.063Z"
+}
