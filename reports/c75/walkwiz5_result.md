@@ -1,7 +1,6 @@
 # walkwiz5 result
 Base: scratch/c79_walkwiz1 plus walk-script fix 71defb315 (cherry-picked as 628ed15ad). App inspire-c79-walkwiz1 on my-adp (dev 216e52f09).
 REQ-038 PASS desktop 1440x900, carried from walkwiz2: run 999248369250133 (my-adp), shot REQ-038_desktop.png, commit 71defb315
-REQ-038 PASS desktop 1440x900, carried from walkwiz2: run 999248369250133 (my-adp), shot REQ-038_desktop.png, commit 71defb315
 REQ-038 PASS laptop 1280x800, carried from walkwiz2: same run 999248369250133, shot REQ-038_laptop.png, commit 71defb315
 Walk run 860242351331218 (my-adp) SUCCESS; JOURNEY_SESSION=1797327412483716175; it launched Discovery job run 536081525234167 (job 60236232541699) at 09:37Z. At 09:44Z that run was still RUNNING (Monitor showed Setup, no use cases yet), so there is no use case to open in the Build wizard.
 REQ-001 BLOCKED Discovery run 536081525234167 not finished, no use case yet
