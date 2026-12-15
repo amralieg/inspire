@@ -1,6 +1,7 @@
 // REQ-634 walk of a generated App (WALK_APP = its URL) at 1440x900 and 1280x800: open, every nav item, data shows, no console errors, no 4xx/5xx.
 // With --dash ID [--alert ID --warehouse ID] it also walks the generated dashboard (UI shot, plus every dataset query through the API) and the alert.
 import { writeFileSync } from 'node:fs';
+import { toScreen, ROW_SEL } from './walk634_gen_parts.mjs';
 import { args, launch, openContext, settle, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const rows = []; const HOST = (process.env.WALK_HOST || '').replace(/\/$/, ''); const TOK = process.env.WALK_TOKEN;
 const api = async (path, init = {}) => { const r = await fetch(HOST + path, { ...init, headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' } }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } return { status: r.status, j, t: t.slice(0, 300) }; };
@@ -25,13 +26,13 @@ for (const [vp, tag] of [['desktop', '1440x900'], ['laptop', '1280x800']]) {
       r.detail = `nav items clicked ${seen.length}: ${seen.join(' | ')}`; r.rag = seen.length && !seen.some((s) => s.endsWith('ERRTEXT')) ? 'PASS' : 'FAIL'; } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await shot('T-APP-02'); finish('T-APP-02', r); }
   { const r = { _m: mark(log) }; // T-APP-03 data shows
-    try { await page.goto(APP + '/', { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
-      const cells = await page.locator('tbody tr, [role=row], [data-record], .card, [class*=card]').count(); const t = await page.locator('body').innerText();
+    try { await page.goto(APP + '/', { waitUntil: 'domcontentloaded' }); await settle(page, 6000); await toScreen(page, settle);
+      const cells = await page.locator(ROW_SEL).count(); const t = await page.locator('body').innerText();
       const empty = /no (data|rows|records|results)( yet)?|nothing to show|empty/i.exec(t);
       r.detail = `rows/cards ${cells}; empty text ${empty ? JSON.stringify(empty[0]) : 'none'}`; r.rag = cells > 0 && !empty ? 'PASS' : 'FAIL'; } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await shot('T-APP-03'); finish('T-APP-03', r); }
   { const r = { _m: mark(log) }; // T-APP-04 first record opens
-    try { const row = page.locator('tbody tr, [role=row]:not([role=columnheader]), [data-record]').first(); await row.waitFor({ timeout: 15000 }); await row.click(); await settle(page, 3000);
+    try { await toScreen(page, settle); const row = page.locator(ROW_SEL).first(); await row.waitFor({ timeout: 15000 }); await row.click(); await settle(page, 3000);
       const t = await page.locator('body').innerText(); r.detail = `opened first record, ${t.length} chars`; r.rag = !BAD.test(t) ? 'PASS' : 'FAIL'; } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await shot('T-APP-04'); finish('T-APP-04', r); }
   { const r = { _m: mark(log) }; // T-APP-05 console and network clean over the whole pass
