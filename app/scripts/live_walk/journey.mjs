@@ -1,6 +1,7 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { waitNextEnabled, pollUntil, LAUNCH_MAX_MS } from './journeyWait.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
@@ -67,7 +68,10 @@ async function wizard(ctx, launchRun) {
   const { page } = ctx;
   const next = async () => {
     const b = page.getByRole('button', { name: 'Next', exact: true });
-    for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000); // domains grouping can take minutes
+    // C79-JOURNEY-RED: outlast the product's 6 min run-check bound, then press the wizard's own "Check again" (gcp W04: Next stayed off 10 min, click timed out)
+    const again = page.locator('[data-wiz-check-again]');
+    const ok = await waitNextEnabled({ disabled: () => b.isDisabled(), checkAgainVisible: () => again.isVisible(), pressCheckAgain: () => again.click(), sleep: (ms) => page.waitForTimeout(ms) });
+    if (!ok) throw new Error(`Next still disabled after the run check and one Check again: ${(await text(page)).match(/Still checking[^.]*\./)?.[0] || 'no pending text'}`);
     await b.click(); await settle(page, 2500);
   };
   await row(ctx, 'W01_start', 'Start New Discovery wizard: Start step', async () => {
@@ -138,7 +142,7 @@ async function wizard(ctx, launchRun) {
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
-    for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) await page.waitForTimeout(3000);
+    await pollUntil(() => /#\/monitor\/\d+/.test(page.url()), { maxMs: LAUNCH_MAX_MS, sleep: (ms) => page.waitForTimeout(ms) }); // C79-JOURNEY-RED: the launch may answer launch_pending for 6 min; the old 3 min wait failed inside it (adp W09)
     const m = /#\/monitor\/(\d+)(?:\/(\d+))?/.exec(page.url());
     if (!m) throw new Error(`no monitor URL after Start: ${page.url().replace(APP, '')} :: ${(await text(page)).slice(0, 200)}`);
     meta.session = m[1]; meta.run = m[2] || null; meta.launched = new Date().toISOString();
