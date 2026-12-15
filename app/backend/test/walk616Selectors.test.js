@@ -93,3 +93,12 @@ test('walk616f: every noeffect row starts on a fresh page and measures the landi
   assert.match(ne, /\[data-landing-slides\]/); // the Home section buttons scroll that container, not the window
   assert.ok(!/await page\.goto\(`\$\{APP\}\/\$\{route\}`/.test(ne));
 });
+
+test('walk616h: a control centred outside the viewport width is not pickable, one inside is', async () => {
+  const { reachableX } = await lib();
+  assert.ok(reachableX({ x: 100, y: 5, width: 24, height: 24 }, 1440));
+  assert.ok(!reachableX({ x: 1500, y: 5, width: 24, height: 24 }, 1440)); // clipped carousel strip
+  assert.ok(!reachableX({ x: -80, y: 5, width: 24, height: 24 }, 1440));
+  assert.ok(!reachableX(null, 1440));
+  assert.match(fs.readFileSync(path.join(dir, 'walk616_noeffect.mjs'), 'utf8'), /reachableX\(await el\.boundingBox/);
+});

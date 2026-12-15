@@ -44,3 +44,6 @@ export async function freshPage(page, url) {
   await page.goto('about:blank');
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
 }
+
+// A control can exist in a clipped carousel or off-screen strip: a role query then returns it first, and the click scrolls the page sideways and times out. Only a control whose centre is inside the viewport width is one a person can press.
+export const reachableX = (box, viewportWidth) => !!box && box.width > 2 && box.x + box.width / 2 >= 0 && box.x + box.width / 2 <= viewportWidth;

@@ -1,7 +1,7 @@
 // REQ-616 R03: per-click outcome for each control the generic walk rated NO-EFFECT. Each control is clicked on a fresh page; the row
 // records what changed (hash, scroll, theme, dialogs, headings, page text, the control's own text/aria state, API requests), and whether it is a
 // current-page marker (aria-current) or a real no-op. A no-op control that is not a current-page marker is a defect.
-import { dismissBlockers, servedAssets, labelMatches, isCurrentMarker, freshPage } from './walk616_lib.mjs';
+import { dismissBlockers, servedAssets, labelMatches, isCurrentMarker, freshPage, reachableX } from './walk616_lib.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
@@ -34,7 +34,7 @@ const pick = async (label) => {
     const el = all.nth(i);
     const [txt, vis] = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return [(e.getAttribute('aria-label') || e.innerText || e.title || '').trim().replace(/\s+/g, ' '), r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden']; }).catch(() => ['', false]);
     if (!vis) continue;
-    if (labelMatches(txt, label)) hits.push(el);
+    if (labelMatches(txt, label) && reachableX(await el.boundingBox().catch(() => null), page.viewportSize().width)) hits.push(el);
   }
   return hits.length ? hits[0] : null;
 };
@@ -61,7 +61,7 @@ for (const [id, route, path, label] of T) {
   let ok = true;
   let failedAt = ''; const dismissed = [];
   const clear = async () => { const t = await dismissBlockers(page); if (t) dismissed.push(t); };
-  for (const p of path) { const el = await pick(p); if (!el) { ok = false; failedAt = `path control not found: ${p}`; break; } await clear(); await el.click({ timeout: 8000 }).catch((e) => { ok = false; failedAt = `path click failed: ${p}: ${String(e.message).split('\n')[0].slice(0, 80)}`; }); if (!ok) break; await settle(page, 1200); }
+  for (const p of path) { const el = await pick(p); if (!el) { ok = false; failedAt = `path control not found: ${p}`; break; } await clear(); await el.click({ timeout: 8000 }).catch((e) => { ok = false; failedAt = `path click failed: ${p}: ${String(e.message).split('\n').filter((l) => /intercepts|not visible|outside|detached|not stable|disabled/.test(l)).join(' ').slice(0, 160) || String(e.message).split('\n')[0].slice(0, 80)}`; }); if (!ok) break; await settle(page, 1200); }
   await clear(); const el = ok ? await pick(label) : null;
   if (!el) {
     const seen = await visibleControls(); await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
