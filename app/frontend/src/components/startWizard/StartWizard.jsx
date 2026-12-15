@@ -211,11 +211,17 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     const key = (user) => { KNOWN_USERS.set(settings.databricksHost, user); setDraftKey(wizDraftKey({ host: settings.databricksHost, user })); };
     apiFetch('/api/me', { raise: false }).then((me) => key(me?.person?.username || '')).catch(() => key(''));
   }, [apiFetch, settings.databricksHost]);
+  // REQ-1234: until /api/me names the user the draft is kept under the no-user key, so a reload before it answers keeps what was typed; it folds into the user's key then.
+  const earlyKey = wizDraftKey({ host: settings.databricksHost });
   useEffect(() => {
-    if (!draftKey) return;
+    if (!draftKey) {
+      if (draft.path || draft.businessName) writeWizardDraft(earlyKey, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: step.id }, wizStore());
+      return;
+    }
     if (!restored.current) {
       restored.current = true;
-      const saved = !draftRef.current.path && readWizardDraft(draftKey, WIZ_STAMP, wizStore());
+      const saved = !draftRef.current.path && (readWizardDraft(draftKey, WIZ_STAMP, wizStore()) || readWizardDraft(earlyKey, WIZ_STAMP, wizStore()));
+      if (draftKey !== earlyKey) clearWizardDraft(earlyKey, wizStore());
       if (saved) {
         setDraft(saved.spec);
         setIndex(Math.max(0, stepsOf(saved.spec.path).findIndex((s) => s.id === resumeStep(saved.step))));
@@ -224,7 +230,15 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
       }
     }
     if (draft.path || draft.businessName) writeWizardDraft(draftKey, { stamp: WIZ_STAMP, spec: pickDraft(draft), step: step.id }, wizStore());
-  }, [draftKey, draft, step.id, setDraft]);
+  }, [draftKey, earlyKey, draft, step.id, setDraft]);
+  // REQ-1234: a reload that lands between a keystroke and the effect chain that stores it still keeps the latest draft.
+  const stepRef = useRef(step.id);
+  stepRef.current = step.id;
+  useEffect(() => {
+    const flush = () => { const d = draftRef.current; if (d.path || d.businessName) writeWizardDraft(draftKey || earlyKey, { stamp: WIZ_STAMP, spec: pickDraft(d), step: stepRef.current }, wizStore()); };
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, [draftKey, earlyKey]);
   // RC7W-W1b-07: Escape asks before closing a wizard with changes; the draft stays kept either way.
   const askLeave = () => { if ((draft.path || draft.businessName) && !window.confirm('Close the wizard? Your answers are kept, so you can pick up where you left off.')) return; onClose(); };
   const startOver = () => { clearWizardDraft(draftKey, wizStore()); setDraftState(EMPTY_DRAFT); setIndex(0); setDraftBack(false); };
