@@ -1,3 +1,4 @@
 REQ-092 PARTIAL-FIXED-ON-BRANCH: dev c7841cd1b already opened Genie on first load (landingOf in App.jsx, test genieFirstLoad.test.mjs); the "closed stays closed" half was missing: genieClosed() was read but never written. Fix: holdGenie() sets the session flag on Screen/close, clears it on Genie open. Genie-off panel state untouched (existing).
 REQ-092 PASS (local, not live-walked) test genieFirstLoad.test.mjs::"Screen chosen after the first-load Genie stays chosen ... bare page link" fails before (assert: closed Genie reopens) and passes after; genieFirstLoad + appWithoutGenie + d506_shell 13/13 pass; embed.py write then check pass; bundle-agent-notebook no diff after commit; noCompanyNames 9/9; code SHA f156f6d0a
 Not done: live App walk (scratch App install) not run; coordinator's serverless CI/walk needed.
+DONE d2cfafd3c
