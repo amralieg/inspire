@@ -138,7 +138,11 @@ async function wizard(ctx, launchRun) {
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
-    for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) await page.waitForTimeout(3000);
+    for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) {
+      // --start-anyway: a walk identity whose grant was revoked first gets the Permission Required dialog at Start; the product offers Start anyway (REQ-593)
+      if (a['start-anyway']) { const sa = page.getByRole('button', { name: 'Start anyway', exact: true }); if (await sa.count()) { meta.startAnywayClicked = true; note('Permission Required at Start: clicking Start anyway'); await sa.first().click(); } }
+      await page.waitForTimeout(3000);
+    }
     const m = /#\/monitor\/(\d+)(?:\/(\d+))?/.exec(page.url());
     if (!m) throw new Error(`no monitor URL after Start: ${page.url().replace(APP, '')} :: ${(await text(page)).slice(0, 200)}`);
     meta.session = m[1]; meta.run = m[2] || null; meta.launched = new Date().toISOString();

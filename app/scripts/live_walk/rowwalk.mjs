@@ -44,9 +44,15 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
     Object.assign(row, log);
-    row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
+    // a spec may name the denials that ARE the feature (a non-owner's 403 opens the permission dialog): they move to row.expectedBad, never silently dropped
+    const exp = spec.expectedBad || {};
+    const split = (list, pats = []) => { const keep = [], moved = []; for (const x of list) (pats.some((p) => p.test(x)) ? moved : keep).push(x); return [keep, moved]; };
+    let moved;
+    [row.badResponses, moved] = split(log.badResponses, exp.responses); row.expectedBad = moved;
+    [row.consoleErrors, moved] = split(log.consoleErrors, exp.console); row.expectedConsole = moved;
+    row.rag = !row.failures.length && !row.consoleErrors.length && !log.pageErrors.length && !row.badResponses.length ? 'PASS' : 'FAIL';
     if (row.rag !== 'PASS') red++;
-    console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')}`);
+    console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${row.consoleErrors.length} page=${log.pageErrors.length} bad=${row.badResponses.join(',')} expected=${row.expectedBad.join(',')}`);
     res.rows.push(row);
     await context.close();
   }
