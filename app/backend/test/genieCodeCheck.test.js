@@ -207,3 +207,27 @@ test('submit refuses a build Databricks AI cannot run before it writes or launch
     assert.equal(made.jobs.length, 1);
   });
 });
+
+test('REQ-044: a gateway error that carries a UUID or a Python path never reaches the Genie-off text the wizard shows', async () => {
+  const PLANTED = 'failed for endpoint 0a1b2c3d-1234-4abc-8def-0123456789ab at /databricks/python/lib/python3.11/site-packages/x.py line 4';
+  const LEAKY = { gateway: { answer: () => [{ error_code: 'BAD_REQUEST', message: PLANTED }, 400] } };
+  await withApp(LEAKY, async (url) => {
+    const context = await call(url, `/api/inspire/implement/context?${Q}`);
+    const { reason, fix } = context.data.features.genie_code;
+    assert.match(reason, /^Databricks AI is not available in this workspace/);
+    for (const text of [reason, fix, JSON.stringify(context.data.features.genie_code)]) {
+      assert.doesNotMatch(text, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|site-packages|\/databricks\/python/i);
+    }
+    const pre = await call(url, `/api/inspire/implement/preflight?${Q}&result_table=main.inspire.churn_out`);
+    assert.doesNotMatch(JSON.stringify(pre.data), /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|site-packages/i);
+    const sub = await call(url, '/api/inspire/implement/submit', {
+      method: 'POST', body: { inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', spec: SPEC },
+    });
+    assert.doesNotMatch(JSON.stringify(sub.data), /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|site-packages/i);
+  });
+});
+
+test('REQ-044: plainWhy drops a UUID, a path and a traceback and keeps the words', () => {
+  const { plainWhy } = require('../lib/genieCodeCheck');
+  assert.equal(plainWhy('run 0a1b2c3d-1234-4abc-8def-0123456789ab failed in /local_disk0/.ipykernel/9/x.py: warehouse stopped\nTraceback (most recent call last):\n  File "/x/y.py"'), 'run failed in : warehouse stopped');
+});
