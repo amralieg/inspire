@@ -34,7 +34,7 @@ try {
     const next = page.getByRole('button', { name: /^Next\b/ });
     for (let w = 0; w < 30 && await next.count() && !(await next.first().isEnabled()); w++) await page.waitForTimeout(2000);
     if (await next.count() && await next.first().isEnabled()) { await next.first().click(); await page.waitForTimeout(2500); continue; }
-    const fb = page.locator('button:visible').filter({ hasText: /^(Build|Start|Launch|Create)/i });
+    const fb = page.locator('[role=dialog] button:visible').filter({ hasText: /^(All Good, Build it Now|Build it Now|Start build|Launch)/i });
     console.log('NO_NEXT buttons:', JSON.stringify(await page.locator('button:visible').evaluateAll((l) => l.map((x) => (x.getAttribute('aria-label') || x.innerText).trim().slice(0, 40)))));
     if (a.final === '1' && await fb.count()) { await fb.last().click(); await page.waitForTimeout(8000); await page.screenshot({ path: `${out}/shots/BLD_${vp}_launched.png` }); console.log('LAUNCHED', page.url().replace(/\?.*/, '')); console.log('AFTER', JSON.stringify((await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600))); }
     break;
