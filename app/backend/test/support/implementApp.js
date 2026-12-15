@@ -135,6 +135,7 @@ function makeApp(overrides = {}, { mount } = {}) {
           const name = decodeURIComponent(ucTable[1]).toLowerCase();
           const readable = !state.readableTables || (state.readableTables[token] || []).some((t) => t.toLowerCase() === name);
           const rowFilter = (state.rowFilters || {})[name];
+          if (state.tableScopeRefused) return json({ error_code: 'PERMISSION_DENIED', message: 'Provided OAuth token does not have required scopes: catalog.tables:read' }, 403);
           return readable ? json(rowFilter ? { full_name: name, row_filter: rowFilter } : { full_name: name }) : json({ error_code: 'PERMISSION_DENIED', message: `User does not have SELECT on Table '${name}'.` }, 403);
         }
         if (state.fetchThrows && Object.prototype.hasOwnProperty.call(state.fetchThrows, routed)) throw new Error(state.fetchThrows[routed]);
