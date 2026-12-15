@@ -21,7 +21,7 @@ export const CLASSIFIED_26 = {
 export function classifyNoop({ ownAria = '', tag = '', disabled = false, ownText = '', options = 0 } = {}) {
   if (/aria-current/.test(ownAria)) return 'CURRENT-PAGE';
   if (disabled) return 'DISABLED';
-  if (/aria-(checked|pressed)=true/.test(ownAria)) return 'SELECTED';
+  if (/aria-(checked|pressed|selected)=true/.test(ownAria)) return 'SELECTED';
   if (/aria-expanded=true/.test(ownAria)) return 'OPEN-PANEL';
   if (tag === 'select' && options < 2) return 'ONLY-CHOICE';
   if (tag === 'input' || tag === 'textarea') return 'NOT-A-CONTROL';
