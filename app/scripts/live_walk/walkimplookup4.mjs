@@ -1,4 +1,4 @@
-// C87-IMPL-LOOKUP-FALSE-DENY (REQ-418): the Implement wizard's source-table picker: Change, type a table the person cannot read, Use this table.
+// C87-IMPL-LOOKUP-FALSE-DENY (REQ-418): the Implement wizard's source-table picker: Change in Advanced on 'Data it reads', Change, type a table the person cannot read, Use this table.
 // The note under the field names the person ("You can't read ..."), never "The App can't read ...". Usage: --session <finished session id> --uc <use case id> --denied <c.s.t the walk identity cannot read>.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
@@ -11,12 +11,19 @@ export const spec = {
     await page.getByText(a.ucname || 'Match Duplicate Nation Records', { exact: false }).first().click({ timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(3000);
     a.trail.push(await names());
+    const dataRow = () => page.locator('button[aria-label="Change Data it reads in Advanced"], button[aria-label="Change Data it reads"]').first();
     const change = page.locator('[data-table] button', { hasText: /^Change$/ }).first();
-    for (let i = 0; i < 8 && !(await change.isVisible().catch(() => false)); i++) {
+    for (let i = 0; i < 8 && !(await dataRow().isVisible().catch(() => false)) && !(await change.isVisible().catch(() => false)); i++) {
       const next = page.getByRole('button', { name: /^(Next|Continue|Start|Customize|Implement|Build|Create|Open MVP|Set up|Begin)/i }).first();
       if (!(await next.isVisible().catch(() => false))) break;
       await next.click({ timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(3000);
+      a.trail.push(await names());
+    }
+    // the Data section is folded under "Change in Advanced" on the picked-summary: open it from the "Data it reads" row
+    if (!(await change.isVisible().catch(() => false)) && (await dataRow().isVisible().catch(() => false))) {
+      await dataRow().click();
+      await change.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
       a.trail.push(await names());
     }
     a.seen = await change.isVisible().catch(() => false);
