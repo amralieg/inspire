@@ -5,6 +5,7 @@ export const NOOP_CLASSES = {
   'SELECTED': 'radio or toggle already on (aria-checked or aria-pressed true): a re-click is idempotent',
   'OPEN-PANEL': 'opener of a panel that is open (aria-expanded true): the panels are mutually exclusive, a re-click leaves it open',
   'DISABLED': 'control the page disables until its precondition holds',
+  'ONLY-CHOICE': 'select with a single option: nothing else to choose',
   'NOT-A-CONTROL': 'input, label or empty-state text the walk enumerates: not a button',
 };
 // id -> class. EFFECT ids are controls that did change something once clicked on a fresh page (text, request, scroll or route).
@@ -17,12 +18,21 @@ export const CLASSIFIED_26 = {
   'ABOUT-01Start': 'CURRENT-PAGE', 'CHANGE-01Start': 'CURRENT-PAGE', 'ABOUT-Theme': 'EFFECT', 'CHANGE-Theme': 'EFFECT',
   'ABOUT-Change': 'EFFECT', 'CHANGE-Change': 'EFFECT', 'ABOUT-Heading': 'OPEN-PANEL',
 };
-export function classifyNoop({ ownAria = '', tag = '', disabled = false, ownText = '' } = {}) {
+export function classifyNoop({ ownAria = '', tag = '', disabled = false, ownText = '', options = 0 } = {}) {
   if (/aria-current/.test(ownAria)) return 'CURRENT-PAGE';
   if (disabled) return 'DISABLED';
   if (/aria-(checked|pressed)=true/.test(ownAria)) return 'SELECTED';
   if (/aria-expanded=true/.test(ownAria)) return 'OPEN-PANEL';
+  if (tag === 'select' && options < 2) return 'ONLY-CHOICE';
   if (tag === 'input' || tag === 'textarea') return 'NOT-A-CONTROL';
   if (/^no run open/i.test(ownText)) return 'NOT-A-CONTROL';
   return 'DEFECT';
+}
+// REQ-616 (fix616g): a run the walk identity may not read answers GET /api/run/<id> 403 by design; the page shows "Cannot read this run".
+// That refusal is the page working, so it is not a FAIL, but only when it is the sole bad response and the page says so.
+export function isShownRefusal({ badResponses = [], consoleErrors = [], pageErrors = [], failedRequests = [], text = '' } = {}) {
+  if (!badResponses.length || pageErrors.length || failedRequests.length) return false;
+  if (!badResponses.every((b) => /^403 GET \/api\/run\/\d+$/.test(b))) return false;
+  if (!consoleErrors.every((c) => /status of 403/.test(c))) return false;
+  return /Cannot read this run/.test(text);
 }
