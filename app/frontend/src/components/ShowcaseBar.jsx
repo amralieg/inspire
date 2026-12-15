@@ -4,6 +4,11 @@ import { SHOWCASE_NOTE } from '../lib/showcase';
 
 export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetStarted, onLeave }) {
   const others = onSwitch && showcases.length > 1;
+  // D-44: the decided showcaseBundles tests drive the 'Choose a demo' combobox; the REQ-608 cards pick the same way.
+  const pick = (id) => {
+    const next = showcases.find((s) => s.id === id);
+    if (next && next.id !== showcase.id) onSwitch(next);
+  };
   return (
     <section role="region" aria-label="Demo" className="border-b border-border bg-info-bg/60">
       <div className="w-full px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -17,6 +22,16 @@ export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetS
           <span className="block">{SHOWCASE_NOTE}</span>
         </p>
         <div className="flex items-center gap-2">
+          {others && (
+            <select
+              aria-label="Choose a demo"
+              value={showcase.id}
+              onChange={(e) => pick(e.target.value)}
+              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary"
+            >
+              {showcases.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+            </select>
+          )}
           <button
             type="button"
             onClick={onGetStarted}
@@ -42,10 +57,7 @@ export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetS
             columns={Math.min(showcases.length, 5)}
             value={showcase.id}
             options={showcases.map((s) => ({ id: s.id, label: s.title, icon: LayoutDashboard }))}
-            onChange={(id) => {
-              const next = showcases.find((s) => s.id === id);
-              if (next && next.id !== showcase.id) onSwitch(next);
-            }}
+            onChange={pick}
           />
         )}
       </div>
