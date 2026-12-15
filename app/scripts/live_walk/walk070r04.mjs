@@ -39,11 +39,20 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     await page.getByRole('button', { name: /Build MVP/ }).first().click({ timeout: 60000 });
     await page.waitForTimeout(2500);
     let fin;
+    // a step's Next label turns into "<checking>…" while it validates, so wait up to 90 s for the final button or an enabled Next, and keep the dialog text for diagnosis
+    row.steps = [];
     for (let k = 0; k < 16 && !fin; k++) {
       const f = dlg(page).getByRole('button', { name: /^All Good, Build it Now$/ });
-      if (await f.count()) { fin = f.first(); break; }
       const n = dlg(page).getByRole('button').filter({ hasText: /^Next/ });
-      for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+      let ready = false;
+      for (let w = 0; w < 30 && !ready; w++) {
+        if (await f.count()) { fin = f.first(); ready = true; break; }
+        if ((await n.count()) && !(await n.first().isDisabled().catch(() => true))) { ready = true; break; }
+        await page.waitForTimeout(3000);
+      }
+      if (fin) break;
+      row.steps.push((await dlg(page).innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300));
+      if (!ready) throw new Error(`no Next or final button after 90 s at step ${k}: ${row.steps[row.steps.length - 1]}`);
       await n.first().click({ timeout: 20000 }); await page.waitForTimeout(2500);
     }
     if (!fin) throw new Error('never reached All Good, Build it Now');
