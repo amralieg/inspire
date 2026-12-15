@@ -27,6 +27,7 @@ import { PlainMessage } from '../components/TechnicalDetails';
 import RunCountChips from '../components/RunCountChips';
 import { usePlanAdvance } from '../lib/wizPlanClient';
 import { START_NEW_DISCOVERY } from '../lib/startWizard';
+import { readWizardOpen, writeWizardOpen } from '../lib/wizardDraft';
 
 // The wizard (and LaunchPage under it) loads when the person opens it, not with the main App file.
 const StartWizard = lazy(() => import('../components/startWizard/StartWizard'));
@@ -178,7 +179,9 @@ function getListRowOverview(session) {
 }
 
 export default function ChoosePage({ settings, update, onNoData, onDemo, demo = null, onLaunched, onViewResults, onOpenBuild }) {
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(() => readWizardOpen());
+  // REQ-1234: the flag follows the state, and leaving the page clears it (a reload runs no cleanup, so it keeps the wizard open).
+  useEffect(() => { writeWizardOpen(wizardOpen); return () => writeWizardOpen(false); }, [wizardOpen]);
   const { token, databricksHost, warehouseId, inspireDatabase, showcase = '' } = settings;
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
