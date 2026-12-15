@@ -1,2 +1,9 @@
-# walkdevI result (in progress)
-Build: origin/dev c048bab06, release v1.6.2-rc.1 built locally, installed via workspace installer on my-adp as scratch App inspire-c86-walkdevi (installer run 978142377349379 SUCCESS); /api/defaults envSkipsSetupWizard true (walk C70 row checks it).
+# walkdevI result (C66-DOCS-EXPORT404, C67-START-SYNC-ROUTES, C70-DOCSINFO-REQ806)
+Build: origin/dev c048bab069 (release v1.6.2-rc.1 built locally from dev with the existing assets tar, staged in a UC volume, installed by the workspace installer, run 978142377349379 SUCCESS) as scratch App inspire-c86-walkdevi on my-adp. The walk identity is inspire_test_nonadmin; its first 403 on POST /api/run/check was my missing SELECT grant, fixed, not a product fault. /api/defaults envSkipsSetupWizard true (C70 walk's check raised no failure for it).
+C66-DOCS-EXPORT404 BLOCKED needs two Discover runs of one business plus saved docs of run 1; a Discover (run 185990762398558, session 1797366428336485738) was launched by the C67 walk and cancelled at the time budget. Docs view not walked.
+C67-START-SYNC-ROUTES BLOCKED desktop 1440x900 PASS (walk c67b, job run 587410563559940: home, wizard start, data, classify, links, filters, domains, review, launch, monitor; 0 console errors, 0 4xx/5xx, launch POST 26 s under the 55 s limit); laptop 1280x800 not walked (time budget 3000 s).
+C70-DOCSINFO-REQ806 BLOCKED walk walkc70docsinfo.mjs is inconclusive: the demo Review lists only 17 rows (Retail and supply chain demo) and 20 in the next, so no row past the 20th was reachable and the light row path was never exercised; no product fault shown. Needs a demo or run with over 25 use cases.
+Not worked on: other REQ rows, product code, dev/main. No issue lines raised (no product FAIL).
+## Cleanup (D-33), my-adp
+Deleted: App inspire-c86-walkdevi; schema amrali_semunity.c86_walkdevi_tmp (tables customers, orders; volume rel); workspace folders inspire-install-c86-walkdevi, walkdevI, /Workspace/Shared/inspire-ai/apps/inspire-c86-walkdevi. Cancelled Discover run 185990762398558 and walk run 979563518803231. No jobs, Genie spaces, dashboards or alerts created. Local: ~/c86/walkdevI/it and release kept.
+BLOCKED C66 and C70 not walked, C67 laptop not walked: time budget 3000 s used
