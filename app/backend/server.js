@@ -1949,8 +1949,10 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     // REQ-420: the App reads as its own service principal, so the list is the catalogs the person sees that the principal can read now.
     // REQ-522: the browse-only catalogs are checked too, for their App state only.
     const grantRead = await answeredWithin(appCatalogGrants(req, { items: allCatalogs, truncated: restCut }, Math.min(deadline, Date.now() + grantWaitMs()), null, ahead), Math.max(deadline - Date.now(), 0), LATE);
-    const granted = grantRead === LATE ? null : grantRead;
-    if (grantRead === LATE) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
+    // RC11K3-K01-01: the grant probes stop at the same deadline as this wait, so under load they can return cut-off rows just before the wait fires; a read that ends at or past the deadline is late, never a complete answer.
+    const grantsLate = grantRead === LATE || Date.now() >= deadline;
+    const granted = grantsLate ? null : grantRead;
+    if (grantsLate) console.warn('   catalogs: the grant reads passed the time budget; listing without the go/inspire state');
     if (granted) {
       const offered = grantedCatalogList(catalogs, granted);
       // SEC-18: `picked` (comma-separated catalog names) narrows the ask to the catalogs the person is asking about.
@@ -1965,7 +1967,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       source,
       truncated: restCut && byName.size === countAfterRest,
       restError: restErr && catalogs.length === 0 ? restErr : undefined,
-      ...(grantRead === LATE ? PICKER_PARTIAL : {}),
+      ...(grantsLate ? PICKER_PARTIAL : {}),
     });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);
