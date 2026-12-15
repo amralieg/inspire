@@ -118,7 +118,7 @@ if (phase === 'vibe') {
   await row('V01_before', 'Record the generated App before the vibe', async () => { const url = await genappUrl(); meta.genapp = url; if (!url) throw new Error('no generated App URL'); await page.goto(url, { waitUntil: 'domcontentloaded' }); await settle(page, 5000); before = await text(); });
   await row('V02_send', 'Send one vibe change and start the rebuild', async () => {
     await openReview(); // the Implement page needs the session open first (REQ-189 harness: /#/implement alone lands on home)
-    await page.goto(`${APP}/#/implement`, { waitUntil: 'domcontentloaded' }); await settle(page, 5000);
+    await page.getByRole('link', { name: /Build/ }).or(page.getByRole('button', { name: /^04 Build|Build$/ })).first().click({ timeout: 30000 }); await settle(page, 5000); // the header Build tab keeps the open session
     if (a.uc) await page.locator('[data-implement-rail] button').filter({ hasText: a.uc }).first().click({ timeout: 30000 });
     await settle(page, 3000);
     await page.locator('[data-vibe-features]').first().click({ timeout: 30000 }); await settle(page, 2000);
