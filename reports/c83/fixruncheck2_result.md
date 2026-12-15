@@ -1,0 +1,10 @@
+C67-START-SYNC-ROUTES PASS(local) root cause of "tests never green": app/frontend had no node_modules, so every server.js child crashed with ERR_MODULE_NOT_FOUND 'react' (progressView.js) in ~400 ms; the test file then hung because the failing tests' children/fakes were not reaped (200 s timeout in my run). The new cap timer is cleared in runCheckJobs.answer (.finally(clearTimeout)); not the cause. After `npm ci` in app/backend and app/frontend (proxy registry): 9/10 pass, 1 real failure.
+Real failure: C65-CLS5K (decided test) read ONE answer and counted 5,000 policy calls; under the 2500 ms cap the first answer is check_pending after 3,382 of them. Fix: test helper app/backend/test/support/c23SecLaunch.js launch() asks /api/run/check again while check_pending (max 120 asks, 250 ms apart), as the wizard does. No assertion, threshold or expected value changed (CLAUDE.md section 1 exception; needs Opus approval, recorded as D-1237a, NOT yet reviewed by an Opus reviewer: coordinator please route).
+Local run, node --test backend/test/c37bRunCheck.test.js, branch: pass 10, fail 0 (C65-CLS5K 5767 ms, C67 13403 ms whole test).
+Before/after answer ms: origin/dev server.js: C67 FAILS "an ask took 10023 ms" (21219 ms test); branch: every ask under 3000 ms (test asserts it), cap 2500 ms.
+Gates: noCompanyNames pass 9/0; cmp notebooks ok; bundle-agent-notebook leaves no diff. No frontend change.
+Closing grep: grep -n "runChecks.answer" app/backend/server.js -> the only route using the answer bound is /api/run/check (cap applied); launch() helper is the only test reader of a single check answer.
+CI on serverless my-gcp: BLOCKED ci/submit_ci does not exist in this repo or on this host (~/c52/ops/coord47/ci and ~/c56/ci_tools were lost in an Arclet stop); no raw CI lines. Coordinator: run `node --test backend/test/*.test.js` from app/ on serverless for 1213de15b.
+Created assets (D-33): none.
+Commits: 1213de15b (code + removal of the old WIP report from the branch).
+BLOCKED serverless CI proof missing (no submit_ci tool); local fix green at 1213de15b
