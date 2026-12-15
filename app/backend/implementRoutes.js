@@ -1332,6 +1332,7 @@ function registerImplementRoutes(app, deps) {
   }
 
   function sourcesReadBy(spec, history) {
+    if (spec?.uninstall) return false; // REQ-445 R02: an uninstall deletes assets and never reads a source, so an unreadable source never refuses it
     let refills = true;
     try {
       refills = I.planSubmission(history, spec, true).summary.refill;

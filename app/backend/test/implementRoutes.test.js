@@ -1294,6 +1294,19 @@ test('an Implement page re-run runs without a dropped secondary table and refuse
   });
 });
 
+test('REQ-445 R02: Uninstall all is never refused for a source table the person or the App cannot read, and it writes its version', async () => {
+  const denied = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: User does not have SELECT on Table 'main.s.orders'.";
+  const built = { ...SPEC, outputs: { dashboard: true, genie_space: true, app: true, app_name: 'churn-desk' } };
+  await withApp({ history: [BUILT({ spec_json: JSON.stringify(built) })], useCase: TWO_TABLES, probeErrors: { '`main`.`s`.`orders`': denied } }, async (url, made) => {
+    const rebuild = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...SUBMIT, spec: { ...built, based_on_version: 2 } } });
+    assert.equal(rebuild.status, 409, JSON.stringify(rebuild.data));
+    const got = await call(url, '/api/inspire/implement/submit', { method: 'POST', body: { ...SUBMIT, spec: { ...built, based_on_version: 2, uninstall: true } } });
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.ok(made.sqlCalls.some((c) => /INSERT INTO/.test(String(c.sql))), 'the uninstall version row is written');
+    assert.equal(made.jobs.length, 1, 'and its run starts');
+  });
+});
+
 test('an Implement page re-run checks the swapped table, skips removed ones, and is not blocked by an unrelated probe error', async () => {
   const swapped = { ...SPEC, data: { tables: { 'main.s.orders': 'main.s.orders_v2' }, removed_tables: ['main.s.returns'] } };
   const timeout = 'Statement timed out after 50 seconds on warehouse wh1';
