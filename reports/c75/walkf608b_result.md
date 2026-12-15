@@ -1,0 +1,11 @@
+# walkf608b (my-adp): REQ-608 finished-run views on the walkf608 scratch App
+BUILD origin/dev c7841cd1b (local tag v1.6.2-rc.91), App https://inspire-c81-walkf608-7405617889454112.12.azure.databricksapps.com (RUNNING). Discover run 876527080021580 TERMINATED SUCCESS (session 1797331824697735897; exit text: 0 of 9 use cases meet the Good bar, selected table empty). Walk run 550631189411393 (script app/scripts/live_walk/walk608b.mjs, walk tooling only), results /Workspace/Users/amr.ali@databricks.com/walks/f608b_20261215T112237Z/results.json, shots in /Workspace/Users/amr.ali@databricks.com/walks/f608b_20261215T112237Z/shots.
+DEFAULTS: /api/defaults envSkipsSetupWizard true at both viewports; served assets index-CJWa6a3o.js and index-DW2VG1eW.css present = build; no dialog/wizard on Review, Monitor, Build; 0 console errors, 0 4xx/5xx.
+REQ-608-R02-Build PASS 1440x900 and 1280x800 (opened #/build/<session>, probe 0 violations, 1 primary) shots Build_1440.png, Build_1280.png
+REQ-608-R02-Monitor FAIL 1440x900 and 1280x800: smallTargets 1 ("Add sample rows on the Generat..." link 265x16, in the empty-table completion message). Product defect (target under minimum size), not walk script. Shots Monitor_1440.png, Monitor_1280.png
+REQ-608-R02-Review FAIL 1440x900: plainChoices 1 (type filter All Types|Risk|Problem|Opportunity|Improvement: 5 options without icon, under 56px). FAIL 1280x800: same plus hiddenUnderFooter 2 ("Strategy 9 tied to a goal / 0 not tied" under the sticky footer). Product defects, not walk script. Shots Review_1440.png, Review_1280.png
+REQ-608-R02 dark theme BLOCKED not walked (rowwalk runs light only; no product change allowed).
+REQ-C65-005 BLOCKED still no such row in ledger on origin/dev or this branch; coordinator must send its text and acceptance check.
+NOT WORKED ON: dark theme, REQ-C65-005, fixes for the three FAILs.
+CLEANUP (D-33): SKIPPED. Deleting App inspire-c81-walkf608 (databricks apps delete, my-adp) was refused by the auto-mode classifier: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The App and its workspace install folder remain; the coordinator or Amr must delete them. No jobs, alerts, dashboards or Genie spaces created.
+BLOCKED App delete denied; rows R02 Review/Monitor FAIL (product), Build PASS
