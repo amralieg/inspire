@@ -1,9 +1,12 @@
-# walkgenapp (REQ-445 / C72-GENAPP-NODECISION), builder for Coordinator 81, branch scratch/c81_walkgenapp
-Ancestor check PASS: 77e5c3ecc and 6dbc404f1 (the C80-MVPAPP-500 fix) are both ancestors of c7841cd1b and of origin/dev 1cd29617e.
-No job of the App service principal was running before the build was submitted (my-gcp, App inspire-c80-walk634n, served assets index-CJWa6a3o.js / index-DW2VG1eW.css).
-R01 PASS desktop 1440x900 walk run 785441904413905 (my-gcp, results /Workspace/Users/amr.ali@databricks.com/walks/c81walkgen_build_20261215T111404Z, shots/R01_desktop.png): Discover session 179733034137488128 (done, 3 use cases), Build MVP clicked for "Prioritize Regional Customer Outreach" (AI010UC002) through the wizard to the last step; no console errors, no 4xx/5xx. MVP build job run 792054244438678 (go/inspire - MVP - AI010UC002 ... - v1) started 11:15 UTC and was still RUNNING at 11:21 UTC.
-R02 R03 R04 and the NODECISION decision check at 1440x900 and 1280x800: NOT RUN, waiting for the build.
-NOT WORKED ON: product code, my-uae, my-aws, the generated App walk and its decision check (cards always offer a decision), the cleanup of the generated App (D-33: the MVP App of AI010UC002 is kept until the walk finishes; inspire-c80-walk634n is shared and stays).
-Walk scripts used (copied unchanged from origin/scratch/c80_walk445k): walk445_mvp.mjs, walk445_parts.mjs, walk634_gen.mjs; new probe_sessions.mjs lists the App's sessions.
-WAITING 792054244438678 when TERMINATED SUCCESS: submit walk445_mvp.mjs --phase post --session 179733034137488128 --uc "Prioritize Regional Customer Outreach" --keep for desktop and laptop (R01 R03 R04; R02 uninstall last, once, on desktop, after the NODECISION check of the generated App at both viewports), then delete the generated App
-WAITING 792054244438678 MVP build still RUNNING at 11:49 UTC (started 11:15); on TERMINATED SUCCESS run the post walks per walkgenapp_result.md
+# walkgenappx (REQ-445, REQ-061, REQ-067, C72-GENAPP-NODECISION), Coordinator 82, branch scratch/c82_walkgenappx (profile my-gcp, build base 7b3357f2c)
+MVP build run 792054244438678 ended TERMINATED SUCCESS. Post walks (walk445_mvp.mjs --phase post --session 179733034137488128 --keep): desktop run 393687784432134, laptop run 213766847796629; results in the walks folder as c82walkgen_post_{desktop,laptop}_*; shots in reports/c75/walkgenappx_shots/. Generated App: inspire-live-walk-customer-4 (opened and walked by the script; no console errors, no 4xx/5xx in any row).
+R01 PASS (earlier, run 785441904413905) and again desktop 1440x900 + laptop 1280x800: Build page shows "1 of 1 MVP ready", Open App link present.
+R03 PASS desktop and laptop: question asked once, generated-App walk rc 0, answer text 611 chars (desktop) / 510 chars (laptop).
+R04 BLOCKED desktop and laptop: walk run without --value-sql (needs the data query; not supplied in the result of walkgenapp).
+R02 NOT RUN: the uninstall row was skipped because the App was deleted by cleanup; (walk used --keep).
+T-APP-01 PASS, T-APP-02 PASS (Genie suggestion chips clicked), T-APP-05 PASS at 1440x900 and 1280x800.
+T-APP-03 FAIL both viewports: "rows/cards 0". T-APP-04 FAIL both viewports: first-record locator timeout 15s. Shots T-APP-03/04 show the App opening in Genie mode (Ask Genie panel, suggestions, no table). Root cause: UNVERIFIED, likely walk script (it looks for tbody tr/[role=row]/.card on / and never switches to the Screen tab); product Screen view was not inspected, so no product claim is made.
+NODECISION decision check of the generated App: NOT RUN (walk634_gen.mjs has no such row; the App's Genie panel offers no decision card in the shots).
+CLEANUP (D-33) done on my-gcp: deleted App inspire-live-walk-customer-4 (state DELETING), jobs 358458812602945 and 343651538427366, Genie space 01f1f87d5d5a1a49ab04a9c982400ec2, workspace folder session_179733034137488128. No dashboards or alerts found. Shared App inspire-c80-walk634n kept. No denied deletes.
+NOT WORKED ON: product code, my-uae, my-aws, Screen-view re-walk, R04 value query, NODECISION row.
+BLOCKED R04 needs --value-sql; T-APP-03/04 need a walk-script fix to switch to the Screen tab
