@@ -5,7 +5,8 @@
 const crypto = require('node:crypto');
 const RP = require('./routePolicy');
 
-const LAUNCH_ANSWER_MS = 8000;
+// C67-START-SYNC-ROUTES: under the 3000 ms route bar (measured 8013 ms at 8000): a start route answers 202 well inside it and the page follows the board.
+const LAUNCH_ANSWER_MS = 2500;
 const LAUNCH_KEEP_MS = 30 * 60 * 1000;
 const STARTING_TEXT = 'go/inspire is still starting your run: the workspace is slow to answer. This page keeps checking, and nothing needs to be pressed again.';
 

@@ -375,3 +375,30 @@ for (const [name, route, body] of SPEC_ROUTES) {
     }
   });
 }
+
+// C67-START-SYNC-ROUTES: every start route answers inside the 3000 ms bar, whatever the workspace does.
+const LBoard = require('../lib/launchBoard');
+const fakeRes = () => { const r = { code: 200, body: null, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; } }; return r; };
+const routeOf = (handler) => LBoard.answeredRoute(LBoard.createLaunchBoard(), { ownerOf: () => 'p', keyOf: () => 'k' }, handler);
+
+test('C67-START-SYNC-ROUTES: the default answer bound is under 3000 ms and a 5 s dependency still gets a 202 under it', async () => {
+  assert.ok(LBoard.answerMs({}) < 3000, `bound ${LBoard.answerMs({})} ms`);
+  const res = fakeRes();
+  const started = Date.now();
+  await routeOf(async (req, out) => { await sleep(5000); out.status(200).json({ ok: true }); })({}, res);
+  const took = Date.now() - started;
+  assert.ok(took < 3000, `answered after ${took} ms`);
+  assert.equal(res.code, 202);
+  assert.equal(res.body.state, 'starting');
+});
+
+test('C67-START-SYNC-ROUTES: a real failure inside the bound is still reported, as a 500 with its message', async () => {
+  const res = fakeRes();
+  await routeOf(async () => { throw new Error('warehouse refused'); })({}, res);
+  assert.equal(res.code, 500);
+  assert.match(res.body.error, /warehouse refused/);
+  const refused = fakeRes();
+  await routeOf(async (req, out) => { out.status(403).json({ error: 'no access' }); })({}, refused);
+  assert.equal(refused.code, 403);
+  assert.equal(refused.body.error, 'no access');
+});
