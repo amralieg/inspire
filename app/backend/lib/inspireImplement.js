@@ -1527,6 +1527,22 @@ function mergeTargetPath(name, id) {
   return { app: `/api/2.0/apps/${enc}`, dashboard: `/api/2.0/lakeview/dashboards/${enc}`, genie_space: `/api/2.0/genie/spaces/${enc}` }[name];
 }
 
+// REQ-1233: the build adds its page to an asset another go/inspire principal made, which it changes only with CAN_MANAGE on it.
+function mergeManagePath(name, id) {
+  const enc = encodeURIComponent(id);
+  return { app: `/api/2.0/permissions/apps/${enc}`, dashboard: `/api/2.0/permissions/dashboards/${enc}`, genie_space: `/api/2.0/permissions/genie/${enc}` }[name];
+}
+
+function mergeManageGrants(spec, builder) {
+  const merge = (spec && spec.outputs && isPlainObject(spec.outputs.merge)) ? spec.outputs.merge : {};
+  const who = builder && builder.applicationId ? { service_principal_name: builder.applicationId } : builder && builder.userName ? { user_name: builder.userName } : null;
+  if (!who) return [];
+  return IMPLEMENT_MERGE_OUTPUTS.filter((name) => spec.outputs[name] && str(merge[name])).map((name) => ({
+    name, id: str(merge[name]), path: mergeManagePath(name, str(merge[name])),
+    body: { access_control_list: [{ ...who, permission_level: 'CAN_MANAGE' }] },
+  }));
+}
+
 function appMergeBlock(target, access) {
   return access === 'user' && target && target.access === 'sp'
     ? `${target.name} shows everyone the same rows, so a per-user (sensitive) use case cannot join it: `
@@ -4355,6 +4371,8 @@ module.exports = {
   useCaseUserNamesStatement,
   withUseCaseScope,
   mergeTargetPath,
+  mergeManagePath,
+  mergeManageGrants,
   appSettingsPath,
   mergeTarget,
   mergeProblems,

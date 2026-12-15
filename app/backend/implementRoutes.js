@@ -2005,6 +2005,21 @@ function registerImplementRoutes(app, deps) {
     return runPersonGrants(req, token, warehouseId, statements.filter(Boolean));
   }
 
+  // REQ-1233: a page added to another go/inspire App (dashboard, Genie Agent) deploys only when the App's principal holds CAN_MANAGE on it, and the
+  // principal that made it may be another install's. The person's own sign-in gives it once before the version row is queued; a refused grant is
+  // the refusal, word for word, so the build never runs to the last step and fails there.
+  async function grantBuilderManage(req, spec) {
+    if (spec.uninstall) return;
+    const token = P.forwardedTokenOf(req);
+    const grants = I.mergeManageGrants(spec, token ? await loadBuilderPrincipal(req) : null);
+    const refused = [];
+    for (const grant of grants) {
+      const got = await jsonOf(dbFetch, req.dbHost, token, grant.path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(grant.body) });
+      if (!got.ok) refused.push(`go/inspire needs CAN_MANAGE on the ${I.IMPLEMENT_MERGE_LABELS[grant.name]} ${grant.id} to add this use case to it. Your sign-in could not grant it: ${(got.data && (got.data.message || got.data.error || got.data.raw)) || `HTTP ${got.status}`}`);
+    }
+    if (refused.length) throw I.badRequest(refused.join('; '), 403);
+  }
+
   async function outputBeforeBuild(req, warehouseId, planned, useCaseId) {
     if (!planned.config.result_table) return { spec: planned, warnings: [] };
     let output;
@@ -2065,6 +2080,7 @@ function registerImplementRoutes(app, deps) {
     if (!rebuildAsIs) I.refuseUnchanged(plan);
     const { spec, warnings: outputWarnings, moved } = await outputBeforeBuild(req, warehouseId, planned, useCaseId);
     if (moved) plan.summary.result_table_moved = moved;
+    await grantBuilderManage(req, spec);
     const warnings = [...noted, ...outputWarnings];
     // REQ-389: the build reads the scope the person chose on the Data step, not always the Discover run's scope.
     const sessionParams = withChosenTableScope(notebookParamsFromSessionForGenerateRun(session, sid), spec.data);
