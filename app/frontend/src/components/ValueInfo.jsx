@@ -4,6 +4,9 @@ import { VALUE_DISCLAIMER_POINTS } from '../lib/valueLabels';
 
 // REQ-594m: the info icon beside every headline value. One component, one text (backend/lib/valueDisclaimer.json): the three disclaimers.
 // A button, so the keyboard reaches it; the text is its description, so a screen reader reads it; hover, focus or a click shows it.
+// REQ-616: a pointer-events-none wrapper holding a value info button adds this class so the button still takes the click.
+export const VALUE_INFO_CLICKABLE = '[&_[data-value-info]]:pointer-events-auto';
+
 export default function ValueInfo({ className = '' }) {
   const id = useId();
   const [pinned, setPinned] = useState(false);
