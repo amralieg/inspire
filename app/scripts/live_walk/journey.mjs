@@ -230,6 +230,25 @@ async function reviewScreens(ctx, uc, writes = true) {
   if (!writes) await page.keyboard.press('Escape').catch(() => {});
 }
 
+// --phase build --session <id> [--uc "title"]: Build MVP of one use case through the wizard defaults, then read the generated App's URL from the build result.
+if (phase === 'build') {
+  if (!session) throw new Error('--session required');
+  const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+  ctx.bodies = []; ctx.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
+  ctx.page.on('response', async (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /implement/i.test(u.pathname) && (r.headers()['content-type'] || '').includes('json')) { const b = await r.text(); writeFileSync(`${out}/api_${u.pathname.replace(/\W+/g, '_').slice(0, 60)}_${Date.now()}.json`, b.slice(0, 200000)); } } catch (e) { /* body gone */ } });
+  await row(ctx, 'B01_build_mvp', 'Build MVP: wizard defaults to the build start', async () => {
+    await openReview(ctx);
+    const uc = a.uc || (await ucTitles(ctx.page))[0];
+    meta.uc = uc;
+    await rowOf(ctx.page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(ctx.page), 30000);
+    const fin = await stepThrough(ctx.page, /All Good, Build it Now/, { tick: false });
+    await fin.waitFor({ state: 'visible', timeout: 120000 }); for (let w = 0; w < 40 && (await fin.isDisabled().catch(() => false)); w++) await ctx.page.waitForTimeout(3000);
+    await fin.click({ timeout: 120000 }); await ctx.page.waitForTimeout(8000);
+    meta.afterBuild = (await text(ctx.page)).replace(/\n+/g, ' / ').slice(0, 600);
+  }, { settle: 3000 });
+  saveMeta();
+}
+
 if (phase === 'review') {
   if (!session) throw new Error('--session required');
   const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
