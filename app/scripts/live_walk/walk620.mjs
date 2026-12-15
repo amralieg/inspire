@@ -6,7 +6,7 @@
 // Rows per viewport (desktop 1440x900, laptop 1280x800): R01 select all, R02 Overall scope kinds, R03 Each scope kinds + planned file names, R04 generate Overall and list, R05 (opt-in) generate Each.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { grantAppFolder } from './fixture.mjs';
+import { grantAppFolder, DOCS_BUTTON } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -51,7 +51,7 @@ async function selectAllAndOpen(ctx) {
   await openReview(page);
   const all = page.getByRole('checkbox', { name: 'Select all', exact: true }).first();
   if ((await all.isChecked().catch(() => false)) === false) await click(ctx, all, 'tick Select all');
-  const btn = page.getByRole('button', { name: /^Generate docs for \d+/ }).first();
+  const btn = page.getByRole('button', { name: DOCS_BUTTON }).first();
   await btn.waitFor({ state: 'visible', timeout: 15000 });
   const label = (await btn.innerText()).trim(); const n = Number((/\d+/.exec(label) || [0])[0]);
   await click(ctx, btn, `click "${label}"`);
@@ -113,7 +113,7 @@ async function generate(ctx, id, title, scope, kinds, expectNames) {
 for (const viewport of ['desktop', 'laptop']) {
   const ctx = await openContext(browser, { viewport, theme: 'light' });
   const { page } = ctx;
-  await row(ctx, 'REQ-620_R01', 'Review: tick Select all, the button says Generate docs for N', async () => {
+  await row(ctx, 'REQ-620_R01', 'Review: tick Select all, the button says (Re-)generate docs for N', async () => {
     const sel = await selectAllAndOpen(ctx); meta.selected = sel;
     const ok = sel.n >= 2;
     return { label: sel.label, selected: sel.n, rag: ok ? 'PASS' : 'FAIL', error: ok ? undefined : `only ${sel.n} use cases selected` };

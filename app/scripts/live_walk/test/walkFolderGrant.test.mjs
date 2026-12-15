@@ -2,7 +2,8 @@
 // business folder (the output write check). A fresh scratch App walking an older run's folder held only CAN EDIT, so every save
 // was refused ("does not have Manage permissions"). The walk fixture now gives the App CAN MANAGE first, and stops red if it cannot.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { grantAppFolder } from '../fixture.mjs';
+import { grantAppFolder, DOCS_BUTTON } from '../fixture.mjs';
+import { readFileSync } from 'node:fs';
 
 const SP = '00000000-0000-4000-8000-000000000001';
 function fakeWorkspace(levels, { patchStatus = 200 } = {}) {
@@ -43,4 +44,13 @@ test('an App that already holds CAN MANAGE is left alone', async () => {
 test('a refused grant stops the walk with the workspace answer', async () => {
   const ws = fakeWorkspace({ [SP]: 'CAN_EDIT' }, { patchStatus: 403 });
   await assert.rejects(call(ws), /CAN MANAGE.*HTTP 403.*refused/);
+});
+
+test('walk620 finds the docs button on a run that already has documents (REQ-620 walk620k, REQ-562 label)', () => {
+  assert.ok(DOCS_BUTTON.test('Generate docs for 20'));
+  assert.ok(DOCS_BUTTON.test('Re-generate docs for 20'));
+  assert.ok(!DOCS_BUTTON.test('Calculate value for 20'));
+  const src = readFileSync(new URL('../walk620.mjs', import.meta.url), 'utf8');
+  assert.match(src, /name: DOCS_BUTTON/);
+  assert.doesNotMatch(src, /\/\^Generate docs for/);
 });
