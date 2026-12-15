@@ -1,0 +1,127 @@
+{
+ "walk": "walkinfodoc",
+ "session": "1797332363779537507",
+ "app": "https://inspire-c83-walkinfodoc-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-15T15:15:00.728Z",
+ "rows": [
+  {
+   "id": "INFODOC_make_desktop",
+   "title": "Generate the infographic of one use case, wait for Saved",
+   "viewport": "desktop",
+   "states": [
+    "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf=done"
+   ],
+   "rag": "PASS",
+   "shot": "shots/INFODOC_make_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797332363779537507"
+  },
+  {
+   "id": "INFODOC_list_desktop",
+   "title": "Overview > Documents: the use case row lists the infographic by name",
+   "viewport": "desktop",
+   "rows": [
+    {
+     "id": "AI005UC003",
+     "files": [
+      "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf"
+     ]
+    }
+   ],
+   "rag": "PASS",
+   "infographicFiles": [
+    "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf"
+   ],
+   "shot": "shots/INFODOC_list_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797332363779537507"
+  },
+  {
+   "id": "INFODOC_bulk_desktop",
+   "title": "Results bulk bar: Generate docs for N selected, record what it offers",
+   "viewport": "desktop",
+   "shot": "shots/INFODOC_bulk_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/#/review/1797332363779537507",
+   "rag": "PASS"
+  },
+  {
+   "id": "INFODOC_list_laptop",
+   "title": "Overview > Documents: the use case row lists the infographic by name",
+   "viewport": "laptop",
+   "rows": [
+    {
+     "id": "AI005UC003",
+     "files": [
+      "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf"
+     ]
+    }
+   ],
+   "rag": "PASS",
+   "infographicFiles": [
+    "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf"
+   ],
+   "shot": "shots/INFODOC_list_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "url": "/?view=overview#/review/1797332363779537507"
+  }
+ ],
+ "meta": {
+  "session": "1797332363779537507",
+  "uc": "Select Adjust Product Prices by Customer Response",
+  "made": [
+   "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf=done"
+  ],
+  "listed": [
+   {
+    "id": "AI005UC003",
+    "files": [
+     "AI005UC003 Stop Suspicious Card Purchases_infograph_en.pdf"
+    ]
+   }
+  ],
+  "offered": {
+   "single": [
+    "infographic:true",
+    "pptx:false",
+    "pdf:false",
+    "xlsx:false",
+    "docx:false"
+   ],
+   "bulkOverall": [
+    "pptx",
+    "pdf",
+    "xlsx"
+   ],
+   "bulkEach": [
+    "infographic",
+    "pptx",
+    "pdf",
+    "xlsx",
+    "docx"
+   ]
+  },
+  "served": [
+   "index-B89Kfxt_.js",
+   "index-DW2VG1eW.css"
+  ],
+  "bulkButton": "Generate docs for 2",
+  "bulkScopes": [
+   "one:Overall",
+   "each:Each use case"
+  ]
+ },
+ "finished": "2026-12-15T15:16:27.897Z"
+}
