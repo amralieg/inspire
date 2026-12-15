@@ -1,3 +1,7 @@
+// A 403 that names a missing OAuth scope is the App's sign-in being narrow, not a grant the person lacks: it is never a Permission Required.
+const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope|required scope/i;
+const scopeRefusal = (table) => SCOPE_REFUSED.test(String((table.data && (table.data.message || table.data.error)) || ''));
+
 const ID = '[A-Za-z_][A-Za-z0-9_]*';
 const QUOTED_OR_ID = '(?:`[^`]+`|[A-Za-z_][A-Za-z0-9_]*)';
 const MAP_NAME = `${QUOTED_OR_ID}(?:\\.${QUOTED_OR_ID}){2}`;
@@ -84,7 +88,7 @@ async function oneEnforcement(name, fetchJson) {
   const unreadable = { table: name, enforced: false, masked: [], filtered: false, reason: `go/inspire could not read the table ${name}` };
   try {
     const table = await fetchJson(`/api/2.1/unity-catalog/tables/${encodeURIComponent(name)}`);
-    if (!table.ok) return table.status === 403 ? { ...unreadable, denied: true } : unreadable; // REQ-313: a refusal is a Permission Required, not a quiet line
+    if (!table.ok) return table.status === 403 && !scopeRefusal(table) ? { ...unreadable, denied: true } : unreadable; // REQ-313: a refusal is a Permission Required, not a quiet line
     const fn = table.data && table.data.row_filter && table.data.row_filter.function_name;
     let routine = null;
     if (fn) {
