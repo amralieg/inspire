@@ -137,6 +137,7 @@ async function wizard(ctx, launchRun) {
   }, { settle: 2000 });
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
+    if (a.hold) await page.waitForTimeout(Number(a.hold) * 1000); // C70-READREFUSAL-WORDING: the person's SELECT is revoked while the wizard waits at Review, so Start meets the launch refusal
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
     for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) await page.waitForTimeout(3000);
     const m = /#\/monitor\/(\d+)(?:\/(\d+))?/.exec(page.url());
