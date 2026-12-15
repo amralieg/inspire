@@ -83,9 +83,15 @@ async function wizard(ctx, launchRun) {
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
-    // REQ-037: the picker hides catalogs the App may only browse; --show-all ticks "Show tables I can't read yet" so a browse-only catalog is listed
-    if (a['show-all']) { const sw = page.getByLabel("Show tables I can't read yet"); await sw.waitFor({ timeout: 60000 }); if (!(await sw.isChecked())) await sw.check(); await settle(page, 3000); }
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on my-aws (24 s+ and still loading at the 20 s click timeout)
+    if (a['expect-refusal']) { // REQ-037: the grid lists a catalog the App cannot read behind "Show N catalogs you cannot read", marked and not tickable: the refusal before Start
+      const tg = page.locator('[data-grid-locked-toggle]'); await tg.waitFor({ timeout: 120000 }); if ((await tg.getAttribute('aria-expanded')) !== 'true') await tg.click(); await settle(page, 2000);
+      const rowEl = page.locator('tr', { has: page.locator(`[data-grid-name][title="${CAT}"]`) }); await rowEl.waitFor({ timeout: 30000 });
+      const t = ((await rowEl.innerText()) || '').replace(/\s+/g, ' '); const boxes = await rowEl.locator('input[type=checkbox]:not([disabled])').count();
+      writeFileSync(`${out}/refusal_row.txt`, `${t}\nenabled checkboxes in row: ${boxes}\n`);
+      const refused = /cannot read this yet|No access/.test(t) && boxes === 0;
+      return { refusalText: t, enabledCheckboxes: boxes, rag: refused ? 'PASS' : 'FAIL', ...(refused ? {} : { error: `no refusal in the ${CAT} row: ${t}` }) };
+    }
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
@@ -97,9 +103,9 @@ async function wizard(ctx, launchRun) {
       if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
     }
     await settle(page, 3000);
-    if (a['show-all']) writeFileSync(`${out}/data_step_text.txt`, await text(page)); // REQ-037: what the Data step shows for the unreadable table
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
+  if (a['expect-refusal']) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; } // the refusal row is the whole walk
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
