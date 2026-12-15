@@ -308,6 +308,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
   else if (isRunning) { statusLabel = 'Running'; statusDetail = isStaleSession || !session ? 'go/inspire is getting ready...' : `${Math.round(percent)}% complete`; }
   else if (isQuiet) { statusLabel = 'Quiet'; statusDetail = quietLine(quietSince, now); }
   else if (isWarning) { statusLabel = 'Completed with a warning'; statusDetail = outcome.message || 'The run finished with a warning.'; }
+  // REQ-608: a clean finish says Completed only once the run figures are in, so the card never shows Completed beside a count that is still loading.
+  else if (isComplete && figures === undefined && outcome.found > 0) { statusLabel = 'Counting use cases'; statusDetail = 'go/inspire finished this run.'; }
   else if (isComplete) { statusLabel = 'Completed'; statusDetail = 'go/inspire finished this run.'; }
   else if (cannotRead && runUnrecorded) { statusLabel = 'No record of this run'; statusDetail = runReadError; }
   else if (cannotRead) { statusLabel = 'Cannot read this run'; statusDetail = `go/inspire cannot read this run with your sign-in: ${runReadError}`; }

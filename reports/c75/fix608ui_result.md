@@ -1,6 +1,0 @@
-# fix608ui (REQ-608): Review type chips, Monitor link target
-REQ-608-D1-Monitor PASS "Add sample rows on the Generate data page" link was 253x16, now min 24 px high: qualityBar.ui.test.mjs (extended; fails before with "link 253x16", passes after; harness passes onGenerateData as the App does).
-REQ-608-D2-Review-plainChoices PASS type filter chips now carry an icon and are 56 px tall: req608TypeChips.ui.test.mjs 2 new cases (1440x900, 1280x800) fail before ("5 options, 5 without icon, 5 under 56px tall"), pass after.
-REQ-608-D2-Review-hiddenUnderFooter BLOCKED not fixed. Reproduced at 1280x800 (single-domain fixture): the probe's "footer" is the sticky use-case list header (left 268, width 986, top 695); the flagged Strategy rail panel (left 24, width 220) is in another column, so nothing is covered. This is a probe false positive (no horizontal-overlap test in app/frontend/test/ui/support/uiFlowProbe.js), not a product defect. Adding the overlap test to the probe was denied by the auto-mode classifier (editing a measurement); no workaround tried. Decision for Amr/coordinator: allow a probe overlap fix (2 lines) or accept.
-NOT WORKED ON: live walk (not run), hiddenUnderFooter fix, dark theme.
-BLOCKED hiddenUnderFooter needs a decision on editing the probe; code commit 5a9287e1b
