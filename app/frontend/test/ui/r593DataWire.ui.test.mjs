@@ -261,7 +261,10 @@ test('REQ-649: after the table choice both paths show the same steps with the sa
         await dialog.locator('[data-wiz-heading]').waitFor();
         await until(async () => (await dialog.locator('[role="progressbar"]:visible').count()) === 0, 'the step settles', 15000);
         await until(async () => (await dialog.locator('[data-wiz-start]').isVisible()) || !(await next(dialog).isDisabled()), 'the step reports ready (a step that loads on mount shows its busy note until then)', 15000);
-        got.push(`${await dialog.locator('[data-wiz-heading]').innerText()}\n${await shapeOf(dialog)}`);
+        // a step that is still drawing (the one before it leaving, late rows) shows a different tree a moment later: take the tree once two reads 200 ms apart agree
+        let tree = await shapeOf(dialog);
+        await until(async () => { const again = await shapeOf(dialog); const same = again === tree; tree = again; if (!same) await ui.page.waitForTimeout(200); return same; }, 'the step stops redrawing', 15000);
+        got.push(`${await dialog.locator('[data-wiz-heading]').innerText()}\n${tree}`);
       }
       shapes[kind] = got;
     } finally { await ui.close(); }
