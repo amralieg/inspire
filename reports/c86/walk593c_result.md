@@ -6,4 +6,4 @@ R02 PASS allowed leg, both viewports (same runs): readable_orders ticked and ver
 R-SP PASS (with limit) App SP read no user data: system.query.history for the App SP (216784017502484), last 6 h: 88 statements (84 FAILED, 4 FINISHED, latest 20:04:40Z), 0 mention c86_walk593b_cat.tmp. system.access.audit and table_lineage show no SP event (audit lags to 20:00Z, so not conclusive); the second walk pair (20:07-20:10Z) is after the history window read.
 CLEANUP D-33 done: App inspire-c86-walk593b deleted, install folder inspire-install-c86-walk593b, Shared bundle folders inspire-ai/apps/inspire-c86-walk593b and inspire-c86-walk593b, catalog c86_walk593b_cat (force), walk result folders w593b_*/w593c_*, no walk593b installer job remains. Not touched: c84 folders.
 Not worked on: R03 run leg, other REQ rows, product code. Lines: src 0, tests 0.
-DONE
+DONE 11580dfdf
