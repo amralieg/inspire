@@ -1,0 +1,3 @@
+REQ-025 BLOCKED not delivered, not verified. Dev c7841cd1b: commit d50156709 (Review run header total) and test pin 2dcc23247 are NOT ancestors of dev. Dev has lib/buildNext.js, valueLedger.js, useValueLedger.js, ValueBadge.jsx, but I did not confirm a run-page total or run the r594_valueCap REQ-025 tests. No code changed. No live walk.
+Cleanup (D-33): I created no App, job, alert, dashboard or Genie space. Deleted: none. Kept: none.
+BLOCKED over time budget (2436s/2400s) before the dev check finished; next step: cherry-pick the pin 2dcc23247 onto dev, run it, then wire progressOf totals into the run page.
