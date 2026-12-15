@@ -59,3 +59,27 @@ test('x-axis ticks of a narrow score range do not stack or sit under 40px apart'
   ticks.slice(1).forEach((t, i) => assert.ok(Math.abs(plot.nx(t) - plot.nx(ticks[i])) * 792 >= 39, `ticks ${ticks[i]} and ${t} are too close`));
   ticks.forEach((t) => assert.ok(plot.nx(t) >= -0.001 && plot.nx(t) <= 1.001));
 });
+
+// REQ-812 (fix812b): serverless runners render the bold 12px tag ~8.8 px per character; labels placed with a narrower width touched there.
+test('labels stay apart when the font is as wide as 9 px per character', () => {
+  const wide = (g) => [g.x - (g.t.length * 9 + 2) / 2, g.y - 12, g.x + (g.t.length * 9 + 2) / 2, g.y + 2];
+  const tags = placeTags(cluster, W, H, { leaders: true });
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(wide(g), wide(h)), `${g.t} overlaps ${h.t} at 9 px per character`)));
+});
+
+// REQ-812 (fix812d): the width the browser measured wins over the constant, so a runner whose fallback sans is wider than 9.2 px per character still gets apart labels.
+test('labels placed with a measured width of 12 px per character stay apart at that width', () => {
+  const circles = cluster.map((c) => ({ ...c, w: c.t.length * 12 }));
+  const wide = (g) => [g.x - (g.t.length * 12) / 2, g.y - 12, g.x + (g.t.length * 12) / 2, g.y + 2];
+  const tags = placeTags(circles, W, H, { leaders: true });
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(wide(g), wide(h)), `${g.t} overlaps ${h.t} at 12 px per character`)));
+});
+
+// REQ-812 (fix812e, live R04 walk): the browser draws a 12px bold label in a box about 16.5 px tall (ascent 13 + descent 3.5 above and below the baseline);
+// tags spaced for a 14 px box touched on the installed App in a dense cluster.
+test('labels stay apart at the drawn text height of 16.5 px in a 30-bubble cluster', () => {
+  const dense = Array.from({ length: 30 }, (_, i) => ({ no: `UC${i}`, t: `UC${String(i + 1).padStart(3, '0')}`, cx: 200 + (i % 6) * 9, cy: 180 + Math.floor(i / 6) * 8 + (i % 3) * 5, r: 12 + (i % 4) * 4 }));
+  const drawn = (g, w) => [g.x - w / 2, g.y - 13, g.x + w / 2, g.y + 3.5];
+  const tags = placeTags(dense.map((c) => ({ ...c, w: 44 })), W, H, { leaders: true });
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(drawn(g, 44), drawn(h, 44)), `${g.t} touches ${h.t}`)));
+});
