@@ -1,7 +1,8 @@
 // REQ-189 E2E: Build MVP -> generated App -> its Genie -> one vibe change -> rebuild. One phase per run so a long build is never waited on (REQ-1088).
 //   --phase build --session ID [--uc TITLE]            press Build MVP, accept the defaults, record the build run id in results.json, stop
 //   --phase app --session ID [--uc TITLE] [--genapp URL] [--question TEXT]   open the generated App, check its pages, ask its Genie one question
-//   --phase vibe --session ID [--uc TITLE] [--genapp URL] --vibe TEXT --marker WORD   send one vibe change, wait for the rebuild, check WORD shows
+//   --phase show --session ID [--genapp URL] --marker WORD   V03 alone after the rebuild ended: WORD is on the generated App
+//   --phase vibe [--queued] [--waitbtn MIN] --session ID [--uc TITLE] [--genapp URL] --vibe TEXT --marker WORD   send one vibe change, wait for the rebuild, check WORD shows
 // Shared with journey.mjs through walklib.mjs (context, log slices, settle, results); the pure parts are in walk189lib.mjs.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
@@ -112,6 +113,16 @@ if (phase === 'app') {
   }
 }
 
+if (phase === 'show') {
+  // V03 on its own, once the rebuild has ended: the marker word is on the generated App.
+  if (!a.marker) throw new Error('--marker WORD required');
+  await row('V03_shows', 'After the rebuild the change shows', async () => {
+    const url = await genappUrl(); meta.genapp = url; if (!url) throw new Error('no generated App URL');
+    await page.goto(url, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+    const t = await text(); if (!vibeShows('', t, a.marker)) throw new Error(`"${a.marker}" not on the App`);
+  });
+}
+
 if (phase === 'vibe') {
   if (!a.vibe || !a.marker) throw new Error('--vibe TEXT and --marker WORD required');
   let before = '';
@@ -122,9 +133,20 @@ if (phase === 'vibe') {
     if (a.uc) await page.locator('[data-implement-rail] button').filter({ hasText: a.uc }).first().click({ timeout: 30000 });
     await settle(page, 3000);
     await page.locator('[data-vibe-features]').first().click({ timeout: 30000 }); await settle(page, 2000);
-    await page.locator('[data-vibe-box=mvp] textarea').first().fill(a.vibe);
-    await page.getByRole('button', { name: /^Add vibe$/ }).click({ timeout: 15000 }); await settle(page, 1500);
-    await page.locator('[data-rebuild]').first().click({ timeout: 20000 });
+    // --queued: the vibe is already under "Changes waiting" (a walk that was blocked by a running build left it there): do not add it twice.
+    const waiting = a.queued && (await dlg.first().innerText()).split('Built with')[0].includes(a.vibe);
+    if (!waiting) {
+      await page.locator('[data-vibe-box=mvp] textarea').first().fill(a.vibe);
+      await page.getByRole('button', { name: /^Add vibe$/ }).click({ timeout: 15000 }); await settle(page, 1500);
+    }
+    // The rebuild button is disabled while a build runs ("A build is running. Vibes you add wait for the next build."): wait for it up to --waitbtn minutes (default 5), never a 20 s click timeout.
+    const rb = page.locator('[data-rebuild]').first();
+    await rb.waitFor({ state: 'visible', timeout: 30000 });
+    const tb = Date.now();
+    while (!(await rb.isEnabled().catch(() => false)) && Date.now() - tb < (Number(a.waitbtn) || 5) * 60000) await page.waitForTimeout(15000);
+    meta.waitedForButtonSeconds = Math.round((Date.now() - tb) / 1000);
+    if (!(await rb.isEnabled().catch(() => false))) throw new Error(`rebuild button still disabled after ${meta.waitedForButtonSeconds}s (a build is still running)`);
+    await rb.click({ timeout: 20000 });
     for (let k = 0; k < 40 && !api.submit; k++) await page.waitForTimeout(3000);
     meta.buildRunId = runIdFromSubmit(api.submit); if (!meta.buildRunId) throw new Error('rebuild not started');
   });
