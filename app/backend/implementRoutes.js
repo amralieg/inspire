@@ -2050,19 +2050,46 @@ function registerImplementRoutes(app, deps) {
     }
   });
 
+  // REQ-1015: the person's own sign-in gives the App's service principal the write the build needs: the Inspire database schema (the version row and
+  // the run's steps are written there) and the result table's schema, MODIFY on the table when it already exists under another principal.
+  async function grantBuilderWrite(req, warehouseId, table, exists) {
+    const token = P.forwardedTokenOf(req);
+    const builder = await loadBuilderPrincipal(req);
+    const who = builder.applicationId || builder.userName;
+    if (!token || !who) return { ran: [], failed: [token ? 'go/inspire could not read who it builds as' : I.IMPLEMENT_GRANT_NO_SIGN_IN] };
+    const hub = dbOf(req, splitInspireDatabase);
+    const t = I.tableParts(table);
+    const sameHub = hub.catalog.toLowerCase() === t.catalog.toLowerCase() && hub.schema.toLowerCase() === t.schema.toLowerCase();
+    const statements = [`GRANT ${I.USE_CASE_SCHEMA_BUILDER_PRIVILEGES}, MODIFY ON SCHEMA \`${hub.catalog}\`.\`${hub.schema}\` TO \`${who}\``];
+    if (!sameHub) statements.push(I.useCaseSchemaBuilderGrant(t.catalog, t.schema, who));
+    if (exists && !sameHub) statements.push(I.grantSql({ privilege: 'MODIFY', level: 'table', object: `\`${t.catalog}\`.\`${t.schema}\`.\`${t.table}\`` }, who));
+    return runPersonGrants(req, token, warehouseId, statements.filter(Boolean));
+  }
+
   async function outputBeforeBuild(req, warehouseId, planned, useCaseId) {
     if (!planned.config.result_table) return { spec: planned, warnings: [] };
     let output;
     let moved = null;
+    const checkOutputOnce = () => checkManagedOutput(req, warehouseId, planned.config.result_table, useCaseId, Boolean(planned.outputs && planned.outputs.app));
+    let refusedGrants = [];
     try {
-      ({ output, moved } = await checkManagedOutput(req, warehouseId, planned.config.result_table, useCaseId,
-        Boolean(planned.outputs && planned.outputs.app)));
+      ({ output, moved } = await checkOutputOnce());
+      // REQ-1015: an App installed after the table (or the hub schema) was made holds no write on it. The person's own sign-in gives the
+      // App that write once, then the check runs again; a refused grant stays in the refusal word for word, so the submit never goes quiet.
+      if (!output.write.ok && !planned.uninstall) {
+        const granted = await grantBuilderWrite(req, warehouseId, planned.config.result_table, output.exists);
+        refusedGrants = granted.failed;
+        if (granted.ran.length) ({ output, moved } = await checkOutputOnce());
+      }
     } catch (err) {
       if ((err.statusCode && err.statusCode < 500) || I.isReadDenied(err.message) || PM_ERROR.accessDenied(err)) throw err;
       console.warn(`implement output check failed for ${planned.config.result_table}: ${err.message || err}`);
       return { spec: planned, warnings: [`go/inspire could not check the result table: ${err.message || err}. The build checks it again.`] };
     }
-    if (!output.ok) throw I.badRequest(output.write.ok ? output.safety.detail : output.write.detail, 403);
+    if (!output.ok) {
+      const why = output.write.ok ? output.safety.detail : output.write.detail;
+      throw I.badRequest(refusedGrants.length && !output.write.ok ? `${why}. Your sign-in could not grant it: ${refusedGrants.join('; ')}` : why, 403);
+    }
     const target = moved ? I.withResultTable(planned, moved.to) : planned;
     if (output.grant.ok || !planned.sharing.principals.length) return { spec: target, warnings: [], moved };
     const who = 'it';
