@@ -1,0 +1,4 @@
+# walkinst4 result (REQ-037, profile my-gcp)
+R37 diagnosis: walkinst2 runs 358192849629844 / 1088499613859037 and walkinst3 runs 225495199654011 / 175169771421507 all failed at W03_data (walk-script gap, not a product result): the App lists browse-only catalogs only when "Show tables I can't read yet" is ticked (/api/catalogs include_unreadable=1), and the walk never ticked it, so "Expand c79_noread" never appeared (tree held 74 catalogs, none c79_noread).
+Fix: journey.mjs --show-all ticks that box before the tree wait and dumps the Data step text. Resubmitted journey.mjs --phase start --tables c79_noread.src.items --show-all: 1440x900 run 449243751927564 (walks/w4_desktop_20261215T014053Z), 1280x800 run 680904677805624 (walks/w4_laptop_20261215T014108Z).
+WAITING 449243751927564 and 680904677805624: when TERMINATED export both folders (databricks workspace export-dir <folder> <local> -p my-gcp), read results.json, data_step_text.txt, shots/.

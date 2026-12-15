@@ -83,6 +83,8 @@ async function wizard(ctx, launchRun) {
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
+    // REQ-037: the picker hides catalogs the App may only browse; --show-all ticks "Show tables I can't read yet" so a browse-only catalog is listed
+    if (a['show-all']) { const sw = page.getByLabel("Show tables I can't read yet"); await sw.waitFor({ timeout: 60000 }); if (!(await sw.isChecked())) await sw.check(); await settle(page, 3000); }
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on my-aws (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
@@ -95,6 +97,7 @@ async function wizard(ctx, launchRun) {
       if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
     }
     await settle(page, 3000);
+    if (a['show-all']) writeFileSync(`${out}/data_step_text.txt`, await text(page)); // REQ-037: what the Data step shows for the unreadable table
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
