@@ -2441,13 +2441,15 @@ async function runCheckAnswer(req, params) {
 
 const runChecks = RCJ.createCheckJobs({ reusable: (send) => send.clear === true }); // only an answer with nothing to grant is reused
 const RUN_CHECK_PENDING = 'the tables you picked';
+// C67-START-SYNC-ROUTES: every POST under /api answers in under 3000 ms, so the check answers `pending` after 2500 ms (live: 5.9-6.5 s when it waited the 10 s bound); the check goes on in the background and the wizard's next ask collects it.
+const RUN_CHECK_ANSWER_CAP_MS = 2500;
 // One check per person and scope: the wizard's next ask joins the check in flight instead of starting another.
 const runCheckKey = (req, params) => crypto.createHash('sha256').update(`${personTokenOf(req) || ''}\n${JSON.stringify(params)}`).digest('hex');
 
 app.post('/api/run/check', requireToken, async (req, res) => {
   const params = (req.body && req.body.params && typeof req.body.params === 'object') ? { ...req.body.params } : {};
   if (!personTokenOf(req)) return PM_ERROR.sendFailure(res, 401, RP.NO_PERSON_TOKEN);
-  const got = await runChecks.answer(runCheckKey(req, params), () => runCheckAnswer(req, params));
+  const got = await runChecks.answer(runCheckKey(req, params), () => runCheckAnswer(req, params), Math.min(RCJ.answerMsOf(), RUN_CHECK_ANSWER_CAP_MS));
   // still checking: the wizard keeps Next and Start off and asks again (StartWizard useRunCheck); nothing is refused yet
   if (!got) return res.json({ permissions: [], warnings: [], pending: [RUN_CHECK_PENDING], check_pending: true, retry_after_ms: 3000 });
   return got.value ? got.value(res) : PM_ERROR.sendFailure(res, 500, String((got.error && got.error.message) || got.error));

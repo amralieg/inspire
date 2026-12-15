@@ -194,3 +194,17 @@ test('C65-CLS5K2: at live latencies on a loaded warehouse a 5,000-table run chec
   assert.ok(full.length >= 2, `${full.length} readers probed all 5,000 tables (person and App needed)`);
   assert.equal(got.calls.filter((c) => path(c).startsWith('/api/2.1/unity-catalog/policies/')).length, 5000);
 });
+
+// C67-START-SYNC-ROUTES: every POST under /api answers in under 3000 ms. A check whose workspace reads take 5 s answers `check_pending` inside the bound
+// (default answer bound, no env override), the same ask later collects the settled answer, and a missing grant is still reported.
+test('C67-START-SYNC-ROUTES: POST /api/run/check with 5 s workspace reads answers pending in under 3000 ms, then settles to the policied-table refusal', async () => {
+  const tbls = Array.from({ length: 20 }, (_v, i) => `c.s${i % 2}.t${i}`);
+  const opts = { tables: tbls, scope: 'c.s0,c.s1', layout: true, policied: [tbls[3]], latency: {}, delay: (c) => (path(c) === '/api/2.0/sql/statements' ? 5000 : 10) };
+  const got = await askUntilSettled(opts, 0);
+  assert.ok(got.asks.length >= 2, `${got.asks.length} asks`);
+  for (const a of got.asks) assert.ok(a.ms < 3000, `an ask took ${a.ms} ms`);
+  assert.equal(got.asks[0].data.check_pending, true, got.asks[0].text);
+  const last = got.asks[got.asks.length - 1];
+  assert.equal(last.status, 403, last.text);
+  assert.match(last.text, /row filter|column mask/i, last.text);
+});
