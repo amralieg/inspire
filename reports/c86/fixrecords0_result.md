@@ -3,3 +3,4 @@ Fix: one recordsOf (valueWizard.js:180-187), null when no group counted; valueMo
 Tests: app/frontend/test/ui/c33Wz2FormulaBar.ui.test.mjs +2 (fail on origin/dev c048bab: actual '0' and '12,000' !== '9,000'; pass now, 10/10); r594_valueModel 8/8, c47pin_REQ-594b 3/3, noCompanyNames 9/9; notebook cmp clean; npm run build OK (dist regenerated).
 Branch fix/c86_fixrecords0 and scratch/c86_fixrecords0 at fix commit 21031d0f3. Lines: src +17/-5, tests +24/-1 (approx). Not done: live walk (not requested), full CI (coordinator runs on serverless), the table-total vs per-year wording of the scope box.
 Created: no Apps, jobs, folders, schemas, Genie spaces, dashboards or alerts (D-33 nothing to delete). Local node_modules symlinked from a sibling clone (public npm registry blocked).
+DONE b46716969
