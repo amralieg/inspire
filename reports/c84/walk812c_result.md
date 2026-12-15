@@ -5,3 +5,4 @@ R02 FAIL REQ-812 at 1280x800 (C1 + C2)
 CODE walk812.mjs: tagOverlaps (pairwise bounding boxes), outsideBox, hover over every [data-map-point] with mouse reset between points (a stale tip cannot pass), chart scrolled into view before the screenshot; walk812.test.mjs: planted overlap, tooltip outside chart, missing tooltip, no points all fail; clean fixture passes (15/15 local). Commit 49817c828 + this result commit.
 CAVEAT build not proven: shared App deployed 2026-12-15T12:03Z (before dev a35464e58); the screenshot shows go/inspire v1.6.2; no asset hash was readable (PAT 401 on /api/version). The FAIL may be fixed by a newer build; rerun on a fresh install to know. NOT worked on: fixing ValueMap.jsx, installing Apps, other rows.
 CLEANUP D-33: created no App, job (two finished run records 460451304986917, 960031992366403), dashboard or Genie space; workspace folder /Workspace/Shared/inspire-ai/walks/c84_walk812c left as walk evidence.
+DONE 577e99cfc
