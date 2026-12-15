@@ -5,3 +5,4 @@ C79-JOURNEY-RED: script bug in both runs (not a product answer error); product r
 - Fix: app/scripts/live_walk/journeyWait.mjs (waitNextEnabled, pollUntil) used by journey.mjs next() and W09: Next waits 15 min and presses the wizard's own Check again once past the 6 min bound; W09 waits 8 min. No check is weakened: Next never enabling or no monitor URL still FAILs, now with the pending text in the error.
 - Test: scripts/live_walk/test/journeyWait.test.mjs, 4 cases on a fake clock (fails before: module absent; passes after, with noCompanyNames: 13 pass 0 fail). Lines: +67 src, +0 removed; tests +24. Closing grep: the only other poll loop on Next is W07 domains (grouping, no run check), left as is.
 - No new live walk, nothing created on any workspace. Coordinator reruns the walk on both profiles.
+DONE 512386d79
