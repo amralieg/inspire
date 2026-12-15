@@ -319,9 +319,16 @@ function registerImplementRoutes(app, deps) {
   // The App's service principal as the build names it: its display name, else its application id.
   const builderLabelOf = (me) => String((me && (me.displayName || me.applicationId)) || '').trim();
 
-  async function loadBuilderPrincipal(req) {
-    const got = await readMeFor(req)(await appTokenOf(req));
-    return got.ok ? got.data : {};
+  // REQ-800 (G21): one request reads the App's own identity once; the output check, the warehouse check and the builder label share the read.
+  const builderPrincipals = new WeakMap();
+  function loadBuilderPrincipal(req) {
+    if (!builderPrincipals.has(req)) {
+      builderPrincipals.set(req, (async () => {
+        const got = await readMeFor(req)(await appTokenOf(req));
+        return got.ok ? got.data : {};
+      })());
+    }
+    return builderPrincipals.get(req);
   }
 
   async function readColumnTags(req, token, warehouseId, tables) {
@@ -1367,6 +1374,11 @@ function registerImplementRoutes(app, deps) {
       const principals = principalsOf(req);
       if (I.resultTableNameError(resultTable)) throw I.badRequest(I.resultTableNameError(resultTable));
       const seen = (value, fallback) => (value === UNKNOWN ? fallback : value);
+      const builderStarted = probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
+      // REQ-800 (G21): the two reads that need nothing from the checks start with them, so they do not add a round after the source check.
+      const capabilitiesStarted = q(req, 'capabilities') === '1'
+        ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
+        : null;
       const [principalRead, features, warehousesRead, appRead] = await Promise.all([
         probe('identity', () => loadTokenPrincipal(req)),
         loadFeatures(req, probe),
@@ -1449,10 +1461,8 @@ function registerImplementRoutes(app, deps) {
       if (wantsAlert) {
         checks.alerts = { ok: features.alerts, detail: features.alerts ? 'the App can create SQL alerts' : 'the App cannot create SQL alerts in this workspace' };
       }
-      const builder = await probe('builder_identity', async () => builderLabelOf(await loadBuilderPrincipal(req)));
-      const capabilities = q(req, 'capabilities') === '1'
-        ? await probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
-        : null;
+      const builder = await builderStarted;
+      const capabilities = capabilitiesStarted === null ? null : await capabilitiesStarted;
       res.json({
         ok: Object.values(checks).every((c) => c.ok),
         // The App's principal is the identity a build runs as; a service principal has no user name, so the label falls back to the App's name.

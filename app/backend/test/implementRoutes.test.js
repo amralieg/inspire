@@ -1840,6 +1840,35 @@ test('preflight answers within its budget when one REST probe never resolves, na
   }
 });
 
+// REQ-800 (c84 walk800b, G21 3000 ms bar): the sign-in reads of one preflight are made once each, not once per check that needs the App's identity.
+test('preflight reads the App identity once per request, so the check chain stays short', async () => {
+  const reads = [];
+  const { app } = makeApp({ workspace: ({ path }) => { if (path.includes('/scim/v2/Me')) reads.push(path); return undefined; } });
+  const srv = await listen(app);
+  try {
+    const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal(got.status, 200);
+    assert.ok(reads.length <= 2, `${reads.length} sign-in reads: the token owner once, the App identity once`);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('preflight with the capability check stays within four read rounds on a slow workspace', async () => {
+  const { app } = makeApp({ sqlLatencyMs: 300, fetchLatencyMs: 300 });
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}&capabilities=1`);
+    assert.equal(got.status, 200);
+    assert.ok(got.data.capabilities, 'the capability check still answers');
+    const took = Date.now() - started;
+    assert.ok(took < 1500, `answered in ${took} ms; the identity and capability reads must not queue behind the source check`);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('preflight answers within its budget when the access reads never resolve, naming them unknown', async () => {
   const { app } = makeApp({ preflightBudgetMs: 400, statements: { 'system.information_schema': () => NEVER, __inspire: () => NEVER } });
   const srv = await listen(app);
