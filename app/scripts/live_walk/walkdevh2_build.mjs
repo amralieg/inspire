@@ -27,8 +27,9 @@ try {
     if (await em.count() && !(await em.inputValue())) { await em.fill('amr.ali@databricks.com'); await page.waitForTimeout(800); }
     const after = await page.locator('[data-output-card]').evaluateAll((l) => l.map((x) => `${x.getAttribute('data-output-card')}=${x.getAttribute('aria-checked')}`));
     await page.screenshot({ path: `${out}/shots/BLD_${vp}_${String(n).padStart(2, '0')}.png` });
-    if (steps.length && steps.at(-1).text === body.slice(0, 500) && steps.at(-1).stuck) { console.log('STUCK'); break; } steps.push({ n, cards, after, text: body.slice(0, 500), stuck: steps.length && steps.at(-1).text === body.slice(0, 500) });
-    console.log('STEP', n, JSON.stringify({ cards, after, text: (await page.locator('[role=dialog]').last().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 500) }));
+    const dlg = (await page.locator('[role=dialog]').last().innerText().catch(() => body)).replace(/\s+/g, ' ').slice(0, 500); // stuck detector compares the dialog text, not the background page
+    if (steps.length && steps.at(-1).text === dlg && steps.at(-1).stuck) { console.log('STUCK'); break; } steps.push({ n, cards, after, text: dlg, stuck: steps.length && steps.at(-1).text === dlg });
+    console.log('STEP', n, JSON.stringify({ cards, after, text: dlg }));
     const fin = page.getByRole('button', { name: /^(Build|Start build|Build now|Launch|Build MVP|Review & build)\b/i });
     const next = page.getByRole('button', { name: /^Next\b/ });
     for (let w = 0; w < 30 && await next.count() && !(await next.first().isEnabled()); w++) await page.waitForTimeout(2000);
