@@ -14,6 +14,7 @@ Regression coverage:
     E. Non-tautology probe for the negative-anchor check.
     F. Version guard: `__AGENT_VERSION__` is at least v1.1.2.
 """
+import tempfile
 import os
 import sys
 from unittest.mock import MagicMock
@@ -49,7 +50,7 @@ def _assemble(ns):
     Klass = ns["DatabricksInspire"]
     inst = Klass.__new__(Klass)
     inst.logger = MagicMock()
-    inst.notebook_output_dir = "/tmp/inspire_test_out"
+    inst.notebook_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst.max_retry_attempts = 0
     inst.inspire_database = ""
     inst.w_client = MagicMock()

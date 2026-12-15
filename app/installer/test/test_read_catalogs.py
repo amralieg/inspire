@@ -7,6 +7,8 @@ the person cannot grant on. A refused grant never fails the install.
 """
 import contextlib
 import io
+import os
+import tempfile
 import re
 import types
 import unittest
@@ -337,8 +339,9 @@ class DroppedCatalogRevokeTest(unittest.TestCase):
         with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_NO):
             kept = setup.unrevoked_drops(["a", "b", "c", "ops"], ["a", "b"], "ops")
         self.assertEqual(kept, ["c"])
-        text = setup.write_app_yaml_deploy("/tmp/feat420_app.yaml", "ops._inspire", "wh", "/n", "sp", None, None,
-                                           setup.granted_catalog_env(["a", "b"], "ops", kept))
+        with tempfile.TemporaryDirectory() as folder:
+            text = setup.write_app_yaml_deploy(os.path.join(folder, "feat420_app.yaml"), "ops._inspire", "wh", "/n", "sp", None, None,
+                                               setup.granted_catalog_env(["a", "b"], "ops", kept))
         self.assertEqual(setup.catalogs_recorded_in_app_yaml(text), ["a", "b", "c"], "run 2 without confirm must not lose c")
         with mock.patch.object(setup, "_get_widget_value", lambda name: setup.REVOKE_YES):
             self.assertEqual(setup.unrevoked_drops(["a", "b", "c"], ["a", "b"], "ops"), [], "a confirmed run records only the picks")
