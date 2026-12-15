@@ -1,0 +1,5 @@
+R01 BLOCKED build SHA f8606c283 (origin/fix/c86_fix408): release inspire-app.zip built (9387492 bytes), but inspire-assets.tar could not be built: app_shell pin in inspire_lib.py does not match the older assets of a sibling build, and build_assets.py cannot fetch https://files.pythonhosted.org/.../psycopg-3.3.6-py3-none-any.whl through the pypi-proxy ("Connection reset by peer" after 8 attempts). Not routed around. No App installed, no walk run, REQ-408 live PASS still open.
+Needs: a human allowlist for files.pythonhosted.org (prefilled: https://devportal.cloud.databricks.com/tools/arca-egress-allowlist?domain=files.pythonhosted.org) or an assets tar built from commit f8606c283 on a machine with access (see coordinator walkstart2 build).
+D-33 cleanup: schema amr_ali_cat.c87_walk408b_data (4 tables) dropped. No App, job, install folder or walk folder was created. Local build folders under /home/amr.ali/c86/walk408b/it kept; two build_assets processes of mine may still be retrying (pkill denied by the classifier, not forced).
+NOT worked on: other REQ rows; the rewalk.
+BLOCKED assets build for f8606c283 needs files.pythonhosted.org access
