@@ -329,3 +329,28 @@ test('REQ-646: the Data grid and Classify show the same catalog, schema and tabl
     }
   } finally { await cls.close(); }
 });
+
+test('C66-DOCS-EXPORT404: a schema whose table read failed is read again when it is closed and opened, and then lists its tables (must-fail on c048bab06)', async () => {
+  let calls = 0;
+  const mount = (app) => {
+    app.get('/api/catalogs', (req, res) => res.json({ catalogs: [{ name: 'alpha', readable: true, inspire_readable: true }], truncated: false }));
+    app.get('/api/catalogs/:catalog/schemas', (req, res) => res.json({ schemas: [{ name: 'sales', full_name: `${req.params.catalog}.sales`, readable: true, inspire_readable: true }] }));
+    app.get('/api/tables/:catalog/:schema', (req, res) => {
+      calls += 1;
+      if (calls === 1) return res.status(403).json({ error: 'The App cannot read this schema yet.' });
+      return res.json({ tables: [{ name: 'orders', full_name: `${req.params.catalog}.${req.params.schema}.orders`, readable: true, inspire_readable: true }], count: 1, metric_views: [] });
+    });
+  };
+  const ui = await openUi('wizStep', {}, '&step=data', { mount, ...withDraft({ dataChoice: 'choose' }) });
+  const { page } = ui;
+  try {
+    const step = page.locator('[data-wiz-step="data"]');
+    await step.getByRole('button', { name: 'Expand alpha', exact: true }).click();
+    await step.getByRole('button', { name: 'Expand alpha.sales', exact: true }).click();
+    await step.getByRole('alert').waitFor({ timeout: 15000 });
+    await step.getByRole('button', { name: 'Collapse alpha.sales', exact: true }).click();
+    await step.getByRole('button', { name: 'Expand alpha.sales', exact: true }).click();
+    await step.getByRole('checkbox', { name: 'alpha.sales.orders', exact: true }).waitFor({ timeout: 15000 });
+    assert.equal(calls, 2, 'the second open asks again');
+  } finally { await ui.close(); }
+});

@@ -89,7 +89,8 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
   const toggle = useCallback((row) => {
     const next = !open[row.fullName];
     setOpen((o) => ({ ...o, [row.fullName]: next }));
-    if (!next || kids[row.fullName]) return;
+    if (!next || (kids[row.fullName] && !kids[row.fullName].error)) return; // a read that failed is read again on the next open (C66-DOCS-EXPORT404: a refused first read must not stay on the row until a page reload)
+    if (kids[row.fullName]) setKids((k) => Object.fromEntries(Object.entries(k).filter(([n]) => n !== row.fullName)));
     const [c, s] = row.fullName.split('.');
     const path = row.type === 'CATALOG' ? `/api/catalogs/${encodeURIComponent(c)}/schemas` : `/api/tables/${encodeURIComponent(c)}/${encodeURIComponent(s)}`;
     apiFetch(`${path}?warehouse_id=${wh}&${FLAGS}`)
