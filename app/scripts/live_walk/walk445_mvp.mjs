@@ -45,10 +45,10 @@ if (o.phase === 'build') {
     const card = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: checkbox, exact: true }) }).filter({ has: page.getByRole('button', { name: button }) }).last();
     await card.getByRole('button', { name: button }).first().click(); await settle(page, 3000);
     // the wizard: Build with these choices is offered from the second step on; the last step offers All Good, Build it Now
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < 40; k++) {
       const go = page.getByRole('button', { name: LABELS.buildIt }).or(page.getByRole('button', { name: LABELS.buildNow }));
       if (await go.count() && await go.first().isEnabled()) { await go.first().click({ timeout: 8000 }).catch(async () => { await go.first().evaluate((b) => b.click()); }); break; }
-      await page.getByRole('button', { name: LABELS.next, exact: true }).first().click(); await page.waitForTimeout(2500);
+      const nx = page.getByRole('button', { name: LABELS.next, exact: true }); if (!(await nx.count())) { await page.waitForTimeout(5000); continue; } await nx.first().click(); await page.waitForTimeout(2500); // the last step has no Next: wait for the build button to enable
     }
     await settle(page, 8000);
     meta.afterBuildUrl = page.url().replace(APP, ''); const t = await text(); writeFileSync(`${o.out}/build_text.txt`, t);
