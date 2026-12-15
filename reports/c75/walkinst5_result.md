@@ -1,0 +1,2 @@
+R37 FAIL (in progress) runs 1092239584846552/1118561682374323 failed: walk list showed no c79_noread row because the walk identity lacked BROWSE; granted BROWSE on the scratch catalog; resubmitted runs 752437828638199 (1440x900) and 329991230340988 (1280x800)
+WAITING 752437828638199 329991230340988 export w7_desktop_20261215T094335Z / w7_laptop_20261215T094349Z, read refusal_row.txt and shots/W03_data_*.png
