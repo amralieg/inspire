@@ -9,12 +9,16 @@
 const { replyContent } = require('./appFeedback');
 const { parseExactJson } = require('./exactJson');
 const { within } = require('./answerWithin');
+const LB = require('./launchBoard');
 const { validateName, ruleText, DOMAIN_RULES, DOMAIN_TABLES_MAX: TABLES_MAX } = require('../../shared/domainRules.mjs');
 
 const PROMPT_TABLE_MAX = 300;
 const DEFAULT_BUDGET_MS = 45000; // one HTTP request: the Databricks Apps proxy cuts it at about 60 s
 const MODEL_TOKENS = 8000;
 const COMMENT_MAX = 160;
+// C67-START-SYNC-ROUTES: the route answers inside the 3000 ms bar. The model call (seconds) runs on the launch board; the request waits PROPOSE_WAIT_MS for it,
+// else answers 202 { state:'starting', launch_id } and the page's JSON write follows GET /api/run/launch/:id to the same body (or the same error).
+const PROPOSE_WAIT_MS = 1500;
 
 const text = (v) => (v == null ? '' : String(v).trim());
 const failure = (status, error) => Object.assign(new Error(error), { status });
@@ -148,9 +152,9 @@ async function propose(deps, req) {
 }
 
 function registerScopeDomainsRoute(app, deps, { requireToken } = deps) {
-  app.post('/api/inspire/domains/propose', requireToken, async (req, res) => {
+  app.post('/api/inspire/domains/propose', requireToken, LB.answered('domains-propose', async (req, res) => {
     try { res.json(await propose(deps, req)); } catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'The domains could not be proposed.' }); }
-  });
+  }, undefined, { waitMs: PROPOSE_WAIT_MS }));
 }
 
-module.exports = { registerScopeDomainsRoute, propose, settle, fitName, askJson, failure, text };
+module.exports = { PROPOSE_WAIT_MS, registerScopeDomainsRoute, propose, settle, fitName, askJson, failure, text };
