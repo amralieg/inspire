@@ -1,6 +1,7 @@
 // REQ-078 walk: defaults endpoint (wizard skipped), served asset hash, value/estimates and value/totals status, then Review, Build, Build next and the use-case drawer.
 // Usage: --build <short sha> [--session <finished run id>]. One screenshot per row and viewport (shots/<row>_<viewport>.png), a PASS/FAIL per row.
 import * as lib from './walklib.mjs';
+import { finishedSessions } from './walk078pick.mjs';
 
 const a = lib.args();
 const res = lib.results(a.out, { walk: 'walk078', build: a.build || '' });
@@ -49,10 +50,14 @@ for (const viewport of ['desktop', 'laptop']) {
     if (s.status !== 200) { f.push(`sessions status ${s.status}`); return; }
     const list = s.body.sessions || s.body.rows || s.body || [];
     const arr = Array.isArray(list) ? list : [];
-    const done = arr.find((x) => /complete|finish|success|done/i.test(String(x.status || x.state || ''))) || arr[0];
-    shared.sid = a.session || (done && String(done.session_id));
-    if (!shared.sid) f.push('no session found');
-    return `sessions=${arr.length} using=${shared.sid}`;
+    const cands = a.session ? [String(a.session)] : finishedSessions(arr);
+    shared.sid = '';
+    for (const sid of cands.slice(0, 6)) {
+      const r = await getJson(`/api/inspire/results?${q}&session_id=${sid}`);
+      if (r.status === 200 && r.body && r.body.results) { shared.sid = sid; break; }
+    }
+    if (!shared.sid) f.push(`no finished run with results among ${cands.length} candidates`);
+    return `sessions=${arr.length} statuses=${[...new Set(arr.map((x) => x.processing_status))].join("|")} finished=${cands.length} using=${shared.sid}`;
   });
 
   for (const [id, path, title] of [['R04', 'estimates', 'value/estimates status'], ['R05', 'totals', 'value/totals status']]) {
@@ -82,7 +87,8 @@ for (const viewport of ['desktop', 'laptop']) {
   });
 
   await row('R08', 'Build next section shows value', async (f) => {
-    const sec = page.locator('[data-build-next]');
+    const sec = page.locator('[data-build-next], [data-build-next-step]');
+    await page.getByRole('heading', { name: /Build next/ }).first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     await sec.first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => f.push('Build next section not visible'));
     if (await sec.count()) { const t = await sec.first().innerText(); if (!/value|\$|estimate/i.test(t)) f.push('Build next shows no value text'); }
   });
@@ -90,7 +96,10 @@ for (const viewport of ['desktop', 'laptop']) {
   await row('R09', 'use-case drawer shows value', async (f) => {
     await gotoRoute(`review/${shared.sid}`);
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
-    await page.locator('[role=row], tr, [data-use-case]').nth(1).click({ timeout: 20000 }).catch(async () => { await page.getByRole('checkbox', { name: /^Select / }).first().locator('xpath=ancestor::*[self::tr or @role="row"][1]').click(); });
+    const rowEl = page.getByRole('checkbox', { name: /^Select / }).first().locator('xpath=ancestor::*[self::tr or @role="row"][1]');
+    await rowEl.scrollIntoViewIfNeeded();
+    const opener = rowEl.locator('a, button:not([role=checkbox])').first();
+    if (await opener.count()) await opener.click({ timeout: 20000 }); else await rowEl.click({ position: { x: 200, y: 10 }, timeout: 20000 });
     const d = page.locator('[role=dialog]');
     await d.first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => f.push('drawer did not open'));
     if (await d.count()) { const t = await d.first().innerText(); if (!/value|\$|estimate/i.test(t)) f.push('drawer shows no value text'); }
