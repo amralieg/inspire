@@ -7,3 +7,4 @@ REQ-024 BLOCKED desktop+laptop: the first use case card (Restock Items Customers
 ISSUE (proposed Low, UNPROVEN): clicking the "Calculate value at stake" tile in the reader (1440x900, runs 1060974452952014; an earlier run 452318650881820 also saw no dialog) opened no dialog within 4 s (no [role=dialog], [aria-modal]); shot REQ-024_afterclick_desktop.png. May be the dialog uses another selector, or the bulk calculation ("0 of 35 calculated", spinner) was running; to prove, click and read the DOM for a dialog or a toast.
 NOT worked: fixing product bugs; building a valued session; REQ-065 and REQ-048 need built MVP Apps (not built here).
 Counts: PASS 1 row (REQ-066), BLOCKED 3 rows (REQ-024, REQ-065, REQ-048), FAIL 0.
+DONE e16ba9521
