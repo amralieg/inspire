@@ -6,3 +6,4 @@ R08-IMPLEMENT NOT RUN no implement body prepared in the time budget.
 R03/R04 were PASS in walkstartsync2; the plan and runplans Discover runs 36190971858307 (SUCCESS) and 1025765693523003 (SUCCESS) were read only.
 CLEANUP (D-33) done and re-listed: App inspire-c89-walkstartsync deleted; schemas amrali_semunity.inspire_c89_wsync, c89_wsync_stage, c89_wsync_src deleted; workspace folder inspire_install/c89_walkstartsync deleted; walks/ss2_* and walks/ss3_* folders deleted; every App-SP job run cancelled. Local only: it/ release folder.
 NOT WORKED ON: other REQ rows; Medium or lower issues; the accept in-flight guard fix.
+DONE bf25dbcca
