@@ -1,0 +1,10 @@
+Build da5e41680 (fix/c85_fixruncheck403, ISS-C85-02) installed as App inspire-c85-walk406 on my-gcp. Serverless walk run 666549104916042 (first run) ended INTERNAL_ERROR/FAILED with all 10 rows FAIL; re-run 260059012336887 (same script plus the 403 body captured) gave the same 10 FAILs. Details: reports/c86/walk406r_results.json.
+Cause (product, not the walk script): POST /api/run/check answers 403 {"unreadable":[2 tables],"error":"You can't read 2 source tables; ask the owner for SELECT"} with NO `permissions` list (app/backend/lib/ucReads.js lines 305 and 321 build the refusal without permissions). The wizard fix in da5e41680 raises e.body.permissions, which is undefined, so the Permission Required dialog never opens. The served JS bundle does contain the fix (body?.permissions found). The wizard stays on the Data step (Next disabled), console shows only the expected 403, no other 4xx/5xx.
+REQ-406 FAIL run 260059012336887, build da5e41680, 1440x900 and 1280x800, shots REQ-406_desktop.png/REQ-406_laptop.png: ticked orders+items under sealed, check 403, no Permission Required dialog
+REQ-407 FAIL same run and viewports, REQ-407_*.png: no dialog, so no Advanced/GRANT SQL/Copy to inspect
+REQ-408 FAIL same run and viewports, REQ-408_*.png: no dialog, schema-level GRANT not shown
+REQ-409 FAIL same run and viewports, REQ-409_*.png: 403 body has no permissions, dialog not opened
+REQ-1285 FAIL same run and viewports, REQ-1285_*.png: 403 seen, dialog not open (ISS-C85-02 still open, High). Needed fix: the 403 refusal from runReadPlan must carry `permissions` (schema-level GRANT SELECT/USE SCHEMA for the unreadable tables) like the launch check does.
+D-33 cleanup done: App inspire-c85-walk406 (delete issued, state UNAVAILABLE), catalog c85_walk406_cat (gone, verified), workspace folders inspire-install-c85-walk406 and walks_c85_walk406 (gone, verified). Jobs: only one-time submit runs 666549104916042 and 260059012336887, no persistent job. Nothing denied.
+Screenshots lived in the deleted walks folder; results.json is kept in this branch.
+DONE 

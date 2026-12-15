@@ -1,0 +1,352 @@
+{
+ "walk": "walk406",
+ "tables": [
+  "c85_walk406_cat.sealed.orders",
+  "c85_walk406_cat.sealed.items"
+ ],
+ "app": "https://inspire-c85-walk406-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T19:30:31.394Z",
+ "rows": [
+  {
+   "id": "REQ-406_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-407_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-409_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-1285_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-406_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-407_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-409_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-1285_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-Drb8Wm-K.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": false,
+    "checkBodyKeys": [
+     "unreadable",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c85_walk406_cat.sealed.items\",\"c85_walk406_cat.sealed.orders\"],\"error\":\"You can't read 2 source tables; ask the owner for SELECT\"}",
+    "shownKey": null,
+    "bundleHasFix": true,
+    "dialogOpen": false,
+    "nextDisabledBehind": true,
+    "title": "",
+    "requestBtn": 0
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  }
+ ],
+ "finished": "2026-12-15T19:32:07.634Z"
+}
