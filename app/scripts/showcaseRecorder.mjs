@@ -35,6 +35,8 @@ export async function idle(page, timeout = SHOWN_WAIT_MS) {
 }
 
 export const READ_QUIET_MS = 300;
+// a settle with no read in flight or just finished waits this long for a read the last click is about to start
+const SETTLE_FLOOR_MS = 100;
 const WATCHED = new WeakMap();
 
 function countReads() {
@@ -89,7 +91,12 @@ async function watchReads(page) {
       return true;
     }
   };
-  const count = () => { state.inflight = state.open.size; moved(); };
+  // only a change in the open requests is activity: prune() on every settle must not restart the quiet clock
+  const count = () => {
+    if (state.inflight === state.open.size) return;
+    state.inflight = state.open.size;
+    moved();
+  };
   page.on('request', (r) => { if (mine(r)) { state.open.add(r); count(); } });
   const done = (r) => { if (state.open.delete(r)) count(); };
   page.on('requestfinished', done);
@@ -127,7 +134,8 @@ export function apiWatch(page) {
     const { state, ready, prune } = await watching;
     await ready;
     prune();
-    const end = Date.now() + max;
+    const began = Date.now();
+    const end = began + max;
     while (Date.now() < end) {
       if (!(await drained(state, end - Date.now()))) return false;
       const busy = await busyFrame();
@@ -136,7 +144,7 @@ export function apiWatch(page) {
         continue;
       }
       await painted();
-      const still = quiet - (Date.now() - state.last);
+      const still = Math.max(quiet - (Date.now() - state.last), SETTLE_FLOOR_MS - (Date.now() - began));
       if (still > 0) {
         await quietFor(Math.min(still, end - Date.now()));
         continue;
