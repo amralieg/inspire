@@ -88,6 +88,7 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
+    await page.getByRole('checkbox', { name: TABLES[0], exact: true }).waitFor({ timeout: 180000 }); // walkwork2: the table list of a schema loads slowly on a fresh App
     for (const t of TABLES) {
       const cb = page.getByRole('checkbox', { name: t, exact: true });
       await cb.scrollIntoViewIfNeeded().catch(() => {});

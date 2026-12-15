@@ -1,0 +1,8 @@
+# walkwork2 result
+Build under test: dev 216e52f09 installed by installer run 141303862530271 (TERMINATED SUCCESS). App inspire-c79-walkinst1 on my-gcp: RUNNING, ACTIVE, deployed 2026-12-15T00:32Z, wizard shows go/inspire v1.6.2.
+Step 2 grants (SQL, SUCCEEDED, no refusal) to the App service principal: on catalog c78_walkdev USE CATALOG, READ METADATA, CREATE SCHEMA, CREATE TABLE; on schema c78_walkdev.c79_mvp3 USE SCHEMA, SELECT, READ METADATA, CREATE TABLE. Fixture: c79_mvp3.customers, c79_mvp3.orders.
+Discover start attempts (journey.mjs --phase start): runs 259170731004010 and 996443704392555 FAIL at W03_data (J01, J02, W01, W02 PASS): after the schema expands, the table checkboxes had not rendered within the harness's 8 s window (the table list of c79_mvp3 loads slowly). Harness fix in journey.mjs (wait up to 180 s for the first table checkbox, no product code). Run 1080912269821919 (with the fix) was still RUNNING at 1063 s.
+NOT DONE: Discover, Build MVP, the 5 rows (REQ-008, REQ-057, REQ-058, REQ-064, REQ-069) at either viewport; no MVP exists yet, so /api/app on an MVP is unchecked. The 5 row scripts named in the brief do not exist in the repo (only walkwork_probe.mjs): they must be written once an MVP is running.
+Next: when run 1080912269821919 ends, export /Workspace/Users/amr.ali@databricks.com/walks/ww2startc_20261215T004737Z (walk.log, results.json, JOURNEY_SESSION=), then journey.mjs --phase review --session ID --wait, then Build MVP for one use case.
+
+WAITING 1080912269821919 export its results folder, read JOURNEY_SESSION, then run journey review phase and Build MVP, then write the 5 row walks
