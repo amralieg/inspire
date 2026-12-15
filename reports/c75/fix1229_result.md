@@ -3,3 +3,4 @@ CALLERS: app_uses is called by viewer_gate (fixed) and access_found (skips recor
 CHECKS: test_sec02_at1_inside_gate + sec01_s6b_sources pass (12); v141_app_shell_test 1 pre-existing failure (test_a_renamed_column_is_fixed_once_by_the_model_and_the_fix_is_kept) identical on origin/dev; noCompanyNames 9/9; embed check current; bundle + both notebooks cmp; ast.parse ok.
 D-1: the decided test at line 147 (pages without datasets, sources listed -> 403) forbids "any listed source counts as read", so the fallback needs a page dataset with SQL. Unproven: the real MVP page shape (inferred from the walk report).
 LINES: src +10/-1 (shell_core.py), tests +30/-0; generated files regenerated. No workspace assets created.
+DONE 0675d8e4d
