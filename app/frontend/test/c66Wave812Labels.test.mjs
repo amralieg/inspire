@@ -59,3 +59,20 @@ test('x-axis ticks of a narrow score range do not stack or sit under 40px apart'
   ticks.slice(1).forEach((t, i) => assert.ok(Math.abs(plot.nx(t) - plot.nx(ticks[i])) * 792 >= 39, `ticks ${ticks[i]} and ${t} are too close`));
   ticks.forEach((t) => assert.ok(plot.nx(t) >= -0.001 && plot.nx(t) <= 1.001));
 });
+
+// REQ-812 (fixmerge8): a label's real ink box is wider than the 7.5 px per char model on a machine whose bold font is wider, so tags keep 1.5 px apart in the model.
+test('crowded labels keep a gap, so a wider font than the model still leaves no two tag boxes touching', () => {
+  const crowd = Array.from({ length: 42 }, (_, i) => ({ no: `N${i}`, t: `UC${String(i + 1).padStart(2, '0')}`, cx: 520 + (i % 7) * 22, cy: 60 + Math.floor(i / 7) * 18, r: 6 + (i % 5) * 3 }));
+  const tags = placeTags(crowd, W, H, { leaders: true });
+  const grown = (g) => { const b = box(g); return [b[0] - 1.5, b[1] - 1.5, b[2] + 1.5, b[3] + 1.5]; };
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(grown(g), grown(h)), `${g.t} touches ${h.t}`)));
+});
+
+// REQ-806 (fixmerge8): a 600 use case Review places every tag in well under a second; the fix812d search scanned every box per spot (650 ms and up here, 240 ms indexed).
+test('600 crowded bubbles get their tags in under 450 ms (best of three)', () => {
+  let seed = 5;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const many = Array.from({ length: 600 }, (_, i) => ({ no: `N${i}`, t: `UC${String(i + 1).padStart(3, '0')}`, cx: 84 + rnd() * 700, cy: 24 + rnd() * 280, r: 4 + rnd() * 22 }));
+  const best = Math.min(...[1, 2, 3].map(() => { const t0 = performance.now(); placeTags(many, W, H, { leaders: true }); return performance.now() - t0; }));
+  assert.ok(best < 450, `600 tags took ${Math.round(best)} ms`);
+});

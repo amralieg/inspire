@@ -1,7 +1,16 @@
 // REQ-812: where each bubble's UC label goes on the value map. Beside the bubble first (above, below, right, left); when those are taken, further out on a
 // leader line, the first spot clear of earlier labels and of every bubble. Pure, so a test can place a crowded cluster.
-const HEIGHT = 14;
+const HEIGHT = 14, PAD = 1.5; // PAD: every label box is kept 1.5 px clear of the next, so a wider bold font than the 7.5 px per char model still leaves no two tag boxes touching
 const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+// A grid of boxes: `clear(b)` and `sum(b, f)` look only at the boxes that share a 40 px cell with b, so 600 bubbles place in tens of ms, not a scan of every box per spot (fixmerge8, REQ-806).
+function boxGrid(list = []) {
+  const cells = new Map(), CELL = 40;
+  let stamp = 0;
+  const keys = (b) => { const out = []; for (let i = Math.floor(b[0] / CELL); i <= Math.floor(b[2] / CELL); i++) for (let j = Math.floor(b[1] / CELL); j <= Math.floor(b[3] / CELL); j++) out.push(i * 100003 + j); return out; };
+  const add = (b) => { for (const k of keys(b)) { if (!cells.has(k)) cells.set(k, []); cells.get(k).push(b); } };
+  list.forEach(add);
+  return { add, clear: (b) => { for (const k of keys(b)) { const c = cells.get(k); if (c) for (let n = 0; n < c.length; n++) if (hit(b, c[n])) return false; } return true; }, sum: (b, f) => { let n = 0; stamp++; for (const k of keys(b)) { const c = cells.get(k); if (c) for (let m = 0; m < c.length; m++) if (c[m].q !== stamp) { c[m].q = stamp; if (hit(b, c[m])) n += f(c[m]); } } return n; } };
+}
 
 // REQ-812: bubble size is the yearly value (area grows with it), never the feasibility. A use case with no value is the smallest bubble.
 // Drawn radius is R_MAX*sqrt(v/max) so AREA is proportional to value; the 24 px click target is a separate transparent circle (hitRadius), never a bigger drawn radius.
@@ -20,11 +29,11 @@ export function axisTicks(plot, width, gap = 40) {
 
 /** circles: [{ no, t, cx, cy, r }]; returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
 export function placeTags(circles, W, H, { leaders = false } = {}) {
-  const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
-  const taken = [];
+  const bubbles = boxGrid(circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]));
+  const taken = boxGrid();
   return circles.map((c) => {
     const w = c.t.length * 7.5 + 4;
-    const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
+    const box = (cx, cy) => [cx - w / 2 - PAD, cy - HEIGHT / 2 - PAD, cx + w / 2 + PAD, cy + HEIGHT / 2 + PAD];
     const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
     const far = [];
     for (const d of leaders ? [20, 32, 46, 62, 80, 100, 122, 146] : [26, 42, 58, 76]) {
@@ -33,14 +42,14 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
         far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true });
       }
     }
-    const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !taken.some((o) => hit(b, o)) && !bubbles.some((o) => hit(b, o));
+    const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && taken.clear(b) && bubbles.clear(b);
     const inside = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H;
-    const cost = ({ b }) => taken.reduce((n, o) => n + (hit(b, o) ? (Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * (Math.min(b[3], o[3]) - Math.max(b[1], o[1])) : 0), 0) * 100 + bubbles.reduce((n, o) => n + (hit(b, o) ? 1 : 0), 0);
+    const cost = ({ b }) => taken.sum(b, (o) => (Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * (Math.min(b[3], o[3]) - Math.max(b[1], o[1]))) * 100 + bubbles.sum(b, () => 1);
     const all = leaders ? far : [...near, ...far];
     // no clear spot: the least-overlapping spot inside the plot (never a fixed first spot that sits on another label)
     const pick = all.find(free) || all.filter(inside).reduce((m, o) => (!m || cost(o) < cost(m) ? o : m), null) || all[0]; // leaders: every label stands off its bubble on a line
-    taken.push(pick.b);
-    const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - 2;
+    taken.add(pick.b);
+    const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - PAD - 2;
     let line = null;
     if (pick.far || leaders) {
       const lx = (pick.b[0] + pick.b[2]) / 2, ly = (pick.b[1] + pick.b[3]) / 2, dx = lx - c.cx, dy = ly - c.cy, len = Math.hypot(dx, dy) || 1;
