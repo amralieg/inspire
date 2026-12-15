@@ -28,10 +28,12 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
       return { status: r2.status, ms: Date.now() - t0, body: j };
     }, { path: SUBMIT, body: r.postData() });
   });
+  // every answer to the Build POST, in arrival order: the 409 of the second press arrives before the 200 of the first, so the two are told apart by status, not by arrival
+  const answers = [];
   page.on('response', async (r) => {
-    if (r.request().method() !== 'POST' || new URL(r.url()).pathname !== SUBMIT || r.request().postData() !== sent[0] || row.first) return;
+    if (r.request().method() !== 'POST' || new URL(r.url()).pathname !== SUBMIT) return;
     let j = null; try { j = await r.json(); } catch { /* no body */ }
-    row.first = { status: r.status(), body: j };
+    answers.push({ status: r.status(), body: j });
   });
   try {
     await page.goto(`${lib.APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -60,15 +62,17 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     await page.screenshot({ path: `${a.out}/shots/${id}_before.png` }).catch(() => {});
     await fin.scrollIntoViewIfNeeded().catch(() => {});
     try { await fin.click({ timeout: 20000 }); } catch (e) { row.clickRetry = String(e.message).split('\n').slice(0, 6).join(' / ').slice(0, 500); await fin.click({ timeout: 20000, force: true }); }
-    for (let w = 0; w < 40 && !(row.first && second); w++) await page.waitForTimeout(1000);
-    row.second = second ? await second : null;
+    for (let w = 0; w < 60 && !(answers.length && second); w++) await page.waitForTimeout(1000);
+    await (second || Promise.resolve());
+    for (let w = 0; w < 60 && answers.filter((x) => x.status === 200).length + answers.filter((x) => x.status === 409).length < 2; w++) await page.waitForTimeout(1000);
     await page.waitForTimeout(3000);
   } catch (e) { row.failures.push(`step failed: ${String(e.message).split('\n').slice(0, 4).join(' / ').slice(0, 500)}`); }
-  const st = [row.first?.status, row.second?.status];
+  row.first = answers.find((x) => x.status === 200) || answers[0]; row.second = answers.find((x) => x.status === 409) || answers[1];
+  const st = answers.map((x) => x.status).sort();
   row.answers = st;
   const brief = (x) => (x ? { status: x.status, keys: Object.keys(x.body || {}), run_id: x.body?.run_id ?? x.body?.job_run_id ?? null, job_id: x.body?.job_id ?? null, error: x.body?.error || x.body?.message || null } : null);
   row.firstBrief = brief(row.first); row.secondBrief = brief(row.second);
-  if (!(st.includes(200) && st.includes(409) && st.length === 2)) row.failures.push(`answers were ${st.join(' then ')}, wanted 200 and 409`);
+  if (!(st.length === 2 && st[0] === 200 && st[1] === 409)) row.failures.push(`answers were ${st.join(' then ')}, wanted 200 and 409 (any order)`);
   const bad = log.badResponses.filter((b) => !(b === `409 POST ${SUBMIT}`));
   row.shot = `shots/${id}.png`;
   await page.screenshot({ path: `${a.out}/${row.shot}` }).catch(() => {});
