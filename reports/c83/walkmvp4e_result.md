@@ -7,3 +7,4 @@ REQ-046 PASS (unmet ask) at 1440x900 and 1280x800: Build page lists "Needs atten
 ISSUE (proposed Medium, evidence above): a vibe rebuild changed the blocking method to exact-key on a table where v2 passed, leaving the whole rebuild unpublished; and the Build page lists "Add or change features (0)" after the held ask, with no per-ask status for the Region and About asks.
 NOT WORKED ON: rerun of v3 on dev a35464e58 (would need a new install and a source table with duplicate pairs; same data would fail the same way); product code.
 CLEANUP D-33: I created no App, job, Genie space, dashboard or alert (two one-off serverless walk runs only); deleted my two result folders mvp4e_dump_* and mvp4e_dump800_*. KEPT for the coordinator: App inspire-c79-walkmvp4, inspire-live-walk-customer-2, folders /Workspace/Users/amr.ali@databricks.com/walks/mvp4d_*; shared inspire-c80-walk634n and inspire-c82-walk527 untouched.
+DONE 3a2336a90
