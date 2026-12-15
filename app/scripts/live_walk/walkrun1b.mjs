@@ -8,7 +8,9 @@ await lib.settle(page, 3000);
 const list = page.getByRole('region', { name: 'Use case list' });
 await list.locator('[data-use-case-row]').first().locator('[data-row-name]').click();
 await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-const d = page.locator('[role=dialog]'); await d.first().waitFor({ timeout: 20000 });
+await page.waitForTimeout(4000); await page.screenshot({ path: `${a.out}/shots/afterclick.png` });
+console.log('AFTER', (await page.locator('body').innerText()).replace(/\s+/g,' ').slice(0,1200));
+const d = page.locator('[role=dialog], [aria-modal=true], [data-value-dialog]'); if (!(await d.count())) { console.log('NODIALOG'); await browser.close(); process.exit(0); }
 for (let i = 0; i < 8; i++) {
   await page.waitForTimeout(4000);
   const txt = (await d.last().innerText()).replace(/\s+/g, ' ');
