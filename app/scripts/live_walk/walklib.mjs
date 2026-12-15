@@ -1,6 +1,7 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { badResponseLine } from './badResponse.mjs';
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -45,9 +46,11 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
   page.setDefaultTimeout(20000);
   page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(scrub(m.text()).slice(0, 400)); });
   page.on('pageerror', (e) => log.pageErrors.push(scrub(e.message).slice(0, 400)));
-  page.on('response', (r) => {
+  page.on('response', async (r) => {
     const u = new URL(r.url());
-    if (u.host === appHost && r.status() >= 400) log.badResponses.push(`${r.status()} ${r.request().method()} ${u.pathname}`);
+    if (u.host !== appHost || r.status() < 400) return;
+    const text = await r.text().catch(() => '');
+    log.badResponses.push(badResponseLine(r.status(), r.request().method(), u.pathname, scrub(text)));
   });
   page.on('requestfailed', (r) => {
     const u = new URL(r.url());
