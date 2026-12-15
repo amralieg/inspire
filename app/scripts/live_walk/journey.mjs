@@ -1,4 +1,4 @@
-// Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
+// Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value) | build --session <id> [--uc title] (Build MVP wizard to All Good, Build it Now; REQ-1233 walk). Docs and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
@@ -258,6 +258,28 @@ if (phase === 'review') {
     await reviewScreens(ctx0, uc, !a['read-only']); // --read-only: value dialog opened, never Recalculate/Accept
     saveMeta();
   }
+}
+
+if (phase === 'build') {
+  if (!session) throw new Error('--session required');
+  const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+  ctx0.bodies = []; ctx0.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx0.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
+  meta.posts = []; ctx0.page.on('response', (r) => { const u = new URL(r.url()); if (r.request().method() === 'POST' && u.host === new URL(APP).host) meta.posts.push(`${r.status()} ${u.pathname}`); });
+  const { page } = ctx0;
+  await openReview(ctx0);
+  const uc = a.uc || (await ucTitles(page)).filter((x) => x !== 'all')[0];
+  meta.uc = uc; note(`building use case: ${uc}`);
+  await row(ctx0, 'B01_wizard', `Build MVP wizard opens (${uc})`, async () => {
+    await rowOf(page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(page));
+  });
+  await row(ctx0, 'B02_steps', 'Build MVP wizard: every step reached with Next', async () => { await stepThrough(page, /All Good, Build it Now/); });
+  await row(ctx0, 'B03_submit', 'All Good, Build it Now submitted', async () => {
+    const b = dlg(page).getByRole('button', { name: /All Good, Build it Now/ }).first();
+    for (let w = 0; w < 40 && (await b.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+    await b.click(); await page.waitForTimeout(15000);
+    meta.afterSubmit = (await text(page)).replace(/\n+/g, ' / ').slice(0, 600);
+  });
+  saveMeta();
 }
 
 if (phase === 'start') {
