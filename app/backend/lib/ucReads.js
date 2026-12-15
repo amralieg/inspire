@@ -291,8 +291,8 @@ function uncheckedText(items) {
   return `go/inspire could not check that the App can read ${shownNames(items)}, so the run reads ${items.length === 1 ? 'it' : 'them'} as picked.`;
 }
 
-// ISS-C85-02 (REQ-406..409, REQ-1285): a refusal for tables the reader cannot read carries the grants that fix it, as `permissions`, so the wizard opens
-// Permission Required from the same payload. The reader is the person whose token ran the check, else the App (its client id).
+// ISS-C85-02 (REQ-406..409, REQ-1285): the grants that fix a table refusal, as `permissions`, so the Review run check (server.js runCheckAnswer) opens
+// Permission Required from its payload. A launch or build refusal stays { error, unreadable } (must-exclude tests). The reader is the person whose token ran the check, else the App (its client id).
 function readPermissions(req, names) {
   const person = req && req.dbTokenKind === P.PERSON_TOKEN ? String((RP.forwardedPerson(req.headers) || '')).trim() : '';
   const principal = person || String(process.env.DATABRICKS_CLIENT_ID || '').trim();
@@ -301,7 +301,7 @@ function readPermissions(req, names) {
   return { request: person ? 'person' : 'inspire', permissions: permission ? [permission] : [] };
 }
 
-const unreadableRefusal = (req, message, names) => ({ status: 403, message, unreadable: names, ...readPermissions(req, names) });
+const unreadableRefusal = (message, names) => ({ status: 403, message, unreadable: names });
 
 async function runReadPlan(dbFetch, req, reads) {
   const none = { refusal: null, skipped: [], unchecked: [], scope: null, warnings: [], uncheckedWarnings: [] };
@@ -312,9 +312,9 @@ async function runReadPlan(dbFetch, req, reads) {
   const plan = await readPlan(dbFetch, req.dbHost, req.dbToken, reads, listingsOf(req));
   if (plan.unchecked.length) console.warn(`run read check: not checked: ${plan.unchecked.join('; ')}`);
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
-  if (plan.files.length) return { ...none, refusal: unreadableRefusal(req, runUnreadableText(plan.files), plan.files) };
+  if (plan.files.length) return { ...none, refusal: unreadableRefusal(runUnreadableText(plan.files), plan.files) };
   if (plan.unreadable.length && !plan.entries.length) {
-    return { ...none, refusal: unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable) };
+    return { ...none, refusal: unreadableRefusal(runUnreadableTablesText(plan.unreadable), plan.unreadable) };
   }
   if (!plan.unreadable.length) return { ...none, unchecked: plan.unchecked, warnings, uncheckedWarnings: warnings };
   return {
@@ -330,7 +330,7 @@ async function runReadPlan(dbFetch, req, reads) {
 async function runReadRefusal(dbFetch, req, reads) {
   const plan = await runReadPlan(dbFetch, req, reads);
   if (plan.refusal) return plan.refusal;
-  return plan.skipped.length ? unreadableRefusal(req, runUnreadableTablesText(plan.skipped), plan.skipped) : null;
+  return plan.skipped.length ? unreadableRefusal(runUnreadableTablesText(plan.skipped), plan.skipped) : null;
 }
 
 const scopeMissing = (got) => SCOPE_RE.test(String(got.data.message || got.data.error || ''));

@@ -69,7 +69,7 @@ const {
   APP_TOKEN, FROM_FORWARDED_TOKEN, FROM_HEADERS, FROM_REQUEST_TOKEN, PERSON_TOKEN, SCIM_ME_PATH, forwardedTokenOf, meResponse, personTokenOf, requestPerson,
 } = require('./lib/requestPerson');
 const {
-  APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
+  APP_READ_PROBES, discoverReads, discoverWrites, listCatalogs, listSchemas, listTables, listingsOf, outputPlan, readPermissions, runReadPlan, scopeTables, skippedTablesDetail, ucMetadataParts,
   writeRefusalBody,
 } = require('./lib/ucReads');
 const { isMetricViewType, metricViewSkipLine, probeTableTypes, tableTypeOfDescribe, tableTypeUnknownLine, TYPE_CHECK_BUSY_REASON, UNUSABLE_REASON } = require('./lib/metricViews');
@@ -2428,7 +2428,9 @@ async function runCheckAnswer(req, params) {
       // RC7W-W1b-09: Review asks once: every table it named that the person cannot read, listable or not (the person already holds these names).
       const asked = new Set(String(params['01_uc_metadata'] || '').split(',').map((n) => n.trim().toLowerCase()));
       const all = (reads.refusal.lost || []).filter((n) => asked.has(String(n).toLowerCase()));
-      const { refusal } = reads;
+      // ISS-C85-02 (REQ-406): a table refusal at Review names the grants that fix it, so Permission Required opens; a file has no grant to name.
+      const tables = (reads.refusal.unreadable || []).filter((n) => !String(n).startsWith('/'));
+      const refusal = reads.refusal.permissions || !tables.length ? reads.refusal : { ...reads.refusal, ...readPermissions(req, tables) };
       return (res) => PM_ERROR.sendFailure(res, refusal.status, refusal.message, { ...refusalExtra(refusal), ...(all.length ? { unreadable_all: all } : {}) });
     }
     const body = { permissions: [...model, ...access.permissions], warnings: access.warnings, capabilities: await runCapabilities(req, params) };
