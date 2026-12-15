@@ -3,4 +3,5 @@ C86-VALUE-RECORDS0 PASS build v1.6.2 (fix 83cf6f931, branch head 91752a2d6), App
 Served assets = installed build: index-DSaP9MBH.js and index-DW2VG1eW.css (served list in start1 walk, same files as app/frontend/dist). Setup wizard skipped: the walk's Home and Start rows loaded with no Setup screen (the /api/defaults endpoint itself needs the App's OAuth token, not readable here, so not curl-checked).
 Earlier attempt run 837117427172072 FAILED on the walk script, not the App: it clicked the list row's value button hidden under the open drawer. Fixed in app/scripts/live_walk/walkvaluerecords.mjs (use the drawer's data-value-calculate-again button first); no App code change.
 Lines: +4 -1 (walk script), no tests added (walk script has no dry-run test).
-Cleanup D-33 (see below for done state).
+Cleanup D-33 done: deleted App inspire-c89-fixrecords, workspace folders inspire-install-c89-fixrecords, walks_c89_fixrecords1 and /Workspace/Shared/inspire-ai/apps/inspire-c89-fixrecords, schemas amr_ali_cat.c89_fixrecords1_tmp and amr_ali_cat.c89_fixrecords1_fx (verified gone). Not deleted: the Discover's 2 use-case rows for session 1797376763087984576 in the shared _inspire tables (no documents were generated; a row delete in the shared database is left to the coordinator).
+DONE f5d09acee6
