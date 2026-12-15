@@ -4,3 +4,4 @@ REQ-C65-005-Review PASS ui-flow probe 0 smallTargets/plainChoices/hiddenUnderFoo
 Note: probe footer test (uiFlowProbe change, D-65005) NOT changed; waits on Opus approval.
 NOT WORKED ON: dark theme, other REQ rows, code changes.
 D-33 cleanup PASS: App inspire-c86-fixc65005 deleted (state DELETING), install folder, App bundle folder, shared notebook folder and my walk folders removed on my-aws. No catalog or volume named c86_fixc65005 exists. No installer job found by name; the MVP jobs on the workspace belong to other principals' sessions and were left alone.
+DONE 1a2a1b674
