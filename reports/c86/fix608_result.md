@@ -15,3 +15,4 @@ REQ608_demo3_laptop PASS 1280x800, card "TPC-DS Retail", shot REQ608_demo3_lapto
 
 Walk script: `app/scripts/live_walk/walk608.mjs` (needs `uiFlowProbeSrc.mjs`, a copy of the probe, next to it at submit time; walk_task copies only .mjs).
 D-33 cleanup: deleted App inspire-c86-fix608 (state DELETING at report time), workspace folder inspire_install_c86fix608, walk result folders walk608_20261215T195225Z and walk608_20261215T195426Z. No jobs, schemas, Genie spaces, dashboards or alerts were created beyond those. Failed first runs: installer run 39766816704481 (installer lacked its release tag, re-stamped) and walk run 9302313169810 (probe file not copied); both are one-off runs.
+DONE 7323845ed
