@@ -95,10 +95,13 @@ async function launch(opts = {}) {
   try {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, ...(o.latency ? { DATABRICKS_APP_NAME: 'inspire' } : {}) });
     const sent = Date.now();
-    const resp = await fetch(`${inspire.url}${o.route || '/api/run'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
+    const ask = () => fetch(`${inspire.url}${o.route || '/api/run'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
       body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
+    // C67-START-SYNC-ROUTES: the run check answers `check_pending` within 3000 ms and the wizard asks again; a launch of the check asks until it settles
+    let resp = await ask();
+    let data = await resp.json();
+    for (let i = 0; o.route === '/api/run/check' && data.check_pending && i < 120; i += 1) { await new Promise((r) => setTimeout(r, 250)); resp = await ask(); data = await resp.json(); }
     const calls = workspace.calls;
-    const data = await resp.json();
     return { sent, status: resp.status, ended: Date.now(), data, text: JSON.stringify(data), calls, live,
       jobs: calls.filter((c) => JOB.test(new URL(`http://x${c.path}`).pathname)) };
   } finally {
