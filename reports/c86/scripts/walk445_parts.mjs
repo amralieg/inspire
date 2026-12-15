@@ -15,7 +15,7 @@ export function parseWalkArgs(a) {
   const vp = a.vp || 'desktop';
   if (!['desktop', 'laptop'].includes(vp)) throw new Error('--vp must be desktop or laptop');
   if (a['value-sql'] && !a.warehouse) throw new Error('--value-sql needs --warehouse');
-  return { phase, session: String(a.session), uc: a.uc || '', vp, out: a.out, valueSql: a['value-sql'] || '', warehouse: a.warehouse || '' };
+  return { phase, session: String(a.session), uc: a.uc || '', vp, out: a.out, valueSql: a['value-sql'] || '', keep: !!a.keep, warehouse: a.warehouse || '' };
 }
 export const reviewHash = (session) => `#/review/${session}`;
 export const buildHash = (session, uc = '') => `#/build/${session}${uc ? '/' + uc : ''}`;
@@ -34,3 +34,7 @@ export function sameValue(shown, sql, tol = 0.01) {
 }
 // one result line "<id> PASS|FAIL|BLOCKED <evidence>"
 export const resultLine = (id, rag, evidence) => `${id} ${rag} ${String(evidence).replace(/\s+/g, ' ').slice(0, 300)}`;
+// the use case id the confirm dialog asks to type ("Type AI024UC002 to confirm"); '' when the dialog names none
+export const confirmId = (text) => (/Type\s+([A-Za-z0-9_-]+)\s+to confirm/i.exec(String(text || '')) || [])[1] || '';
+// a generated App that answers an HTTP error page instead of its screens
+export const appDown = (text) => /\b(HTTP\s*)?(500|502|503)\b.*(error|unavailable)|internal server error|app (is )?(not running|unavailable)/i.test(String(text || '').slice(0, 800));
