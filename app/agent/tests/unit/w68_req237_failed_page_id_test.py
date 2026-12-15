@@ -11,3 +11,13 @@ def test_a_failed_app_fit_error_never_shows_a_page_id(agent_ns):
 def test_ordinary_words_after_page_are_kept(agent_ns):
     text = agent_ns["implement_status_error"]("the landing page is missing a title")
     assert "landing page is missing a title" in text, text
+
+
+def test_a_failed_app_build_names_the_page_and_keeps_its_reason(agent_ns):
+    """C82-MVP-GENIEFIT. Fail-pre: the error stopped at "no page is left to show", so the person could not tell which page or why."""
+    raw = ("the App still failed after 3 Genie rounds: the App was run at its default filters and the App files do not hold together: "
+           "no page is left to show; page ai009uc004: table cards in segment_cards reads cat._s.t__segments; point its dataset at that table")
+    text = agent_ns["implement_status_error"](raw, "Regions to decide")
+    assert 'the "Regions to decide" page' in text and "table cards in segment_cards reads a table" in text, text
+    assert "ai009uc004" not in text and "cat._s" not in text, text
+    assert "a page: table cards" in agent_ns["implement_status_error"](raw), "without a use case name the page is still not shown by its id"
