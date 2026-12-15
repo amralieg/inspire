@@ -78,7 +78,7 @@ def test_the_mvps_are_built_in_the_mvp_folder_the_schema_mode_installer_made_und
     """C67-MVP-BUILD-FAIL: the App principal manages only <App folder>/mvp in schema mode, so Implement builds there when it exists."""
     inst = _inspire(agent_ns)
     monkeypatch.setattr(agent_ns["JobLauncher"], "get_current_notebook_path",
-                        staticmethod(lambda: "/Users/me/inspire-ai/dbx_inspire_ai_agent"))
+                        staticmethod(lambda: "/Users/someone@example.com/inspire-ai/dbx_inspire_ai_agent"))
     seen = []
 
     def status(path):
@@ -88,7 +88,7 @@ def test_the_mvps_are_built_in_the_mvp_folder_the_schema_mode_installer_made_und
         raise RuntimeError(f"RESOURCE_DOES_NOT_EXIST: {path}")
 
     inst.w_client = types.SimpleNamespace(workspace=types.SimpleNamespace(get_status=status))
-    root = agent_ns["canonical_workspace_path"]("/Users/me/inspire-ai")
+    root = agent_ns["canonical_workspace_path"]("/Users/someone@example.com/inspire-ai")
     has_mvp, inst._implement_root_dir = True, ""
     assert inst._implement_root() == f"{root}/mvp"
     assert inst._implement_mvp_dirs(UC, (5150, "N01-U01", 1))["use_case"].startswith(f"{root}/mvp/acme/session_5150/")

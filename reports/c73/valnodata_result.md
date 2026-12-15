@@ -1,4 +1,0 @@
-C72-VALUE-NODATA FIXED d4f0d30fe app/backend/test/valueCasePlanFallback.test.js:"C72-VALUE-NODATA: a model filter that matches no row does not empty the plan of a table with rows" (fails on dev, passes after); second test "a table with no rows is skipped but carries a manual plan" covers Next-enabled path (dialog uses manual_plan).
-REQ-102 BLOCKED live walk not run (no scratch App install within budget); coordinator to verify on serverless/installed build. Root cause: model case_filter (entity phrase guessed as column value) emptied grouped counts; closing grep of "found no" shows one producer (implementRoutes.js case-plan) and two consumers (CalculateValueDialog, valueBulk).
-Local checks: noCompanyNames pass; valueCasePlanFallback + c25NoDate pass; c49 UI tests need playwright browser (absent here); dist rebuilt; notebook bundle no diff.
-DONE d4f0d30fe
