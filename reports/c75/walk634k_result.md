@@ -9,4 +9,4 @@ R05 FAIL alert exists and is scheduled: alerts list returned [] after generation
 
 Product defects (not fixed, per brief): (1) generated App answers 500 on GET /api/app and shows "could not start"; (2) dashboard datasets reference unbound filter parameters filter_2 / filter_3; (3) generation creates no alert. Root causes not investigated. Not worked on: App 500 root cause (App logs not read), my-uae, my-aws, product code.
 
-DONE
+DONE fbd2edea4
