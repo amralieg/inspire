@@ -1,6 +1,7 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { normalizeApp } from './walkapp.mjs';
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -20,7 +21,7 @@ export function args(argv = process.argv.slice(2)) {
   return out;
 }
 
-export const APP = (process.env.WALK_APP || '').replace(/\/$/, '');
+export const APP = normalizeApp(process.env.WALK_APP);
 const TOKEN = process.env.WALK_TOKEN || '';
 const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 
