@@ -23,9 +23,17 @@ test('RC7W-W1a-01: labels/progress answers in under 2 s while the App token refr
 test('RC7W-W1a-07: the launch read, write, app-access and model checks run side by side, not one after another', async () => {
   S.reset({ managers: ['l@example.com'], notebookPresent: true });
   S.state.fetchDelayMs = 300;
+  // REQ-793: a launch answers 202 after LAUNCH_ANSWER_MS (8 s); 300 ms per call makes this launch longer, so the answer wait is raised here
+  // (as launchLedger.test.js does) to see the whole launch. The assertions below are unchanged.
+  process.env.INSPIRE_LAUNCH_ANSWER_MS = '60000';
   const params = { '00_business_name': 'Acme', '01_uc_metadata': 'main', '02_inspire_database': S.APP_DB, '14_session_id': '7300', '15_operation': 'Discover Use Cases' };
   const t0 = Date.now();
-  const r = await S.request('POST', '/api/run', { person: 'l@example.com', body: { params } });
+  let r;
+  try {
+    r = await S.request('POST', '/api/run', { person: 'l@example.com', body: { params } });
+  } finally {
+    delete process.env.INSPIRE_LAUNCH_ANSWER_MS;
+  }
   S.state.fetchDelayMs = 0;
   assert.equal(r.status, 200, r.text.slice(0, 300));
   // the checks end where the notebook publish starts: its first call is the first workspace/get-status

@@ -54,7 +54,7 @@ function prefixCheckAt(text, at) {
 
 function frontendPaths(app = APP) {
   const files = [...sourceFiles(path.join(app, 'frontend', 'src'), ['.js', '.jsx']), ...sourceFiles(path.join(app, 'scripts'), ['.js', '.mjs'])]
-    .filter((file) => path.basename(file) !== path.basename(LISTS));
+    .filter((file) => path.basename(file) !== path.basename(LISTS) && !/[/\\]test[/\\]/.test(path.relative(app, file)));
   const found = new Map();
   for (const file of files) {
     const text = withoutComments(fs.readFileSync(file, 'utf8'));

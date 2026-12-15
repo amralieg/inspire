@@ -20,7 +20,7 @@ export const spec = {
     const labels = await page.locator('[data-value-map] [data-map-label]').count();
     c.ok(labels === bubbles.length, `labels ${labels} != bubbles ${bubbles.length}`);
     const out = await page.locator('[data-value-map] [data-map-label]').evaluateAll((l) => { const s = l[0]?.ownerSVGElement?.getBoundingClientRect(); return l.filter((e) => { const r = e.getBoundingClientRect(); return s && (r.left < s.left - 1 || r.right > s.right + 1 || r.top < s.top - 1 || r.bottom > s.bottom + 1); }).length; });
-    c.ok(out === 0, `${out} label(s) outside the chart`);
+    c.ok(out === 0, `labels outside the chart: ${out}`);
     return c.failures;
   },
 };
