@@ -62,6 +62,7 @@ function makeApp(overrides = {}, { mount } = {}) {
   const flagged = [];
   const appCalls = [];
   const launches = [];
+  const recordedLaunches = [];
   const catalogLists = [];
   const state = {
     implementColumns: IMPLEMENT_COLUMNS.map(([name]) => name),
@@ -350,6 +351,7 @@ function makeApp(overrides = {}, { mount } = {}) {
       '14_session_id': sid,
       ...(session.table_scope ? { '17_table_scope': session.table_scope } : {}),
     }),
+    recordLaunchOrStop: async (_h, token, record, cancelToken) => { recordedLaunches.push({ record, token, cancelToken }); return { recorded: true }; },
     triggerInspireNotebookJob: async (_h, _t, args) => {
       jobs.push(args);
       if (state.triggerDelayMs) await new Promise((r) => setTimeout(r, state.triggerDelayMs)); // a slow workspace: the job start answers late
@@ -501,7 +503,7 @@ function makeApp(overrides = {}, { mount } = {}) {
   });
   app.get('/api/inspire/value', (_req, res) => res.json(state.value || { use_cases: {}, run: { at_stake: [], saved: [], mvps_measured: 0 } }));
   app.get('/api/inspire/value/estimates', (_req, res) => res.json(state.valueEstimates || { use_cases: {}, totals: { estimated: {} } }));
-  return { app, sqlCalls, fetches, jobs, state, altered, flagged, appCalls, launches, catalogLists };
+  return { app, sqlCalls, fetches, jobs, state, altered, flagged, appCalls, launches, recordedLaunches, catalogLists };
 }
 
 // Business profiles as the App shares them (REQ-364 to REQ-366). state.profiles holds the saved rows; state.profileSaves records each save the page sent.

@@ -233,6 +233,7 @@ async function triggerDemoDataPipeline(
     ensureInspireNotebookPublished,
     resolveWorkspaceNotebookObjectPath,
     launchedBy = '',
+    recordLaunchOrStop = null,
   },
 ) {
   const desc = String(description || '').trim();
@@ -328,12 +329,18 @@ async function triggerDemoDataPipeline(
   }
   const { run_id: runId } = await runResp.json();
   rememberViewer(runId, viewer);
+  // C77-RUN-GET-403-WALKSP: GET /api/run/:id answers only runs in the launch record, so this run is recorded (or stopped) like every other launch.
+  const launch = recordLaunchOrStop
+    ? await recordLaunchOrStop(host, token, { runId, jobId, runType: 'demo_pipeline', inspireDatabase: inspireDb, sessionId: sid, openedSession: false, launchedBy: launchedBy || 'unknown' }, token)
+    : { recorded: false };
 
   return {
     session_id: sid,
     job_id: jobId,
     run_id: runId,
     job_run_url: databricksJobRunUrl(host, jobId, runId),
+    launcher_recorded: launch.recorded,
+    ...(launch.warning ? { warnings: [launch.warning] } : {}),
     viewer_granted: viewer.granted,
     ...(viewer.note ? { viewer_note: viewer.note } : {}),
     pipeline: {

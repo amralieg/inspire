@@ -178,6 +178,7 @@ function registerImplementRoutes(app, deps) {
     fetchInspireSessionWidgetRow,
     notebookParamsFromSessionForGenerateRun,
     triggerInspireNotebookJob,
+    recordLaunchOrStop = async () => ({ recorded: false }), // the App passes the real one; a bare harness records nothing
     splitInspireDatabase,
     databricksJobRunUrl,
     ensureTableColumns,
@@ -3902,12 +3903,15 @@ function registerImplementRoutes(app, deps) {
         throw err;
       }
       rememberViewer(data.run_id, viewer);
+      // C77-RUN-GET-403-WALKSP: the re-run is recorded (or stopped) so GET /api/run/:id answers it.
+      const launch = await recordLaunchOrStop(req.dbHost, req.dbToken, { runId: data.run_id, jobId, runType: 'implement', inspireDatabase: `${catalog}.${schema}`, sessionId: sid, openedSession: false, launchedBy: (await personOf(req)).username || 'unknown' }, req.dbToken);
       res.json({
         run_id: data.run_id,
         job_id: latest.job_id,
+        launcher_recorded: launch.recorded,
         job_run_url: databricksJobRunUrl(req.dbHost, latest.job_id, data.run_id),
         notebook_params: notebookParams,
-        ...(warning ? { warning } : {}),
+        ...(warning || launch.warning ? { warning: [warning, launch.warning].filter(Boolean).join('; ') } : {}),
         viewer_granted: viewer.granted,
         ...(viewer.note ? { viewer_note: viewer.note } : {}),
       });

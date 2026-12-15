@@ -57,3 +57,45 @@ test('must-exclude: with no App database configured, nothing is recorded by desi
   assert.equal(got.body.launcher_recorded, false);
   assert.equal(cancels(got.calls).length, 0, 'a missing database is not a failed write');
 });
+
+// C77-RUN-GET-403-WALKSP: GET /api/run/:id answers only runs in the launch record, so every site that starts a run job records it.
+// Sites: triggerInspireNotebookJob (cases 2a/2b above), the demo data pipeline, and the Implement re-run.
+test('(3) the demo data pipeline records its run through recordLaunchOrStop and surfaces a warning (fail-pre: the run is never recorded, so GET /api/run/:id answers 403)', async () => {
+  const { triggerDemoDataPipeline } = require('../lib/demoDataPipeline');
+  const fetcher = async (host, token, url) => {
+    if (url === '/api/2.0/clusters/list') return { ok: true, json: async () => ({ clusters: [] }) };
+    if (url === '/api/2.1/jobs/create') return { ok: true, json: async () => ({ job_id: 7 }) };
+    if (url === '/api/2.1/jobs/run-now') return { ok: true, json: async () => ({ run_id: 9 }) };
+    return { ok: true, json: async () => ({}) };
+  };
+  const seen = [];
+  const out = await triggerDemoDataPipeline(fetcher, () => 'https://h/run', 'https://h', 'app-token', {
+    description: 'A retailer with stores', businessName: 'Acme Retail', inspireDatabase: 'main._inspire', sessionId: '2001', cluster_id: '',
+    resolveWorkspaceNotebookObjectPath: async (host, token, p) => p, notebookPath: '/Shared/x/dbx_inspire_ai_agent', launchedBy: 'pat.lee',
+    recordLaunchOrStop: async (host, token, record, cancelToken) => { seen.push({ record, token, cancelToken }); return { recorded: false, warning: 'could not record' }; },
+  });
+  assert.equal(seen.length, 1, 'the run is recorded once');
+  assert.deepEqual(seen[0].record, { runId: 9, jobId: 7, runType: 'demo_pipeline', inspireDatabase: 'main._inspire', sessionId: '2001', openedSession: false, launchedBy: 'pat.lee' });
+  assert.equal(seen[0].token, 'app-token');
+  assert.equal(seen[0].cancelToken, 'app-token', 'the credential that submitted the run stops it');
+  assert.deepEqual(out.warnings, ['could not record']);
+  assert.equal(out.launcher_recorded, false);
+});
+
+test('(4) the Implement re-run records its run through recordLaunchOrStop (fail-pre: no record, so GET /api/run/:id answers 403)', async () => {
+  const { makeApp, listen } = require('./support/implementApp');
+  const made = makeApp({ history: [{ spec_version: 2, status: 'ready', use_case_id: 'N01-U01', job_id: 77, spec_json: '{}', genie_widgets: '[]' }], job: { job_id: 77, settings: { name: 'j', tasks: [] } } });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/implement/rerun?inspire_database=main.inspire&warehouse_id=wh1&session_id=42&use_case_id=N01-U01`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"overrides":{}}' });
+    const body = await resp.json();
+    assert.equal(resp.status, 200, JSON.stringify(body));
+    assert.equal(made.recordedLaunches.length, 1, 'the re-run is recorded once');
+    const { record, token, cancelToken } = made.recordedLaunches[0];
+    assert.deepEqual({ runId: record.runId, jobId: record.jobId, runType: record.runType, inspireDatabase: record.inspireDatabase, sessionId: record.sessionId }, { runId: 501, jobId: 77, runType: 'implement', inspireDatabase: 'main.inspire', sessionId: '42' });
+    assert.equal(token, cancelToken);
+    assert.equal(body.launcher_recorded, true);
+  } finally {
+    await srv.close();
+  }
+});
