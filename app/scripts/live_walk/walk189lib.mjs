@@ -23,9 +23,11 @@ export function appUrlFromHistory(body, useCaseId) {
 }
 // A Genie answer: the page text grew past what it was when the question was sent and holds no error text.
 export const ANSWER_ERR = /(Traceback|Something went wrong|Internal Server Error|could not|couldn.t|failed|error)/i;
+// The waiting card ("Reading your question... 6 s so far: answers usually take 20 to 90 seconds") grows the text too but is not an answer.
+export const ANSWER_PENDING = /(Reading your question|so far: answers usually take|answers usually take \d+ to \d+ seconds)/i;
 export function genieAnswered(before, after, question) {
   const added = after.split(before).join('').replace(question, '').trim();
-  return added.length >= 20 && !ANSWER_ERR.test(added);
+  return added.length >= 20 && !ANSWER_ERR.test(added) && !ANSWER_PENDING.test(added);
 }
 // A vibe change shows when its marker word is on the rebuilt page and was not there before.
 export function vibeShows(before, after, marker) {

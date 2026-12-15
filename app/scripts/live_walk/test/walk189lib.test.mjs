@@ -14,6 +14,7 @@ test('genieAnswered: grown text passes; same text, short text and error text fai
   assert.equal(genieAnswered('page', `page${q}`, q), false);
   assert.equal(genieAnswered('page', `page${q}ok`, q), false);
   assert.equal(genieAnswered('page', `page${q}Something went wrong while answering the question.`, q), false);
+  assert.equal(genieAnswered('page', `page${q}Reading your question...6 s so far: answers usually take 20 to 90 seconds`, q), false); // the waiting card is not an answer
 });
 test('vibeShows needs the marker after and not before, any case', () => {
   assert.equal(vibeShows('Orders', 'Orders Sunrise', 'sunrise'), true);
