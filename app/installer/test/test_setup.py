@@ -2143,3 +2143,24 @@ class ServicePrincipalOnlyTest(unittest.TestCase):
     def test_the_app_user_scopes_are_only_the_ones_a_person_sends_as_themselves(self):
         self.assertEqual(sorted(setup.INSPIRE_APP_OWN_SCOPES),
                          ["apps", "catalog.catalogs:read", "catalog.schemas:read", "catalog.tables:read", "files", "sql", "workspace.workspace"])
+
+
+class UnpackBundleStageTest(unittest.TestCase):
+    def test_each_unpack_uses_its_own_stage_folder_and_removes_it(self):
+        import zipfile
+        shared = os.path.join(tempfile.gettempdir(), "inspire_ws_zip_stage")
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as folder:
+                source = os.path.join(folder, "bundle.zip")
+                with zipfile.ZipFile(source, "w") as zf:
+                    zf.writestr("app.yaml", "command: []\n")
+                root = os.path.join(folder, "root")
+                os.makedirs(root)
+                stages = []
+                real = tempfile.mkdtemp
+                with mock.patch.object(tempfile, "mkdtemp", lambda *a, **k: stages.append(real(*a, **k)) or stages[-1]):
+                    dest = setup._unpack_bundle(source, root)
+                self.assertTrue(os.path.isfile(os.path.join(dest, "app.yaml")))
+                self.assertEqual(len(stages), 1)
+                self.assertNotEqual(stages[0], shared)
+                self.assertFalse(os.path.exists(stages[0]), "the private stage is removed after the copy")

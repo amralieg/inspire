@@ -570,7 +570,18 @@ def _normalize_bundle_root(extracted_dir):
     return extracted_dir
 
 
-def _unpack_bundle(source_zip, bundle_root, stage="/tmp/inspire_ws_zip_stage"):
+def _unpack_bundle(source_zip, bundle_root, stage=None):
+    # One private folder per call: a fixed /tmp path collides between concurrent runs and users.
+    own_stage = stage is None
+    stage = stage or tempfile.mkdtemp(prefix="inspire_ws_zip_")
+    try:
+        return _unpack_bundle_from(source_zip, bundle_root, stage)
+    finally:
+        if own_stage:
+            shutil.rmtree(stage, ignore_errors=True)
+
+
+def _unpack_bundle_from(source_zip, bundle_root, stage):
     if os.path.exists(stage):
         shutil.rmtree(stage)
     os.makedirs(stage, exist_ok=True)

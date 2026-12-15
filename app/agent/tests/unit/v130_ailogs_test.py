@@ -1,6 +1,7 @@
 """v1.3.0 _ailogs in Semunity's design: one row per attempt (retries, cascade hops, probes), a terminal
 exhausted row, no row for a cache hit, agent = inspire; the AtomicWriter spool inserts outside the lock,
 caps chunks by bytes, re-sends through an insert-only MERGE, quarantines, and a JSONL fallback."""
+import tempfile
 import ast
 import hashlib
 import json
@@ -128,7 +129,7 @@ def test_retry_on_the_same_model_is_a_new_attempt(agent_ns, recorder, monkeypatc
 def test_cache_hit_writes_no_row(agent_ns, recorder):
     spark = LlmSpark(responder=lambda query, args: "fresh")
     agent = _agent(agent_ns, spark)
-    agent._llm_cache_dir = "/tmp/inspire-cache-test"
+    agent._llm_cache_dir = tempfile.mkdtemp(prefix="inspire_test_")
     agent._llm_cache_get = lambda prompt, endpoint, params: "from cache"
     assert agent._call_ai_query("hi", "T") == "from cache"
     assert recorder.rows == [] and spark.calls == []
