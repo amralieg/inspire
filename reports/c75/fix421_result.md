@@ -1,0 +1,2 @@
+REQ-421 PASS no change needed: base origin/dev 3c3abc2c3, `python -m pytest -q -p no:cacheprovider --timeout=600 app/agent/tests/unit/v120_metadata_only_guard_test.py` -> "72 passed in 716.47s (0:11:56)". 0 failures, so the reported 16 (KeyError app_shell:shell_facts.py, exec(compile) site) do not reproduce on dev. Note: the file lives at app/agent/tests/unit/, not app/agent/tests/ as in the report (the brief path does not exist). Run took ~12 min, near the 600s --timeout per-test limit is not hit (per test).
+DONE 3c3abc2c3
