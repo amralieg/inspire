@@ -114,3 +114,15 @@ for (const [held, asked] of PAIRS) {
     assert.deepEqual(table.rows.slice(2).map((r) => r.use_case_id), [held]);
   });
 }
+
+// REQ-800 (G21): the preflight asks both id forms at once and keeps the asked form's rows when it has any.
+test('eitherIdRowsTogether asks both forms at once and prefers the asked form when it has rows', async () => {
+  const { eitherIdRowsTogether } = require('../lib/useCaseLookup');
+  const asked = [];
+  const rows = await eitherIdRowsTogether('N01-U01', async (id) => { asked.push(id); return [{ id }]; });
+  assert.equal(asked.length, 2);
+  assert.deepEqual(rows, [{ id: 'N01-U01' }]);
+  const other = await eitherIdRowsTogether('N01-U01', async (id) => (id === 'N01-U01' ? [] : [{ id }]));
+  assert.equal(other.length, 1);
+  assert.notEqual(other[0].id, 'N01-U01');
+});

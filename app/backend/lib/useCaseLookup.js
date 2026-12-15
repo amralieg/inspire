@@ -19,10 +19,18 @@ async function eitherIdRows(useCaseId, read, found = hasRows) {
   return (await eitherIdFound(useCaseId, read, found)).rows;
 }
 
+// REQ-800 (G21): the same answer as eitherIdRows with both forms asked at once, for a read whose round counts more than one extra statement.
+async function eitherIdRowsTogether(useCaseId, read, found = hasRows) {
+  const [asked, other] = storedForms(useCaseId);
+  if (!other) return read(asked);
+  const [rows, again] = await Promise.all([read(asked), read(other)]);
+  return found(rows) || !found(again) ? rows : again;
+}
+
 // The id the saved rows hold for the asked use case (either form), else the asked id.
 function savedIdOf(rows, asked) {
   const held = (Array.isArray(rows) ? rows : []).map((r) => String((r && r.use_case_id) ?? '').trim()).find((id) => id && sameUseCaseId(id, asked));
   return held || asked;
 }
 
-module.exports = { eitherIdFound, eitherIdRows, savedIdOf };
+module.exports = { eitherIdFound, eitherIdRows, eitherIdRowsTogether, savedIdOf };

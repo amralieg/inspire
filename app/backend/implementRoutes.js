@@ -20,7 +20,7 @@ const { appShellCatalog, bundledBuildStamp, lakebaseCatalogOf } = require('./lib
 const { heldOn } = require('./lib/spCatalogs');
 const { moneyStatements, moneyView, moneyWithheld } = require('./lib/implementMoney');
 const FB = require('./lib/appFeedback');
-const { eitherIdFound, eitherIdRows, savedIdOf } = require('./lib/useCaseLookup');
+const { eitherIdFound, eitherIdRows, eitherIdRowsTogether, savedIdOf } = require('./lib/useCaseLookup');
 const { sameUseCaseId, storedForms } = require('../shared/useCaseId.mjs');
 const { specVibeAsks } = require('../frontend/src/lib/vibeLimits.js');
 const { chosenTableScopes } = require('../frontend/src/lib/tableScope.js');
@@ -370,11 +370,11 @@ function registerImplementRoutes(app, deps) {
     return ((await describedRows(host, token, warehouseId, table, statementFor)) || []).map(I.parseImplementRow);
   }
 
-  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false) {
+  async function loadHistory(host, token, warehouseId, catalog, schema, sid, useCaseId, lean = false, together = false) {
     const table = I.implementTableName(catalog, schema);
     // REQ-569: one use case is read by the asked id, then by its other form when the session saved that one.
     if (!useCaseId) return implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, null, existing, lean));
-    return eitherIdRows(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)));
+    return (together ? eitherIdRowsTogether : eitherIdRows)(useCaseId, (id) => implementRows(host, token, warehouseId, table, (existing) => I.implementHistoryStatement(table, sid, id, existing)));
   }
 
   // The build record is the App's own tracking table, so it is read as the App, as the Build page's status and history read it. The
@@ -546,7 +546,7 @@ function registerImplementRoutes(app, deps) {
     const { inspire_database, catalog, schema } = dbOf(req, splitInspireDatabase);
     if (!I.sameTable(table, I.sharedDefaultResultTable(inspire_database, useCaseId))) return null;
     const sid = sessionIdOf(req);
-    const rows = history || await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
+    const rows = (await history) || await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId);
     if (!I.carriesSharedDefault(table, rows, inspire_database, useCaseId)) return null;
     const holder = await loadResultTableHolder(req, warehouseId, catalog, schema, table);
     return I.resultTableMove(table, holder, { inspireDatabase: inspire_database, sessionId: sid, useCaseId, history: rows });
@@ -1380,6 +1380,20 @@ function registerImplementRoutes(app, deps) {
       const capabilitiesStarted = q(req, 'capabilities') === '1'
         ? probe('capabilities', () => loadCapabilities(req, [appName || mergeApp ? 'app' : '', wantsGenie && 'genie_space', wantsDashboard && 'dashboard', wantsAlert && 'alert'].filter(Boolean)))
         : null;
+      // REQ-800 (G21): the use case and build record reads need only the request, so they start with the first probes; the source SQL then starts as soon as they answer, beside the output check.
+      const useCaseStarted = probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId));
+      const historyStarted = probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId, false, true));
+      const sourcesOf = async (resultTableNow) => {
+        const [useCaseRead, historyRead] = await Promise.all([useCaseStarted, historyStarted]);
+        const useCaseNow = seen(useCaseRead, null);
+        const historyNow = seen(historyRead, []);
+        const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((historyNow[0] && historyNow[0].spec_json) || {});
+        const checkSpec = I.withResultTable(sent, resultTableNow(sent));
+        // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
+        const read = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow, scopeStarted));
+        return { useCaseNow, historyNow, sent, checkSpec, sourcesRead: read };
+      };
+      const sourcesStarted = sourcesOf((sent) => resultTable || (sent.config && sent.config.result_table) || '');
       const [principalRead, features, warehousesRead, appRead] = await Promise.all([
         probe('identity', () => loadTokenPrincipal(req)),
         loadFeatures(req, probe),
@@ -1394,7 +1408,7 @@ function registerImplementRoutes(app, deps) {
       const outputStage = probe('output', async () => {
         try {
           const viewed = [wantsDashboard && 'the dashboard', wantsGenie && 'the Genie Agent'];
-          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable);
+          const held = await movedResultTable(req, warehouseId, useCaseId, resultTable, historyStarted.then((h) => seen(h, null)));
           const checked = await checkManagedOutput(req, warehouseId, held ? held.to : resultTable, useCaseId, Boolean(appName || mergeApp),
             { principals, warehouseName, viewed, appWarehouse }, resultTable);
           return { output: checked.output, outputError: '', moved: checked.moved || held };
@@ -1402,14 +1416,8 @@ function registerImplementRoutes(app, deps) {
           return { output: null, outputError: err.message || String(err), moved: null };
         }
       });
-      const [outputRead, useCaseRead, historyRead] = await Promise.all([
-        outputStage,
-        probe('use_case', () => loadUseCase(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
-        probe('build_history', () => loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid, useCaseId)),
-      ]);
+      const [outputRead, firstSources] = await Promise.all([outputStage, sourcesStarted]);
       const { output, outputError, moved } = seen(outputRead, { output: null, outputError: 'the access check did not answer in time', moved: null });
-      const useCaseNow = seen(useCaseRead, null);
-      const historyNow = seen(historyRead, []);
       const outputDetail = output && (output.write.ok ? `${output.write.detail}; ${output.safety.detail}` : output.write.detail);
       const denied = !output && I.isReadDenied(outputError);
       const unchecked = denied
@@ -1424,10 +1432,8 @@ function registerImplementRoutes(app, deps) {
           : unchecked,
       };
       if (output && output.model) checks.model = output.model;
-      const sent = req.body?.spec && typeof req.body.spec === 'object' ? req.body.spec : ((historyNow[0] && historyNow[0].spec_json) || {});
-      const checkSpec = I.withResultTable(sent, moved ? moved.to : (resultTable || (sent.config && sent.config.result_table) || ''));
-      // The source check needs the use case and the history; a read that did not answer leaves it unknown, and the build checks it again.
-      const sourcesRead = useCaseNow === null ? UNKNOWN : await probe('sources', () => sourceCheckOf(req, warehouseId, useCaseNow, checkSpec, historyNow, scopeStarted));
+      // A moved result table changes the spec the source check reads, so it runs again with the new table (rare: only a shared default that moved).
+      const { checkSpec, sourcesRead } = moved ? await sourcesOf(() => moved.to) : firstSources;
       const verdict = seen(sourcesRead, { refusal: null, reads: NO_READS, app_unreadable: null, sample_copies: [] });
       // REQ-131, REQ-260: the detail is plain words; the GRANT statements ride the check's Permission Required entry (BuildNext raises it)
       const sourcePermission = verdict.refusal?.details?.app_unreadable?.permissions?.[0];

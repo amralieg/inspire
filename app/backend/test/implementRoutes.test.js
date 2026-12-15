@@ -1869,6 +1869,23 @@ test('preflight with the capability check stays within four read rounds on a slo
   }
 });
 
+// REQ-800 (c84 fix800c, G21 3000 ms bar): the source access read starts when the use case read answers, not after the output check, so a cold preflight is at most two warehouse rounds.
+test('preflight cold path is at most two warehouse rounds through a warehouse with a fixed delay', async () => {
+  const ROUND = 400;
+  const { app } = makeApp({ sqlLatencyMs: ROUND });
+  const srv = await listen(app);
+  try {
+    const started = Date.now();
+    const got = await call(srv.url, `/api/inspire/implement/preflight?${Q}&${OUT}`);
+    assert.equal(got.status, 200);
+    assert.ok(got.data.checks.sources.ok, JSON.stringify(got.data.checks.sources));
+    const took = Date.now() - started;
+    assert.ok(took < ROUND * 2 + ROUND * 0.7, `answered in ${took} ms = ${(took / ROUND).toFixed(1)} serial rounds of ${ROUND} ms; at most 2 allowed`);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('preflight answers within its budget when the access reads never resolve, naming them unknown', async () => {
   const { app } = makeApp({ preflightBudgetMs: 400, statements: { 'system.information_schema': () => NEVER, __inspire: () => NEVER } });
   const srv = await listen(app);
