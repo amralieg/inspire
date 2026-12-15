@@ -2,6 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { treeNodes } from './walktables.mjs';
 
 const a = args();
 const out = a.out;
@@ -11,7 +12,6 @@ const res = results(out, { walk: `journey-${phase}${a.matrix ? '-matrix' : ''}`,
 const browser = await launch();
 // --tables catalog.schema.t1,catalog.schema.t2,...  (required for the start phase; the tables the wizard ticks)
 const TABLES = String(a.tables || '').split(',').filter(Boolean);
-const [CAT, SCH] = (TABLES[0] || '..').split('.');
 const CELLS = a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])).filter(([v, t]) => !(v === 'desktop' && t === 'light')) : [[a.vp || 'desktop', 'light']];
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const meta = { session: session || null };
@@ -84,9 +84,12 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
-    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
-    await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
+    const { cats, schemas } = treeNodes(TABLES); // every catalog and schema holding a table, not only the first table's
+    for (const c of cats) {
+      await page.getByRole('button', { name: `Expand ${c}`, exact: true }).waitFor({ timeout: 120000 });
+      await page.getByRole('button', { name: `Expand ${c}`, exact: true }).click(); await settle(page, 3000);
+    }
+    for (const { sch } of schemas) { await page.getByRole('button', { name: new RegExp(`Expand .*${sch}$`) }).click(); await settle(page, 3000); }
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     for (const t of TABLES) {
       const cb = page.getByRole('checkbox', { name: t, exact: true });
