@@ -2,9 +2,9 @@
 // Row = PASS only with no failure and no console/page error or 4xx/5xx during the row. Shots: shots/<REQ>_<viewport>.png. Neutral: no names are baked in.
 import * as lib from './walklib.mjs';
 import { SCREENS } from './rowwalk.mjs';
+import { judgeHeads } from './genieheads.mjs';
 
 const Q = ['How many records need attention, and which is first?', 'Show a table of 5 customer records with their name, match score and status.', 'Which record should I fix first?'];
-const UP = /\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b|\b[A-Z]{3,}(?: [A-Z]{3,}){1,}\b/; // SQL-alias-like header: SUM_VALUE or SUM INCREMENTAL VALUE
 const LEAK = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?:\/[\w.-]+){2,}|Traceback|site-packages|\.py\b/i;
 
 async function ask(page, q) {
@@ -15,9 +15,11 @@ async function ask(page, q) {
   await page.locator('.msg--genie').nth(n).waitFor({ timeout: 30000 });
   const last = page.locator('.msg--genie').nth(n);
   await last.locator('.dots').waitFor({ state: 'detached', timeout: 240000 }).catch(() => {});
+  await last.locator('.cursor').waitFor({ state: 'detached', timeout: 60000 }).catch(() => {}); // typing animation: the table fills in until the cursor goes
   await page.waitForTimeout(1500);
+  await last.locator('.msg-t table thead th').first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); // header row in view for the shot
   const text = (await last.innerText()).replace(/\s+/g, ' ').trim();
-  const heads = await last.locator('th').allInnerTexts();
+  const heads = (await last.locator('.msg-t table thead th, .msg-t [role=columnheader]').allInnerTexts()).map((h) => h.trim()).filter(Boolean);
   const rows = await last.locator('tbody tr').count();
   const sugg = await last.locator('[data-next-step]').allInnerTexts();
   const offers = await last.locator('[data-offer] button').allInnerTexts();
@@ -70,8 +72,7 @@ export async function walk(viewport, a, out) {
     });
     await row('REQ-053', 'Answer table headers in plain words', async (r) => {
       const heads = ans.flatMap((x) => x.heads); r.notes.push(`headers: ${[...new Set(heads)].join('|')}`);
-      if (!heads.length) { r.failures.push('no table header seen in any answer'); return; }
-      for (const h of heads) if (UP.test(h) || /_/.test(h)) r.failures.push(`header "${h}" is an SQL alias`);
+      r.failures.push(...judgeHeads(heads));
     });
     await row('REQ-029', 'Fix this shows option buttons, Confirm card', async (r) => {
       const x = ans[2] || await ask(page, Q[2]);
