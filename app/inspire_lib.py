@@ -33225,6 +33225,10 @@ class ImplementBlocked(RuntimeError):
     pass
 
 
+class ImplementGenieCredentials(ImplementBlocked):
+    pass
+
+
 class ImplementGenieNoQuery(RuntimeError):
     pass
 
@@ -68735,14 +68739,28 @@ class JobLauncher:
                 part = {"merged_into": target, "merged": merged} if target else {"own": implement_genie_part(space, space_id)}
                 restore = None if before is None else {"body": dict({k: before[k] for k in ("title", "description", "warehouse_id")
                                                                      if before.get(k)}, serialized_space=json.dumps(before["space"]))}
-                answer, asked, missed = {}, "", []
                 try:
-                    for question in questions[:IMPLEMENT_GENIE_SMOKE_TRIES]:
+                    try:
+                        answer, asked, missed = self._implement_genie_smoke_questions(space_id, questions)
+                    except ImplementGenieCredentials as denied:
+                        # REQ-1015: a space keeps the credentials of the identity that created it, and a PATCH does not change them. A space
+                        # an earlier build created as a principal that is gone answers nobody, whoever asks. A reused own space is replaced
+                        # by a new one this identity creates; a space the build only joined, or a new one, has no other owner to try.
+                        if not before or target:
+                            raise
+                        parent = self._implement_notebook_paths(context["use_case"], context["key"])[0]
+                        replaced = space_id
+                        space_id = self._implement_api("POST", "/api/2.0/genie/spaces", dict(body, parent_path=parent)).get("space_id") or ""
+                        restore = None
+                        part = {"own": implement_genie_part(space, space_id)}
+                        self.logger.warning(f"[IMPLEMENT-GENIE-REPLACED] {context['uc_id']}: the Genie Agent {replaced} cannot be used by anyone "
+                                            f"({redact_error(denied)[:200]}), so go/inspire built a new one, {space_id}")
+                        answer, asked, missed = self._implement_genie_smoke_questions(space_id, questions)
                         try:
-                            answer, asked = self._implement_genie_smoke(space_id, question), question
-                            break
-                        except ImplementGenieNoQuery:
-                            missed.append(question)
+                            self._implement_api("DELETE", self._IMPLEMENT_ASSET_PATHS["genie_space"].format(replaced))
+                        except Exception as error:
+                            self.logger.warning(f"[IMPLEMENT-GENIE-REPLACED] {context['uc_id']}: the old Genie Agent {replaced} stays: "
+                                                f"{redact_error(error)[:200]}")
                     self._implement_genie_hold(context, space_id, part)
                 except Exception as error:
                     self._implement_undo_save(context, "genie_space", error,
@@ -69080,6 +69098,16 @@ class JobLauncher:
                          f"{implement_holders_text(holders)}; it holds {inspire_plural(len((rebuilt.get('data_sources') or {}).get('tables') or []), 'table')}")
         return rebuilt
 
+    def _implement_genie_smoke_questions(self, space_id: str, questions) -> tuple:
+        answer, asked, missed = {}, "", []
+        for question in questions[:IMPLEMENT_GENIE_SMOKE_TRIES]:
+            try:
+                answer, asked = self._implement_genie_smoke(space_id, question), question
+                break
+            except ImplementGenieNoQuery:
+                missed.append(question)
+        return answer, asked, missed
+
     def _implement_genie_smoke(self, space_id: str, question: str, timeout_s: int = 300, poll_s: int = 5):
         import time
         started = self._implement_api("POST", f"/api/2.0/genie/spaces/{space_id}/start-conversation", {"content": question})
@@ -69097,7 +69125,7 @@ class JobLauncher:
             if status in ("FAILED", "CANCELLED", "QUERY_RESULT_EXPIRED"):
                 reason = inspire_redact_text(str((message.get('error') or {}).get('error') or status), set(), '')
                 if IMPLEMENT_GENIE_CREDENTIALS_DENIED_RE.search(reason):
-                    raise ImplementBlocked(f"the Genie Agent cannot answer because its credentials were refused ({reason}); no Genie round can "
+                    raise ImplementGenieCredentials(f"the Genie Agent cannot answer because its credentials were refused ({reason}); no Genie round can "
                                            "change that: a space manager must fix the space's credentials, then build again")
                 raise RuntimeError(f"the Genie Agent could not answer {question!r}: {reason}")
             if time.time() > deadline:
@@ -71961,7 +71989,7 @@ class JobLauncher:
         permissions = context.setdefault("permissions", [])
         permissions.extend(lakebase.get("permissions") or [])
         outputs = list(dict.fromkeys(t for r in dict.fromkeys(page_tables or ()) for t in implement_app_result_reads(r)
-                                     if t not in tables and t != inspire_assumptions_table(r)))
+                                     if t not in tables and (t != inspire_assumptions_table(r) or r != context["result_table"])))
         for table in (self._implement_existing_tables(outputs, warnings) if outputs and not per_user else []):
             tables.append(table)
             access[table] = self._implement_access_rows(table)

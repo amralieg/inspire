@@ -109,3 +109,22 @@ def test_pointing_a_hub_page_at_its_genie_agent_hands_the_deploy_every_page_resu
                                   handed.append(list(page_tables)) or {"app_name": name})
     inst._implement_app(context, None)
     assert handed == [[OTHER, "main.inspire.churn_out"]]
+
+
+def test_an_sp_app_reads_the_assumptions_table_of_every_other_page_it_holds_so_the_default_page_does_not_hit_a_denial(agent_ns, sdk_stub):
+    # REQ-1015: the App read the assumptions table of a page of another use case with no grant, and its default-filter check ended in a denial.
+    class Existing(Catalog):
+        def sql(self, statement, *args, **kwargs):
+            if str(statement).startswith("SELECT lower(table_name) AS t FROM system.information_schema.tables"):
+                self.statements.append(" ".join(str(statement).split()))
+                a = kwargs.get("args") or {}
+                return _Rows([{"t": v} for k, v in a.items() if k.startswith("t") and v.endswith("_assumptions")])
+            return super().sql(statement, *args, **kwargs)
+
+    from v150_app_owners_access_test import _Rows
+    spark = Existing(schema=[("entity_id", "string")])
+    inst, context, _calls, _imported = _deploy_inspire(agent_ns, list(NEW_APP))
+    inst.spark = spark
+    inst._implement_deploy_app(context, "churn-desk", _files(), READS, poll_s=0, page_tables=["main.inspire.churn_out", OTHER])
+    other = GRANT.format("SELECT", "TABLE `main`.`inspire`.`sales_out_assumptions`")
+    assert other in spark.statements, [s for s in spark.statements if s.startswith("GRANT")]

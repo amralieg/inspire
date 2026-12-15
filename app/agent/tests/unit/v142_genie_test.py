@@ -706,3 +706,43 @@ def test_the_app_built_after_a_genie_publish_asks_the_published_space_and_shows_
     assert settings["genie"]["space_id"] == fields["genie_space_id"] == "s9"
     assert shell_core.genie_problems(settings, "the App's") == []
     assert settings["genie_note"] == "", "no Ask Genie is off note"
+
+
+def test_a_reused_genie_agent_whose_owner_credentials_are_denied_is_replaced_by_a_new_one_this_identity_creates(agent_ns, tmp_path):
+    # REQ-1015: the space was created by an earlier build's principal that is gone; a PATCH keeps that owner, so every ask is denied.
+    from v142_merge_test import _genie_answer, _genie_body
+    import shell_alerts
+    denied = "Permission to use the space's delegated credentials was denied. Ask a space manager to check the space's credentials"
+    answers = {("GET", "/api/2.0/genie/spaces/old1"): _genie_answer("old1", _genie_body([RESULT], "Which customers act now?", "t")),
+               ("POST", "/api/2.0/genie/spaces"): {"space_id": "new2"},
+               ("POST", "/api/2.0/genie/spaces/old1/start-conversation"): {"conversation_id": "c1", "message_id": "m1"},
+               ("GET", "/api/2.0/genie/spaces/old1/conversations/c1/messages/m1"): {"status": "FAILED", "error": {"error": denied}},
+               ("POST", "/api/2.0/genie/spaces/new2/start-conversation"): {"conversation_id": "c2", "message_id": "m2"},
+               ("GET", "/api/2.0/genie/spaces/new2/conversations/c2/messages/m2"): {
+                   "status": "COMPLETED", "attachments": [{"query": {"query": "SELECT COUNT(*) FROM main.inspire.churn_out"}}]}}
+    inst, calls = _output_inspire(agent_ns, tmp_path, answers)
+    inst._implement_app_shell = lambda: (None, {"shell_sql": SHELL_SQL, "shell_alerts": shell_alerts})
+    inst._implement_run_query_check = lambda sql, require_rows=False, limit=20: [] if "HAVING COUNT(*) > 1" in sql else [{"n": 1}]
+    inst._implement_genie_own_rebuild = lambda context, existing, before, space: space
+    runner = _FileRunner([{"exit": 0}], [{"genie_space.json": _space(grounded=True)}])
+    context = dict(_holding(agent_ns), assets={"genie_space": "old1"})
+    fields = inst._implement_genie_space(context, runner)
+    assert fields["genie_space_id"] == "new2" and fields["_asset"]["own"]["space_id"] == "new2"
+    assert [c[:2] for c in calls if c[0] == "DELETE"] == [("DELETE", "/api/2.0/genie/spaces/old1")], "the unusable space goes to the trash"
+    assert len(_calls_to(calls, "POST", "/api/2.0/genie/spaces")) == 1 and len(runner.prompts) == 1, "no second Genie round"
+
+
+def test_a_new_genie_agent_whose_credentials_are_denied_is_not_replaced_again(agent_ns, tmp_path):
+    import shell_alerts
+    denied = "Permission to use the space's delegated credentials was denied."
+    answers = {("POST", "/api/2.0/genie/spaces"): {"space_id": "new2"},
+               ("POST", "/api/2.0/genie/spaces/new2/start-conversation"): {"conversation_id": "c2", "message_id": "m2"},
+               ("GET", "/api/2.0/genie/spaces/new2/conversations/c2/messages/m2"): {"status": "FAILED", "error": {"error": denied}}}
+    inst, calls = _output_inspire(agent_ns, tmp_path, answers)
+    inst._implement_app_shell = lambda: (None, {"shell_sql": SHELL_SQL, "shell_alerts": shell_alerts})
+    inst._implement_run_query_check = lambda sql, require_rows=False, limit=20: [] if "HAVING COUNT(*) > 1" in sql else [{"n": 1}]
+    runner = _FileRunner([{"exit": 0}], [{"genie_space.json": _space(grounded=True)}])
+    runner = _FileRunner([{"exit": 0}] * 4, [{"genie_space.json": _space(grounded=True)}] * 4)
+    with pytest.raises(agent_ns["ImplementBlocked"], match="credentials were refused") as dbg:
+        inst._implement_genie_space(_holding(agent_ns), runner)
+    assert len(_calls_to(calls, "POST", "/api/2.0/genie/spaces")) == 1
