@@ -11,6 +11,9 @@ export const spec = {
   route: () => '/',
   async steps(page, a) {
     const [cat, sch] = String(a.schema).split('.');
+    const dr = await page.request.get(page.url().replace(/#.*$/, '').replace(/\/$/, '') + '/api/defaults').catch(() => null);
+    writeFileSync(`${a.out}/defaults_${a.cell}.txt`, dr ? `${dr.status()} ${(await dr.text()).slice(0, 4000)}` : 'no response');
+    await page.getByRole('button', { name: 'Get Started' }).first().click(); await page.waitForTimeout(3000);
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await page.waitForTimeout(2000);
     await page.getByLabel('Business Name', { exact: true }).fill('Live walk');
     const next = async () => { const b = page.getByRole('button', { name: 'Next', exact: true }); for (let k = 0; k < 60 && (await b.isDisabled()); k++) await page.waitForTimeout(2000); await b.click(); await page.waitForTimeout(2500); };
@@ -22,9 +25,9 @@ export const spec = {
     if (await show.count()) { if (await show.isChecked()) await show.uncheck(); }
     const open = async () => {
       const c = page.getByRole('button', { name: `Expand ${cat}`, exact: true });
-      if (await c.count()) { await c.click(); await page.waitForTimeout(3000); }
+      if (await c.count()) { await c.click(); await page.waitForTimeout(2000); await page.getByText(/^Loading/).first().waitFor({ state: 'hidden', timeout: 180000 }).catch(() => {}); }
       const s = page.getByRole('button', { name: new RegExp(`Expand .*${sch}$`) });
-      if (await s.count()) { await s.first().click(); await page.waitForTimeout(3000); }
+      if (await s.count()) { await s.first().click(); await page.waitForTimeout(2000); await page.getByText(/^Loading/).first().waitFor({ state: 'hidden', timeout: 180000 }).catch(() => {}); }
     };
     await open();
     a._default = await page.locator('body').innerText();
