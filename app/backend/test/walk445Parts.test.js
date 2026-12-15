@@ -32,3 +32,9 @@ test('walk445 selectors and number reading', async () => {
   assert.ok(!P.sameValue(null, 5));
   assert.equal(P.resultLine('R01', 'PASS', 'a\n b'), 'R01 PASS a b');
 });
+
+test('REQ-445 --keep skips the R02 uninstall so the laptop phase can run before it', async () => {
+  const P = await load();
+  assert.equal(P.parseWalkArgs({ session: '7', out: '/o', keep: true }).keep, true);
+  assert.equal('keep' in P.parseWalkArgs({ session: '7', out: '/o' }), false);
+});

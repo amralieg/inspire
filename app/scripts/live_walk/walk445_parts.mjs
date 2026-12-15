@@ -6,7 +6,7 @@ export const LABELS = {
 export const PHASES = ['build', 'post'];
 export const ROW_ORDER = ['R01', 'R03', 'R04', 'R02']; // uninstall (R02) runs last: it removes the App the other rows read
 
-// --phase build|post --session ID [--uc TITLE] [--vp desktop|laptop] [--value-sql "SELECT ..."] [--warehouse ID]
+// --phase build|post --session ID [--uc TITLE] [--vp desktop|laptop] [--value-sql "SELECT ..."] [--warehouse ID] [--keep: skip R02 uninstall]
 export function parseWalkArgs(a) {
   const phase = a.phase || 'build';
   if (!PHASES.includes(phase)) throw new Error(`--phase must be one of ${PHASES.join(', ')}`);
@@ -15,7 +15,7 @@ export function parseWalkArgs(a) {
   const vp = a.vp || 'desktop';
   if (!['desktop', 'laptop'].includes(vp)) throw new Error('--vp must be desktop or laptop');
   if (a['value-sql'] && !a.warehouse) throw new Error('--value-sql needs --warehouse');
-  return { phase, session: String(a.session), uc: a.uc || '', vp, out: a.out, valueSql: a['value-sql'] || '', warehouse: a.warehouse || '' };
+  return { phase, session: String(a.session), uc: a.uc || '', vp, out: a.out, valueSql: a['value-sql'] || '', warehouse: a.warehouse || '', ...(a.keep ? { keep: true } : {}) };
 }
 export const reviewHash = (session) => `#/review/${session}`;
 export const buildHash = (session, uc = '') => `#/build/${session}${uc ? '/' + uc : ''}`;

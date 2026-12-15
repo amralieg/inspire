@@ -33,6 +33,8 @@ async function pickUc() {
   const labels = (await boxes.evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, '')))).filter((x) => x !== 'all');
   return o.uc || labels[0];
 }
+// the Build page lists every use case and selects the first; the actions (Open App, Uninstall) act on the selected one
+const selectUc = async (uc) => { const b = page.getByRole('button', { name: uc, exact: false }).first(); await b.click({ timeout: 20000 }); await settle(page, 3000); };
 const sql = async (statement) => {
   const r = await fetch(`${HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouse_id: o.warehouse, statement, wait_timeout: '50s' }) });
   const j = await r.json(); return { state: j.status?.state, v: j.result?.data_array?.[0]?.[0] ?? null };
@@ -69,7 +71,7 @@ if (o.phase === 'build') {
   });
 } else {
   const uc = o.uc; if (!uc) throw new Error('--uc required in the post phase');
-  await goto(buildHash(o.session)); const bt = await text(); writeFileSync(`${o.out}/build_page.txt`, bt);
+  await goto(buildHash(o.session)); await selectUc(uc); const bt = await text(); writeFileSync(`${o.out}/build_page.txt`, bt);
   const open = page.locator('[data-open-app]').first();
   const appUrl = await open.getAttribute('href').catch(() => null); meta.appUrl = appUrl;
   const out = {};
@@ -94,8 +96,8 @@ if (o.phase === 'build') {
     const q = await sql(o.valueSql); const want = firstNumber(q.v);
     return { detail: `shown ${shown}, sql ${want} (${q.state})`, rag: sameValue(shown, want) ? 'PASS' : 'FAIL' };
   });
-  out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
-    await goto(buildHash(o.session, ''));
+  if (!o.keep) out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
+    await goto(buildHash(o.session, '')); await selectUc(uc);
     await page.getByRole('button', { name: LABELS.uninstall }).first().click(); await settle(page, 2000);
     await dlg.getByRole('button', { name: confirmName(uc) }).or(dlg.getByRole('button', { name: /^Uninstall /, exact: false })).last().click();
     for (let k = 0; k < 20; k++) { await page.waitForTimeout(15000); if (/Uninstalled in v/.test(await text())) break; }
