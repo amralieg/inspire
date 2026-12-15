@@ -21,7 +21,9 @@ for (const VP of (a.launch ? ['desktop'] : ['desktop', 'laptop'])) {
   const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
   m = mark(log);
   await row.getByRole('button', { name: /Build MVP/ }).first().click(); await settle(page, 2500);
+  const loaded = async () => page.waitForFunction((sel) => { const d = document.querySelector(sel); return d && !/Loading the (steps|use case)/.test(d.innerText); }, dlgSel, { timeout: 90000 }).catch(() => {});
   for (let i = 2; i < 14; i++) {
+    await loaded(); await settle(page, 1000);
     const st = await info(); meta.steps[`${VP}_${i}`] = st;
     await shot(`B${String(i).padStart(2, '0')}_wizard`); d = since(log, m);
     res.rows.push({ id: `${VP}_B${String(i).padStart(2, '0')}_wizard`, verdict: st.dialog ? 'PASS' : 'FAIL', text: st.text, buttons: st.buttons, ...d }); res.save();
