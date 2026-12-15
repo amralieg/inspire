@@ -236,6 +236,18 @@ export const OVERALL_DOC_FORMATS = [
 ];
 const safeId = (id) => String(id ?? '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
+// C72-INFOGRAPHIC-NOT-IN-DOCLIST (REQ-574): the overall rows leave out a use case's own files (the infographic, deck, brief), so the use case's row of the
+// Documents panel lists them by name. A file is the use case's when its name starts with the id (docOptions: `<id> <name>_infograph_en.pdf`) or ends the
+// `_deck_<id>` / `_brief_<id>` stem; the id must end at a non-id character, so AI3-U7 never claims AI3-U70.
+export const useCaseDocFiles = (files, useCaseId) => {
+  const id = safeId(useCaseId);
+  if (!id) return [];
+  const edge = '(?![A-Za-z0-9-])';
+  const esc = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mine = new RegExp(`^${esc}${edge}|_(?:deck|brief)_${esc}${edge}`);
+  return filesNewestFirst((Array.isArray(files) ? files : []).filter((f) => f && !f.is_directory && mine.test(String(f.name || ''))));
+};
+
 export function overallDocsByFormat(files, useCaseIds) {
   const ids = (Array.isArray(useCaseIds) ? useCaseIds : []).map(safeId).filter(Boolean);
   const own = (name) => /infograph/i.test(name) || ids.some((id) => name.includes(`_deck_${id}`) || name.includes(`_brief_${id}`));

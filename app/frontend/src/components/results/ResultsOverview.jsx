@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, Image as ImageIcon, ExternalLink, Eye, FileText, Folder, Loader2, Plus } from 'lucide-react';
-import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat } from '../../lib/artifactFiles';
+import { artifactTreeFiles, sessionOwnFiles, docsFolderToList, fileActions, fileDateText, fileSizeText, fileTypeText, hasStrategyDocument, overallDocsByFormat, useCaseDocFiles } from '../../lib/artifactFiles';
 import BusyNote from '../BusyNote';
 import { isViewable } from '../../lib/docView';
 import { PENDING_TEXT } from '../../lib/candidates';
@@ -108,7 +108,7 @@ function OverviewDocuments({
       <ul className="grid grid-cols-1 gap-1">
         {withDocs.map((uc, i) => {
           const id = trackingIdOf(uc);
-          const made = files.filter((f) => String(f.name || '').includes(id));
+          const made = useCaseDocFiles(files, id); // C72-INFOGRAPHIC-NOT-IN-DOCLIST: the use case's own files, the infographic among them, are listed by name below
           return (
             <li key={`${id}:${i}`} data-doc-use-case={id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2">
               <span className="font-mono text-caption text-text-tertiary">{id}</span>
@@ -116,6 +116,13 @@ function OverviewDocuments({
               <span data-doc-file-type="" className="text-caption text-text-secondary">{[...new Set(made.map(fileTypeText))].join(', ')}</span>
               <span data-doc-file-date="" className="text-caption text-text-tertiary">{fileDateText(made[0] || { modified_at: Date.parse(uc.docs_generated_at) })}</span>
               <button data-variant="secondary" type="button" aria-label={`Open the documents of ${id}`} onClick={() => openUseCase(uc)} className={`${link} text-info-fg`}><BookOpen size={14} aria-hidden /> Open documents</button>
+              {made.map((f) => (
+                <div key={f.path} data-doc-file={f.name} className="flex w-full flex-wrap items-center gap-2 ps-2">
+                  <span className="min-w-0 flex-1 truncate font-mono text-caption text-text-primary">{f.name}</span>
+                  {isViewable(f) && viewFile && <button data-variant="secondary" type="button" aria-label={`View ${f.name}`} onClick={() => viewFile(f.path, f.name)} className={`${link} text-info-fg`}><Eye size={14} /> View</button>}
+                  <button data-variant="secondary" type="button" aria-label={`Download ${f.name}`} onClick={() => downloadFile(f.path, f.name)} className={`${link} text-db-red-fg`}><Download size={14} /> Download</button>
+                </div>
+              ))}
             </li>
           );
         })}
