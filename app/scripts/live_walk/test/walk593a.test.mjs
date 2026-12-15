@@ -8,3 +8,11 @@ dryRunSuite(test, assert, spec, good, [
   ['there is no Request Access button', good.replace('<button>Request Access</button>', '')],
   ['rows of the unreadable table are shown', `${good}<div data-sample-row>${U} row 1</div>`],
 ], { session: '1', readable: R, unreadable: U });
+
+// REQ-593a re-walk (walk593l): the real product DOM. The unreadable table sits in a collapsed group of the Permission Required dialog and the button reads "Request access" (run 43789069054402 was red on these two, not on the product).
+const dlg = (items, btn = '<button data-request-access="">Request access</button>') => `${pad}<p>${R}</p><div data-permission-dialog=""><h2>Permission Required</h2><div data-request-links=""><p>Also request access on:</p><ul><li data-request-row=""><details><summary>main.sales: ${items.length} items</summary><ul>${items.map((t) => `<li><a href="#">${t}</a></li>`).join('')}</ul></details></li></ul></div>${btn}</div>`;
+dryRunSuite(test, assert, spec, dlg([U]), [
+  ['the unreadable table is missing from the dialog', dlg([])],
+  ['the button is missing', dlg([U], '')],
+  ['the readable table is offered for Request Access', dlg([U, R])],
+], { session: '1', readable: R, unreadable: U });

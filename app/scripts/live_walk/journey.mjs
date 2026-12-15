@@ -95,8 +95,17 @@ async function wizard(ctx, launchRun) {
       if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
     }
     await settle(page, 3000);
+    if (a['expect-hidden']) { // REQ-593a: the picker lists what the signed-in person can read; a table only the App's service principal can read must be absent (refusal leg), the readable ones tick (allowed leg)
+      const hid = String(a['expect-hidden']); const leaf = hid.split('.').pop();
+      const asCheckbox = await page.getByRole('checkbox', { name: hid, exact: true }).count();
+      const stepText = ((await page.locator('[data-wiz-step=data]').innerText().catch(() => '')) || '').replace(/\s+/g, ' ');
+      writeFileSync(`${out}/hidden_row_${ctx.viewport}.txt`, `ticked: ${TABLES.join(',')}\nhidden table checkboxes: ${asCheckbox}\nlists ${leaf}: ${stepText.includes(leaf)}\nstep text: ${stepText.slice(0, 600)}\n`);
+      const ok = asCheckbox === 0 && !stepText.includes(leaf);
+      return { rag: ok ? 'PASS' : 'FAIL', ...(ok ? {} : { error: `${hid} is listed to a person who cannot read it (read through the service principal)` }) };
+    }
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
+  if (a['expect-hidden']) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
@@ -137,8 +146,21 @@ async function wizard(ctx, launchRun) {
   }, { settle: 2000 });
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
+    if (a['revoke-table']) { // REQ-593 R03: the person loses SELECT on a ticked table AFTER the pick and BEFORE Start (the walk SP holds MANAGE on it and revokes its own SELECT through the SQL API)
+      const tbl = String(a['revoke-table']);
+      const r = await fetch(`${process.env.WALK_HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ warehouse_id: String(a['revoke-warehouse']), wait_timeout: '30s', statement: `REVOKE SELECT ON TABLE ${tbl} FROM \`${a['revoke-principal']}\`` }) });
+      const j = await r.json().catch(() => ({}));
+      note(`REVOKE SELECT on ${tbl}: http ${r.status} state ${j.status?.state || '?'}`);
+      meta.revoked = { table: tbl, state: j.status?.state || null, at: new Date().toISOString() };
+      if (j.status?.state !== 'SUCCEEDED') throw new Error(`revoke did not succeed: ${JSON.stringify(j.status || j).slice(0, 200)}`);
+    }
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
-    for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) await page.waitForTimeout(3000);
+    for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) {
+      // --start-anyway: a walk identity whose grant was revoked first gets the Permission Required dialog at Start; the product offers Start anyway (REQ-593)
+      if (a['start-anyway']) { const sa = page.getByRole('button', { name: 'Start anyway', exact: true }); if (await sa.count()) { meta.startAnywayClicked = true; note('Permission Required at Start: clicking Start anyway'); await sa.first().click(); } }
+      await page.waitForTimeout(3000);
+    }
     const m = /#\/monitor\/(\d+)(?:\/(\d+))?/.exec(page.url());
     if (!m) throw new Error(`no monitor URL after Start: ${page.url().replace(APP, '')} :: ${(await text(page)).slice(0, 200)}`);
     meta.session = m[1]; meta.run = m[2] || null; meta.launched = new Date().toISOString();

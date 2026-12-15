@@ -1,0 +1,4 @@
+ticked: c84_walk593b_cat.c84_walk593b_sch.readable_orders
+hidden table checkboxes: 0
+lists restricted_customers: false
+step text: Let go/inspire find suitable data go/inspire starts from your whole Unity Catalog, classifies it and plans the runs. Let me choose Pick the catalogs, schemas or tables yourself. 1 schema · 1 table you can read View all Object Access _maf_build Accessible airline_live_business Accessible airline_live_corporate Accessible airline_live_operations Accessible airline_live_vov Accessible airline_src Accessible amrali_cat Accessible amrali_cat_02 Accessible amrali_semunity Accessible azure_ms_sage Accessible azure_tibco_hybris Accessible c78_walkdev Accessible c79_noread Accessible c83_walkreadref_ca
