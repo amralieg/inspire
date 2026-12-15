@@ -14,3 +14,19 @@ J02_getstarted PASS desktop/light same run, clicked Get Started
 W01_start PASS desktop/light same run, clicked Start New Discovery
 W02_path PASS desktop/light same run, clicked Let me choose
 W03_data FAIL desktop/light same run: "locator.evaluate: Timeout 20000ms exceeded"; screenshot W03_data_desktop_light.png shows b4_sales expanded with pre_order and price_list ticked, b4_customer collapsed. RED ROW CLASSIFIED: walk script fault, not a product defect. journey.mjs expanded only the schema of the first table, so b4_customer.profile was never in the tree. Fix: walktables.mjs treeNodes (every catalog and schema), fail-first test test/walktables.test.mjs (3 tests); journey.mjs uses it. Closing grep: the only CAT/SCH single-schema expand was in journey.mjs W03 (removed). Resubmitted as run 180630532903750.
+J01_home PASS desktop 1440x900 run 180630532903750 (journey --phase start, resubmitted, TERMINATED SUCCESS), shots in /Workspace/Users/amr.ali@databricks.com/inspire_install/c81_walkwiz9/walk/walkwiz10b_20261215T111257Z/shots; same run for every row below, 0 console errors, 0 4xx/5xx
+J02_getstarted PASS desktop 1440x900 clicked Get Started
+W01_start PASS desktop 1440x900 clicked Start New Discovery
+W02_path PASS desktop 1440x900 clicked Let me choose
+W03_data PASS desktop 1440x900 expanded b4_sales and b4_customer, ticked pre_order, price_list, profile (walk fix)
+W04_classify PASS desktop 1440x900 Next to Classify
+W05_links PASS desktop 1440x900 Next to Links
+W06_filters PASS desktop 1440x900 Next to Filters
+W07_domains PASS desktop 1440x900 Next to Domains
+W08_review PASS desktop 1440x900 Next to Review & start
+W09_launch PASS desktop 1440x900 launched Discover: session 1797333296383503462, job run 654939168579914 (RUNNING on my-adp when written)
+M01_monitor PASS desktop 1440x900 Monitor of the launched run watched 2 min
+NOT RUN (1280x800): the journey start phase runs one viewport per call (--vp); the 1280x800 wizard walk, the review phase (--phase review --session 1797333296383503462 --wait) and the READ METADATA wizard gate rows (walkwiz6_build.mjs, WIZ-B01..B13) wait for Discover run 654939168579914 to finish (REQ-1088, no wait over 5 min). Not being worked on: Genie/MVP build rows.
+CLEANUP KEPT (D-33, run still WAITING): App inspire-c81-walkwiz9, workspace folder inspire_install/c81_walkwiz9, volume files vibe_dryrun_smoke_v2._install.logs/c81_walkwiz9 (358 MB tar). No App, job, alert, dashboard or Genie space was created by this builder beyond the App and the serverless walk runs (762027545804695, 576055159793157, 180630532903750).
+Code: +app/scripts/live_walk/walkapp.mjs, walktables.mjs, probewiz10.mjs, test/walkapp.test.mjs, test/walktables.test.mjs; journey.mjs and walklib.mjs edited (about 60 lines added, 6 removed, src and tests).
+WAITING 654939168579914 when the Discover run ends: journey.mjs --phase review --session 1797333296383503462 --wait (desktop, then --vp laptop), then walkwiz6_build.mjs for WIZ-B01..B13, then CLEANUP (D-33)
