@@ -1,6 +1,6 @@
 // REQ-812: where each bubble's UC label goes on the value map. Beside the bubble first (above, below, right, left); when those are taken, further out on a
 // leader line, the first spot clear of earlier labels and of every bubble. Pure, so a test can place a crowded cluster.
-const HEIGHT = 14;
+const HEIGHT = 17, GLYPH = 8.2; // REQ-812 (walk812e): the rendered bold 12px <text> box is ~8.2 px a glyph and ~16.5 px high; the placer reserves exactly that
 const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 // REQ-812: bubble size is the yearly value (area grows with it), never the feasibility. A use case with no value is the smallest bubble.
@@ -23,16 +23,15 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
   const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
   const taken = [];
   return circles.map((c) => {
-    const w = c.t.length * 7.5 + 4;
+    const w = c.t.length * GLYPH + 2;
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
     const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
+    // REQ-812 (walk812e): one candidate list, nearest first: rings round the bubble, then a grid over the whole chart, so a clear spot exists whenever the chart has room
     const far = [];
-    for (const d of leaders ? [20, 32, 46, 62, 80, 100, 122, 146] : [26, 42, 58, 76]) {
-      for (let k = 0; k < 16; k++) { // REQ-812 (fix812d): 16 angles and rings out to 146 px, so a 42-bubble cluster still finds a clear spot
-        const a = (k * Math.PI) / 8;
-        far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true });
-      }
-    }
+    for (const d of [20, 32, 46, 62]) for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8; far.push({ b: box(c.cx + Math.cos(a) * (c.r + d), c.cy + Math.sin(a) * (c.r + d)), far: true }); }
+    const grid = [];
+    for (let gy = HEIGHT / 2; gy <= H - HEIGHT / 2; gy += HEIGHT / 2) for (let gx = w / 2; gx <= W - w / 2; gx += 8) grid.push({ b: box(gx, gy), far: true, d: Math.hypot(gx - c.cx, gy - c.cy) });
+    far.push(...grid.sort((p, q) => p.d - q.d));
     const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !taken.some((o) => hit(b, o)) && !bubbles.some((o) => hit(b, o));
     const inside = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H;
     const cost = ({ b }) => taken.reduce((n, o) => n + (hit(b, o) ? (Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * (Math.min(b[3], o[3]) - Math.max(b[1], o[1])) : 0), 0) * 100 + bubbles.reduce((n, o) => n + (hit(b, o) ? 1 : 0), 0);
@@ -40,7 +39,7 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
     // no clear spot: the least-overlapping spot inside the plot (never a fixed first spot that sits on another label)
     const pick = all.find(free) || all.filter(inside).reduce((m, o) => (!m || cost(o) < cost(m) ? o : m), null) || all[0]; // leaders: every label stands off its bubble on a line
     taken.push(pick.b);
-    const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - 2;
+    const x = (pick.b[0] + pick.b[2]) / 2, y = (pick.b[1] + pick.b[3]) / 2 + 4.75; // baseline: the text box runs 13 px above it to 3.5 px below
     let line = null;
     if (pick.far || leaders) {
       const lx = (pick.b[0] + pick.b[2]) / 2, ly = (pick.b[1] + pick.b[3]) / 2, dx = lx - c.cx, dy = ly - c.cy, len = Math.hypot(dx, dy) || 1;
