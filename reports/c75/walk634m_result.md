@@ -1,0 +1,8 @@
+# walk634m (REQ-634 R05 re-walk under D-C80-02), builder for Coordinator 80
+Setup: parent App inspire-w634-c76b (my-gcp), Discover session 1797288252375119573, use case AI002UC002 "Detect Unusual Ticket Spikes Per Account". Path: Review > Build MVP wizard (same as walk634k's walkgen_build.mjs from workspace folder walks/w634g_build_*), alert recipient set to the walk identity's own workspace user (not written here). No product code changed.
+Attempt 1: serverless walk run 71537694116438 picked the wrong use case (the checkbox label is the title, not the id), so it started MVP run 1006309771750673 for AI002UC003. I cancelled that run (CANCELED, run was my own on the scratch App). Not counted as evidence.
+Attempt 2: serverless walk run 892028670954664 (my-gcp), results folder /Workspace/Users/amr.ali@databricks.com/c80_walk634m/w634m_build2_20261215T094313Z. Still RUNNING at 11 min (the wizard data check takes minutes), so the MVP generation is not started yet.
+R05 BLOCKED not walked yet: generation not started; the previous generation took 68 min, so this will be a WAITING either way.
+R01 BLOCKED not walked yet: needs the new generated App.
+R02 BLOCKED not walked yet: needs the new generated App.
+WAITING 892028670954664 when it ends: read build.json/stepfinal.txt in the results folder for MVP_STARTED; find the new run (`databricks jobs list-runs --profile my-gcp`, name "go/inspire - MVP - AI002UC002 ..." created after 09:43Z); when it is TERMINATED check `databricks alerts list` (new alert + schedule) and __inspire_step Alert step in amrali_cat_02.inspire_w634b; walk the generated App /api/app for R01/R02 with walk634_gen.mjs (cite C80-MVPAPP-500 if 500).
