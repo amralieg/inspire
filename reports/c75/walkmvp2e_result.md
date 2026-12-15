@@ -1,0 +1,5 @@
+# walkmvp2e result
+Root cause (walk script): the header read raced the answer typing animation (probe run 988747531934918: DOM is .msg-t > table > thead > th[scope=col]; the table filled row by row while .cursor was present), and the shot was taken with the header off screen. Fix commit 87bf5bbc2: wait for .cursor to detach, scroll the header into view, read headers from .msg-t table thead th, judge in genieheads.mjs with a must-fail case (no header = red); test app/scripts/live_walk/test/walkgenie.test.mjs (3 pass).
+Re-walk (my-adp, serverless, walkgenie.mjs, both viewports) run 783034478548471, results /Workspace/Users/amr.ali@databricks.com/walks/mvp2e_genie_20261215T120415Z, App https://inspire-live-walk-customer-7405617889454112.12.azure.databricksapps.com.
+WAITING 783034478548471 when it ends: read REQ-053_desktop/laptop rows and shots from the results folder, record PASS/FAIL, then D-33 cleanup (App inspire-live-walk-customer, job 925417577522513, Genie Agent 01f1f87312081d3580c85f70afe723fa, App inspire-c80-walkmvp2, probe results folder walks/mvp2e_probe_20261215T120114Z is a workspace folder, not an asset to delete).
+WAITING 783034478548471
