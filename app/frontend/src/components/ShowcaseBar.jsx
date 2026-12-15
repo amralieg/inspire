@@ -1,4 +1,5 @@
-import { ArrowRight, Eye, X } from 'lucide-react';
+import { ArrowRight, Eye, LayoutDashboard, X } from 'lucide-react';
+import OptionCards from './OptionCards';
 import { SHOWCASE_NOTE } from '../lib/showcase';
 
 export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetStarted, onLeave }) {
@@ -16,20 +17,6 @@ export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetS
           <span className="block">{SHOWCASE_NOTE}</span>
         </p>
         <div className="flex items-center gap-2">
-          {others && (
-            <select
-              aria-label="Choose a demo"
-              data-showcase-switch=""
-              value={showcase.id}
-              onChange={(e) => {
-                const next = showcases.find((s) => s.id === e.target.value);
-                if (next) onSwitch(next);
-              }}
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary"
-            >
-              {showcases.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-            </select>
-          )}
           <button
             type="button"
             onClick={onGetStarted}
@@ -47,6 +34,20 @@ export default function ShowcaseBar({ showcase, showcases = [], onSwitch, onGetS
             Leave demo
           </button>
         </div>
+        {others && (
+          <OptionCards
+            label="Choose a demo"
+            data-showcase-switch=""
+            className="basis-full"
+            columns={Math.min(showcases.length, 5)}
+            value={showcase.id}
+            options={showcases.map((s) => ({ id: s.id, label: s.title, icon: LayoutDashboard }))}
+            onChange={(id) => {
+              const next = showcases.find((s) => s.id === id);
+              if (next && next.id !== showcase.id) onSwitch(next);
+            }}
+          />
+        )}
       </div>
     </section>
   );
