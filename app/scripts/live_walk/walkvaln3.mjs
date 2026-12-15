@@ -45,6 +45,8 @@ async function walkUc(page, log, session, t, id) {
     await OPEN(page, t).click();
     const d = page.locator('[role=dialog]');
     await d.waitFor({ timeout: 20000 });
+    // A use case that already holds a value opens the Edit value dialog first: Recalculate opens the wizard.
+    if (!(await d.locator('[data-wizard-page]').count())) { const rc = d.getByRole('button', { name: /^Recalculate/ }).first(); if (await rc.count()) await rc.click(); }
     await d.locator('[data-wizard-page="data"]').waitFor({ timeout: 90000 }).catch(() => row.failures.push('Data step never rendered'));
     await page.waitForTimeout(3000);
     const txt = (await d.innerText()).replace(/\s+/g, ' ');
