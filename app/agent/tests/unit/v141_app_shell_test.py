@@ -501,6 +501,17 @@ def test_app_info_strips_sql_and_reports_options(tmp_path):
     assert pg["charts"][2]["series"] == {"top": 4}
 
 
+def test_app_info_answers_200_when_the_apps_runtime_has_no_requests_or_sdk(tmp_path, monkeypatch):
+    # REQ-1228: an App deployed from the build before 6dbc404f1 answered GET /api/app with HTTP 500 (ModuleNotFoundError: requests);
+    # the App's own routes, not only the workspace client, must build with only fastapi and uvicorn installed.
+    for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
+        monkeypatch.setitem(sys.modules, name, None)
+    monkeypatch.setattr(os, "environ", dict(os.environ, DATABRICKS_HOST="https://dbc-1.example.com", DATABRICKS_CLIENT_ID="c", DATABRICKS_CLIENT_SECRET="s"))
+    s = shell_core.Shell(app_dir(tmp_path), env={"DATABRICKS_WAREHOUSE_ID": "wh1", "DATABRICKS_HOST": "dbc-1.example.com"})  # the App's own factories
+    status, info = call(s, "GET", "app", headers={"x-forwarded-email": "a@example.com"})
+    assert status == 200 and info["pages"], info
+
+
 def test_filters_and_page_data(tmp_path):
     s, sp_ws, _user, made = shell(tmp_path)
     status, out = call(s, "GET", "filters", query={"page": "n01_u05"})
