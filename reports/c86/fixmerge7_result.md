@@ -4,3 +4,4 @@ Step 2 REQ-1234 req1234WizardReload: red reproduced (intermittent, 1 of 3 with t
 Test: existing req1234WizardReload.ui.test.mjs untouched; added one case (reload before /api/me answers), fails before the fix, passes after. After the fix: 3 runs of the file, 3 pass 0 fail (3 tests). Before pushing: noCompanyNames 9 pass, cmp OK, bundle no diff, embed check OK, npm run build OK.
 Not done: full CI run (coordinator); one intermediate run of the new case failed once before the pagehide flush was added.
 Lines (src, tests): src +13 -0 (StartWizard.jsx), tests +14 -2; regenerated dist excluded.
+DONE b2c9e0818
