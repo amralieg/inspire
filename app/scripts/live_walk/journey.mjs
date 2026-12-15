@@ -88,7 +88,15 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
+    // C66-DOCS-EXPORT404: the table list answers only after the server probed every table, so wait for the schema's Loading row to clear, then name what the rows say (No access, an error) instead of timing out on a missing checkbox
+    const grid = page.locator('[data-wiz-step=data]');
+    await page.waitForFunction(() => ![...document.querySelectorAll('[data-wiz-step=data] td')].some((c) => /^Loading$/.test(c.innerText.trim())), null, { timeout: 240000 }).catch(() => {});
     for (const t of TABLES) {
+      if (!(await page.getByRole('checkbox', { name: t, exact: true }).count())) {
+        const row = grid.locator(`[data-grid-row="${t}"]`);
+        const why = (await row.count()) ? (await row.innerText()).replace(/\s+/g, ' ') : ((await grid.locator('[role=alert]').allInnerTexts()).join(' | ') || 'the table row is not listed');
+        throw new Error(`table has no checkbox: ${t}: ${why}`);
+      }
       const cb = page.getByRole('checkbox', { name: t, exact: true });
       await cb.scrollIntoViewIfNeeded().catch(() => {});
       await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
