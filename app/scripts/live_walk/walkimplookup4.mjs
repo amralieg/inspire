@@ -5,13 +5,18 @@ export const spec = {
   id: 'IMPL-LOOKUP-R03', title: 'Implement source-table search refuses an unreadable table in the person\'s name', needs: ['session', 'uc', 'denied'],
   route: (a) => `/#/build/${a.session}/${a.uc}`,
   async steps(page, a) {
-    await page.waitForTimeout(6000);
-    // a cold read of the use case can take 20 s+ for the walk identity: wait for the wizard's own loading note to go
-    await page.locator('[data-wizard-loading]').waitFor({ state: 'attached', timeout: 30000 }).catch(() => {});
-    await page.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 90000 }).catch(() => {});
+    // The walk opens the wizard itself (a Start or Next click), so its loading note is only waited for after each click: the context read
+    // takes ~6 s, and the stall note after 20 s keeps waiting too (C90 fiximplookup8).
+    const loaded = async () => {
+      await page.locator('[data-wizard-loading]').first().waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
+      await page.locator('[data-wizard-loading], [data-wizard-load-error]').first().waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
+      await page.waitForTimeout(1000);
+    };
     a.trail = [];
     const names = async () => (await page.getByRole('button').evaluateAll((l) => l.map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean))).slice(0, 40).join(' | ');
-    await page.getByText(a.ucname || 'Match Duplicate Nation Records', { exact: false }).first().click({ timeout: 8000 }).catch(() => {});
+    const ucName = page.getByText(a.ucname || 'Match Duplicate Nation Records', { exact: false }).first();
+    await ucName.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    await ucName.click({ timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(3000);
     a.trail.push(await names());
     const dataRow = () => page.locator('button[aria-label="Change Data it reads in Advanced"], button[aria-label="Change Data it reads"]').first();
@@ -20,7 +25,7 @@ export const spec = {
       const next = page.getByRole('button', { name: /^(Next|Continue|Start|Customize|Implement|Build|Create|Open MVP|Set up|Begin)/i }).first();
       if (!(await next.isVisible().catch(() => false))) break;
       await next.click({ timeout: 5000 }).catch(() => {});
-      await page.waitForTimeout(3000);
+      await loaded();
       a.trail.push(await names());
     }
     // the Data section is folded under "Change in Advanced" on the picked-summary: open it from the "Data it reads" row
