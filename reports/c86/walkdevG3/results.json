@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-484",
+ "title": "MVP value-saved counter chip",
+ "app": "https://inspire-walk-rc11d-e-sale-v2-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-15T19:30:29.175Z",
+ "rows": [
+  {
+   "id": "REQ-484_desktop",
+   "viewport": "desktop",
+   "title": "MVP value-saved counter chip",
+   "failures": [],
+   "shot": "shots/REQ-484_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-484_laptop",
+   "viewport": "laptop",
+   "title": "MVP value-saved counter chip",
+   "failures": [],
+   "shot": "shots/REQ-484_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-15T19:31:01.388Z"
+}
