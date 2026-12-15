@@ -364,12 +364,23 @@ export function portfolioChartSvg(type, useCases, { w = 520, h = 260, palette } 
         const co = rects.filter((o) => hit(rc, o)).length * 2 + circ.filter((c) => near(rc, c)).length; if (!best || co < best[1]) best = [rc, co, y]; }
       const [rc, , y] = best || [[L + 3, mid - 14, txtW(n) + 20, 18], 0, mid]; rects.push(rc);
       return `${dot(rc[0] + 7, y - 4, 4, TC[i])}${txt(rc[0] + 15, y, n, { size: 12, fill: P.muted })}`; }).join('');
-    // Perf (W86): a candidate stops counting once it can no longer beat the best one (the pick is the first strictly lower cost, so the result is the same).
-    const cost = (rc, limit = Infinity) => { let n = 0; for (const o of rects) if (hit(rc, o) && (n += 2) >= limit) return n; for (const c of circ) if (near(rc, c) && (n += 1) >= limit) return n; return n; };
+    // Perf (W86, REQ-806): a candidate stops counting once it can no longer beat the best one (the pick is the first strictly lower cost, so the result is the same).
+    // The obstacles sit in a grid, so a candidate reads the few cells it touches, not all 600 labels and bubbles; each obstacle is counted once, in the first cell the candidate shares with it.
+    const G = 16; const cells = new Map();
+    const cellAt = (i, j) => cells.get(i * 65536 + j);
+    const put = (o, w, x0, y0, x1, y1) => { const e = { o, w, i0: Math.floor(x0 / G), j0: Math.floor(y0 / G) };
+      for (let i = e.i0; i <= Math.floor(x1 / G); i += 1) for (let j = e.j0; j <= Math.floor(y1 / G); j += 1) { const k = i * 65536 + j; (cells.get(k) || cells.set(k, []).get(k)).push(e); } };
+    const putRect = (rc) => put(rc, 2, rc[0] - 2, rc[1] - 2, rc[0] + rc[2] + 2, rc[1] + rc[3] + 2);
+    for (const o of rects) putRect(o);
+    for (const c of circ) put(c, 1, c.x - c.r - 1, c.y - c.r - 1, c.x + c.r + 1, c.y + c.r + 1);
+    const cost = (rc, limit = Infinity) => { let n = 0; const qi = Math.floor(rc[0] / G); const qj = Math.floor(rc[1] / G);
+      for (let i = qi; i <= Math.floor((rc[0] + rc[2]) / G); i += 1) for (let j = qj; j <= Math.floor((rc[1] + rc[3]) / G); j += 1) {
+        for (const e of cellAt(i, j) || []) if (i === Math.max(e.i0, qi) && j === Math.max(e.j0, qj) && (e.w === 2 ? hit(rc, e.o) : near(rc, e.o)) && (n += e.w) >= limit) return n; }
+      return n; };
     const out = circ.map((c) => { let best = null;
       for (let k = 0; k < 400 && !(best && best[1] === 0); k += 1) { const ang = -0.8 + k * 2.4; const d = c.r + 10 + 3 * Math.sqrt(k); const rc = [c.x + d * Math.cos(ang) - LW / 2, c.y + d * Math.sin(ang) - LH / 2, LW, LH];
         if (rc[0] < p.x || rc[1] < p.y + 2 || rc[0] + LW > p.x + p.w || rc[1] + LH > p.y + p.h) continue; const co = cost(rc, best ? best[1] : Infinity); if (!best || co < best[1]) best = [rc, co]; }
-      const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; rects.push(rc);
+      const rc = best ? best[0] : [Math.min(p.x + p.w - LW, Math.max(p.x, c.x - LW / 2)), Math.min(p.y + p.h - LH, Math.max(p.y + 2, c.y - c.r - LH - 4)), LW, LH]; rects.push(rc); putRect(rc);
       const ex = Math.min(rc[0] + LW, Math.max(rc[0], c.x)); const ey = Math.min(rc[1] + LH, Math.max(rc[1], c.y)); const dd = Math.hypot(ex - c.x, ey - c.y) || 1;
       return { c, rc, ex, ey, sx: c.x + ((ex - c.x) / dd) * c.r, sy: c.y + ((ey - c.y) / dd) * c.r }; });
     const bub = out.map((o) => dot(o.c.x, o.c.y, o.c.r, TC[tierIndexOf(o.c.f, list)], { op: 0.85, stroke: '#ffffff', sw: 1.2 })).join('');
