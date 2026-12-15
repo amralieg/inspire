@@ -10,3 +10,4 @@
 - Rows in `results.json` carry consoleErrors, pageErrors, badResponses; a row is PASS only when all are empty.
 - Never print the token; never commit hosts, tokens or workspace names.
 - Walk App grants: the App's service principal needs READ METADATA on the source and output catalogs next to USE CATALOG, USE SCHEMA and SELECT (the Build MVP preflight reads table ABAC policies); print them with `python3 scripts/grant_walk_identity.py --app <client_id> <catalog>...` (REQ-445).
+- One-row walks (REQ-1085, `rowwalk.mjs`): `walk812`, `walkc65006`, `walkcaseplan400`, `walkvaluenodata`, `walkdocsexport404`, `walkstartsync`, `walkaud03`, `walk593a`, `walk634`. Each exports a spec; `expect()` returns failures, so a missing element is FAIL. Row args are listed at the top of each script (`--session`, `--uc`, `--unreadable`, `--genapp`...). Dry-run tests with fixture pages: `test/*.test.mjs` (also run by `frontend/test/liveWalkDryRun.test.mjs`).
