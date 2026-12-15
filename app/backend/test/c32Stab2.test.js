@@ -23,7 +23,7 @@ test('RC7W-W1a-01: labels/progress answers in under 2 s while the App token refr
 test('RC7W-W1a-07: the launch read, write, app-access and model checks run side by side, not one after another', async () => {
   S.reset({ managers: ['l@example.com'], notebookPresent: true });
   S.state.fetchDelayMs = 300;
-  // REQ-793: a launch answers 202 after LAUNCH_ANSWER_MS (8 s); 300 ms per call makes this launch longer, so the answer wait is raised here
+  // REQ-793: a launch answers 202 after LAUNCH_ANSWER_MS (2.5 s); 300 ms per call makes this launch longer, so the answer wait is raised here
   // (as launchLedger.test.js does) to see the whole launch. The assertions below are unchanged.
   process.env.INSPIRE_LAUNCH_ANSWER_MS = '60000';
   const params = { '00_business_name': 'Acme', '01_uc_metadata': 'main', '02_inspire_database': S.APP_DB, '14_session_id': '7300', '15_operation': 'Discover Use Cases' };

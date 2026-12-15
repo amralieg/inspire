@@ -375,3 +375,43 @@ for (const [name, route, body] of SPEC_ROUTES) {
     }
   });
 }
+
+// C67-START-SYNC-ROUTES: every start route answers inside the 3000 ms bar, whatever the workspace does.
+const LBoard = require('../lib/launchBoard');
+const fakeRes = () => { const r = { code: 200, body: null, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; } }; return r; };
+const routeOf = (handler) => LBoard.answeredRoute(LBoard.createLaunchBoard(), { ownerOf: () => 'p', keyOf: () => 'k' }, handler);
+
+test('C67-START-SYNC-ROUTES: the default answer bound is under 3000 ms and a 5 s dependency still gets a 202 under it', async () => {
+  assert.ok(LBoard.answerMs({}) < 3000, `bound ${LBoard.answerMs({})} ms`);
+  const res = fakeRes();
+  const started = Date.now();
+  await routeOf(async (req, out) => { await sleep(5000); out.status(200).json({ ok: true }); })({}, res);
+  const took = Date.now() - started;
+  assert.ok(took < 3000, `answered after ${took} ms`);
+  assert.equal(res.code, 202);
+  assert.equal(res.body.state, 'starting');
+});
+
+test('C67-START-SYNC-ROUTES: a real failure inside the bound is still reported, as a 500 with its message', async () => {
+  const res = fakeRes();
+  await routeOf(async () => { throw new Error('warehouse refused'); })({}, res);
+  assert.equal(res.code, 500);
+  assert.match(res.body.error, /warehouse refused/);
+  const refused = fakeRes();
+  await routeOf(async (req, out) => { out.status(403).json({ error: 'no access' }); })({}, refused);
+  assert.equal(refused.code, 403);
+  assert.equal(refused.body.error, 'no access');
+});
+
+// C67-START-SYNC-ROUTES: only the runplans routes are held to the 3000 ms bar; a build submit or the run launch (3 s profile-link wait) keeps the 8 s answer.
+test('C67-START-SYNC-ROUTES: a route that is not held to the bar still waits for a 3.2 s launch and answers it, while the runplans bound answers 202', async () => {
+  const slow = async (req, out) => { await sleep(3200); out.status(200).json({ ok: true }); };
+  const longRes = fakeRes();
+  await LBoard.answeredRoute(LBoard.createLaunchBoard(), { ownerOf: () => 'p', keyOf: () => 'k', answerFor: LBoard.LAUNCH_LONG_ANSWER_MS }, slow)({}, longRes);
+  assert.equal(longRes.code, 200, 'the long bound waits for the launch');
+  const bar = fakeRes();
+  await LBoard.answeredRoute(LBoard.createLaunchBoard(), { ownerOf: () => 'p', keyOf: () => 'k', answerFor: LBoard.LAUNCH_ANSWER_MS }, slow)({}, bar);
+  assert.equal(bar.code, 202);
+  assert.ok(LBoard.LAUNCH_LONG_ANSWER_MS > 3000 && LBoard.answerMs({}, LBoard.LAUNCH_LONG_ANSWER_MS) === LBoard.LAUNCH_LONG_ANSWER_MS);
+  assert.equal(LBoard.answerMs({ INSPIRE_LAUNCH_ANSWER_MS: '60000' }, LBoard.LAUNCH_ANSWER_MS), 60000, 'the env override beats both bounds');
+});
