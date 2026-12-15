@@ -7,13 +7,16 @@ export const isFinished = (s) => {
 export const finishedSessions = (list) => (Array.isArray(list) ? list : []).filter(isFinished).map((s) => String(s.session_id));
 // Build next renders only for a live MVP (BuildNext.jsx BuildNextStep: `if (!live || error) return null`; live = IMPLEMENT_DONE_STATUSES).
 export const LIVE_STATUSES = ['ready', 'ready_with_warnings'];
-export const liveUseCase = (histories) => {
+// Every live use case across the runs, in order. "Build next on the same data" lists siblings that share tables with the live MVP, so a
+// live MVP that shares none shows only the "Build another" nudge; the walk tries each live use case until the sibling card shows.
+export const liveUseCases = (histories) => {
+  const out = [];
   for (const [sid, body] of histories || []) {
-    const hit = (body?.latest || []).find((row) => LIVE_STATUSES.includes(String(row.status || '')));
-    if (hit) return { sid: String(sid), id: String(hit.use_case_id) };
+    for (const row of body?.latest || []) if (LIVE_STATUSES.includes(String(row.status || ''))) out.push({ sid: String(sid), id: String(row.use_case_id) });
   }
-  return null;
+  return out;
 };
+export const liveUseCase = (histories) => liveUseCases(histories)[0] || null;
 // A row whose surface the App's data cannot show (no live MVP) is BLOCKED; any failure or console/network error is FAIL.
 export const verdictOf = (r) => {
   if (r.failures.length || r.consoleErrors.length || r.pageErrors.length || r.badResponses.length) return 'FAIL';

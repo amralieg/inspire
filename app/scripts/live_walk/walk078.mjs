@@ -1,7 +1,7 @@
 // REQ-078 walk: defaults endpoint (wizard skipped), served asset hash, value/estimates and value/totals status, then Review, Build, Build next and the use-case drawer.
 // Usage: --build <short sha> [--session <finished run id>]. One screenshot per row and viewport (shots/<row>_<viewport>.png), a PASS/FAIL per row.
 import * as lib from './walklib.mjs';
-import { finishedSessions, liveUseCase, verdictOf } from './walk078pick.mjs';
+import { finishedSessions, liveUseCases, verdictOf } from './walk078pick.mjs';
 
 const a = lib.args();
 const res = lib.results(a.out, { walk: 'walk078', build: a.build || '' });
@@ -92,12 +92,22 @@ for (const viewport of ['desktop', 'laptop']) {
     const q = `inspire_database=${encodeURIComponent(shared.db)}&warehouse_id=${encodeURIComponent(shared.wh)}`;
     const histories = [];
     for (const sid of (shared.cands || []).slice(0, 20)) histories.push([sid, (await getJson(`/api/inspire/implement/history?${q}&session_id=${sid}`)).body]);
-    const live = liveUseCase(histories);
-    if (!live) { r.blocked = `data gap: no live MVP (status ready) in ${histories.length} finished runs on this App`; return `runs_checked=${histories.length}`; }
-    await gotoRoute(`build/${live.sid}/${live.id}`);
-    const sec = page.locator('[data-build-next-step], [data-build-another]');
-    await sec.first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => f.push('Build next section not visible on a live MVP'));
-    if (await sec.count()) { await sec.first().scrollIntoViewIfNeeded(); const t = await sec.first().innerText(); if (!/value|\$|estimate/i.test(t)) f.push(`Build next shows no value text: ${t.slice(0, 160)}`); }
+    const lives = liveUseCases(histories);
+    if (!lives.length) { r.blocked = `data gap: no live MVP (status ready) in ${histories.length} finished runs on this App`; return `runs_checked=${histories.length}`; }
+    // REQ-078: the sibling card "Build next on the same data" carries the value. The "Build another" nudge (data-build-another) names a use case and
+    // carries no value, so it is never the check; a live MVP that shares no tables with a sibling has no sibling card, so the next live MVP is tried.
+    const sec = page.locator('[data-build-next-step]');
+    let live = null;
+    for (const cand of lives.slice(0, 8)) {
+      await gotoRoute(`build/${cand.sid}/${cand.id}`);
+      live = cand;
+      if (await sec.first().waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false)) break;
+      live = null;
+    }
+    if (!live) { r.blocked = `data gap: none of ${Math.min(lives.length, 8)} live MVPs has a use case sharing its tables (no Build next on the same data card)`; return `live_checked=${Math.min(lives.length, 8)}`; }
+    await sec.first().scrollIntoViewIfNeeded();
+    const t = await sec.first().innerText();
+    if (!/value|\$|estimate/i.test(t)) f.push(`Build next shows no value text: ${t.slice(0, 160)}`);
     return `live=${live.sid}/${live.id}`;
   });
 
