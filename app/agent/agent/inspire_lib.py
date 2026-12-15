@@ -27537,6 +27537,20 @@ def implement_served_rows(shell, headers: dict, page: dict) -> list:
     return list((shell.records(headers, {"page": page["id"]}) or {}).get("rows") or [])
 
 
+def implement_served_pages(shell, headers: dict, problem, errors: tuple) -> tuple:
+    """(metas, served, failed): each page's served filters and first rows. A read that fails names its page ("page <id>: ..."), so
+    a page of another use case that this App cannot read is set aside by page_problems_split and never refuses this build."""
+    metas, served, failed = {}, {}, []
+    for page in shell.pages:
+        try:
+            metas[page["id"]] = shell.filters(headers, page["id"])
+            served[page["id"]] = implement_served_page(metas[page["id"]], problem, implement_served_rows(shell, headers, page))
+        except errors as error:
+            metas.pop(page["id"], None)
+            failed.append(f"page {page['id']}: {str(getattr(error, "message", None) or error).strip()}")
+    return metas, served, failed
+
+
 def implement_served_page(meta: dict, problem, rows=None) -> dict:
     """What the served App shows of one page: its page filters, its column filters per holder ("records" for the list, the table
     id for each table), and the columns the served decision list shows ("shown": None when it returned no rows, so the spec judges)."""
@@ -69992,11 +70006,11 @@ class JobLauncher:
             except (core.HttpError, db.QueryError, ValueError, KeyError) as error:
                 self._implement_app_speeds = {"_error": inspire_redact_text(error, seen, known)[:300]}
             found = shell.checked(dict(IMPLEMENT_APP_CHECK_HEADERS))
-            metas = {page["id"]: shell.filters(dict(IMPLEMENT_APP_CHECK_HEADERS), page["id"]) for page in shell.pages}
+            metas, served, read_failed = implement_served_pages(shell, dict(IMPLEMENT_APP_CHECK_HEADERS), core.served_filter_problem,
+                                                                (core.HttpError, db.QueryError))
+            found += [(core.CHECK_FAILED, text) for text in read_failed if text not in {t for _k, t in found}]
             self._implement_app_ranges = {ident: implement_default_ranges(meta) for ident, meta in metas.items()}
-            self._implement_app_served = {page["id"]: implement_served_page(metas[page["id"]], core.served_filter_problem,
-                                                                            implement_served_rows(shell, dict(IMPLEMENT_APP_CHECK_HEADERS), page))
-                                          for page in shell.pages}
+            self._implement_app_served = served
             told = lambda kind: [inspire_redact_text(problem, seen, known) for k, problem in found if k == kind]
             self._implement_app_notes = told(core.CHECK_NOTE)
             if not lakebase_env:
