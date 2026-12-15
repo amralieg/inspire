@@ -1,18 +1,21 @@
 // C86-VALUE-RECORDS0: on the Data step of Calculate value, the formula bar's "Records counted" box never reads 0: it shows the scope's rows, or "counting…".
-// Usage: [--session <run id>] [--n 3]; without --session it opens the demo run from the home page. Opens the first n use cases in turn.
+// Usage: [--session <run id>] [--n 3]; without --session it opens the demo from the Start page (#/start), where the "Open the demo" button lives. Opens the first n use cases in turn.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'C86-VALUE-RECORDS0', title: 'Calculate value Data step: Records counted is the scope rows, never 0', needs: [],
-  route: (a) => (a.session ? `/#/review/${a.session}` : '/'),
+  route: (a) => (a.session ? `/#/review/${a.session}` : '/#/start'),
   async steps(page, a) {
-    if (!a.session) await page.getByText(/Open the demo/).or(page.getByRole('link', { name: /demo/i })).first().click();
+    if (!a.session) await page.getByRole('button', { name: /Open the demo/ }).click({ timeout: 30000 });
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     a.seen = [];
     const names = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
     for (const label of names.slice(0, Number(a.n) || 3)) {
       const title = label.replace(/^Select /, '');
-      await page.getByText(title, { exact: true }).first().click();
-      await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+      // A row with a value has an "Edit value" box button, then the panel's Recalculate opens the wizard; a row without one has "Calculate value".
+      const row = page.locator('[data-use-case-row]').filter({ has: page.getByRole('checkbox', { name: label }) }).first();
+      await row.locator('[data-value-edit], [data-value-calculate]').first().click({ timeout: 20000 });
+      const recalc = page.getByRole('button', { name: 'Recalculate' });
+      if (await recalc.waitFor({ timeout: 4000 }).then(() => true, () => false)) await recalc.click();
       const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
       const box = d.locator('[data-formula-box=volume]');
       await box.waitFor({ timeout: 20000 });
