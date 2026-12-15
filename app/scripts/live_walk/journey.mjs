@@ -200,6 +200,9 @@ async function stepThrough(page, finalName, { tick = false } = {}) {
       return fin.first();
     }
     const n = dlg(page).getByRole('button', { name: /^(Next|Calculate now)$/ }).filter({ hasText: /^Next/ });
+    // a step renders late (readiness and preflight calls): wait for the final button or a Next button, never click a Next that is not there yet
+    for (let w = 0; w < 40 && !(await fin.count()) && !(await n.count()); w++) await page.waitForTimeout(3000);
+    if (await fin.count()) continue;
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     await n.first().click(); await page.waitForTimeout(2500);
   }
