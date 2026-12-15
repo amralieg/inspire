@@ -1354,11 +1354,67 @@ class DeployedSettingsTest(unittest.TestCase):
             finally:
                 setup.write_app_yaml_deploy, setup.time = saved, clock
             message = str(caught.exception)
-            self.assertIn(f"did not reach ACTIVE after 5 minutes (still {stays}", message, stays)
+            self.assertIn(f"did not reach ACTIVE (still {stays}", message, stays)
             self.assertEqual("after the installer asked it to start" in message, started, stays)
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def _compute_walk(self, states):
+        """Run _wait_compute over a list of compute states (the last repeats); returns (result, slept seconds, printed, requests)."""
+        asked, slept, polls = [], [], iter(range(10**6))
+
+        def api_get(path):
+            i = next(polls)
+            return {"compute_status": {"state": states[min(i, len(states) - 1)]}}
+
+        out, error, result = io.StringIO(), None, None
+        try:
+            with contextlib.redirect_stdout(out):
+                result = setup._wait_compute(lambda m, p, b=None: asked.append((m, p)) or Resp(200, {}), api_get, "inspire-ai", "", sleep=slept.append)
+        except RuntimeError as exc:
+            error = str(exc)
+        return error, sum(slept), out.getvalue(), asked
+
+    def test_compute_still_starting_after_six_minutes_is_waited_for_until_active(self):
+        error, slept, said, _ = self._compute_walk(["STARTING"] * 36 + ["ACTIVE"])
+        self.assertIsNone(error)
+        self.assertEqual(slept, 360)
+        self.assertIn("Compute: ACTIVE", said)
+        self.assertLessEqual(said.count("still STARTING"), 6, "progress is printed at most once a minute")
+
+    def test_compute_error_fails_at_once_and_a_start_that_never_comes_stops_waiting(self):
+        error, slept, _, _ = self._compute_walk(["STARTING", "ERROR", "ACTIVE"])
+        self.assertIn("did not reach ACTIVE (still ERROR", error)
+        self.assertEqual(slept, 10)
+        error, slept, _, asked = self._compute_walk(["STOPPED"])
+        self.assertIn("still STOPPED, after the installer asked it to start", error)
+        self.assertEqual(asked, [("POST", "/api/2.0/apps/inspire-ai/start")])
+        self.assertLess(slept, 120)
+
+    def test_compute_starting_for_ever_is_given_up_after_the_bound(self):
+        error, slept, _, _ = self._compute_walk(["STARTING"])
+        self.assertIn(f"after {setup.APP_WAIT_MINUTES} minutes", error)
+        self.assertEqual(slept, setup.APP_WAIT_MINUTES * 60)
+
+    def test_a_deployment_in_progress_for_six_minutes_is_waited_for_and_a_failed_one_is_not(self):
+        def walk(states):
+            slept, polls = [], iter(range(10**6))
+            def api_get(path):
+                state = states[min(next(polls), len(states) - 1)]
+                return {"pending_deployment": {"deployment_id": "d1", "status": {"state": state, "message": "boom"}}}
+            api = lambda m, p, b=None: Resp(200, {"deployment_id": "d1"})
+            with contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    return setup._deploy_once(api, api_get, "inspire-ai", "/src", "", sleep=slept.append), sum(slept), None
+                except RuntimeError as exc:
+                    return None, sum(slept), str(exc)
+        done, slept, error = walk(["IN_PROGRESS"] * 36 + ["SUCCEEDED"])
+        self.assertIsNone(error)
+        self.assertEqual((done[0], slept), ("d1", 360))
+        _, slept, error = walk(["IN_PROGRESS", "FAILED"])
+        self.assertIn("Deploy FAILED: boom", error)
+        self.assertEqual(slept, 10)
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
@@ -1427,9 +1483,9 @@ class DeployedSettingsTest(unittest.TestCase):
         self.assertIn("the App says it has no warehouse or database", error)
 
     def test_a_deployment_that_never_finishes_fails_instead_of_saying_deployed(self):
-        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=99)
+        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=999)
         self.assertEqual(deployed, ["d1"])
-        self.assertIn("The App inspire-ai was still deploying after 5 minutes", error)
+        self.assertIn("The App inspire-ai was still deploying after 20 minutes", error)
         self.assertNotIn("Deployed ✅", said)
 
     def test_a_refused_app_yaml_save_stops_before_any_deploy(self):
