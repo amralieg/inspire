@@ -12,3 +12,5 @@ Not worked on: walk634n's own App (its installer failed on compute start; re-run
 Next walk: script path -> pick "Discover use cases from data" -> Data step (catalog) -> ... -> Review & start in walk004b.mjs (scripts under it/, not committed), then Edit on the value line.
 Lines changed: 0 src, 0 tests.
 BLOCKED REQ-004 and REQ-022 not walked (wizard path to Review & start not scripted; REQ-022 needs a >5 min MVP generation); REQ-095 and REQ-096 PASS at both viewports
+Cleanup (D-33): deleted App inspire-c80-walk004 (my-gcp) and its installer folder /Shared/inspire-c80-walk004. Created and none left: jobs 0 (only one-time submit runs), alerts 0, dashboards 0, Genie spaces 0. Kept: workspace folders c80_walk004_install and c80_walk004_walks under the user folder (install files and walk results, not in the D-33 list); a re-walk of REQ-004/REQ-022 needs a new install.
+BLOCKED REQ-004 and REQ-022 not walked (wizard path to Review & start not scripted; REQ-022 needs a >5 min MVP generation); REQ-095 and REQ-096 PASS at both viewports
