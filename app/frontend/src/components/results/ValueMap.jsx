@@ -23,6 +23,8 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const tipTextRef = useRef(null);
   const [tipText, setTipText] = useState(0); // REQ-812: the tip's measured text width, so the box is as wide as its text
   const [box, setBox] = useState(W_MAX);
+  const [family, setFamily] = useState(''); // REQ-812: the font the tags are drawn in (the svg inherits the page's), read after mount: render never touches the DOM, so the chart also renders off-browser
+  useLayoutEffect(() => { if (svgRef.current) setFamily(getComputedStyle(svgRef.current).fontFamily); }, []);
   // Narrow screens lay the chart out in real pixels (viewBox = container width) so the 12px labels stay 12px; desktop keeps the 900x380 viewBox.
   useEffect(() => {
     const el = svgRef.current;
@@ -61,7 +63,6 @@ export default function ValueMap({ useCases, valueTotals, openUseCase, onRunValu
   const go = (p) => (p.amount != null ? openUseCase?.(p.uc) : onRunValueRow?.(p.id));
   const label = (p) => `${p.name}, ${p.amount != null ? `${money(p.amount, p.currency)} a year` : 'No value yet'}, score ${Number(p.score.toFixed(1))}, domain ${p.domain}`; // the domain color is never the only signal (W65)
   // REQ-809/810/812/813: every circle carries its UC part (AI001UC025 -> UC025), 12px bold, beside the bubble: above, below, right, then left, the first spot clear of earlier labels, bubbles and the plot edge.
-  const family = getComputedStyle(svgRef.current || document.body).fontFamily; // the font the tags are drawn in (the svg inherits the page's)
   const tags = placeTags(visible.map((p) => ({ no: p.no, t: ucPartOf(p.no), w: measureLabel(ucPartOf(p.no), family), cx: x(p.score), cy: y(p.yv), r: bubbleRadius(p.amount, maxValue) })), W, H, { leaders: true });
   const tipP = tip && visible.find((p) => p.no === tip);
   useLayoutEffect(() => { setTipText(tipP && tipTextRef.current ? tipTextRef.current.getBBox().width : 0); }, [tipP, W]);
