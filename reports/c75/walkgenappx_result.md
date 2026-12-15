@@ -10,3 +10,4 @@ NODECISION decision check of the generated App: NOT RUN (walk634_gen.mjs has no 
 CLEANUP (D-33) done on my-gcp: deleted App inspire-live-walk-customer-4 (state DELETING), jobs 358458812602945 and 343651538427366, Genie space 01f1f87d5d5a1a49ab04a9c982400ec2, workspace folder session_179733034137488128. No dashboards or alerts found. Shared App inspire-c80-walk634n kept. No denied deletes.
 NOT WORKED ON: product code, my-uae, my-aws, Screen-view re-walk, R04 value query, NODECISION row.
 BLOCKED R04 needs --value-sql; T-APP-03/04 need a walk-script fix to switch to the Screen tab
+DONE db492cde1
