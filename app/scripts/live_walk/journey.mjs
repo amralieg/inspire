@@ -1,6 +1,7 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { jobEndedOk } from './jobState.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
@@ -250,7 +251,7 @@ if (phase === 'review') {
         last = jl;
         if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
       }
-      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
+      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: jobEndedOk(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
     await openReview(ctx0);
     const uc = await pickUc(ctx0);
