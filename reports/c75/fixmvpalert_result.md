@@ -9,3 +9,4 @@ Not worked on: App 500, dashboard parameters, any change to the ready_with_warni
 Side effect: granted USE SCHEMA and SELECT on the scratch schema inspire_w634b to the signed-in user to read the state table.
 
 R05 FAIL->NOT-A-PRODUCT-DEFECT evidence: run 799241362339752 (my-gcp), state table rows above, branch scratch/c80_fixmvpalert
+DONE 29d3e8f97
