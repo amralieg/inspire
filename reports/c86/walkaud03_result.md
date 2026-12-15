@@ -1,0 +1,4 @@
+# walkaud03 result (REQ-AUD-03)
+Build: origin/dev c048bab06 (v1.6.2, release files built locally from that SHA by a sibling builder, hash-identical assets), installed through the workspace installer (run 984083983738932 SUCCESS) as scratch App inspire-c87-walkaud03 on my-adp: https://inspire-c87-walkaud03-7405617889454112.12.azure.databricksapps.com
+Fixtures (scratch catalog vibe_dryrun_smoke_v2, neutral tables): aud03_c1_deployer_only (App SP no grant), aud03_c2_rls (row filter), aud03_c3_cls (column mask), aud03_c4_inaccessible (open_events granted, sealed_events not). The App SP got USE CATALOG, schema USE+SELECT on c2/c3, USE SCHEMA + SELECT open_events on c4.
+Walk script added: app/scripts/live_walk/walkaud03cells.mjs (Data-step picker probe; the existing walkaud03.mjs needs a finished Discover run and is not run: a Discover run exceeds REQ-1088).
