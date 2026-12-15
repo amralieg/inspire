@@ -8,6 +8,8 @@ const scrub = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 // REQ-620 (walk620k): the bulk bar says "Re-generate docs for N" once documents exist (REQ-562), so a walk
 // of a run an earlier walk already saved must accept both labels.
 export const DOCS_BUTTON = /^(Re-generate|Generate) docs for \d+/;
+export const OVERALL_NAMES = [/deck.*\.pptx$/, /catalog.*\.pdf$/, /use_cases.*\.xlsx$/]; // saved names are <run>_deck_<n>_selected.pptx etc.
+export const DOCS_WAIT_MS = 900000; // 61 files, one at a time, took over 300s
 export async function grantAppFolder({ host = process.env.WALK_HOST, token = TOKEN, appSp, folder, fetchImpl = fetch }) {
   if (!appSp || !folder) throw new Error('grantAppFolder needs --app-sp <App service principal client id> and --grant-folder <workspace folder>');
   const call = async (path, opts = {}) => {

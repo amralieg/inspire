@@ -2,7 +2,7 @@
 // business folder (the output write check). A fresh scratch App walking an older run's folder held only CAN EDIT, so every save
 // was refused ("does not have Manage permissions"). The walk fixture now gives the App CAN MANAGE first, and stops red if it cannot.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { grantAppFolder, DOCS_BUTTON } from '../fixture.mjs';
+import { grantAppFolder, DOCS_BUTTON, OVERALL_NAMES, DOCS_WAIT_MS } from '../fixture.mjs';
 import { readFileSync } from 'node:fs';
 
 const SP = '00000000-0000-4000-8000-000000000001';
@@ -53,4 +53,13 @@ test('walk620 finds the docs button on a run that already has documents (REQ-620
   const src = readFileSync(new URL('../walk620.mjs', import.meta.url), 'utf8');
   assert.match(src, /name: DOCS_BUTTON/);
   assert.doesNotMatch(src, /\/\^Generate docs for/);
+});
+
+test('walk620 matches the saved file names the App really makes and waits long enough for 61 files (REQ-620 walk620l)', () => {
+  const made = ['Live_walk_deck_20_selected.pptx', 'Live_walk_catalog_20_selected.pdf', 'Live_walk_use_cases_20_selected.xlsx'];
+  for (const re of OVERALL_NAMES) assert.ok(made.some((n) => re.test(n)), String(re));
+  assert.ok(DOCS_WAIT_MS >= 900000);
+  const src = readFileSync(new URL('../walk620.mjs', import.meta.url), 'utf8');
+  assert.match(src, /OVERALL_NAMES/);
+  assert.doesNotMatch(src, /deck\\\.pptx\$/);
 });

@@ -6,7 +6,7 @@
 // Rows per viewport (desktop 1440x900, laptop 1280x800): R01 select all, R02 Overall scope kinds, R03 Each scope kinds + planned file names, R04 generate Overall and list, R05 (opt-in) generate Each.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { grantAppFolder, DOCS_BUTTON } from './fixture.mjs';
+import { grantAppFolder, DOCS_BUTTON, OVERALL_NAMES, DOCS_WAIT_MS } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -77,7 +77,7 @@ async function setKinds(ctx, want) {
 }
 async function closeDialog(page) { await page.keyboard.press('Escape').catch(() => {}); await settle(page, 800); if (await dlg(page).count()) await dlg(page).getByRole('button', { name: /^(Close|Cancel)/ }).first().click().catch(() => {}); await settle(page, 800); }
 
-async function waitDone(page, label, ms = 300000) {
+async function waitDone(page, label, ms = DOCS_WAIT_MS) {
   for (let t = 0; t < ms; t += 5000) {
     const m = /(\d+) files? ready[^\n]*/.exec(await text(page)); if (m) return m[0];
     await page.waitForTimeout(5000);
@@ -142,7 +142,7 @@ for (const viewport of ['desktop', 'laptop']) {
     return { kinds: k, label, rag: problems.length ? 'FAIL' : 'PASS', error: problems.length ? problems.join('; ') : undefined };
   });
   await closeDialog(page);
-  await generate(ctx, 'REQ-620_R04', 'Select all, Overall: generate PowerPoint, PDF catalog and Excel', 'one', ['pptx', 'pdf', 'xlsx'], [/deck\.pptx$/, /catalog\.pdf$/, /use_cases\.xlsx$/]);
+  await generate(ctx, 'REQ-620_R04', 'Select all, Overall: generate PowerPoint, PDF catalog and Excel', 'one', ['pptx', 'pdf', 'xlsx'], OVERALL_NAMES);
   if (a['each-generate']) await generate(ctx, 'REQ-620_R05', 'Select all, Each use case: generate infographic, PowerPoint, PDF catalog and Excel', 'each', ['infographic', 'pptx', 'pdf', 'xlsx'], [/infograph/i, /catalog/i, /\.pptx$/, /\.xlsx$/]);
   await ctx.context.close();
 }
