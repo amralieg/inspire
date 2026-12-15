@@ -1,0 +1,5 @@
+INSTALL walkstart3 installer run 964669094836940 (my-adp) TERMINATED SUCCESS; App inspire-c88-walkstart3 ACTIVE (my-adp). No App-SP job was running before the walk.
+R01 WALK SUBMITTED run 1036000696639369 (my-adp, walkstart2.mjs --row demo, results /Workspace/Users/amr.ali@databricks.com/walks/ws4_r01_20261215T221717Z) still RUNNING after 5 min; build under test fix/c88_walkstart3 6c39232c3.
+R02 NOT RUN: needs R01 result first.
+CLEANUP NOT DONE: walkstart2 items (App inspire-c87-walkstart2, inspire_install/c87_walkstart2, schemas c87_ws2_stage incl. volume rel and rel/r3, c87_ws2_scope, inspire_c87_ws2, walks/ws2_*) and walkstart3 items (App inspire-c88-walkstart3, inspire_install/c88_walkstart3, schema inspire_c88_ws3, walks/ws3_r01_*), plus walks/ws4_r01_*.
+WAITING 1036000696639369 next: when TERMINATED fetch results.json (databricks workspace export-dir <folder>), judge R01 at 1440x900 and 1280x800 (RECORD line: statuses, no 403), then submit R02 (--row implement with --body), then cleanup.
