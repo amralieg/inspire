@@ -16,3 +16,4 @@ Not run: test_all_pick_unreadable_rights, test_app_users_access, test_c46_grant_
 
 Closing grep (requests.<attr> in app/installer/test and inspire_setup.py): delete, exceptions.{HTTPError,ConnectTimeout}, get, models.Response, patch, post, put, utils.quote; all exist in the stub. Lines: +25 -5 support.py (test support), 0 src.
 noCompanyNames.test.js: 9 pass.
+DONE 15bd4562f8
