@@ -119,6 +119,14 @@ test('A6: a table that does not exist yet is no answers, not an error', async ()
   assert.deepEqual(got.data, { answers: {} });
 });
 
+test('A6b: an answers table whose catalog does not exist yet is no answers, not a 500 (ISS-C86-01)', async () => {
+  const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [],
+    statements: { __inspire_value_answers: () => { throw new Error('[NO_SUCH_CATALOG_EXCEPTION] Catalog main not found'); } } });
+  const got = await call(made, 'GET', `/api/inspire/value/answers?${QS}`);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  assert.deepEqual(got.data, { answers: {} });
+});
+
 test('A7: history lists the versions newest first', async () => {
   const table = fakeTable();
   const made = appWith(table);

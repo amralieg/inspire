@@ -113,6 +113,27 @@ for (const route of SHARED_CHECK) {
     } finally { restore(); }
   });
 }
+// ISS-C86-01: at the launch step the session table, its schema or its catalog may not exist yet. That is no scope row, not a failed read:
+// run-figures and value/answers answered 500 there. The launcher gets the empty state (200); nobody else gets a session they cannot read.
+for (const [kind, message] of [['table', '[TABLE_OR_VIEW_NOT_FOUND] The table or view cat.sch.__inspire_session cannot be found.'],
+  ['schema', '[SCHEMA_NOT_FOUND] The schema `sch` cannot be found.'], ['catalog', '[NO_SUCH_CATALOG_EXCEPTION] Catalog cat not found']]) {
+  for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+    test(`ISS-C86-01 ${route}: the launcher gets 200 when the session ${kind} does not exist yet (no 500)`, async () => {
+      await W.seed();
+      const base = global.fetch;
+      global.fetch = async (url, opts = {}) => {
+        let statement = '';
+        try { statement = String(JSON.parse(opts.body).statement || ''); } catch { statement = ''; }
+        if (/^\s*SELECT session_id, catalogs, schemas_str, tables_str FROM/.test(statement)) return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message } } });
+        return base(url, opts);
+      };
+      try {
+        const got = await S.request('GET', one(route) + UC, { person: W.LAUNCHER });
+        assert.equal(got.status, 200, `${route}: ${got.text.slice(0, 240)}`);
+      } finally { global.fetch = base; }
+    });
+  }
+}
 test('C75-VALUETOTALS-403: a scope read that always fails is an error, not "you did not launch it"', async () => {
   await W.seed();
   const restore = scopeReadFailing(99);
