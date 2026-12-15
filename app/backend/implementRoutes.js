@@ -1113,9 +1113,10 @@ function registerImplementRoutes(app, deps) {
       try {
         await sqlRows(req.dbHost, token, warehouseId, I.tableProbeStatement(table));
       } catch (err) {
-        // REQ-418: the table is checked as the App, which reads every source, so the refusal names the App's read.
-        const reason = I.tableAccessReason(table, err && err.message) || 'go/inspire cannot read this table as the App';
-        return res.json({ table, readable: false, reason: `The App can't read ${table}: ${reason}. Pick a table the App can read` });
+        // REQ-418 / SEC-02: the probe runs with appReadToken(req): the person's own token on a person route, the App's only when no person token came.
+        // So a refusal blames whoever the probe ran as; it never blames the App for the person's missing grant.
+        const reason = I.tableAccessReason(table, err && err.message) || 'go/inspire cannot read this table';
+        return res.json({ table, readable: false, reason: U.tableLookupRefusal(table, reason, req.dbTokenKind === P.PERSON_TOKEN) });
       }
       const [row] = await sqlRows(req.dbHost, token, warehouseId, I.tableMatchStatement(source, table));
       return res.json({ table, readable: true, matched: Number(row?.matched) || 0, total: Number(row?.total) || 0 });

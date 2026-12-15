@@ -336,6 +336,21 @@ test('the free table search reads a table the person can read in any catalog, wi
   });
 });
 
+test('REQ-418 C87-IMPL-LOOKUP-FALSE-DENY: a table the person cannot read is refused in the person\u2019s name, never as the App\u2019s (App can read it)', async () => {
+  const denied = '[PERMISSION_DENIED] User does not have SELECT on Table other.x.trips_copy';
+  await withApp({ tokenKind: 'person', probeErrors: { '`other`.`x`.`trips_copy`': denied } }, async (url, made) => {
+    const got = await call(url, `/api/inspire/implement/table-lookup?${Q}&source=${encodeURIComponent(SAMPLE)}&table=other.x.trips_copy`);
+    assert.equal(got.status, 200, JSON.stringify(got.data));
+    assert.deepEqual([got.data.readable, got.data.reason], [false, `${require('../lib/ucReads').runUnreadableTablesText(['other.x.trips_copy'])}.`]);
+    assert.doesNotMatch(got.data.reason, /The App/);
+    assert.equal(readsOf(made, /SELECT COUNT\(\*\) AS matched/).length, 0);
+  });
+  await withApp({ tokenKind: 'app', probeErrors: { '`other`.`x`.`trips_copy`': denied } }, async (url) => {
+    const got = await call(url, `/api/inspire/implement/table-lookup?${Q}&source=${encodeURIComponent(SAMPLE)}&table=other.x.trips_copy`);
+    assert.match(got.data.reason, /^The App can't read other\.x\.trips_copy: no read access\./);
+  });
+});
+
 test('the free table search refuses a table the App cannot read, with the reason, and reads no column match for it (must-exclude)', async () => {
   await withApp({ probeErrors: { '`other`.`x`.`trips_copy`': '[PERMISSION_DENIED] User does not have SELECT on Table other.x.trips_copy' } }, async (url, made) => {
     const got = await call(url, `/api/inspire/implement/table-lookup?${Q}&source=${encodeURIComponent(SAMPLE)}&table=other.x.trips_copy`);

@@ -278,6 +278,12 @@ function runUnreadableTablesText(names) {
   return `You can't read ${names.length} source ${names.length === 1 ? 'table' : 'tables'}; ask the owner for SELECT`;
 }
 
+// The table-lookup refusal names the identity the probe ran as: the person (their grant is missing) or the App.
+function tableLookupRefusal(table, reason, asPerson) {
+  if (!asPerson) return `The App can't read ${table}: ${reason}. Pick a table the App can read`;
+  return reason === 'no read access' ? `${runUnreadableTablesText([table])}.` : `You can't read ${table}: ${reason}. Pick a table you can read`;
+}
+
 function skippedTablesText(names) {
   return `Skipped ${names.length} ${names.length === 1 ? 'table' : 'tables'} the App can't read.`;
 }
@@ -634,6 +640,7 @@ module.exports = {
   runUnreadableText,
   runUnreadableTablesText,
   skippedTablesDetail,
+  tableLookupRefusal,
   skippedTablesText,
   runReadPlan,
   runReadRefusal,
