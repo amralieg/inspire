@@ -27,3 +27,4 @@ REQ-061 BLOCKED same
 REQ-067 BLOCKED same
 CLEANUP D-33: deleted App inspire-live-walk-customer-3, MVP job 93320446262318, Genie space 01f1f877b2381039865983169a4dff6c; the build made no dashboard or alerts (alerts {}). Probe walk folder left in workspace (results only).
 NOT WORKED ON: all 7 row walks (App cannot start), fixing C82-MVPAPP-403 (no product changes by brief).
+BLOCKED MVP App returns 403 on /api/app at start (C82-MVPAPP-403), no row reachable
