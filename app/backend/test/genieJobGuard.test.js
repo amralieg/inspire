@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createGenieJobGuard } = require('../lib/genieJobGuard');
+const { makeApp, listen } = require('./support/implementApp');
 
 function clock(start = 1_000_000) {
   let t = start;
@@ -48,4 +49,31 @@ test('two requests that race while the previous run is being checked launch at m
   const second = await guard.claim('s1', slow);
   release();
   assert.deepEqual([(await first).ok, second.ok], [true, false]);
+});
+
+// REQ-070 R04: the real route, pressed twice at once, answers 200 then 409 and starts one build. Fails if the second press is accepted.
+test('a double press of Build on /implement/submit answers 200 and 409 and starts one build job', async () => {
+  const made = makeApp({
+    useCase: { id: 'N01-U01', use_case: 'Assess water assets', primary_table: 'main.s.orders', tables_involved: 'main.s.orders' },
+    me: { applicationId: 'app-sp-2', displayName: 'riverside-assets' },
+    tokenKind: 'app', forwardedToken: 'person-tok', history: [], columns: [], triggerDelayMs: 300,
+  });
+  const srv = await listen(made.app);
+  const spec = {
+    use_case_id: 'N01-U01', use_case_name: 'Assess water assets',
+    config: { warehouse_id: 'wh1', result_table: 'main.inspire.churn_out' },
+    outputs: { dashboard: true, genie_space: true, alert: false, app: true, app_name: 'riverside-assets', app_access: 'sp' },
+  };
+  const press = () => fetch(`${srv.url}/api/inspire/implement/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', spec, rebuild_as_is: true }) });
+  try {
+    const [a, b] = await Promise.all([press(), press()]);
+    const got = [a.status, b.status].sort();
+    assert.deepEqual(got, [200, 409], `the two presses answered ${got.join(' and ')}`);
+    const refused = await (a.status === 409 ? a : b).json();
+    assert.match(JSON.stringify(refused), /already starting a build/);
+    assert.equal(made.jobs.length, 1, 'one build job started, not two');
+  } finally {
+    await srv.close();
+  }
 });

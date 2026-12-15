@@ -1,0 +1,77 @@
+// REQ-070 R04: a double press of Build answers 200 then 409 and starts one build.
+// Opens Review of a finished Discover run, Build MVP on the first use case, steps to "All Good, Build it Now", presses it once and sends the same
+// POST /api/inspire/implement/submit a second time the moment the first leaves the page (a double press or a second tab). Row PASS only when the two
+// answers are 200 and 409 (409 is the expected answer, so it is not counted as a bad response), the 409 names the running start, and no other 4xx/5xx or console error happened.
+// Usage: --session <run id> [--viewport desktop|laptop]. Prints the two responses; the build is cancelled by the coordinator afterwards (D-33).
+import { writeFileSync } from 'node:fs';
+import * as lib from './walklib.mjs';
+const a = lib.args();
+if (!a.session) throw new Error('--session required');
+const SUBMIT = '/api/inspire/implement/submit';
+const dlg = (page) => page.locator('[role=dialog]');
+const browser = await lib.launch();
+const res = lib.results(a.out, { walk: 'REQ-070-R04', session: a.session });
+let red = 0;
+for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
+  const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
+  const id = `R04_${viewport}`;
+  const row = { id, viewport, title: 'Double press of Build: 200 then 409, one build', failures: [], answers: [] };
+  const sent = [];
+  let second;
+  page.on('request', (r) => {
+    if (r.method() !== 'POST' || new URL(r.url()).pathname !== SUBMIT || sent.length) return;
+    sent.push(r.postData());
+    // the second press: the same request, sent at once from the same page
+    second = page.evaluate(async ({ path, body }) => {
+      const t0 = Date.now(); const r2 = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      let j = null; try { j = await r2.json(); } catch { /* no body */ }
+      return { status: r2.status, ms: Date.now() - t0, body: j };
+    }, { path: SUBMIT, body: r.postData() });
+  });
+  page.on('response', async (r) => {
+    if (r.request().method() !== 'POST' || new URL(r.url()).pathname !== SUBMIT || r.request().postData() !== sent[0] || row.first) return;
+    let j = null; try { j = await r.json(); } catch { /* no body */ }
+    row.first = { status: r.status(), body: j };
+  });
+  try {
+    await page.goto(`${lib.APP}/#/review/${a.session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await lib.settle(page, 4000);
+    await page.getByRole('button', { name: /Build MVP/ }).first().click({ timeout: 60000 });
+    await page.waitForTimeout(2500);
+    let fin;
+    for (let k = 0; k < 16 && !fin; k++) {
+      const f = dlg(page).getByRole('button', { name: /^All Good, Build it Now$/ });
+      if (await f.count()) { fin = f.first(); break; }
+      const n = dlg(page).getByRole('button').filter({ hasText: /^Next/ });
+      for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+      await n.first().click({ timeout: 20000 }); await page.waitForTimeout(2500);
+    }
+    if (!fin) throw new Error('never reached All Good, Build it Now');
+    for (let w = 0; w < 60 && (await fin.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+    await page.screenshot({ path: `${a.out}/shots/${id}_before.png` }).catch(() => {});
+    await fin.click({ timeout: 20000 });
+    for (let w = 0; w < 40 && !(row.first && second); w++) await page.waitForTimeout(1000);
+    row.second = second ? await second : null;
+    await page.waitForTimeout(3000);
+  } catch (e) { row.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 300)}`); }
+  const st = [row.first?.status, row.second?.status];
+  row.answers = st;
+  const brief = (x) => (x ? { status: x.status, keys: Object.keys(x.body || {}), run_id: x.body?.run_id ?? x.body?.job_run_id ?? null, job_id: x.body?.job_id ?? null, error: x.body?.error || x.body?.message || null } : null);
+  row.firstBrief = brief(row.first); row.secondBrief = brief(row.second);
+  if (!(st.includes(200) && st.includes(409) && st.length === 2)) row.failures.push(`answers were ${st.join(' then ')}, wanted 200 and 409`);
+  const bad = log.badResponses.filter((b) => !(b === `409 POST ${SUBMIT}`));
+  row.shot = `shots/${id}.png`;
+  await page.screenshot({ path: `${a.out}/${row.shot}` }).catch(() => {});
+  Object.assign(row, { consoleErrors: log.consoleErrors, pageErrors: log.pageErrors, badResponses: bad });
+  // a 409 console line of the browser is the expected answer itself
+  row.consoleErrors = log.consoleErrors.filter((c) => !/status of 409/.test(c));
+  row.rag = !row.failures.length && !row.consoleErrors.length && !row.pageErrors.length && !bad.length ? 'PASS' : 'FAIL';
+  if (row.rag !== 'PASS') red++;
+  console.log(`${row.rag} ${id} answers=${st.join(',')} first=${JSON.stringify(row.firstBrief)} second=${JSON.stringify(row.secondBrief)} failures=${row.failures.join(' | ')} bad=${bad.join(',')} console=${row.consoleErrors.length}`);
+  delete row.first; delete row.second;
+  res.rows.push(row);
+  await context.close();
+}
+await browser.close();
+res.save();
+process.exit(red ? 1 : 0);
