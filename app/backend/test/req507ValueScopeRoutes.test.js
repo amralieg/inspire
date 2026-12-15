@@ -99,6 +99,16 @@ test('L1 scope: the person can change the date column; an unknown one is refused
   assert.equal(ordersCalls(made).length, 0);
 });
 
+// C83-VALNODATA: a use case with no source table reaches the Data step; the dialog shows the server's sentence as its only message, so the sentence must say what is wrong.
+test('L1 scope: a use case with no source table is told so in plain words, not asked to "name the use case table" (C83-VALNODATA)', async () => {
+  const made = appWith();
+  const got = await call(made, 'POST', '/api/inspire/value/scope', { ...BASE, table: '' });
+  assert.equal(got.status, 400);
+  assert.match(got.data.error, /has no source table|no source table/i, got.data.error);
+  assert.doesNotMatch(got.data.error, /^Name the use case table/, 'the Data step shows this sentence as is; it must not be an instruction aimed at the developer');
+  assert.equal(ordersCalls(made).length, 0, 'nothing is read from the warehouse');
+});
+
 test('L1 scope: a table with no date column still answers (200) with the rows and no dates, instead of today\'s 422', async () => {
   const got = await call(appWith({ columns: NO_DATES, statements: { 'orders`': () => ({ rows: [{ rows_total: '500', dated_rows: '0', first_day: null, last_day: null }] }) } }),
     'POST', '/api/inspire/value/scope', BASE);
