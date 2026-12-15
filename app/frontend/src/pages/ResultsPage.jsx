@@ -1409,17 +1409,20 @@ export default function ResultsPage({
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
   // REQ-806 (W63): the first ROW_CHUNK rows are full, the rest are `light` rows (number and title). Once the list has been quiet for 1.5 s the others become full ROW_STEP at a time, one task each, so a 600 row list never holds the page for one long task and the opening click is answered first.
-  const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
+  // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
+  // REQ-806: each new list (A, B, then A again is three lists) gets a new generation, and a limit counts only for the generation it was stepped in, so a new list reads ROW_CHUNK in the same pass instead of a setState during render that ran the whole page body again inside the Show all click task.
+  const listSig = filteredUseCases.map((uc) => cardKeys.get(uc)).join('|');
+  const listGen = useRef({ sig: listSig, gen: 0 }).current;
+  if (listGen.sig !== listSig) { listGen.sig = listSig; listGen.gen += 1; }
+  const gen = listGen.gen;
+  const [rowsShown, setRowsShown] = useState({ gen, limit: ROW_CHUNK });
+  const rowLimit = rowsShown.gen === gen ? rowsShown.limit : ROW_CHUNK;
   useEffect(() => {
     if (rowLimit >= filteredUseCases.length) return undefined;
     // REQ-619 d: each step is a transition, so a click, a scroll or a filter is answered between steps instead of after them.
-    const timer = setTimeout(() => startTransition(() => setRowLimit((n) => n + ROW_STEP)), rowLimit === ROW_CHUNK ? 1500 : 0);
+    const timer = setTimeout(() => startTransition(() => setRowsShown((r) => ({ gen, limit: (r.gen === gen ? r.limit : ROW_CHUNK) + ROW_STEP }))), rowLimit === ROW_CHUNK ? 1500 : 0);
     return () => clearTimeout(timer);
-  }, [rowLimit, filteredUseCases.length]);
-  // REQ-619: a new filter, search or sort starts the full rows over at one chunk; rowLimit alone stays at 600 and mounted every matching row in one 1.1 s+ task.
-  const listSig = filteredUseCases.map((uc) => cardKeys.get(uc)).join('|');
-  const [seenSig, setSeenSig] = useState(listSig);
-  if (seenSig !== listSig) { setSeenSig(listSig); setRowLimit(ROW_CHUNK); }
+  }, [rowLimit, gen, filteredUseCases.length]);
   const fullRows = Math.max(rowLimit, readerIndex + 1);
   // REQ-806: rows past the full ones come in memoized chunks of ROW_STEP light rows, so a render of a 600 row list rebuilds no element of them.
   const lightChunks = useRef(new Map()).current;

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, FileText, Heart, Sparkles, Star, ArrowRight, Loader2, Check } from 'lucide-react';
 import MoreMenu from '../ui/MoreMenu';
 import InspireScoreBadge from '../InspireScoreBadge';
@@ -13,7 +13,7 @@ import PendingChips from './PendingChips';
 import DomainIcon from '../DomainIcon';
 import { SharedFindingNote } from '../../pages/RunsPage';
 import { shownYearly } from '../../lib/valueWizard';
-import { cardTitlesOfUseCase, fieldOf, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
+import { cardTitlesOfUseCase, fieldOf, nameOfUseCase, inspireScoreFromUc, trackingIdOf } from '../../lib/useCaseFields';
 
 // REQ-511 / REQ-512 / REQ-516 (wireframe A7): the Review list row, a compact old card. One grid shared with the header in ResultsPage (ROW_GRID), so the columns line up:
 // tick | # | favourite | card (name, badges, statement, chips, domain) | Build MVP over Generate docs (two header columns) | score box | value box | archive.
@@ -170,13 +170,42 @@ export default memo(UseCaseRow, rowPropsSame);
 
 // REQ-806: the rows of a long list that are not yet near the viewport are only their number and title (the same title element). A memoized chunk of them is not rebuilt when the page renders again.
 // A light row opens its reader like a full row (click, Enter or Space); opening it makes it a full row.
+// REQ-806 (W63): a chunk is one element (display: contents, so the rows stay in the list's flow) whose rows are plain DOM built in a layout effect: Show all 600 builds about 580 of them in its click task, and as React elements they were the largest part of a 1.1 s task.
+const LIGHT_ROW = 'flex cursor-pointer items-center gap-3 rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm mb-1.5';
+const LIGHT_NO = 'w-[52px] shrink-0 text-end text-[13px] font-bold tabular-nums text-text-tertiary';
+const LIGHT_NAME = `${NAME_TEXT_CLASS} min-w-0 break-words`;
 export const LightRows = memo(function LightRows({ rows, onOpen }) {
-  return rows.map(({ uc, index, rowAttrs }) => (
-    <div key={rowAttrs['data-row-key']} data-use-case-row="" data-row-light="" {...rowAttrs} tabIndex={0} onClick={() => onOpen?.(rowAttrs['data-row-key'])}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen?.(rowAttrs['data-row-key']); } }}
-      className="flex cursor-pointer items-center gap-3 rounded-xl border bg-surface px-2.5 py-2.5 shadow-sm">
-      <span className="w-[52px] shrink-0 text-end text-[13px] font-bold tabular-nums text-text-tertiary">{index + 1}</span>
-      <h3 data-row-name="" dir="auto" className={`${NAME_TEXT_CLASS} min-w-0 break-words`}>{cardTitlesOfUseCase(uc, index).title}</h3>
-    </div>
-  ));
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const frag = document.createDocumentFragment();
+    rows.forEach(({ uc, index, rowAttrs }) => {
+      const row = document.createElement('div');
+      row.setAttribute('data-use-case-row', '');
+      row.setAttribute('data-row-light', '');
+      Object.entries(rowAttrs).forEach(([k, v]) => { if (v !== undefined && v !== null) row.setAttribute(k, String(v)); });
+      row.tabIndex = 0;
+      row.className = LIGHT_ROW;
+      const no = document.createElement('span');
+      no.className = LIGHT_NO;
+      no.textContent = String(index + 1);
+      const name = document.createElement('h3');
+      name.setAttribute('data-row-name', '');
+      name.dir = 'auto';
+      name.className = LIGHT_NAME;
+      name.textContent = nameOfUseCase(uc) || `Use Case ${index + 1}`;
+      row.append(no, name);
+      frag.append(row);
+    });
+    el.replaceChildren(frag);
+  }, [rows]);
+  const rowOf = (e) => e.target.closest?.('[data-row-light]');
+  const onClick = (e) => { const row = rowOf(e); if (row) onOpen?.(row.dataset.rowKey); };
+  const onKeyDown = (e) => {
+    if (!e.target.matches?.('[data-row-light]') || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    onOpen?.(e.target.dataset.rowKey);
+  };
+  return <div ref={box} data-light-rows="" className="contents [&:last-child>:last-child]:mb-0" onClick={onClick} onKeyDown={onKeyDown} />;
 });
