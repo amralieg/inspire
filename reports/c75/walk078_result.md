@@ -1,0 +1,8 @@
+# walk078 (REQ-078 value everywhere, C75-VALUETOTALS-403)
+Build: origin/dev c7841cd1b (release artifacts built by walk634n, tag stamped v1.6.2-rc.99, local_files install; assets copied server-side to my own install folder, sha unchanged).
+Install target: NEW scratch App inspire-c80-walk078 on my-gcp (App did not exist, so no SP job can be running). Not inspire-c80-walk634n (its installer run 26356428670301 failed: App compute stayed STARTING 5 min) and not inspire-c79-walkmvp4.
+Installer run 750577552460545 (serverless, my-gcp): App compute now ACTIVE, installer past the create-app step, still RUNNING after 5 min.
+Rows (per screen Review, Build, Build next, use-case drawer; per viewport 1440x900, 1280x800; value/estimates and value/totals status): not started, need the installed App, defaults endpoint (wizard skipped), asset hash check, a finished Discover run.
+Not worked on: product code, other walks.
+
+WAITING 750577552460545 installer on my-gcp: when SUCCESS, GET /api/inspire/defaults on https://inspire-c80-walk078-8259555029405006.gcp.databricksapps.com (wizard skipped), compare served asset hash to build, find or seed a finished Discover session, then walk the four screens at both viewports with matrix.mjs/rowwalk.mjs via submit_walk.py.
