@@ -1,0 +1,8 @@
+# walk634o (REQ-634 / REQ-1160 MVP build walk), builder for Coordinator 80
+ROOT CAUSE: SCRIPT FAULT, not a product defect. Build was disabled because use case AI002UC002 already has a build (version 1), so step 4 shows "Nothing changed since version 1, so there is nothing new to build" and keeps "All Good, Build it Now" disabled until the "Rebuild as is" checkbox is ticked. Every wizard field was set (alert recipient, data, result table, App). Evidence: run 892028670954664 results stepblocked.png (disabled-reason banner, unticked checkbox) and stepblocked_controls.txt (INPUT checkbox dis=false, last BUTTON "All Good, Build it Now" dis=true). The script's error filter only matched "cannot|needs access|blocked|not allowed", so the message was empty.
+FIX: app/scripts/live_walk/walkgen_build.mjs (new in repo, copied from the workspace scripts) ticks "Rebuild as is" when Build is disabled. Commit on this branch. No product code changed.
+RERUN: serverless run 492755247849150 (my-gcp, w634o_build), results /Workspace/Users/amr.ali@databricks.com/c80_walk634o/w634o_build_20261215T100006Z
+R05 BLOCKED rerun in progress (run 492755247849150), no MVP started yet
+R01 BLOCKED needs the generated App (after the MVP run finishes)
+R02 BLOCKED needs the generated App (after the MVP run finishes)
+WAITING 492755247849150 when it ends: read build.json/stepfinal.txt for MVP_STARTED; find the new run named "go/inspire - MVP - AI002UC002 ..." created after 10:00Z on my-gcp; when TERMINATED check alerts and the __inspire_step Alert step in amrali_cat_02.inspire_w634b, then walk the generated App for R01/R02 at 1440x900 and 1280x800 with walk634_gen.mjs.
