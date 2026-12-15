@@ -1309,6 +1309,20 @@ def test_genie_space_smoke_requires_a_query_answer(agent_ns):
     answers[:] = [{"conversation_id": "c", "message_id": "m"}, {"status": "FAILED", "error": {"error": "no warehouse"}}]
     with pytest.raises(RuntimeError, match="no warehouse"):
         inst._implement_genie_smoke("s1", "q", poll_s=0)
+    denied = "Permission to use the space's delegated credentials was denied. Ask a space manager to check the space's credentials"
+    answers[:] = [{"conversation_id": "c", "message_id": "m"}, {"status": "FAILED", "error": {"error": denied}}]
+    with pytest.raises(agent_ns["ImplementBlocked"], match="space manager"):
+        inst._implement_genie_smoke("s1", "q", poll_s=0)
+
+
+def test_a_genie_space_credentials_denial_is_a_refusal_with_no_second_genie_round(agent_ns):
+    inst = _flow_inspire(agent_ns, [])
+    runner = _FakeRunner([{"exit": 0}] * 3)
+    denial = agent_ns["ImplementBlocked"]("the Genie Agent cannot answer because its credentials were refused")
+    with pytest.raises(agent_ns["ImplementBlocked"]):
+        inst._implement_genie_loop({"uc_id": "N01-U01", "key": (5150, "N01-U01", 1)}, runner, "Genie Agent", "write it",
+                                   lambda w: (_ for _ in ()).throw(denial))
+    assert len(runner.prompts) == 1
 
 
 def test_one_failure_marks_the_spec_failed_and_always_releases_the_lock(agent_ns):
