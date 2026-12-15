@@ -20,3 +20,10 @@ def test_main_needs_a_principal_and_a_catalog(capsys):
     assert gw.main(["walker"]) == 2
     assert gw.main(["walker", "cat_a"]) == 0
     assert "ON CATALOG `cat_a` TO `walker`" in capsys.readouterr().out
+
+
+def test_app_principal_grants_read_metadata():
+    """REQ-445: the walk App's SP needs READ METADATA (ABAC policy read) or the Build MVP wizard shows Permission Required."""
+    plan = gw.app_grant_plan("app-client-id", ["cat_a"])
+    assert plan == ["GRANT USE CATALOG, USE SCHEMA, SELECT, BROWSE, READ METADATA, READ VOLUME ON CATALOG `cat_a` TO `app-client-id`"]
+    assert all("READ METADATA" in g for g in plan)

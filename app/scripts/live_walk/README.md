@@ -9,3 +9,4 @@
 - Fetch: `databricks workspace export-dir <folder> <local> --profile P`.
 - Rows in `results.json` carry consoleErrors, pageErrors, badResponses; a row is PASS only when all are empty.
 - Never print the token; never commit hosts, tokens or workspace names.
+- Walk App grants: the App's service principal needs READ METADATA on the source and output catalogs next to USE CATALOG, USE SCHEMA and SELECT (the Build MVP preflight reads table ABAC policies); print them with `python3 scripts/grant_walk_identity.py --app <client_id> <catalog>...` (REQ-445).
