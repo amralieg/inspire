@@ -63,8 +63,10 @@ if (phase === 'build') {
   await row('B02_build_dialog', 'Build MVP opens the wizard', async () => { await buildBtn().click(); await dlg.first().waitFor({ state: 'visible' }); await settle(page, 3000); });
   await row('B03_submit', 'Accept the defaults and press All Good, Build it Now; record the build run id', async () => {
     const fin = dlg.getByRole('button', { name: /^All Good, Build it Now$/ });
+    const n = dlg.getByRole('button', { name: /^Next/ }).first();
     for (let k = 0; k < 14 && !(await fin.count()); k++) {
-      const n = dlg.getByRole('button', { name: /^Next/ }).first();
+      await fin.or(n).first().waitFor({ state: 'visible', timeout: 30000 }); // the final label can lag a step (access check); never click Next that is not there
+      if (await fin.count()) break;
       for (let w = 0; w < 60 && (await n.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       await n.click(); await page.waitForTimeout(2500);
     }
