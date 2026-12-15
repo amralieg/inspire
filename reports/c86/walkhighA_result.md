@@ -1,0 +1,3 @@
+# walkhighA result
+Build: origin/dev c048bab06 packaged as v1.6.2-rc.1 (served asset index-B89Kfxt_.js = the build's), App inspire-walkhigha on my-aws, installed through the workspace installer (run 311493923094355). Fixes on dev: C70-CASEPLAN-400 5a9c1f977, C70-DOCS-WSLIST-404 4b595f325/61ac4c944, C70-READREFUSAL-WORDING c95dd90ef.
+C70-DOCS-WSLIST-404 PASS App https://inspire-walkhigha-7474654331476930.aws.databricksapps.com, run 353465290694560, 1440x900 and 1280x800; clicked Review > Overview > (Documents/Files tabs when present) > reload; every GET /api/workspace/list answered 200 and none 4xx, no console/page errors, no 4xx/5xx; shots reports/c86/walkhighA_shots/C70-DOCS-WSLIST-404_{desktop,laptop}.png
