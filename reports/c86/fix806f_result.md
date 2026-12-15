@@ -9,3 +9,4 @@ Branch fix/c88_fix806f (from fix/c86_fix806d 43d0f6624, scratch/c86_fix806e merg
 4. frontend_55 c24DarkTheme backdrop (FLAKE): green on branch and on dev locally; this change has no CSS or theme edit.
 Gates: npm run build ok; noCompanyNames 9/9; notebooks cmp equal; bundle-agent-notebook leaves no diff; app_shell embed untouched (no change there). Temporary dev worktree removed. No App, job or Genie space created.
 Not done: serverless CI on the fix (coordinator runs it).
+DONE d0b7384d3
