@@ -10,4 +10,4 @@ export function infographicFor(useCase, { orientation = 'landscape', scenario = 
   return withDocLanguage(language, () => draw(useCase, { orientation, scenario, content, theme: t, logo: logoHref, rtl, labels, ...story }));
 }
 
-export const INFOGRAPHIC_STYLES = infographicStyles(null).map((s) => ({ id: s.id, name: s.name, description: s.description, thumbnail: s.thumbnails.landscape, thumbnails: s.thumbnails }));
+export const INFOGRAPHIC_STYLES = infographicStyles(null).map((s) => ({ id: s.id, name: s.name, description: s.description, get thumbnail() { return s.thumbnails.landscape; }, get thumbnails() { return s.thumbnails; } }));

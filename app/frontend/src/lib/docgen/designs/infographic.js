@@ -57,7 +57,13 @@ const SAMPLE = {
   serving_summary: 'A ranked list on screen: the next moves, with the reasons.',
 };
 const THUMB = { landscape: 'width="240" height="135"', portrait: 'width="120" height="170"' };
+// Perf (REQ-806): the thumbnails are drawn when a style's thumbnail is first read, not when the list is built (the list is built as the page's module loads,
+// and drawing 2 x 12 sample pictures there delayed the first paint of every page that imports the dialog).
 export function infographicStyles(theme = null) {
   const thumb = (id, o) => renderInfographic(SAMPLE, { orientation: o, scenario: id, theme }).svg.replace(/width="\d+" height="\d+"/, THUMB[o]);
-  return SCENARIOS.map((s) => ({ id: s.id, name: s.name, description: s.when, orientations: ['landscape', 'portrait'], thumbnails: { landscape: thumb(s.id, 'landscape'), portrait: thumb(s.id, 'portrait') } }));
+  return SCENARIOS.map((s) => {
+    let thumbnails = null;
+    const drawn = () => thumbnails || (thumbnails = { landscape: thumb(s.id, 'landscape'), portrait: thumb(s.id, 'portrait') });
+    return { id: s.id, name: s.name, description: s.when, orientations: ['landscape', 'portrait'], get thumbnails() { return drawn(); } };
+  });
 }

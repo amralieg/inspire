@@ -128,6 +128,14 @@ test('the styles list has an id, a name and a thumbnail svg per scenario and ori
   }
 });
 
+test('REQ-806: the styles list is built without drawing; a style draws its thumbnails once, when first read', () => {
+  const styles = infographicStyles(theme);
+  for (const s of styles) {
+    assert.equal(typeof Object.getOwnPropertyDescriptor(s, 'thumbnails').get, 'function', `${s.id}: thumbnails are read on demand, not drawn as the list is built`);
+    assert.equal(s.thumbnails, s.thumbnails, `${s.id}: drawn once`);
+  }
+});
+
 test('docSvg exports the infographic API for the dialog', () => {
   for (const k of ['infographicFor', 'infographicStyles', 'pickInfographic', 'fallbackPick']) assert.equal(typeof docSvg[k], 'function', k);
 });
