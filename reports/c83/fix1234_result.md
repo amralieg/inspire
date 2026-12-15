@@ -1,0 +1,6 @@
+REQ-1234 BLOCKED not reproduced on dev ed6ed52b4: Next at the tree (Classify) step moves to Links and the wizard stays open on every path tried; no code change made.
+Tried (Playwright harness, ChoosePage + StartWizard, mocked classify): choose and find data paths; Next, then Back to tree and Next again; Enter key on Next; viewports 1440x900, 1280x800, 390x800; excluding a table, a schema, everything (Next correctly disabled, wizard open). No page errors.
+Code read: the wizard closes only through onClose (Cancel, X, Escape via askLeave), onNoData or onLaunched; no <form>, no click-outside handler in ModalDialog/useModal; stepsOf() has the tree step before the last, so Next never lands on the Start button. Nothing found that closes it at Next.
+Added test (passes, guards the behaviour, not fail-first because there is no failing case): c33WizA2Discover.ui.test.mjs "REQ-1234: Next at the tree step shows the next step and the wizard stays open; Cancel still closes it".
+Need from Amr/coordinator: the exact path (Discover find/choose, Match), whether Next was pressed while Classify was still running or after a partial answer, and the real-data size; the bug is likely real-timing/real-data dependent (not covered by the mocks).
+BLOCKED cannot reproduce REQ-1234 with the mocked harness; needs the repro path or a live observation

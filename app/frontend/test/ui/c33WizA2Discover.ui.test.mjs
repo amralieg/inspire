@@ -200,3 +200,23 @@ test('REQ-578 / REQ-579: the Match path is Start, Your use cases, Data, Classify
     assert.deepEqual(errors(ui), []);
   } finally { await ui.close(); }
 });
+
+// REQ-1234: Next at the tree step (Classify) moves to Links and keeps the wizard open; Cancel still closes it.
+test('REQ-1234: Next at the tree step shows the next step and the wizard stays open; Cancel still closes it', async () => {
+  const { ui, dialog } = await openWizard();
+  try {
+    await toData(dialog);
+    await dialog.locator('[data-wiz-step="data"]').getByRole('checkbox', { name: 'main', exact: true }).check();
+    await until(async () => !(await next(dialog).isDisabled()), 'Next is on once a catalog is picked', 15000);
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="tree"]').waitFor({ timeout: 10000 });
+    await dialog.locator('[data-tree-totals]').waitFor({ timeout: 15000 });
+    await until(async () => !(await next(dialog).isDisabled()), 'Next is on at the tree step', 15000);
+    await next(dialog).click();
+    await dialog.locator('[data-wiz-step="links"]').waitFor({ timeout: 10000 });
+    assert.equal(await ui.page.getByRole('dialog', { name: WIZ_TITLE }).count(), 1, 'the wizard stays open after Next');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await ui.page.getByRole('dialog', { name: WIZ_TITLE }).count()) === 0, 'Cancel closes the wizard', 10000);
+    assert.deepEqual(errors(ui), []);
+  } finally { await ui.close(); }
+});
