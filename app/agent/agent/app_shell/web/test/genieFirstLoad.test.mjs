@@ -67,3 +67,20 @@ test('REQ-092: after a build finishes, the Genie panel says how the latest run e
     await context.close();
   }
 });
+
+// REQ-092: Genie opens on first load, and a person who chose Screen keeps it closed for the session, also on a page link that names no section.
+test('REQ-092: Screen chosen after the first-load Genie stays chosen when the App is reached by a bare page link', async () => {
+  const { page, context } = await openApp(browser, served.base, appInfo(), { genie: 'open' });
+  try {
+    await page.locator('[data-genie-full]').waitFor({ state: 'visible', timeout: 20000 });
+    await page.locator('[data-mode-switch] [data-mode="screen"]').click();
+    await page.locator('[data-genie-full]').waitFor({ state: 'detached', timeout: 10000 });
+    await page.evaluate(() => { const route = decodeURIComponent(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]); location.hash = `#/${encodeURIComponent(route)}`; });
+    await page.waitForTimeout(1500);
+    assert.equal(await genieOpen(page), 0, 'a closed Genie does not reopen on a bare page link');
+    await page.locator('[data-mode-switch] [data-mode="genie"]').click();
+    await page.locator('[data-genie-full]').waitFor({ state: 'visible', timeout: 10000 });
+  } finally {
+    await context.close();
+  }
+});
