@@ -5,7 +5,7 @@
 // Shared with journey.mjs through walklib.mjs (context, log slices, settle, results); the pure parts are in walk189lib.mjs.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { runIdFromSubmit, appUrlFromHistory, genieAnswered, vibeShows } from './walk189lib.mjs';
+import { runIdFromSubmit, appUrlFromHistory, runIdFromHistory, genieAnswered, vibeShows } from './walk189lib.mjs';
 
 const a = args();
 const out = a.out, phase = a.phase || 'build', session = a.session || '';
@@ -73,9 +73,13 @@ if (phase === 'build') {
     await fin.first().waitFor({ state: 'visible', timeout: 20000 });
     for (let w = 0; w < 60 && !(await fin.first().isEnabled().catch(() => false)); w++) await page.waitForTimeout(3000); // the label changes while access is checked
     await fin.first().click({ timeout: 15000 }).catch(() => fin.first().evaluate((e) => e.click())); // a sticky banner can cover the button (journey.mjs W03 does the same)
+    meta.buildStarted = new Date(Date.now() - 5000).toISOString();
     for (let k = 0; k < 40 && !api.submit; k++) await page.waitForTimeout(3000);
     meta.submitBody = api.submit ? JSON.stringify(api.submit).slice(0, 600) : null;
-    meta.buildRunId = runIdFromSubmit(api.submit); meta.buildStarted = new Date().toISOString();
+    meta.buildRunId = runIdFromSubmit(api.submit);
+    // a slow workspace answers {state: starting, launch_id}: the run id then shows in the build history (the page polls it; reload it to be sure)
+    for (let k = 0; k < 30 && !meta.buildRunId; k++) { meta.buildRunId = runIdFromHistory(api.history, meta.buildStarted); if (!meta.buildRunId) { await page.waitForTimeout(5000); if (k % 4 === 3) { await page.goto(`${APP}/#/implement`, { waitUntil: 'domcontentloaded' }); await settle(page, 3000); } } }
+    meta.historyLatest = JSON.stringify(api.history?.latest || []).slice(0, 1500);
     if (!meta.buildRunId) throw new Error(`no run id in the submit answer: ${meta.submitBody}`);
     note(`BUILD_RUN_ID=${meta.buildRunId}`);
     return { buildRunId: meta.buildRunId };

@@ -32,3 +32,11 @@ export function vibeShows(before, after, marker) {
   const m = String(marker).toLowerCase();
   return !before.toLowerCase().includes(m) && after.toLowerCase().includes(m);
 }
+// The build run id from /api/inspire/implement/history once the submit answered "starting": the latest row created at or after the click.
+export function runIdFromHistory(body, sinceIso, useCaseId) {
+  const t0 = Date.parse(sinceIso);
+  const rows = (body?.latest || []).filter((r) => r && (!useCaseId || String(r.use_case_id) === String(useCaseId)) && Date.parse(r.created_at || '') >= t0);
+  rows.sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at));
+  for (const r of rows) { const v = findKey(r, ['run_id', 'job_run_id', 'notebook_run_id']); if (v !== null) return String(v); }
+  return null;
+}
