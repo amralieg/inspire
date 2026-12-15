@@ -22,6 +22,10 @@ export const buildHash = (session, uc = '') => `#/build/${session}${uc ? '/' + u
 // the Build MVP button inside the card of one use case (the card holds that use case's checkbox)
 export const cardSelector = (title) => ({ checkbox: `Select ${title}`, button: new RegExp(LABELS.build) });
 export const confirmName = (name) => new RegExp(`^Uninstall ${String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+// the uninstall dialog asks to type the use case id ("Type AI007UC005 to confirm") before its button enables; null when absent
+export const confirmId = (text) => (/Type\s+(\S+)\s+to confirm/.exec(String(text || '')) || [])[1] || null;
+// the generated App's start-error page (C80-MVPAPP-500): rows that read the App are BLOCKED, not FAIL
+export const appDown = (text) => /This App could not start|The App answered HTTP 5\d\d/.test(String(text || ''));
 // first number in a value text such as "$1,250,000 per year" -> 1250000; null when none
 export function firstNumber(text) {
   const m = /-?\d[\d,]*(?:\.\d+)?/.exec(String(text || ''));

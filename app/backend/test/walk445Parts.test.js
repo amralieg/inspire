@@ -38,3 +38,11 @@ test('REQ-445 --keep skips the R02 uninstall so the laptop phase can run before 
   assert.equal(P.parseWalkArgs({ session: '7', out: '/o', keep: true }).keep, true);
   assert.equal('keep' in P.parseWalkArgs({ session: '7', out: '/o' }), false);
 });
+
+test('REQ-1159 R02 uninstall dialog needs the typed use case id; the App start-error page blocks R03/R04', async () => {
+  const P = await load();
+  assert.equal(P.confirmId('Uninstall everything\nType AI007UC005 to confirm\nCancel'), 'AI007UC005');
+  assert.equal(P.confirmId('no prompt here'), null);
+  assert.ok(P.appDown('This App could not start\nThe App answered HTTP 500\nTry again'));
+  assert.ok(!P.appDown('Genie Ask a question'));
+});

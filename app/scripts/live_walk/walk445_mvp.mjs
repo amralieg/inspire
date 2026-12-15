@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, firstNumber, sameValue } from './walk445_parts.mjs';
+import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue } from './walk445_parts.mjs';
 
 const o = parseWalkArgs(args());
 const res = results(o.out, { walk: `walk445-${o.phase}`, phase: o.phase, session: o.session, vp: o.vp });
@@ -82,6 +82,7 @@ if (o.phase === 'build') {
     const g = spawnSync('node', [new URL('./walk634_gen.mjs', import.meta.url).pathname, '--out', o.out, ...(process.env.WALK445_GEN_ARGS || '').split(' ').filter(Boolean)], { env: { ...process.env, WALK_APP: appUrl }, encoding: 'utf8', timeout: 600000 });
     writeFileSync(`${o.out}/gen_walk.log`, `${g.stdout}\n${g.stderr}`.slice(-4000)); meta.genRc = g.status;
     await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+    if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no Genie control can be reached' };
     const tab = page.getByRole('link', { name: LABELS.genieWord }).or(page.getByRole('button', { name: LABELS.genieWord })).or(page.getByRole('tab', { name: LABELS.genieWord }));
     if (!(await tab.count())) return { rag: 'FAIL', detail: `no Genie or Ask control in the App (gen walk rc ${g.status})` };
     await tab.first().click(); await settle(page, 3000);
@@ -91,6 +92,8 @@ if (o.phase === 'build') {
   });
   out.R04 = await row('R04', 'Value in the App equals the SQL on the source', async () => {
     if (!o.valueSql) return { rag: 'BLOCKED', detail: 'no --value-sql given' };
+    await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+    if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no value to read' };
     await goto(reviewHash(o.session));
     const shown = firstNumber((await page.locator('[data-value-box], [aria-label*=value i]').first().innerText().catch(() => '')) || await text());
     const q = await sql(o.valueSql); const want = firstNumber(q.v);
@@ -99,6 +102,7 @@ if (o.phase === 'build') {
   if (!o.keep) out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
     await goto(buildHash(o.session, '')); await selectUc(uc);
     await page.getByRole('button', { name: LABELS.uninstall }).first().click(); await settle(page, 2000);
+    const id = confirmId(await dlg.innerText()); if (id) await dlg.getByRole('textbox').fill(id); // the confirm button stays disabled until the id is typed
     await dlg.getByRole('button', { name: confirmName(uc) }).or(dlg.getByRole('button', { name: /^Uninstall /, exact: false })).last().click();
     for (let k = 0; k < 20; k++) { await page.waitForTimeout(15000); if (/Uninstalled in v/.test(await text())) break; }
     const t = await text(); const gone = /Uninstalled in v/.test(t);
