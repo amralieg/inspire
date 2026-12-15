@@ -95,8 +95,17 @@ async function wizard(ctx, launchRun) {
       if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
     }
     await settle(page, 3000);
+    if (a['expect-hidden']) { // REQ-593a: the picker lists what the signed-in person can read; a table only the App's service principal can read must be absent (refusal leg), the readable ones tick (allowed leg)
+      const hid = String(a['expect-hidden']); const leaf = hid.split('.').pop();
+      const asCheckbox = await page.getByRole('checkbox', { name: hid, exact: true }).count();
+      const stepText = ((await page.locator('[data-wiz-step=data]').innerText().catch(() => '')) || '').replace(/\s+/g, ' ');
+      writeFileSync(`${out}/hidden_row_${ctx.viewport}.txt`, `ticked: ${TABLES.join(',')}\nhidden table checkboxes: ${asCheckbox}\nlists ${leaf}: ${stepText.includes(leaf)}\nstep text: ${stepText.slice(0, 600)}\n`);
+      const ok = asCheckbox === 0 && !stepText.includes(leaf);
+      return { rag: ok ? 'PASS' : 'FAIL', ...(ok ? {} : { error: `${hid} is listed to a person who cannot read it (read through the service principal)` }) };
+    }
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
+  if (a['expect-hidden']) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
