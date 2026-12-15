@@ -2387,6 +2387,7 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
         ensureInspireNotebookPublished: ensureNotebookPublished,
         resolveWorkspaceNotebookObjectPath,
         launchedBy: RP.forwardedPerson(req.headers),
+        recordLaunchOrStop,
       },
     );
 
@@ -2399,7 +2400,7 @@ app.post('/api/demo-data/start', requireToken, LB.answered('demo-data', async (r
       job_run_url: pipelineRun.job_run_url,
       viewer_granted: pipelineRun.viewer_granted,
       ...(pipelineRun.viewer_note ? { viewer_note: pipelineRun.viewer_note } : {}),
-      ...(output.warnings && output.warnings.length ? { warnings: output.warnings } : {}),
+      ...(output.warnings?.length || pipelineRun.warnings?.length ? { warnings: [...(output.warnings || []), ...(pipelineRun.warnings || [])] } : {}),
       steps: [
         { key: 'generate_demo_data', label: 'Generate & store demo data', notebook: pipelineRun.pipeline.step1_notebook },
         {
@@ -4150,6 +4151,7 @@ const implementApi = registerImplementRoutes(app, {
   fetchInspireSessionWidgetRow,
   notebookParamsFromSessionForGenerateRun,
   triggerInspireNotebookJob,
+  recordLaunchOrStop,
   splitInspireDatabase,
   databricksJobRunUrl,
   ensureTableColumns,
