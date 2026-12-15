@@ -1031,6 +1031,67 @@ def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_a
         server.shutdown()
 
 
+APP_RUNTIME_IMPORTS = {"fastapi", "starlette", "uvicorn"}  # requirements.txt names fastapi and uvicorn; nothing else is installed at run time
+APP_VENDORED_IMPORTS = {"sqlglot", "psycopg"}  # shipped inside the App as wheels, imported inside functions of the Lakebase module only
+APP_GUARDED_IMPORTS = {("shell_build.py", "databricks")}  # inside try/except: the shell runs without it
+
+
+def _foreign_imports(name, source):
+    """C80-MVPAPP-500: (file, line, module) for every import a generated App would fail on: a package neither the platform installs nor the App ships."""
+    import ast
+    local = {f[:-3] for f in os.listdir(SERVER) if f.endswith(".py")}
+    found = []
+
+    def visit(node, in_function):
+        for child in ast.iter_child_nodes(node):
+            inner = in_function or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+            modules = [a.name for a in child.names] if isinstance(child, ast.Import) else \
+                [child.module or ""] if isinstance(child, ast.ImportFrom) and not child.level else []
+            for module in (m.split(".")[0] for m in modules):
+                if module in sys.stdlib_module_names or module in local or module in APP_RUNTIME_IMPORTS:
+                    continue
+                if in_function and module in APP_VENDORED_IMPORTS and name == "shell_pg.py":
+                    continue
+                if in_function and (name, module) in APP_GUARDED_IMPORTS:
+                    continue
+                found.append((name, child.lineno, module))
+            visit(child, inner)
+
+    visit(ast.parse(source), False)
+    return found
+
+
+def _shell_sources():
+    return {f: open(os.path.join(SERVER, f), encoding="utf-8").read() for f in sorted(os.listdir(SERVER)) if f.endswith(".py")}
+
+
+def test_every_module_of_the_generated_app_imports_only_what_the_app_runtime_or_the_app_itself_provides():
+    # C80-MVPAPP-500: a generated App answered HTTP 500 on GET /api/app (`No module named requests`) because one module imported a package
+    # that requirements.txt (fastapi, uvicorn) does not install. Every site is checked, not the one that failed.
+    sources = _shell_sources()
+    assert "shell_db.py" in sources and "shell_pg.py" in sources
+    assert [hit for name, source in sources.items() for hit in _foreign_imports(name, source)] == []
+
+
+def test_a_planted_requests_import_in_any_shell_module_fails_the_runtime_import_gate():
+    old_client = "class Workspace:\n    def __init__(self, session=None):\n        if session is None:\n            import requests\n            session = requests.Session()\n"
+    assert _foreign_imports("shell_db.py", old_client) == [("shell_db.py", 4, "requests")]
+    assert _foreign_imports("shell_core.py", "def f():\n    import pandas\n") == [("shell_core.py", 2, "pandas")]
+    assert _foreign_imports("shell_core.py", "def f():\n    import sqlglot\n") != [], "vendored packages are allowed in the Lakebase module only"
+    assert _foreign_imports("shell_pg.py", "import psycopg\n") != [], "a vendored package imported at module level breaks every route when it is absent"
+    assert _foreign_imports("shell_pg.py", "def f():\n    import psycopg\n") == []
+
+
+def test_the_embedded_shell_the_installer_ships_imports_only_what_the_app_runtime_provides():
+    import base64
+    import zlib
+    with open(os.path.join(ROOT, "agent", "app_shell", "app_shell.b64"), encoding="utf-8") as handle:
+        files = json.loads(zlib.decompress(base64.b64decode(handle.read())))["files"]
+    embedded = {n: v for n, v in files.items() if n.endswith(".py")}
+    assert embedded, "the embed carries the shell modules"
+    assert [hit for n, v in embedded.items() for hit in _foreign_imports(os.path.basename(n), v)] == []
+
+
 def test_the_no_requests_shell_test_binds_the_runners_test_host_not_the_loopback_literal():
     # C77: serverless refuses TCP to 127.0.0.1 (Connection refused on python_12of16), so a test server binds TEST_HOST (sync Q-C22-5).
     import inspect
