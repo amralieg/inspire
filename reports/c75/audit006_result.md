@@ -23,3 +23,4 @@ Of 9 SHAs cited in Cursor ledger rows, 3 are ancestors of dev and 6 are not.
 
 Not done: no merged-ness check of the ~560 other "refs" the earlier sweep counted (I could not find that list in the repo); no cherry-pick or merge performed.
 
+DONE c9f91c2802
