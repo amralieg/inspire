@@ -1,0 +1,3 @@
+# walk189genie result (builder, my-adp); branch scratch/c83_walk189genie
+REQ-346 PASS already on dev: implement_choice_changes compares only the pinned widget values, never the change text; app/agent/tests/unit/rc2_choice_guard_test.py holds the method-only case (Per-cell bootstrap -> Pooled decomposition passes) and the must-keep grouping/scope/measure refusals (9 tests pass on this branch); no code change, no new test needed.
+C82-MVP-GENIEFIT-keep PASS (code) a failed App round now keeps the page JSON Genie wrote next to the run log (genie_app_<uc>_round<n>_<run>.json, and a [GENIE-PAGE-KEPT] log line with the text); test v140_implement_test.py::test_a_failed_app_round_keeps_the_page_json_next_to_the_run_log fails before and passes after (commit 0188ee3fc).
