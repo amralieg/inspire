@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { factorsOf } from '../src/lib/valueFormula.js';
-import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf } from '../src/lib/valueWizard.js';
+import { sliderRange, reviewLineOf, reviewCovers, likelyLineOf, keptPlanOf } from '../src/lib/valueWizard.js';
 
 test('slider ranges: pct 0-100 step 1; hours max(8, 3x) step 0.25; count max(10, 3x) step 1; money 3x rounded', () => {
   assert.deepEqual(sliderRange('pct', 60), { min: 0, max: 100, step: 1 });
@@ -68,4 +68,14 @@ test('RC11K5-K03b-01: the opening spinner says what it reads for, and the likely
   assert.match(dialog, /data-wizard-page="data"[\s\S]{0,1500}data-likely-value/, 'the anchor shows on the opening Data page');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 60), 'Likely value (AI): $450K; this use case earns 60% of it');
   assert.equal(likelyLineOf({ amount: 450000, currency: 'USD' }, 100), 'Likely value (AI): $450K');
+});
+
+// REQ-472/REQ-474 (c85 walkdevE2): Recalculate on a value saved before the AI likely value asks for a new plan; a current plan is kept so the total does not move.
+test('a saved plan without the AI likely value is not reopened: Recalculate asks for a new plan', () => {
+  const old = { calculated: true, plan: { drivers: [{ id: 'a' }], groups: [{}] } };
+  assert.equal(keptPlanOf(old), null);
+  const current = { calculated: true, plan: { drivers: [{ id: 'a' }], groups: [{}], likely_value: { amount: 1, currency: 'USD' } } };
+  assert.equal(keptPlanOf(current), current.plan);
+  assert.equal(keptPlanOf({ ...current, calculated: false }), null);
+  assert.equal(keptPlanOf(null), null);
 });

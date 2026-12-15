@@ -26,7 +26,7 @@ import { VALUE_LABELS, dialogTitleFor } from '../lib/valueLabels';
 import { outsideValueRange, rangeNote } from '../lib/valueBulk.js';
 import { FILTER_ROUTE, SCOPE_ROUTE, filterBodyOfChoice, scopeChoices, scopeOfChoice } from '../lib/valueScope.js';
 import { paramsOf, storyAnswers, storyOf } from '../lib/valueStory.js';
-import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
+import { CASE_PLAN_ROUTE, FALLBACK_NOTICE, PERIOD_ASSUMED_NOTICE, isDeterministicFailure, noModelNotice, bodyOf, carryAnswers, driversOn, factorsOf, initialAnswers, keptPlanOf, likelyLineOf, reviewLineOf, showsFactors } from '../lib/valueWizard.js';
 
 const messageOf = (err) => String(err?.message || err || 'The value could not be saved.');
 const STEPS = ['Data', 'Kinds', 'Each kind', 'Market and public data', 'Your adjustments', 'Over time and cost', 'Value story', 'Terms and accept'];
@@ -101,7 +101,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
     let live = true;
     setPlanState({ status: 'loading', plan: null, error: '' });
     // REQ-544/REQ-435: a calculated value reopens with the plan it was saved with (the model would write a new one and move the total); the first ask only, so a changed scope still asks.
-    const kept = ask.id === 1 && saved?.calculated && saved.plan?.drivers?.length && saved.plan.groups ? saved.plan : null;
+    const kept = ask.id === 1 ? keptPlanOf(saved) : null;
     if (asked.current.key !== ask.id) asked.current = { key: ask.id, promise: kept ? Promise.resolve({ plan: kept }) : apiPostJson(CASE_PLAN_ROUTE, { ...base, scope: ask.scope, currency: ask.currency }) };
     asked.current.promise
       .then((first) => {

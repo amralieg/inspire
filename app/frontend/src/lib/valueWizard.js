@@ -197,6 +197,8 @@ export const reviewLineOf = (review, shown) => {
   if (!reviewCovers(review, shown)) return `${review.approved ? 'Databricks AI reviewed' : 'A model review did not approve'} ${moneyText(shown.unit, Number(review.amount))} a year; the saved value of ${moneyText(shown.unit, Number(shown.amount))} has not been reviewed.`;
   return review.approved ? `Reviewed by Databricks AI: ${review.reason}` : `Not approved by a model review: ${String(review.reason).replace(/[.\s]+$/, '')}. Saved as an estimate.`;
 };
+// REQ-544/REQ-474: a calculated value reopens (Edit, Recalculate) with the plan it was saved with so the total does not move, but only a plan that carries the AI's likely value; a plan saved before REQ-474 has no likely value, no factors and no review, so Recalculate asks for a new one.
+export const keptPlanOf = (saved) => (saved?.calculated && saved.plan?.drivers?.length && saved.plan.groups && saved.plan.likely_value ? saved.plan : null);
 // REQ-474: the AI's likely value of the use case, one line.
 export const likelyLineOf = (likely, share = 100) => {
   if (!likely || !Number.isFinite(Number(likely.amount))) return '';
