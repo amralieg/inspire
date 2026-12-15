@@ -8,4 +8,4 @@ A5 Schema amr_ali_cat.c88_walk408c_data: deleted
 A6 Schema amr_ali_cat.c88_walk408c_stage: deleted
 A7 Schema amr_ali_cat.c88_walk408c_inst: deleted
 A8 Jobs / alerts / dashboards / Genie spaces for walk408c: none found, nothing to delete
-DONE
+DONE 8dfb710
