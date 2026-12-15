@@ -23,7 +23,7 @@ export function bodyFor(row, d, a) {
   if (row === 'plan') return ['/api/inspire/plan/start', { ...base, business_name: biz, plan: { runs: [{ run_no: 1, name: 'Run 1', tables }] }, params: { '00_business_name': biz, '01_uc_metadata': tables.join(',') } }];
   if (row === 'match') return ['/api/inspire/match/start', { ...base, business_name: biz, use_cases: [{ name: 'Churn watch', description: 'Spot customers whose orders drop.' }] }];
   if (row === 'runplans') return ['/api/inspire/runplans/launch', { ...base, params: { '00_business_name': biz, '01_uc_metadata': tables.join(',') }, runs: [{ selected: true, plan }] }];
-  if (row === 'genie') return ['/api/inspire/generate-genie', { ...base, session_id: a.session, use_case_ids: [] }];
+  if (row === 'genie') return ['/api/inspire/generate-genie', { ...base, session_id: a.session, use_case_ids: a.ucIds || [] }];
   if (row === 'accept') return ['/api/inspire/match/accept', { ...base, session_id: a.session }];
   return ['/api/inspire/implement/submit', a.body ? JSON.parse(a.body) : {}];
 }
@@ -36,6 +36,14 @@ export const spec = {
     a.defaults = { skips: d.envSkipsSetupWizard, canManage: d.canManage, version: d.agentVersion };
     a.assets = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.src.split('/').pop()));
     console.log('DEFAULTS', JSON.stringify({ ...a.defaults, assets: a.assets }));
+    if (a.row === 'genie') {
+      a.ucIds = await page.evaluate(async ({ db, wh, sid }) => {
+        const r = await fetch(`/api/inspire/usecases?${new URLSearchParams({ inspire_database: db, warehouse_id: wh, session_id: String(sid) })}`);
+        const j = await r.json().catch(() => ({}));
+        return (j.usecases || []).slice(0, 3).map((u) => String(u.id ?? u.use_case_id ?? u.usecase_id ?? u.No ?? u.no ?? '')).filter(Boolean);
+      }, { db: d.inspireDatabase, wh: d.warehouseId, sid: a.session });
+      console.log('UCIDS', JSON.stringify(a.ucIds));
+    }
     const [path, body] = bodyFor(a.row, d, a);
     for (let i = 0; i < 2; i++) {
       const t0 = Date.now();
