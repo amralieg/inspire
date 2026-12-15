@@ -149,7 +149,7 @@ async function wizard(ctx, launchRun) {
     if (a['revoke-table']) { // REQ-593 R03: the person loses SELECT on a ticked table AFTER the pick and BEFORE Start (the walk SP holds MANAGE on it and revokes its own SELECT through the SQL API)
       const tbl = String(a['revoke-table']);
       const r = await fetch(`${process.env.WALK_HOST}/api/2.0/sql/statements`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ warehouse_id: String(a['revoke-warehouse']), wait_timeout: '30s', statement: `EXECUTE IMMEDIATE concat('REVOKE SELECT ON TABLE ${tbl} FROM \`', current_user(), '\`')` }) });
+        body: JSON.stringify({ warehouse_id: String(a['revoke-warehouse']), wait_timeout: '30s', statement: `REVOKE SELECT ON TABLE ${tbl} FROM \`${a['revoke-principal']}\`` }) });
       const j = await r.json().catch(() => ({}));
       note(`REVOKE SELECT on ${tbl}: http ${r.status} state ${j.status?.state || '?'}`);
       meta.revoked = { table: tbl, state: j.status?.state || null, at: new Date().toISOString() };
