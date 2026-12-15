@@ -1,7 +1,8 @@
 // Documents part of the journey (C47-P0-06 / T-E2E-03): generate every document kind the Generate documents wizard offers, download each, check size + magic bytes.
-// Usage: --session <id> [--read-only: no Generate, only list/download/view existing files]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
+// Usage: --session <id> [--read-only: no Generate, only list/download/view existing files] [--grant-folder <run's business folder> --app-sp <App SP client id>: give the App CAN MANAGE there first, REQ-620]. Cell 1 desktop/light does the writes; then read-only screens at laptop+phone x light+dark. Own file; journey.mjs untouched.
 import { writeFileSync, readFileSync, statSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { grantAppFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -9,6 +10,7 @@ const session = a.session;
 if (!session) throw new Error('--session required');
 const res = results(out, { walk: 'journey-docs', session });
 const meta = { session, files: [], writes: [] };
+if (a['grant-folder'] || a['app-sp']) meta.folderGrant = await grantAppFolder({ appSp: a['app-sp'], folder: a['grant-folder'] });
 const saveMeta = () => { res.meta = meta; res.save(); };
 const browser = await launch();
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);

@@ -2,9 +2,11 @@
 // Product design (docOptions.js kindsForLayout, GenerateDocsPages.jsx "Documents for"): Overall = Excel, PDF catalog, PowerPoint; "Each use case" adds the infographic.
 // The c72 walkS run stayed on the default Overall scope and so never saw the infographic; this walk picks the scope on purpose.
 // Usage: --session <id of a run with >= 2 use cases> [--each-generate: also generate every file of the Each scope (4 kinds x N use cases)]
+//   [--grant-folder <the run's business folder> --app-sp <App service principal client id>: give the App CAN MANAGE there first (REQ-620, walk620j)]
 // Rows per viewport (desktop 1440x900, laptop 1280x800): R01 select all, R02 Overall scope kinds, R03 Each scope kinds + planned file names, R04 generate Overall and list, R05 (opt-in) generate Each.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
+import { grantAppFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -12,6 +14,7 @@ const session = a.session;
 if (!session) throw new Error('--session required');
 const res = results(out, { walk: 'walk620', session });
 const meta = {};
+if (a['grant-folder'] || a['app-sp']) meta.folderGrant = await grantAppFolder({ appSp: a['app-sp'], folder: a['grant-folder'] });
 const browser = await launch();
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const dlg = (page) => page.locator('[role=dialog]');
