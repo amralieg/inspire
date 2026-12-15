@@ -1,0 +1,5 @@
+R02 BLOCKED not yet walked: scratch schema vibe_dryrun_smoke_v2.c78_w593c created (orders, customers); app SP granted SELECT on both; walk identity granted SELECT on orders only; verified with the walk identity token: orders read OK (200 rows), customers INSUFFICIENT_PERMISSIONS. Discover run over both tables is being started as the walk identity (journey.mjs --phase start, serverless run 155391390074007 on my-adp, App inspire-c76-walkdev3); R02 and R03 walk waits on that session.
+R03 BLOCKED same reason as R02; not counted as evidence.
+Scratch schema still exists; drop at the end (owned cleanup).
+Not worked on: no product code; my-uae and my-aws not used.
+WAITING 155391390074007 when it finishes read results.json from /Workspace/Users/amr.ali@databricks.com/walks/w593c_start_20261214T235552Z for the session id (meta.session), then run walk593a.mjs --session <id> --unreadable vibe_dryrun_smoke_v2.c78_w593c.customers --readable vibe_dryrun_smoke_v2.c78_w593c.orders on my-adp, then DROP SCHEMA vibe_dryrun_smoke_v2.c78_w593c CASCADE
