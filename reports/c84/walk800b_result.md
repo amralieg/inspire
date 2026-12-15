@@ -5,17 +5,20 @@ Note: the c68 mvpwalk5 script and report are not on origin or on this host (the 
 - One SQL round on this warehouse 0.97 s (GET implement/history), one REST round 0.59 s (serving-endpoints), output-check 0.83 s.
 - GET implement/preflight (Build MVP click) 3297 / 3304 / 3200 ms (cold, warm, warm), over the 3000 ms bar; the bar is unchanged. Earlier run 3536 / 3438 / 3403 ms.
 - Why: the route chains its reads: [identity, features, warehouse] then [output check: SQL round, then the App identity read, then the warehouse permission read] then [source check: one more SQL round] then the App identity read AGAIN (builder label) then the capability reads. The App identity (scim Me) is read 3 times, one after another, and the capability check queues behind the source check, so the route is 2 SQL rounds + 4-5 REST rounds deep instead of 2 SQL rounds + 2-3 REST rounds.
-## Fix (24 changed lines in one module, app/backend/implementRoutes.js)
-- loadBuilderPrincipal is memoised per request (the output check, the warehouse check and the builder label share one read).
-- The builder-label read and the capability check start with the first probes instead of after the source check.
-- Closing grep: loadBuilderPrincipal callers (checkOutput, appWarehouseCheck, preflight builder label, one create-app route) all go through the same function; the only other scim Me reads are the token owner (identity) and personOf.
-- Tests (backend/test/implementRoutes.test.js, next to the REQ-800 preflight tests): "preflight reads the App identity once per request" (4 reads before, 2 after, fails before) and "preflight with the capability check stays within four read rounds on a slow workspace" (2410 ms before, passes after under 1500 ms with 300 ms per call). implementRoutes.test.js 89 pass, 0 fail; noCompanyNames 9 pass; notebook cmp and bundle: no diff.
-- Lines: src +20 -4 net 24 changed, tests +30.
+## Fix (two commits, one module app/backend/implementRoutes.js, 28 changed lines)
+- loadBuilderPrincipal is memoised per request (output check, warehouse check and builder label share one App identity read).
+- The builder label read, the capability check and the whole-catalog scope read (buildScopeOf) start with the first probes instead of queueing after the use case read and the source check.
+- Tests (backend/test/implementRoutes.test.js, beside the REQ-800 preflight tests): "reads the App identity once per request" (4 reads before, 2 after, fails before) and "capability check stays within four read rounds" (2410 ms before, 1206 ms after). The scope change has no unit pin (the fake workspace answers it with no latency); it is proven only by the live walk. implementRoutes.test.js 89 pass 0 fail; noCompanyNames 9 pass; notebook cmp and bundle no diff.
+## Live results, preflight (Build MVP click) on my-gcp, same session and use case, walk SP
+- build a35464e58 (dev): 3297 / 3304 / 3200 ms (runs 432418404421361 earlier 3536/3438/3403, 865739248119896)
+- fix 1 (identity memo + early builder label and capability check, built from 5c3156812; build-info sha is null because the release was built from a git archive): 3822 / 3756 / 3412 ms, run 275523545175853: no gain, within noise (context 3566 vs 2396 ms in the run before shows the warehouse varied by 1 s between runs)
+- fix 1 + 2 (scope read early, commit on this branch after 5c3156812): 3060 cold / 2825 / 2737 ms warm, run 476392505356684; implement/context 2799 ms
 ## Rows
-G21_1440 FAIL 1440x900 build a35464e58 App https://inspire-c84-walk800b-8259555029405006.gcp.databricksapps.com: opened #/review/<session> (screenshot reports/c84/walk800b_shots/G21_desktop.png, 0 console errors, 0 4xx/5xx), Build MVP preflight call 3297/3304/3200 ms vs 3000 ms bar, run 865739248119896
-G21_1280 FAIL 1280x800 same build and App, screenshot G21_laptop.png, 0 console errors, 0 4xx/5xx; the preflight call is viewport independent, same timings, same run
-G21_FIX UNPROVEN fix committed and unit-tested only; the live re-walk needs a release built from this branch installed on the App (not done in this budget); next step: build release from scratch/c84_walk800b, install on inspire-c84-walk800b, run walk800_goals.mjs, expect preflight under 3000 ms
+G21_1440 FAIL 1440x900: Review #/review/<session> opened, Build MVP preflight 3060 ms cold (bar 3000 ms, unchanged), 2825 and 2737 ms warm; before the fix 3200-3536 ms; screenshot reports/c84/walk800b_shots/G21_desktop.png; 0 console errors, 0 4xx/5xx; App inspire-c84-walk800b (my-gcp, deleted), runs above
+G21_1280 FAIL 1280x800: same call (viewport independent), same timings, screenshot G21_laptop.png, 0 console errors, 0 4xx/5xx
+Remaining cause: one warehouse SQL round is 1.0-1.1 s and one REST round 0.6 s; the route now still queues [first probes] then [output SQL round, then source access SQL] then the result, about 3 rounds, so a cold first click sits at the bar. The next cut is the source access SQL (sourceAccess inside sourceCheckOf), which waits for the use case and history reads; the use case read is also what the output check needs. Not changed here (over 40 lines / second module).
 ## Not worked on
-Other goals rows (G01-G20, G22+): the mvpwalk5 script is lost, only G21 was rebuilt. The MVP build itself, vibe, uninstall.
-## Left behind (D-33, not yet deleted because the live re-walk of the fix still needs it)
-App inspire-c84-walk800b (my-gcp), workspace folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c84-walk800b, results folders under /Workspace/Users/amr.ali@databricks.com/walks/w800b_*; no jobs, Genie spaces, dashboards or alerts created.
+Other goals rows (the mvpwalk5 script is lost), the MVP build, vibe, uninstall.
+## Cleanup (D-33), all done on my-gcp
+Deleted: App inspire-c84-walk800b (apps get now errors), workspace folder inspire-install-c84-walk800b, results folders w800b_*. No jobs, Genie spaces, dashboards or alerts were created. Scratch folders under ~/c84/walk800b/it and repo kept locally; the shared Apps were not touched.
+BLOCKED G21 still over 3000 ms on the first call (3060 ms cold, 2.7-2.8 s warm); fix pushed, next cut needs the source access SQL round
