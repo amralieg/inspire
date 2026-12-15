@@ -128,6 +128,7 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
   const [unreadable, setUnreadable] = useState([]);
   const [pending, setPending] = useState([]); // REQ-C47-WALK-B4: the backend answers 200 with `pending` when the check outlasts its bound; that is not "ready"
   const [again, setAgain] = useState(0);
+  const [answered, setAnswered] = useState(''); // REQ-1234: the body the last answer was for
   const body = on ? JSON.stringify({ params: launchParams(), warehouse_id: warehouseId }) : '';
   useEffect(() => {
     let live = true;
@@ -135,11 +136,11 @@ function useRunCheck(apiFetch, warehouseId, launchParams, on, entry = '') {
     setUnreadable([]);
     setPending([]);
     const ctl = new AbortController(); // REQ-803: a burst of ticks asks once (debounced) and a newer ask or leaving the step aborts the one in flight
-    const show = (c, msg) => { if (live) { setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
+    const show = (c, msg) => { if (live) { setAnswered(body); setPending(Array.isArray(c?.pending) ? c.pending : []); setUnreadable(Array.isArray(c?.unreadable_all) ? c.unreadable_all : Array.isArray(c?.unreadable) ? c.unreadable : []); setLines([msg ?? c?.error, ...(Array.isArray(c?.warnings) ? c.warnings : [])].filter((x) => typeof x === 'string' && x)); } };
     const timer = body ? setTimeout(() => askRunCheck(apiFetch, body, { signal: ctl.signal, onPending: (c) => show(c) }).then((c) => show(c)).catch((e) => { if (e?.name !== 'AbortError') show(e?.body, e?.body?.error || e?.message); }), 300) : 0; // REQ-825: the 403 that names the tables the App cannot read arrives as a throw
     return () => { live = false; clearTimeout(timer); ctl.abort(); };
   }, [apiFetch, body, entry, again]); // REQ-AUD-04: asked again on entering each step
-  return { lines, unreadable, pending, retry: () => setAgain((n) => n + 1) };
+  return { lines, unreadable, pending, asking: Boolean(body) && answered !== body, retry: () => setAgain((n) => n + 1) };
 }
 
 function CheckLines({ lines }) {
@@ -297,7 +298,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   // RC5-597-04: the one run check answers the Data step, so a catalog is never ticked as readable and then refused later.
   const checked = useRunCheck(apiFetch, settings.warehouseId, () => ({ ...launchParams(), '01_uc_metadata': (draft.chosen || []).join(',') }), draft.dataChoice === DATA_CHOOSE && Array.isArray(draft.chosen) && draft.chosen.length > 0 && steps.findIndex((x) => x.id === 'data') <= steps.indexOf(step) && steps.indexOf(step) >= 0, step.id); // REQ-AUD-04: from Data to Review, asked on entering each step
   const named = Boolean((draft.businessName || '').trim());
-  const canNext = !checked.pending.length && (() => {
+  const canNext = !checked.pending.length && !checked.asking && (() => {
     switch (step.id) {
       case 'start': return named;
       case 'path': return Boolean(draft.path);
@@ -378,7 +379,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
   const error = startError || lp.launchError;
   const busy = starting || lp.launching;
   const progress = findProgress || lp.labelProgress;
-  const startable = named && count !== 0 && !checked.pending.length && (!draft.runPlan || planStartable(draft.runPlan));
+  const startable = named && count !== 0 && !checked.pending.length && !checked.asking && (!draft.runPlan || planStartable(draft.runPlan));
 
   // I6: left of the buttons, "<business> · N tables · K domains" after Start; the runs count on review.
   const known = [draft.businessName, Array.isArray(draft.tables) && plural(draft.tables.length, 'table'), Array.isArray(draft.domains) && plural(draft.domains.length, 'domain')].filter(Boolean).join(' · ');

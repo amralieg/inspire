@@ -69,3 +69,20 @@ test('REQ-803 F3: a run check answered 504 after the person left the step raises
     assert.deepEqual(ui.pageErrors, [], 'no console error from the late answer');
   } finally { await ui.close(); }
 });
+
+// REQ-1234 (second suspect of REQ-585 R9): Next stays off from the moment a step asks the run check until the check answers; before, `pending` was empty
+// until the first answer, so Next was enabled while a slow check was still in flight and turned off under the click when the answer was `check_pending`.
+test('REQ-1234: Next is off while the run check of the pick is in flight and on once it answers', async () => {
+  let answer;
+  const { ui, dialog, step } = await open((_req, res) => { answer = () => res.json({ permissions: [], warnings: [] }); });
+  try {
+    const next = dialog.getByRole('button', { name: 'Next', exact: true });
+    await tick(step, ['alpha']);
+    const deadline = Date.now() + 10000;
+    while (!answer && Date.now() < deadline) await ui.page.waitForTimeout(50);
+    assert.ok(answer, 'the check was asked');
+    assert.equal(await next.isDisabled(), true, 'Next is off while the check is in flight');
+    answer();
+    await ui.page.waitForFunction(() => [...document.querySelectorAll('[role=dialog] button')].some((b) => b.textContent.trim() === 'Next' && !b.disabled), null, { timeout: 10000 });
+  } finally { await ui.close(); }
+});
