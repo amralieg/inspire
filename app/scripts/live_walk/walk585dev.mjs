@@ -1,4 +1,5 @@
 // REQ-585 items 8 and 9 on the live wizard (rows R8A dev badge, R8B dev pick kept with a warning, R9 labelling progress n of N).
+// The Classify step excludes the dev-named tables by design: the R9 path moves them to Included (Next needs 2 in).
 // Usage: --catalog C --schema S [--launch] (launch on each viewport; the caller cancels the runs). Both screens 1440x900 and 1280x800.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
@@ -13,6 +14,12 @@ const text = (p) => p.locator('body').innerText();
 let red = 0;
 for (const [vi, viewport] of SCREENS.entries()) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
+  // REQ-1234 probe: every navigation/load and every write of the wizard-open flag, with the time, so a closed wizard names its cause.
+  const evs = []; const t0 = Date.now(); const ev = (m) => evs.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
+  await context.addInitScript(() => { const st = Storage.prototype; for (const f of ['setItem', 'removeItem']) { const o = st[f]; st[f] = function (k, v) { if (String(k) === 'inspire_wizard_open') console.log(`WIZFLAG ${f} ${k}=${v} ${new Error().stack.split('\n').slice(2, 5).join(' < ')}`); return o.apply(this, arguments); }; } });
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) ev(`nav ${f.url().slice(0, 140)}`); });
+  page.on('load', () => ev('load'));
+  page.on('console', (m) => { if (m.text().startsWith('WIZFLAG')) ev(m.text().slice(0, 300)); });
   const next = async () => { const b = page.getByRole('button', { name: 'Next', exact: true }); for (let k = 0; k < 24 && (await b.isDisabled()); k++) await page.waitForTimeout(5000); await b.click(); await settle(page, 2500); };
   async function row(id, title, fn) {
     const m = mark(log); const r = { id: `${id}_${viewport}`, viewport, title, failures: [] };
@@ -55,11 +62,17 @@ for (const [vi, viewport] of SCREENS.entries()) {
   if (a.launch) {
     await row('R9_progress', 'REQ-585 item 9: Start shows "Labelling tables: n of N tables" while the launch is pending', async () => {
       let stage = 'next';
-      const dump = async (why) => writeFileSync(`${out}/R9_dom_${viewport}.txt`, `stage=${stage} why=${why}\nurl=${page.url()}\nstart: ${await page.locator('[data-wiz-start]').evaluateAll((l) => l.map((e) => `disabled=${e.disabled} text=${e.innerText}`).join(';')).catch((e) => String(e))}\ncheckboxes: ${await page.getByRole('checkbox').evaluateAll((l) => l.map((e) => `${e.getAttribute('aria-label') || e.name || ''}=${e.checked}/${e.disabled}`).join(' | ')).catch((e) => String(e))}\n${(await text(page)).slice(0, 2500)}`);
+      const dump = async (why) => writeFileSync(`${out}/R9_dom_${viewport}.txt`, `stage=${stage} why=${why}\nevents:\n${evs.join('\n')}\ndialog: ${await page.locator('[role=dialog]').first().innerText({ timeout: 3000 }).then((t) => t.slice(0, 2500)).catch((e) => 'none ' + e.message.slice(0, 80))}\nnext: ${await page.getByRole('button', { name: 'Next', exact: true }).evaluateAll((l) => l.map((e) => `disabled=${e.disabled} title=${e.title}`).join(';')).catch(() => '?')}\nflag=${await page.evaluate(() => sessionStorage.getItem('inspire_wizard_open')).catch(() => '?')}\nurl=${page.url()}\nstart: ${await page.locator('[data-wiz-start]').evaluateAll((l) => l.map((e) => `disabled=${e.disabled} text=${e.innerText}`).join(';')).catch((e) => String(e))}\ncheckboxes: ${await page.getByRole('checkbox').evaluateAll((l) => l.map((e) => `${e.getAttribute('aria-label') || e.name || ''}=${e.checked}/${e.disabled}`).join(' | ')).catch((e) => String(e))}\n${(await text(page)).slice(0, 2500)}`);
       try {
-        const crumb = async (tag) => appendFileSync(`${out}/R9_crumbs_${viewport}.txt`, `${tag} url=${page.url()} wizStep=${await page.locator('[data-wiz-step]').evaluateAll((l) => l.map((e) => e.getAttribute('data-wiz-step')).join(',')).catch(() => '?')} nextBtn=${await page.getByRole('button', { name: 'Next', exact: true }).count()} dialog=${await page.locator('[role=dialog]').count()}\n`);
+        const crumb = async (tag) => appendFileSync(`${out}/R9_crumbs_${viewport}.txt`, `${tag} events=[${evs.slice(-6).join(' ; ')}] url=${page.url()} wizStep=${await page.locator('[data-wiz-step]').evaluateAll((l) => l.map((e) => e.getAttribute('data-wiz-step')).join(',')).catch(() => '?')} nextBtn=${await page.getByRole('button', { name: 'Next', exact: true }).count()} dialog=${await page.locator('[role=dialog]').count()}\n`);
         await crumb('before-next-1');
-        for (const s of ['Classify', 'Links', 'Filters', 'Domains', 'Review']) { stage = `next->${s}`; await next(); await crumb(`after-${stage}`); }
+        for (const s of ['Classify', 'Links', 'Filters', 'Domains', 'Review']) {
+          stage = `next->${s}`; await next(); await crumb(`after-${stage}`);
+          if (s === 'Classify') { // the classifier leaves the dev-named walk tables Excluded (by design); Next needs 2 tables in, so the walk moves them to Included
+            stage = 'include-tables'; const out = page.locator('[data-tree-list=out]');
+            await out.getByRole('button', { name: 'Select all', exact: true }).click(); await out.getByRole('button', { name: 'Include selected', exact: true }).click(); await settle(page, 1500);
+          }
+        }
         await page.waitForTimeout(5000);
         stage = 'deselect-all'; await page.getByRole('button', { name: 'Deselect all', exact: true }).click({ timeout: 3000 }).catch(() => {});
         stage = 'tick-run'; await page.getByRole('checkbox', { name: /^Run / }).first().check();
