@@ -5,13 +5,16 @@
 const crypto = require('node:crypto');
 const RP = require('./routePolicy');
 
-const LAUNCH_ANSWER_MS = 8000;
+// C67-START-SYNC-ROUTES: under the 3000 ms route bar (measured 8013 ms at 8000): a start route answers 202 well inside it and the page follows the board.
+const LAUNCH_ANSWER_MS = 2500;
+// Every other start route (a build submit, the run launch with its 3 s business-profile link wait) is slower than the bar by design and keeps the 8 s answer.
+const LAUNCH_LONG_ANSWER_MS = 8000;
 const LAUNCH_KEEP_MS = 30 * 60 * 1000;
 const STARTING_TEXT = 'go/inspire is still starting your run: the workspace is slow to answer. This page keeps checking, and nothing needs to be pressed again.';
 
-function answerMs(env = process.env) {
+function answerMs(env = process.env, fallback = LAUNCH_ANSWER_MS) {
   const asked = Number(env.INSPIRE_LAUNCH_ANSWER_MS);
-  return Number.isFinite(asked) && asked > 0 ? asked : LAUNCH_ANSWER_MS;
+  return Number.isFinite(asked) && asked > 0 ? asked : fallback;
 }
 
 function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
@@ -73,7 +76,7 @@ function createLaunchBoard({ keepMs = LAUNCH_KEEP_MS, now = Date.now } = {}) {
 // C67-START-SYNC-ROUTES: the one wrapper for every start route that waits on the workspace. handler is the route's own (req, res) handler, run on the board with a
 // recording res; the request waits answerMs() for it and otherwise answers 202 { state:'starting', launch_id }, which GET /api/run/launch/:launchId resolves.
 // keyOf(req) names the launch (same person and same key join the running one). A handler that throws is a 500 on the board, as Express would answer.
-function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold = false }, handler) {
+function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold = false, answerFor = LAUNCH_ANSWER_MS }, handler) {
   return async (req, res) => {
     const owner = ownerOf(req);
     const entry = board.start(`${owner}|${keyOf(req)}`, owner, async () => {
@@ -83,7 +86,7 @@ function answeredRoute(board, { ownerOf, keyOf, joinDone = false, joinOnlyTold =
       await handler(req, out);
       return { status, body };
     }, { joinDone, joinOnlyTold });
-    const result = await board.within(entry, answerMs());
+    const result = await board.within(entry, answerMs(process.env, answerFor));
     if (!result) entry.told = true;
     if (!result) return res.status(202).json(startingBody(entry));
     return res.status(result.status).json(result.body);
@@ -96,7 +99,8 @@ const bodyKey = (name) => (req) => `${name}:${crypto.createHash('sha256').update
 // The one board of this App, and the wrapper every start route uses (name: the route; keyOf: what makes two presses the same launch).
 const board = createLaunchBoard();
 const launcherKey = (req) => String(RP.forwardedPerson(req.headers) || '').trim().toLowerCase();
-const answered = (name, handler, keyOf = bodyKey(name), opts = {}) => answeredRoute(board, { ownerOf: launcherKey, keyOf, ...opts }, handler);
+// answerFor: the route's own bound; a route that is not held to the 3000 ms bar keeps the long one (INSPIRE_LAUNCH_ANSWER_MS still overrides both).
+const answered = (name, handler, keyOf = bodyKey(name), opts = {}) => answeredRoute(board, { ownerOf: launcherKey, keyOf, answerFor: LAUNCH_LONG_ANSWER_MS, ...opts }, handler);
 
 // GET /api/run/launch/:launchId, the one follow route: the same status and body the start request would have had, or 202 while it still starts.
 // Only the launcher reads it; a restart of the App empties the board.
@@ -104,11 +108,11 @@ const GONE_TEXT = 'go/inspire does not know this launch any more (the App restar
 async function follow(req, res) {
   const entry = board.get(req.params.launchId, launcherKey(req));
   if (!entry) return res.status(404).json({ error: GONE_TEXT });
-  const result = await board.within(entry, Math.min(answerMs(), 20000));
+  const result = await board.within(entry, Math.min(answerMs(process.env, LAUNCH_LONG_ANSWER_MS), 20000));
   if (!result) return res.status(202).json(startingBody(entry));
   return res.status(result.status).json(result.body);
 }
 
 const startingBody = (entry) => ({ state: 'starting', launch_id: entry.id, message: STARTING_TEXT });
 
-module.exports = { follow, answered, answeredRoute, board, launcherKey, bodyKey, LAUNCH_ANSWER_MS, LAUNCH_KEEP_MS, STARTING_TEXT, answerMs, createLaunchBoard, startingBody };
+module.exports = { follow, answered, answeredRoute, board, launcherKey, bodyKey, LAUNCH_ANSWER_MS, LAUNCH_LONG_ANSWER_MS, LAUNCH_KEEP_MS, STARTING_TEXT, answerMs, createLaunchBoard, startingBody };
