@@ -9,4 +9,4 @@ ABOUT-Heading PASS-WITH-CAVEAT 1440x900 and 1280x800: the About this value click
 Not worked on: other REQ-616 rows, product code, any dev/main change.
 ## Cleanup (D-33), my-gcp
 Deleted: App inspire-c85-walk616g; schema amrali_cat.c85_walk616g_tmp (with volume rel, 358 MB assets); workspace folders inspire-install-c85-walk616g, walks616g (results), /Shared/inspire-c85-walk616g. No jobs, Genie spaces, dashboards or alerts were created (only one-time runs). Shared Apps untouched. Local: ~/c84/walk616g/it kept (not deleted).
-DONE
+DONE 07d6495ab
