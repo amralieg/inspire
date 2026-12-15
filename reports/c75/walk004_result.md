@@ -4,3 +4,11 @@ REQ-095_1440x900 PASS Get Started; Overall value banner y=403 above Across all r
 REQ-095_1280x800 PASS same checks; shots REQ-095_1280x800.png (+_collapsed)
 REQ-096_1440x900 PASS 5 run cards each with one value line: $214K, not calculated yet, $4.5M, $2.1M, not calculated yet; shot REQ-096_1440x900.png
 REQ-096_1280x800 PASS same 5 cards; shot REQ-096_1280x800.png
+REQ-004_1440x900 BLOCKED Measure not reached. Start New Discovery opens a 8-step wizard (Start, Path, Data, Classify, Links, Filters, Domains, Review & start); the walk typed a business name and reached step 2 (Path, "Pick one to continue"); choosing a path, then the data/catalog steps, then Review & start (where the value line and its Edit open Closed periods / Statuses) is not scripted. Walk run 283206783321785; shot reports/c75/walk004_shots/REQ-004_1440x900_stuck.png. 0 console errors, 0 4xx/5xx up to there. Not a product FAIL.
+REQ-004_1280x800 BLOCKED same; shot REQ-004_1280x800_stuck.png.
+REQ-022_1440x900 BLOCKED not walked: the row needs a fresh MVP generation on this App and a check of the generated MVP SQL for the selected columns and rows; no run of that length fits the 2400s budget (REQ-1088).
+REQ-022_1280x800 BLOCKED same.
+Not worked on: walk634n's own App (its installer failed on compute start; re-run is walk634n's), product code, my-uae/my-aws.
+Next walk: script path -> pick "Discover use cases from data" -> Data step (catalog) -> ... -> Review & start in walk004b.mjs (scripts under it/, not committed), then Edit on the value line.
+Lines changed: 0 src, 0 tests.
+BLOCKED REQ-004 and REQ-022 not walked (wizard path to Review & start not scripted; REQ-022 needs a >5 min MVP generation); REQ-095 and REQ-096 PASS at both viewports
