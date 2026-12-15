@@ -1,0 +1,7 @@
+# walkrecords1 result
+Build: branch scratch/c86_walkrecords1 = fix/c86_fixrecords0 + fix/c87_walkdocs2e (merge 0b58061c6; dist rebuilt, embed write, bundle and cmp clean, noCompanyNames 9/9). Installed via the workspace installer (run 837134860318850 SUCCESS) as scratch App inspire-c87-walkrec1 on my-gcp; grants USE CATALOG + USE SCHEMA/SELECT on the scope schema to the App principal and the walk identity.
+W03_data PASS walk run 257674149523191 (journey start phase, results folder walks_c87walkrec1/w03_20261215T212825Z): table list filled, checkboxes ticked; rows J01-W08 all PASS (run still finishing later rows).
+C86-VALUE-RECORDS0 FAIL walk runs 425685614406285 and 868129699682502 (both viewports): "Open the demo" click, locator timeout 20000ms, no use case opened. Cause: walkrecords0.mjs:7, the .getByText(/Open the demo/).or(link /demo/) locator never matches on the installed App; not fixed (time budget). No Records counted value was observed, so that row stays unproven.
+Not worked on: fix and fail-first test for the demo selector; 1280x800 W03 screenshots; served asset hash check; cleanup (D-33).
+Resources kept for the next step: App inspire-c87-walkrec1, folders inspire_install_c87walkrec1 and walks_c87walkrec1, the grants above on c78_walkdev.c79_mvp3 and catalog c78_walkdev, schema c78_walkdev._inspire.
+WAITING 257674149523191 next: fix the demo selector (or pass --session from a W08 run), re-walk, then clean up
