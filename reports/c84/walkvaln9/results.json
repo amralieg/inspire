@@ -1,0 +1,160 @@
+{
+ "walk": "C72-VALUE-NODATA-n3",
+ "app": "https://inspire-c84-walkvaln7-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T16:14:22.394Z",
+ "rows": [
+  {
+   "id": "VALNODATA_desktop_1",
+   "session": "1797344743524483164",
+   "uc": "Recover Returned Line Revenue",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Recover Returned Line Revenue Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms an",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_desktop_1.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_2",
+   "session": "1797344743524483164",
+   "uc": "Reduce Discount Depth on Low-Risk Lines",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Reduce Discount Depth on Low-Risk Lines Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story ",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_desktop_2.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_3",
+   "session": "1797344743524483164",
+   "uc": "Reduce Discount Leakage",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Reduce Discount Leakage Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms and acce",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_desktop_3.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_desktop_4",
+   "session": "1797344743524483164",
+   "uc": "Prioritize High-Return Orders",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Prioritize High-Return Orders Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms an",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_desktop_4.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "desktop"
+  },
+  {
+   "id": "VALNODATA_laptop_1",
+   "session": "1797344743524483164",
+   "uc": "Recover Returned Line Revenue",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Recover Returned Line Revenue Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms an",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_laptop_1.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "laptop"
+  },
+  {
+   "id": "VALNODATA_laptop_2",
+   "session": "1797344743524483164",
+   "uc": "Reduce Discount Depth on Low-Risk Lines",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Reduce Discount Depth on Low-Risk Lines Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story ",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_laptop_2.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "laptop"
+  },
+  {
+   "id": "VALNODATA_laptop_3",
+   "session": "1797344743524483164",
+   "uc": "Reduce Discount Leakage",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Reduce Discount Leakage Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms and acce",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_laptop_3.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "laptop"
+  },
+  {
+   "id": "VALNODATA_laptop_4",
+   "session": "1797344743524483164",
+   "uc": "Prioritize High-Return Orders",
+   "failures": [
+    "table holds 0 rows in this workspace: not valid evidence for the fix"
+   ],
+   "recordsCounted": 0,
+   "dataText": "Calculating Value at Stake for Prioritize High-Return Orders Records counted 0 records a year Edit Your adjustments ? step 0 Value / year ? step 0 Over 3 years ? step 0 1 Data 2 Kinds 3 Each kind 4 Your adjustments 5 Over time and cost 6 Value story 7 Terms an",
+   "empty": true,
+   "reachedStep": "2 Kinds",
+   "notice": "",
+   "shot": "shots/VALNODATA_laptop_4.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "rag": "EMPTY",
+   "viewport": "laptop"
+  }
+ ],
+ "finished": "2026-12-15T16:20:24.282Z"
+}
