@@ -11,4 +11,8 @@ CLEANUP: created no App, dashboard, alert or Genie space. Walk runs finished or 
 NEXT (coordinator watches 954887386001216; when its App URL shows on the Build page):
 cd app/scripts/live_walk && python3 submit_walk.py --profile my-gcp --app https://inspire-c80-walk634n-8259555029405006.gcp.databricksapps.com --base /Workspace/Users/<owner>/c81_walk189h walk189.mjs walk189app -- --phase app --session 1797298138018922157 --vp desktop
 python3 submit_walk.py ... walk189.mjs walk189vibe -- --phase vibe --session 1797298138018922157 --vp desktop --vibe "<one change>" --marker "<word that must appear>"
-WAITING 954887386001216 build still RUNNING at 11:57Z (c82 watching; next: phase app then vibe, both viewports)
+REQ-189_B03_submit FAIL build run 954887386001216 ended INTERNAL_ERROR/FAILED 12:39Z (task inspire_notebook: 'Workload failed'); cause not yet read (environment or product unknown). No generated App URL exists.
+REQ-189_A01_app BLOCKED needs a successful build (no App URL); phase app not run. 1280x800 not run.
+REQ-189_V01_vibe BLOCKED same reason; phase vibe not run.
+CLEANUP (D-33): c82 created no App, job, Genie space, dashboard or alert. Run 954887386001216 is finished. Shared App inspire-c80-walk634n kept. Skipped: no destructive step.
+BLOCKED build run 954887386001216 FAILED; needs run output read and a re-run with --uc of a use case without a build (over time budget, stopped)
