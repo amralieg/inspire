@@ -62,9 +62,16 @@ jobs:
           cd app/agent && python3 release/build_assets.py --out "$RUNNER_TEMP/assets" --probe "$RUNNER_TEMP/probe.json" --cache "$RUNNER_TEMP/cache"
           mkdir -p "$RUNNER_TEMP/assets_dir" && tar -xf "$RUNNER_TEMP/assets/inspire-assets.tar" -C "$RUNNER_TEMP/assets_dir"
       - name: Build the release files
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          SCRATCH: ${{ steps.tag.outputs.scratch }}
         run: |
           mkdir -p "$RUNNER_TEMP/src" && git archive "${{ github.sha }}" | tar -x -C "$RUNNER_TEMP/src"
-          cd "$RUNNER_TEMP/src/app" && python3 installer/release.py build --assets "$RUNNER_TEMP/assets_dir" --out "$RUNNER_TEMP/release"
+          # release.py wants a tag that names the agent version; a scratch build stamps the version's rc.0 tag
+          if [ "$SCRATCH" = "true" ]; then
+            TAG="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['inspire_version'])" "$RUNNER_TEMP/assets/manifest.json")-rc.0"
+          fi
+          cd "$RUNNER_TEMP/src/app" && python3 installer/release.py build --assets "$RUNNER_TEMP/assets_dir" --out "$RUNNER_TEMP/release" --tag "$TAG"
           ls -l "$RUNNER_TEMP/release"
       - name: The tag names the version the release carries
         if: steps.tag.outputs.scratch != 'true'

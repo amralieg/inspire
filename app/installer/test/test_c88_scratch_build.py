@@ -44,6 +44,7 @@ def test_workflow_builds_scratch_branches_into_a_draft_only():
     real = WORKFLOW[WORKFLOW.index("name: Publish the pre-release"):WORKFLOW.index("name: Publish the scratch draft")]
     assert "--draft" not in real
     assert "scratch-${name}-${SHA:0:9}" in WORKFLOW
+    assert WORKFLOW.count('--out "$RUNNER_TEMP/release" --tag "$TAG"') == 1  # release.py build requires --tag
     assert WORKFLOW.count("build_assets.py") == 1  # one build, no second copy
 
 
