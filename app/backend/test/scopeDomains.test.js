@@ -74,3 +74,40 @@ test('BUG-C52-PROPOSE-502: domains/propose still fails cleanly after the one ret
   await assert.rejects(refused.run(), (err) => err.status === 502 && err.message === 'The model did not answer. Try again.');
   assert.equal(refused.calls(), 1);
 });
+
+// C67-START-SYNC-ROUTES: domains/propose answers inside the 3000 ms bar even when the model takes seconds: 202 with a launch id, then the same body on the follow route.
+const S = require('./support/serverApp');
+test.after(() => S.stopServer());
+const PERSON = 'l@example.com';
+const BODY = { business_name: 'Example Co', tables: [{ name: 'main.s.orders' }, { name: 'main.s.customers' }], add: ['Retail'] };
+const REPLY = (b) => { const ids = String(JSON.stringify(b)).includes('customers') ? [1, 2] : [1]; return JSON.stringify({ domains: [{ name: 'Retail', closest: 'Retail', subdomains: [{ name: 'Order Lines', tables: ids }] }] }); };
+
+test('C67-START-SYNC-ROUTES: a 5 s model still gets the propose request its answer in under 3000 ms (202 + launch id), and the follow route holds the unchanged proposal', async () => {
+  S.reset({ managers: [PERSON] });
+  S.state.modelReply = REPLY;
+  S.state.modelDelayMs = 5000;
+  const t0 = Date.now();
+  const first = await S.request('POST', '/api/inspire/domains/propose', { person: PERSON, body: BODY });
+  const took = Date.now() - t0;
+  assert.ok(took < 3000, `propose answered in ${took} ms`);
+  assert.equal(first.status, 202, first.text.slice(0, 300));
+  assert.equal(first.data.state, 'starting');
+  let got = first;
+  for (let i = 0; i < 30 && got.status === 202; i++) got = await S.request('GET', `/api/run/launch/${first.data.launch_id}`, { person: PERSON });
+  S.state.modelDelayMs = 0;
+  assert.equal(got.status, 200, got.text.slice(0, 300));
+  assert.equal(got.data.domains[0].name, 'Retail', 'the user-named domain stays verbatim');
+  assert.deepEqual(got.data.domains[0].tables.slice().sort(), ['main.s.customers', 'main.s.orders']);
+});
+
+test('C67-START-SYNC-ROUTES: a quick model answers 200 at once, and a refused proposal keeps its status and error text', async () => {
+  S.reset({ managers: [PERSON] });
+  S.state.modelReply = REPLY;
+  S.state.modelDelayMs = 0;
+  const ok = await S.request('POST', '/api/inspire/domains/propose', { person: PERSON, body: BODY });
+  assert.equal(ok.status, 200, ok.text.slice(0, 300));
+  assert.equal(ok.data.domains[0].name, 'Retail');
+  const bad = await S.request('POST', '/api/inspire/domains/propose', { person: PERSON, body: { business_name: 'Example Co', tables: [] } });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.data.error, 'tables are required.');
+});

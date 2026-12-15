@@ -363,6 +363,7 @@ async function stubFetch(url, opts = {}) {
   if (state.modelRateLimited && (u.pathname === '/api/2.0/serving-endpoints' || /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname))) return json({ error_code: 'REQUEST_LIMIT_EXCEEDED', message: 'rate limit exceeded' }, 429);
   if (u.pathname === '/api/2.0/serving-endpoints') return json({ endpoints: [{ name: 'databricks-claude-sonnet-4-6', id: 'ep-claude-46', task: 'llm/v1/chat', state: { ready: 'READY' } }] });
   // c33: modelReply(body, endpoint) gives the chat model's answer text for a test (null falls through to the plain 'OK').
+  if (state.modelDelayMs && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) await new Promise((r) => setTimeout(r, state.modelDelayMs)); // a slow model: every chat call takes this long
   const modelText = state.modelReply && /^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname) ? state.modelReply(body, u.pathname.split('/')[2]) : null;
   if (modelText != null) return json({ choices: [{ message: { content: modelText } }] });
   if (/^\/serving-endpoints\/[^/]+\/invocations$/.test(u.pathname)) return state.modelDenied ? json({ error_code: 'PERMISSION_DENIED', message: 'the App cannot query this endpoint' }, 403) : json({ choices: [{ message: { content: 'OK' } }] });
