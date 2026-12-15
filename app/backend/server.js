@@ -2548,7 +2548,7 @@ let modelAccessRecord = { state: 'pending' };
 const modelCall = (host, token, attempts) => (method, path, body) => jsonOf(dbFetch, host, token, path,
   body === undefined ? { method, attempts } : { method, attempts, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-// REQ-803: the run check (not a launch, which re-checks) reuses a confirmed answer under this age (no serving call), and a 429 in its probe is reported at once, never waited out.
+// REQ-803: the run check (not a launch, which re-checks) reuses a confirmed answer under this age (no serving call), and a 429 in the probe of a run check or a launch is reported at once, never waited out (a launch answers inside LAUNCH_ANSWER_MS).
 const MODEL_RECORD_FRESH_MS = 10 * 60 * 1000;
 
 async function checkModelAccess(host, token, principal, attempts) {
@@ -2564,7 +2564,7 @@ async function discoverModelAccess(req, reuse = false) {
   const rec = modelAccessRecord;
   if (reuse && rec.state === 'checked' && !rec.blocked && rec.callable && rec.principal === principal && Date.now() - Date.parse(rec.checkedAt) < MODEL_RECORD_FRESH_MS) return [];
   try {
-    return await checkModelAccess(req.dbHost, token, principal, reuse ? 1 : undefined);
+    return await checkModelAccess(req.dbHost, token, principal, 1);
   } catch (err) {
     console.warn(`model access check: ${err.message || err}`);
     return [];

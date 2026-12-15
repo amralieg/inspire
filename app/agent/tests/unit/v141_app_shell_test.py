@@ -7,6 +7,8 @@ import sys
 
 import pytest
 
+from v120_artifacts_support import TEST_HOST
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SERVER = os.path.join(ROOT, "agent", "app_shell", "server")
 if SERVER not in sys.path:
@@ -978,3 +980,59 @@ def test_the_shell_lockfile_resolves_every_package_from_the_public_npm_registry(
     resolved = {name: entry["resolved"] for name, entry in packages.items() if entry.get("resolved")}
     assert resolved
     assert [name for name, url in resolved.items() if not url.startswith("https://registry.npmjs.org/")] == []
+
+
+def test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_apps_runtime_does_not_install(monkeypatch):
+    # C66-C47004-CHIP: on the Apps runtime only requirements.txt (fastapi, uvicorn) is installed, so `import requests` raised
+    # ModuleNotFoundError on every /api route (HTTP 500). The client and the service principal's sign-in use the standard library.
+    import http.server
+    import threading
+    for name in ("requests", "databricks", "databricks.sdk", "databricks.sdk.core"):
+        monkeypatch.setitem(sys.modules, name, None)
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, TEST_HOST)  # a CI runner's proxy settings must not intercept the test server
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def reply(self, code, body):
+            data = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            seen.append((self.command, self.path, self.headers.get("Authorization")))
+            self.reply(403 if self.path.startswith("/denied") else 200, {"message": "no access"} if self.path.startswith("/denied") else {"ok": True})
+
+        def do_POST(self):
+            seen.append((self.command, self.path, self.rfile.read(int(self.headers["Content-Length"])).decode()))
+            self.reply(200, {"access_token": "sp-token", "expires_in": 3600})
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer((TEST_HOST, 0), Handler)  # sync Q-C22-5: serverless refuses TCP to the loopback literal, the runner exports its own IPv4
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        host = f"http://{TEST_HOST}:{server.server_port}"
+        ws = shell_db.Workspace(host, lambda: {"Authorization": "Bearer person"})
+        assert ws.call("GET", "/api/2.0/ok", params={"a": "1"}) == {"ok": True}
+        with pytest.raises(shell_db.QueryError, match="HTTP 403: no access"):
+            ws.call("GET", "/denied")
+        env = {"DATABRICKS_HOST": host, "DATABRICKS_CLIENT_ID": "cid", "DATABRICKS_CLIENT_SECRET": "sec"}
+        headers = shell_db.service_principal_headers(env)
+        assert headers() == {"Authorization": "Bearer sp-token"} and headers() == {"Authorization": "Bearer sp-token"}
+        assert [s for s in seen if s[0] == "POST"] == [("POST", "/oidc/v1/token", "grant_type=client_credentials&scope=all-apis&client_id=cid&client_secret=sec")]
+        monkeypatch.setattr(os, "environ", dict(os.environ, **env))
+        assert shell_core.sp_workspace_factory().auth_headers() == {"Authorization": "Bearer sp-token"}
+    finally:
+        server.shutdown()
+
+
+def test_the_no_requests_shell_test_binds_the_runners_test_host_not_the_loopback_literal():
+    # C77: serverless refuses TCP to 127.0.0.1 (Connection refused on python_12of16), so a test server binds TEST_HOST (sync Q-C22-5).
+    import inspect
+    source = inspect.getsource(test_the_shell_reaches_the_workspace_without_requests_or_the_sdk_which_the_apps_runtime_does_not_install)
+    assert "127.0.0.1" not in source and source.count("TEST_HOST") >= 3
