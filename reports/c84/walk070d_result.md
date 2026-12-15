@@ -1,0 +1,4 @@
+R04-backend PASS inherited from walk070c commit c1e397528 (genieJobGuard.test.js, 200 then 409, one job, mutation-checked).
+R04 FAIL(attempt 1) live walk run 1054751217501562 on my-gcp App inspire-c82-walk527 (no App-SP job running at start): both viewports reached "All Good, Build it Now" (Review > Build MVP > 4 steps) but the final click timed out after 20 s, so no POST was sent and no build job started (nothing to cancel). Screenshot shows the button visible. Fix: walk script now scrolls into view and retries with force and records the Playwright error.
+D-33: no App, job, alert, dashboard or Genie space created; no build job started.
+WAITING 521397248346768 retry of walk070r04 (results /Workspace/Users/amr.ali@databricks.com/walks/walk070r04_20261215T165247Z); when TERMINATED read results.json: PASS needs answers 200 and 409 at both viewports, then cancel the build run(s) the walk started (D-33) and record R04.

@@ -49,11 +49,12 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     if (!fin) throw new Error('never reached All Good, Build it Now');
     for (let w = 0; w < 60 && (await fin.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     await page.screenshot({ path: `${a.out}/shots/${id}_before.png` }).catch(() => {});
-    await fin.click({ timeout: 20000 });
+    await fin.scrollIntoViewIfNeeded().catch(() => {});
+    try { await fin.click({ timeout: 20000 }); } catch (e) { row.clickRetry = String(e.message).split('\n').slice(0, 6).join(' / ').slice(0, 500); await fin.click({ timeout: 20000, force: true }); }
     for (let w = 0; w < 40 && !(row.first && second); w++) await page.waitForTimeout(1000);
     row.second = second ? await second : null;
     await page.waitForTimeout(3000);
-  } catch (e) { row.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 300)}`); }
+  } catch (e) { row.failures.push(`step failed: ${String(e.message).split('\n').slice(0, 4).join(' / ').slice(0, 500)}`); }
   const st = [row.first?.status, row.second?.status];
   row.answers = st;
   const brief = (x) => (x ? { status: x.status, keys: Object.keys(x.body || {}), run_id: x.body?.run_id ?? x.body?.job_run_id ?? null, job_id: x.body?.job_id ?? null, error: x.body?.error || x.body?.message || null } : null);
