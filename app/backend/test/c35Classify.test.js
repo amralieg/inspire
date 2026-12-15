@@ -110,3 +110,35 @@ test('c36: a follow-up with the late catalogs as picks reads them and leaves few
   const done = await classifyScope(wide(286), { budgetMs: 1000000, picks: picks.slice(0, 20) });
   assert.ok(done.catalogs.filter((c) => picks.slice(0, 20).includes(c.name)).every((c) => !c.pending && c.children.length));
 });
+
+// REQ-1113: the person chose two tables (Let me choose); the model calls the catalog, schema and tables technical. User input wins: the picks and the parents above them stay in.
+const technicalWorld = () => ({
+  query: async (sql) => {
+    if (/GROUP BY table_catalog/i.test(sql)) return [{ table_catalog: 'src', n: 3 }];
+    if (/GROUP BY catalog_name/i.test(sql)) return [{ catalog_name: 'src', n: 1 }];
+    if (/information_schema\.catalogs/i.test(sql)) return [{ catalog_name: 'src', comment: '' }];
+    if (/\.schemata/i.test(sql)) return [{ catalog_name: 'src', schema_name: 's1', comment: '' }];
+    if (/\.tables/i.test(sql)) return ['a', 'b', 'c'].map((n) => ({ table_catalog: 'src', table_schema: 's1', table_name: n, table_type: 'MANAGED', comment: '' }));
+    return [];
+  },
+  ask: async (prompt) => {
+    const lines = [...String(prompt).matchAll(/^(\d+)\. /gm)];
+    if (/CATALOGS:/.test(prompt)) return lines.map(([, n]) => `${n}|d|t`).join('\n');
+    if (/TABLES:/.test(prompt)) return lines.map(([, n]) => `${n}|d|x`).join('\n');
+    return lines.map(([, n]) => `${n}|t`).join('\n');
+  },
+  now: () => 0,
+});
+
+test('REQ-1113: tables the person picked stay in, with the schema and catalog above them, whatever the model calls them', async () => {
+  const out = await classifyScope(technicalWorld(), { chosen: true, picks: ['src.s1.a', 'src.s1.b'] });
+  const all = [];
+  walk(out.catalogs, (n) => all.push(n));
+  assert.deepEqual(all.map((n) => `${n.fqn}:${n.in}`), ['src:true', 'src.s1:true', 'src.s1.a:true', 'src.s1.b:true']);
+  assert.ok(all.every((n) => n.reason === 'Picked by you'));
+});
+
+test('REQ-1113: without a choice the model still leaves technical nodes out', async () => {
+  const out = await classifyScope(technicalWorld(), {});
+  assert.equal(out.catalogs[0].in, false);
+});

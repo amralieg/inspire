@@ -248,6 +248,14 @@ async function classifyScope(deps, { catalogs: only = [], picks = [], chosen = f
     });
   }, TABLE_AT_ONCE);
 
+  // REQ-1113: user input wins. When the person chose the data (Let me choose), a node they picked and the parents above a pick are in, whatever the model called them
+  // (a catalog, schema or table judged technical or dev left Next disabled with nothing included).
+  if (chosen && pickList.length) {
+    const force = (n) => { Object.assign(n, { in: true, reason: 'Picked by you' }); delete n.inherited; delete n.pending; delete n.unsure; };
+    const forceAll = (list) => list.forEach((n) => { if (pickSet.has(n.fqn) || parentOfPick(n.fqn)) force(n); forceAll(n.children || []); });
+    forceAll(nodes);
+  }
+
   nodes.forEach(clean);
   const partial = skipped.schemas + skipped.tables + skipped.reads > 0 || l1.late === true;
   const out = { partial, catalogs: nodes, unreadable: cats.filter((c) => data[c.name].unreadable).map((c) => c.name) };
