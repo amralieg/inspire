@@ -1,6 +1,7 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { noTickMessage } from './noTick.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
@@ -88,14 +89,16 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
-    for (const t of TABLES) {
+    // REQ-593 R03 (--pickschema): tick the whole schema, so a table the person cannot read reaches the Runs step and must be named there as left out
+    for (const t of (a.pickschema ? [`${CAT}.${SCH}`] : TABLES)) {
       const cb = page.getByRole('checkbox', { name: t, exact: true });
+      if (!(await cb.count())) throw new Error(noTickMessage(t, await page.locator(`[data-grid-row="${t}"]`).first().getAttribute('data-grid-state').catch(() => null))); // REQ-593a R03: no checkbox = a refused row, say so now
       await cb.scrollIntoViewIfNeeded().catch(() => {});
       await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
       if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
     }
     await settle(page, 3000);
-    if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
+    if (!a.pickschema && !(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next(); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000); });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next(); await visible(page.locator('[data-wiz-step=links]')); });
@@ -132,6 +135,13 @@ async function wizard(ctx, launchRun) {
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
     const n = await page.getByRole('checkbox', { name: /^Run / }).evaluateAll((l) => l.filter((x) => x.checked).length);
+    if (a.pickschema) { // REQ-593 R03: the unreadable table is named as left out, the readable one stays in a run
+      const box = page.locator('[data-unreadable-left-out]');
+      const named = await box.count() ? await box.evaluate((e) => { e.open = true; return e.innerText; }) : '';
+      const body = await text(page); writeFileSync(`${out}/review_text.txt`, body); meta.leftOutText = named.replace(/\n+/g, ' / ');
+      const bad = !named.includes(a.unreadable) ? `the Runs step does not name ${a.unreadable} as left out` : (!body.includes(a.readable) ? `the Runs step does not keep ${a.readable}` : '');
+      return { runsInPlan: n, leftOut: meta.leftOutText, rag: bad ? 'FAIL' : 'PASS', ...(bad ? { error: bad } : {}) };
+    }
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
   }, { settle: 2000 });

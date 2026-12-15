@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, KeyRound, Loader2 } from 'lucide-react';
 import CheckAccessNow from '../CheckAccessNow';
 import { canReadNow, requestAccessFor } from '../../lib/accessRequest';
+import { rowOf } from '../../lib/gridRow';
 import { raisePermissions } from '../../lib/permissionBus';
 import { devWarningText, looksDev } from '../../lib/devNames';
 import { plural } from '../../lib/plural';
@@ -17,18 +18,6 @@ const GRANT = { CATALOG: 'USE CATALOG', SCHEMA: 'USE SCHEMA', TABLE: 'SELECT' };
 const CHILD = { CATALOG: 'SCHEMA', SCHEMA: 'TABLE' };
 const ROW_TINT = { ok: 'bg-success-bg', unknown: '', app: 'bg-warning-bg', person: 'bg-error-bg' }; // REQ-825/826
 const FLAGS = 'include_unreadable=1';
-
-// Accessible = the App's own identity can read it (REQ-418: discovery and the build read as the App), among what the person sees (REQ-521).
-// Unprobed (null) falls back to what the person reads. `need` says who must be given access.
-export function rowOf(type, fullName, label, raw) {
-  const person = raw.readable !== false && raw.request !== 'person'; // request:'person' = the listing's own read probe refused it
-  const app = raw.inspire_readable;
-  const settled = raw.schemas_decide ? 'partly' : ''; // REQ-803: the App holds USE CATALOG only, so the schemas below decide; the row never spins
-  const unknown = app === null && person && type === 'CATALOG' && !settled; // C36-W11-03: not probed yet is not Accessible
-  const accessible = app === true || (app == null && person && !unknown);
-  const state = accessible ? 'ok' : unknown ? 'unknown' : person ? 'app' : 'person'; // REQ-825: green both read, red the person cannot, amber only the App cannot
-  return { type, fullName, label, accessible, unknown, settled, state, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
-}
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
   const [rows, setRows] = useState(null);
