@@ -8,3 +8,12 @@ REQ-045 BLOCKED not walked yet: needs a built MVP (build 1 not started; Discover
 REQ-047 BLOCKED not walked yet: same
 REQ-046 BLOCKED not walked yet: same
 WAITING 548547580283376 when the Discover job ends: Review (session 1797298071548274928) > Build MVP on one use case (wizard Recommended, App with Genie, Create a new App, Build), wait for its job and record its run id, then vibe rebuilds: "add a column", "remove the <page> page", and an unmet ask, each walked at 1440x900 and 1280x800.
+--- walkmvp4b progress (builder c80, my-adp, App inspire-c79-walkmvp4, build v1.6.2-rc.1) ---
+SETUP FIX: the Build MVP wizard blocked ("App cannot be built: Needs access go/inspire does not have on the SQL warehouse") until the App service principal held CAN_MANAGE on the starter warehouse; granted it (shown by get-permissions; no grant refused).
+BUILD 1 (Merge Duplicate Customer Records, session 1797298071548274928): Build MVP wizard walked Standard path 1 How to build, 2 What (App with Genie), 3 Look (Create a new App, one App per domain), 4 Build; no console errors, no 4xx/5xx; clicked "All Good, Build it Now" in walk run 411499835645487 at 09:56Z; MVP job run 654898101904055 (go/inspire - MVP - AI001UC001 ... v1) RUNNING.
+RUNFIG: C80-RUNFIG-500 not yet re-checked after this launch (previous record: walk run 843075516232227 saw 500 on run-figures and value/answers).
+REQ-045 BLOCKED needs MVP v1 built (job run 654898101904055 running); then vibe rebuild "add a column"
+REQ-046 BLOCKED same; unmet ask rebuild
+REQ-047 BLOCKED same; "remove the <page> page" rebuild
+NOT WORKED ON: the 3 vibe rebuilds and the 3 row walks at both viewports.
+WAITING 654898101904055 when it ends SUCCESS: run buildmvp_probe.mjs (app/scripts/live_walk) with --btn for the built row's rebuild button, --vibe "<ask>" --build 1 for each of 3 asks (add a column; remove the <page> page; an unmet ask), then walk the 3 rows at 1440x900 and 1280x800 (blocked by C80-MVPAPP-500 if the App answers 500)
