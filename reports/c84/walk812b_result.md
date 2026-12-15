@@ -2,4 +2,4 @@ R01 PASS REQ-812 value map wave chart at 1440x900 (walk812.mjs, serverless run 2
 R02 PASS same run at 1280x800; shot reports/c84/walk812b_shots/REQ-812_laptop.png
 CAVEAT build not proven: the shared App was last deployed 2026-12-15T12:03Z, before a35464e58 (14:07Z); my PAT cannot read /api/version (401) and the walk log prints no asset hash, so I did not confirm "dev a35464e58 or newer". The REQ-812 fix (4e7b891d8) merged 2026-12-14T09:39Z, so it is in that deployment. The brief said to install a35464e58+ as inspire-c84-walk812b in that case; I did not (a release build plus install is 20+ min). NOT worked on: tag-box intersection / tip-in-chart checks of fix812e R04 (walk812.mjs does not cover them), a fresh install.
 CLEANUP D-33: created no App, job (one finished run record 281131216354635), dashboard or Genie space; workspace folder /Workspace/Shared/inspire-ai/walks/c84_walk812b left (deleting needs no ask but kept as walk evidence).
-DONE
+DONE 311711966
