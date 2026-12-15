@@ -3,4 +3,4 @@ Before (origin/dev 216e52f090): 1 failed, 48 passed, 2 skipped, 2 subtests passe
 After (branch): 50 passed, 2 skipped, 2 subtests passed in 1.23s
 Root cause: commit c9f1706a9b (C66-INST-NODEPLOY) made inspire_install_main turn a run() that returns None into a failure. The test fixture stubbed load_entry with seen.append, whose call returns None, so the stub looked like an incomplete install. Starter code is correct; the fixture now returns a context dict (assertions untouched). Closing grep: only line 635 of test_starter.py used that stub pattern (grep load_entry across app/installer/test). Added test_an_install_whose_run_returns_nothing_is_reported_as_a_failure_not_a_success.
 Pre-push checks: noCompanyNames 9/9 pass, notebook cmp ok, bundle-agent-notebook no diff. Lines: +12 -1 tests, 0 src.
-DONE 5ec1090c0c
+DONE f0cb4553c3
