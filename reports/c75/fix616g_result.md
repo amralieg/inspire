@@ -14,4 +14,4 @@ CI-01 BLOCKED no CI run by this builder (coordinator runs full CI); local: noCom
 CLEANUP kept: App inspire-w616-c74, workspace folders inspire_install_f616f and walks_c81 (reruns need them). Created and deleted: none (no new App, job, alert, dashboard, Genie space). Replaced one stale inspire-app.zip and removed one stale extracted inspire-app folder in inspire_install_f616f.
 NOT covered: dark theme, phone, keyboard-only; the 4 walks click each control once on a fresh page.
 Lines: src +1 -1 (ChoosePage), walks/tests about +130 -30.
-DONE 4bb0ac8c0
+DONE 1305b19f3
