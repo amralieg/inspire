@@ -1,0 +1,452 @@
+{
+ "walk": "walk406",
+ "tables": [
+  "c86_fix406_cat.sealed.orders",
+  "c86_fix406_cat.sealed.items"
+ ],
+ "app": "https://inspire-c86-fix406perm-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T20:13:56.245Z",
+ "rows": [
+  {
+   "id": "REQ-406_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-407_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-409_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-1285_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-406_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-407_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-409_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-1285_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-1JkSbkMt.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c86_fix406_cat.sealed.items\",\"c86_fix406_cat.sealed.orders\"],\"request\":\"person\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e02e9294-5393-4c50-9981-495d2b920535\",\"why\":\"You cannot read c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders yet.\"}],\"error\":\"You can",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`\",\"GRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c86_fix406_cat` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT USE SCHEMA ON SCHEMA `c86_fix406_cat`.`sealed` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`items` TO `e02e9294-5393-4c50-9981-495d2b920535`;\nGRANT SELECT ON TABLE `c86_fix406_cat`.`sealed`.`orders` TO `e02e9294-5393-4c50-9981-495d2b920535`;",
+    "schemaLevel": false,
+    "tableLines": 2,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 2 tables. 2 need access: c86_fix406_cat.sealed.items, c86_fix406_cat.sealed.orders. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  }
+ ],
+ "finished": "2026-12-15T20:14:56.550Z"
+}
