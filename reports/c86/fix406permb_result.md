@@ -7,3 +7,4 @@ REQ-409 PASS run 130314192933704, both viewports, REQ-409_*.png: 403 body has pe
 REQ-1285 PASS run 130314192933704, both viewports, REQ-1285_*.png: 403 on run check, dialog opens, wizard usable
 D-33 cleanup done: App inspire-c86-fix406perm (deleted), catalog c86_fix406_cat (force-dropped, gone), workspace folders inspire-c86-fix406perm and three walks_c86_fix406permb folders (deleted), no jobs. Grant added then dropped with the catalog: BROWSE to account users. Nothing denied.
 NOT worked on: the schema-level grant fix for REQ-408.
+DONE ade04cb76
