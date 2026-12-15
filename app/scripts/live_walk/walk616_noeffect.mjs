@@ -1,10 +1,16 @@
 // REQ-616 R03: per-click outcome for each control the generic walk rated NO-EFFECT. Each control is clicked on a fresh page; the row
 // records what changed (hash, scroll, theme, dialogs, headings, page text, the control's own text/aria state, API requests), and whether it is a
 // current-page marker (aria-current) or a real no-op. A no-op control that is not a current-page marker is a defect.
+import { classifyNoop, isShownRefusal } from './walk616_classes.mjs';
+import { pick, reach, FIRST_CARD, COLUMN_SELECT, FIRST_OPEN, NO_RUN_OPEN } from './walk616_openers.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
 const browser = await launch(); const { page, log } = await openContext(browser, { viewport: VP, theme: 'light' });
+{ const html = await (await (await openContext(browser, { viewport: VP, theme: 'light' })).context.request.get(`${APP}/`)).text();
+  res.assets = [...new Set([...html.matchAll(/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g)].map((m) => m[0]))].sort();
+  res.expectedAssets = a['build-assets'] ? String(a['build-assets']).split(',').sort() : null;
+  res.assetsMatchBuild = res.expectedAssets ? res.expectedAssets.every((x) => res.assets.includes(x)) : null; res.save(); }
 const reqs = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api')) reqs.push(`${r.method()} ${u.pathname}`); });
 const THEME = /^Switch to (light|dark) mode$/i;
 // [id, route, path of labels clicked first, control label (string or regexp)]
@@ -22,18 +28,27 @@ const T = [
   ['ABOUT-Heading', '#/start', ['About this value'], 'About this value'], ['ABOUT-Change', '#/start', ['About this value'], 'Change'],
   ['CHANGE-01Start', '#/start', ['Change'], '01 Start'], ['CHANGE-Theme', '#/start', ['Change'], THEME], ['CHANGE-Change', '#/start', ['Change'], 'Change'],
 ];
+// REQ-616 R01 (fix616e): the 18 route NO-EFFECT controls and the UNCLICKABLE Open of the generic walk. --session SID gives #/build and #/review a run.
+const SID = String(a.session || '');
+const T_ROUTES = [
+  ['L-HowPrivate', '#/launch', [], 'How go/inspire keeps your data private'], ['L-NoProfile', '#/launch', [], 'No profile'], ['L-StandardDiscovery', '#/launch', [], /^Standard Discovery/],
+  ['L-PrivacyDetails', '#/launch', ['How go/inspire keeps your data private'], 'Privacy details'],
+  ['G-Details', '#/generate-data', [], 'Details'], ['G-Input', '#/generate-data', [], { sel: 'input:not([type=hidden])' }],
+  ['RUNS-Active', '#/runs', [], /^Active \(\d+\)/], ['RUNS-Open', '#/runs', [], FIRST_OPEN],
+  ['RUN-05Run', '#/run', [], '05 Run'], ['RUN-ReadAgain', '#/run', [], 'Read the deployed use cases again'], ['RUN-UseCaseCard', '#/run', [], FIRST_CARD],
+  ['RUN-Details', '#/run', [FIRST_CARD], 'Details'], ['RUN-HowGroups', '#/run', [FIRST_CARD], 'How groups work'], ['RUN-ColumnToLoad', '#/run', [FIRST_CARD], COLUMN_SELECT], ['RUN-LoadGroups', '#/run', [FIRST_CARD], 'Load groups'],
+  ['BUILD-04Build', `#/build/${SID}`, [], '04 Build'], ['BUILD-MeetsBar', `#/build/${SID}`, [], /MEETS YOUR QUALITY BAR/],
+  ['MON-NoRunOpen', '#/monitor', [], NO_RUN_OPEN], ['REVIEW-03Review', `#/review/${SID}`, [], '03 Review'],
+];
+// R02: the 7 controls under the About this value and Change panels that the c74 walk could not find.
+const T_PANELS = [
+  ['ABOUT-01Start', '#/start', ['About this value'], '01 Start'], ['ABOUT-Theme', '#/start', ['About this value'], THEME],
+  ['ABOUT-Heading', '#/start', ['About this value'], 'About this value'], ['ABOUT-Change', '#/start', ['About this value'], 'Change'],
+  ['CHANGE-01Start', '#/start', ['Change'], '01 Start'], ['CHANGE-Theme', '#/start', ['Change'], THEME], ['CHANGE-Change', '#/start', ['Change'], 'Change'],
+];
+const SETS = { routes: T_ROUTES, panels: T_PANELS };
+if (a.set && SETS[a.set]) T.splice(0, T.length, ...SETS[a.set]);
 const only = a.only ? String(a.only).split(',') : null;
-const SEL = 'button, a[href], [role=tab], [role=button], summary';
-const pick = async (label) => {
-  const all = page.locator(SEL); const n = await all.count(); const hits = [];
-  for (let i = 0; i < n; i++) {
-    const el = all.nth(i);
-    const [txt, vis] = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return [(e.getAttribute('aria-label') || e.innerText || e.title || '').trim().replace(/\s+/g, ' '), r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden']; }).catch(() => ['', false]);
-    if (!vis) continue;
-    if (typeof label === 'string' ? txt === label || txt.replace(/\s+/g, ' ').endsWith(label) && txt.length <= label.length + 4 : label.test(txt)) hits.push(el);
-  }
-  return hits.length ? hits[0] : null;
-};
 const snap = (el) => el.evaluate((e) => {
   const d = document; const own = e.closest('button,a,[role=button],[role=tab],summary') || e;
   let h = 0; const t = d.body.innerText; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
@@ -45,20 +60,26 @@ const snap = (el) => el.evaluate((e) => {
     ownText: (own.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 50), ownLabel: own.getAttribute('aria-label') || '',
     ownAria: ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].map((k) => own.getAttribute(k) && `${k}=${own.getAttribute(k)}`).filter(Boolean).join(','),
     tag: own.tagName.toLowerCase(), href: own.getAttribute('href') || '', cursor: getComputedStyle(own).cursor,
-    focused: d.activeElement === own,
+    options: e.options ? e.options.length : 0, optionIndex: e.selectedIndex ?? -1, value: e.value ?? '',
+    focused: d.activeElement === own, disabled: !!own.disabled || own.getAttribute('aria-disabled') === 'true',
   };
 });
 for (const [id, route, path, label] of T) {
   if (only && !only.includes(id)) continue;
+  // A fresh page per row: a hash-only goto keeps the SPA mounted, so the run a previous row opened would answer inside this row's window.
+  await page.goto('about:blank'); await page.waitForTimeout(500);
   const m = mark(log); reqs.length = 0;
   await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 5000);
-  let ok = true;
-  for (const p of path) { const el = await pick(p); if (!el) { ok = false; break; } await el.click({ timeout: 8000 }).catch(() => { ok = false; }); await settle(page, 1200); }
-  const el = ok ? await pick(label) : null;
-  if (!el) { res.rows.push({ id: `${VP}_${id}`, verdict: 'NOT-FOUND', route, path, label: String(label) }); res.save(); console.log(id, 'NOT-FOUND'); continue; }
+  const { el, why } = await reach(page, path, label, settle);
+  if (!el) { const v = why === 'no-data' ? 'NO-DATA' : 'NOT-FOUND'; res.rows.push({ id: `${VP}_${id}`, verdict: v, route, path: path.map(String), label: String(label.sel || label.name || label.text || label) }); await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {}); res.save(); console.log(id, v); continue; }
   const s0 = await snap(el); reqs.length = 0;
-  await el.click({ timeout: 8000 }).catch(() => {}); await settle(page, 1200);
-  const el2 = (await pick(label)) || (typeof label === 'string' ? null : await pick(THEME)) || (await pick(THEME));
+  const isSelect = s0.tag === 'select';
+  let clickErr = ''; let diag = null;
+  await (isSelect ? el.selectOption({ index: s0.optionIndex === 0 && s0.options > 1 ? 1 : 0 }) : el.click({ timeout: 8000 })).catch(async (e) => {
+    clickErr = String(e.message).split('\n')[0].slice(0, 160);
+    diag = await el.evaluate((n) => { const r = n.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { box: [r.x, r.y, r.width, r.height].map(Math.round), disabled: !!n.disabled || n.getAttribute('aria-disabled'), topAtPoint: t ? `${t.tagName.toLowerCase()}:${(t.getAttribute('aria-label') || t.innerText || '').trim().slice(0, 40)}` : null, label: (n.innerText || '').trim().slice(0, 30) }; }).catch(() => null);
+  }); await settle(page, 4000);
+  const el2 = (await pick(page, label)) || (typeof label === 'string' ? null : await pick(page, THEME)) || (await pick(page, THEME));
   const s1 = el2 ? await snap(el2) : { ...s0, gone: true };
   await page.screenshot({ path: `${out}/shots/${VP}_${id}.png` }).catch(() => {});
   const kinds = [];
@@ -66,12 +87,15 @@ for (const [id, route, path, label] of T) {
   if (s0.theme !== s1.theme) kinds.push('theme-changed'); if (s0.dialogs !== s1.dialogs) kinds.push('dialog');
   if (s0.heads !== s1.heads) kinds.push('headings'); if (s0.textHash !== s1.textHash) kinds.push('page-text');
   if (s0.ownText !== s1.ownText || s0.ownLabel !== s1.ownLabel) kinds.push('control-label-flipped'); if (s0.ownAria !== s1.ownAria) kinds.push('aria-state');
+  if (s0.value !== s1.value) kinds.push('value-changed');
   if (s1.gone) kinds.push('control-gone');
   if (reqs.length) kinds.push(`requests:${[...new Set(reqs)].join(';').slice(0, 120)}`);
-  const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
-  const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
-  const verdict = bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
-  res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label), kinds, before: s0, after: s1, ...d }); res.save();
+  const noop = classifyNoop(s0); const d = since(log, m);
+  const bodyText = await page.innerText('body').catch(() => ''); const refusal = isShownRefusal({ ...d, text: bodyText });
+  const bad = refusal ? 0 : d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
+  if (refusal) kinds.push('refusal-shown');
+  const verdict = clickErr ? (diag && diag.disabled ? 'NOOP-DISABLED' : 'UNCLICKABLE') : bad ? 'FAIL' : kinds.length ? 'EFFECT' : noop === 'DEFECT' ? 'NOOP-DEFECT' : `NOOP-${noop}`;
+  res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label.sel || label.name || label.text || label), clickErr, diag, kinds, before: s0, after: s1, ...d }); res.save();
   console.log(id, verdict, kinds.join(',') || '-', s0.ownAria, s0.tag);
 }
 res.save(); await browser.close();
