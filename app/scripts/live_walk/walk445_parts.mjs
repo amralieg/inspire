@@ -20,7 +20,7 @@ export function parseWalkArgs(a) {
 export const reviewHash = (session) => `#/review/${session}`;
 export const buildHash = (session, uc = '') => `#/build/${session}${uc ? '/' + uc : ''}`;
 // the Build MVP button inside the card of one use case (the card holds that use case's checkbox)
-export const cardSelector = (title) => ({ checkbox: `Select ${title}`, button: new RegExp(`^${LABELS.build}$`) });
+export const cardSelector = (title) => ({ checkbox: `Select ${title}`, button: new RegExp(LABELS.build) });
 export const confirmName = (name) => new RegExp(`^Uninstall ${String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 // first number in a value text such as "$1,250,000 per year" -> 1250000; null when none
 export function firstNumber(text) {

@@ -21,6 +21,7 @@ test('walk445 selectors and number reading', async () => {
   assert.equal(P.buildHash('9', 'uc1'), '#/build/9/uc1');
   assert.equal(P.buildHash('9'), '#/build/9');
   assert.equal(P.cardSelector('A (b)').checkbox, 'Select A (b)');
+  assert.ok(P.cardSelector('A').button.test('Build MVP for A') && P.cardSelector('A').button.test('Build MVP'));
   assert.ok(P.confirmName('A (b)').test('Uninstall A (b)'));
   assert.ok(!P.confirmName('A.b').test('Uninstall AxB'));
   assert.equal(P.firstNumber('$1,250,000 per year'), 1250000);

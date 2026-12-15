@@ -15,7 +15,8 @@ const dlg = page.locator('[role=dialog]');
 const meta = {};
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, vp: o.vp };
-  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = `${meta.step || ''}: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
+  if (r.error) writeFileSync(`${o.out}/fail_${id}_${o.vp}.txt`, `${r.error}\n` + (await page.evaluate(() => [...document.querySelectorAll('button, a, [role=tab], [role=dialog]')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80)}`).join('\n')).catch(() => '')));
   await settle(page, 1000);
   r.shot = `shots/${id}_${o.vp}.png`; await page.screenshot({ path: `${o.out}/${r.shot}` }).catch(() => {});
   Object.assign(r, since(log, m)); r.url = page.url().replace(APP, '');
@@ -43,11 +44,18 @@ if (o.phase === 'build') {
     await goto(reviewHash(o.session));
     const { checkbox, button } = cardSelector(uc);
     const card = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: checkbox, exact: true }) }).filter({ has: page.getByRole('button', { name: button }) }).last();
+    meta.cards = await card.count(); meta.step = 'open wizard';
     await card.getByRole('button', { name: button }).first().click(); await settle(page, 3000);
     // the wizard: Build with these choices is offered from the second step on; the last step offers All Good, Build it Now
     for (let k = 0; k < 14; k++) {
       const go = page.getByRole('button', { name: LABELS.buildIt }).or(page.getByRole('button', { name: LABELS.buildNow }));
       if (await go.count() && await go.first().isEnabled()) { await go.first().click(); break; }
+      if (await page.getByText('Permission Required').count()) { // the App cannot read its sources: say which, press Check again once, record both
+        writeFileSync(`${o.out}/permission_${k}.txt`, await page.locator('div').filter({ hasText: /^Permission Required/ }).last().innerText().catch(() => ''));
+        const again = page.getByRole('button', { name: 'Check again' }); if (await again.count()) { await again.first().click(); await page.waitForTimeout(30000); }
+        writeFileSync(`${o.out}/permission_after_${k}.txt`, await text()); meta.permission = true;
+      }
+      meta.step = `wizard next ${k}`; writeFileSync(`${o.out}/wizard_${k}.txt`, await text());
       await page.getByRole('button', { name: LABELS.next, exact: true }).first().click(); await page.waitForTimeout(2500);
     }
     await settle(page, 8000);
