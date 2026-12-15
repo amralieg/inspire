@@ -6,10 +6,27 @@ const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 function boxGrid(list = []) {
   const cells = new Map(), CELL = 40;
   let stamp = 0;
-  const keys = (b) => { const out = []; for (let i = Math.floor(b[0] / CELL); i <= Math.floor(b[2] / CELL); i++) for (let j = Math.floor(b[1] / CELL); j <= Math.floor(b[3] / CELL); j++) out.push(i * 100003 + j); return out; };
-  const add = (b) => { for (const k of keys(b)) { if (!cells.has(k)) cells.set(k, []); cells.get(k).push(b); } };
+  // visit every box in the cells b covers until f returns true; no key array per probe (CI ran the 600-tag case 2.4x slower than local)
+  const each = (b, f) => {
+    for (let i = Math.floor(b[0] / CELL), i2 = Math.floor(b[2] / CELL); i <= i2; i++) {
+      for (let j = Math.floor(b[1] / CELL), j2 = Math.floor(b[3] / CELL); j <= j2; j++) {
+        const c = cells.get(i * 100003 + j);
+        if (c) for (let n = 0; n < c.length; n++) if (f(c[n])) return true;
+      }
+    }
+    return false;
+  };
+  const add = (b) => {
+    for (let i = Math.floor(b[0] / CELL), i2 = Math.floor(b[2] / CELL); i <= i2; i++) {
+      for (let j = Math.floor(b[1] / CELL), j2 = Math.floor(b[3] / CELL); j <= j2; j++) {
+        const k = i * 100003 + j;
+        if (!cells.has(k)) cells.set(k, []);
+        cells.get(k).push(b);
+      }
+    }
+  };
   list.forEach(add);
-  return { add, clear: (b) => { for (const k of keys(b)) { const c = cells.get(k); if (c) for (let n = 0; n < c.length; n++) if (hit(b, c[n])) return false; } return true; }, sum: (b, f) => { let n = 0; stamp++; for (const k of keys(b)) { const c = cells.get(k); if (c) for (let m = 0; m < c.length; m++) if (c[m].q !== stamp) { c[m].q = stamp; if (hit(b, c[m])) n += f(c[m]); } } return n; } };
+  return { add, clear: (b) => !each(b, (o) => hit(b, o)), sum: (b, f) => { let n = 0; stamp++; each(b, (o) => { if (o.q !== stamp) { o.q = stamp; if (hit(b, o)) n += f(o); } return false; }); return n; } };
 }
 
 // REQ-812: bubble size is the yearly value (area grows with it), never the feasibility. A use case with no value is the smallest bubble.
@@ -47,7 +64,9 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
     const cost = ({ b }) => taken.sum(b, (o) => (Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * (Math.min(b[3], o[3]) - Math.max(b[1], o[1]))) * 100 + bubbles.sum(b, () => 1);
     const all = leaders ? far : [...near, ...far];
     // no clear spot: the least-overlapping spot inside the plot (never a fixed first spot that sits on another label)
-    const pick = all.find(free) || all.filter(inside).reduce((m, o) => (!m || cost(o) < cost(m) ? o : m), null) || all[0]; // leaders: every label stands off its bubble on a line
+    // each spot's cost is summed once (the reduce summed the running best again at every step); the first lowest still wins
+    const cheapest = () => { let m = null, mc = Infinity; for (const o of all) if (inside(o)) { const oc = cost(o); if (!m || oc < mc) { m = o; mc = oc; } } return m; };
+    const pick = all.find(free) || cheapest() || all[0]; // leaders: every label stands off its bubble on a line
     taken.add(pick.b);
     const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - PAD - 2;
     let line = null;
