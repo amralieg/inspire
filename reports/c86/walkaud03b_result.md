@@ -8,3 +8,4 @@ REQ-AUD-03_c3_cls PASS column-mask table members listed as readable, desktop+lap
 REQ-AUD-03_c4_inaccessible PASS open_events listed, sealed_events named with "cannot read this yet - Let it read", desktop+laptop, 0 console/4xx/5xx
 Caveat: c2/c3 check only that the table is listed; the walk does not read row or column content, so the filter/mask effect itself is not verified.
 Cleanup (D-33) done on my-adp: App inspire-c87-walkaud03 (deleting), its install folder and /Shared/inspire-c87-walkaud03, walks_c87_aud03, schemas aud03_c1_deployer_only, aud03_c2_rls, aud03_c3_cls, aud03_c4_inaccessible and c87_walkaud03_tmp (with volume rel and the filter/mask functions; grants went with them). No job, alert, dashboard or Genie space was created. Local walk folder removed after this push.
+DONE 84ed87caf
