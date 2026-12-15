@@ -3904,7 +3904,7 @@ function registerImplementRoutes(app, deps) {
       }
       rememberViewer(data.run_id, viewer);
       // C77-RUN-GET-403-WALKSP: the re-run is recorded (or stopped) so GET /api/run/:id answers it.
-      const launch = await recordLaunchOrStop(req.dbHost, req.dbToken, { runId: data.run_id, jobId, runType: 'implement', inspireDatabase: `${catalog}.${schema}`, sessionId: sid, openedSession: false, launchedBy: (await personOf(req)).username || 'unknown' }, req.dbToken);
+      const launch = await recordLaunchOrStop(req.dbHost, req.dbToken, { runId: data.run_id, jobId: Number.isSafeInteger(Number(jobId)) ? Number(jobId) : jobId, runType: 'implement', inspireDatabase: `${catalog}.${schema}`, sessionId: sid, openedSession: false, launchedBy: (await personOf(req)).username || 'unknown' }, req.dbToken);
       res.json({
         run_id: data.run_id,
         job_id: latest.job_id,
