@@ -13,11 +13,14 @@ MVP build job run 353528125705797 (go/inspire - MVP - AI002UC001 Merge Duplicate
 ISSUE (proposed Low, evidence): Build wizard on a fresh App shows 'Needs access go/inspire does not have on the SQL warehouse' on step 2 (App with Genie) and a disabled final button until CAN MANAGE is granted on the warehouse; the installer did not grant it (walk run 472108396482866 preflight app_access).
 # walkmvp2d continuation (builder c81)
 MVP build job 353528125705797 SUCCESS (10:45Z, ready_with_warnings); generated App inspire-live-walk-customer (https://inspire-live-walk-customer-7405617889454112.12.azure.databricksapps.com), GET /api/app 200 (C80-MVPAPP-500 not hit). New walk script app/scripts/live_walk/walkgenie.mjs (no product code).
-Walk run 1 (my-adp) 470766710219126, results /Workspace/Users/amr.ali@databricks.com/walks/mvp2d_genie_20261215T111905Z; run 2 258468374528583 pending.
+Walk run 1 (my-adp) 470766710219126, results /Workspace/Users/amr.ali@databricks.com/walks/mvp2d_genie_20261215T111905Z; run 2 258468374528583 (list question changed to ask for a table), results .../walks/mvp2d_genie2_20261215T114841Z.
 REQ-043 PASS desktop+laptop run 470766710219126: Ask Genie on, 3 questions answered each viewport; shots REQ-043_desktop.png REQ-043_laptop.png
 REQ-029 PASS desktop+laptop run 470766710219126: 'Fix this: mark the first record as done' -> option/confirm card shown, nothing saved; shots REQ-029_*.png
 REQ-030 PASS desktop+laptop run 470766710219126: clicked last next-step chip (2 on desktop, 3 on laptop), page URL changed; shots REQ-030_*.png
 REQ-044 PASS desktop+laptop run 470766710219126: payload rewritten to Genie off with a UUID, path and traceback in the note; page showed 'Genie off: space failed in' with no UUID/path/traceback. Caveat: the question input stayed enabled (agent mode); shots REQ-044_*.png
-REQ-028 PENDING run 2 (run 1: FAIL, the list question returned no table because every record shows $0 value at stake; question changed)
-REQ-053 PENDING run 2 (run 1: FAIL, no table header seen in any answer)
-WAITING 258468374528583 read results.json in /Workspace/Users/amr.ali@databricks.com/walks/mvp2d_genie2_20261215T114841Z, record REQ-028 and REQ-053, then delete App inspire-live-walk-customer (D-33)
+REQ-028 PASS desktop run 258468374528583: answer to the list question shows a 5-row table (Rank, Customer, Similarity, Status) and a 1-sentence answer to q1; judged from shot REQ-028_desktop.png (the script's th selector found 0 headers, so its own line says FAIL; the selector is a walk-script defect, not an App defect)
+REQ-028 PASS laptop run 258468374528583: shot REQ-028_laptop.png shows a 5-row table and short bullets (same script-selector caveat)
+REQ-053 PASS desktop run 258468374528583: shot REQ-053_desktop.png headers Rank, Customer, Similarity, Status, no upper-case SQL alias
+REQ-053 BLOCKED laptop run 258468374528583: shot REQ-053_laptop.png has the table header row scrolled out of view, so the headers are unproven; needs a walk with a fixed selector (table th, [role=columnheader])
+Cleanup (D-33): NOT done because REQ-053 laptop is BLOCKED. Kept: App inspire-live-walk-customer, scheduled job 925417577522513, Genie Agent 01f1f87312081d3580c85f70afe723fa, scratch App inspire-c80-walkmvp2 (all my-adp). Not worked on: fixing walkgenie.mjs header selector.
+BLOCKED REQ-053 laptop header row not visible in the screenshot; walk selector needs a fix and a re-run
