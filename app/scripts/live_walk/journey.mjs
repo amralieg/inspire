@@ -83,7 +83,7 @@ async function wizard(ctx, launchRun) {
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
-    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on my-aws (24 s+ and still loading at the 20 s click timeout)
+    await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     if (a['expect-refusal']) { // REQ-037: the grid lists a catalog the App cannot read behind "Show N catalogs you cannot read", marked and not tickable: the refusal before Start
       const tg = page.locator('[data-grid-locked-toggle]'); await tg.waitFor({ timeout: 120000 }); if ((await tg.getAttribute('aria-expanded')) !== 'true') await tg.click(); await settle(page, 2000);
       const rowEl = page.locator('tr', { has: page.locator(`[data-grid-name][title="${CAT}"]`) }); await rowEl.waitFor({ timeout: 30000 });
