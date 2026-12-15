@@ -542,8 +542,8 @@ function registerRunPlanRoutes(app, deps, { requireToken, appReqFor, person, def
     const b = req.body || {};
     return plans.launch(await ctxOf(req, { runs: b.runs, params: b.params && typeof b.params === 'object' ? { ...b.params, '02_inspire_database': text(b.inspire_database) } : { '02_inspire_database': text(b.inspire_database) },
       notebookPath: text(b.notebook_path), clusterId: text(b.cluster_id), profileId: text(b.profile_id) }));
-  })));
-  app.post('/api/inspire/runplans/start', requireToken, LB.answered('runplans-start', handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) })))));
+  }), undefined, { answerFor: LB.LAUNCH_ANSWER_MS }));
+  app.post('/api/inspire/runplans/start', requireToken, LB.answered('runplans-start', handle(async (req) => plans.start(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))), undefined, { answerFor: LB.LAUNCH_ANSWER_MS }));
   app.post('/api/inspire/runplans/defer', requireToken, handle(async (req) => plans.defer(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
   app.post('/api/inspire/runplans/move', requireToken, handle(async (req) => plans.move(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id), direction: text((req.body || {}).direction) }))));
   app.post('/api/inspire/runplans/cancel', requireToken, handle(async (req) => plans.cancel(await ctxOf(req, { planId: text((req.body || {}).plan_id || (req.body || {}).planId), sessionId: text((req.body || {}).session_id) }))));
