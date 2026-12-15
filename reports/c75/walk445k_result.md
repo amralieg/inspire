@@ -1,0 +1,9 @@
+# walk445k (REQ-445 / REQ-1159, builder for Coordinator 80), branch scratch/c80_walk445k, walk fix commit b82f4df16
+R02 root cause (desktop run 768079654842382, shots/R02_desktop.png): WALK SCRIPT FAULT, not a product defect: the Uninstall dialog is in view and correct, but its confirm button stays disabled until the use case id (AI007UC005) is typed; the script clicked it without typing, so locator.click timed out. Fixed in walk445_mvp.mjs (reads "Type <id> to confirm", fills it); test in backend/test/walk445Parts.test.js.
+R03 BLOCKED desktop 1440x900 (run 768079654842382 shots/R03_desktop.png) and laptop 1280x800 (run 363007795027917 shots/R03_laptop.png): the generated App shows "This App could not start / The App answered HTTP 500". Cause confirmed in the deployed App: requirements.txt holds only fastapi and uvicorn, shell_db.py:186 does a lazy import requests (C80-MVPAPP-500); fix not on dev yet. Rows now report BLOCKED, not FAIL, in that state.
+R04 BLOCKED laptop 1280x800 run 363007795027917 shots/R04_laptop.png: App answers HTTP 500 so no App value can be read (C80-MVPAPP-500). Value SQL supplied from the use case notebook (Weekly New Account Opening Volume, count of accounts opened in the last 7 days of data); on my-gcp it returns 4303.
+R01 PASS laptop 1280x800 run 363007795027917 shots/R01_laptop.png (Open App present, no console errors).
+R02 laptop: NOT RUN (the uninstall removes the App once; run on desktop only).
+Desktop post phase with the fixed R02, R03, R04 submitted: run 1053010314645444 (my-gcp), results in /Workspace/Users/amr.ali@databricks.com/walks/walk445k_post_desktop_20261215T100735Z
+NOT WORKED ON: product code, C80-MVPAPP-500 fix, asset hash check, my-uae, my-aws.
+WAITING 1053010314645444 read results.json in the desktop folder for R01 R03 R04 R02 desktop lines (R02 uninstall takes up to 5 min; R03 and R04 expected BLOCKED by C80-MVPAPP-500)
