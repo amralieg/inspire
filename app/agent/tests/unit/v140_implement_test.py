@@ -5881,3 +5881,29 @@ def test_every_app_source_written_to_the_workspace_installs_the_packages_its_com
         assert [l for l in lines if l.split(">")[0].split("=")[0] == "uvicorn"] == ["uvicorn"], lines
         assert sum(l.startswith("fastapi") for l in lines) == 1, "a package the file already names is not added twice"
         assert held.splitlines() == [l for l in lines if l in held.splitlines()], "the packages the file held stay"
+
+
+def test_a_failed_app_round_keeps_the_page_json_next_to_the_run_log(agent_ns, tmp_path):
+    """C82-MVP-GENIEFIT: the form Genie wrote must survive a failed round (it was never kept, so the cause stayed unproven)."""
+    inst = _loop_inspire(agent_ns, tmp_path)
+    results = tmp_path / "results"
+    results.mkdir()
+    inst._volume_log_dst = str(results / "log_implement_77.log")
+    inst._volume_log_kind = "volume"
+    inst._run_log_name = lambda stem, ext: f"{stem}_77.{ext}"
+    inst._flush_live_log_once = lambda src, dst, kind, state: __import__("shutil").copyfile(src, dst)
+    page = '{"id": "p1", "tables": [{"id": "cards", "dataset": "d1"}], "datasets": [{"name": "d1", "sql": "SELECT * FROM `c`.`s`.`t__segments`"}]}'
+    runner = _FileRunner([{"exit": 0}, {"exit": 0}], [{"page.json": page}, {}])
+    attempts = []
+
+    def deploy(work):
+        attempts.append(work)
+        if len(attempts) == 1:
+            raise RuntimeError("page p1: table cards in segment_cards reads c.s.t__segments; point its dataset at that table")
+        return {"app_name": "a"}
+
+    inst._implement_genie_loop(LOOP_CONTEXT, runner, "App", "write it", deploy)
+    kept = results / "genie_app_N01-U01_round1_77.json"
+    assert kept.is_file() and kept.read_text() == page, "the failed round's page JSON is in the results folder"
+    assert any("[GENIE-PAGE-KEPT] N01-U01 app round 1" in msg for _level, msg in inst.logger.records)
+    assert not (results / "genie_app_N01-U01_round2_77.json").exists(), "a round that succeeds keeps nothing"

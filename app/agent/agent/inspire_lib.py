@@ -66635,6 +66635,7 @@ class JobLauncher:
                                       "failure": f"asks not done: {missed.missed}"[:1500]}, step_id=step)
                 feedback = missed.feedback
             except Exception as error:
+                self._implement_keep_page(uc_id, name, round_no, work)
                 failed = redact_error(error, prompt + "\n" + implement_artifact_text(work, name))
                 repeated, last_error = implement_repeat_key(failed) == implement_repeat_key(last_error), failed
                 retry = round_no < rounds
@@ -66651,6 +66652,24 @@ class JobLauncher:
                                      "before, so the next round is told what it changed did not reach the failure")
                     feedback += GENIE_SAME_FAILURE_NOTE
         raise ImplementGenieExhausted(label, rounds, last_error)
+
+    def _implement_keep_page(self, uc_id: str, name: str, round_no: int, work: str) -> str:
+        """C82-MVP-GENIEFIT: the page JSON a failed round wrote is kept next to the run's log (its results folder), so the form
+        Genie wrote can be read after the run. Best effort: a copy that cannot be written never changes the round's outcome."""
+        text = implement_artifact_text(work, name)
+        if not text:
+            return ""
+        kept = ""
+        target = getattr(self, "_volume_log_dst", "") or ""
+        if target:
+            kept = os.path.join(os.path.dirname(target), self._run_log_name(f"genie_{name}_{self._sanitize_name(uc_id)}_round{round_no}", "json"))
+            try:
+                self._flush_live_log_once(os.path.join(work, IMPLEMENT_ARTIFACT_FILES[name]), kept, getattr(self, "_volume_log_kind", "volume"), {})
+            except Exception as error:
+                self.logger.warning(f"[GENIE-PAGE-KEPT] {uc_id}: could not write {kept}: {redact_error(error)}")
+                kept = ""
+        self.logger.info(f"[GENIE-PAGE-KEPT] {uc_id} {name} round {round_no}: {kept or 'the run log only'}\n{text[:30000]}")
+        return kept
 
     def _implement_restore_failed_round(self, context: dict, name: str) -> None:
         # Genie rewrites the App's scope views in every round's deploy. A round whose deploy fails puts the live definitions back and
