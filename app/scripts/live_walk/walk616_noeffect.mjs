@@ -1,6 +1,7 @@
 // REQ-616 R03: per-click outcome for each control the generic walk rated NO-EFFECT. Each control is clicked on a fresh page; the row
 // records what changed (hash, scroll, theme, dialogs, headings, page text, the control's own text/aria state, API requests), and whether it is a
 // current-page marker (aria-current) or a real no-op. A no-op control that is not a current-page marker is a defect.
+import { classifyNoop } from './walk616_classes.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
 const res = results(out, { walk: 'walk616_noeffect', viewport: VP });
@@ -73,7 +74,7 @@ const snap = (el) => el.evaluate((e) => {
     ownText: (own.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 50), ownLabel: own.getAttribute('aria-label') || '',
     ownAria: ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].map((k) => own.getAttribute(k) && `${k}=${own.getAttribute(k)}`).filter(Boolean).join(','),
     tag: own.tagName.toLowerCase(), href: own.getAttribute('href') || '', cursor: getComputedStyle(own).cursor,
-    focused: d.activeElement === own,
+    focused: d.activeElement === own, disabled: !!own.disabled || own.getAttribute('aria-disabled') === 'true',
   };
 });
 for (const [id, route, path, label] of T) {
@@ -100,9 +101,9 @@ for (const [id, route, path, label] of T) {
   if (s0.ownText !== s1.ownText || s0.ownLabel !== s1.ownLabel) kinds.push('control-label-flipped'); if (s0.ownAria !== s1.ownAria) kinds.push('aria-state');
   if (s1.gone) kinds.push('control-gone');
   if (reqs.length) kinds.push(`requests:${[...new Set(reqs)].join(';').slice(0, 120)}`);
-  const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
+  const noop = classifyNoop(s0); const d = since(log, m);
   const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
-  const verdict = clickErr ? 'UNCLICKABLE' : bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
+  const verdict = clickErr ? (diag && diag.disabled ? 'NOOP-DISABLED' : 'UNCLICKABLE') : bad ? 'FAIL' : kinds.length ? 'EFFECT' : noop === 'DEFECT' ? 'NOOP-DEFECT' : `NOOP-${noop}`;
   res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label.sel || label), clickErr, diag, kinds, before: s0, after: s1, ...d }); res.save();
   console.log(id, verdict, kinds.join(',') || '-', s0.ownAria, s0.tag);
 }
