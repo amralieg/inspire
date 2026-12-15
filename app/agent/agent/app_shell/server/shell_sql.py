@@ -2260,7 +2260,7 @@ def contract_problems(page: dict, left_out=()) -> list:
         companion = shell_facts.companion(result, suffix)
         if companion in left_out:
             continue
-        if read and not any(reads_table(sqls.get(d), companion) for d in read):
+        if read and not any(reads_table_fit(sqls.get(d), companion) for d in read):
             problems.append(f"the {section} section of a {page_layout(page)} page reads {companion}, the companion table its notebook writes "
                             f"with {', '.join(suffixes[suffix])}; point its dataset at that table")
     return problems
@@ -4501,6 +4501,19 @@ def _table_reads(table: str):
 def reads_table(sql: str, table: str) -> bool:
     table_name(table)
     return any(match.group(1) for match in _table_reads(table).finditer(str(sql or "")))
+
+
+_IDENTIFIER_CALL = re.compile(r"\bIDENTIFIER\s*\(\s*(['\"])([\w`.\s-]+)\1\s*\)", re.I)
+_DOTTED_GAP = re.compile(r"(?<=[\w`])\s*\.\s*(?=[\w`])")
+
+
+def reads_table_fit(sql: str, table: str) -> bool:
+    """reads_table for the App fit check: one table name however it is written. A name quoted as one piece or part by part, spaced
+    around its dots, wrapped in IDENTIFIER('...'), or preceded by a comment is the same read as the plain name (C82-MVP-GENIEFIT).
+    A name with a different table root, or a longer one (table_v2), is still another table. The runs rewrite keeps reads_table."""
+    text = _SQL_COMMENTS.sub(lambda m: m.group(1) or " ", str(sql or ""))
+    text = _IDENTIFIER_CALL.sub(lambda m: " " + m.group(2).strip(), text)
+    return reads_table(_DOTTED_GAP.sub(".", text).replace("`", ""), table)
 
 
 def runs_compare_sql(sql: str, table: str, columns, backs=(0, 1), history=None, scopes=False, facts=None) -> str:
@@ -7524,7 +7537,7 @@ def part_table_problems(page: dict, section: str) -> list:
         if gone:
             problems.append(f"table {table.get('id')} in {section} shows the columns {', '.join(PART_COLUMNS[section])} of {companion}; "
                             f"add {', '.join(gone)}")
-        if page.get("result_table") and not reads_table(sqls.get(table.get("dataset")), companion):
+        if page.get("result_table") and not reads_table_fit(sqls.get(table.get("dataset")), companion):
             problems.append(f"table {table.get('id')} in {section} reads {companion}; point its dataset at that table")
         produced = projected_columns(sqls.get(table.get("dataset")))
         lost = [c for c in PART_COLUMNS[section] if produced is not None and c not in produced]
