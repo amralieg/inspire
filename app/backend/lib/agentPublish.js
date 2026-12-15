@@ -71,6 +71,22 @@ async function publishAgent({ dbFetch, host, token, folder, dir = APP_DIR }) {
   return { path: `${folder}/${AGENT_NOTEBOOKS.discover}` };
 }
 
+/**
+ * C88-WALKSTART3: the installer gives the App's principal CAN_READ on the notebook folder, so a re-import the App chose itself (the publish signature is
+ * absent on a fresh deploy, so the bundle looks changed) is refused PERMISSION_DENIED. The notebook the installer published is the same bundle: use it.
+ * A re-import the caller asked for (force) keeps failing loudly.
+ */
+async function publishOrKeepExisting({ publish, findExisting, callerForced }) {
+  try {
+    return await publish();
+  } catch (err) {
+    if (callerForced || !/PERMISSION_DENIED/.test(String((err && err.message) || ''))) throw err;
+    const found = await findExisting();
+    if (!found) throw err;
+    return { path: found, kept: true };
+  }
+}
+
 /** destination_path may be the notebook path (…/inspire_discover) or its folder; return the folder. */
 function agentFolderOf(p) {
   const t = String(p).replace(/\/+$/, '');
@@ -78,4 +94,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { publishOrKeepExisting, agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };

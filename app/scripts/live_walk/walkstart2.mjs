@@ -22,7 +22,7 @@ export const spec = {
     page.on('request', (r) => { if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api')) t0.set(r, Date.now()); });
     page.on('response', async (r) => {
       const u = new URL(r.url()); const q = r.request();
-      if (t0.has(q)) { const body = await r.json().catch(() => ({})); a.posts.push({ path: u.pathname, status: r.status(), ms: Date.now() - t0.get(q), launch: body.launch_id || body.id || null }); }
+      if (t0.has(q)) { const body = await r.json().catch(() => ({})); a.posts.push({ path: u.pathname, status: r.status(), ms: Date.now() - t0.get(q), launch: body.launch_id || body.id || null, body: r.status() >= 400 ? JSON.stringify(body).slice(0, 600) : undefined }); }
       if (u.pathname.startsWith('/api/run/launch/')) a.polls.push({ path: u.pathname, status: r.status() });
     });
     if (a.row === 'implement') {
@@ -53,7 +53,7 @@ export const spec = {
   async expect(page, a) {
     const route = a.row === 'implement' ? '/api/inspire/implement/submit' : '/api/demo-data/start';
     const { c, mine } = judge(a.posts || [], a.polls || [], route);
-    a.record = { statuses: mine.map((p) => p.status), polls: (a.polls || []).length, sub: a.sub || null };
+    a.record = { statuses: mine.map((p) => p.status), refusals: mine.filter((p) => p.body).map((p) => p.body), polls: (a.polls || []).length, sub: a.sub || null };
     console.log('RECORD', JSON.stringify(a.record));
     c.ok(await page.locator('[role=alert]').count() === 0, 'an error alert is shown');
     if (a.row !== 'implement') c.ok(!(await page.locator('form').count()) || /monitor/i.test(page.url()), 'the page did not leave the start form after the launch');
