@@ -1,7 +1,7 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { args, launch, openContext, settle, results, routeSummary, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 
 const a = args();
 const out = a.out;
@@ -15,7 +15,7 @@ const [CAT, SCH] = (TABLES[0] || '..').split('.');
 const CELLS = a.matrix ? Object.keys(VIEWPORTS).flatMap((v) => THEMES.map((t) => [v, t])).filter(([v, t]) => !(v === 'desktop' && t === 'light')) : [[a.vp || 'desktop', 'light']];
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const meta = { session: session || null };
-const saveMeta = () => { res.meta = meta; res.session = meta.session; res.save(); };
+const saveMeta = () => { meta.c67 = routeSummary(res.rows.flatMap((r) => r.routes || [])); res.meta = meta; res.session = meta.session; res.save(); };
 
 // One row: run fn, settle, screenshot, own log slice, RAG. fn may return { rag, detail } to override (e.g. AMBER / expected 4xx).
 async function row(ctx, id, title, fn, opts = {}) {

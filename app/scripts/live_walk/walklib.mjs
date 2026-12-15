@@ -1,6 +1,8 @@
 // Shared helpers for the serverless walks. The App token comes from WALK_TOKEN (walk SP, minted in the job); never logged.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { routeEntry } from './routetiming.mjs';
+export { routeEntry, routeSummary, ROUTE_BAR_MS } from './routetiming.mjs';
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -40,7 +42,7 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
     extraHTTPHeaders: { Authorization: `Bearer ${TOKEN}` },
   });
   await context.addInitScript((t) => { try { localStorage.setItem('inspire_theme', t); } catch (e) { /* storage blocked */ } }, theme);
-  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [] };
+  const log = { consoleErrors: [], pageErrors: [], badResponses: [], failedRequests: [], routes: [] };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(scrub(m.text()).slice(0, 400)); });
@@ -48,6 +50,11 @@ export async function openContext(browser, { viewport = 'desktop', theme = 'ligh
   page.on('response', (r) => {
     const u = new URL(r.url());
     if (u.host === appHost && r.status() >= 400) log.badResponses.push(`${r.status()} ${r.request().method()} ${u.pathname}`);
+  });
+  // C67 timing probe: every POST /api/* as `route,ms` (Playwright request timing, responseEnd relative to request start)
+  page.on('requestfinished', (r) => {
+    const u = new URL(r.url());
+    if (u.host === appHost && r.method() === 'POST' && u.pathname.startsWith('/api/')) log.routes.push(routeEntry(u.pathname, r.timing()));
   });
   page.on('requestfailed', (r) => {
     const u = new URL(r.url());
