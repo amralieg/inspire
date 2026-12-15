@@ -40,6 +40,8 @@ export const spec = {
       }
       return;
     }
+    const env = await page.evaluate(async () => { const d = await (await fetch('/api/defaults')).json().catch(() => ({})); return { skips: d.envSkipsSetupWizard, assets: [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()) }; });
+    console.log('DEFAULTS', JSON.stringify(env));
     const biz = a.biz || 'Scratch Bakery';
     await page.locator('input[type=text]').first().fill(biz, { timeout: 20000 });
     await page.locator('textarea').first().fill('A small neighbourhood bakery: customers, orders and daily sales.', { timeout: 20000 });
