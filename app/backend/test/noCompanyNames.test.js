@@ -299,3 +299,31 @@ test('the scan covers every tracked file, demo fixtures and tests included, and 
     'the scan must read the demo fixtures, and must leave out this file');
   assert.deepEqual(offenders(files), []);
 });
+
+// REQ-1007: a REQ-616 walk script reads catalog, schema and workspace values from arguments or env, never from a literal.
+const WALK_DIR = 'app/scripts/live_walk';
+const CATALOG_LITERALS = [
+  /['"`][a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*['"`]/,
+  /name:\s*['"][a-z][a-z0-9_]*['"]\s*,\s*exact/,
+  /\b(?:vibe_\w*|amrali\w*|\w+_cat|airline\w*|samples|hive_metastore|adb-\d+)\b/i,
+];
+function walkCatalogLiterals(text) {
+  return text.split('\n').map((line, i) => ({ line: i + 1, text: line }))
+    .filter(({ text: t }) => !/^\s*\/\//.test(t) && CATALOG_LITERALS.some((re) => re.test(t))).map(({ line }) => line);
+}
+function walkOffenders(repo = REPO) {
+  const dir = path.join(repo, WALK_DIR);
+  return fs.readdirSync(dir).filter((f) => /^walk616.*\.mjs$/.test(f))
+    .flatMap((f) => walkCatalogLiterals(fs.readFileSync(path.join(dir, f), 'utf8')).map((line) => `${WALK_DIR}/${f}:${line}`));
+}
+
+test('a catalog literal planted in a walk script is found, and a value read from args is not', () => {
+  assert.deepEqual(walkCatalogLiterals("const c = a.catalog;\nawait page.getByRole('checkbox', { name: c, exact: true });\n"), []);
+  assert.deepEqual(walkCatalogLiterals("x\nawait page.getByRole('checkbox', { name: 'samples', exact: true });\n"), [2]);
+  assert.deepEqual(walkCatalogLiterals("const t = 'main.default.orders';\n"), [1]);
+  assert.deepEqual(walkCatalogLiterals("const c = 'vibe_thing';\n"), [1]);
+});
+
+test('no REQ-616 walk script hard-codes a catalog, schema or workspace name', () => {
+  assert.deepEqual(walkOffenders(), []);
+});
