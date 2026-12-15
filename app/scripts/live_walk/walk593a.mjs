@@ -15,9 +15,9 @@ export const spec = {
     // closed <details> hide their text from innerText: open every group first
     await page.evaluate(() => document.querySelectorAll('[data-permission-dialog] details, [data-request-links] details').forEach((d) => { d.open = true; }));
     const dialog = page.locator('[data-permission-dialog]');
-    const scope = (await dialog.count()) ? dialog.first() : page.locator('body');
+    const scope = page.locator('body'); // the dialog (non-owner 403) and the warning banner's RequestAccessBar (results_json.data_access.tables_unreadable) both count
     const body = await page.locator('body').innerText();
-    const asked = (await scope.locator('[data-request-links] a, [data-request-row]').allInnerTexts().catch(() => [])).join('\n');
+    const asked = (await page.locator('[data-request-links] a, [data-request-row]').allInnerTexts().catch(() => [])).join('\n');
     if (a.out) writeFileSync(`${a.out}/dom_593a_${a.viewport || 'run'}_${Date.now()}.txt`, `DIALOG: ${(await dialog.count()) ? await dialog.first().innerText() : 'none'}\n---ASKED---\n${asked}\n---BODY---\n${body}\n`);
     c.ok(body.includes(a.readable), `readable table ${a.readable} is not listed`);
     c.ok((await scope.innerText()).includes(a.unreadable), `unreadable table ${a.unreadable} is not named`);
