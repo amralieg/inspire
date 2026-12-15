@@ -1890,11 +1890,27 @@ def kind_problems(page: dict, kinds, skipped=()) -> tuple:
 
 
 def decision_problems(page: dict) -> list:
-    if layout_decides(page_layout(page)) and not any(isinstance(d, dict) and d.get("name") == RECORDS_DATASET
-                                                     for d in page.get("datasets") or []):
+    if not layout_decides(page_layout(page)):
+        return []
+    records = next((d for d in page.get("datasets") or [] if isinstance(d, dict) and d.get("name") == RECORDS_DATASET), None)
+    if records is None:
         return [f"the page has no dataset named {RECORDS_DATASET}: it is the decision list, every row of the latest run, with a "
                 "records section that names its columns"]
-    return []
+    return unlinked_problems(page, records)
+
+
+def unlinked_problems(page: dict, records: dict) -> list:
+    """C72-GENAPP-NODECISION: a decision list the App cannot join to the result table offers no decision (list_context.join is None), so the page is sent back."""
+    meta = page.get("records")
+    if not isinstance(meta, dict):
+        return []
+    key = meta.get("key")
+    head = re.match(r"\s*SELECT\s+(.*?)\s+FROM\s", str(records.get("sql") or ""), flags=re.I | re.S)
+    selected = head.group(1) if head else ""
+    if "*" in selected or re.search(r"(?<![\w])`?(record_key" + (f"|{re.escape(str(key))}" if key else "") + r")`?(?![\w])", selected):
+        return []
+    return [f"the {RECORDS_DATASET} dataset selects neither record_key nor the records key {key or '(unset)'} from the result table, so no row of the "
+            "decision list can record a decision: select record_key from the current rows of the result table"]
 
 
 def _plain_words(text) -> str:
