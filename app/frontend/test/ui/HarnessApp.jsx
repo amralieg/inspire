@@ -144,6 +144,7 @@ function HarnessContent({ open, discoveryType, step, run }) {
     );
   }
   if (open === 'showcaseBar') return <ShowcaseBar showcase={{ title: 'Demo title', summary: 'A summary.' }} onGetStarted={() => {}} onLeave={() => {}} />;
+  if (open === 'showcaseBarSwitch') return <ShowcaseSwitchHarness />;
   return <PageHarness open={open} discoveryType={discoveryType} step={step} />;
 }
 
@@ -454,4 +455,10 @@ function ValuePanelHarness({ step }) {
       <MvpValuePanel uc={HARNESS_USE_CASE} sessionId={HARNESS_SESSION_ID} settings={SETTINGS} apiFetch={apiFetch} apiPostJson={apiPostJson} measure={measure} />
     </ThemeProvider>
   );
+}
+
+const DEMOS = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, title: `Demo ${i + 1}`, summary: 'A summary.' }));
+function ShowcaseSwitchHarness() {
+  const [cur, setCur] = useState(DEMOS[0]);
+  return <ShowcaseBar showcase={cur} showcases={DEMOS} onSwitch={setCur} onGetStarted={() => {}} onLeave={() => {}} />;
 }
