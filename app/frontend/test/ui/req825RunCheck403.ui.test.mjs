@@ -59,6 +59,7 @@ test('ISS-C85-02 REQ-406: a 403 run check with grants opens the Permission Requi
     await step.locator('[data-wiz-kind="choose"]').click();
     await step.getByRole('checkbox', { name: 'alpha', exact: true }).check({ timeout: 15000 });
     await ui.page.locator('[data-permission-dialog=""]').waitFor({ timeout: 15000 });
+    assert.match(await ui.page.locator('[data-permission-dialog=""]').innerText(), /GRANT SELECT ON SCHEMA `c`\.`s`/, 'the dialog lists the grant the payload names');
     assert.equal(await next.isDisabled(), true, 'Next stays blocked until the grant is made');
   } finally { await ui.close(); }
 });
