@@ -1,0 +1,5 @@
+# walkexport404c (C66-DOCS-EXPORT404)
+Install run 371605526976302 (my-aws serverless): TERMINATED SUCCESS. App inspire-c89-walkexport404 RUNNING, deployment SUCCEEDED, build c048bab069d8 (origin/dev), release v1.6.2.
+R00_install PASS run 371605526976302 TERMINATED SUCCESS; no active job run created by the App SP (8309df95) in the my-aws active-run list at 23:08Z.
+PRE_defaults PASS walk run 516929521876233 (walkpre404c.mjs, desktop): /api/defaults envSkipsSetupWizard=true, setup wizard not shown; served bundle index-B89Kfxt_.js == frontendBuild.jsBundle; build.sha c048bab069d8 == installed build; shot PRE_home.png.
+AUD-INSPIRE-AI inspire-ai did NOT exist before run 980417900878424: run started 2026-12-15T22:48:39Z; workspace audit (system.access.audit, service apps, 2026-12-10 to now) shows its first and only inspire-ai createApp at 22:49:15Z by the same user, changeAppsAcl 22:49:15Z, deployApp 22:52:01Z (run ended 22:53:36Z); no earlier createApp/deployApp for app_name inspire-ai (other inspire-ai hits are the /Workspace/.../inspire-ai/ folder in other Apps' source paths). It was deleted afterwards (apps get: does not exist). Nothing recreated.
