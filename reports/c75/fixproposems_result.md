@@ -5,3 +5,4 @@ BEFORE: 3272 ms desktop, 3176 ms laptop (walkdevhi5). AFTER (stubbed 5 s model, 
 TESTS: backend/test/scopeDomains.test.js (+2: 5 s model gets a 202 under 3000 ms and the follow route holds the unchanged proposal; quick model 200 and the 400 'tables are required.' error unchanged). Ran scopeDomains, launchLedger, routeIdentity, noCompanyNames: pass; notebook cmp ok, bundle no diff.
 NOT DONE: no live walk or serverless CI (coordinator reruns routetiming at 3000 ms); launch and run/check not touched; no UI test added (contract handled by the existing 202 follower); the page waits up to one 2 s poll after a 202 before reading the proposal.
 R01 PASS(local, unwalked) C67-START-SYNC-ROUTES propose 202 under 3000 ms
+DONE 4d36c799d
