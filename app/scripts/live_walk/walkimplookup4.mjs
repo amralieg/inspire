@@ -6,6 +6,8 @@ export const spec = {
   route: (a) => `/#/build/${a.session}/${a.uc}`,
   async steps(page, a) {
     await page.waitForTimeout(6000);
+    // a cold read of the use case can take 20 s+ for the walk identity: wait for the wizard's own loading note to go
+    await page.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 90000 }).catch(() => {});
     a.trail = [];
     const names = async () => (await page.getByRole('button').evaluateAll((l) => l.map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean))).slice(0, 40).join(' | ');
     await page.getByText(a.ucname || 'Match Duplicate Nation Records', { exact: false }).first().click({ timeout: 8000 }).catch(() => {});
