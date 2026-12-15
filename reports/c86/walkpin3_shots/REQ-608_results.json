@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-608",
+ "title": "Landing page: Get Started leads to the wizard",
+ "app": "https://inspire-c87-walkpin3-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-15T21:06:41.642Z",
+ "rows": [
+  {
+   "id": "REQ-608_desktop",
+   "viewport": "desktop",
+   "title": "Landing page: Get Started leads to the wizard",
+   "failures": [],
+   "shot": "shots/REQ-608_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-608_laptop",
+   "viewport": "laptop",
+   "title": "Landing page: Get Started leads to the wizard",
+   "failures": [],
+   "shot": "shots/REQ-608_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-15T21:07:05.723Z"
+}
