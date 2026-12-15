@@ -1,0 +1,5 @@
+STATE: branch scratch/c88_fiximplookup2 from fix/c88_fiximplookup1 518645c2f (code fix 6c2520190 unchanged). Build v1.6.2 from that tree, release built locally, uploaded via volume, offline installer.
+INSTALL: App inspire-c88-fiximplookup2 on my-gcp, installer run 666260419400573 (RUNNING after 9 min; App compute STARTING). Install folder /Workspace/Users/<me>/inspire-install-c88-fiximplookup2. Walk SP granted USE SCHEMA, SELECT on scratch schema amrali_cat.c88_fiximplookup2_data (customers, orders, tickets).
+CREATED (D-33, to delete before DONE): App inspire-c88-fiximplookup2, folder inspire-install-c88-fiximplookup2, schemas amrali_cat.c88_fiximplookup2_tmp (volume rel) and amrali_cat.c88_fiximplookup2_data, walk folders, MVP artifacts if any.
+IMPL-LOOKUP-R03 NOT STARTED waiting for installer (then journey --phase start on amrali_cat.c88_fiximplookup2_data.customers,orders,tickets; then --phase review, Implement swap picker with c79_noread.src.items)
+WAITING 666260419400573 re-check installer run; then App asset hash, journey start
