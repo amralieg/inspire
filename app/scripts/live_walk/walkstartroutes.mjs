@@ -17,7 +17,7 @@ export const spec = {
         if (r.status === 202 && j?.launch_id) {
           const p0 = Date.now(); let last = 202; let lj = null;
           while (Date.now() - p0 < 90000) { await new Promise((x) => setTimeout(x, 3000)); const g = await fetch(`/api/run/launch/${j.launch_id}`); last = g.status; try { lj = await g.json(); } catch { lj = null; } if (g.status !== 202) break; }
-          row.followed = last; row.followMs = Date.now() - p0; row.followError = String(lj?.error || '').slice(0, 140);
+          row.followed = last; row.body = lj; row.followMs = Date.now() - p0; row.followError = String(lj?.error || '').slice(0, 140);
         }
         out.push(row); return { row, j };
       };
@@ -26,7 +26,7 @@ export const spec = {
       for (const id of d.ids) { const u = await (await fetch(`/api/inspire/usecases?${d.q}&session_id=${id}`)).json().catch(() => null); const ucs = Array.isArray(u) ? u : u?.use_cases || u?.usecases || []; const t = ucs.find((x) => x.primary_table && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(x.primary_table)); if (t) { table = t.primary_table; break; } }
       await post('plan-start', '/api/inspire/plan/start', { ...base, business_name: 'Walk Start Co', plan: { runs: [{ run_no: 1, name: 'Run 1', tables: [table] }] }, params: {} });
       const m = await post('match-start', '/api/inspire/match/start', { ...base, business_name: 'Walk Start Co', use_cases: [{ name: 'Reduce late deliveries', description: 'Predict late deliveries' }], params: {} });
-      const sid = m.j?.session_id || m.j?.sessionId || '';
+      const sid = m.j?.session_id || m.row.body?.session_id || m.row.body?.body?.session_id || '';
       await post('match-accept', '/api/inspire/match/accept', { ...base, session_id: sid, business_name: 'Walk Start Co' });
       await post('demo-data-start', '/api/demo-data/start', { business_name: 'Walk Start Co', description: 'A small retail business with orders and customers', inspire_database: d.db });
       return { table: table.split('.').length === 3 ? 'a readable table' : table, rows: out };
