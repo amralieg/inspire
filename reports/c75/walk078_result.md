@@ -5,4 +5,5 @@ Installer run 750577552460545 (serverless, my-gcp): App compute now ACTIVE, inst
 Rows (per screen Review, Build, Build next, use-case drawer; per viewport 1440x900, 1280x800; value/estimates and value/totals status): not started, need the installed App, defaults endpoint (wizard skipped), asset hash check, a finished Discover run.
 Not worked on: product code, other walks.
 
+D-33 cleanup: KEPT (still needed by this walk): App inspire-c80-walk078 (my-gcp), installer run 750577552460545, install folder c80_walk078_install (workspace user folder). DELETED: none yet (no alerts, dashboards or Genie spaces created). Whoever finishes the walk deletes the App and install folder after the last row and lists it here.
 WAITING 750577552460545 installer on my-gcp: when SUCCESS, GET /api/inspire/defaults on https://inspire-c80-walk078-8259555029405006.gcp.databricksapps.com (wizard skipped), compare served asset hash to build, find or seed a finished Discover session, then walk the four screens at both viewports with matrix.mjs/rowwalk.mjs via submit_walk.py.
