@@ -110,4 +110,14 @@ function sendFailure(res, code, message, extra, denial) {
   return res.status(status).json({ ...(extra || {}), ...failureBody(res, message, denial) });
 }
 
-module.exports = { deniedObjectOf, permissionFor, errorPermission, failureBody, sendFailure, accessDenied, failureStatus };
+// C74-VALUE-ANSWERS-403: the one line a hidden session is refused with. "You cannot read every table it covers" is true only when a table was found
+// unreadable (or a grant is asked for); a refusal from a check that could not run (no sign-in token, an unreadable or empty scope) says its own reason.
+const SESSION_REFUSAL = 'You cannot open this session: you did not launch it and you cannot read every table it covers. Ask for access to the tables below.';
+const SESSION_UNCHECKED = 'You cannot open this session: you did not launch it, and go/inspire could not check what you can read because your sign-in did not reach it. Sign in to the workspace and open go/inspire through its Apps URL.';
+function sessionRefusalText(hidden) {
+  const h = hidden || {};
+  if ((h.unreadable || []).length || (h.permissions || []).length) return SESSION_REFUSAL;
+  return h.message || SESSION_UNCHECKED;
+}
+
+module.exports = { SESSION_REFUSAL, sessionRefusalText, deniedObjectOf, permissionFor, errorPermission, failureBody, sendFailure, accessDenied, failureStatus };

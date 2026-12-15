@@ -632,7 +632,12 @@ class EntryTest(StarterCase):
         self.ns["installer_folder"] = lambda: (str(self.folder), "/n")
         self.ns["dbutils"] = types.SimpleNamespace()
         seen = []
-        self.ns["load_entry"] = lambda release: seen.append
+
+        def run(env):
+            seen.append(env)
+            return {"ready": True}  # the shape the real entry returns on a finished install
+
+        self.ns["load_entry"] = lambda release: run
         installed, failure = self.ns["inspire_install_main"]()
         self.assertIsNone(failure)
         self.assertNotIn("scan_catalogs", seen[0])
