@@ -7,6 +7,7 @@ export const spec = {
   async steps(page, a) {
     await page.waitForTimeout(6000);
     // a cold read of the use case can take 20 s+ for the walk identity: wait for the wizard's own loading note to go
+    await page.locator('[data-wizard-loading]').waitFor({ state: 'attached', timeout: 30000 }).catch(() => {});
     await page.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 90000 }).catch(() => {});
     a.trail = [];
     const names = async () => (await page.getByRole('button').evaluateAll((l) => l.map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean))).slice(0, 40).join(' | ');
