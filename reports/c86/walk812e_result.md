@@ -10,7 +10,7 @@ REQ-812_laptop BLOCKED live walk not run: no scratch install possible from this 
 Blocker: the installer needs release assets built for this commit (rc.6 assets do not carry the notebook builds that inspire_lib.py pins: "run build_assets.py again from this commit"). build_assets.py needs pypi.org, which the Arca egress firewall blocks (psycopg metadata fetch failed 8 times); the npm registry is blocked too (frontend/backend node_modules were copied from sibling clones with identical lockfiles). The only other path is the CI workflow release-build on a branch rc/build-v1.6.2-rc.N, which publishes a public pre-release on the GitHub repo and takes longer than this brief's budget; I did not trigger it (outward-facing).
 Next step for whoever continues: either run the rc/build-* CI workflow for fad2b6340 (or a descendant) and install that release with local_files mode on my-gcp, or run build_assets.py on a host with a Python package proxy. Then rewalk with app/scripts/live_walk/walk812d.mjs (profile my-gcp, same session as walk812d needs its copied session rows restored: schema c78_walkdev.c87_walk812d was dropped by walk812d cleanup).
 
-CLEANUP D-33: no App, job, alert, dashboard or Genie space was created. Local walk folders removed (see message).
+CLEANUP D-33: no App, job, alert, dashboard or Genie space was created. Local walk folders (c86/walk812e) NOT removed: an earlier rm was denied by the safety check; left for the coordinator.
 Added: src +10/-8 (valueMapTags.js), tests +38.
 NOT worked on: live install and walk; other rows.
 BLOCKED live walk needs assets built for fad2b6340 (pypi.org and npm blocked on this Arclet)
