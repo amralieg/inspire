@@ -272,6 +272,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
   const driver = plan?.drivers.find((d) => page === `driver:${d.id}`);
   const last = page === 'terms';
   const anyOn = ready ? driversOn(plan, answers).length > 0 : false;
+  // C86-VALUE-RECORDS0: the rows the scope box shows, for the header before the plan has groups; null while a last-12 or filter count is pending.
+  const scopeRows = Number.isFinite(Number(scope?.rows_after)) && scope.rows_after !== null ? Number(scope.rows_after) : scope?.choice === 'all' && Number.isFinite(Number(facts?.rows)) ? Number(facts.rows) : null;
   const scopeDone = scope?.choice && (scope.choice !== 'filter' || Number.isFinite(Number(scope.rows_after)));
   const nextOff = busy || (page === 'data' && (!facts || !scopeDone)) || (page !== 'data' && !ready) || (page === 'kinds' && !anyOn);
   const calcOff = busy || calcWaiting || (!ready && (!facts || (page === 'data' && !scopeDone))) || (ready && !anyOn);
@@ -402,7 +404,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       bodyProps={{ 'data-wizard-body': '' }}
       below={(
         <>
-        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
+        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} scopeRows={scopeRows} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
         <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
           {stepsOn.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>

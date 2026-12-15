@@ -7,11 +7,14 @@ import { spanText } from './valueLabels.js';
 const num = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null);
 
 // { text, terms[] }: volume x (ticked kinds) x credit share = total. Before a preview the total reads "Not set".
-export function totalFormulaOf({ plan, answers, yearly }) {
+// C86-VALUE-RECORDS0: before the case plan has groups (until Next), `rows` is the scope's counted rows; null means still counting, undefined none given.
+export function totalFormulaOf({ plan, answers, yearly, rows }) {
   const currency = yearly?.currency || answers?.currency;
   const groups = plan?.groups || [];
-  const volume = recordsOf(plan, answers);
-  const terms = [{ id: 'volume', label: `${volume === null ? 'Not counted' : countText(volume)} ${plan?.case_noun || 'record'}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}`, value: volume, source: groups.length ? 'data' : 'assumption' }];
+  const volume0 = recordsOf(plan, answers);
+  const inScope = volume0 === null && num(rows) !== null;
+  const volume = inScope ? num(rows) : volume0;
+  const terms = [{ id: 'volume', label: `${volume === null ? (rows === null ? 'Counting' : 'Not counted') : countText(volume)} ${plan?.case_noun || 'record'}s ${inScope ? 'in scope' : 'a year'}${!inScope && Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}`, value: volume, source: groups.length || inScope ? 'data' : 'assumption', ...(inScope ? { inScope: true } : {}), ...(volume === null && rows === null ? { pending: true } : {}) }];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const amount = num((yearly?.parts || []).find((p) => p.id === d.id)?.amount);
     terms.push({ id: d.id, label: d.label, value: amount, source: answers.drivers[d.id].source || 'input', text: amount === null ? d.label : `${d.label} ${moneyText(currency, amount)}` });

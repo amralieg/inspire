@@ -90,3 +90,11 @@ test('T-594-g-02: the chart set follows the use case value kinds: same input, sa
   assert.ok(risk.includes('parts_bars'), 'more than one kind: the parts chart is in the set');
   assert.ok(!cost.includes('parts_bars'), 'one kind: no parts chart');
 });
+
+test('C86-VALUE-RECORDS0: before the plan has groups the volume is the scope rows; uncounted scope is pending, never 0', () => {
+  const vol = (rows) => model().totalFormulaOf({ plan: { drivers: [] }, answers: ANSWERS, yearly: null, rows }).terms.find((t) => t.id === 'volume');
+  assert.equal(vol(4200000).value, 4200000);
+  assert.equal(vol(4200000).source, 'data');
+  assert.equal(vol(null).pending, true);
+  assert.equal(vol(null).value, null);
+});

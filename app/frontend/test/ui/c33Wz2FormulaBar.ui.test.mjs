@@ -146,3 +146,12 @@ test('ISS-C86-02: the bar and the Data step header read one count (recordsOf), e
   assert.equal(vol.text, '9,000');
   assert.equal(by(boxes({ ...base, current: 'data' }), 'volume').text, '12,000');
 });
+
+test('C86-VALUE-RECORDS0: the Records counted box shows the scope rows before the plan, and "counting…" while the scope is uncounted, never 0', async () => {
+  const { boxes } = await load(FILE);
+  const early = { plan: { case_noun: 'record', drivers: [], economic_factors: [] }, answers: ANSWERS, yearly: null, status: 'idle', current: 'data' };
+  assert.equal(by(boxes({ ...early, scopeRows: 4200000 }), 'volume').text, '4,200,000');
+  assert.equal(by(boxes({ ...early, scopeRows: 4200000 }), 'volume').sub, 'records in scope');
+  assert.equal(by(boxes({ ...early, scopeRows: null }), 'volume').text, 'counting…');
+  assert.equal(by(boxes({ ...base, current: 'data', scopeRows: 5 }), 'volume').text, '12,000', 'a counted plan wins over the scope rows');
+});
