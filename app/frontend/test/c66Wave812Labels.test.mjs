@@ -74,3 +74,12 @@ test('labels placed with a measured width of 12 px per character stay apart at t
   const tags = placeTags(circles, W, H, { leaders: true });
   tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(wide(g), wide(h)), `${g.t} overlaps ${h.t} at 12 px per character`)));
 });
+
+// REQ-812 (fix812e, live R04 walk): the browser draws a 12px bold label in a box about 16.5 px tall (ascent 13 + descent 3.5 above and below the baseline);
+// tags spaced for a 14 px box touched on the installed App in a dense cluster.
+test('labels stay apart at the drawn text height of 16.5 px in a 30-bubble cluster', () => {
+  const dense = Array.from({ length: 30 }, (_, i) => ({ no: `UC${i}`, t: `UC${String(i + 1).padStart(3, '0')}`, cx: 200 + (i % 6) * 9, cy: 180 + Math.floor(i / 6) * 8 + (i % 3) * 5, r: 12 + (i % 4) * 4 }));
+  const drawn = (g, w) => [g.x - w / 2, g.y - 13, g.x + w / 2, g.y + 3.5];
+  const tags = placeTags(dense.map((c) => ({ ...c, w: 44 })), W, H, { leaders: true });
+  tags.forEach((g, i) => tags.slice(i + 1).forEach((h) => assert.ok(!hit(drawn(g, 44), drawn(h, 44)), `${g.t} touches ${h.t}`)));
+});

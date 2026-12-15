@@ -1,6 +1,6 @@
 // REQ-812: where each bubble's UC label goes on the value map. Beside the bubble first (above, below, right, left); when those are taken, further out on a
 // leader line, the first spot clear of earlier labels and of every bubble. Pure, so a test can place a crowded cluster.
-const HEIGHT = 14, LABEL_EM = 9.2;
+const HEIGHT = 18, LABEL_EM = 9.2;
 const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 // REQ-812: bubble size is the yearly value (area grows with it), never the feasibility. A use case with no value is the smallest bubble.
@@ -34,7 +34,7 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
   return circles.map((c) => {
     const w = (c.w > 0 ? c.w : c.t.length * LABEL_EM) + 6; // c.w is the label's measured width in the font the browser really draws; else the widest bold 12px sans (DejaVu on a serverless runner) is ~8.8 px per "UC" digit; a narrower guess let tags touch there
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
-    const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
+    const near = [[c.cx, c.cy - c.r - 11], [c.cx, c.cy + c.r + 11], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
     const far = [];
     // Rings go as far out as the chart is tall, so a cluster of any size finds a free spot before the fallback; the first free ring wins.
     const rings = leaders ? [20, 32, 46, 62, 80] : [26, 42, 58, 76];
@@ -49,7 +49,7 @@ export function placeTags(circles, W, H, { leaders = false } = {}) {
     const free = ({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !taken.some((o) => hit(b, o)) && !bubbles.some((o) => hit(b, o));
     const pick = (leaders ? far.find(free) : near.find(free) || far.find(free)) || (leaders ? far[0] : near[0]); // leaders: every label stands off its bubble on a line
     taken.push(pick.b);
-    const x = (pick.b[0] + pick.b[2]) / 2, y = pick.b[3] - 2;
+    const x = (pick.b[0] + pick.b[2]) / 2, y = (pick.b[1] + pick.b[3]) / 2 + 5; // baseline: the drawn text (13 above, 3.5 below) sits inside the 18 px box
     let line = null;
     if (pick.far || leaders) {
       const lx = (pick.b[0] + pick.b[2]) / 2, ly = (pick.b[1] + pick.b[3]) / 2, dx = lx - c.cx, dy = ly - c.cy, len = Math.hypot(dx, dy) || 1;
