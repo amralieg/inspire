@@ -3,4 +3,4 @@ C87-W03-PICK PASS journey.mjs --pickschema, runs 397910827242430 (1440x900) and 
 C87-593A-REFUSAL PASS walkpin4_593a.mjs run 284657799358675, both viewports: c79_noread.src.items state=person, row text "items No access · Request", no checkbox (tickable=0), Request button present, served assets equal build; 0 console/page/4xx-5xx. Shots reports/c86/walk593i_shots/C87-593A-REFUSAL_*.png.
 CLEANUP DONE (D-33): Apps inspire-c87-walk593h, inspire-c86-walk593d; install folders inspire-install-c87-walk593h, inspire-install-c86-walk593d; Shared folders inspire-c86-walk593d, inspire-ai/apps/inspire-c87-walk593h, inspire-c87-walk593h; walk folders w593i_walks, walks/w593e_*, walks/w593f_* (w593d_*/w593h_* not found); catalog c86_walk593d_cat (force); schema amrali_cat.c86_walk593d_tmp; no 593 installer jobs found. c79_noread untouched. Local folder /home/amr.ali/c86/walk593i left for the coordinator to remove.
 Lines: src +0 -0, tests +0 (walk scripts taken unchanged from fix 9954bac56; reports only).
-DONE 43ce5be9d
+DONE 2206de117
