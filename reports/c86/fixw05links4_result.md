@@ -10,3 +10,5 @@ W07 PASS desktop+laptop: Domains, Order (3) and Item (1).
 W08 PASS desktop+laptop: Review, 1 run in plan, runs list and Run button.
 W09 PASS desktop+laptop: Start clicked, run launched (desktop job run 1003151138414452, laptop 935820392857796), Monitor opened at /#/monitor/<session>/<run> showing Running; "EXAMPLE, NOT A RESULT" cards are the labelled placeholders for the first seconds. Monitor row M01 (desktop, 121 s) showed 25% complete with real steps; both launched job runs ended TERMINATED SUCCESS.
 Not worked on: other REQ rows, Medium or lower issues.
+Cleanup (D-33) done: App inspire-c90-w05links (deleting); jobs 1017966501316776 and 887575768399841 (created by the walks' W09 launches); install folder /Users/amr.ali@databricks.com/inspire-install-c90-w05links and its _copy.py; schemas c78_walkdev.c90_w05 and amrali_cat.c90_w05_tmp; walk folders w05l2desktop, w05l2laptop, w05l3desktop, w05l3laptop; local /home/amr.ali/c90/fixw05links4 after push. Left: shared installer schema amrali_cat._inspire (not created by this task alone).
+DONE f530661f6
