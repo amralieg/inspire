@@ -1,0 +1,4 @@
+# walk616h (REQ-616 live walk), my-adp
+Build: origin/dev a996f3f15 packaged locally (release.py build v1.6.2); App inspire-c93-walk616h (my-adp), fixture amrali_semunity.c93_walk616h_fx, installer run 1059116905020327 (cp SUCCESS, installer task still RUNNING after 5 min, App already RUNNING).
+Created for cleanup (D-33): App inspire-c93-walk616h, schemas amrali_semunity.c93_walk616h, c93_walk616h_fx, c93_walk616h_tmp (volume rel), workspace folder inspire-install-c93-walk616h, grants USE SCHEMA+SELECT on c93_walk616h_fx to the walk principal (die with schema).
+WAITING 1059116905020327 my-adp: when installer SUCCESS, check no App-SP job running, defaults endpoint (wizard skipped), then run walk616.mjs --viewport desktop|laptop, walk616_wizard/own/archive/noeffect via submit_walk.py, then cleanup.
