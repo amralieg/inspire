@@ -226,7 +226,8 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
       { name: 'orders', full_name: 'alpha.sales.orders', readable: true, pickable: false, request: 'person', inspire_readable: null },
       { name: 'items', full_name: 'alpha.sales.items', readable: true, pickable: true, inspire_readable: null },
       { name: 'vault', full_name: 'alpha.sales.vault', readable: false, owner: 'Dana Data', inspire_readable: true }, // C87-593A-REFUSAL: only the App reads it
-    ], count: 3, metric_views: [] }));
+      { name: 'ledger', full_name: 'alpha.sales.ledger', readable: false, owner: 'Bartholomew Maximilian Montgomery-Featherstonehaugh the Third', inspire_readable: true }, // REQ-593a: long owner at 1280
+    ], count: 4, metric_views: [] }));
   }, ...withDraft({ dataChoice: 'choose' }) });
   try {
     const step = ui.page.locator('[data-wiz-step="data"]');
@@ -245,6 +246,15 @@ test('RC6-AUD-02: a listed table the person cannot read shows Request Access and
     assert.doesNotMatch(await vault.innerText(), /Accessible/, 'and is not labelled Accessible');
     assert.match(await vault.innerText(), /No access/);
     assert.match(await vault.innerText(), /Ask Dana Data for SELECT/);
+    // REQ-593a: at 1280x800 the Ask-for-SELECT line with a long owner name wraps, it is not clipped (must-fail on 5c8261d21^)
+    await ui.page.setViewportSize({ width: 1280, height: 800 });
+    const ask = step.locator('[data-grid-row="alpha.sales.ledger"] [data-grid-ask]');
+    await ask.waitFor({ timeout: 15000 });
+    const m = await ask.evaluate((el) => { const cs = getComputedStyle(el); let o = false; for (let n = el; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (n.scrollWidth > n.clientWidth && c.overflowX !== 'visible') o = true; } return { sw: el.scrollWidth, cw: el.clientWidth, ws: cs.whiteSpace, tov: cs.textOverflow, clipped: o }; });
+    assert.ok(m.sw <= m.cw, `ask line not clipped, scrollWidth ${m.sw} <= clientWidth ${m.cw}`);
+    assert.notEqual(m.tov, 'ellipsis', 'no ellipsis on the ask line');
+    assert.match(m.ws, /normal|pre-wrap|break-spaces/, `ask line wraps, white-space ${m.ws}`);
+    assert.match(await ask.innerText(), /Featherstonehaugh the Third for SELECT/, 'the full owner name is visible');
   } finally { await ui.close(); }
 });
 
