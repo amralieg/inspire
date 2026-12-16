@@ -1,3 +1,8 @@
 # walk800u (REQ-800 lifecycle walk, the rest), my-adp
 Build: v1.6.2 from origin/dev a996f3f15 (result_history asset refreshed in the assets tar), App inspire-c93-walk800u, installer run 38793629802231 SUCCESS.
 L01 PASS install walk run 958116225407825: served index-CxrxgBu-.js is in the built zip; envSkipsSetupWizard true; Get Started visible; no console errors or 4xx/5xx at 1440x900 and 1280x800; shots reports/c86/walk800u_shots/L01_install_{desktop,laptop}.png; App https://inspire-c93-walk800u-7405617889454112.12.azure.databricksapps.com
+L02 PASS goals walk run 1035442130733906 at 1280x800 (1440x900 PASS earlier in walk800t run 845685247828925): J01..W09 and M01 all PASS, no console errors or 4xx/5xx, fixture grant given first (no 403); shots reports/c86/walk800u_shots/{W09_launch,M01_monitor}_laptop_light.png. Discover session 1797399878418408576 launched at 05:45Z, run 165258389708485 (job 1036650279180783), 4 fixture tables.
+L03 WAITING needs the Discover run to finish, then an Implement build, then --phase vibe at both viewports.
+L04 WAITING needs L03.
+App inspire-c93-walk800u is KEPT for the next steps; D-33 cleanup is pending and runs after L04 (App, jobs, schemas amrali_semunity.c93_walk800u, c93_walk800u_fx, c93_walk800u_tmp, folders inspire-install-c93-walk800u, walks/w800u_*; revoke the SELECT and USE SCHEMA grant on c93_walk800u_fx for the walk principal; USE CATALOG on the install catalog was already there, left).
+WAITING 165258389708485 my-adp: when the Discover run ends, start the Implement build on session 1797399878418408576, then --phase vibe, then --phase uninstall, then cleanup
