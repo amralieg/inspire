@@ -5,3 +5,4 @@ TESTS: walk634.test.mjs + openScreen.test.mjs 14/14 pass (openScreen 3/3). New c
 LINES: src +11 -59 (walk634.mjs +11, walk634_gen.mjs -59), tests +7.
 NOT DONE: live walks (non-goal); the dashboard/alert checks of walk634_gen were not carried over (the single-page spec has no --dash/--alert implementation; follow-up if wanted).
 CLEANUP (D-33): no workspace assets created.
+DONE 45a9046c8
