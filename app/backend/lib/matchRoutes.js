@@ -63,6 +63,33 @@ function registerMatchRoutes(app, deps) {
     const id = str(src.session_id);
     return isInt64Id(id) ? { id } : { error: 'session_id must be a numeric go/inspire session id.' };
   };
+  // C90-ACCEPT-DOUBLE (REQ-1364): one match run at a time per key. The board only joins a press while the launch is starting; once it answered, a repeat press
+  // used to start a second run. This keeps the key's run id and asks the workspace (readRun) whether it still runs: a repeat answers 409 with that run id.
+  // The marker is set before the first await, so two presses together reach the guard. A run that ended (or cannot be read) frees the key.
+  const live = new Map();
+  const ENDED = ['TERMINATED', 'INTERNAL_ERROR', 'SKIPPED'];
+  const oneRun = (name, keyOf, handler) => LB.answered(name, async (req, res) => {
+    const key = `${LB.launcherKey(req)}|${keyOf(req)}`;
+    const held = live.get(key);
+    if (held) {
+      let still = true;
+      if (held.runId && readRun) {
+        const got = await readRun(req, held.runId).catch(() => null);
+        const life = str(got && got.data && got.data.state && got.data.state.life_cycle_state);
+        still = !!(got && got.ok !== false && life && !ENDED.includes(life));
+      }
+      if (still || live.get(key) !== held) return res.status(409).json({ error: 'go/inspire is already running this match: nothing was started again.', state: 'running', ...(held.runId ? { run_id: held.runId } : {}) });
+    }
+    const mine = { runId: null };
+    live.set(key, mine);
+    const spy = { status(code) { res.status(code); return spy; }, json(data) { if (data && data.run_id) mine.runId = data.run_id; return res.json(data); } };
+    try {
+      await handler(req, spy);
+    } finally {
+      if (!mine.runId && live.get(key) === mine) live.delete(key);
+    }
+  }, keyOf, { joinOnlyTold: true });
+
   const launched = (res, out, sessionId) => {
     if (out.status !== 200 || !out.body) return fail(res, out.status >= 400 ? out.status : 500, str(out.body && out.body.error) || 'go/inspire could not start the match run.');
     const { run_id: runId, warnings } = out.body;
@@ -74,7 +101,7 @@ function registerMatchRoutes(app, deps) {
     '02_inspire_database': db, '14_session_id': sessionId, '15_operation': MATCH_OPERATION, '19_match_phase': phase,
   });
 
-  app.post('/api/inspire/match/start', requireToken, LB.answered('match-start', async (req, res) => {
+  app.post('/api/inspire/match/start', requireToken, oneRun('match-start', LB.bodyKey('match-start'), async (req, res) => {
     try {
       const body = req.body || {};
       const at = where(body);
@@ -187,7 +214,7 @@ function registerMatchRoutes(app, deps) {
     }
   });
 
-  app.post('/api/inspire/match/accept', requireToken, LB.answered('match-accept', async (req, res) => {
+  app.post('/api/inspire/match/accept', requireToken, oneRun('match-accept', (req) => `match-accept:${str((req.body || {}).session_id)}`, async (req, res) => {
     try {
       const body = req.body || {};
       const at = where(body);
