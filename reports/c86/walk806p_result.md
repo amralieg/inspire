@@ -8,3 +8,4 @@ NOT WORKED ON: product code, server vs render split, other REQs.
 D-33 cleanup: see the lines below.
 CLEANUP: App inspire-c94-walk806p deleted (state DELETING, delete accepted); seeded session row 806000600806 deleted from the shared inspire database (count 0 after); schema amrali_semunity.c94_walk806p_tmp with volume rel and seed_row dropped (get says it does not exist); workspace folders inspire-install-c94-walk806p, walks/probe806p_20261216T062003Z, walks/rev806p_20261216T062305Z deleted. The installer made no schema (it reused the existing shared inspire database), so none to drop. Jobs: only one-off submit runs, all ended. LEFT: nothing. Grants added: none. Not touched: walks_c94r9e (another builder).
 FAIL R01 R02: the 3000 ms bar is not met on the installed App (5380 to 10701 ms from navigation to first row).
+DONE 85e28ba39
