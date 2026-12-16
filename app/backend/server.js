@@ -2929,7 +2929,9 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
         break;
       } catch (err) { failure = err; }
     }
-    if (failure) throw failure;
+    // C89-MISSINGTABLE-500: a fresh database has no __inspire_session yet, so the session has no scope to hide: the same empty scope as a run with no row.
+    // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
+    if (failure && !isMissingTableError(failure)) throw failure;
   }
   return sessionHiddenFrom(req, sid, scope || {}, { tables }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
