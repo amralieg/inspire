@@ -7,3 +7,4 @@ fix/c93_highs1 APPROVED ab66e663d (C86-VALUE-RECORDS0): FormulaBar.jsx:26 now us
 Merge order: 1) fix/c93_fixzip1b (merges clean onto dev 8afa88ac4); 2) fix/c93_highs1 (src merges clean; app/frontend/dist conflicts, so regenerate dist, bundle and embed after the merge); 3) fix/c93_fixgenrows1b only after CHANGES are fixed and re-reviewed.
 Fail-first runs were local (3 test files at most per run), on disposable worktrees; the coordinator's serverless CI is the proof. Not done (non-goals): no code fixed, nothing merged, dev not pushed.
 D-33 cleanup: no workspace assets created (no App, job, alert, dashboard or Genie space).
+DONE 92425edb1
