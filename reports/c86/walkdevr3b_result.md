@@ -1,0 +1,14 @@
+# walkdevr3b (REQ-616, REQ-AUD-03) on build origin/dev 22b3898d0, scratch App (my-aws, now deleted), assets index-B89Kfxt_.js + index-DW2VG1eW.css
+R01 REQ-616 FAIL 1 App defect per viewport of the 13 NO-EFFECT clicks (C92 "Value across all runs" button inert once its panel is open, and the panel had no close: ChoosePage.jsx:442 setShowValue(true) only). Fixed on fix/c92_walkdevr3b @ 347735a02 (toggle + aria-expanded; fail-first test in test/ui/c32AllRunsValueOnce.ui.test.mjs, 2 pass; walk assertion untouched). Not redeployed, so the installed build still shows it: re-walk after the fix lands.
+R01a classification of the other 12 (same at 1440x900 run 237669855428551 and 1280x800 run 111446412791444; per-click probe walk616_noeffect runs 413580397601818 desktop, 973246057150871 laptop, 667138073363067/262244817372264 re-run after sensor fix):
+ - C4/C5/C6/C7 landing nav (Agent, What you get, How it works, Try it): EXPECTED, they scroll the landing's inner container (LandingPage.jsx:600); probe with scroll sensor shows 'scrolled' + headings change for all three on both viewports. The generic walk only watched URL/headings.
+ - C13, C20, C60, C70, C79, C85 stepper items 01 Start / 03 Review / 05 Run: EXPECTED, current-page marker (Header.jsx:67 aria-current=page; probe NOOP-CURRENT-PAGE).
+ - C28/C95 Change: EXPECTED, opens the consultant-hours panel (RunMetrics.jsx:78; probe EFFECT page-text).
+ - C30 Recent: EXPECTED, already-selected sort (aria-pressed=true, RunMetrics.jsx:89); probe click on the other state changes the page.
+ - C72 Read the deployed use cases again: EXPECTED, reloads data, probe saw GET /api/run/pages (RunPage.jsx:316). No visible feedback when data is unchanged: Low, not worked.
+ - Probe WIZ-NoProfile NOOP: EXPECTED, aria-checked=true radio already selected.
+R02 REQ-AUD-03 PASS desktop 1440x900 run 200265313293924: journey --phase start, fixture orders, customers, products, payments readable + locked unreadable (--unreadable), J01..M01 12 rows PASS, W03_data PASS (4 ticked, locked has no checkbox), 0 console errors, 0 4xx/5xx, assets index-B89Kfxt_.js/index-DW2VG1eW.css served; Discover session 1797390023551628529 started.
+R03 REQ-AUD-03 PASS laptop 1280x800 run 999517718667330: same 12 rows PASS, session 17973900199616339.
+Not worked on: non-defect Low issues (Refresh button silent, Value panel was the only defect); other REQ rows; redeploy of the fix.
+Cleanup D-33: deleted App inspire-c91-walkdevr3 (state DELETING), schemas c91_walkdevr3_tmp and c91_walkdevr3_fx (cascade, grants went with them), workspace folder inspire-install-c91-walkdevr3 incl. walks; cancelled the 2 Discover job runs 859657209139343 and 9634583890749 (confirmed none left). Not deleted: local /home/amr.ali/c90/walkdevr3 and walkdevr3b folders (rm outside own folder). Result exports kept in walkdevr3b/it.
+DONE fix/c92_walkdevr3b@347735a02 (REQ-616 FAIL pending redeploy; REQ-AUD-03 PASS)
