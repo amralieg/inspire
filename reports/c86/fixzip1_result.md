@@ -4,3 +4,4 @@ Fix: rc_install.stage_zip uploads inspire-app.zip as inspire-app.zip.bin, a serv
 Closing grep: no hand copy (stage_app.bin, copy notebooks) exists in the repo; the hand fixes lived only in builder workspaces and reports. No other zip upload site remains.
 Test: app/agent/tests/unit/test_split_upload.py, 2 new cases (the fake workspace unpacks .zip uploads); they FAIL without the fix (2 failed, 14 passed) and PASS with it (16 passed). noCompanyNames and notebook cmp/bundle: clean.
 Not proven: no live serverless run of stage_zip (local stubs only); the coordinator's serverless CI is the proof. Cleanup D-33: nothing created.
+DONE 8c6414794
