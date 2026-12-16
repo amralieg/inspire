@@ -1,0 +1,4 @@
+# fixe2e01n result (REQ-E2E-01 B06)
+Setup: dev merged into fix/c93_fixe2e01k (merge commit, dist rebuilt). Release v1.6.2 built locally from this commit (assets re-pinned for app_shell), staged in a scratch volume, copied to workspace folder inspire-install-c93-fixe2e01n; installer first run failed only because App compute was slow to start (still STARTING after 5 min), re-submitted.
+Scratch assets (D-33, to delete): App inspire-c93-fixe2e01n; schema amrali_cat.c93_fixe2e01n_tmp (volume rel); schema amrali_cat.inspire_c93_fixe2e01n; workspace folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c93-fixe2e01n; jobs created by the installer and by the MVP build.
+WAITING 42324577942436 installer re-run on my-gcp (App inspire-c93-fixe2e01n); next: verify setup wizard skipped via defaults endpoint, start a build from the Run page, then MVP walk B06
