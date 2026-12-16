@@ -1,0 +1,2 @@
+ISSUES-LIST BLOCKED app/docs/requirements/ledger.md has no issues section and no severity column (0 matches for High/Critical severity rows; rows are REQ-*, D-* only); reports/ holds only c86; split_class.tsv is not on this host. No open High issue can be listed, so none was picked or fixed. Nothing was created on Databricks (nothing to clean up). Checked at origin/dev 311138b66e.
+BLOCKED issues ledger with severities not available on this host; coordinator to supply the open High issue ids (or a file path) and re-dispatch
