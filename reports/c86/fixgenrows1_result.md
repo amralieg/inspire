@@ -9,4 +9,4 @@ Earlier run 854519410192087 (commit ee5c818e9): T-APP-04 PASS, T-APP-03 FAIL on 
 NOTE: screenshots were deleted with the walk folders; served-asset hash not checked (walk was against an existing App, no new build). I did not create a new generated App (a full build is ~30 min); the rows ran on the existing one.
 CLEANUP (D-33): created no Apps, jobs, alerts, dashboards, Genie spaces or schemas. Deleted my two workspace walk folders fixgenrows1_20261216T044126Z and fixgenrows1b_20261216T044453Z (rc 0). Did not touch inspire-live-walk-sales(-2).
 NOT WORKED ON: other REQ rows, Medium or lower issues.
-DONE 
+DONE dd2ff1c41
