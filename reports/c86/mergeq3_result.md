@@ -1,0 +1,6 @@
+M01 PASS merge fix/c93_propose3 a1671f8a6 -> 7153187ea; reports dropped; c28InfogRoute.test.js 10/10 pass; leak gate + repoRoot 13 pass; ast/cmp/size/bundle/embed check ok
+M02 PASS merge fix/c93_fixe2e01m b1568b90d -> 3588b2188; lib-hash pin conflict (discover/generate notebooks, both copies) resolved to the merged inspire_lib.py sha256 f007dc47..., bundle re-run, no diff; implementGreenHub.test.js + walkmvpstart.test.mjs 12 pass; embed check ok. Python test test_d_c90_03_foreign_page_tables.py is pytest style and pytest is not installed here: not run locally (coordinator CI)
+M03 PASS merge fix/c93_fixe2e01k 9707331a3 -> 8c9b44938; ChoosePage.jsx both imports kept; mvp.mjs add/add conflict resolved to the k side (superset: adds --no-start and B05, keeps m's behaviour); dist conflicts resolved by one clean npm run build (dist regenerated once, in this merge commit); rc3_04_api_network.ui.test.mjs 8 pass with walkmvpstart; leak gate + repoRoot 13 pass; ast/cmp/size(<6,000,000; dbx 5,899,511)/bundle/embed all ok
+PUSH merge/c93_q3 = 8c9b449384325eedb98066ad3af8d4c6a976d6e3 (git ls-remote verified); dev not pushed; fix/c93_highs1 not merged
+CLEANUP D-33: no workspace assets created (no Apps, jobs, alerts, dashboards, Genie spaces); no live walks run (merge prep)
+DONE 8c9b449384325eedb98066ad3af8d4c6a976d6e3
