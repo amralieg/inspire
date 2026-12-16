@@ -1,0 +1,8 @@
+# fixacceptguard1 (C90-ACCEPT-DOUBLE, REQ-1364)
+Root cause: app/backend/lib/matchRoutes.js match/accept (was LB.answered, joinDone false): the launch board joins a press only while the launch is starting; once it answered 200, a repeat press launched a second run (new run_id). Same class on match/start.
+Fix: oneRun() in matchRoutes.js, a per-person+key guard that remembers the run id and asks readRun; a repeat while the run is not TERMINATED/INTERNAL_ERROR/SKIPPED answers 409 { state:'running', run_id }; marker is set before the first await, so two presses together reach it as 200 + 409. Reuses the board's joinOnlyTold option (built for this 409 case). An ended or unreadable run frees the key.
+Tests (backend/test/c35Accept.test.js): 3 new cases; the two fail-first cases fail on base (verified by stashing the fix), the must-keep case (fresh accept after run ended = new run; other session not held) passes both. c35Accept, launchLedger, noCompanyNames, c33WizC: 37 pass 0 fail (local). Notebook cmp OK, bundle leaves no diff. No frontend change.
+Closing grep (start routes): oneRun now on match/start and match/accept. Not changed: plan/start, runplans/launch, runplans/start, demo-data/start, POST /api/run: they stay on LB.answered (join while starting only); /api/run's repeat-after-answer is the C69 contract (a rerun with the same body is allowed), the others are not match accept and were not shown to double-run. Not worked on: live walk, full CI (coordinator).
+Created assets: none (no App, job, alert, dashboard or Genie space).
+Lines: matchRoutes.js +30/-2, c35Accept.test.js +36/-1.
+DONE dbdd6ef16
