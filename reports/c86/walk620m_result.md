@@ -6,4 +6,5 @@ REQ-620_R04 PASS desktop 1440x900 and laptop 1280x800 (run 158589015089723, TERM
 REQ-620_R05 PASS desktop 1440x900 (399s) and laptop 1280x800 (392s), same run: clicked "Re-generate docs for 20", "Documents for: Each use case", Next x9, "Generate 61 files"; "61 files ready", files=61, no docs/save error, all error arrays empty; shots/REQ-620_R05_{desktop,laptop}_light.png
 No App bug found; no App change, no new fix commit (R04/R05 earlier FAILs were walk-side, fixed in 006272fda).
 Not proven: served asset hash is not recorded in results.json or walk.log of this run (unknown); build 42fa66d51 is taken from walk620l's install.
-D-33 cleanup: see below (appended after cleanup).
+D-33 cleanup DONE (each verified gone by list): App inspire-c86-walk620f; App inspire-w620c; install folders /Workspace/Shared/inspire-ai/apps/inspire-c86-walk620f and inspire-w620c (inspire-install-c86-walk620f did not exist); docs folder live_walk/docs_1797346039730273531 (already absent); walk folders c86_walk620f (walk620f..walk620l runs), c84_walk620c, c86_walk620d, c86_walk620e; walk620i leftovers: volume w620i_vol, notebook w620i_copy (w620i_copy.py not found). Left untouched, not mine: App inspire-c86-fixe2e01b and other apps' folders; other live_walk docs/plan folders. No jobs, alerts, dashboards or Genie spaces created by this walk.
+DONE
