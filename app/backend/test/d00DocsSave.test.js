@@ -24,3 +24,23 @@ test('8 parallel saves keep 8 files', async () => {
     assert.equal(new Set(imports).size, 8, `8 distinct files, got ${imports.join(',')}`);
   } finally { await srv.close(); }
 });
+
+// REQ-620: a refused folder create is the reported cause; the import is not tried and the answer is not a bare "file could not be saved".
+test('a refused folder create is named, not hidden behind the import failure', async () => {
+  const imports = [];
+  const workspace = ({ path: p, method, body }) => {
+    if (p.startsWith('/api/2.0/workspace/mkdirs') && method === 'POST') return [{ error_code: 'RESOURCE_DOES_NOT_EXIST', message: 'Parent folder is missing' }, 404];
+    if (p.startsWith('/api/2.0/workspace/import') && method === 'POST') { imports.push(body.path); return [{ error_code: 'RESOURCE_DOES_NOT_EXIST' }, 404]; }
+    return undefined;
+  };
+  const made = makeApp({ forwardedToken: 'person-tok', session: SESSION, columns: [], workspace });
+  const srv = await listen(made.app);
+  try {
+    const resp = await fetch(`${srv.url}/api/inspire/docs/save`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-email': 'p@example.com' },
+      body: JSON.stringify({ inspire_database: 'main.inspire', warehouse_id: 'wh1', session_id: '42', folder: FOLDER, name: 'Acme_a_board_pack.pdf', content_base64: PDF.toString('base64') }) });
+    const body = await resp.json();
+    assert.equal(resp.status, 502);
+    assert.match(body.error, /folder could not be created \(HTTP 404: Parent folder is missing\)/);
+    assert.deepEqual(imports, []);
+  } finally { await srv.close(); }
+});
