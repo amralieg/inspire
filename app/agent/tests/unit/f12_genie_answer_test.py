@@ -1,6 +1,7 @@
 """REQ-330 / REQ-269: the Ask answer. The table is the Genie columns and rows (one table, headers over their values), the steps
 never open the answer text, and a whole-table count is never labelled sample-based."""
 import os
+import re
 import sys
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
@@ -12,6 +13,9 @@ if TESTS not in sys.path:
 
 import shell_agent  # noqa: E402
 import shell_sql  # noqa: E402
+import shell_db  # noqa: E402
+from v141_app_shell_test import call  # noqa: E402
+from v144_app_data_test import DECIDE, EDITOR  # noqa: E402
 from v211_genie_agent_test import AgentWorkspace, FakeLLM, agent_shell, ask, said, tool_call, topic_of  # noqa: E402
 
 # A four-column Genie answer, with fake names and values.
@@ -120,27 +124,45 @@ def test_a_split_must_name_a_filter_the_question_names():
     assert shell_agent.named_in_question({"id": "payment_method", "label": "Payment method"}, "Which payment method has the most?") is True
 
 
-def _denied_workspace(shell_db, message):
+RAW_DENIAL = "Permission to use the space's delegated credentials was denied"
+
+
+def denied_workspace(mode):
+    """The real Workspace, whose HTTP layer refuses Genie: at the ask (HTTP 403), at the poll (HTTP 403), or as a FAILED message."""
     ws = shell_db.Workspace.__new__(shell_db.Workspace)
     ws.secrets = ()
 
     def call(method, path, body=None, params=None, timeout=60):
-        if "/messages/" in path and method == "GET":
-            return {"status": "FAILED", "error": {"error": message}}
-        raise shell_db.QueryError(f"{method} {path} answered HTTP 403: {message}")
+        if method == "GET" and "/messages/" in path:
+            if mode == "poll":
+                raise shell_db.QueryError(f"GET {path} answered HTTP 403: {RAW_DENIAL}")
+            return {"status": "FAILED", "error": {"error": RAW_DENIAL}}
+        raise shell_db.QueryError(f"{method} {path} answered HTTP 403: {RAW_DENIAL}") if mode == "ask" else AssertionError(path)
+
     ws.call = call
     return ws
 
 
-def test_a_genie_credentials_denial_reaches_the_chip_as_a_plain_access_message_not_the_raw_403():
-    """C93-CHIP-GENIE403: Genie's 403 'delegated credentials denied' is shown as who must grant access, at the ask and at the answer."""
-    import shell_db
-    raw = "Permission to use the space's delegated credentials was denied"
-    ws = _denied_workspace(shell_db, raw)
-    try:
-        ws.genie_ask("sp1", "How many?")
-        raise AssertionError("the ask must fail")
-    except shell_db.QueryError as error:
-        assert "Ask the person who built the App" in str(error) and "403" not in str(error) and "delegated" not in str(error)
-    failed = ws.genie_message("sp1", "c1", "m1")
-    assert failed["state"] == "failed" and "Ask the person who built the App" in failed["error"] and "delegated" not in failed["error"]
+def _waiting_after_a_genie_denial(tmp_path, mode, auth, route, capsys):
+    ws = denied_workspace(mode)
+    home = tmp_path / f"{auth}_{mode}"
+    home.mkdir()
+    s, _ws, _made = agent_shell(home, settings=dict(DECIDE, auth=auth), ws=ws)
+    headers = dict(EDITOR, **{"x-forwarded-access-token": "t"}) if auth == "user" else EDITOR
+    if route == "ask":
+        status, body = call(s, "POST", "genie/ask", headers=headers, body={"question": "How many?", "page": "n01_u05"})
+    else:
+        status, body = call(s, "GET", "genie/message", headers=headers, query={"page": "n01_u05", "conversation_id": "c1", "message_id": "m1"})
+    return status, body, capsys.readouterr().err
+
+
+def test_a_genie_credentials_denial_reaches_the_waiting_for_access_state_with_its_raw_cause_logged(tmp_path, capsys):
+    """C93-CHIP-GENIE403 / REQ-313 / REQ-314: a Genie 403 at the ask, at the poll or as a FAILED message is the waiting state (200), not a 502;
+    the copy names the App, never 'you' (auth sp or user); the raw cause goes to the server log."""
+    for auth in ("sp", "user"):
+        for mode, route in (("ask", "ask"), ("poll", "message"), ("failed", "message")):
+            status, body, log = _waiting_after_a_genie_denial(tmp_path, mode, auth, route, capsys)
+            where = f"{auth}/{mode}"
+            assert status == 200 and body["state"] == "waiting_for_access", (where, status, body)
+            assert "This App" in body["message"] and not re.search(r"\byou\b", body["message"], re.I), where
+            assert "[APP-GENIE-ACCESS FIRED]" in log and "delegated credentials" in log, where

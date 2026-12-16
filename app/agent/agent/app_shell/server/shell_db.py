@@ -20,15 +20,6 @@ TERMINAL = ("SUCCEEDED", "FAILED", "CANCELED", "CLOSED")
 QUERY_DEADLINE_S = 240
 GENIE_DONE = ("COMPLETED",)
 GENIE_FAILED = ("FAILED", "CANCELLED", "QUERY_RESULT_EXPIRED")
-# REQ-800 / C93-CHIP-GENIE403: Genie refuses a viewer whose use of the space's credentials is denied; the chip says who can fix it, not the raw 403.
-GENIE_DENIED = re.compile(r"delegated credentials|permission to use the space|PERMISSION_DENIED|HTTP 403", re.I)
-GENIE_DENIED_TEXT = ("Genie did not let you ask this question: you may not use this App's Genie space, its SQL warehouse or its tables yet. "
-                     "Ask the person who built the App, or your data owner, for access, then try again.")
-
-
-def genie_access_text(text) -> str:
-    said = str(text or "")
-    return GENIE_DENIED_TEXT if GENIE_DENIED.search(said) else said
 GENIE_STEPS = {"SUBMITTED": "Reading your question", "FILTERING_CONTEXT": "Finding the tables that answer it",
                "FETCHING_METADATA": "Finding the tables that answer it", "ASKING_AI": "Writing the SQL",
                "PENDING_WAREHOUSE": "Waiting for the SQL warehouse", "EXECUTING_QUERY": "Running the query"}
@@ -333,12 +324,6 @@ class Workspace:
         return out
 
     def genie_ask(self, space_id: str, question: str, conversation_id: str = "") -> dict:
-        try:
-            return self.genie_ask_raw(space_id, question, conversation_id)
-        except QueryError as error:
-            raise QueryError(genie_access_text(error)) from error
-
-    def genie_ask_raw(self, space_id: str, question: str, conversation_id: str = "") -> dict:
         if conversation_id:
             message = self.call("POST", f"/api/2.0/genie/spaces/{space_id}/conversations/{conversation_id}/messages",
                                 {"content": question})
@@ -356,7 +341,7 @@ class Workspace:
         message = self.call("GET", base)
         status = str(message.get("status") or "")
         if status in GENIE_FAILED:
-            return {"state": "failed", "error": genie_access_text(plain_error(inspire_redact_text((message.get("error") or {}).get("error"), set(), "", self.secrets)))
+            return {"state": "failed", "error": plain_error(inspire_redact_text((message.get("error") or {}).get("error"), set(), "", self.secrets))
                     or f"Genie ended {status.lower()}"}
         if status not in GENIE_DONE:
             return {"state": "running", "step": GENIE_STEPS.get(status, "Working on it")}
