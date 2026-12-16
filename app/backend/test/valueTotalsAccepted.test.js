@@ -127,3 +127,15 @@ for (const message of NO_LEDGER) {
     } finally { state.failLedger = null; }
   });
 }
+
+// C94-REVIEW-CONSOLE-ERRS review13 R1: a real SQL error that names the ledger before "not found" is still a 5xx.
+for (const message of ['Table c.s.__inspire_value_ledger: column amount not found', 'in table schema: not found']) {
+  test(`a column error on the ledger (${message.slice(0, 24)}) stays a 5xx`, async () => {
+    set({ useCases: ['A'], answersBySession: { 42: [saved('A', 1, 60000)] } });
+    state.failLedger = message;
+    try {
+      const one = await get(`/api/inspire/value/totals?${QUERY}&session_id=42`);
+      assert.ok(one.status >= 500, `${one.status} ${JSON.stringify(one.body)}`);
+    } finally { state.failLedger = null; }
+  });
+}

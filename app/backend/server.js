@@ -105,6 +105,7 @@ const { dataFiltersOf, scopesOfSessions } = require('./lib/dataFilters');
 const {
   FEEDBACK_NOT_AVAILABLE,
   isMissingTableError,
+  isMissingObjectError,
   validateFeedbackBody,
   feedbackInsertStatement,
   sessionBusinessStatement,
@@ -3595,7 +3596,7 @@ async function readValueRows(req, warehouse_id, sql, parameters) {
     return sqlResultToObjects(await executeSql(req.dbHost, req.dbToken, warehouse_id, sql, parameters));
   } catch (err) {
     // REQ-180: a catalog that is gone reads as no rows too, like a missing table (it has no baseline to give).
-    if (isMissingTableError(err) || /\b(?:CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/.test(String((err && err.message) || ''))) return [];
+    if (isMissingObjectError(err)) return [];
     throw err;
   }
 }
