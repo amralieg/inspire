@@ -80,3 +80,13 @@ def test_the_set_aside_notice_names_the_page_and_says_it_needs_its_use_case_buil
     assert shell_core.set_aside_notice(BROKEN) == NOTICE
     assert shell_core.set_aside_notice({}) == (
         "the App page needs its use case built again. The App keeps this page set aside until then.")
+
+
+def test_the_no_page_left_refusal_leads_with_the_pages_own_problem_not_the_generic_phrase(tmp_path, agent_ns):
+    # REQ-1394: the build's status line kept only the text before the first "; ", so it read "no page is left to show" and hid why.
+    with pytest.raises(ValueError, match="no page is left to show") as caught:
+        shell_core.load_app(app_dir(tmp_path, dict(SETTINGS, pages=["n01_u05"]), [BROKEN]))
+    text = str(caught.value)
+    assert text.startswith("the App files do not hold together: page n01_u05: the page has 0 kpis"), text
+    shown = agent_ns["implement_status_error"](text)
+    assert "0 kpis" in shown and shown != "the App files do not hold together: no page is left to show", shown
