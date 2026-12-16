@@ -1,0 +1,6 @@
+REQ-800 BLOCKED-PENDING install of build 22b3898d0 (release v1.6.2-rc.9 built locally from origin/dev, files in my-adp workspace folder c91_walkdevr2_install) not yet finished; no row walked.
+REQ-812 BLOCKED-PENDING same install; the wave-chart walk (walk812.mjs) needs a finished Discover session with a value map, which the fresh App does not have, so a Discover run must follow the install.
+Setup done: release built (inspire-app.zip, assets tar from a draft release, manifest, installer), uploaded to a scratch volume, copied to the workspace by run 693828636310310 (SUCCESS), installer run 816514497093330 submitted for App inspire-c91-walkdevr2 (my-adp, warehouse 2ad1b26db73a7c6f, catalog amrali_semunity).
+Next: when install run ends, get the App URL (databricks apps get inspire-c91-walkdevr2), probe800.mjs (assets hash, wizard skipped), start a Discover on a fixture schema, then walk812.mjs --session ID and the REQ-800 lifecycle at 1440x900 and 1280x800.
+Cleanup pending (D-33): App inspire-c91-walkdevr2, schema amrali_semunity.c91_walkdevr2_fx (volume rel), workspace folder c91_walkdevr2_install, Inspire schema the installer creates, walk folders.
+WAITING 816514497093330 install of build 22b3898d0 finishes; then probe, Discover run, walk812 and REQ-800 lifecycle
