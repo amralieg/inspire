@@ -5,3 +5,4 @@ Limit: asset hash was served as index-ByFQoSZ_.js; no local build to compare, so
 Earlier failure (run 728266229092953) was a harness fault (dev_* tables excluded at Classify), fixed in wiz4; no App fault found, so no App fix or fail-first test was needed (code unchanged this round).
 CLEANUP D-33 done on my-gcp, each verified gone: App inspire-c89-wiz2 (apps get: does not exist); folder inspire-install-c89-wiz2; walk folder walks_c89_wiz2; schemas amrali_cat_02.c89_wiz2_data, c89_wiz2_inst, c89_wiz2_rel (0 left in schema list). No jobs of the App found.
 NOT worked on: other REQ rows; Medium or lower issues.
+DONE a4e9d2164
