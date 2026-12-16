@@ -1,0 +1,6 @@
+# walkaud03c result (REQ-AUD-03 data-access matrix, live walk on current dev)
+Build: dev e30ea6e91 content (draft release scratch-c90_walkaud03c-fb360c574 = dev plus the scratch-build workflow file only), v1.6.2, installed on my-gcp through the workspace installer from local files.
+Fixture (neutral, built by me): catalog aud03c_fx with schemas c1_deployer_only, c2_rls (row filter), c3_cls (column mask), c4_inaccessible (open_events, sealed_events). Grants to the App principal are applied after install.
+Install run 172317157992097 (task installer 430986945389529) still RUNNING at write time; wizard-skip and asset-hash checks, grants and the four cell walks not yet done.
+Created, to delete (D-33): App inspire-c90-walkaud03c; catalogs aud03c_fx and aud03c_ins (volume rel, 358 MB tar); workspace folder /Workspace/Users/<me>/inspire-install-c90-walkaud03c; branch scratch-build/c90_walkaud03c and its draft release; local /home/amr.ali/c90/walkaud03c.
+WAITING 172317157992097 when it ends: check GET /api/defaults (wizard skipped), grant the App principal on aud03c_fx schemas (c1 none; c2, c3 USE+SELECT; c4 USE+SELECT on open_events only), submit walkaud03cells.mjs per cell via submit_walk.py (--base /Workspace/...).
