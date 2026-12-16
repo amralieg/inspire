@@ -386,3 +386,12 @@ test('RC7W-W2-08: a run launched with no sign-in of the person (the App timer) s
   assert.equal(listed.status, 200, listed.text);
   assert.deepEqual(statusOf(db), { 'p-1': 'running' }, 'the person\'s own poll launches it');
 });
+
+
+test('C94-REVIEW-CONSOLE-ERRS: GET runplans with a DELTA_TABLE_NOT_FOUND plan store lists no runs (must-fail on faef82ba2)', async () => {
+  S.reset({ managers: [PERSON] });
+  S.state.sqlHook = () => ({ statement_id: 's1', status: { state: 'FAILED', error: { message: '[DELTA_TABLE_NOT_FOUND] Delta table `main`.`inspire`.`t` doesn\'t exist.' } } });
+  const got = await S.request('GET', `/api/inspire/runplans?inspire_database=${S.APP_DB}&warehouse_id=${S.APP_WAREHOUSE}`, { person: PERSON });
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(got.data.runs, []);
+});

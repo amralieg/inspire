@@ -19,6 +19,7 @@ const { personTokenOf } = require('./requestPerson');
 const RP = require('./routePolicy');
 const { looksDev } = require('../../frontend/src/lib/devNames.js');
 const { parseExactJson } = require('./exactJson');
+const { isMissingTableError } = require('./inspireFeedback');
 const { lastJsonObject } = require('./modelJson');
 
 const PLAN_RUN_MAX = 25;
@@ -273,7 +274,7 @@ async function advance(deps, req) {
     // Rows with no owner (older plans) never match the SELECT above; the test hook answers every row, so JS drops only rows that name someone else.
     rows = rows.filter((r) => !text(r.owner) || text(r.owner).toLowerCase() === owner);
   } catch (err) {
-    if (/TABLE_OR_VIEW_NOT_FOUND|does not exist|UNRESOLVED_COLUMN/i.test(String(err && err.message))) return { started: [] };
+    if (isMissingTableError(err) || /UNRESOLVED_COLUMN/i.test(String(err && err.message))) return { started: [] };
     throw err;
   }
   const latest = new Map();

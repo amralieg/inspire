@@ -1098,7 +1098,7 @@ export default function ResultsPage({
       if (budget.left <= 0) break;
       budget.left -= 1;
       try {
-        const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(path)}`, { headers });
+        const resp = await fetch(`/api/workspace/list?path=${encodeURIComponent(path)}&optional=1`, { headers });
         if (!resp.ok) await responseError(resp.clone());
         if (resp.ok) {
           const data = await resp.json();
