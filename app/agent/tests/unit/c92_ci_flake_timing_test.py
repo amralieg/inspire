@@ -40,6 +40,19 @@ def test_a_red_shard_never_skips_the_shards_chained_behind_it():
     assert chained and all(t["run_if"] == "ALL_DONE" for t in chained)
 
 
+def test_nothing_waits_behind_the_long_slow_file_shard():
+    m = load()
+    tasks = m.plan_tasks("abc", "/Workspace/b", "/Workspace/b/ci", 24)
+    slow = [t["task_key"] for t in tasks if t["task_key"].startswith(m.LONG_POLE)]
+    assert slow and not any(d["task_key"] in slow for t in tasks for d in t.get("depends_on", []))
+    # the other 104 shards share 23 lanes evenly: no lane holds more than one shard over another
+    depth = {}
+    for t in tasks:
+        dep = t.get("depends_on")
+        depth[t["task_key"]] = depth[dep[0]["task_key"]] + 1 if dep else 1
+    assert max(depth.values()) == 5
+
+
 def test_no_hidden_retry_masks_a_red_shard():
     tasks = load().plan_tasks("abc", "/Workspace/b", "/Workspace/b/ci", 24)
     assert all(t["max_retries"] == 0 for t in tasks)

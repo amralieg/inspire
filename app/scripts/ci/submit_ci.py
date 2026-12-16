@@ -26,17 +26,24 @@ def shards():
     return [(suite, i, n) for suite, n in SUITES for i in range(1, n + 1)]
 
 
+LONG_POLE = "frontslow"  # one shard that runs about as long as a whole lane of the others; nothing waits behind it
+
+
 def plan_tasks(sha, base, ci, max_parallel, retries=0):
-    """Job tasks: shard k of the list depends on shard k - max_parallel, so at most max_parallel run at once."""
-    if max_parallel < 1:
-        raise ValueError("max_parallel must be at least 1")
-    tasks = []
-    for k, (suite, i, n) in enumerate(shards()):
+    """Job tasks in max_parallel lanes: the long pole has a lane to itself, every other shard waits for the one
+    max_parallel - 1 places before it, so at most max_parallel run at once."""
+    if max_parallel < 2:
+        raise ValueError("max_parallel must be at least 2")
+    lanes = max_parallel - 1
+    tasks, rest = [], []
+    for suite, i, n in shards():
         task = {"task_key": f"{suite}_{i}of{n}", "environment_key": "e", "max_retries": retries,
                 "spark_python_task": {"python_file": f"{ci}/ci_task.py", "parameters": [sha, suite, str(i), str(n), base, ci]}}
-        if k >= max_parallel:
-            task["depends_on"] = [{"task_key": tasks[k - max_parallel]["task_key"]}]
-            task["run_if"] = "ALL_DONE"
+        if suite != LONG_POLE:
+            if len(rest) >= lanes:
+                task["depends_on"] = [{"task_key": rest[len(rest) - lanes]["task_key"]}]
+                task["run_if"] = "ALL_DONE"
+            rest.append(task)
         tasks.append(task)
     return tasks
 
