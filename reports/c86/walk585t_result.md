@@ -7,3 +7,4 @@ R8A PASS, R8B PASS both viewports (same run)
 REQ-1234 PASS no 401 reload logged, wizard survived to Start. Playwright traces (trace_desktop.zip, trace_laptop.zip) were in the results folder and were deleted with it in cleanup; results.json and install_proof.txt are not committed (they carry the workspace host).
 NOTE the no-election launch was not separately timed: label showed 0/1 and the run started within the 60 s budget.
 CLEANUP DONE deleted: App inspire-c95-walk585t; jobs 555259837848763 and 202371688527066 (App-created, runs cancelled first); workspace folders inspire-install-c95-walk585t and walks_c95; schema amrali_cat.c95_walk585t_tmp; catalog c95_walk585t_fx CASCADE (tables and all grants go with it). Nothing refused. No dashboards, alerts or Genie spaces created. Not touched: shared tables the installer created in the install catalog.
+DONE 0023ae7f0
