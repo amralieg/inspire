@@ -14,3 +14,11 @@ Implement walk: app/scripts/live_walk/walkimplement.mjs (+ test/walkimplement.te
 The Implement build has NOT been submitted; no dashboard, Genie space, alert or generated App exists, so R03-R06 are unwalked.
 impl5 (888202553567549) with the fixed label failed in a click timeout (harness: locator.click: Timeout 20000ms exceeded) at the last recorded step; cause not yet read from its screenshots (results in the workspace folder c93_walk634r_walks/impl5_20261216T051211Z).
 BLOCKED time budget spent; Implement build still not submitted, R03-R06 unwalked, no cleanup done (App, schemas, folders kept for the successor)
+
+## walk634v
+- impl5 (run 888202553567549, task run 738303433442446): run output holds only the harness lines (walk walkimplement.mjs rc=1 after 83 s); the click that timed out is not in them. Its results folder c93_walk634r_walks/impl5_20261216T051211Z no longer exists in the workspace, so its screenshots and walk.log cannot be read. The cause of the click timeout stays unknown; no script change made (a guess would be unproven).
+- Premise gone (checked on my-aws): App inspire-c93-walk634r is deleted ("does not exist or is deleted"); schemas c93_walk634r_tmp and _inspire_c93_walk634r are absent from the scratch catalog; workspace folders c93_walk634r_walks and inspire-install-c93-walk634r are absent. This matches the walk634t cleanup record. There is no installed build, no Discover session and no use case to implement.
+- R03 BLOCKED, R04 BLOCKED, R05 BLOCKED, R06 BLOCKED: not walked. Implement was not submitted; no dashboard, Genie space, alert or generated App was created by this walk.
+- Redoing it needs a new install, fixture and Discover run (hours, over the 5 min wait rule and this 2400 s budget). That needs a new brief with its own App and a fresh impl run, so the folder with screenshots survives.
+- CLEANUP (D-33): nothing created by walk634v. Every asset in the walk634r list was verified already absent; nothing deleted, nothing refused. Not touched: walk SP catalog-level USE CATALOG grant (shared, per walk634t).
+BLOCKED App, fixture and impl5 evidence were deleted; reinstall and Discover rerun needed
