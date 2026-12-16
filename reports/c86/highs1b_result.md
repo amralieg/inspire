@@ -1,1 +1,2 @@
 C86-VALUE-RECORDS0 PASS Records counted sub-label now reads the volume term's own unit ("records in scope" before the plan, "records a year" after); FormulaBar.jsx uses vol.unit, valueModel.js defines unit once and builds label from it; c33Wz2FormulaBar test asserts v.sub (fails on a2a81faf2, passes after, 9/9); dist rebuilt like 00de60308; no UI walk run (unit-level proof only). Cleanup (D-33): nothing created.
+DONE ab66e663d
