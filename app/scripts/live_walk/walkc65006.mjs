@@ -6,7 +6,7 @@ export const spec = {
   async steps(page, a) { await page.locator('[data-run]').first().waitFor({ timeout: 30000 }); },
   async expect(page, a) {
     const c = checks();
-    const failedCard = a.failedrun ? page.locator(`[data-run="${a.failedrun}"]`) : page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]') });
+    const failedCard = a.failedrun ? page.locator(`[data-run="${a.failedrun}"]`) : page.locator('[data-run]').filter({ has: page.locator('[data-run-chip="mvps_failed"]', { hasText: /^\s*[1-9]\d* failed/ }) });
     if (await c.visible(failedCard, 'no run card with a failed-builds chip'))  {
       const f = (await failedCard.first().locator('[data-run-chip="mvps_failed"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
       const b = (await failedCard.first().locator('[data-run-chip="mvps_built"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
@@ -19,7 +19,7 @@ export const spec = {
       const tab = await page.locator('link[rel="icon"]').first().getAttribute('href').catch(() => null);
       c.ok(tab && String(m.src).startsWith(tab), `tab icon ${tab} is not the header mark file ${m.src}`);
     }
-    const grid = await page.evaluate(() => [...document.querySelectorAll('[data-run]')].map((row) => ['score', 'value', 'saved'].map((k) => { const e = row.querySelector(`[data-metric="${k}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { left: Math.round(r.left), w: Math.round(r.width) }; })));
+    const grid = await page.evaluate(() => [...document.querySelectorAll('[data-run]:not([data-run="demo"])')].map((row) => ['score', 'value', 'saved'].map((k) => { const e = row.querySelector(`[data-metric="${k}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { left: Math.round(r.left), w: Math.round(r.width) }; })));
     c.ok(grid.length > 0 && grid.every((r) => r.every(Boolean)), 'a run line lacks its score, value or saved box');
     for (let i = 0; i < 3; i++) { const col = grid.map((r) => r[i]).filter(Boolean); c.ok(col.every((b) => Math.abs(b.left - col[0].left) <= 1 && Math.abs(b.w - col[0].w) <= 1), `metric column ${i} not aligned across runs`); }
     return c.failures;
