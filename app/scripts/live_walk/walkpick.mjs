@@ -44,3 +44,10 @@ export async function failDump(page, base, error, fs) {
   if (dom) fs.writeFileSync(`${base}.html`, dom);
   await capped(page.screenshot({ path: `${base}.png`, fullPage: false, timeout: 10000 }));
 }
+
+// --vp <name>: the viewport of a walk's main cell (default desktop); unknown names throw instead of falling back silently.
+export function viewportArg(a, known, def = 'desktop') {
+  const v = a.vp === undefined ? def : a.vp;
+  if (!Object.hasOwn(known, v)) throw new Error(`unknown --vp ${v}; one of ${Object.keys(known).join(', ')}`);
+  return v;
+}
