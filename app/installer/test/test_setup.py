@@ -2183,32 +2183,3 @@ class ServicePrincipalOnlyTest(unittest.TestCase):
     def test_the_app_user_scopes_are_only_the_ones_a_person_sends_as_themselves(self):
         self.assertEqual(sorted(setup.INSPIRE_APP_OWN_SCOPES),
                          ["apps", "catalog.catalogs:read", "catalog.schemas:read", "catalog.tables:read", "files", "sql", "workspace.workspace"])
-
-
-class OwnedAppLedgerTest(unittest.TestCase):
-    # C93-CLEANUP-COLLISION: the installer records the App it creates so a cleanup deletes only that exact name.
-    def ledger_after_step(self, ledger):
-        saved, clock = setup.write_app_yaml_deploy, setup.time
-        setup.write_app_yaml_deploy = lambda *a: "env: wanted\n"
-        setup.time = types.SimpleNamespace(sleep=lambda s: None)
-        app = {"compute_status": {"state": "ACTIVE"}, "url": "https://app", "service_principal_client_id": "SPNEW", "service_principal_name": "app-sp"}
-        ctx = {"api": lambda method, path, body=None: Resp(201, app), "api_get": lambda path: app if path == "/api/2.0/apps/inspire-mine" else {"Resources": [{"id": "1"}]}, "SOURCE_FOLDER": "/Workspace/b",
-               "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/Shared/inspire-ai/n", "SP_NAME": "inspire-ai-sp",
-               "APP_NAME": "inspire-mine", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets",
-               "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.3.0"}
-        if ledger:
-            ctx["CLEANUP_LEDGER"] = ledger
-        try:
-            with contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(os.environ):
-                os.environ.pop("INSPIRE_CLEANUP_LEDGER", None)
-                setup.step_create_app_and_find_sp(ctx)
-        finally:
-            setup.write_app_yaml_deploy, setup.time = saved, clock
-        return open(ledger).read().split() if ledger and os.path.exists(ledger) else []
-
-    def test_step_create_app_records_the_created_app_name_in_the_ledger(self):
-        ledger = os.path.join(tempfile.mkdtemp(), "ledger.txt")
-        self.assertEqual(self.ledger_after_step(ledger), ["inspire-mine"])
-
-    def test_no_ledger_records_nothing(self):
-        self.assertEqual(self.ledger_after_step(None), [])

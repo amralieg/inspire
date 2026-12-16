@@ -873,22 +873,6 @@ def _grant_builder(ctx):
           f"CAN_MANAGE on the warehouse, so builds can attach it to the Apps they make {'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}; {'' if ok else '⚠️ '}{said}")
 
 
-def _record_owned_app(ctx, app_name):
-    """C93-CLEANUP-COLLISION: when a walk passes a cleanup ledger (ctx or INSPIRE_CLEANUP_LEDGER), record the App this install created."""
-    ledger = ctx.get("CLEANUP_LEDGER") or os.environ.get("INSPIRE_CLEANUP_LEDGER")
-    if not ledger:
-        return
-    import importlib.util
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "live_walk", "owned_cleanup.py")
-    if not os.path.exists(path):
-        print(f"  ⚠️ cleanup ledger set but owned_cleanup.py not found; {app_name} not recorded")
-        return
-    spec = importlib.util.spec_from_file_location("owned_cleanup", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    module.record(ledger, app_name)
-
-
 def _create_app(api, app_name, description, scopes):
     body = {"name": app_name, "description": description}
     resp = api("POST", "/api/2.0/apps", dict(body, user_api_scopes=scopes) if scopes else body)
@@ -1423,7 +1407,6 @@ def step_create_app_and_find_sp(ctx):
     resp, note = _create_app(api, app_name, description, scopes)
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
-        _record_owned_app(ctx, app_name)
         app_url = _noted_app_url(app_url, resp.json())
     elif "already exists" in resp.text.lower():
         print(f"App exists: {app_name}")
