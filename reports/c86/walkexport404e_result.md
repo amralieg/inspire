@@ -6,3 +6,4 @@ R03_export PASS walk run 752073161839494 (my-aws) at 1440x900 and 1280x800 with 
 FIX fix/c90_walkexport404e @ 2da8a10c1 (walk script + fail-first dry-run case "only the run-level Download menu exists", failed before, 7/7 pass after; noCompanyNames 9/9, notebook cmp ok, bundle no diff). Closing grep: the old regex existed only at walkdocsexport404.mjs.
 CLEANUP D-33 deleted: App inspire-c89-walkexport404 (DELETING), schema c89_walkexport404_tmp, install folder /Workspace/Shared/inspire-ai/apps/inspire-c89-walkexport404, walk folders c90_walkexport404d and c90_walkexport404e. Created no jobs/alerts/dashboards/Genie spaces besides the three submitted walk runs.
 Not worked on: other REQ rows, Medium or lower issues.
+DONE 621c385f6
