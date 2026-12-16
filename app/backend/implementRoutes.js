@@ -3956,16 +3956,30 @@ function registerImplementRoutes(app, deps) {
       const target = `/${dir}/${name}`;
       await oneSavePerRun(String(sid), async () => {
         const volume = target.startsWith('/Volumes/');
-        if (volume) await dbFetch(req.dbHost, token, `/api/2.0/fs/directories${target.replace(/\/[^/]+$/, '').split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT' });
-        else await dbFetch(req.dbHost, token, '/api/2.0/workspace/mkdirs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target.replace(/\/[^/]+$/, '') }) });
+        const refuseDocSave = async (resp, lead) => {
+          const why = await resp.text().catch(() => '');
+          // REQ-620: the 403 the browser sees is the same for every refusal, so the workspace's own answer goes to the App log.
+          if (PM_ERROR.accessDenied(why)) {
+            console.warn(`docs/save: the workspace refused ${lead} for ${target.replace(/\/[^/]+$/, '')} (HTTP ${resp.status}): ${why.slice(0, 300)}`);
+            throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
+          }
+          let detail = '';
+          try { detail = String(JSON.parse(why).message || '').slice(0, 200); } catch { /* not JSON */ }
+          throw I.badRequest(`${lead} (HTTP ${resp.status}${detail ? `: ${detail}` : ''}).`, 502);
+        };
+        if (volume) {
+          const made = await dbFetch(req.dbHost, token, `/api/2.0/fs/directories${target.replace(/\/[^/]+$/, '').split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT' });
+          if (!made.ok) await refuseDocSave(made, 'The Documents folder could not be created');
+        }
+        else {
+          // REQ-620: a refused folder create used to be ignored, so the import after it failed with a bare 404; the folder create's own answer is the cause.
+          const made = await dbFetch(req.dbHost, token, '/api/2.0/workspace/mkdirs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target.replace(/\/[^/]+$/, '') }) });
+          if (!made.ok) await refuseDocSave(made, 'The Documents folder could not be created');
+        }
         const saved = volume
           ? await dbFetch(req.dbHost, token, `/api/2.0/fs/files${target.split('/').map(encodeURIComponent).join('/')}?overwrite=true`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes })
           : await dbFetch(req.dbHost, token, '/api/2.0/workspace/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: target, format: 'AUTO', content: encoded, overwrite: true }) });
-        if (!saved.ok) {
-          const why = await saved.text().catch(() => '');
-          if (PM_ERROR.accessDenied(why)) throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
-          throw I.badRequest(`The file could not be saved (HTTP ${saved.status}).`, 502);
-        }
+        if (!saved.ok) await refuseDocSave(saved, 'The file could not be saved');
         if (useCaseIds.length) {
           const table = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
           const parameters = [{ name: 'sid', value: String(sid), type: 'STRING' }, { name: 'ids', value: JSON.stringify(useCaseIds), type: 'STRING' }];

@@ -1,0 +1,7 @@
+walk620h (REQ-620 R04/R05, C86-DOCSAVE-FOLDER), my-gcp, App inspire-c86-walk620f, build d2ab2b758 (fix/c86_walk620f)
+First walk run 71283659881079 (viewports desktop 1440x900, laptop 1280x800), results in walk620f_20261215T201834Z/shots:
+REQ-620_R04 desktop FAIL clicked Select all, Generate docs for 20, Next x8, Generate 3 files; 0 ready, 3 failed; 403 {"error":"The App cannot write into this run's Documents folder."}; shot REQ-620_R04_desktop_light.png; run 71283659881079
+REQ-620_R05 desktop FAIL Each use case, Generate 61 files; 0 ready, 61 failed, same 403; shot REQ-620_R05_desktop_light.png; run 71283659881079
+REQ-620_R04 laptop FAIL same 403, 3 failed; shot REQ-620_R04_laptop_light.png; run 71283659881079
+REQ-620_R05 laptop FAIL same 403, 61 failed; shot REQ-620_R05_laptop_light.png; run 71283659881079
+Upstream cause (not an App code fault): the run's Documents folder (/Workspace/Users/<test principal>/inspire_output/live_walk) belongs to another principal; its ACL (checked with workspace get-permissions) lists earlier Apps' service principals but not this App's (7c8e0428...). The workspace folder create answered access-denied and the fixed App code (d2ab2b758) correctly reported 403 "cannot write into this run's Documents folder" instead of a bare 404. This is the product's designed answer (backend/lib/permissions.js tells the owner to grant the App CAN_EDIT). Fix applied to the fixture: PATCH /api/2.0/permissions/directories/3644987907334810 gave the App's service principal CAN_EDIT. No code change, so no new test.
