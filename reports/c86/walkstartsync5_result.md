@@ -1,0 +1,6 @@
+R00-INSTALL PASS scratch/c90_walkstartsync5 @ origin/dev e30ea6e91 (v1.6.2 rc build) installed through the workspace installer on App inspire-c91-walkstartsync5 (my-adp), install run 93626122659783 SUCCESS, no App-SP job running first (fresh App); served asset index-B89Kfxt_.js.
+R-DISCOVER WAITING-ROW Discover launched from the journey walk (run 563761309411252, session 1797383560962111344), Discover run 921618588666768 RUNNING. W09 flagged 500 on GET /api/inspire/run-figures and /value/answers right after launch (session table not yet created, TABLE_OR_VIEW_NOT_FOUND): a fresh-install race, not judged here, noted for the coordinator.
+R07-GENIE NOT RUN waiting on Discover (use cases for session 1797383560962111344). Next: fetch use case ids from GET /api/inspire/usecases, then walkstartsync6.mjs --row genie --session 1797383560962111344 (script is on scratch/c90_walkstartsync3).
+R08-IMPLEMENT NOT RUN waiting on Discover; body from the Discover result.
+Scratch to delete at the end (D-33): App inspire-c91-walkstartsync5; schemas amrali_semunity.c91_ws5_src, amrali_semunity.inspire_c91_ws5, walkstartsync4's leftover amrali_semunity.inspire_c90_ws4 (volume rel holds a 358 MB tar); workspace folders inspire_install/c91_walkstartsync5 and walks_c91ws5; walk jobs are finished submit runs.
+WAITING 921618588666768 run R07 then R08 once Discover has use cases
