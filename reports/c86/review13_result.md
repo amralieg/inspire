@@ -8,3 +8,4 @@ R3 PASS optional=1: only the ResultsPage loadArtifacts probe sends it (app/front
 R4 PASS tests: branch 9/9 pass (valueTotalsAccepted, workspaceFolders); with the origin/dev inspireFeedback.js and server.js, 3 of them fail (DELTA_TABLE_NOT_FOUND, "Table or view not found", optional probe): they fail first, then pass.
 R5 PASS gates: noCompanyNames pass; notebook cmp identical; bundle-agent-notebook leaves no diff; merge-tree with origin/dev clean. premerge-check.sh 11/13: the 2 failures are only the root-tree checks, caused by the reports/ folder in docs commit 39f8502eb. The root tree of code commit faef82ba2 is clean, so the merge must drop reports/ as usual.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No live walk: this is a diff review.
+DONE 29853ce04
