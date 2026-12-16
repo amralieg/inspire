@@ -1255,6 +1255,21 @@ import re
 import time
 
 CHAT_TASK = "llm/v1/chat"
+
+
+def _chat_content_text(content):
+    """Text of a chat message content: a string, or a list of content parts (strings or {"type": "text", "text": ...})."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        if content.get("type", "text") != "text":
+            return ""
+        return _chat_content_text(content.get("text") if content.get("text") is not None else content.get("content"))
+    if isinstance(content, (list, tuple)):
+        return "".join(_chat_content_text(part) for part in content)
+    return str(content)
 NOT_CHAT_MODEL = re.compile(r"embed|\bbge\b|\bgte\b|rerank|whisper|\btts\b|image|moderation|guard", re.I)
 CHAT_UNUSABLE_STATUS = (400, 401, 403, 404)
 CHAT_BUSY_STATUS = (429, 503)
@@ -1333,7 +1348,7 @@ def _complete_with_chat_model(host, token, prompt, preferred="", http=None, slee
             tried.append(f"{model} (HTTP {resp.status_code}: {resp.text[:160]})")
             continue
         data = resp.json()
-        raw = ((((data.get("choices") or [{}])[0] or {}).get("message") or {}).get("content") or "").strip()
+        raw = _chat_content_text((((data.get("choices") or [{}])[0] or {}).get("message") or {}).get("content")).strip()
         if not raw:
             tried.append(f"{model} (empty answer)")
             continue
