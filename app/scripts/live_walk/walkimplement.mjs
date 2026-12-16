@@ -14,7 +14,9 @@ export function nextAction(names) {
   return null;
 }
 
-async function names(page) { return page.getByRole('button').evaluateAll((l) => l.filter((b) => b.offsetParent).map((b) => (b.getAttribute('aria-label') || b.innerText || '').trim().slice(0, 60)).filter(Boolean)); }
+// Pure: names of the controls that can be pressed now. A button that is disabled (the final one is, while "Checking access..." runs) is not an action yet.
+export function enabledNames(list) { return list.filter((b) => !b.disabled && b.ariaDisabled !== 'true').map((b) => b.name).filter(Boolean); }
+async function names(page) { return enabledNames(await page.getByRole('button').evaluateAll((l) => l.filter((b) => b.offsetParent).map((b) => ({ name: (b.getAttribute('aria-label') || b.innerText || '').trim().slice(0, 60), disabled: b.disabled, ariaDisabled: b.getAttribute('aria-disabled') })))); }
 
 async function main() {
   const a = args();
@@ -34,7 +36,7 @@ async function main() {
     for (let step = 0; step < 12; step++) {
       for (const o of OUTPUTS) { const c = page.locator(`[data-output="${o}"]`).first(); if (await c.count()) { const on = await c.getAttribute('aria-pressed') ?? await c.getAttribute('aria-checked'); if (on === 'false') await c.click().catch(() => {}); } }
       let act = nextAction(await names(page));
-      for (let w = 0; !act && w < 45; w++) { await page.waitForTimeout(2000); act = nextAction(await names(page)); } // the last step checks access first
+      for (let w = 0; !act && w < 45; w++) { await page.waitForTimeout(2000); act = nextAction(await names(page)); } // the last step checks access first: its button stays disabled until the check ends
       await shot(`I1${String(step).padStart(2, '0')}_step`);
       if (act === 'build') { await page.getByRole('button', { name: BUILD }).click(); await settle(page, 5000); await shot('I90_submitted'); rag = 'PASS'; detail = 'Build with these choices pressed'; break; }
       if (act === 'next') { await page.getByRole('button', { name: NEXT }).click(); await settle(page, 2000); continue; }
