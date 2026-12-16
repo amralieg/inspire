@@ -11,3 +11,6 @@
 - Never print the token; never commit hosts, tokens or workspace names.
 - One-row walks (REQ-1085, `rowwalk.mjs`): `walk812`, `walkc65006`, `walkcaseplan400`, `walkvaluenodata`, `walkdocsexport404`, `walkstartsync`, `walkaud03`, `walk593a`, `walk634`. Each exports a spec; `expect()` returns failures, so a missing element is FAIL. Row args are listed at the top of each script (`--session`, `--uc`, `--unreadable`, `--genapp`...). Dry-run tests with fixture pages: `test/*.test.mjs` (also run by `frontend/test/liveWalkDryRun.test.mjs`).
 - Document walks (`walk620.mjs`, `journey_docs.mjs`) on an older run: pass `--grant-folder <run's business folder> --app-sp <App service principal client id>`; docs/save writes with the App's own token and needs CAN MANAGE there (REQ-620). `fixture.mjs` holds the step; the walk stops red with the workspace answer if the grant is refused.
+
+## Cleanup (C93-CLEANUP-COLLISION)
+Delete a walk's Apps and jobs only through `owned_cleanup.py`: record each name when you create it (`--record NAME`), then pass the exact names to clean up. It prints a dry-run list first, refuses any name you did not record and any `inspire-live-walk-sales*` App, and deletes only with `--execute`. Never list and filter by prefix or glob.
