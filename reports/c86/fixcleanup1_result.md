@@ -3,3 +3,4 @@ NOTE not changed (installer decided behaviour): inspire_setup.py old-bundle swee
 CLEANUP: this builder created no workspace assets (no Apps, jobs, alerts, dashboards or Genie spaces).
 Not walked: no live walk, since no UI or installed build changed.
 Lines: +111 src/tests, -0.
+DONE d18f51835e
