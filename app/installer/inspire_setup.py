@@ -2391,6 +2391,18 @@ def _grant_system_model(api, sp, name, service=None):
             "so the App may be covered already.")
 
 
+def _grant_app_warehouse(ctx):
+    """C93-APPSP-WAREHOUSE: the App's own service principal holds CAN_MANAGE on the picked warehouse in every install mode, so Implement can
+    attach it to the Apps it creates and its access check passes. Schema mode used to return before this grant."""
+    sp, warehouse_id = ctx.get("NEW_SP_APP_ID"), ctx.get("WAREHOUSE_ID")
+    if not (sp and warehouse_id):
+        return
+    resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
+                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
+    print("  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
+          f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}")
+
+
 def step_grant_permissions(ctx):
     users = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                        {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]})
@@ -2399,6 +2411,7 @@ def step_grant_permissions(ctx):
     if users.status_code != 200:
         GRANTS_FAILED["Compute → SQL Warehouses → Permissions: give the users group Can use"] = _api_message(users)
     _grant_builder(ctx)
+    _grant_app_warehouse(ctx)  # C93-APPSP-WAREHOUSE: every install mode, schema mode returns below
     if ctx.get("SCHEMA_MODE"):
         return _schema_mode_access(ctx)
     new_sp_app_id = ctx.get("NEW_SP_APP_ID")
@@ -2410,15 +2423,6 @@ def step_grant_permissions(ctx):
 
     if new_sp_app_id and warehouse_id:
         sp = new_sp_app_id
-        resp = api(
-            "PATCH",
-            f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
-            {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
-        )
-        print(
-            "  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
-            f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}"
-        )
         visible, owners = set(ctx["available_catalogs"]), {}
         try:
             for cat in w.catalogs.list():
