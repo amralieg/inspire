@@ -1,4 +1,6 @@
 # fixe2e01n result (REQ-E2E-01 B06)
 Setup: dev merged into fix/c93_fixe2e01k (merge commit, dist rebuilt). Release v1.6.2 built locally from this commit (assets re-pinned for app_shell), staged in a scratch volume, copied to workspace folder inspire-install-c93-fixe2e01n; installer first run failed only because App compute was slow to start (still STARTING after 5 min), re-submitted.
 Scratch assets (D-33, to delete): App inspire-c93-fixe2e01n; schema amrali_cat.c93_fixe2e01n_tmp (volume rel); schema amrali_cat.inspire_c93_fixe2e01n; workspace folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c93-fixe2e01n; jobs created by the installer and by the MVP build.
-WAITING 42324577942436 installer re-run on my-gcp (App inspire-c93-fixe2e01n); next: verify setup wizard skipped via defaults endpoint, start a build from the Run page, then MVP walk B06
+INSTALL PASS App inspire-c93-fixe2e01n installed via workspace installer run 42324577942436 (TERMINATED SUCCESS); /api/health build dc6e11c (merge commit), agent v1.6.2; walk SP granted USE CATALOG/USE SCHEMA+SELECT on the source schema.
+W01-W09,M01 PASS desktop 1440x900 walk run 87946316362582 (journey start phase, wizard shown and completed, Discover launched): session 1797397488593764176, discover run 775641220840122.
+WAITING 775641220840122 Discover run for session 1797397488593764176 (my-gcp); next: journey --phase review --session 1797397488593764176, then mvp.mjs build one MVP, then B06 at 1440x900 and 1280x800
