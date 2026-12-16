@@ -1,0 +1,8 @@
+Build: origin/dev 22b3898d0 built to release v1.6.2-rc.9 (local files), installed through the workspace installer on scratch App inspire-c91-walkw0509 (my-gcp, https://inspire-c91-walkw0509-8259555029405006.gcp.databricksapps.com). Served assets index-B89Kfxt_.js / index-DW2VG1eW.css = the zip's build. Fixture schema c91_walkw0509_fx: orders, customers readable by the App, shipments passed as --unreadable. Walk runs desktop 629944101148921 (1440x900), laptop 270331742481296 (1280x800); journey.mjs --phase start --unreadable shipments --ttfuc. All rows: console 0, page errors 0, 4xx/5xx 0, one screenshot per row (shots/<row>_<viewport>_light.png).
+W03 PASS desktop+laptop: Data step, Let me choose, ticked orders and customers only; shipments listed with no checkbox (run 629944101148921 / 270331742481296, build 22b3898d0)
+W05 PASS desktop+laptop: Classify Next enabled with 2 readable tables, Links step shown (same runs)
+W06 PASS desktop+laptop: Filters step shown (same runs)
+W07 PASS desktop+laptop: Domains grouping finished, Next enabled (same runs)
+W08 PASS desktop+laptop: Review and start shown, one run ticked (same runs)
+W09 PASS desktop 162.2 s, laptop 162.2 s to first [data-live-use-case] card on the Monitoring board, under the unchanged 20-min bar (1200 s)
+Note: first walks (runs 399986596304473, 982324494046537) FAILED W03 because the fixture gave the App service principal no SELECT, so every table showed "Let go/inspire read" with no checkbox. Fixture grant error, not a product defect; fixed by granting USE SCHEMA on the fixture schema plus SELECT on orders and customers to the App.
