@@ -28065,8 +28065,7 @@ def implement_vision_endpoints() -> list:
 
 def implement_vision_verdict(reply) -> tuple:
     content = ((((reply or {}).get("choices") or [{}])[0] or {}).get("message") or {}).get("content")
-    text = content if isinstance(content, str) else "".join(str(part.get("text") or "") for part in content or []
-                                                           if isinstance(part, dict) and part.get("type") == "text")
+    text = chat_content_text(content)
     cleaned = clean_json_response(text, want=dict) if text else ""
     try:
         parsed = json.loads(cleaned) if cleaned else None
