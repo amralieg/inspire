@@ -13,6 +13,11 @@ export const spec = {
     c.ok(srcs.some((s) => /\/assets\/[^/]+\.js$/.test(s)), 'no built asset script is served');
     if (a.entry) c.ok(srcs.some((s) => s.endsWith(a.entry)), `served entry asset is not ${a.entry}`);
     const btn = (n) => page.getByRole('button', { name: n, exact: true });
+    // the generated App lands on Genie (REQ-506): switch to Screen, then pick "Work the list" when the mission card is shown
+    const screen = page.locator('[data-mode="screen"]');
+    if (await screen.count() && (await screen.first().getAttribute('aria-pressed')) !== 'true') { await screen.first().click(); await page.waitForTimeout(1500); }
+    const work = page.locator('[data-welcome-choice="screen"]');
+    if (await work.count()) { await work.first().click(); await page.waitForTimeout(1500); }
     // the card may start behind a "One by one" toggle; open it when present
     const one = btn('One by one');
     if (await one.count() && (await one.first().getAttribute('aria-pressed')) !== 'true') await one.first().click();
