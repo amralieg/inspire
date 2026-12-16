@@ -177,7 +177,8 @@ const cellLoop = async (fn) => {
 const dlg = (page) => page.locator('[role=dialog]');
 const ucTitles = async (page) => (await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
 // the use case for value: the first row that still offers Calculate value (the run values some rows itself), else the first row
-async function openReview(ctx) {
+async function openReview(ctx, cold = false) {
+  if (cold) await ctx.page.goto('about:blank'); // a hash change inside the loaded App is instant: R01 times a cold load
   const t0 = Date.now();
   await ctx.page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await visible(ctx.page.getByRole('checkbox', { name: /^Select / }), 60000);
@@ -210,7 +211,7 @@ async function stepThrough(page, finalName, { tick = false } = {}) {
 }
 async function reviewScreens(ctx, uc, writes = true) {
   const { page } = ctx;
-  await row(ctx, 'R01_list', 'Review: use case list opens', async () => { const ms = await openReview(ctx); return { count: (await ucTitles(page)).length, ...timed(ms) }; });
+  await row(ctx, 'R01_list', 'Review: use case list opens', async () => { const ms = await openReview(ctx, true); return { count: (await ucTitles(page)).length, ...timed(ms) }; });
   await row(ctx, 'R02_detail', `Review: use case detail (${uc})`, async () => {
     const t0 = Date.now();
     await page.getByText(uc, { exact: true }).first().click();
@@ -224,6 +225,7 @@ async function reviewScreens(ctx, uc, writes = true) {
     const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /Calculate value/ : /Edit value/ }).first();
     const t0 = Date.now();
     await calc.click(); await visible(dlg(page));
+    await page.getByText(/^Reading your data/).first().waitFor({ state: 'hidden', timeout: 60000 }).catch(() => {}); // the first page is ready when the data read ends
     const tm = timed(Date.now() - t0);
     if (!writes) return tm;
     // the Discover run already values every row, so the row offers Edit value; Recalculate there opens the Calculate value wizard
@@ -262,6 +264,7 @@ if (phase === 'review') {
       await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
     await openReview(ctx0);
+    meta.assets = await ctx0.page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop())); writeFileSync(`${out}/served_assets.txt`, meta.assets.join('\n'));
     const uc = await pickUc(ctx0);
     meta.uc = uc; note(`picked use case: ${uc}`);
     await reviewScreens(ctx0, uc, !a['read-only']); // --read-only: value dialog opened, never Recalculate/Accept
