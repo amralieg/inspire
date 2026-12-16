@@ -135,6 +135,7 @@ test('C86-VALUE-RECORDS0: before the case plan is in, Records counted shows the 
   assert.doesNotMatch(v.text, /^0$/);
   assert.match(v.text, /4[.,]?2|4,200,000/);
   assert.equal(v.source, 'data');
+  assert.equal(v.sub, 'records in scope', 'the sub-label is the volume term\'s own unit, not "a year"');
   // With the plan in, the plan's yearly groups still win.
   assert.match(by(boxes(base), 'volume').text, /12/);
 });
