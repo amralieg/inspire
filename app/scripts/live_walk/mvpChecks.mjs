@@ -1,0 +1,28 @@
+// Pure verdicts for the Open MVP page rows B05 and B06 (REQ-E2E-01), kept apart from the browser so fixtures can pin them.
+// Input is text read from the page: `summary` is the "Build summary" region, `body` the whole page, `alerts` the role=alert texts.
+// Build warnings ("Notebook: No data yet ...") are legitimate content on a built page, so they are never matched as an empty shell.
+const SUMMARY_EMPTY = /No MVP started yet|Loading the build|building now/i;
+const SUMMARY_READY = /(\d+) of \d+ MVPs? ready/i;
+const ALERT_BAD = /Build failed|The request failed/i;
+// Asset state labels the Build page shows in error tone (frontend/src/lib/implementControl.js).
+const ASSET_BAD = /Compute failed|Cannot read|In the trash|Check failed|Runs unknown|App (?:crashed|error|failed)/i;
+
+export function mvpPageData({ summary = '', alerts = [] }) {
+  if (!summary.trim()) return { rag: 'FAIL', cause: 'empty shell: no Build summary on the page' };
+  const bad = ALERT_BAD.exec(alerts.join(' / '));
+  if (bad) return { rag: 'FAIL', cause: `page alert shows "${bad[0]}"` };
+  const ready = SUMMARY_READY.exec(summary);
+  if (SUMMARY_EMPTY.test(summary) || !ready) return { rag: 'FAIL', cause: `empty shell: Build summary reads "${summary.replace(/\s+/g, ' ').slice(0, 80)}"` };
+  if (!Number(ready[1])) return { rag: 'FAIL', cause: `no MVP ready: "${ready[0]}"` };
+  return { rag: 'PASS' };
+}
+
+// E2E-01 spec (app/docs/requirements/ledger.md): "run MVP -> App/dashboard/Genie/alert green". Green = App Running, Genie Agent Live, no asset in an error state.
+export function mvpAssetsGreen({ body = '' }) {
+  const text = body.replace(/\s+/g, ' ');
+  const bad = ASSET_BAD.exec(text);
+  if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}"` };
+  const missing = [['App', /App\W{0,6}Running\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i]].filter(([, re]) => !re.test(text)).map(([n]) => n);
+  if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}` };
+  return { rag: 'PASS' };
+}

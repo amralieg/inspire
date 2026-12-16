@@ -1,5 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
 // Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build]. Own file; journey.mjs untouched.
+import { mvpPageData, mvpAssetsGreen } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -80,17 +81,25 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
   meta.openUrl = page.url().replace(APP, '');
 });
-await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
-  if (!/\/build\//.test(meta.openUrl || '')) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
+const readMvpPage = async () => {
+  if (!/\/build\//.test(meta.openUrl || '')) return null;
   await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
   await settle(page, 4000);
-  const text = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
-  const cells = await page.locator('table tbody tr, [role=row]').count();
-  const digits = (text.match(/\d[\d,.]*/g) || []).length;
-  meta.mvpPageText = text.slice(0, 600); meta.mvpPageRows = cells; meta.mvpPageNumbers = digits;
-  const empty = /No (data|results|rows)|Nothing to show|not found|Build failed|Loading/i.exec(text);
-  if (empty) return { rag: 'FAIL', cause: `page shows "${empty[0]}"` };
-  if (cells < 1 && digits < 5) return { rag: 'FAIL', cause: `empty shell: ${cells} rows, ${digits} numbers, ${text.length} chars` };
+  const body = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
+  const summary = await page.getByRole('region', { name: 'Build summary' }).first().innerText({ timeout: 5000 }).catch(() => '');
+  const alerts = await page.locator('[role=alert]').allInnerTexts();
+  meta.mvpPageText = body.slice(0, 600); meta.mvpSummary = summary.replace(/\n+/g, ' / ');
+  return { body, summary, alerts };
+};
+let mvpPage;
+await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
+  mvpPage = await readMvpPage();
+  if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
+  return mvpPageData(mvpPage);
+});
+await row('B06_mvp_assets_green', 'The built MVP assets are green: App Running, Genie Agent Live, none in an error state', async () => {
+  if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
+  return mvpAssetsGreen(mvpPage);
 });
 res.meta = meta; res.save();
 await browser.close();
