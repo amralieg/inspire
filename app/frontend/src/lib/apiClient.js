@@ -63,6 +63,13 @@ const NETWORK_RETRY_MS = 700;
 // still 401: one reload per minute lets the Apps sign-in round trip restore the page (the hash keeps it), then the 401 reaches the caller (FX-39b banner).
 const SIGN_IN_RETRY_MS = 1000;
 const RELOAD_KEY = 'inspire.signInReload';
+// REQ-1234: the reload drops the open Start wizard (page state). The page that holds the wizard marks it open here; one made within a few seconds of the sign-in reload opens it again (its draft is kept).
+const WIZARD_KEY = 'inspire.wizardOpen';
+const RELOAD_RESUME_MS = 15000;
+export const markWizardOpen = (open) => { try { if (open) globalThis.sessionStorage?.setItem(WIZARD_KEY, '1'); else globalThis.sessionStorage?.removeItem(WIZARD_KEY); } catch { /* storage off */ } };
+export const wizardOpenAfterReload = () => {
+  try { return globalThis.sessionStorage?.getItem(WIZARD_KEY) === '1' && Date.now() - Number(globalThis.sessionStorage?.getItem(RELOAD_KEY) || 0) < RELOAD_RESUME_MS; } catch { return false; }
+};
 export async function fetchRenewing(url, init, { read = true } = {}) {
   let resp = await fetch(url, init);
   if (resp.status !== 401 || !read || init?.headers?.[SHOWCASE_HEADER]) return resp;
