@@ -34311,6 +34311,9 @@ def implement_app_page_sources(pages, candidates=(), skip=()) -> list:
     texts = [str(d.get("sql") or "") for p in pages or [] if isinstance(p, dict) for d in (p.get("datasets") or []) if isinstance(d, dict)]
     # Another use case's page keeps what its own build gave it: its result table is read as is, and a view it already reads is App-owned.
     skip = {*skip, *(str(p.get("result_table") or "").replace("`", "") for p in pages or [] if isinstance(p, dict))}
+    # REQ-1233: a result table's companions (__segments, __assign, ...) are that use case's own outputs, granted and read as is like the
+    # result table; a scope view over one would rewrite the page's read of it and the App check would refuse the page every round.
+    skip |= {c for t in [t for t in skip if t] for c in implement_app_result_reads(t)}
     found = [t for t in implement_app_page_reads(pages) if t not in skip and not t.endswith("__implement_scope")]
     for name in candidates or ():
         parts = [part.strip() for part in str(name).replace("`", "").split(".")]
