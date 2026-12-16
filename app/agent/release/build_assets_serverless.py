@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 PART_BYTES = 8 << 20
@@ -97,6 +98,15 @@ def put(profile, path, data, fmt="RAW", language=None):
     cli(profile, "workspace", "import", path, "--format", fmt, "--overwrite", *extra, "--file", "/dev/stdin", stdin=data)
 
 
+def export(profile, path):
+    """A workspace file's bytes; RAW export is refused for files and stdout is not byte-exact, so go through --file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        target = os.path.join(tmp, "part")
+        cli(profile, "workspace", "export", path, "--format", "AUTO", "--file", target)
+        with open(target, "rb") as handle:
+            return handle.read()
+
+
 def submit(profile, ref, repo="."):
     sha = subprocess.run(["git", "-C", repo, "rev-parse", f"{ref}^{{commit}}"], capture_output=True, text=True, check=True).stdout.strip()
     me = json.loads(cli(profile, "current-user", "me", "-o", "json"))["userName"]
@@ -118,7 +128,7 @@ def fetch(profile, run_id, folder, out):
         raise SystemExit(f"run {run_id} is {state}, not SUCCESS; nothing is fetched")
     output = json.loads(cli(profile, "jobs", "get-run-output", str(run["tasks"][0]["run_id"]), "-o", "json"))
     want = json.loads(output["notebook_output"]["result"])
-    parts = [cli(profile, "workspace", "export", f"{folder}/assets.part{i:03d}", "--format", "RAW") for i in range(1, want["parts"] + 1)]
+    parts = [export(profile, f"{folder}/assets.part{i:03d}") for i in range(1, want["parts"] + 1)]
     names = unpack(join_parts(parts, want), out)
     print(f"assets unpacked into {out}: {len(names)} entries, tar sha256 {want['sha256']}")
     cli(profile, "workspace", "delete", folder, "--recursive")
