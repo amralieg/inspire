@@ -25,3 +25,19 @@ test('RC7W-W8-02: opening Value across all runs leaves one box with the all-runs
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('REQ-616: the Value across all runs button toggles its panel (aria-expanded) and a second click closes it; it is never an inert control', async () => {
+  const ui = await openUi('choose', { sessions }, '', { mount });
+  try {
+    await ui.page.locator('[data-overall] [data-metric="value"]').waitFor({ timeout: 20000 });
+    const btn = ui.page.getByRole('button', { name: 'Value across all runs', exact: true });
+    assert.equal(await btn.getAttribute('aria-expanded'), 'false');
+    await btn.click();
+    await ui.page.locator('[data-value-all-panel]').waitFor({ timeout: 10000 });
+    assert.equal(await btn.getAttribute('aria-expanded'), 'true');
+    await btn.click();
+    await ui.page.locator('[data-value-all-panel]').waitFor({ state: 'detached', timeout: 10000 });
+    assert.equal(await btn.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
