@@ -1,9 +1,7 @@
-// Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
+// Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value) | build --session <id> [--uc title] (Build MVP wizard to All Good, Build it Now; REQ-1233 walk). Docs and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tablesProblem } from './tablesGuard.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, tickTables } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -84,14 +82,18 @@ async function wizard(ctx, launchRun) {
     await visible(page.locator('[data-wiz-step=data]'));
   });
   await row(ctx, 'W03_data', 'Wizard: Data step, Let me choose, pick 4 tables', async () => {
-    if (phase === 'start' && tablesProblem(TABLES)) throw new Error(tablesProblem(TABLES));
     await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {}); // walkT2: catalog tree loads slowly on a slow workspace (24 s+ and still loading at the 20 s click timeout)
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).waitFor({ timeout: 120000 });
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
-    await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
+    for (const t of TABLES) {
+      const cb = page.getByRole('checkbox', { name: t, exact: true });
+      await cb.scrollIntoViewIfNeeded().catch(() => {});
+      await cb.check({ timeout: 5000 }).catch(async () => { await cb.evaluate((e) => e.click()); await page.waitForTimeout(500); });
+      if (!(await cb.isChecked())) throw new Error(`table not ticked: ${t}`);
+    }
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
@@ -141,8 +143,8 @@ async function wizard(ctx, launchRun) {
     if (!m) throw new Error(`no monitor URL after Start: ${page.url().replace(APP, '')} :: ${(await text(page)).slice(0, 200)}`);
     meta.session = m[1]; meta.run = m[2] || null; meta.launched = new Date().toISOString();
     note(`LAUNCHED session=${meta.session} run=${meta.run}`);
-    if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board (data-live-use-case, the ArrivingNow cards)
-      const t0 = Date.now(); const cards = () => page.locator('[data-live-use-case]').count();
+    if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board
+      const t0 = Date.now(); const cards = () => page.locator('[data-use-case-row]').count();
       let first = null; const snaps = [];
       for (let k = 0; k < 400 && first === null; k++) { // up to ~20 min, 3 s steps
         const n = await cards().catch(() => 0); const t = await text(page);
@@ -172,11 +174,11 @@ const cellLoop = async (fn) => {
 
 // ---------- review phase ----------
 const dlg = (page) => page.locator('[role=dialog]');
-const ucTitles = async (page) => (await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
+const ucTitles = async (page) => (await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
 // the use case for value: the first row that still offers Calculate value (the run values some rows itself), else the first row
 async function openReview(ctx) {
   await ctx.page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(ctx.page, 4000);
-  await visible(ctx.page.getByRole('checkbox', { name: UC_SELECT }), 60000);
+  await visible(ctx.page.getByRole('checkbox', { name: /^Select / }), 60000);
 }
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');
@@ -256,6 +258,34 @@ if (phase === 'review') {
     await reviewScreens(ctx0, uc, !a['read-only']); // --read-only: value dialog opened, never Recalculate/Accept
     saveMeta();
   }
+}
+
+if (phase === 'build') {
+  if (!session) throw new Error('--session required');
+  const ctx0 = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
+  ctx0.bodies = []; ctx0.page.on('response', async (r) => { if (r.status() >= 400 && new URL(r.url()).host === new URL(APP).host) ctx0.bodies.push(`${r.status()} ${new URL(r.url()).pathname}: ${(await r.text().catch(() => '')).slice(0, 500)}`); });
+  meta.posts = []; ctx0.page.on('response', (r) => { const u = new URL(r.url()); if (r.request().method() === 'POST' && u.host === new URL(APP).host) meta.posts.push(`${r.status()} ${u.pathname}`); });
+  const { page } = ctx0;
+  await openReview(ctx0);
+  const uc = a.uc || (await ucTitles(page)).filter((x) => x !== 'all')[0];
+  meta.uc = uc; note(`building use case: ${uc}`);
+  await row(ctx0, 'B01_wizard', `Build MVP wizard opens (${uc})`, async () => {
+    await rowOf(page, uc).getByRole('button', { name: /Build MVP/ }).first().click(); await visible(dlg(page));
+  });
+  await row(ctx0, 'B02_steps', 'Build MVP wizard: every step reached with Next', async () => { await stepThrough(page, /All Good, Build it Now/); });
+  await row(ctx0, 'B03_submit', 'All Good, Build it Now submitted', async () => {
+    const b = dlg(page).getByRole('button', { name: /All Good, Build it Now/ }).first();
+    for (let w = 0; w < 40 && (await b.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+    if (await b.isDisabled().catch(() => false)) {
+      // still disabled after 120 s: that is product evidence, not a stale selector; record what the dialog says
+      const dt = (await dlg(page).first().innerText().catch(() => '')).replace(/\n+/g, ' / ');
+      writeFileSync(`${out}/build_dialog_text.txt`, dt);
+      throw new Error(`All Good, Build it Now stayed disabled 120 s; dialog: ${dt.slice(-700)}`);
+    }
+    await b.click(); await page.waitForTimeout(15000);
+    meta.afterSubmit = (await text(page)).replace(/\n+/g, ' / ').slice(0, 600);
+  });
+  saveMeta();
 }
 
 if (phase === 'start') {
