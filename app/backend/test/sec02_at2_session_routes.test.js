@@ -88,7 +88,7 @@ test('a first-run database with no use case table answers genie-progress as 0 of
 // C75-VALUETOTALS-403: the scope read of the one session check failed (busy or refused read as the App) and was read as an empty scope, so a person
 // who can open the session got 403 "you did not launch it" with no table named on value/totals and every route that shares refuseHiddenSession.
 // The scope is read again as the person; a read that fails every time is an error, never the "you did not launch it" refusal.
-const scopeReadFailing = (failures) => {
+const scopeReadFailing = (failures, message = '[INSUFFICIENT_PERMISSIONS] scope read refused') => {
   const base = global.fetch;
   let left = failures;
   global.fetch = async (url, opts = {}) => {
@@ -96,7 +96,7 @@ const scopeReadFailing = (failures) => {
     try { statement = String(JSON.parse(opts.body).statement || ''); } catch { statement = ''; }
     if (/^\s*SELECT session_id, catalogs, schemas_str, tables_str FROM/.test(statement) && /LIMIT 1/.test(statement) && left > 0) {
       left -= 1;
-      return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message: '[INSUFFICIENT_PERMISSIONS] scope read refused' } } });
+      return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message } } });
     }
     return base(url, opts);
   };
@@ -122,3 +122,28 @@ test('C75-VALUETOTALS-403: a scope read that always fails is an error, not "you 
     assert.match(got.text, /scope read refused/);
   } finally { restore(); }
 });
+
+// REQ-1410: on a fresh install the first Discover launch is in the launch ledger before __inspire_session exists. The scope read of the one session
+// check then fails with TABLE_OR_VIEW_NOT_FOUND: that is "no scope yet" (the launcher still sees the run, the read answers empty), never a 500.
+// Any other failure of the same read stays an error.
+// Each case has its own session id: an allowed session is cached per person, so one id would hide the scope read from the later cases.
+let nextSid = 9100;
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  test(`REQ-1410 ${route}: a missing __inspire_session table answers 200 empty for the launcher`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.LAUNCHER }); } finally { restore(); }
+    assert.equal(got.status, 200, got.text.slice(0, 300));
+    assert.doesNotMatch(got.text, /TABLE_OR_VIEW_NOT_FOUND/);
+  });
+  test(`REQ-1410 ${route}: any other scope read error stays a 500`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[INTERNAL_ERROR] scope read exploded');
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.LAUNCHER }); } finally { restore(); }
+    assert.equal(got.status, 500, got.text.slice(0, 300));
+  });
+}
