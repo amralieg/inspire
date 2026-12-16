@@ -143,8 +143,8 @@ async function wizard(ctx, launchRun) {
     if (!m) throw new Error(`no monitor URL after Start: ${page.url().replace(APP, '')} :: ${(await text(page)).slice(0, 200)}`);
     meta.session = m[1]; meta.run = m[2] || null; meta.launched = new Date().toISOString();
     note(`LAUNCHED session=${meta.session} run=${meta.run}`);
-    if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board
-      const t0 = Date.now(); const cards = () => page.locator('[data-use-case-row]').count();
+    if (a.ttfuc) { // REQ-590: seconds from pressing Start until the first use case card shows on the Monitoring board (data-live-use-case, the ArrivingNow cards)
+      const t0 = Date.now(); const cards = () => page.locator('[data-live-use-case]').count();
       let first = null; const snaps = [];
       for (let k = 0; k < 400 && first === null; k++) { // up to ~20 min, 3 s steps
         const n = await cards().catch(() => 0); const t = await text(page);
