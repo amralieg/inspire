@@ -19,7 +19,7 @@ import tarfile
 import time
 
 PART_BYTES = 8 << 20
-SOURCE_PATHS = ("app/agent", "app/installer", "app/frontend/src/lib/docgen/fonts", "inspire_installer.py", "LICENSE", ":(exclude)app/agent/tests")
+SOURCE_PATHS = ("app/agent", "app/installer", "app/shared", "app/backend/lib/fxAverages.json", "app/frontend/src/lib/docgen/fonts", "inspire_installer.py", "LICENSE", ":(exclude)app/agent/tests")
 NOTEBOOK = """# Databricks notebook source
 import hashlib, io, json, os, platform, subprocess, sys, tarfile
 from databricks.sdk import WorkspaceClient
@@ -40,7 +40,7 @@ with open(f"{work}/probe.json", "w") as handle:
 done = subprocess.run([sys.executable, f"{work}/src/app/agent/release/build_assets.py", "--out", f"{work}/out", "--probe", f"{work}/probe.json",
                        "--cache", f"{work}/cache"], capture_output=True, text=True)
 print((done.stdout + done.stderr)[-3000:])
-assert done.returncode == 0, "build_assets.py failed"
+assert done.returncode == 0, "build_assets.py failed: " + (done.stdout + done.stderr)[-1200:].replace(chr(10), " | ")
 data = open(f"{work}/out/inspire-assets.tar", "rb").read()
 parts = [data[i:i + PART] for i in range(0, len(data), PART)]
 for index, part in enumerate(parts, 1):
