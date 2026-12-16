@@ -2,4 +2,7 @@
 MVP build run 59628210808299 (my-aws) TERMINATED SUCCESS. App https://inspire-c87-walk445e-7474654331476930.aws.databricksapps.com, session 1797374451162789108
 SUBMITTED post walks (my-aws, --keep, no --value-sql yet: no value SQL is on record, R04 needs one read from the review page value box): desktop run 858606120005723 (results /Workspace/Users/amr.ali@databricks.com/walks/post445o_desktop_20261216T042437Z), laptop run 290817732556752 (post445o_laptop_20261216T042449Z)
 NOT WORKED ON: R04 value SQL, R05 uninstall, D-33 cleanup (walk445l/m lists, generated MVP App, job 276580885924174, Genie space), other REQ rows, Medium or lower issues
-WAITING 858606120005723 when TERMINATED read R03 from both results.json (desktop run 858606120005723, laptop 290817732556752), derive the value SQL from the review page value box, rerun R04 with --value-sql --warehouse 7c313dcbcd3119c1, then the uninstall walk without --keep (R05), then D-33 cleanup
+R03a PASS 1440x900 Genie in the generated App answers: asked "How many rows does the main table hold?" in the Genie tab of https://inspire-live-walk-sales-2-7474654331476930.aws.databricksapps.com, answer "lead recovery queue holds 42 records" (747 chars); no console errors or 4xx/5xx; run 858606120005723 shot shots/R03_desktop.png
+R03b PASS 1280x800 same, run 290817732556752, shot shots/R03_laptop.png
+NOTE the generated-App gen walk inside both runs had T-APP-03 (rows/cards 0) and T-APP-04 (waitFor timeout 15s) FAIL at both viewports; not R03 rows, recorded for the coordinator, not worked (not in scope)
+WAITING 862005162317622 R04 desktop walk (candidate value SQL: sum value_at_stake of the latest run, not held back); when TERMINATED read R04 shown vs sql, then R05 uninstall, then D-33 cleanup
