@@ -14,3 +14,9 @@ test('openScreen is a no-op on the Screen view and on a page with no mode switch
   assert.equal(await rowsAfter(app(false), (p) => openScreen(p)), 1);
   const b = await chromium.launch({ args: ['--no-sandbox'] }); try { const p = await b.newPage(); await p.setContent('<p>x</p>'); assert.equal(await openScreen(p), false); } finally { await b.close(); }
 });
+test('EMPTY_STATE ignores the bare word empty and matches real empty-state text', async () => {
+  const { EMPTY_STATE } = await import('../openScreen.mjs');
+  assert.equal(EMPTY_STATE.test('Region (empty) Leads to recover 42'), false);
+  assert.equal(EMPTY_STATE.test('No records yet'), true);
+  assert.equal(EMPTY_STATE.test('Nothing to show'), true);
+});
