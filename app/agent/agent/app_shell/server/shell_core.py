@@ -109,7 +109,7 @@ CONFIDENCE_LEVELS = ("High", "Medium", "Low")
 LEVEL_ASK = "Give the reason for that level from the facts, and never give another level or a number for it."
 RECORD_STAKE = "value_at_stake"
 NO_ACCESS = re.compile(r"INSUFFICIENT_PERMISSIONS|PERMISSION_DENIED|permission denied|TABLE_OR_VIEW_NOT_FOUND|answered HTTP 403|"
-                       r"access denied|not authori[sz]ed|does not have .{0,120}(?:privilege|permission)", re.I)
+                       r"access denied|not authori[sz]ed|delegated credentials|permission to use the space|does not have .{0,120}(?:privilege|permission)", re.I)
 WRITE_ROUTE_NAMES = {"access-request", "records/act", "records/undo", "records/draft", "settings/save", "settings/run", "plan/decide", "money/rule",
                      "money/assumption", "scenario/save", "scenario/share", "scenario/choose", "plans/version", "feedback",
                      "agent/feedback", "genie/feedback", "forecast/override", "refresh"}
@@ -158,6 +158,13 @@ def card_waiting_text(owners) -> str:
     if owners and not named:
         return CARD_WAITING_INSPIRE
     return CARD_WAITING.format(owner=" or ".join(named) if named else "your data owner")
+
+
+def genie_refusal(error):
+    """C93-CHIP-GENIE403: a Genie refusal keeps its raw cause in the server log and goes on as the error that reaches the waiting-for-access path."""
+    if access_refusal(str(error)):
+        print(f"[APP-GENIE-ACCESS FIRED] {str(error)[:4000]}", file=sys.stderr, flush=True)
+    return error
 
 
 def waiting_for_access_body(error, owners=()) -> dict:
@@ -5080,7 +5087,10 @@ class Shell:
         space = self.genie_space(page)
         conversation = genie_conversation(conversation_id)
         ws, _who = self.workspace(headers)
-        return ws.genie_ask(space, question, conversation)
+        try:
+            return ws.genie_ask(space, question, conversation)
+        except QueryError as error:
+            raise genie_refusal(error)
 
     def genie_ask(self, headers: dict, data: dict) -> dict:
         question = str(data.get("question") or "").strip()
@@ -5183,7 +5193,12 @@ class Shell:
         space = self.genie_space(page)
         conversation, message = genie_ids(query)
         ws, who = self.workspace(headers)
-        out = ws.genie_message(space, conversation, message, row_limit=GENIE_PREVIEW_ROWS)
+        try:
+            out = ws.genie_message(space, conversation, message, row_limit=GENIE_PREVIEW_ROWS)
+        except QueryError as error:
+            raise genie_refusal(error)
+        if out.get("state") == "failed" and access_refusal(str(out.get("error") or "")):
+            raise genie_refusal(QueryError(out["error"]))
         if out.get("state") == "done" and out.get("text"):
             rows = out.get("rows") or []
             scope = self.genie_scope(ws, who, page)

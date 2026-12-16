@@ -108,6 +108,9 @@ def agent_shell(tmp_path, settings=None, ws=None, user_ws=None):
                          env={"DATABRICKS_WAREHOUSE_ID": "wh1", "DATABRICKS_HOST": "dbc-1.example.com"},
                          sp_factory=sp_factory, user_factory=user_factory)
     s.agent.executor, s.agent.sleep = Now(), lambda seconds: None
+    # C94-GENIE-TABLELIST-GATE: the viewer gate (SEC-02) is tested by tests/test_sec0*.py. The agent tests name no `sources` and send no token, so
+    # the fixture turns it off on its own Shell, whether or not conftest.py's autouse fixture is loaded (a run without it answered 403 on every route).
+    s.viewer_gate = lambda headers: None
     return s, ws, made
 
 
