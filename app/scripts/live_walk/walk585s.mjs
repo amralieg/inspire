@@ -11,6 +11,16 @@ const res = results(out, { walk: 'req585s-trace', catalog: a.catalog, schema: a.
 const browser = await launch();
 const text = (p) => p.locator('body').innerText();
 let red = 0;
+{ // install proof: setup wizard skipped (defaults endpoint) and served asset hash = build
+  const h = { Authorization: `Bearer ${process.env.WALK_TOKEN}` };
+  const d = await fetch(`${APP}/api/defaults`, { headers: h }); const dj = await d.text();
+  const idx = await (await fetch(`${APP}/`, { headers: h })).text();
+  const served = [...idx.matchAll(/assets\/(index-[\w-]+\.(?:js|css))/g)].map((m) => m[1]);
+  writeFileSync(`${out}/install_proof.txt`, `defaults status=${d.status}\n${dj.slice(0, 800)}\nserved=${served.join(',')}\nbuild=${a.hash || '?'}\n`);
+  const ok = d.status === 200 && /"envSkipsSetupWizard"\s*:\s*true/.test(dj) && (!a.hash || a.hash.split(',').every((x) => served.includes(x)));
+  console.log(`${ok ? 'PASS' : 'FAIL'} INSTALL envSkipsSetupWizard+hash served=${served.join(',')}`);
+  res.rows.push({ id: 'INSTALL', rag: ok ? 'PASS' : 'FAIL', failures: ok ? [] : ['see install_proof.txt'], consoleErrors: [], pageErrors: [], badResponses: [] }); res.save(); if (!ok) red++;
+}
 for (const [vi, viewport] of SCREENS.entries()) {
   const { context, page, log } = await openContext(browser, { viewport, theme: 'light' });
   // REQ-1234: Playwright trace of the whole viewport, plus an event log of loads, navigations and 401s with timestamps (the wizard must survive a sign-in reload).
