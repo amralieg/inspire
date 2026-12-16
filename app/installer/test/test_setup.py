@@ -858,6 +858,22 @@ class GrantPlanTest(unittest.TestCase):
         self.assertIn("GRANT USE CATALOG ON CATALOG `main` TO `account users`", str(raised.exception))
         self.assertNotRegex(str(raised.exception).lower(), r"schema mode|catalog mode")
 
+    def test_the_app_principal_gets_can_manage_on_the_warehouse_in_every_install_mode(self):
+        """C93-APPSP-WAREHOUSE: schema mode returned before the App principal's warehouse grant, so Implement's access check failed."""
+        for schema_mode in (False, True):
+            inner, _ = lakebase_api(catalog=((200, BOUND),), make_catalog=REFUSED_CATALOG)
+            seen = []
+
+            def api(method, path, body=None, inner=inner, seen=seen):
+                seen.append((method, path, body))
+                return inner(method, path, body)
+
+            notebook = "/Users/someone@example.com/inspire-ai/inspire-ai/x" if schema_mode else "/Shared/inspire-ai/dbx_inspire_ai_agent"
+            self.grant("all", schema_mode=schema_mode, api=api, notebook=notebook)
+            held = [b["access_control_list"][0] for m, path, b in seen if m == "PATCH" and path == "/api/2.0/permissions/sql/warehouses/wh"
+                    and b["access_control_list"][0].get("service_principal_name") == "SP"]
+            self.assertEqual(held, [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}], (schema_mode, held))
+
     def test_the_installer_grants_account_users_use_schema_on_the_inspire_schema_and_use_catalog_on_every_data_catalog(self):
         _, _, executed, said = self.grant(["sales", "finance"])
         sql = [text for text, _ in executed]
