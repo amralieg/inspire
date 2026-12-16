@@ -7,3 +7,4 @@ Fail-first: 45a9046c8^ -> 11 of 23 fail (incl. Genie-first, rows only exist afte
 Pre-push: noCompanyNames 9/9, notebook cmp ok, bundle script no diff. No frontend change.
 R01 PASS dash/alert/genie checks restored in walk634.mjs; fail-first on 45a9046c8 (9 fail) and 45a9046c8^ (11 fail), 23/23 on fix; dry-run only, no live walk
 R02 PASS visible-only row count; hidden-rows and Genie-first cases fail on parent, pass on fix
+DONE 206dc643b
