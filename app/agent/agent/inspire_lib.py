@@ -32408,6 +32408,23 @@ def implement_app_host(name: str) -> dict:
             "info": []}
 
 
+def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
+    """D-C90-03: the page tables of an App a build joins that another principal owns. This build's identity cannot grant the App read
+    access to them, so the build is refused up front with the table named, never left to fail late on 'cannot read a table it needs'."""
+    mine = str(me or "").strip().lower()
+    if not mine:
+        return []
+    found = []
+    for page in pages or ():
+        table = str((page or {}).get("result_table") or "").strip()
+        if not table or table in (t for t, _ in found):
+            continue
+        owner = str(owner_of(table) or "").strip()
+        if owner and owner.lower() != mine:
+            found.append((table, owner))
+    return found
+
+
 def implement_app_owner_tag(uc_id: str, session_id) -> str:
     return f"go/inspire use case {uc_id} (session {session_id})"
 
@@ -71430,6 +71447,11 @@ class JobLauncher:
         host.update(settings=settings, pages=pages)
         if not host["merged"]:
             return host
+        foreign = implement_foreign_page_tables(pages, self._implement_table_owner, self._implement_principal())
+        if foreign:
+            raise ImplementBlocked(f"the App {name} holds pages whose tables another principal owns ("
+                                   + "; ".join(f"{table} is owned by {owner}" for table, owner in foreign[:5])
+                                   + "), so this build cannot give the App access to them; build a new App for this use case")
         problems = core.settings_problems(dict(settings, version=core.SETTINGS_VERSION,
                                                jobs=implement_app_kept_jobs(settings, [p.get("id") for p in pages]),
                                                admin=" ".join(str(settings.get("admin") or "").split()) or self._implement_app_admin(context)),
@@ -72774,6 +72796,12 @@ class JobLauncher:
             self.logger.warning(f"[IMPLEMENT-PROTECTION] {warnings[-1]}")
             return None
         return implement_abac_policies(reply)
+
+    def _implement_table_owner(self, table: str) -> str:
+        try:
+            return str(self.w_client.tables.get(str(table).replace("`", "")).owner or "")
+        except Exception:
+            return ""
 
     def _implement_principal(self) -> str:
         try:

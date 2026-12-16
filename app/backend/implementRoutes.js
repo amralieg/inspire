@@ -397,7 +397,7 @@ function registerImplementRoutes(app, deps) {
     await Promise.all(I.IMPLEMENT_MERGE_OUTPUTS.map(async (name) => {
       const got = await Promise.all(registry[name].map((entry) => jsonOf(dbFetch, req.dbHost, req.dbToken, I.mergeTargetPath(name, entry.id))));
       const held = name === 'app' ? await Promise.all(got.map((app) => appSettingsOf(req, app))) : [];
-      targets[name] = registry[name].map((entry, i) => I.mergeTarget(name, entry, got[i], req.dbHost, held[i])).filter(Boolean);
+      targets[name] = registry[name].map((entry, i) => I.mergeTarget(name, entry, got[i], req.dbHost, held[i], process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '')).filter(Boolean);
     }));
     return targets;
   }

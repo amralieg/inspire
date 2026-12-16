@@ -94,6 +94,19 @@ test('the merge target says where its builder placed it', () => {
   assert.equal(I.mergeTarget('app', entry, got).placement, 'business');
 });
 
+test('REQ-E2E-01 / D-C90-03: an App another go/inspire install created is never offered as a merge target', () => {
+  const holder = { session_id: '42', use_case_id: 'N01-U01', use_case_name: 'Demand', app_access: 'sp', app_look: null, app_placement: 'domain',
+    updated_at: '2026-10-31T00:00:00Z' };
+  const entry = { id: 'inspire-acme-sales', holders: [holder] };
+  const app = (creator) => ({ ok: true, data: { name: 'inspire-acme-sales', creator, description: 'go/inspire use case N01-U01 (session 42): Demand' } });
+  const mine = '278b6f2f-7725-442c-beb0-64a58d329454';
+  const other = '3950874e-1111-4222-8333-944455556666';
+  assert.equal(I.mergeTarget('app', entry, app(other), '', null, mine), null, 'created by another install principal: not offered');
+  assert.equal(I.mergeTarget('app', entry, app(mine), '', null, mine).id, 'inspire-acme-sales', 'created by this install: offered');
+  assert.equal(I.mergeTarget('app', entry, app('person@example.com'), '', null, mine).id, 'inspire-acme-sales', 'built by a person: offered');
+  assert.equal(I.mergeTarget('app', entry, app(other), '', null, '').id, 'inspire-acme-sales', 'install principal unknown: nothing is hidden');
+});
+
 test('a decision list with nobody to act on shows as a note under Done, for this version only', async () => {
   const { mvpStages, DECISION_LIST_NOTES } = await lib('mvpProgress.js');
   assert.equal(DECISION_LIST_NOTES, 'decision_list', 'the record the agent writes');
