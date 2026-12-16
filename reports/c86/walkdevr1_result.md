@@ -1,0 +1,8 @@
+# walkdevr1 (REQ-574 per-use-case infographic, REQ-620 catalog/export of all use cases), my-gcp, origin/dev 22b3898d0
+Neither ledger row has live-check text (Live acceptance check column empty); checks taken from the asks: REQ-574 = each use case's infographic is listed, downloads, opens and looks like an infographic; REQ-620 = select all use cases, generate Excel, PDF (catalog), PowerPoint, infographic and open them. Both are covered by journey_docs.mjs (D02_overall, D03_single, D04 download, D05 view).
+REQ-574 BLOCKED not walked yet: install running (run 796273237351785), then Discover on fixture c91_walkdevr1_fx (customers, orders, shipments) is needed before journey_docs.mjs
+REQ-620 BLOCKED not walked yet: same dependency
+Setup done: release built from 22b3898d0 (tag v1.6.2-rc.9 stamp) in it/rel; install folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c91-walkdevr1 (assets tar copied by serverless job 219551744106483); fixture schema amrali_cat.c91_walkdevr1_fx (3 tables).
+Created (D-33, delete at the end): App inspire-c91-walkdevr1 (not yet created, installer running); folder inspire-install-c91-walkdevr1; schema amrali_cat.c91_walkdevr1_fx; walks/w91d_* folders to come; the Discover job of the App.
+NEXT: when run 796273237351785 ends: confirm the App is RUNNING and the wizard is skipped, journey.mjs --phase start --tables amrali_cat.c91_walkdevr1_fx.customers,orders,shipments, then --phase review --wait, then journey_docs.mjs --session <id> at 1440x900 and 1280x800, then D-33 cleanup.
+WAITING 796273237351785 install of inspire-c91-walkdevr1, then Discover start, review, journey_docs, cleanup
