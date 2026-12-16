@@ -9,3 +9,4 @@ R4 PASS credentials-denial test (f12 test file taken from 8921cadaf): fails on 0
 R5 PASS generated copies: cmp app/agent/agent vs app/ identical for dbx_inspire_ai_agent.ipynb, inspire_discover.ipynb, inspire_generate.ipynb, inspire_lib.py; node scripts/bundle-agent-notebook.mjs rc 0 and git status clean (app_shell.b64 and its pinned sha256/size in inspire_lib.py match).
 R6 PASS no customer names (node --test backend/test/noCompanyNames.test.js: 9 pass, 0 fail; no emails or local paths in added lines). DRY: one fixture line in the shared agent_shell, reused by f12; the conftest autouse stays for other unit tests (intended overlap, not a duplicate implementation).
 CLEANUP: none needed; this review created no App, job, alert, dashboard or Genie space. Evidence ran locally (review only, no serverless run).
+DONE 995e8aa55
