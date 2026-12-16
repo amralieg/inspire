@@ -1,0 +1,3 @@
+Install run 816514497093330 (my-adp, dev 22b3898d0) SUCCESS; App inspire-c91-walkdevr2 reused, RUNNING; served build sha 22b3898d0bc0 and asset index-B89Kfxt_.js match; no job of the App service principal was running.
+REQ-812_desktop PASS 1440x900 App inspire-c91-walkdevr2 build 22b3898d0 asset index-B89Kfxt_.js; opened #/review/<finished session> Overview tab; wave chart: 3+ dashed tier curves, 4 tier names, sized bubbles, labels inside chart; console/page/4xx-5xx empty; shot shots/REQ-812_desktop.png; walk run 731707062148481
+REQ-812_laptop PASS 1280x800 same App/build/asset/session; console/page/4xx-5xx empty; shot shots/REQ-812_laptop.png; run 731707062148481
