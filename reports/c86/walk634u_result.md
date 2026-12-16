@@ -15,4 +15,4 @@ R03 BLOCKED MVP building, no dashboard yet
 R04 BLOCKED MVP building, no Genie space yet
 R05 BLOCKED MVP building, no alert yet
 Not done yet: R03/R04/R05 walks, user-session Genie proof, cleanup.
-WAITING MVP-job-run-pending successor: find the go/inspire - MVP - AI042UC001 run on my-gcp (active runs), when it ends read dashboard/alert/Genie urls from the Build page, walk634.mjs --genapp <url> --dash --alert --genie, clean up.
+WAITING 1121450909925683 successor: when the MVP run ends (my-gcp), read dashboard, alert and Genie URLs from the Build page, run walk634.mjs --dash --alert --genie at both viewports, user-session Genie proof, then D-33 cleanup.
