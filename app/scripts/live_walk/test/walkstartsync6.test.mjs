@@ -7,3 +7,4 @@ test('a repeat start answering 409 still queued passes', () => {
 });
 test('a first start answering 409 fails', () => assert.equal(judge([queued, queued]).failures.length >= 1, true));
 test('a repeat start answering 500 fails', () => assert.equal(judge([{ status: 202, ms: 900 }, { status: 500, ms: 10, text: 'boom' }]).failures.length, 1));
+test('a single first start answering 202 passes (--once)', () => assert.deepEqual(judge([{ status: 202, ms: 900, follow: [{ status: 200 }] }]).failures, []));

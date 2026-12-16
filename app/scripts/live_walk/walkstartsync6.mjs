@@ -1,6 +1,7 @@
 // C67-START-SYNC-ROUTES (walkstartsync2): each start answers 202 on the one launch board; the page follows GET /api/run/launch/:id.
 // Rows: --row plan|match|runplans|genie|accept|implement. Args: --tables c.s.t1,c.s.t2  --session ID (genie, accept)  --body JSON (implement).
 // genie: --from N --count M picks the use cases (default the first 3); use one --viewport per job with its own use case, because a second viewport cannot start a use case whose version is still building.
+// --once sends each start one time (a repeat 409 is the designed guard but shows as a console 409, so a clean row walks the first start alone).
 // Each start is sent from the signed-in page twice: the first must answer 202; a repeat answering 409 passes only when its body says the run is already running.
 import { checks, main } from './rowwalk.mjs';
 export const LIMIT_MS = 55000;
@@ -47,7 +48,7 @@ export const spec = {
       console.log('UCIDS', JSON.stringify(a.ucIds));
     }
     const [path, body] = bodyFor(a.row, d, a);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < (a.once ? 1 : 2); i++) {
       const t0 = Date.now();
       const out = await page.evaluate(async ({ path, body }) => { const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, text: (await r.text()).slice(0, 400) }; }, { path, body });
       const s = { ...out, ms: Date.now() - t0, follow: [] };
