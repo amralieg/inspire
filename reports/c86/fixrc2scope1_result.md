@@ -13,3 +13,4 @@ test_a_select_star_scope_holds_the_real_column_names_and_a_parsed_dataset_keeps_
 test_a_failed_column_read_leaves_the_source_entry_unchanged[HttpError] PASS fails without sqlglot (12 failed, 29 passed), passes with sqlglot==30.11.0 (41 passed); no code change
 test_a_failed_column_read_leaves_the_source_entry_unchanged[QueryError] PASS fails without sqlglot (12 failed, 29 passed), passes with sqlglot==30.11.0 (41 passed); no code change
 Walks: none needed, no App, job or asset created. Closing grep: sqlglot is imported only inside shell_pg._parsed and inspire_lib.py, both guarded by ImportError; requirements.txt and ci.yml both declare it.
+DONE 5bceb5f40b
