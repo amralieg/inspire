@@ -2927,7 +2927,10 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
         scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
         failure = null;
         break;
-      } catch (err) { failure = err; }
+      } catch (err) {
+        if (isMissingTableError(err)) { failure = null; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure
+        failure = err;
+      }
     }
     if (failure) throw failure;
   }
