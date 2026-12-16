@@ -4,3 +4,4 @@ R03 PASS Tests app/agent/tests/unit/c93_owned_record_test.py: install helper rec
 Lines (src, tests): src +17 -17 (inspire_setup.py -17; rc_install.py +13 -2; infra_install.py +2 -2; deploy-inspire-full.sh +2), tests +38 -29 (new c93 test +38; OwnedAppLedgerTest -29).
 Gates: pytest c93 test 2 passed; installer+owned_cleanup+v209 tests 149 passed, 1 failed (GenieCodeInstallCheckTest::test_a_busy_or_silent_gateway_is_not_a_verdict fails identically on 75b7e47e67, untouched). noCompanyNames passes. premerge-check.sh 11/13: the 2 failures are the repo-root tests that reject the reports/ folder this brief requires on the branch (reports/ never merges to dev); all other tests pass, so 13/13 is not reached on this branch. Notebook cmp identical; ast.parse ok; bundle-agent-notebook.mjs leaves no diff; bash -n deploy script ok.
 Assets created: none.
+DONE 1c23485058
