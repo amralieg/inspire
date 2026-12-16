@@ -1,8 +1,10 @@
-# walk608n (REQ-608 UI flow, live walk of the Review/Value rows R01_list, R02_detail, R03_value on dev c048bab06)
-Note: featwalkB_result.md is not on dev (reports/ removed from dev, REQ-1011) and no REQ-608 row in the ledger lists live rows beyond the probe rules; the live rows are the journey review rows R01_list, R02_detail, R03_value (R03 = PUT /api/inspire/value 200 on an own session, journey.mjs:162).
-R00 BLOCKED install not finished (hybrid build: v1.6.2 wheels/CLIs plus dev c048bab06 notebook assets and dev App zip with committed frontend dist; asset set notebook files verified identical to dev pins). Installer run 165392175164186 on my-aws (task cp TERMINATED SUCCESS, task installer RUNNING at write time, App inspire-c90-walk608n created, not yet deployed).
-R01_list BLOCKED not started (needs install, then journey --phase start on 4 fixture tables, Discover run, then --phase review)
-R02_detail BLOCKED not started
-R03_value BLOCKED not started
-Created, to delete (D-33): App inspire-c90-walk608n; schema <scratch>.c90_walk608n_tmp (volume rel, 358 MB tar); schema <scratch>.c90_walk608n_fx (4 fixture tables); workspace folder inspire-install-c90-walk608n (includes walks/ results); local folder c90/walk608n.
-WAITING 165392175164186 when TERMINATED SUCCESS: check /api/defaults envSkipsSetupWizard and served asset hash = dev dist, then submit_walk.py journey.mjs -- --phase start --tables <fx tables>, then --phase review --session ID --wait.
+# walk608n (REQ-608 UI flow, live walk of Review/Value rows R01_list, R02_detail, R03_value on dev c048bab06) - hybrid build
+Note: featwalkB_result.md is not on dev (reports/ removed, REQ-1011); the ledger REQ-608 row lists only probe rules, so the live rows are the journey review rows R01_list, R02_detail, R03_value (R03 = PUT /api/inspire/value 200 on an own session, journey.mjs:162), each at 1440x900 and 1280x800.
+R00_install PASS hybrid build (v1.6.2 wheels/CLIs plus dev c048bab06 notebook assets and dev App zip; notebook assets verified identical to dev pins); installer run 165392175164186 on my-aws TERMINATED SUCCESS; App inspire-c90-walk608n ACTIVE; no job of its service principal was running before install (new App); served assets index-B89Kfxt_.js, index-DW2VG1eW.css = dev frontend dist.
+J01..W09,M01 PASS hybrid build, desktop 1440x900 light, serverless walk run 449994247309420 (start phase on 4 fixture tables, no console errors, no 4xx/5xx): Start wizard through Discover launch, session 17973797248813361, Discover run 816553961276444. Note: first start run 118861747266944 FAILED at W03 because the fixture schema had no SELECT grant for the walk identity (my setup, fixed by grant, not an App defect).
+R01_list BLOCKED waiting for Discover run 816553961276444 (then review phase at 1440x900 and 1280x800)
+R02_detail BLOCKED same
+R03_value BLOCKED same (PUT value 200 on an own session)
+Not worked on: other REQ rows; laptop 1280x800 start phase (review phase covers both viewports).
+Created, to delete (D-33) after the review walk: App inspire-c90-walk608n; schemas <scratch>.c90_walk608n_tmp (volume rel, 358 MB tar) and <scratch>.c90_walk608n_fx (4 tables); workspace folder inspire-install-c90-walk608n (with walks/); Discover outputs for session 17973797248813361; local folder c90/walk608n.
+WAITING 816553961276444 when TERMINATED SUCCESS: submit_walk.py journey.mjs -- --phase review --session 17973797248813361 for vp desktop and laptop (--vp laptop), against App inspire-c90-walk608n (url in install folder notes), then fill R01..R03 and clean up.
