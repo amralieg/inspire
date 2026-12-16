@@ -8,3 +8,4 @@ Screenshots and results.json are in the (now deleted) workspace walk folders; no
 App failures: none, so no fix branch.
 Deleted (D-33): App inspire-c90-walk608n; schemas amr_ali_cat.c90_walk608n_tmp and amr_ali_cat.c90_walk608n_fx (force); workspace folder inspire-install-c90-walk608n incl. walks/ (r608o_desktop, r608o_laptop); local it/ folders. Verified each gone. No other assets created.
 Not worked on: other REQ rows; Medium or lower issues.
+DONE 47080091fd
