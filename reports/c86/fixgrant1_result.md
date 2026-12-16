@@ -6,3 +6,4 @@ Not changed: the normal-mode skip, since fixing it would change a decided test a
 Fix: app/scripts/live_walk/tablesGuard.mjs appCannotReadProblem + journey.mjs W03 check; test app/scripts/live_walk/test/tablesGuard.test.mjs (new case, 5/5 pass; fails before: export missing). W03 now fails at once naming the install fix instead of a 20 s tick timeout. Re-walk needs an install that picks the fixture catalog (not the install catalog).
 Lines: +14 src, +8 tests, -0.
 CLEANUP (D-33): nothing created (no App, job, schema or folder).
+DONE b2b261c5e
