@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 
 export const OUTPUTS = ['dashboard', 'genie_space', 'app', 'alert'];
-export const BUILD = /^Build with these choices$/;
+export const BUILD = /^(Build with these choices|All Good, Build it Now)$/;
 export const NEXT = /^Next$/;
 // Pure: which control to press given the visible button names. Build wins over Next; null when neither is there.
 export function nextAction(names) {
