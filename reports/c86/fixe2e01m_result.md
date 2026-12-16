@@ -1,0 +1,4 @@
+E01 PASS fix dc4714d8c: f-string at inspire_lib.py:27550 now uses a plain variable `detail`; all 4 copies fixed (app/inspire_lib.py, app/agent/agent/inspire_lib.py, both dbx_inspire_ai_agent.ipynb); closing check: python3.11 ast.parse OK on both libs, tokenizer scan finds zero same-quote nested f-strings in all 4 copies
+E02 PASS app/agent/tests/test_d_c90_03_foreign_page_tables.py::test_no_fstring_reuses_its_own_quote_so_the_library_loads_on_python_311: before fix AssertionError {all 4 copies: [27550]}; after fix PASS (ast feature_version does not catch it on 3.12, so the test uses a tokenizer scan); noCompanyNames 9/9 pass; bundle script leaves no diff; both notebooks identical at 5,898,891 bytes, inspire_lib.py 4,723,061 bytes (all under 6,000,000)
+Nothing created on workspaces; no Apps, jobs or alerts to clean up.
+DONE dc4714d8c
