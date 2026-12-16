@@ -26313,6 +26313,18 @@ def implement_grouping_of(spec) -> str:
     return str(((spec or {}).get("config") or {}).get("widgets", {}).get(INSPIRE_GROUP_BY) or "").strip()
 
 
+def implement_drop_one_model_grouping(spec, technique, kind) -> tuple:
+    """A one-model use case (segmentation) cannot group by columns, and the wizard never lets a person save one, so a column Grouping on its
+    spec was proposed by the build, never typed. It falls back to the setting every run starts from, all, with a warning, instead of
+    stopping the build. A Grouping a vibe names is a person's ask and stays refused. Returns (spec, warning or '')."""
+    held = implement_grouping_of(spec)
+    if (not held or not inspire_grouping_fits_one_model(technique, kind) or inspire_group_by_mode(held)[0] != "columns"
+            or implement_vibe_grouping(implement_vibe_asks((spec or {}).get("vibes")))):
+        return spec, ""
+    return implement_apply_vibe_grouping(spec, INSPIRE_SETTING_ALL), (
+        f"The proposed {INSPIRE_GROUP_BY} '{held}' was dropped: {INSPIRE_ONE_MODEL_REFUSED}. It is {INSPIRE_SETTING_ALL}.")
+
+
 def implement_keep_grouping(previous_spec, spec) -> dict:
     """A rebuild whose spec names no Grouping keeps the one the built version planned, so a vibe about another measure never re-plans the
     groups. A Grouping the vibe names is left to the vibe router, which applies it."""
@@ -64461,6 +64473,10 @@ class JobLauncher:
         use_case["_implement_impact"] = (None if plan["refill"] else
                                          (asset_status.get(IMPLEMENT_NOTEBOOK) or {}).get("impact") or dict(INSPIRE_MONEY_IMPACT))
         warnings += kpi_warnings
+        spec, dropped = implement_drop_one_model_grouping(spec, str(use_case.get("Analytics Technique") or ""),
+                                                          str((inspire_use_case_kind(use_case) or {}).get("id") or ""))
+        if dropped:
+            warnings.append(dropped)
         use_case["_implement_grouping"] = self._implement_grouping(use_case, spec, key, tables)
         if use_case["_implement_grouping"].get("problem"):
             raise ImplementBlocked("widget values are out of range: " + use_case["_implement_grouping"]["problem"])
