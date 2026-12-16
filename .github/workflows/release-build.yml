@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'rc/build-**'
+      - 'scratch-build/**'  # a DRAFT release for walks of a fix branch; never public, never latest
 
 permissions:
   contents: write
@@ -30,13 +31,25 @@ jobs:
         id: tag
         env:
           BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
         run: |
+          if [[ "$BRANCH" == scratch-build/* ]]; then
+            name="${BRANCH#scratch-build/}"
+            if [[ ! "$name" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+              echo "release-build: the branch $BRANCH names no scratch build (letters, digits, _ . -)"
+              exit 1
+            fi
+            echo "tag=scratch-${name}-${SHA:0:9}" >> "$GITHUB_OUTPUT"
+            echo "scratch=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           tag="${BRANCH#rc/build-}"
           if [[ ! "$tag" =~ ^v[0-9]\.[0-9]\.[0-9]-rc\.[0-9]$ ]]; then
             echo "release-build: the branch $BRANCH names no pre-release tag vN.N.N-rc.N"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "scratch=false" >> "$GITHUB_OUTPUT"
       - name: Embedded App shell matches its source
         run: |
           (cd app/agent/agent/app_shell/web && npm ci --no-audit --no-fund)
@@ -49,11 +62,19 @@ jobs:
           cd app/agent && python3 release/build_assets.py --out "$RUNNER_TEMP/assets" --probe "$RUNNER_TEMP/probe.json" --cache "$RUNNER_TEMP/cache"
           mkdir -p "$RUNNER_TEMP/assets_dir" && tar -xf "$RUNNER_TEMP/assets/inspire-assets.tar" -C "$RUNNER_TEMP/assets_dir"
       - name: Build the release files
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          SCRATCH: ${{ steps.tag.outputs.scratch }}
         run: |
           mkdir -p "$RUNNER_TEMP/src" && git archive "${{ github.sha }}" | tar -x -C "$RUNNER_TEMP/src"
-          cd "$RUNNER_TEMP/src/app" && python3 installer/release.py build --assets "$RUNNER_TEMP/assets_dir" --out "$RUNNER_TEMP/release"
+          # release.py wants a tag that names the agent version; a scratch build stamps the version's rc.0 tag
+          if [ "$SCRATCH" = "true" ]; then
+            TAG="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['inspire_version'])" "$RUNNER_TEMP/assets/manifest.json")-rc.0"
+          fi
+          cd "$RUNNER_TEMP/src/app" && python3 installer/release.py build --assets "$RUNNER_TEMP/assets_dir" --out "$RUNNER_TEMP/release" --tag "$TAG"
           ls -l "$RUNNER_TEMP/release"
       - name: The tag names the version the release carries
+        if: steps.tag.outputs.scratch != 'true'
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
@@ -70,5 +91,20 @@ jobs:
           fi
           gh release create "$TAG" --prerelease --latest=false --target "${{ github.sha }}" \
             --title "$TAG" --notes "Pre-release $TAG for testing. Not the latest release." \
+            "$RUNNER_TEMP/release/inspire_installer.py" "$RUNNER_TEMP/release/manifest.json" \
+            "$RUNNER_TEMP/release/inspire-app.zip" "$RUNNER_TEMP/release/inspire-assets.tar"
+        if: steps.tag.outputs.scratch != 'true'
+      - name: Publish the scratch draft
+        if: steps.tag.outputs.scratch == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release-build: $TAG already exists; nothing is replaced"
+            exit 1
+          fi
+          gh release create "$TAG" --draft --prerelease --latest=false --target "${{ github.sha }}" \
+            --title "$TAG" --notes "Scratch draft $TAG for walks. Not public, not a release." \
             "$RUNNER_TEMP/release/inspire_installer.py" "$RUNNER_TEMP/release/manifest.json" \
             "$RUNNER_TEMP/release/inspire-app.zip" "$RUNNER_TEMP/release/inspire-assets.tar"
