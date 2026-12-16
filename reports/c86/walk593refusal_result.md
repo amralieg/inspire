@@ -5,4 +5,4 @@ R01_593a_refusal PASS build 4129d7a2a (fix/c89_fix593refusal, already contains o
 No FAIL, so no fix on fix/c90_walk593refusal. Not worked on: other REQ rows, Medium or lower.
 
 Cleanup (D-33), all done: App inspire-c90-walk593r (compute DELETING), installer folder inspire-install-c90-593r, walk folder c90walk593r, fixture catalog c90_walk593r (schemas walk, inst, volume rel, both tables). Local: /home/amr.ali/c90/walk593refusal.
-DONE 4129d7a2a
+DONE cf06b931d
