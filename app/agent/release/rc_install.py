@@ -286,7 +286,18 @@ def busy_protected_runs(w, app_name):
     return busy
 
 
-def submit(w, tag, folder, online=False):
+OWNED_CLEANUP = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "live_walk" / "owned_cleanup.py"
+
+
+def record_owned(app_name):
+    """C93-CLEANUP-COLLISION: the caller that picks the App name records it, on this machine, before the install job is submitted."""
+    ledger = os.environ.get("INSPIRE_CLEANUP_LEDGER") or str(W40 / "owned_cleanup_ledger.txt")
+    pathlib.Path(ledger).parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, str(OWNED_CLEANUP), "--ledger", ledger, "--record", app_name], check=True)
+
+
+def submit(w, tag, folder, app_name, online=False):
+    record_owned(app_name)
     run = retried(w.jobs.submit, run_name=f"inspire {tag} installer proof", tasks=[jobs.SubmitTask(
         task_key="installer", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/guard", source=jobs.Source.WORKSPACE,
                                                              base_parameters={"guard_mode": "online" if online else "offline"}),
@@ -484,7 +495,7 @@ def main():
             raise SystemExit(f"{len(busy)} run(s) of a watched App service principal are active; not installing")
         prep(w, args.tag, folder, app_name, work, online=args.online, whole=args.whole, unzip=args.unzip, tag_links=args.tag_links,
              remote_stage=args.remote_stage, remote_files=tuple(n for n in args.remote_files.split(",") if n))
-        run_id = submit(w, args.tag, folder, online=args.online)
+        run_id = submit(w, args.tag, folder, app_name, online=args.online)
         state_path.write_text(json.dumps({"run_id": run_id, "folder": folder}), encoding="utf-8")
         say(f"installer job submitted: run {run_id}")
         run = wait(w, run_id)
