@@ -1,0 +1,5 @@
+# walk445o (REQ-445 MVP post phase R03/R04, uninstall R05), continues walk445m, branch scratch/c93_walk445o
+MVP build run 59628210808299 (my-aws) TERMINATED SUCCESS. App https://inspire-c87-walk445e-7474654331476930.aws.databricksapps.com, session 1797374451162789108
+SUBMITTED post walks (my-aws, --keep, no --value-sql yet: no value SQL is on record, R04 needs one read from the review page value box): desktop run 858606120005723 (results /Workspace/Users/amr.ali@databricks.com/walks/post445o_desktop_20261216T042437Z), laptop run 290817732556752 (post445o_laptop_20261216T042449Z)
+NOT WORKED ON: R04 value SQL, R05 uninstall, D-33 cleanup (walk445l/m lists, generated MVP App, job 276580885924174, Genie space), other REQ rows, Medium or lower issues
+WAITING 858606120005723 when TERMINATED read R03 from both results.json (desktop run 858606120005723, laptop 290817732556752), derive the value SQL from the review page value box, rerun R04 with --value-sql --warehouse 7c313dcbcd3119c1, then the uninstall walk without --keep (R05), then D-33 cleanup
