@@ -8,3 +8,4 @@ Notebook: embed write/check, gen_notebooks, bundle regenerated; both notebook co
 Counts (pytest --noconftest, f12+v211, 54 tests after adding one): before 28 failed / 25 passed (3 of 13 f12 failing, v211 related test failing); after 0 failed / 54 passed. With conftest: 54 passed.
 Credentials-denial test: fails against the pre-fix shell_core.py (0bbfced8b^) with the gate off, passes on the fix. test_sec02_at1_inside_gate.py passes.
 
+DONE 8921cadaf
