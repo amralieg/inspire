@@ -9,3 +9,10 @@ export const tablesProblem = (tables, unreadable = argUnreadable()) => { const n
 export const APP_CANNOT_READ = 'go/inspire cannot read this yet';
 export const appCannotReadProblem = (cat, sch, pageText) => String(pageText || '').includes(APP_CANNOT_READ)
   ? `the App service principal cannot read ${cat}.${sch}: the Data step offers only a request to the data owner, not a grant. Reinstall with ${cat} picked in the installer's data-catalog setting and ${cat} not the install catalog (or grant USE CATALOG, USE SCHEMA, SELECT, BROWSE on ${cat} to the App service principal first)` : '';
+// The check reads only the walk's own rows (its catalog, its schema, its readable TABLES): another catalog that is amber in the same grid is not this walk's problem (review4 of C93-INSTALL-NOREADGRANT).
+// rows = [{ name: data-grid-row full name, text: the row's innerText }]
+export const scopedGridText = (rows, cat, sch, tables = [], unreadable = argUnreadable()) => {
+  const own = new Set([cat, `${cat}.${sch}`, ...readableTables(tables, unreadable)]);
+  return (rows || []).filter((r) => own.has(r.name)).map((r) => r.text).join('\n');
+};
+export const gridRows = (page) => page.locator('tr[data-grid-row]').evaluateAll((l) => l.map((e) => ({ name: e.getAttribute('data-grid-row'), text: e.innerText })));
