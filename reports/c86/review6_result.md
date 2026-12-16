@@ -1,0 +1,11 @@
+# review6: Opus diff review of three fix branches (base origin/dev 8afa88ac4)
+
+fix/c93_fixgrant1b APPROVED baa03bd29: root cause addressed (amber check scoped to the walk's own CAT, CAT.SCH and TABLES rows via tr[data-grid-row], app/scripts/live_walk/tablesGuard.mjs:13-17); the only site is journey.mjs:94 (block-scoped `text` shadows the body reader, line 97 still reads body); amber string matches CatalogGrid on dev; no assertion weakened; no customer names. Fail-first: tablesGuard.test.mjs fix 6/6 pass, parent src 4 pass 2 fail (both C93 tests).
+fix/c93_fixchip403b CHANGES 9a9f6ad3a: code reads right (NO_ACCESS widened shell_core.py:112, genie_refusal logs raw cause :163, ask and poll GET wrapped :5090/:5196, FAILED message with an access cause raised :5200) but the fail-first test is not proven: f12_genie_answer_test.py::test_a_genie_credentials_denial_reaches_the_waiting_for_access_state_with_its_raw_cause_logged FAILS on the fix too (403 "This App does not list the tables it reads..." from an earlier gate, f12_genie_answer_test.py:166), same on parent; 3 of 13 f12 tests fail on both. Builder's claim confirmed: v211 test_a_related_question_passes_the_same_check fails on origin/dev 8afa88ac4 with the same 403 gate (v211_genie_agent_test.py:117). Needed: make the Genie test fixture pass that table-list gate (or show a serverless CI run where the new test passes), then re-review. Minor: `raise genie_refusal(error) from error` chains an error to itself.
+fix/c93_walkc65006b APPROVED 91a4a523b (code only): route #/start (walkc65006.mjs), Demo row excluded with :not([data-run="demo"]), failed chip needs hasText /[1-9]\d* failed/; tests added for each. Test NOT run locally: walkc65006.test.mjs needs playwright, not installed in this clone and npm install failed; the coordinator's serverless CI must show it pass. Minor: probec65006.mjs is a manual read-only probe with no caller.
+
+Merge order: 1) fix/c93_fixgrant1b, 2) fix/c93_walkc65006b (after CI shows walkc65006.test.mjs green), 3) fix/c93_fixchip403b only after the CHANGES above.
+NOT done: no code fixed (non-goal); no merge; no dev push.
+CLEANUP (D-33): no workspace assets created (no App, job, alert, dashboard or Genie space).
+Local clone /home/amr.ali/c93/review6/repo is not a persisted checkout; only this pushed branch survives.
+DONE review6
