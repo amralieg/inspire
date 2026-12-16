@@ -1,0 +1,7 @@
+CAUSE app/installer/inspire_setup.py:2402 (before fix): step_grant_permissions returned _schema_mode_access(ctx) before the App SP's CAN_MANAGE warehouse PATCH (old lines 2412-2421), so schema-mode installs never granted the App SP the warehouse. Non-schema installs were fine. The check (Implement) needs CAN_MANAGE to attach the warehouse to Apps it creates, so the check is right; the installer was wrong.
+FIX 90a12c1: new _grant_app_warehouse(ctx) (inspire_setup.py:2392), called at :2415 before the mode branch; old inline block removed. Closing grep: grep -n 'permissions/sql/warehouses' inspire_setup.py -> :869 builder SP, :2400 App SP (helper), :2407 users group; no other App-SP warehouse grant site; inspire_installer.py has none.
+TEST app/installer/test/test_setup.py GrantPlanTest.test_the_app_principal_gets_can_manage_on_the_warehouse_in_every_install_mode: failed before (schema mode held []), passes after. Ran test_setup.py only (138 tests): 137 pass.
+BLOCKED-ON-DECISION decided test SchemaModeTest.test_schema_mode_grants_the_app_principal_the_schema_and_asks_once_for_the_catalog_and_creates_no_shared_folder (test_setup.py:2139) fails: its filter "SP" in str(b) forbids any App-SP API body in schema mode, which includes this grant. Not edited. Needs an Opus-approved change (narrow filter to /Shared and folder grants, or expect the warehouse PATCH) recorded as D-n.
+LINES src +13 -9, tests +16 -0
+CLEANUP no workspace assets created.
+BLOCKED decided test test_setup.py:2139 needs Opus-approved update
