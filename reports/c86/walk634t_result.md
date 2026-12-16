@@ -1,0 +1,7 @@
+# walk634t result (REQ-634)
+Walk run 887305031956346 (my-aws, App inspire-c93-walk634r, base b4c0c025b, session 1797396126670539258, walk634.mjs --genapp --genie), viewports 1440x900 and 1280x800. Evidence reports/c86/walk634t_evidence (shots R04_*, R06_*, results.json).
+Finding: the MVP spec had outputs.dashboard=false and outputs.alert=false (only Genie space and App were built), and walk634.mjs has no --warehouse flag, so R03 and R05 have no asset to walk.
+R03 BLOCKED no dashboard was built for MVP AI001UC001 (outputs.dashboard=false in the implement spec; __inspire_implement.dashboard_url NULL); walk run 887305031956346 not applicable
+R05 BLOCKED no alert was built (outputs.alert=false; alert_url NULL)
+R04 FAIL 1440x900 and 1280x800: Genie room 01f1f914ea3e1a3e9416c6e5cefb9184 renders a blank page in the walk job (shots R04_1440x900.png, R04_1280x800.png): walk SP token gets 401 on the workspace UI host, ui-assets CORS blocks (221 console errors desktop, 397 laptop, 2 chunk-load pageErrors laptop), decide(): no sample question, no result table. Walk-environment limit (SP token is not a browser session on the workspace host), not proof the Genie space is broken.
+R06 PASS 1440x900 and 1280x800: generated App inspire-live-walk-customer opens, shows Match Duplicate Customer Records with Screen/Genie toggle and 3 sample questions, decide() no failures, shots R06_1440x900.png, R06_1280x800.png. Caveat: results.json console/4xx errors are one list for the whole walk and mix in the Genie page errors; no pageError or badResponse is tied to the App.
