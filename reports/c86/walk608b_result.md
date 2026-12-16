@@ -1,0 +1,5 @@
+# walk608b (REQ-608 live walk), my-gcp, build origin/dev a996f3f15 (release folder stamped v1.6.2-rc.99, verified 0 failures)
+R00_install WAITING: installer run 463001881022948 (my-gcp) submitted for App inspire-c93-walk608b (new App, so no service-principal job could be running); local_files install, files copied by cp run 706507139052600 SUCCESS.
+Created (D-33, delete at the end): App inspire-c93-walk608b; workspace folder /Users/amr.ali@databricks.com/inspire-install-c93-walk608b (notebook cp, installer); schemas amrali_cat_02.c93_walk608b_tmp (volume rel, 358 MB tar) and amrali_cat_02.c93_walk608b_fx (4 tables: customers, orders, products, order_items); later walks/ folder.
+Rows to walk after install: journey start phase (J01..W09) at 1440x900, then review phase R01_list, R02_detail, R03_value at 1440x900 and 1280x800 (--vp laptop); prove defaults endpoint skips the wizard; grant App SP and walk SP on fixture only; if Implement fails, grant CAN_USE on warehouse 2023d0a3a188bd24 (C93-APPSP-WAREHOUSE) and revoke at cleanup.
+WAITING 463001881022948 my-gcp
