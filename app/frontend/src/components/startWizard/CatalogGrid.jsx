@@ -22,12 +22,13 @@ const FLAGS = 'include_unreadable=1';
 // Unprobed (null) falls back to what the person reads. `need` says who must be given access.
 export function rowOf(type, fullName, label, raw) {
   const person = raw.readable !== false && raw.request !== 'person'; // request:'person' = the listing's own read probe refused it
-  const app = raw.inspire_readable;
+  const appRead = raw.inspire_readable;
+  const app = person ? appRead : false; // C87-593A-REFUSAL: a row the person cannot read is never Accessible or tickable, whatever the App can read; it is marked, not hidden
   const settled = raw.schemas_decide ? 'partly' : ''; // REQ-803: the App holds USE CATALOG only, so the schemas below decide; the row never spins
   const unknown = app === null && person && type === 'CATALOG' && !settled; // C36-W11-03: not probed yet is not Accessible
   const accessible = app === true || (app == null && person && !unknown);
   const state = accessible ? 'ok' : unknown ? 'unknown' : person ? 'app' : 'person'; // REQ-825: green both read, red the person cannot, amber only the App cannot
-  return { type, fullName, label, accessible, unknown, settled, state, need: person || app === true ? ['inspire'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
+  return { type, fullName, label, accessible, unknown, settled, state, need: person ? ['inspire'] : appRead === true ? ['person'] : ['person', 'inspire'], owner: typeof raw.owner === 'string' ? raw.owner : '' };
 }
 
 export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picked = [], onPick, onChange, onLoaded, head = 'Catalog', cache }) {
@@ -192,6 +193,7 @@ export default function CatalogGrid({ apiFetch, warehouseId, deep = false, picke
           ) : (
             <span data-grid-status="" title={row.state === 'app' ? 'Runs read your data as go/inspire, so go/inspire needs read access too.' : `Missing ${GRANT[row.type]}; ${row.owner || 'your data owner'} gives it.`} className="whitespace-nowrap text-xs text-text-secondary">
               {row.state === 'app' ? 'go/inspire cannot read this yet' : 'No access'} ·{' '}
+              {row.type === 'TABLE' && row.state === 'person' && <span data-grid-ask="" className="block whitespace-normal break-words">Ask {row.owner || 'your data owner'} for {GRANT.TABLE}.</span>}
               <button data-variant="secondary" type="button" aria-label={row.state === 'app' ? 'Let go/inspire read' : 'Request Access'} disabled={note === 'Sending'} onClick={() => request(row)} className="glow-focus inline-block min-h-6 rounded-md border border-border px-2 align-middle text-xs font-semibold text-text-primary hover:border-border-strong">
                 <KeyRound size={14} aria-hidden className="me-1 inline" />{row.state === 'app' ? 'Let go/inspire read' : 'Request'}
               </button>
