@@ -221,23 +221,60 @@ def test_part_retry_gives_up_after_the_attempt_limit(tmp_path, monkeypatch):
     assert ws.upload_calls.count(f"{TAR}.part003") == 0
 
 
-# the app zip is staged as .bin because the workspace unpacks an uploaded .zip (C93-ZIP-UNPACK)
+# the app zip goes up as parts because the workspace unpacks an uploaded .zip (C93-ZIP-UNPACK); one implementation: split_upload
 
-def test_stage_zip_never_uploads_a_zip_name_and_restores_identical_bytes(tmp_path):
+def test_zip_goes_through_split_upload_never_uploads_a_zip_name_and_restores_identical_bytes(tmp_path):
     zip_path = tmp_path / rc.ZIP_NAME
     data = make_tar(zip_path, 5000)
     ws = FakeWorkspace(tmp_path / "ws")
-    rc.stage_zip(fake_client(ws), zip_path, FOLDER)
-    assert ws.upload_calls == [f"{rc.ZIP_NAME}.bin"]
+    rc.split_upload(fake_client(ws), zip_path, FOLDER)
+    assert ws.upload_calls and not any(name.endswith(".zip") for name in ws.upload_calls)
     assert (tmp_path / "ws" / FOLDER.lstrip("/") / rc.ZIP_NAME).read_bytes() == data
-    assert sorted(ws.deleted) == sorted([f"{rc.ZIP_NAME}.bin", "zip_restore"])
+    assert sorted(ws.deleted) == sorted([f"{rc.ZIP_NAME}.part001", "assets_join"])
 
 
-def test_stage_zip_sha_mismatch_stops_and_keeps_the_bin(tmp_path):
+def test_zip_sha_mismatch_stops_and_keeps_the_part(tmp_path):
     zip_path = tmp_path / rc.ZIP_NAME
     make_tar(zip_path, 5000)
-    ws = FakeWorkspace(tmp_path / "ws", tamper={f"{rc.ZIP_NAME}.bin": lambda data: data[:-1] + bytes([data[-1] ^ 1])})
+    ws = FakeWorkspace(tmp_path / "ws", tamper={f"{rc.ZIP_NAME}.part001": lambda data: data[:-1] + bytes([data[-1] ^ 1])})
     with pytest.raises(SystemExit, match="ended FAILED"):
-        rc.stage_zip(fake_client(ws), zip_path, FOLDER)
+        rc.split_upload(fake_client(ws), zip_path, FOLDER)
     assert not (tmp_path / "ws" / FOLDER.lstrip("/") / rc.ZIP_NAME).exists()
-    assert (tmp_path / "ws" / FOLDER.lstrip("/") / f"{rc.ZIP_NAME}.bin").exists()
+    assert (tmp_path / "ws" / FOLDER.lstrip("/") / f"{rc.ZIP_NAME}.part001").exists()
+
+
+def test_prep_has_no_second_zip_path():
+    assert not hasattr(rc, "stage_zip") and not hasattr(rc, "copy_code")
+
+
+# rc_stage_remote.py runs on serverless: its zip branch must run the same JOIN_BODY (executed here against a local directory)
+
+def test_rc_stage_remote_zip_uses_the_shared_join(tmp_path, monkeypatch):
+    src = (HERE / "rc_stage_remote.py").read_text(encoding="utf-8")
+    data = make_tar(tmp_path / rc.ZIP_NAME, 5000)
+    folder = "/Users/tester/stage"
+    root = tmp_path / "ws"
+    (root / folder.lstrip("/")).mkdir(parents=True)
+    src = src.replace("/Workspace", str(root))
+    deleted = []
+    widgets = {"tag": "v1", "folder": folder, "mode": "whole", "files": rc.ZIP_NAME, "join": rc.JOIN_BODY}
+    ws = SimpleNamespace(
+        config=SimpleNamespace(authenticate=lambda: {}),
+        workspace=SimpleNamespace(delete=lambda p: deleted.append(p), list=lambda f: []))
+    import hashlib
+    manifest = json.dumps({"version": "1", "files": [{"name": rc.ZIP_NAME, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}]})
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    (stage / rc.ZIP_NAME).write_bytes(data)
+    (stage / "manifest.json").write_text(manifest)
+    src = src.replace('stage = "/local_disk0/tmp/rc_stage" if __import__("os").path.isdir("/local_disk0") else "/tmp/rc_stage"', f"stage = {str(stage)!r}")
+    src = src.replace("manifest_path = fetch(\"manifest.json\")", f"manifest_path = {str(stage / 'manifest.json')!r}")
+    src = src.replace("    path = fetch(name)\n", f"    path = {str(stage)!r} + '/' + name\n")
+    env = {"dbutils": SimpleNamespace(widgets=SimpleNamespace(text=lambda *a: None, get=lambda k: widgets[k]),
+                                      notebook=SimpleNamespace(exit=lambda text: None)),
+           "WorkspaceClient": lambda: ws, "__name__": "nb"}
+    import databricks.sdk
+    monkeypatch.setattr(databricks.sdk, "WorkspaceClient", lambda: ws)
+    exec(compile(src, "rc_stage_remote", "exec"), env)
+    assert (root / folder.lstrip("/") / rc.ZIP_NAME).read_bytes() == data
+    assert deleted == [f"{folder}/{rc.ZIP_NAME}.part001"]
