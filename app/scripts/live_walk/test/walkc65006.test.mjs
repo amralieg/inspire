@@ -12,3 +12,8 @@ dryRunSuite(test, assert, spec, good, [
   ['the header mark is missing', good.replace(/<img[^>]*>/, '')], ['the header mark is not square', good.replace('width="24" height="24"', 'width="40" height="20"')],
   ['a metric column is misaligned', page({ left2: 260 })],
 ], a);
+// REQ-C65-006: the walk must open the Choose (Start) page; an unknown hash falls back to the landing page.
+test('route opens the Start page through the App hash table', async () => {
+  const { hashLink, START_PAGE } = await import('../../../frontend/src/lib/runPages.js');
+  assert.equal(hashLink(spec.route({}).replace(/^\//, ''))?.page, START_PAGE);
+});
