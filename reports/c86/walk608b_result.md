@@ -4,4 +4,5 @@ J01_home..M01_monitor (12 rows) PASS 1440x900 light, build a996f3f15, serverless
 Warehouse: App SP already holds CAN_MANAGE (installer), no extra warehouse grant made. Grants I added: USE CATALOG on amrali_cat_02 and USE SCHEMA, SELECT on amrali_cat_02.c93_walk608b_fx to the App SP e6f0ac84 and walk SP e02e9294; CAN_USE on the App to walk SP e02e9294. To revoke at cleanup.
 R01_list, R02_detail, R03_value BLOCKED waiting for Discover run 98966365515129 (job 171926915363935), then review phase at 1440x900 and 1280x800 (--vp laptop)
 Created (D-33): App inspire-c93-walk608b; folder /Users/amr.ali@databricks.com/inspire-install-c93-walk608b; folder walks/w608b_*; schemas amrali_cat_02.c93_walk608b_tmp and _fx; Discover job 171926915363935; Shared folder /Shared/inspire-c93-walk608b
-WAITING 98966365515129 my-gcp: when TERMINATED SUCCESS run submit_walk.py journey.mjs w608b_rev_desktop -- --phase review --session 1797400365905556775 and again with --vp laptop, then fill R01-R03 and run cleanup
+Discover run 98966365515129 TERMINATED SUCCESS. Review walks submitted: desktop 1440x900 run 334406606619238, laptop 1280x800 run 874510331882156 (App inspire-c93-walk608b, session 1797400365905556775).
+WAITING 334406606619238,874510331882156 my-gcp: read results.json R01-R03 for both, then D-33 cleanup (list in rows above, plus revoke the grants)
