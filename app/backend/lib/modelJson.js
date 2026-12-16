@@ -1,24 +1,39 @@
-// BUG-C91-PROPOSE-502: a model that corrects itself answers several JSON objects with prose between them; the first "{" to the last "}" is then no JSON.
-// The shared reader of the scope and plan routes: every balanced top-level object is tried, the LAST one that parses and carries the array `key` wins.
+// The one reader of JSON objects inside a model reply (BUG-C91-PROPOSE-502): a model that corrects itself answers several objects with prose between them,
+// so the first "{" to the last "}" is no JSON. Every balanced top-level {...} is tried; braces inside JSON strings are ignored; prose in braces is skipped.
 const { parseExactJson } = require('./exactJson');
 
-function lastJsonObject(body, key) {
-  const text = String(body || '');
-  let found = null;
-  for (let start = text.indexOf('{'); start >= 0; start = text.indexOf('{', start + 1)) {
-    let depth = 0;
-    let inString = false;
-    let end = -1;
-    for (let i = start; i < text.length && end < 0; i++) {
+// Every object that parses, in order of appearance.
+function jsonObjectsIn(raw) {
+  const text = String(raw || '');
+  const found = [];
+  for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
+    let depth = 0; let inString = false; let escaped = false;
+    for (let i = start; i < text.length; i += 1) {
       const ch = text[i];
-      if (inString) { if (ch === '\\') i += 1; else if (ch === '"') inString = false; } else if (ch === '"') inString = true; else if (ch === '{') depth += 1; else if (ch === '}' && --depth === 0) end = i;
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') inString = true;
+      else if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          try {
+            const value = parseExactJson(text.slice(start, i + 1));
+            if (value && typeof value === 'object' && !Array.isArray(value)) found.push(value);
+          } catch (_) { /* prose in braces, not JSON */ }
+          break;
+        }
+      }
     }
-    if (end < 0) continue;
-    let parsed = null;
-    try { parsed = parseExactJson(text.slice(start, end + 1)); } catch { parsed = null; }
-    if (parsed && typeof parsed === 'object' && Array.isArray(parsed[key])) { found = parsed; start = end; }
   }
   return found;
 }
 
-module.exports = { lastJsonObject };
+// The LAST object that carries the array `key`, or null.
+function lastJsonObject(raw, key) {
+  return jsonObjectsIn(raw).filter((o) => Array.isArray(o[key])).pop() || null;
+}
+
+module.exports = { jsonObjectsIn, lastJsonObject };
