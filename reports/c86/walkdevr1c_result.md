@@ -10,4 +10,7 @@ REQ-574 PASS at desktop 1440x900 (run 934949311273244); 1280x800 write rows pend
 REQ-620 PASS at desktop 1440x900 (same run); 1280x800 pending run 685820050031026
 NOT DONE: D-33 cleanup waits for run 685820050031026 (it needs the App): App inspire-c91-walkdevr1 and its Discover job; folders inspire-install-c91-walkdevr1 and walks/w91d_*; serverless jobs 219551744106483 and the cp zip job; schema amrali_cat.c91_walkdevr1_fx; revoke grants to App SP 5ed4693b and walk SP e02e9294. Nothing deleted yet.
 NEXT: when 685820050031026 ends, read results.json D rows at 1280x800 (shot size check), then run the D-33 cleanup above, append rows, end with DONE.
-WAITING 685820050031026 read its results.json (D rows at 1280x800), then D-33 cleanup
+HANDOFF (successor finishes): live run 685820050031026 on my-gcp (check: databricks jobs get-run 685820050031026 --profile my-gcp).
+Assets still to delete (D-33), all on my-gcp: App inspire-c91-walkdevr1 and its Discover job; workspace folders /Workspace/Users/amr.ali@databricks.com/inspire-install-c91-walkdevr1 and /Workspace/Users/amr.ali@databricks.com/walks/w91d_* (start, start2, start3, docs_desktop, docs_laptop, docs_laptop2); serverless job 219551744106483 and the cp zip job; schema amrali_cat.c91_walkdevr1_fx (REVOKE USE SCHEMA, SELECT from SP 5ed4693b and e02e9294 first). Download copies of the earlier results are in ../it (local, not persisted).
+Exact next step: when run 685820050031026 is TERMINATED, export its results.json, check D rows PASS at 1280x800 (shot size 1280x800), append rows, then run the cleanup, quote any refused delete, commit and push, end with DONE <sha>.
+WAITING 685820050031026 then D-33 cleanup
