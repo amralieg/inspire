@@ -1,0 +1,3 @@
+# walk574l (REQ-574 per-use-case infographic look)
+Prior walk574h App and install folder no longer existed (App inspire-c86-walk574h and folder inspire-install-c86-walk574h not found on my-gcp; its run 379879930650312 had finished SUCCESS and printed the App URL). Fresh install on App inspire-c90-walk574l.
+R01 PASS install of dev e30ea6e91 (release build v1.6.2-rc.9 stamp) on App inspire-c90-walk574l on my-gcp: first installer run 411606551403372 failed (App compute still STARTING after 5 min, installer message), re-run 952431409907972 SUCCESS; App RUNNING/ACTIVE; served asset index-B89Kfxt_.js is in the built dist; URL https://inspire-c90-walk574l-8259555029405006.gcp.databricksapps.com
