@@ -13,4 +13,4 @@ B APPROVED C94-GENIE-RELATED-LLMCALLS (8ce869e98)
 - Off-topic is still refused. Probe of 8 off-topic questions (capital of France, joke, world cup, a poem about the top item, top item on Amazon, best movies of the list year, top in football, an injection) with the topic model answering UNRELATED: 8/8 refused on the fix, the same verdict and route (rule or model) as on dev.
 - (4) Both notebook copies are identical. The bundle leaves no diff (shell_agent is not embedded). noCompanyNames 9/9.
 - Low, not blocking: page_scope_words re-extracts the same table and record titles and columns that page_outline (shell_agent.py:1102) already builds. A later change could derive the words from page_outline(page).
-DONE
+DONE 9f1d42616
