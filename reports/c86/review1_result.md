@@ -9,3 +9,4 @@ R06 fix/c91_propose2 9b36d54 CHANGES app/backend/lib/docTranslate.js:54 (export 
 R07 fix/c86_fixc65005 c5f8fcc29 (REQ-C65-005; scratch/c86_fixc65005b 9821a3415 adds only result files) APPROVED: Monitor Generate-data link min-h-6, Review type chips are icon cards (icons imported, LayoutGrid fallback), ui-flow probe counts an element as under the footer only when it overlaps the footer horizontally (a geometric correction, no threshold or expected value changed: approved as Opus reviewer); new req65005MonitorReview.ui.test.mjs fails on dev per its header; dist rebuilt; no frontend change on dev since its merge base. Merge note: merge before walkdevr3b and regenerate dist once after both.
 
 Summary: 5 APPROVED (2 with merge conditions), 2 CHANGES (R05 High, R06 Critical). No code edits made. Created assets: none (no App, job, alert, dashboard, Genie space, schema or folder); nothing to delete.
+DONE 0884dd9d4
