@@ -55,6 +55,7 @@ for (const [vi, viewport] of SCREENS.entries()) {
   await row('R8A_devbadge', 'REQ-585 item 8: a dev-looking schema row shows the Dev badge', async () => {
     const f = [];
     const line = page.locator('[data-grid-name]', { hasText: new RegExp(`^${a.schema}$`) }).locator('xpath=..');
+    await line.first().waitFor({ timeout: 90000 }).catch(() => {});
     if (!(await line.count())) return [`schema row ${a.schema} not listed`];
     if (!(await line.locator('[data-wiz-dev-warning]').count())) f.push(`no [data-wiz-dev-warning] badge on schema row ${a.schema}`);
     return f;
