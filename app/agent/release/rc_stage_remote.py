@@ -1,6 +1,8 @@
 # Databricks notebook source
 import hashlib
 import json
+import os
+import shutil
 import time
 import urllib.parse
 import urllib.request
@@ -51,7 +53,16 @@ for name in [n for n in FILES if n != "manifest.json"]:
 headers = w.config.authenticate()
 for name in FILES:
     path, started = f"{stage}/{name}", time.time()
-    if MODE == "whole":
+    if MODE == "whole" and name.endswith(".zip"):
+        # the workspace unpacks an uploaded .zip: stage it as .bin, then copy it into place (serverless /Workspace is a plain file system)
+        with open(path, "rb") as handle:
+            w.workspace.upload(f"{FOLDER}/{name}.bin", handle, format=ImportFormat.RAW, overwrite=True)
+        shutil.copyfile(f"/Workspace{FOLDER}/{name}.bin", f"/Workspace{FOLDER}/{name}.copying")
+        assert digest(f"/Workspace{FOLDER}/{name}.copying") == digest(path), name
+        os.replace(f"/Workspace{FOLDER}/{name}.copying", f"/Workspace{FOLDER}/{name}")
+        w.workspace.delete(f"{FOLDER}/{name}.bin")
+        how = "workspace/import format RAW as .bin, copied to the .zip name on serverless"
+    elif MODE == "whole":
         with open(path, "rb") as handle:
             w.workspace.upload(f"{FOLDER}/{name}", handle, format=ImportFormat.RAW, overwrite=True)
         how = "workspace/import format RAW (databricks workspace import --format RAW)"

@@ -144,6 +144,52 @@ def join_code(base, count, want_sha256):
         "print('joined', n, 'parts into', base, want)\n")
 
 
+ZIP_NAME = "inspire-app.zip"
+ZIP_STAGE_SUFFIX = ".bin"
+
+
+def copy_code(src, dst, want_sha256):
+    """Notebook source that copies src to dst on serverless, where /Workspace is a plain file system and a .zip is not
+    unpacked. It checks the sha256 before dst is replaced."""
+    return (
+        "# Databricks notebook source\n"
+        "import hashlib, os, shutil\n"
+        f"src, dst, want = {src!r}, {dst!r}, {want_sha256!r}\n"
+        "tmp = dst + '.copying'\n"
+        "shutil.copyfile(src, tmp)\n"
+        "h = hashlib.sha256(open(tmp, 'rb').read()).hexdigest()\n"
+        "if h != want:\n"
+        "    raise RuntimeError(f'copied sha256 {h} is not {want}; the staged file is kept')\n"
+        "os.replace(tmp, dst)\n"
+        "print('copied', src, 'to', dst, want)\n")
+
+
+def stage_zip(w, path, folder):
+    """The workspace unpacks an uploaded .zip, so the installer's manifest check would fail on it. Upload the zip as
+    inspire-app.zip.bin, restore the byte-identical inspire-app.zip on serverless (sha256 checked), then delete the .bin."""
+    staged = f"{folder}/{path.name}{ZIP_STAGE_SUFFIX}"
+    def put():
+        with open(path, "rb") as handle:
+            w.workspace.upload(staged, handle, format=workspace.ImportFormat.RAW, overwrite=True)
+    retried(put)
+    want = hashlib.sha256(path.read_bytes()).hexdigest()
+    nb = "zip_restore"
+    code = copy_code(f"/Workspace{staged}", f"/Workspace{folder}/{path.name}", want)
+    retried(w.workspace.import_, f"{folder}/{nb}", content=base64.b64encode(code.encode()).decode(),
+            format=workspace.ImportFormat.SOURCE, language=workspace.Language.PYTHON, overwrite=True)
+    run_id = retried(w.jobs.submit, run_name="inspire restore the app zip (sha256 checked)", tasks=[jobs.SubmitTask(
+        task_key="restore", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/{nb}", source=jobs.Source.WORKSPACE),
+        environment_key="default", max_retries=0)],
+        environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
+    done = wait(w, run_id)
+    result = done.state.result_state.value if done.state.result_state else None
+    if result != "SUCCESS":
+        raise SystemExit(f"zip restore job {run_id} ended {result}; {staged} is kept in {folder} for diagnosis")
+    for name in (f"{path.name}{ZIP_STAGE_SUFFIX}", nb):
+        retried(w.workspace.delete, f"{folder}/{name}")
+    say(f"{path.name} staged as {path.name}{ZIP_STAGE_SUFFIX} and restored on serverless, sha256 {want[:12]} checked")
+
+
 def upload_part(w, folder, name, data, index, total):
     """One part, retried on its own. A slow link can drop one request; the other parts are not sent again."""
     for attempt in range(1, PART_ATTEMPTS + 1):
@@ -229,6 +275,9 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     if "inspire-assets.tar" in names and split_wanted(tar.stat().st_size):
         split_upload(w, tar, folder)
         names = [name for name in names if name != "inspire-assets.tar"]
+    if ZIP_NAME in names:
+        stage_zip(w, release / ZIP_NAME, folder)
+        names = [name for name in names if name != ZIP_NAME]
     for name in names:
         def put(name=name):
             with open(release / name, "rb") as handle:

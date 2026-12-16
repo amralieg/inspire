@@ -48,6 +48,8 @@ class FakeWorkspace:
         if self.fail_upload.get(name):
             raise self.fail_upload[name].pop(0)
         data = handle.read()
+        if name.endswith(".zip"):
+            return  # the workspace unpacks an uploaded .zip: the file at that name is not the uploaded bytes (C93-ZIP-UNPACK)
         if name in self.tamper:
             data = self.tamper[name](data)
         target = self._local(path)
@@ -217,3 +219,25 @@ def test_part_retry_gives_up_after_the_attempt_limit(tmp_path, monkeypatch):
         rc.split_upload(fake_client(ws), tar, FOLDER)
     assert ws.upload_calls.count(f"{TAR}.part002") == rc.PART_ATTEMPTS
     assert ws.upload_calls.count(f"{TAR}.part003") == 0
+
+
+# the app zip is staged as .bin because the workspace unpacks an uploaded .zip (C93-ZIP-UNPACK)
+
+def test_stage_zip_never_uploads_a_zip_name_and_restores_identical_bytes(tmp_path):
+    zip_path = tmp_path / rc.ZIP_NAME
+    data = make_tar(zip_path, 5000)
+    ws = FakeWorkspace(tmp_path / "ws")
+    rc.stage_zip(fake_client(ws), zip_path, FOLDER)
+    assert ws.upload_calls == [f"{rc.ZIP_NAME}.bin"]
+    assert (tmp_path / "ws" / FOLDER.lstrip("/") / rc.ZIP_NAME).read_bytes() == data
+    assert sorted(ws.deleted) == sorted([f"{rc.ZIP_NAME}.bin", "zip_restore"])
+
+
+def test_stage_zip_sha_mismatch_stops_and_keeps_the_bin(tmp_path):
+    zip_path = tmp_path / rc.ZIP_NAME
+    make_tar(zip_path, 5000)
+    ws = FakeWorkspace(tmp_path / "ws", tamper={f"{rc.ZIP_NAME}.bin": lambda data: data[:-1] + bytes([data[-1] ^ 1])})
+    with pytest.raises(SystemExit, match="ended FAILED"):
+        rc.stage_zip(fake_client(ws), zip_path, FOLDER)
+    assert not (tmp_path / "ws" / FOLDER.lstrip("/") / rc.ZIP_NAME).exists()
+    assert (tmp_path / "ws" / FOLDER.lstrip("/") / f"{rc.ZIP_NAME}.bin").exists()
