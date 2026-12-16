@@ -7,4 +7,4 @@ Overall: CHANGES. The helper is correct and its tests are real, but it has no ca
 (3) Low (not a cause of C93-CLEANUP-COLLISION): inspire_setup.py:611-635 _remove_old_bundles, called at :1568. Its scope is BUNDLE_ROOT = APPS_PARENT/<app_name> (:1139), so it never touches another App's folder. It keeps the folder just deployed and any folder an App sources from (default, active or pending: :964-973), and it skips the sweep when listing Apps fails (:1563-1567). Residual risks: (a) two concurrent installs of the same App name: A's sweep can delete B's unpacked bundle before B deploys it, and B's deploy then fails loudly (a rerun recovers; same-name concurrent installs already collide on the App itself). (b) It deletes every entry under the folder, not only bundle_<stamp> names (:622), so a file a user put there is removed. Suggested fix, only if Amr approves Low work: delete only names that match `bundle_\d{8}_\d{6}(_\d+)?`.
 
 Assets created: none (diff review only; no App, job, alert, dashboard or Genie space).
-DONE PENDING
+DONE d9e06b02de
