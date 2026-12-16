@@ -6,3 +6,4 @@ Fix (this branch, includes 53a4fc839 cherry-picked since it is not on dev): app/
 Fixture rule for the next walk: --tables must hold at least 2 readable tables plus the unreadable one (3 entries), all in the first table's catalog.schema except the unreadable one.
 Proof walk: NOT submitted. Every walk on a scratch App also needs W03 to pass first (W03 is another builder's task; fixw05links2 walks 891972449737109 / 345412849411900 failed at W03 locator.evaluate timeout), and the guard now fails the walk in 1 s at W03 instead of 600 s at W05. Rows W05-W09: BLOCKED until a 3-table fixture walk runs after W03 is fixed.
 Not worked on: W03, Medium issues. Created assets: none (no App, job, schema made by this builder).
+DONE 47d2ee91b
