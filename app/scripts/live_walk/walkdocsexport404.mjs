@@ -1,12 +1,11 @@
 // C66-DOCS-EXPORT404: after Discover business A twice, the Documents of run 1 still list and download (no 404).
 // Usage: --session <run 1 id, saved documents, second run of the same business already done>.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
 export const spec = {
   id: 'C66-DOCS-EXPORT404', title: 'Documents of run 1 survive a second Discover of the same business', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     await page.getByRole('tab', { name: /^Overview/ }).first().click();
     a.dl = [];
     page.on('response', (r) => { if (/docs|export|download/i.test(new URL(r.url()).pathname)) a.dl.push(`${r.status()} ${new URL(r.url()).pathname}`); });

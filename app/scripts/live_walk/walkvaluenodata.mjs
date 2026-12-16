@@ -1,13 +1,12 @@
 // C72-VALUE-NODATA: the Value dialog on a use case whose tables hold no rows shows the clear fallback notice (estimates you can change), keeps going, and does not crash.
 // Usage: --session <run id> --uc <use case title whose tables are empty>.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
 export const FALLBACK = /could not read the data for this; the numbers are estimates you can change/;
 export const spec = {
   id: 'C72-VALUE-NODATA', title: 'Value dialog on empty tables: no-data fallback, no crash', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await page.locator('[role=dialog]').waitFor({ timeout: 20000 });

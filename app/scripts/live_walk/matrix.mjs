@@ -3,7 +3,6 @@
 // Args: --session <id> (finished Discover run for monitor/review) [--cells desktop_light,phone_dark,...] (default all 6). Labels copied from journey.mjs.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -119,8 +118,8 @@ async function screens(ctx) {
   let uc = '';
   await row(ctx, 'review_list', 'Review: use case list', async () => {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
-    await visible(page.getByRole('checkbox', { name: UC_SELECT }), 60000);
-    const t = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, '')));
+    await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
+    const t = await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, '')));
     uc = t.find((x) => !/^all\b/i.test(x)); return { count: t.length, uc };
   });
   await row(ctx, 'review_detail', 'Review: use case detail (read-only)', async () => {

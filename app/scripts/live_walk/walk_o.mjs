@@ -2,7 +2,6 @@
 // Never presses Generate, Calculate, Start or Build. Args: --session <id> [--vps desktop,laptop]. Rows R515_<scenario>_<step>_<viewport>.
 import { readFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { UC_SELECT } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -41,9 +40,9 @@ async function row(ctx, id, title, fn, opts = {}) {
 async function goReview(ctx, view) {
   const { page } = ctx;
   await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
-  await visible(page.getByRole('checkbox', { name: UC_SELECT }), 60000);
+  await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
 }
-const ucNames = (page) => page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, '')).filter((x) => !/^all\b/i.test(x)));
+const ucNames = (page) => page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, '')).filter((x) => !/^all\b/i.test(x)));
 
 for (const vp of VPS) {
   const ctx = await openContext(browser, { viewport: vp, theme: 'light' });
@@ -62,7 +61,7 @@ for (const vp of VPS) {
   });
   await row(ctx, 'R515_run_open_review', 'Open in Review from the board lands on the use cases', async () => {
     await page.getByRole('button', { name: 'Open in Review' }).first().click(); await settle(page, 4000);
-    await visible(page.getByRole('checkbox', { name: UC_SELECT }), 60000);
+    await visible(page.getByRole('checkbox', { name: /^Select / }), 60000);
     f.boardCount = (await ucNames(page)).length;
   });
 
