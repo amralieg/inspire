@@ -1,0 +1,3 @@
+# walkacceptguard1 (C90-ACCEPT-DOUBLE, REQ-1364 R06 live) on fix/c90_acceptguard1 @ fa2f00ad4
+R00-INSTALL PASS built from fa2f00ad4 (package-for-workspace + release.py build v1.6.2), installed on App inspire-c90-wacc (my-aws) through the workspace installer, run 1026355612177579 SUCCESS; no job of the App SP running beforehand (new App); served asset index-B89Kfxt_.js; App https://inspire-c90-wacc-7474654331476930.aws.databricksapps.com
+Created, to delete (D-33): App inspire-c90-wacc; schemas c90_wacc_fx, c90_wacc_tmp (volume rel); workspace folder inspire-install-c90-wacc; local c90/walkacceptguard1.
