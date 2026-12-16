@@ -1,0 +1,6 @@
+# walk812n (REQ-812 value map wave chart): live walk, hybrid build (installer v1.6.2 plus dev c048bab assets)
+REQ-812_desktop PASS hybrid build, dev c048bab (backend build-info sha c048bab); App inspire-c90-walk812n on my-gcp, installer run 779576213937779 SUCCESS; walk run 548890796168168, 1440x900, Review of a finished 37-use-case session, Overview tab clicked: value map shown, dashed tier curves >=3, four tier names, bubbles sized by value, one label per bubble inside the chart; no console/page errors, no 4xx/5xx. Screenshot REQ-812_desktop.png shows the page top (value map below the fold), so the proof is the element checks.
+REQ-812_laptop PASS same build and run, 1280x800, same checks, no errors.
+Not verified: served asset hash compared by name only against the zip (index-B89Kfxt_.js in zip); "hybrid" per brief. The ledger has no live acceptance text beyond the REQ-812 row (OPEN, awaiting Amr OK); the walk script walk812.mjs encodes the criteria.
+Cleanup (D-33): deleted App inspire-c90-walk812n, workspace folders inspire-install-c90-walk812n and walks812n, volume and schema amrali_cat.c90_walk812n_tmp. No jobs/dashboards/Genie spaces created. Local /home/amr.ali/c90/walk812n kept (scratch).
+DONE c048bab069
