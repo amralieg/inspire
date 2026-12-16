@@ -1,0 +1,7 @@
+fixreview500 (C94-REVIEW-CONSOLE-ERRS), branch fix/c94_fixreview500, code commit faef82ba2
+R01 PASS faef82ba2 value/totals no ledger: every spelling of a missing table (DELTA_TABLE_NOT_FOUND, "not found", "doesn't exist", "cannot be found") now reads as no rows in the one shared isMissingTableError (backend/lib/inspireFeedback.js), which all 4 ledger reads use (server.js totals/yearly/value, implementRoutes measuredYearlyOf); test in valueTotalsAccepted.test.js: totals, yearly and value return 200 for 4 spellings; 2 fail on dev, all pass on branch. Unit proof only; no live App walk run.
+R02 PASS faef82ba2 /api/workspace/list: route exists on the server; the 404 was the Review page probing candidate run folders (ResultsPage loadArtifacts). Probe now sends optional=1 and the server answers 200 {files:[]} for a missing folder; a plain read still 404. Test in workspaceFolders.test.js fails on dev, passes on branch. Closing grep: the only speculative probe is loadArtifacts (other 2 callers list known folders). Unit proof only; no live App walk run.
+Checks: noCompanyNames pass; ipynb cmp ok; bundle-agent-notebook leaves no diff; frontend build done (dist committed); 3 test files 18/18 pass; appFeedback, c33Wz4Marketplace, c25DemoReads 27/27 pass.
+Created assets: none (no App, job or alert).
+Not done: live walk on an installed App (0 console errors proof) is left to the coordinator.
+DONE faef82ba2
