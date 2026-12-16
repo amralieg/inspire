@@ -35,6 +35,7 @@ async function row(ctx, id, title, fn, opts = {}) {
   await page.screenshot({ path: `${out}/${r.shot}`, fullPage: false }).catch((e) => { r.shotError = e.message.slice(0, 100); });
   Object.assign(r, since(log, m));
   if (ctx.bodies.length > b0) r.badBodies = ctx.bodies.slice(b0);
+  if (/^R0[13]_/.test(id)) meta[`slow_${id}`] = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => [e.name.split('/').slice(3).join('/').slice(0, 70), Math.round(e.startTime), Math.round(e.duration), e.transferSize]).sort((x, y) => y[2] - x[2]).slice(0, 8)).catch(() => null); // REQ-800: where the ms go
   r.url = page.url().replace(APP, '');
   r.seconds = Math.round((Date.now() - t0) / 1000);
   const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
