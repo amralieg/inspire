@@ -47,6 +47,9 @@ await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, asyn
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   const start = dlg.getByRole('button', { name: FINAL_BUTTON });
   for (let k = 0; k < 14 && !(await start.count()); k++) {
+    // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
+    const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
+    if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
