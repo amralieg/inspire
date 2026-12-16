@@ -38,7 +38,7 @@ const snap = (el) => el.evaluate((e) => {
   const d = document; const own = e.closest('button,a,[role=button],[role=tab],summary') || e;
   let h = 0; const t = d.body.innerText; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
   return {
-    hash: location.hash, scroll: Math.round(window.scrollY), main: Math.round((d.querySelector('main') || d.body).scrollTop || 0),
+    hash: location.hash, scroll: Math.round(window.scrollY), main: Math.round(Math.max((d.querySelector('main') || d.body).scrollTop || 0, ...[...d.querySelectorAll('div')].map((x) => x.scrollTop || 0))), // any scroll container (the landing page scrolls inside a div)
     theme: [d.documentElement.className, d.documentElement.getAttribute('data-theme'), (localStorage.getItem('inspire_theme') || '')].join('|'),
     dialogs: d.querySelectorAll('[role=dialog],[aria-modal=true],dialog[open]').length, textHash: h, textLen: t.length,
     heads: [...d.querySelectorAll('h1,h2,h3')].map((x) => x.innerText.trim().slice(0, 30)).join('|'),

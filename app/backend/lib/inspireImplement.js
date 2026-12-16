@@ -1545,9 +1545,19 @@ function heldAppLook(settings) {
   return Object.keys(look).length ? look : null;
 }
 
-function mergeTarget(name, entry, got, host = '', settings = null) {
+// D-C90-03: the registry is shared by every install in one go/inspire Database, so it lists Apps another install's principal created, which
+// this install's builds cannot manage. An App created by a different service principal (a UUID) than this install's is not a merge target.
+const IMPLEMENT_PRINCIPAL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function appOfOtherInstall(app, installId) {
+  const creator = str(app && app.creator).toLowerCase();
+  const mine = str(installId).toLowerCase();
+  return !!mine && IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine;
+}
+
+function mergeTarget(name, entry, got, host = '', settings = null, installId = '') {
   if (!got || !got.ok) return null;
   const d = isPlainObject(got.data) ? got.data : {};
+  if (name === 'app' && appOfOtherInstall(d, installId)) return null;
   const useCases = entry.holders.map((h) => ({ session_id: h.session_id, use_case_id: h.use_case_id, name: h.use_case_name }));
   if (name === 'app') {
     const owner = entry.holders.find((h) => appOwnerTagged(d.description, h.use_case_id, h.session_id));
@@ -4357,6 +4367,7 @@ module.exports = {
   mergeTargetPath,
   appSettingsPath,
   mergeTarget,
+  appOfOtherInstall,
   mergeProblems,
   appMergeBlock,
   IMPLEMENT_MERGE_ID_RE,

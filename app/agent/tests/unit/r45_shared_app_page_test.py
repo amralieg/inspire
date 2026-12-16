@@ -61,3 +61,27 @@ def test_this_builds_own_page_failing_still_refuses_with_the_default_filters_rea
     error = agent_ns["implement_app_check_failure"]([OWN_FAIL], "App")
     assert type(error) is RuntimeError
     assert str(error) == "the App was run at its default filters and " + agent_ns["inspire_listing"]([OWN_FAIL])
+
+
+# --- REQ-E2E-01: a read that fails for another use case's page is that page's problem, not the build's ---
+
+def test_a_read_error_of_another_use_cases_page_names_that_page_and_is_kept(agent_ns, tmp_path):
+    """Fails before the fix: the served-rows read of the other page raised unnamed, so the build took the warehouse error (no read
+    access on the other page's table) as its own and stopped after every Genie round."""
+    import copy
+    import json
+    import shell_db
+    from v141_app_shell_test import PAGE, SETTINGS, ShapedWorkspace, app_dir
+    own = copy.deepcopy(PAGE)
+    other = json.loads(json.dumps(PAGE).replace("main.pricing.", "main.other_use_case."))
+    other["id"] = "n09_u01"
+    denied = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: no SELECT on Table 'main.other_use_case.loss_desk_out'"
+    ws = ShapedWorkspace(lambda sql: shell_db.QueryError(denied) if "main.other_use_case." in sql else None)
+    root = app_dir(tmp_path, settings=dict(SETTINGS, pages=[own["id"], other["id"]]), pages=[own, other])
+    shell = shell_core.Shell(root, env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws, user_factory=lambda h, t: ws)
+    metas, served, failed = agent_ns["implement_served_pages"](shell, {}, shell_core.served_filter_problem,
+                                                                 (shell_core.HttpError, shell_db.QueryError))
+    assert list(served) == [own["id"]] and own["id"] in metas and other["id"] not in metas
+    assert failed and all(p.startswith(f"page {other['id']}:") and "INSUFFICIENT_PERMISSIONS" in p for p in failed)
+    mine, kept = split_check(failed, [own, other], own["id"])
+    assert mine == [] and [p["id"] for p in kept] == [other["id"]]

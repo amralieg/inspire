@@ -23,7 +23,7 @@ export function formulaBoxesOf({ plan, answers, yearly, status, steps, current }
     return { id, label, text: reached ? text : '?', sub: reached ? sub : `step ${new Set(order.slice(0, i + 1).map((k) => (k.startsWith('kind:') ? 'kind' : k))).size}`, source, step, ...(focus ? { focus } : {}), reached };
   };
   const vol = totalFormulaOf({ plan, answers, yearly: y }).terms[0];
-  const boxes = [box('volume', 'Records counted', countText(vol.value), `${plan?.case_noun || 'record'}s a year`, vol.source, 'data')];
+  const boxes = [box('volume', 'Records counted', countText(vol.value), vol.unit, vol.source, 'data')];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const part = partOf(y, d.id);
     boxes.push(box(d.id, d.label, money(part?.amount), part?.base_amount !== undefined && part?.base_amount !== null ? 'adjusted by you' : d.verb || '', answers.drivers[d.id].source || 'input', `kind:${d.id}`, d.id));

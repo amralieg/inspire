@@ -195,6 +195,7 @@ function makeApp(overrides = {}, { mount } = {}) {
           const [data, status = 200] = gateway.answer(path, JSON.parse(opts.body || '{}').model);
           return json(data, status);
         }
+        if (path.startsWith('/api/2.0/workspace/mkdirs')) return json({}); // REQ-620: docs/save now checks the folder create; a folder create succeeds unless a test says otherwise
         return json({ message: 'not mocked ' + path }, 500);
       }
 
