@@ -18,3 +18,10 @@ export async function tickTables(page, tables, unreadable = '') {
     if (await page.getByRole('checkbox', { name: t, exact: true }).count()) throw new Error(`unreadable table has a checkbox: ${t}`);
   }
 }
+
+// --vp <name>: the viewport of a walk's main cell (default desktop); unknown names throw instead of falling back silently.
+export function viewportArg(a, known, def = 'desktop') {
+  const v = a.vp === undefined ? def : a.vp;
+  if (!Object.hasOwn(known, v)) throw new Error(`unknown --vp ${v}; one of ${Object.keys(known).join(', ')}`);
+  return v;
+}
