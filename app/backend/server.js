@@ -1503,6 +1503,8 @@ app.get('/api/workspace/list', rejectUnsafeQueryPath, requireToken, async (req, 
       return res.json({ files, resolved_path: wsPath });
     }
 
+    // C94-REVIEW-CONSOLE-ERRS: a page that only probes where a run's folder may be (optional=1) gets an empty 200 for a folder that is not there, so the probe is no console 404.
+    if (req.query.optional === '1' && lastStatus === 404) return res.json({ files: [], resolved_path: null, missing: true });
     return PM_ERROR.sendFailure(res, lastStatus, lastErr, { tried: candidates });
   } catch (err) {
     PM_ERROR.sendFailure(res, 500, err.message);

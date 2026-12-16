@@ -14,7 +14,9 @@ function badRequest(message) {
 function isMissingTableError(err) {
   const msg = String((err && err.message) || err || '');
   if (/\bwarehouse\b/i.test(msg)) return false;
-  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND)\b/.test(msg) || /\b(?:table|view|schema|relation)\b.*?\bdoes not exist\b/i.test(msg);
+  // C94-REVIEW-CONSOLE-ERRS: every spelling of "the table is not there" (a session with no value ledger is one), so none of them becomes a 500.
+  return /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|DELTA_TABLE_NOT_FOUND|DELTA_PATH_DOES_NOT_EXIST)\b/.test(msg)
+    || /\b(?:table|view|schema|relation)\b.*?\b(?:does not exist|doesn't exist|cannot be found|not found)\b/i.test(msg);
 }
 
 function validateFeedbackBody(body) {

@@ -63,6 +63,10 @@ function fakeWarehouse(state) {
       const sent = body ? JSON.parse(body) : {};
       const parameters = (sent.parameters || []).map((p) => ({ name: p.name, value: p.value }));
       state.sent.push({ sql: String(sent.statement || ''), parameters });
+      if (state.failLedger && String(sent.statement || '').includes('__inspire_value_ledger')) {
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ statement_id: 's', status: { state: 'FAILED', error: { message: state.failLedger } } }));
+      }
       const { columns, rows } = answer(String(sent.statement || ''), parameters);
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
@@ -101,3 +105,25 @@ test('a value accepted after an earlier provisional save is calculated', async (
   const { body } = await get(`/api/inspire/value/totals?${QUERY}&session_id=42`);
   assert.equal(body.use_cases.A.status, 'calculated', JSON.stringify(body.use_cases.A));
 });
+
+// C94-REVIEW-CONSOLE-ERRS: a session with no value ledger (the table is not there) answers 200 with empty totals, never a 500.
+const NO_LEDGER = [
+  '[TABLE_OR_VIEW_NOT_FOUND] The table or view `c`.`s`.`__inspire_value_ledger` cannot be found.',
+  '[SCHEMA_NOT_FOUND] The schema `c`.`s` cannot be found.',
+  '[DELTA_TABLE_NOT_FOUND] Delta table `c`.`s`.`__inspire_value_ledger` doesn\'t exist.',
+  'Table or view not found: c.s.__inspire_value_ledger',
+];
+for (const message of NO_LEDGER) {
+  test(`no value ledger (${message.slice(0, 24)}) is 200 with empty totals`, async () => {
+    set({ useCases: ['A'], answersBySession: { 42: [saved('A', 1, 60000)] } });
+    state.failLedger = message;
+    try {
+      const one = await get(`/api/inspire/value/totals?${QUERY}&session_id=42`);
+      assert.equal(one.status, 200, JSON.stringify(one.body));
+      const yearly = await get(`/api/inspire/value/yearly?${QUERY}&session_id=42`);
+      assert.equal(yearly.status, 200, JSON.stringify(yearly.body));
+      const measured = await get(`/api/inspire/value?${QUERY}&session_id=42`);
+      assert.equal(measured.status, 200, JSON.stringify(measured.body));
+    } finally { state.failLedger = null; }
+  });
+}
