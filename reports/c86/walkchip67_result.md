@@ -1,0 +1,4 @@
+R00 BLOCKED install not yet confirmed: release built from dev 6b630852a (tag v1.6.2-rc.9, assets rebuilt via build_assets.py with internal PyPI proxy), installer run 391861911906339 on my-gcp (copy task SUCCESS, installer task RUNNING) for App inspire-c94-walkchip67 (inspire_schema amrali_semunity.c94_walkchip67_inst, fresh App so no App SP job existed).
+NOT WORKED ON: Discover, Build MVP, chip clicks.
+ASSETS CREATED (D-33, to delete): App inspire-c94-walkchip67; folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c94-walkchip67; schema amrali_semunity.c94_walkchip67_tmp (volume rel); schema amrali_semunity.c94_walkchip67_inst; /Shared/inspire-c94-walkchip67 if created.
+WAITING 391861911906339 my-gcp: when SUCCESS, check /api/health build sha 6b630852a and /api/defaults (wizard skipped), then submit journey.mjs --phase start on a fixture catalog
