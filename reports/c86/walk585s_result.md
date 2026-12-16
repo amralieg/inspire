@@ -8,3 +8,4 @@ REQ-1234 PASS both viewports, run 1030734227076179 (Playwright trace + event log
 Items 2-7, 10: BLOCKED, no UI/API surface (as in walkf585e).
 Run 1030734227076179 ended INTERNAL_ERROR only because the walk exits 1 when a row is FAIL; both viewports completed.
 CLEANUP D-33: App delete issued (DELETING); install, walks and Shared App folders deleted; install schema, staging schema and fixture schema deleted (verified gone); walk SP catalog grants revoked (schema grants went with the schema; App CAN_USE with the App); 3 launched Discover runs cancelled (819460973310203, 940606250838298, 1087979396910277). No jobs, alerts, dashboards or Genie spaces created.
+DONE 35c07afae
