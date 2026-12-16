@@ -1,0 +1,4 @@
+# walk634p (REQ-634 generated App, dashboard, Genie space; REQ-1394), builder for Coordinator 91, branch scratch/c90_walk634p
+Continues walk634o (R01 install, R02 Discover launch PASS). Scratch App inspire-c90-walk634o, my-aws, hybrid build (v1.6.2 wheels/CLIs plus dev c048bab06 notebook assets). Discover run 196705149624515 TERMINATED SUCCESS.
+R04 PASS (hybrid build) Review list, detail, Calculate value dialog (read-only, nothing recalculated) at 1440x900, walk run 731363634483984, session 1797381518390139012; rows R01_list R02_detail R03_value PASS, 0 console errors, 0 4xx/5xx; screenshots shots/R0x_*_desktop_light.png under the walk results folder rdesktop_20261216T010741Z.
+R05 PASS (hybrid build) same three rows at 1280x800, walk run 832768736080590, 0 console errors, 0 4xx/5xx; folder rlaptop_20261216T010751Z.
