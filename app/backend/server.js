@@ -2893,7 +2893,7 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
   if (!ids.length) return [];
   const [scopeRows, launchers] = await Promise.all([
     executeSql(req.dbHost, await appOwnToken(), warehouseId,
-      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects),
+      `SELECT session_id, catalogs, schemas_str, tables_str FROM \`${parsedDb.catalog}\`.\`${parsedDb.schema}\`.\`__inspire_session\` WHERE session_id IN (${ids.join(', ')})`).then(sqlResultToObjects).catch((err) => { if (isMissingTableError(err)) return []; throw err; }),
     launchersOf(req, ids),
   ]);
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
@@ -2942,7 +2942,11 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
         scope = sqlResultToObjects(await executeSql(req.dbHost, token, warehouseId, statement))[0] || null;
         failure = null;
         break;
-      } catch (err) { failure = err; }
+      } catch (err) {
+        // C89-MISSINGTABLE-500: a fresh session (demo data, before Discover) has no __inspire_session yet: no scope to read, not an error.
+        if (isMissingTableError(err)) { failure = null; break; }
+        failure = err;
+      }
     }
     if (failure) throw failure;
   }

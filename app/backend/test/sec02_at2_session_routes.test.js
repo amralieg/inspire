@@ -122,3 +122,15 @@ test('C75-VALUETOTALS-403: a scope read that always fails is an error, not "you 
     assert.match(got.text, /scope read refused/);
   } finally { restore(); }
 });
+
+// C89-MISSINGTABLE-500: before Discover has created them, a missing __inspire_session / __inspire_usecases / __inspire_value_answers reads as empty (200), never 500.
+for (const [label, path, field] of [['run-figures', one('/api/inspire/run-figures'), 'total'], ['value answers', one('/api/inspire/value/answers') + UC, 'answers']]) {
+  test(`C89-MISSINGTABLE-500 ${label}: the launcher of a fresh session whose tables do not exist yet gets 200 with empty data`, async () => {
+    await W.seed();
+    W.world.missingTables = new Set(['__inspire_session', '__inspire_usecases', '__inspire_value_answers']);
+    const got = await S.request('GET', path, { person: W.LAUNCHER });
+    assert.equal(got.status, 200, `${label} answers ${got.status}: ${got.text.slice(0, 240)}`);
+    assert.ok(field in got.data, `${label} carries ${field}: ${got.text.slice(0, 240)}`);
+    assert.ok(field === 'total' ? got.data.total === 0 : Object.keys(got.data.answers).length === 0, `${label} is empty: ${got.text.slice(0, 240)}`);
+  });
+}
