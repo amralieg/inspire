@@ -2,6 +2,7 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
+import { calcRowTitles, REVIEW_BAR_MS } from './reviewlib.mjs';
 
 const a = args();
 const out = a.out;
@@ -177,17 +178,19 @@ const dlg = (page) => page.locator('[role=dialog]');
 const ucTitles = async (page) => (await page.getByRole('checkbox', { name: /^Select / }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Select /, ''))));
 // the use case for value: the first row that still offers Calculate value (the run values some rows itself), else the first row
 async function openReview(ctx) {
-  await ctx.page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(ctx.page, 4000);
+  const t0 = Date.now();
+  await ctx.page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await visible(ctx.page.getByRole('checkbox', { name: /^Select / }), 60000);
+  const ms = Date.now() - t0; await settle(ctx.page, 4000); return ms;
 }
+// REQ-800: ms is the time to the screen's own signal (never the settle waits); over REVIEW_BAR_MS is a FAIL
+const timed = (ms) => ({ ms, rag: ms > REVIEW_BAR_MS ? 'FAIL' : 'PASS', ...(ms > REVIEW_BAR_MS ? { cause: `product: ${ms} ms over the ${REVIEW_BAR_MS} ms bar` } : {}) });
 async function pickUc(ctx) {
   const t = (await ucTitles(ctx.page)).filter((x) => x !== 'all');
   meta.ucTitles = t;
-  const calc = ctx.page.getByRole('button', { name: /^Calculate value/ });
-  meta.rowsOfferingCalculate = await calc.count();
-  if (!meta.rowsOfferingCalculate) return t[0];
-  const label = await calc.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e ? e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, '') : ''; });
-  return label || t[0];
+  const offering = await calcRowTitles(ctx.page);
+  meta.rowsOfferingCalculate = offering.length;
+  return offering[0] || t[0];
 }
 // the smallest element holding both this row's checkbox and its buttons
 const rowOf = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
@@ -207,17 +210,22 @@ async function stepThrough(page, finalName, { tick = false } = {}) {
 }
 async function reviewScreens(ctx, uc, writes = true) {
   const { page } = ctx;
-  await row(ctx, 'R01_list', 'Review: use case list opens', async () => { await openReview(ctx); return { count: (await ucTitles(page)).length }; });
+  await row(ctx, 'R01_list', 'Review: use case list opens', async () => { const ms = await openReview(ctx); return { count: (await ucTitles(page)).length, ...timed(ms) }; });
   await row(ctx, 'R02_detail', `Review: use case detail (${uc})`, async () => {
-    await page.getByText(uc, { exact: true }).first().click(); await settle(page, 3000);
+    const t0 = Date.now();
+    await page.getByText(uc, { exact: true }).first().click();
+    await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+    return timed(Date.now() - t0); // click to idle network: the detail has what it needs
   });
   await page.keyboard.press('Escape').catch(() => {});
   await row(ctx, 'R03_value', writes ? 'Value: Calculate value on the use case, accept and save' : 'Value: dialog first page (read only)', async () => {
     await openReview(ctx);
     const r = rowOf(page, uc);
-    const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /^Calculate value/ : /Edit value/ }).first();
+    const calc = r.getByRole('button', { name: meta.rowsOfferingCalculate ? /Calculate value/ : /Edit value/ }).first();
+    const t0 = Date.now();
     await calc.click(); await visible(dlg(page));
-    if (!writes) return;
+    const tm = timed(Date.now() - t0);
+    if (!writes) return tm;
     // the Discover run already values every row, so the row offers Edit value; Recalculate there opens the Calculate value wizard
     const rc = dlg(page).getByRole('button', { name: /^Recalculate$/ });
     if (await rc.count()) { meta.valueBefore = (await dlg(page).innerText()).replace(/\n+/g, ' / ').slice(0, 300); await rc.click(); await page.waitForTimeout(3000); }
@@ -226,6 +234,7 @@ async function reviewScreens(ctx, uc, writes = true) {
     await dlg(page).getByRole('button', { name: /^Close$/ }).waitFor({ timeout: 120000 }); meta.valueSaved = true;
     await page.waitForTimeout(1500);
     await dlg(page).getByRole('button', { name: /^Close$/ }).click();
+    return tm;
   }, { settle: 2000 });
   if (!writes) await page.keyboard.press('Escape').catch(() => {});
 }
