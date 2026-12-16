@@ -1,0 +1,151 @@
+{
+ "walk": "implement",
+ "session": "1797396126670539258",
+ "app": "https://inspire-c93-walk634r-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-16T05:21:08.122Z",
+ "rows": [
+  {
+   "id": "IMPL_submit",
+   "rag": "PASS",
+   "detail": "Build with these choices pressed | text: go/inspire v1.6.2 01 Start 02 Monitor 03 Review 04 Build 05 Run Live walk inspire_test_nonadmin AI: ready Build Every use case of this session. 1 MVP queued Match Duplicate Customer Records 1 MVPS 1 BUILDING 0 READY 0 DATABRICKS AI NOTEBOOKS 4 NOT STARTED Building (1) Genie is working on these Match",
+   "trail": [
+    {
+     "id": "I01_build",
+     "buttons": [
+      "go/inspire",
+      "01\nStart",
+      "03\nReview",
+      "04\nBuild",
+      "05\nRun",
+      "Match Duplicate Customer Records\nMEETS YOUR QUALITY BAR",
+      "Forecast Customer Acquisition Volume\nBELOW YOUR BAR",
+      "Detect Segment Concentration Risk\nBELOW YOUR BAR",
+      "Prioritize High-Growth Regions\nBELOW YOUR BAR",
+      "Segment Customers by Region\nBELOW YOUR BAR",
+      "Start Use Case MVP with Genie",
+      "Use case details",
+      "Set rule"
+     ]
+    },
+    {
+     "id": "I02_list",
+     "buttons": [
+      "go/inspire",
+      "01\nStart",
+      "03\nReview",
+      "04\nBuild",
+      "05\nRun",
+      "Match Duplicate Customer Records\nMEETS YOUR QUALITY BAR",
+      "Forecast Customer Acquisition Volume\nBELOW YOUR BAR",
+      "Detect Segment Concentration Risk\nBELOW YOUR BAR",
+      "Prioritize High-Growth Regions\nBELOW YOUR BAR",
+      "Segment Customers by Region\nBELOW YOUR BAR",
+      "Start Use Case MVP with Genie",
+      "Use case details",
+      "Set rule"
+     ]
+    },
+    {
+     "id": "I03_wizard",
+     "buttons": [
+      "Details",
+      "Close",
+      "Next"
+     ]
+    },
+    {
+     "id": "I100_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "Next"
+     ]
+    },
+    {
+     "id": "I101_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "3. Look",
+      "4. Build",
+      "Back",
+      "Next"
+     ]
+    },
+    {
+     "id": "I102_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "2. What",
+      "4. Build",
+      "Change SQL warehouse for the App",
+      "Change What people can do",
+      "Change How people start in the App",
+      "Change Pages",
+      "Change App look",
+      "Back",
+      "Next"
+     ]
+    },
+    {
+     "id": "I103_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "2. What",
+      "3. Look",
+      "+\nCalculate value\nat stake",
+      "Change What it builds",
+      "Change Data it reads in Advanced",
+      "Change First run in Advanced",
+      "Change Result table in Advanced",
+      "Change Target KPI",
+      "Change Hold back a share of records to measure impact",
+      "Change Keep it fresh in Advanced",
+      "Change App",
+      "Change App access",
+      "Change App features in Advanced",
+      "Change App look",
+      "Change timezone",
+      "Change failure emails",
+      "Change checks and plan",
+      "Back",
+      "All Good, Build it Now"
+     ]
+    },
+    {
+     "id": "I90_submitted",
+     "buttons": [
+      "go/inspire",
+      "01\nStart",
+      "03\nReview",
+      "04\nBuild",
+      "05\nRun",
+      "Match Duplicate Customer Records\nMVP QUEUED\nMEETS YOUR QUALI",
+      "Forecast Customer Acquisition Volume\nBELOW YOUR BAR",
+      "Detect Segment Concentration Risk\nBELOW YOUR BAR",
+      "Prioritize High-Growth Regions\nBELOW YOUR BAR",
+      "Segment Customers by Region\nBELOW YOUR BAR",
+      "Add or change features (0)",
+      "Use case details",
+      "Set rule",
+      "Versions of the Notebook",
+      "Versions of the Job",
+      "Hide progress",
+      "Report issue",
+      "Close"
+     ]
+    }
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-16T05:21:46.121Z"
+}
