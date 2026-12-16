@@ -26318,11 +26318,15 @@ def implement_grouping_of(spec) -> str:
 def implement_drop_one_model_grouping(spec, technique, kind) -> tuple:
     """A one-model use case (segmentation) cannot group by columns, and the wizard never lets a person save one, so a column Grouping on its
     spec was proposed by the build, never typed. It falls back to the setting every run starts from, all, with a warning, instead of
-    stopping the build. A Grouping a vibe names is a person's ask and stays refused. Returns (spec, warning or '')."""
+    stopping the build. A Grouping a vibe names by columns is a person's ask and stays refused; a vibe that names all makes the proposed column moot. Returns (spec, warning or '')."""
     held = implement_grouping_of(spec)
-    if (not held or not inspire_grouping_fits_one_model(technique, kind) or inspire_group_by_mode(held)[0] != "columns"
-            or implement_vibe_grouping(implement_vibe_asks((spec or {}).get("vibes")))):
+    if not held or not inspire_grouping_fits_one_model(technique, kind) or inspire_group_by_mode(held)[0] != "columns":
         return spec, ""
+    named = implement_vibe_grouping(implement_vibe_asks((spec or {}).get("vibes")))
+    if named and inspire_group_by_mode(named[0])[0] == "columns":
+        return spec, ""
+    if named:
+        return implement_apply_vibe_grouping(spec, INSPIRE_SETTING_ALL), ""
     return implement_apply_vibe_grouping(spec, INSPIRE_SETTING_ALL), (
         f"The proposed {INSPIRE_GROUP_BY} '{held}' was dropped: {INSPIRE_ONE_MODEL_REFUSED}. It is {INSPIRE_SETTING_ALL}.")
 

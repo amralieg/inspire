@@ -175,3 +175,18 @@ def test_c93_a_proposed_id_grouping_on_a_one_model_kind_falls_back_to_all_instea
         assert drop(_spec(kept), technique, "") == (_spec(kept), "")
     assert drop(_spec("order_id"), "Anomaly Detection", "")[1] == ""
     assert drop(_spec("order_id", "group by region"), technique, "")[1] == ""
+
+
+@pytest.mark.parametrize("technique", sorted(ONE_MODEL_TECHNIQUES))
+def test_c93_a_vibe_that_names_all_does_not_keep_a_proposed_id_grouping_that_stops_the_build(agent_ns, technique):
+    """C93-MVP-GROUPING-ID: a vibe "global grouping" (all) beside a proposed order_id left the column in place, so the plan refused it and the
+    build stopped. All is the person's ask, so the proposed column is moot; a vibe naming columns stays refused (must-keep)."""
+    drop, of = agent_ns["implement_drop_one_model_grouping"], agent_ns["implement_grouping_of"]
+    for vibe in ("global grouping", "grouping is all", "no grouping"):
+        spec, warning = drop(_spec("order_id", vibe), technique, "")
+        assert of(spec) == "all" and warning == "", (vibe, of(spec))
+    spec, _ = drop(_spec("order_id", "group by region"), technique, "segmentation")
+    assert of(spec) == "order_id"
+    assert agent_ns["implement_grouping_plan"](technique, CANDIDATES, "order_id", "", [], "Inspire")["problem"]
+    assert of(drop(_spec("order_id"), "Anomaly Detection", "")[0]) == "order_id"
+    assert of(drop(_spec("order_id"), "Anomaly Detection", "segmentation")[0]) == "all"
