@@ -37,7 +37,7 @@ def test_the_notebook_the_job_runs_is_valid_python_and_splits_into_parts():
 def test_the_source_comes_from_git_and_holds_what_the_build_reads(tmp_path):
     repo = tmp_path / "r"
     for rel in ("app/agent/release/build_assets.py", "app/agent/tests/big.py", "app/installer/release.py", "LICENSE", "inspire_installer.py",
-                "app/frontend/src/lib/docgen/fonts/a.woff"):
+                "app/frontend/src/lib/docgen/fonts/a.woff", "app/shared/s.json", "app/backend/lib/fxAverages.json"):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text("x")
     run = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
@@ -71,3 +71,14 @@ def test_the_job_runs_on_the_notebook_pinned_serverless_environment():
     spec = _mod().job_spec("/Users/u/f", "/Users/u/f/build", "5")
     assert spec["environments"][0]["spec"]["environment_version"] == "5"
     assert spec["tasks"][0]["notebook_task"]["base_parameters"] == {"folder": "/Users/u/f"}
+
+
+def test_every_file_the_notebook_pins_is_in_the_uploaded_source():
+    spec = importlib.util.spec_from_file_location("inspire_assets_build", os.path.join(ROOT, "release", "build_assets.py"))
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    wanted = [os.path.relpath(os.path.normpath(os.path.join(ROOT, p["repo"])), os.path.dirname(os.path.dirname(ROOT)))
+              for p in build.notebook_pins()["INSPIRE_NOTEBOOK_ASSETS"].values()]
+    covered = [s for s in _mod().SOURCE_PATHS if not s.startswith(":")]
+    missing = [w for w in wanted if not any(w == c or w.startswith(c.rstrip("/") + "/") for c in covered)]
+    assert not missing, missing
