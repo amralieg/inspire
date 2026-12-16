@@ -123,6 +123,7 @@ test('a closing choice of the page\'s own statuses saves through the same busy s
   await drawer.locator('[data-act="more"]').click();
   assert.deepEqual(await drawer.locator('[role="menu"] [data-choice]').evaluateAll((b) => b.map((x) => x.dataset.choice)), ['drop'], 'the other closing choice is under More');
   await drawer.locator('[data-act="more"]').click();
+  await idle(page); // the menu closing has drawn: the click is timed alone
   const hold = writes.hold();
   hold.fail = { status: 502, error: 'The warehouse is busy' };
   const ms = await spinnerWithin(page, 'dialog.drawer [data-act="done"]');
@@ -196,6 +197,7 @@ test('a bulk action locks its rows and the other writes, the list still pages wh
   await page.getByRole('checkbox', { name: `Select ${label(2)}` }).check();
   await page.locator('[data-bulk="done"]').click(); // REQ-506: Mark done… is Resolve
   await page.locator('textarea[name="bulk_note"]').fill('Closed with the supplier');
+  await idle(page); // the list redraw from the two checks and the note has landed: the click is timed alone
   const hold = writes.hold();
   hold.fail = { status: 500, error: 'The SQL warehouse did not answer in time' };
   const ms = await spinnerWithin(page, '.pop button[type="submit"]');
