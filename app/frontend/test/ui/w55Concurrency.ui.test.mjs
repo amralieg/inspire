@@ -26,7 +26,10 @@ test('a double Build from two tabs of one person starts one build', async () => 
     await Promise.all([toSummary(ui.page), toSummary(tabB.page)]);
     const answers = [];
     for (const p of [ui.page, tabB.page]) p.on('response', (r) => { if (r.url().includes('/api/inspire/implement/submit')) answers.push(r.status()); });
-    await Promise.all([ui.page, tabB.page].map((p) => p.getByRole('button', { name: BUILD_IT, exact: true }).click()));
+    // both Build buttons are found and enabled first, then pressed by a click dispatched in the page at once: a Playwright click waits for actionability tab by tab, which on a busy runner can outlast the 600 ms the first build is in flight
+    const buttons = [ui.page, tabB.page].map((p) => p.getByRole('button', { name: BUILD_IT, exact: true }));
+    await Promise.all(buttons.map((b) => b.waitFor({ state: 'visible' })));
+    await Promise.all(buttons.map((b) => b.evaluate((el) => el.click())));
     await until(() => answers.length === 2, 'both tabs get an answer to their Build');
     assert.deepEqual([...answers].sort(), [200, 409], 'one build starts, the other is refused');
     const runs = (ui.made.state.fetches || []).filter((f) => f.path === '/api/2.1/jobs/run-now');

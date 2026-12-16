@@ -2632,6 +2632,45 @@ def _assets_listing(tar, version):
     return manifest_member, data["files"]
 
 
+def _write_assets_manifest(root, manifest_bytes, files):
+    """D-50: installs of one build share root, so the manifest is the union of every install's entries, never one install's alone.
+
+    An entry already listed for a file this install does not carry (the other CPU's CLI) is kept when the file on disk still matches
+    its sha256 and size, dropped when the file is gone, and refused when the file on disk disagrees. The write goes to a temp file
+    and is renamed into place, so a reader never sees a half-written manifest.
+    """
+    path = f"{root}/{ASSETS_MANIFEST}"
+    merged = manifest_bytes
+    try:
+        with open(path, "rb") as handle:
+            existing = json.loads(handle.read().decode("utf-8"))
+    except (OSError, ValueError):
+        existing = None
+    if isinstance(existing, dict) and existing.get("format") == ASSETS_FORMAT and isinstance(existing.get("files"), list):
+        mine = {entry["file"] for entry in files}
+        kept = []
+        for entry in existing["files"]:
+            file = str(entry.get("file") or "") if isinstance(entry, dict) else ""
+            if not file or file in mine or not _safe_relative(file) or not os.path.isfile(f"{root}/{file}"):
+                continue
+            if _sha256_file(f"{root}/{file}") != (entry.get("sha256"), entry.get("size")):
+                raise RuntimeError(f"{root}/{file} on disk does not match its sha256 and size in the {ASSETS_MANIFEST} another install "
+                                   "wrote there, so the installer will not drop or replace that entry. Delete the file, then run this installer again.")
+            kept.append(entry)
+        if kept:
+            data = json.loads(manifest_bytes.decode("utf-8"))
+            data["files"] = sorted(data["files"] + kept, key=lambda entry: entry["file"])
+            merged = json.dumps(data, indent=2, sort_keys=True).encode("utf-8") + b"\n"
+    temp = f"{path}.{os.getpid()}.tmp"
+    try:
+        with open(temp, "wb") as handle:
+            handle.write(merged)
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.remove(temp)
+
+
 def step_assets(ctx):
     """Install the build's files into its own folder: ASSETS_ROOT holds one folder per build, named by assets_build_id."""
     tar_path, version_root, version = ctx["ASSETS_TAR"], ctx["ASSETS_ROOT"], ctx["RELEASE_VERSION"]
@@ -2669,8 +2708,7 @@ def step_assets(ctx):
                 raise RuntimeError(f"{dest} does not read back with its sha256 after the copy. Run this installer again.")
             copied += 1
         os.makedirs(root, exist_ok=True)
-        with open(f"{root}/{ASSETS_MANIFEST}", "wb") as handle:
-            handle.write(manifest_bytes)
+        _write_assets_manifest(root, manifest_bytes, files)
         fonts = [entry["file"] for entry in files if entry["file"].startswith("fonts/") and entry["file"].endswith(".woff")]
         if fonts and ctx.get("SOURCE_FOLDER"):  # REQ-503 BUG-14b: the PDF fonts are not in the App zip (10 MB limit); the App serves them as static files
             os.makedirs(f"{ctx['SOURCE_FOLDER']}/frontend/dist/fonts", exist_ok=True)

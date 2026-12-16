@@ -90,3 +90,20 @@ def test_three_use_cases_published_into_one_app_each_keep_their_own_reads_and_a_
     again = _publish(agent_ns, app, a, A_OUT)
     assert _own(again, "UC-A") == first, "a rebuild of A alone, after B and C joined, writes A's reads exactly as the first time"
     assert _own(again, "UC-B") == _own(app, "UC-B") and _own(again, "UC-C") == _own(app, "UC-C")
+
+
+# REQ-1233 (walk1233d): the result table's own companions (__segments, __assign, __migration) are the use case's outputs, granted and read
+# as is like the result table. They are not sources: a user-authorization App gave them App-owned views, the dataset read of the
+# segment cards was rewritten to the view, and the App check refused "table cards in segment_cards reads <result>__segments" every round.
+def test_the_result_tables_companions_are_read_as_is_and_get_no_scope_view(agent_ns):
+    companions = [f"{C_OUT}__segments", f"{C_OUT}__assign", f"{C_OUT}__migration"]
+    sql = " UNION ALL ".join(f"SELECT * FROM {t}" for t in companions) + f" UNION ALL SELECT order_id FROM {SOURCE}"
+    pages = [_page("UC-C", C_OUT, sql)]
+    cols = dict(COLUMNS, **{t: ["segment_id"] for t in companions})
+    scopes = agent_ns["implement_app_read_scopes_for_pages"](pages, {}, (C_OUT,), lambda t: cols.get(t, []), DB, "UC-C")
+    assert [e["table"] for e in scopes.values()] == [SOURCE], scopes
+    for entry in scopes.values():
+        entry["ready"] = True
+    done = agent_ns["scope_app_pages"](pages, pages[0], scopes)
+    assert all(shell_sql.reads_table(done[0]["datasets"][0]["sql"], t) for t in companions)
+    assert agent_ns["implement_app_raw_reads"](done, scopes, (C_OUT,)) == []

@@ -18,6 +18,7 @@ async function openBare(mount) {
   const { page } = ui;
   await page.waitForLoadState('networkidle');
   await page.waitForFunction(() => !document.body.innerText.includes('Connecting to workspace'), null, { timeout: 20000 });
+  await page.waitForLoadState('networkidle'); // the App prefetches its later pages once it is up: let those chunks land, so the 1 s bar times the page, never a chunk fetch on a busy runner
   await page.evaluate(() => { window.location.hash = '#/build'; });
   return ui;
 }
