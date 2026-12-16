@@ -17,6 +17,7 @@ import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue, runValueIn } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError, markWizardOpen, wizardOpenAfterReload } from '../lib/apiClient';
+import { parseApiErrorMessage } from '../lib/ucPermissionErrors';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, runsByValue, latestRunIds, runBusiness } from '../lib/reviewFigures';
@@ -291,7 +292,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           }
         } else if (!refused.dialog) {
           const errText = await resp.text().catch(() => '');
-          setError(errText || `Could not load runs (${resp.status})`);
+          setError(parseApiErrorMessage(errText) || `Could not load runs (${resp.status})`);
         }
       } catch (err) {
         setError(err.message);

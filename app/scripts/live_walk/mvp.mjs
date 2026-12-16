@@ -1,5 +1,5 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
-// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N]. Own file; journey.mjs untouched.
+// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build]. Own file; journey.mjs untouched.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -42,7 +42,8 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
 });
-await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
+const noStart = !!a['no-start'];
+if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
   await rowOf(uc).getByRole('button', { name: START_BUTTON }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   const start = dlg.getByRole('button', { name: FINAL_BUTTON });
@@ -58,7 +59,7 @@ await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, asyn
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
-await row('B03_start', 'Start Use Case MVP with Genie', async () => {
+if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
   await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);
@@ -78,6 +79,18 @@ await row('B04_open_mvp', 'MVP builds and the row offers Open MVP', async () => 
   if (!/Open MVP/.test(label)) return { rag: 'FAIL', cause: `MVP cell ended as "${label}"` };
   await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 4000);
   meta.openUrl = page.url().replace(APP, '');
+});
+await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
+  if (!/\/build\//.test(meta.openUrl || '')) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
+  await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
+  await settle(page, 4000);
+  const text = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
+  const cells = await page.locator('table tbody tr, [role=row]').count();
+  const digits = (text.match(/\d[\d,.]*/g) || []).length;
+  meta.mvpPageText = text.slice(0, 600); meta.mvpPageRows = cells; meta.mvpPageNumbers = digits;
+  const empty = /No (data|results|rows)|Nothing to show|not found|Build failed|Loading/i.exec(text);
+  if (empty) return { rag: 'FAIL', cause: `page shows "${empty[0]}"` };
+  if (cells < 1 && digits < 5) return { rag: 'FAIL', cause: `empty shell: ${cells} rows, ${digits} numbers, ${text.length} chars` };
 });
 res.meta = meta; res.save();
 await browser.close();
