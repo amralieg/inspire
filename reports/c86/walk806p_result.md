@@ -1,0 +1,10 @@
+# walk806p (REQ-806 Review with 600 use cases, perf806 fix), builder for Coordinator 94, branch scratch/c94_walk806p
+BUILD: origin/fix/c93_perf806 494a6045f (contains 488c0f493 ROW_STEP 60 -> 15). Local release v1.6.2 built with app/installer/release.py: app zip from package-for-workspace.sh; assets reused from an earlier build with the 8 notebook files patched to this commit's pins (result_history differed); staged through a scratch volume and serverless copy run 1021284945451273 SUCCESS. Installer run 350874096288113 on my-uae (settings local_files=1, app inspire-c94-walk806p, warehouse 0ece1cdc84e98661, catalog amrali_semunity), still RUNNING after 5 min.
+Walk script reused: app/frontend/test/ui/w63Scale600.ui.test.mjs (REQ-806, bar paint < 3000 ms, N=600 fixture); live version needs a 600 use case session seeded in the App's inspire schema, then a Playwright walk via submit_walk.py (rowwalk.mjs style, viewports 1440x900 and 1280x800, 3 loads each).
+R01 install, no SP job running, wizard skipped, served asset hash = build: NOT RUN, waits on run 350874096288113
+R02 Review with 600 use cases, 1440x900, 3 loads vs 3000 ms: NOT RUN
+R03 Review with 600 use cases, 1280x800, 3 loads vs 3000 ms: NOT RUN
+Created so far (D-33 cleanup list): App inspire-c94-walk806p (once installer ends); schema amrali_semunity.c94_walk806p_tmp (volume rel, 358 MB); workspace folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c94-walk806p; schema created by the installer in amrali_semunity (name from the run log). Nothing deleted yet.
+NOT WORKED ON: product code, other REQs, the 600 use case seeding, the walk itself.
+Local build files: /home/amr.ali/c93/walk806p/it (rel/, assets/); the Arclet may lose them.
+WAITING 350874096288113 my-uae: when TERMINATED SUCCESS confirm no job of the App SP is running, probe /api/defaults (wizard skipped) and served asset hash vs app/frontend/dist index-*.js, seed 600 use cases, run the walk at both viewports via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, '--' before walk args), then cleanup
