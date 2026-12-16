@@ -402,7 +402,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       bodyProps={{ 'data-wizard-body': '' }}
       below={(
         <>
-        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
+        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || { ...NO_ANSWERS, scope }} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
         <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
           {stepsOn.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>

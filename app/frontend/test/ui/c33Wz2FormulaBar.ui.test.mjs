@@ -126,3 +126,15 @@ test('WZ2-H: volume source tag', async () => {
   assert.equal(by(boxes(base), 'volume').source, 'data');
   assert.equal(by(boxes({ ...base, plan: { ...PLAN, groups: [] } }), 'volume').source, 'assumption');
 });
+
+test('C86-VALUE-RECORDS0: before the case plan is in, Records counted shows the scope rows, never 0', async () => {
+  const { boxes } = await load(FILE);
+  const pre = { plan: { drivers: [], economic_factors: [] }, answers: { drivers: {}, scope: { phrase: 'All data', rows_after: 4200000 } }, yearly: null, status: 'idle', current: 'data' };
+  const v = by(boxes(pre), 'volume');
+  assert.equal(v.reached, true);
+  assert.doesNotMatch(v.text, /^0$/);
+  assert.match(v.text, /4[.,]?2|4,200,000/);
+  assert.equal(v.source, 'data');
+  // With the plan in, the plan's yearly groups still win.
+  assert.match(by(boxes(base), 'volume').text, /12/);
+});
