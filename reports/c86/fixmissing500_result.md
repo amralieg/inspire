@@ -2,4 +2,5 @@ C89-MISSINGTABLE-500 (High): root cause `sessionHidden` (app/backend/server.js) 
 Fix: a missing table (isMissingTableError, the shared helper in lib/inspireFeedback.js) reads as the empty scope of a run with no row; any other failure (permission denied, warehouse down) still throws. One site, shared by every session-named route.
 Closing grep: grep -n "sessionHidden(\|refuseHiddenSession(" app/backend/*.js = all callers go through sessionHidden (17 sites, one change). Probe of all 44 GET /api/inspire/* routes with every __inspire_* table missing: none 500 (the only non-200 are 400 for missing request parameters).
 Tests: app/backend/test/c92MissingTable500.test.js (run-figures, value/answers, ten sibling GETs, must-keep permission-denied still >= 400). Without the fix 3 of 4 fail (500), with it 4/4 pass. noCompanyNames + c47ValueGet500 pass (12/12); notebook cmp and bundle leave no diff. No live walk (coordinator walks after merge). Nothing created on Databricks, nothing to clean up (D-33).
-R01 PASS backend test c92MissingTable500 fail-first 3/4 -> pass 4/4; commit on fix/c92_fixmissing500
+R01 PASS backend test c92MissingTable500 fail-first 3/4 -> pass 4/4; commit 9afe45a15
+DONE 9afe45a15
