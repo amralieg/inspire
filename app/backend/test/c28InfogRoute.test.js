@@ -133,3 +133,13 @@ test('an empty reply twice gives 200 with the fallback, and a chosen scenario is
     assert.equal(r.data.pick.scenario, 'hub');
   } finally { await srv.close(); }
 });
+
+test('c93 propose3: a valid model reply is parsed by the shared JSON reader, so the route answers 200 from the model, never 500 (TypeError)', async () => {
+  const h = harness([GOOD]);
+  const srv = await listen(h.made.app);
+  try {
+    const r = await post(srv, { use_case: UC });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.source, 'model');
+  } finally { await srv.close(); }
+});
