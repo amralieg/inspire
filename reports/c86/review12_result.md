@@ -13,3 +13,4 @@ Overall: CHANGES. Points (2) and (3) are closed. Point (1) is not: the record ca
 Tests: with branch tests on dev source, test_owned_cleanup fails at collection (no owned_cleanup module) and OwnedAppLedgerTest fails 1 of 2 ([] != ['inspire-mine']). On the branch all 8 new tests pass. noCompanyNames 9/9 pass. The notebook cmp is identical. bundle-agent-notebook.mjs leaves no diff. `git merge-tree` with origin/dev (14 commits ahead) is clean. The diff leaks no names. The only zero-caller path is the one in (1).
 
 Assets created: none (diff review only; no App, job, alert, dashboard or Genie space).
+DONE 91af3eee6d
