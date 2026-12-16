@@ -12,3 +12,4 @@ R08 BLOCKED archive 1280x800 run 896628702726569: same.
 Not covered: Implement access check not reached (no wizard launch); no warehouse grant added or needed. Needs: a seeded run and a saved profile to finish own/noeffect/archive.
 Screenshots: reports/c86/walk616i_shots (one per row id and viewport).
 CLEANUP (D-33): schemas c94_walk616i_fx, c94_walk616i, c94_walk616i_tmp (volume rel) dropped (SUCCEEDED); install folder inspire-install-c94-walk616i and walks/w616i_* workspace folders deleted; no jobs besides the serverless submit runs; no grants added. App inspire-c94-walk616i delete issued, compute state "Deleting resources": LEFT until it shows gone.
+DONE f968c5904
