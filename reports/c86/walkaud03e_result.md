@@ -10,3 +10,6 @@ REQ-AUD-03_c3_laptop 1280x800 PASS , run 245357595945884, shot reports/c86/walka
 REQ-AUD-03_c4_desktop 1440x900 PASS , run 638983474245043, shot reports/c86/walkaud03e_shots/REQ-AUD-03_c4_desktop 1440x900.png
 REQ-AUD-03_c4_laptop 1280x800 PASS , run 638983474245043, shot reports/c86/walkaud03e_shots/REQ-AUD-03_c4_laptop 1280x800.png
 Note (not worked): schema c4_inaccessible shows 'go/inspire cannot read this yet' while its open_events table shows Accessible (App holds table-only SELECT); it matches the fixture, no row asserts it.
+Cleanup (D-33), deleted: App inspire-c90-walkaud03c (DELETING), catalogs aud03c_fx and aud03c_ins, workspace folders inspire-install-c90-walkaud03c, walks_c90d, walks_c90e, /Shared/inspire-c90-walkaud03c, draft release scratch-c90_walkaud03c-fb360c574.
+NOT deleted: remote branch scratch-build/c90_walkaud03c (the push --delete was denied by the permission classifier; not retried). Local folders /home/amr.ali/c90/walkaud03c, walkaud03d, walkaud03e kept for the coordinator's sweep.
+DONE c5cc8c3f35
