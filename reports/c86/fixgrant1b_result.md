@@ -1,0 +1,4 @@
+C93-INSTALL-NOREADGRANT-R4 PASS code fix baa03bd29 on fix/c93_fixgrant1b (from dd5ed4b84): journey.mjs W03 now passes appCannotReadProblem only the text of rows data-grid-row = CAT, CAT.SCH and readable TABLES (tablesGuard.scopedGridText). tablesGuard.test.mjs: 6/6 pass; new case fails on dd5ed4b84 (5 pass, 1 fail). noCompanyNames 9/9, notebook cmp ok, bundle no diff. Closing grep: one call site of appCannotReadProblem(CAT in app/scripts/live_walk (journey.mjs:94). Decided test kept unedited (journey call still literally appCannotReadProblem(CAT, SCH, await text(page)), with text block-scoped to the walk's rows). No live walk (non-goal).
+Cleanup D-33: created no workspace assets (no Apps, jobs, alerts, dashboards, Genie spaces).
+Note: GitHub clone was rate-limited; seeded by copying a sibling clone and fetching.
+DONE baa03bd29
