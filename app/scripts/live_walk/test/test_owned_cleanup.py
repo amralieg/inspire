@@ -42,3 +42,14 @@ class OwnedCleanup(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MoreKinds(unittest.TestCase):
+    def test_schema_genie_dashboard_alert_use_the_same_exact_name_rules(self):
+        import owned_cleanup
+        self.assertEqual(sorted(owned_cleanup.DELETE_COMMANDS), ["alert", "app", "dashboard", "genie", "job", "schema"])
+        ledger = os.path.join(tempfile.mkdtemp(), "l.txt")
+        record(ledger, "cat.mine")
+        deleted = []
+        keep, refused = run(["cat.mine", "cat.other", "cat.*"], owned_names(ledger), deleted.append, True, lambda m: None)
+        self.assertEqual((deleted, [n for n, _ in refused]), (["cat.mine"], ["cat.other", "cat.*"]))

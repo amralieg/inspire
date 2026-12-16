@@ -201,7 +201,7 @@ jobs:
           cache: pip
           cache-dependency-path: .github/workflows/ci.yml
       - run: python -m pip install $PY_DEPS
-      - run: python -m pytest -q -rfE -p no:cacheprovider --timeout=900 app/installer/test
+      - run: python -m pytest -q -rfE -p no:cacheprovider --timeout=900 app/installer/test app/scripts/live_walk/test
 
   checks:
     name: notebook, size, embed and leak checks

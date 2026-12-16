@@ -1,4 +1,4 @@
-"""C93-CLEANUP-COLLISION: the one cleanup path for walk and builder assets (Apps, jobs, schemas, Genie spaces, dashboards).
+"""C93-CLEANUP-COLLISION: the one cleanup path for walk and builder assets (Apps, jobs, schemas, Genie spaces, dashboards, alerts).
 A cleanup deletes only an exact name the caller recorded itself (a ledger file it appended to when it created the asset).
 A name that is not in the ledger, a name with a wildcard, and any shared walk App (inspire-live-walk-sales*) is refused with a logged reason.
 A dry-run list is printed before any delete. Never select assets by prefix, glob or list-and-filter.
@@ -11,7 +11,9 @@ import argparse, os, re, subprocess, sys
 
 PROTECTED = re.compile(r"^inspire-live-walk-sales")
 WILDCARD = re.compile(r"[*?\[\]{}\s]")
-DELETE_COMMANDS = {"app": ["apps", "delete"], "job": ["jobs", "delete"]}
+DELETE_COMMANDS = {"app": ["apps", "delete"], "job": ["jobs", "delete"], "schema": ["schemas", "delete"],
+                   "genie": ["genie", "trash-space"], "dashboard": ["lakeview", "trash"], "alert": ["alerts", "delete"]}
+# job, genie, dashboard and alert take the id the creator recorded; app and schema take the exact name (schema: catalog.schema).
 
 
 def record(ledger, name):
