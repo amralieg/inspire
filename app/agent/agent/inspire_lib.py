@@ -12764,7 +12764,8 @@ GENIE_VALUE_AT_STAKE_RULE = ("`value_at_stake` is {stake}: one "
                              "records, each amount a {{name}} that names a numeric column of the rows or one of the named "
                              "assumption constants, followed by :money, :number or :percent (a share from 0 to 1), such as "
                              "'{{margin_lost_week:money}} margin lost a week x {{WEEKS_LEFT_IN_SEASON}} weeks left in the season', "
-                             "each amount of the record's own a column of the rows, NULL only where value_at_stake is NULL; "
+                             "each amount of the record's own a column of the rows, held by the very frame passed to inspire_write_result, "
+                             "in every branch of the code that writes rows, NULL only where value_at_stake is NULL; "
                              "inspire_write_result fills in each record's numbers, adds ' = ' and its value_at_stake, and writes the "
                              "text as `value_at_stake_formula`, which the App shows next to every amount, so never write that "
                              "column. Define `VALUE_AT_STAKE_EXPRESSION` next to it whenever the formula names an assumption "
@@ -13321,7 +13322,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e6eef12d0a44ee81c6edf0bced7e57ec0e63ae4ca705714c8fdc640d58bbadf8", "size": 2050564}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "b4a3ea172ca6cface430ffa36eba3e9bfba36b5f79647f52156229fd82278235", "size": 300546}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "e6eef12d0a44ee81c6edf0bced7e57ec0e63ae4ca705714c8fdc640d58bbadf8", "size": 2050564}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "1d41b8cc8dfd73709286349095f8f193117aa6aa75aef34ac590fdde7b74d05b", "size": 303265}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -14589,6 +14590,7 @@ def inspire_main(run=INSPIRE_RUN, dbu=None, launcher_cls=None, out=print):
                                           run.get("use_case_id"), run=run)
                 inspire_check_settings_read(run, log["trigger"])
                 inspire_scope_start(globals().get("spark"), run, out=out)
+                inspire_guard_decimals(globals().get("spark"))
                 inspire_run_stage(INSPIRE_RUN_STAGES[1], out=out)
                 try:
                     outcome = inspire_run_use_case(use_case, globals().get("spark"))
@@ -26313,6 +26315,18 @@ def implement_grouping_of(spec) -> str:
     return str(((spec or {}).get("config") or {}).get("widgets", {}).get(INSPIRE_GROUP_BY) or "").strip()
 
 
+def implement_drop_one_model_grouping(spec, technique, kind) -> tuple:
+    """A one-model use case (segmentation) cannot group by columns, and the wizard never lets a person save one, so a column Grouping on its
+    spec was proposed by the build, never typed. It falls back to the setting every run starts from, all, with a warning, instead of
+    stopping the build. A Grouping a vibe names is a person's ask and stays refused. Returns (spec, warning or '')."""
+    held = implement_grouping_of(spec)
+    if (not held or not inspire_grouping_fits_one_model(technique, kind) or inspire_group_by_mode(held)[0] != "columns"
+            or implement_vibe_grouping(implement_vibe_asks((spec or {}).get("vibes")))):
+        return spec, ""
+    return implement_apply_vibe_grouping(spec, INSPIRE_SETTING_ALL), (
+        f"The proposed {INSPIRE_GROUP_BY} '{held}' was dropped: {INSPIRE_ONE_MODEL_REFUSED}. It is {INSPIRE_SETTING_ALL}.")
+
+
 def implement_keep_grouping(previous_spec, spec) -> dict:
     """A rebuild whose spec names no Grouping keeps the one the built version planned, so a vibe about another measure never re-plans the
     groups. A Grouping the vibe names is left to the vibe router, which applies it."""
@@ -27535,6 +27549,21 @@ def implement_served_rows(shell, headers: dict, page: dict) -> list:
     if not page.get("records"):
         return []
     return list((shell.records(headers, {"page": page["id"]}) or {}).get("rows") or [])
+
+
+def implement_served_pages(shell, headers: dict, problem, errors: tuple) -> tuple:
+    """(metas, served, failed): each page's served filters and first rows. A read that fails names its page ("page <id>: ..."), so
+    a page of another use case that this App cannot read is set aside by page_problems_split and never refuses this build."""
+    metas, served, failed = {}, {}, []
+    for page in shell.pages:
+        try:
+            metas[page["id"]] = shell.filters(headers, page["id"])
+            served[page["id"]] = implement_served_page(metas[page["id"]], problem, implement_served_rows(shell, headers, page))
+        except errors as error:
+            metas.pop(page["id"], None)
+            detail = str(getattr(error, 'message', None) or error).strip()
+            failed.append(f"page {page['id']}: {detail}")
+    return metas, served, failed
 
 
 def implement_served_page(meta: dict, problem, rows=None) -> dict:
@@ -32392,6 +32421,23 @@ def implement_spec_merge_target(spec, name: str) -> str:
 def implement_app_host(name: str) -> dict:
     return {"name": name, "app": None, "owner": None, "merged": False, "source": "", "settings": None, "pages": [], "notes": [],
             "info": []}
+
+
+def implement_foreign_page_tables(pages, owner_of, me: str) -> list:
+    """D-C90-03: the page tables of an App a build joins that another principal owns. This build's identity cannot grant the App read
+    access to them, so the build is refused up front with the table named, never left to fail late on 'cannot read a table it needs'."""
+    mine = str(me or "").strip().lower()
+    if not mine:
+        return []
+    found = []
+    for page in pages or ():
+        table = str((page or {}).get("result_table") or "").strip()
+        if not table or table in (t for t, _ in found):
+            continue
+        owner = str(owner_of(table) or "").strip()
+        if owner and owner.lower() != mine:
+            found.append((table, owner))
+    return found
 
 
 def implement_app_owner_tag(uc_id: str, session_id) -> str:
@@ -64461,6 +64507,10 @@ class JobLauncher:
         use_case["_implement_impact"] = (None if plan["refill"] else
                                          (asset_status.get(IMPLEMENT_NOTEBOOK) or {}).get("impact") or dict(INSPIRE_MONEY_IMPACT))
         warnings += kpi_warnings
+        spec, dropped = implement_drop_one_model_grouping(spec, str(use_case.get("Analytics Technique") or ""),
+                                                          str((inspire_use_case_kind(use_case) or {}).get("id") or ""))
+        if dropped:
+            warnings.append(dropped)
         use_case["_implement_grouping"] = self._implement_grouping(use_case, spec, key, tables)
         if use_case["_implement_grouping"].get("problem"):
             raise ImplementBlocked("widget values are out of range: " + use_case["_implement_grouping"]["problem"])
@@ -69995,11 +70045,11 @@ class JobLauncher:
             except (core.HttpError, db.QueryError, ValueError, KeyError) as error:
                 self._implement_app_speeds = {"_error": inspire_redact_text(error, seen, known)[:300]}
             found = shell.checked(dict(IMPLEMENT_APP_CHECK_HEADERS))
-            metas = {page["id"]: shell.filters(dict(IMPLEMENT_APP_CHECK_HEADERS), page["id"]) for page in shell.pages}
+            metas, served, read_failed = implement_served_pages(shell, dict(IMPLEMENT_APP_CHECK_HEADERS), core.served_filter_problem,
+                                                                (core.HttpError, db.QueryError))
+            found += [(core.CHECK_FAILED, text) for text in read_failed if text not in {t for _k, t in found}]
             self._implement_app_ranges = {ident: implement_default_ranges(meta) for ident, meta in metas.items()}
-            self._implement_app_served = {page["id"]: implement_served_page(metas[page["id"]], core.served_filter_problem,
-                                                                            implement_served_rows(shell, dict(IMPLEMENT_APP_CHECK_HEADERS), page))
-                                          for page in shell.pages}
+            self._implement_app_served = served
             told = lambda kind: [inspire_redact_text(problem, seen, known) for k, problem in found if k == kind]
             self._implement_app_notes = told(core.CHECK_NOTE)
             if not lakebase_env:
@@ -71419,6 +71469,11 @@ class JobLauncher:
         host.update(settings=settings, pages=pages)
         if not host["merged"]:
             return host
+        foreign = implement_foreign_page_tables(pages, self._implement_table_owner, self._implement_principal())
+        if foreign:
+            raise ImplementBlocked(f"the App {name} holds pages whose tables another principal owns ("
+                                   + "; ".join(f"{table} is owned by {owner}" for table, owner in foreign[:5])
+                                   + "), so this build cannot give the App access to them; build a new App for this use case")
         problems = core.settings_problems(dict(settings, version=core.SETTINGS_VERSION,
                                                jobs=implement_app_kept_jobs(settings, [p.get("id") for p in pages]),
                                                admin=" ".join(str(settings.get("admin") or "").split()) or self._implement_app_admin(context)),
@@ -72763,6 +72818,12 @@ class JobLauncher:
             self.logger.warning(f"[IMPLEMENT-PROTECTION] {warnings[-1]}")
             return None
         return implement_abac_policies(reply)
+
+    def _implement_table_owner(self, table: str) -> str:
+        try:
+            return str(self.w_client.tables.get(str(table).replace("`", "")).owner or "")
+        except Exception:
+            return ""
 
     def _implement_principal(self) -> str:
         try:

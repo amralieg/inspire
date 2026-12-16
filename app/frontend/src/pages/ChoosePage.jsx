@@ -17,6 +17,7 @@ import ValueDisclaimer from '../components/ValueDisclaimer';
 import { anyRunValue, runValueIn } from '../lib/valueFooter';
 import { useValueRead } from '../lib/useValueLedger';
 import { makeApiFetch, requestHeaders, responseError, markWizardOpen, wizardOpenAfterReload } from '../lib/apiClient';
+import { parseApiErrorMessage } from '../lib/ucPermissionErrors';
 import { saveBlob } from '../lib/download';
 import { profileFileName, profileFileText } from '../lib/businessProfiles';
 import { buildFilterOf, portfolioCard, runAverageScore, runCounts, runLabel, runFilterText, runSearchHit, runsOfCard, runsNewestFirst, runsByValue, latestRunIds, runBusiness } from '../lib/reviewFigures';
@@ -291,7 +292,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           }
         } else if (!refused.dialog) {
           const errText = await resp.text().catch(() => '');
-          setError(errText || `Could not load runs (${resp.status})`);
+          setError(parseApiErrorMessage(errText) || `Could not load runs (${resp.status})`);
         }
       } catch (err) {
         setError(err.message);
@@ -440,7 +441,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one."
             actions={<div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => onViewResults(null)}>View all runs</Button>
-              {allTotals?.all && <Button variant="secondary" size="sm" onClick={() => setShowValue(true)}>Value across all runs</Button>}
+              {allTotals?.all && <Button variant="secondary" size="sm" aria-expanded={showValue} onClick={() => setShowValue((on) => !on)}>Value across all runs</Button>}
             </div>} />
           {!error && <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-bg-subtle border border-border rounded-full">
             <BarChart3 size={14} className="text-db-red-fg" />

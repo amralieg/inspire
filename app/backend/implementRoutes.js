@@ -51,6 +51,7 @@ const { fsApiPath } = require('./lib/workspacePaths');
 const { int64Id, isInt64Id, requireInt64Id, jsonWithInt64Ids } = require('./lib/int64Id');
 const { parseExactJson } = require('./lib/exactJson');
 const DT = require('./lib/docTranslate');
+const { jsonObjectsIn } = require('./lib/modelJson');
 // C28: the shared ES module of the infographic pick (also imported by the browser), loaded on first use.
 let infographicPickModule = null;
 const infographicPick = () => { infographicPickModule = infographicPickModule || import('./lib/infographicPick.mjs'); return infographicPickModule; };
@@ -397,7 +398,7 @@ function registerImplementRoutes(app, deps) {
     await Promise.all(I.IMPLEMENT_MERGE_OUTPUTS.map(async (name) => {
       const got = await Promise.all(registry[name].map((entry) => jsonOf(dbFetch, req.dbHost, req.dbToken, I.mergeTargetPath(name, entry.id))));
       const held = name === 'app' ? await Promise.all(got.map((app) => appSettingsOf(req, app))) : [];
-      targets[name] = registry[name].map((entry, i) => I.mergeTarget(name, entry, got[i], req.dbHost, held[i])).filter(Boolean);
+      targets[name] = registry[name].map((entry, i) => I.mergeTarget(name, entry, got[i], req.dbHost, held[i], process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '')).filter(Boolean);
     }));
     return targets;
   }
@@ -4061,7 +4062,7 @@ function registerImplementRoutes(app, deps) {
         if (choice && choice.finish_reason === 'length') maxTokens = FB.JSON_ANSWER_MAX_TOKENS * 4;
         // C70-INFOGRAPHIC-502 (root cause): a Claude endpoint answers with a LIST of parts (a reasoning block, then the text, fenced); indexOf on that
         // list found no '{' so every valid pick was read as nothing. FB.replyContent joins the text parts.
-        for (const obj of DT.objectsIn(FB.replyContent(asked.got.data))) {
+        for (const obj of jsonObjectsIn(FB.replyContent(asked.got.data))) {
           const pick = IG.validatePick(obj, scenario);
           if (pick) return res.json({ pick, source: 'model' });
         }

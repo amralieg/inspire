@@ -780,6 +780,59 @@ def inspire_value_problems(value):
     return problems + ([order] if order else [])
 
 
+def inspire_formula_columns_text(numeric):
+    """FIXREADY6: a formula name the rows lack is repaired from the columns the written rows hold, so the refusal lists them (the
+    frame the code writes, not a source table: a column the writer leaves out cannot be named)."""
+    names = [str(name) for name in numeric.values() if str(name).lower() != INSPIRE_VALUE_AT_STAKE][:8]
+    held = f"the numeric columns of the rows written are {', '.join(names)}" if names else "the rows written hold no numeric column"
+    return (f"{held}: name one of them, or add the column to the frame passed to inspire_write_result in every branch of the code "
+            "that writes rows")
+
+
+def inspire_decimals_to_float(data, schema):
+    """FIXREADY6: Spark Connect hands back DECIMAL as Python Decimal, which pyarrow refuses for a DOUBLE or FLOAT field of the schema
+    createDataFrame is given. Convert only those fields, in a list of dicts, tuples or lists or in a pandas frame; all else stays."""
+    fields = getattr(schema, "fields", None)
+    if not fields:
+        return data
+    floats = [(i, f.name) for i, f in enumerate(fields) if getattr(f.dataType, "typeName", lambda: "")() in ("double", "float")]
+    if not floats:
+        return data
+    fix = lambda v: float(v) if isinstance(v, _inspire_decimal.Decimal) else v
+    if hasattr(data, "columns") and hasattr(data, "copy"):
+        frame = data.copy()
+        for _i, name in floats:
+            if name in frame.columns:
+                frame[name] = frame[name].map(fix).astype(object)
+        return frame
+    if not isinstance(data, (list, tuple)):
+        return data
+    rows = []
+    for row in data:
+        if isinstance(row, dict):
+            row = dict(row, **{name: fix(row[name]) for _i, name in floats if name in row})
+        elif isinstance(row, (list, tuple)):
+            at = {i for i, _name in floats}
+            row = type(row)(fix(v) if i in at else v for i, v in enumerate(row))
+        rows.append(row)
+    return rows
+
+
+def inspire_guard_decimals(session):
+    """FIXREADY6: every createDataFrame of the run converts Decimal to float for the DOUBLE and FLOAT fields of its schema."""
+    original = getattr(session, "createDataFrame", None)
+    if not callable(original) or getattr(original, "inspire_decimal_guard", False):
+        return session
+    def create(data, schema=None, *args, **kwargs):
+        return original(inspire_decimals_to_float(data, schema), schema, *args, **kwargs)
+    create.inspire_decimal_guard = True
+    try:
+        session.createDataFrame = create
+    except (AttributeError, TypeError):
+        pass
+    return session
+
+
 def inspire_value_formula(value, schema):
     text = (value or {}).get("formula")
     rule = (f"define {INSPIRE_VALUE_FORMULA_NAME} at top level, after the Parameters cell: the {INSPIRE_VALUE_AT_STAKE} formula in "
@@ -819,7 +872,7 @@ def inspire_value_formula(value, schema):
             parts.append(("constant", float(constants[name]), kind, name))
         else:
             problems.append(f"{{{name}}} in {INSPIRE_VALUE_FORMULA_NAME} is neither a numeric column of the rows nor a number "
-                            "constant defined at top level")
+                            "constant defined at top level; " + inspire_formula_columns_text(numeric))
     parts.append(("text", text[at:]))
     words = "".join(part[1] for part in parts if part[0] == "text")
     if "{" in words or "}" in words:
@@ -977,7 +1030,7 @@ def inspire_value_expression(value, schema, formula):
             used.append(name)
         else:
             problems.append(f"{name} in {INSPIRE_VALUE_EXPRESSION_NAME} is neither a numeric column of the rows nor a number constant "
-                            "defined at top level")
+                            "defined at top level; " + inspire_formula_columns_text(numeric))
     if not problems and set(used) != set(shown):
         extra, missing = sorted(set(used) - set(shown)), sorted(set(shown) - set(used))
         problems.append(f"{INSPIRE_VALUE_EXPRESSION_NAME} must name the same assumption constants as {INSPIRE_VALUE_FORMULA_NAME}, so "

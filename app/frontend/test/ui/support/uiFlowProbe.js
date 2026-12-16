@@ -103,11 +103,12 @@
   // Only a pinned (fixed or sticky) footer can sit over content; the lowest card of an ordinary page is not a footer (REQ-608 D2).
   const pinned = (el) => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
   if (footer && pinned(footer)) {
-    const ft = footer.getBoundingClientRect().top;
+    const fr = footer.getBoundingClientRect(); const ft = fr.top;
     for (const el of root.querySelectorAll('p, li, button, label')) {
       if (!vis(el) || footer.contains(el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.top < ft && r.bottom > ft + 2) hiddenUnderFooter.push(norm(el.innerText).slice(0, 50));
+      // REQ-C65-005: only an element that shares columns with the footer can sit under it (a sticky side rail is not a footer for the main column).
+      if (r.top < ft && r.bottom > ft + 2 && r.left < fr.right && r.right > fr.left) hiddenUnderFooter.push(norm(el.innerText).slice(0, 50));
     }
   }
   const longLists = [...root.querySelectorAll('p, div, span')].filter((el) => vis(el) && el.children.length === 0 && (el.innerText.match(/,/g) || []).length >= 5).map((el) => `${(el.innerText.match(/,/g) || []).length + 1} items: ${el.innerText.slice(0, 60)}`);

@@ -85,7 +85,7 @@ def stage_remote(w, tag, folder, mode, files):
             language=workspace.Language.PYTHON, overwrite=True)
     run = retried(w.jobs.submit, run_name=f"inspire {tag} stage the release files ({mode})", tasks=[jobs.SubmitTask(
         task_key="stage", notebook_task=jobs.NotebookTask(notebook_path=f"{folder}/rc_stage", source=jobs.Source.WORKSPACE,
-                                                          base_parameters={"tag": tag, "folder": folder, "mode": mode, "files": ",".join(files)}),
+                                                          base_parameters={"tag": tag, "folder": folder, "mode": mode, "files": ",".join(files), "join": JOIN_BODY}),
         environment_key="default", max_retries=0, disable_auto_optimization=True)],
         environments=[jobs.JobEnvironment(environment_key="default", spec=jobs.compute.Environment(client="2"))]).response.run_id
     say(f"staging job submitted: run {run} ({mode})")
@@ -123,25 +123,29 @@ def part_ranges(size, part_bytes):
             for index, offset in enumerate(range(0, size, part_bytes), start=1)]
 
 
+JOIN_BODY = (
+    "import hashlib, os\n"
+    "tmp = base + '.joining'\n"
+    "h = hashlib.sha256()\n"
+    "with open(tmp, 'wb') as out:\n"
+    "    for i in range(1, n + 1):\n"
+    "        with open(f'{base}.part{i:03d}', 'rb') as part:\n"
+    "            data = part.read()\n"
+    "        h.update(data)\n"
+    "        out.write(data)\n"
+    "if h.hexdigest() != want:\n"
+    "    raise RuntimeError(f'joined sha256 {h.hexdigest()} is not {want}; the parts are kept')\n"
+    "os.replace(tmp, base)\n"
+    "print('joined', n, 'parts into', base, want)\n")
+ZIP_NAME = "inspire-app.zip"
+
+
 def join_code(base, count, want_sha256):
     """Notebook source that joins base.partNNN in order. It writes base.joining, checks the sha256, and only then
-    replaces base. A mismatch stops the job before base exists, and the parts stay for diagnosis."""
-    return (
-        "# Databricks notebook source\n"
-        "import hashlib, os\n"
-        f"base, n, want = {base!r}, {count}, {want_sha256!r}\n"
-        "tmp = base + '.joining'\n"
-        "h = hashlib.sha256()\n"
-        "with open(tmp, 'wb') as out:\n"
-        "    for i in range(1, n + 1):\n"
-        "        with open(f'{base}.part{i:03d}', 'rb') as part:\n"
-        "            data = part.read()\n"
-        "        h.update(data)\n"
-        "        out.write(data)\n"
-        "if h.hexdigest() != want:\n"
-        "    raise RuntimeError(f'joined sha256 {h.hexdigest()} is not {want}; the parts are kept')\n"
-        "os.replace(tmp, base)\n"
-        "print('joined', n, 'parts into', base, want)\n")
+    replaces base. A mismatch stops the job before base exists, and the parts stay for diagnosis. The workspace
+    unpacks an uploaded .zip, so inspire-app.zip also goes up as parts (C93-ZIP-UNPACK); rc_stage_remote.py runs
+    JOIN_BODY too."""
+    return f"# Databricks notebook source\nbase, n, want = {base!r}, {count}, {want_sha256!r}\n" + JOIN_BODY
 
 
 def upload_part(w, folder, name, data, index, total):
@@ -229,6 +233,9 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     if "inspire-assets.tar" in names and split_wanted(tar.stat().st_size):
         split_upload(w, tar, folder)
         names = [name for name in names if name != "inspire-assets.tar"]
+    if ZIP_NAME in names:
+        split_upload(w, release / ZIP_NAME, folder)
+        names = [name for name in names if name != ZIP_NAME]
     for name in names:
         def put(name=name):
             with open(release / name, "rb") as handle:

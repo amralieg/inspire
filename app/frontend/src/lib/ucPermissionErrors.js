@@ -22,6 +22,8 @@ export function apiErrorDetail(parsed) {
 export function parseApiErrorMessage(errText) {
   const raw = String(errText || '').trim();
   if (!raw) return '';
+  // A gateway answers an App that is stopped or gone with a whole HTML page ("App Not Available"); that page is never a message to show.
+  if (/^\s*<(!doctype html|html)/i.test(raw)) return '';
   try {
     const parsed = JSON.parse(raw);
     if (typeof parsed === 'string') return parsed;
