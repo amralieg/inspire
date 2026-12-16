@@ -2,6 +2,8 @@
 never open the answer text, and a whole-table count is never labelled sample-based."""
 import os
 import re
+
+import pytest
 import sys
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
@@ -166,3 +168,12 @@ def test_a_genie_credentials_denial_reaches_the_waiting_for_access_state_with_it
             assert status == 200 and body["state"] == "waiting_for_access", (where, status, body)
             assert "This App" in body["message"] and not re.search(r"\byou\b", body["message"], re.I), where
             assert "[APP-GENIE-ACCESS FIRED]" in log and "delegated credentials" in log, where
+
+
+def test_a_genie_refusal_is_raised_without_chaining_the_error_to_itself(tmp_path):
+    """C94-GENIE-TABLELIST-GATE (review of C93-CHIP-GENIE403): `raise genie_refusal(error) from error` set the error's cause to itself."""
+    s, _ws, _made = agent_shell(tmp_path, ws=denied_workspace("ask"))
+    s.genie_space = lambda page: "01f0aa11bb22cc33"
+    with pytest.raises(shell_db.QueryError) as caught:
+        s.genie_send(EDITOR, s.page("n01_u05"), "How many?", None)
+    assert caught.value.__cause__ is None

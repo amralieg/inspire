@@ -5090,7 +5090,7 @@ class Shell:
         try:
             return ws.genie_ask(space, question, conversation)
         except QueryError as error:
-            raise genie_refusal(error) from error
+            raise genie_refusal(error)
 
     def genie_ask(self, headers: dict, data: dict) -> dict:
         question = str(data.get("question") or "").strip()
@@ -5196,7 +5196,7 @@ class Shell:
         try:
             out = ws.genie_message(space, conversation, message, row_limit=GENIE_PREVIEW_ROWS)
         except QueryError as error:
-            raise genie_refusal(error) from error
+            raise genie_refusal(error)
         if out.get("state") == "failed" and access_refusal(str(out.get("error") or "")):
             raise genie_refusal(QueryError(out["error"]))
         if out.get("state") == "done" and out.get("text"):
