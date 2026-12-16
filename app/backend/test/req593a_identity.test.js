@@ -35,7 +35,6 @@ const SP_ALLOWED = {
   'GET /api/catalogs/:catalog/schemas': ['grants'],
   'GET /api/tables/:catalog/:schema': ['grants'],
   'POST /api/demo-data/start': ['output'],
-  'POST /api/run/check': ['grants'],
   'POST /api/output-folder/check': ['output'],
   'GET /api/run/:runId': ['jobs'],
   'GET /api/inspire/session': ['jobs'],
