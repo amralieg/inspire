@@ -1,0 +1,758 @@
+profile	type	name	created	creator	last_run	decision
+my-uae	app	adnoc-genie-one	2026-12-14T08:45:51Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	afc-suite	2026-11-01T19:11:28Z	marouane.louizi@databricks.com		KEEP:no c<NN>
+my-uae	app	careem-concierge	2026-10-22T08:47:06Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	dd-department-of-finan-3875be	2026-11-02T14:26:10Z	marouane.louizi@databricks.com		KEEP:no c<NN>
+my-uae	app	event-lead-generation	2026-07-29T12:00:17Z	kuldeep.singh@databricks.com		KEEP:no c<NN>
+my-uae	app	genie-one-demo-factory	2026-08-21T12:01:51Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	huda-beauty-advisor	2026-04-09T07:31:46Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-ai	2026-06-10T07:55:38Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-ai-cicd	2026-04-13T09:23:41Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-ai-v43	2026-03-12T09:32:10Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-b356-lc	2026-12-11T00:58:07Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-c47c-run1-commerc-3bad	2026-12-08T13:27:58Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-c47c-run1-commerc-b6ea	2026-12-08T13:27:40Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-c47c-run1-commerce	2026-12-08T13:17:27Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-c47c-run1-commerce-v2	2026-12-09T18:52:24Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-c52fx-a23-customer	2026-12-10T02:12:55Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-c52fx-a23-customer-v2	2026-12-10T05:18:35Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-c52fx-b-commerce	2026-12-10T14:50:00Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		DELETE
+my-uae	app	inspire-fw4-uae	2026-12-14T04:11:13Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-rc2g-uae	2026-12-05T02:50:57Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-c608	2026-12-13T05:40:57Z	amr.ali@databricks.com		KEEP:c>=93
+my-uae	app	inspire-walk-uae2	2026-12-13T01:56:45Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-wadp	2026-12-13T02:03:01Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-waws	2026-12-13T02:01:12Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-wgcp	2026-12-13T02:01:29Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-wgen	2026-12-13T02:01:38Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-wscale	2026-12-13T02:03:34Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	inspire-walk-wscale-b	2026-12-13T02:28:55Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	kabi-taxi-intelligence	2026-07-20T11:01:12Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	link-catalog	2026-07-21T19:36:33Z	kuldeep.singh@databricks.com		KEEP:no c<NN>
+my-uae	app	mcp-careem-sandbox	2026-10-22T08:30:54Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	orbit-ai	2026-07-21T19:33:08Z	kuldeep.singh@databricks.com		KEEP:no c<NN>
+my-uae	app	rfp-analyzer	2026-08-11T09:14:58Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	sa-showcase	2026-09-28T12:45:00Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	sa-showcase-mea	2026-09-28T14:07:52Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	semunity-manager	2026-11-19T07:30:28Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	semunity-mission-control	2026-12-07T18:27:12Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-uae	app	skillgenie-one-builder	2026-08-19T12:57:17Z	mehdi.wissad@databricks.com		KEEP:no c<NN>
+my-uae	app	travel-planner	2026-07-21T19:17:42Z	kuldeep.singh@databricks.com		KEEP:no c<NN>
+my-uae	job	dbx_inspire_ai_adjust_prices_on_best_selling_products_2a5fc011 [691262865185818]	2026-12-13T06:26:18Z	481e9747-154f-44d0-b5a6-b7f8567202e5		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_merge_duplicate_customer_records_dbe96171 [699751427023816]	2026-12-13T05:48:04Z	99719f57-e18b-497c-ad9a-50690335ce32		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_flag_unusual_sales_transactions_f31215bf [959874302906074]	2026-12-13T04:28:40Z	99719f57-e18b-497c-ad9a-50690335ce32		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_rank_franchises_against_size_peers_cd769f1a [180009849439604]	2026-12-13T04:09:38Z	637f578c-54d4-4103-8677-ae1e8f727ff3		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_explain_sales_swings_by_driver_3fb6973c [99197813947311]	2026-12-13T03:24:20Z	def90949-3434-437d-b3a9-8cde28f1fddd		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_explain_franchise_sales_shifts_by_driver_0965dc1d [676467782014724]	2026-12-13T00:48:06Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_catch_franchise_sales_drops_early_fc5c06c5 [727683897263865]	2026-12-12T11:04:50Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_merge_duplicate_customer_records_41e7df0b [835204553455345]	2026-12-12T08:21:16Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_merge_duplicate_customer_records_3977b987 [36248233314926]	2026-12-12T05:24:32Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_catch_unusual_franchise_sales_days_228907ed [144119437967477]	2026-12-12T03:24:54Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_catch_unusual_franchise_sales_days_1ddd25f3 [678643817032448]	2026-12-11T21:35:04Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_detect_unusual_franchise_sales_days_24193412 [564883259933153]	2026-12-11T18:59:56Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_merge_duplicate_customer_records_3253b4f0 [228670045015177]	2026-12-11T15:25:04Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_find_what_moves_franchise_sales_edceb069 [1121418965093743]	2026-12-11T11:59:48Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_plan_hourly_bake_volumes_82eae8fe [274510580227383]	2026-12-11T10:08:42Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_answer_franchise_sales_questions_590f0333 [371052763947039]	2026-12-11T10:07:51Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_merge_duplicate_customer_records_59d8c372 [752461675272339]	2026-12-11T09:55:48Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_find_drivers_of_franchise_sales_swings_a45c26d0 [277580260766050]	2026-12-11T09:48:43Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_catch_unusual_sales_transactions_ccce7974 [374665275568544]	2026-12-10T20:51:46Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_catch_products_selling_below_standard_price_0243a438 [785588248060545]	2026-12-10T17:03:12Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_set_price_points_by_demand_response_8c02156d [816324452520207]	2026-12-10T16:53:52Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_recommend_products_to_repeat_customers_70947a7b [179989244876062]	2026-12-10T14:37:44Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_merge_duplicate_customer_records_727c0598 [229743026045021]	2026-12-10T01:51:34Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_recommend_next_products_0874f91e [914951415183236]	2026-12-09T17:23:17Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_trace_revenue_swings_to_drivers_80eebddb [1117721463922729]	2026-12-09T06:20:41Z	2b2934d4-dc9f-4b87-9444-27cc4b82cc01		KEEP:no c<NN> lineage
+my-uae	job	semunity-manager launcher [87499472421528]	2026-11-19T16:22:56Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - RC4 Happy Bakehouse - 2026-11-05T05:18:54 [962465930895233]	2026-11-05T05:18:58Z	None		KEEP:no c<NN> lineage
+my-uae	job	dbx_inspire_ai_warn_franchises_whose_recent_sales_signals_point_to_a_revenu_4e00a7f6 [25266857853401]	2026-11-05T00:16:39Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - RC4 Happy Bakehouse - 2026-11-05T00:00:48 [392918228871632]	2026-11-05T00:00:52Z	None		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — complete onboarding setup [147266612412534]	2026-11-01T19:11:59Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — Agent Ledger bootstrap [57647004925263]	2026-11-01T19:11:58Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — Agent Ledger setup [296253765178374]	2026-11-01T19:11:55Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — link MLflow trace locations [802039680531035]	2026-11-01T19:11:55Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — Agent Ledger extract [963271943071093]	2026-11-01T19:11:55Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — Agent Ledger register onboarding [836849299368968]	2026-11-01T19:11:28Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — seed investigation scene [91006802273253]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — seed reporting scene [70623028513679]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — monitoring Lakebase CDF reconciliation [717527995627630]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — Payment Network live stream (RTM) [262081571799183]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — register and serve risk model [635092077945781]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC — publish Insights management snapshot [381018041374517]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — seed Agent Ledger demo records [39042571380437]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[azure-uae] AFC Demo — relationship transaction monitoring [8446213916549]	2026-11-01T19:11:20Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	SA Meetup Attendee Count - Daily [574123189853572]	2026-10-30T15:20:58Z	kuldeep.singh@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_tester_v511_myuae_airline [607758703794822]	2026-09-23T23:02:26Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_tester_v510_myuae_airline [465105224367590]	2026-09-23T20:33:52Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_tester_v509_myuae_airline [860192339800348]	2026-09-23T18:27:51Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_pc_insurance_blog_v499_vov_v503 [114758437585738]	2026-09-21T23:59:29Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_pc_insurance_blog_v499_vov_mvm [1038788613426189]	2026-09-21T10:06:54Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_pc_insurance_blog_v499_vov [341661654615402]	2026-09-21T00:15:47Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_pc_insurance_blog_v499_mvm [646995443951735]	2026-09-20T19:44:10Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_pc_insurance_blog_v499_ecm [244156293068337]	2026-09-20T07:19:57Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_pc_insurance_v499_ecm [80946899880199]	2026-09-17T23:30:26Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_tester_v497_myuae_airline [1011786659909017]	2026-09-05T09:13:07Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_airline_pipeline_ecm_mvm_v1 [349088361038291]	2026-09-04T22:08:24Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbx_vibe_tester_v496_myuae_airline [51221674581706]	2026-09-04T22:06:49Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[dev mehdi_wissad] [GenieOne Factory] Delete Demo Resources [851532205397132]	2026-08-24T12:07:00Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[dev mehdi_wissad] [GenieOne Factory] Generate Demo from Prompt [769142737276692]	2026-08-21T12:01:50Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Load MEA SFDC [221544079236926]	2026-08-08T12:29:58Z	kuldeep.singh@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[4316571100883860] Trace Metrics Computation Job [840332257312430]	2026-06-15T22:03:04Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	[3660949646326177] Trace Metrics Computation Job [598791698227667]	2026-06-15T17:26:38Z	marouane.louizi@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI Demo Pipeline - Telefónica - 2026-06-04T10:56:23 [45893906287004]	2026-06-04T10:56:28Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI Demo Pipeline - Telefonica - 2026-06-04T09:29:14 [394339857264943]	2026-06-04T09:29:18Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Atlas Copco - 2026-05-28T14:30:52 [435855615727022]	2026-05-28T14:30:57Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI Demo Pipeline - Atlas copco - 2026-05-28T13:47:51 [956354586003718]	2026-05-28T13:47:55Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - AtlasCopco  - 2026-05-28T13:16:20 [894351538592464]	2026-05-28T13:16:23Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - test2 inspire - 2026-05-28T12:22:45 [557555024802555]	2026-05-28T12:22:48Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Test InspireAI - 2026-05-28T12:14:57 [586508686913080]	2026-05-28T12:15:03Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - AtlasCopco - 2026-05-18T09:22:37 [350955585961392]	2026-05-18T09:22:41Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - huda beauty test - 2026-05-18T09:05:02 [392074827879708]	2026-05-18T09:05:06Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - huda beauty - 2026-05-18T08:52:20 [278547578472994]	2026-05-18T08:52:24Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - huda beauty - 2026-05-18T08:46:13 [735117398343171]	2026-05-18T08:46:17Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Huda beauty Dubai - 2026-05-18T08:18:48 [737531286190301]	2026-05-18T08:18:53Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Al tamimi - 2026-05-18T08:06:10 [242297326657006]	2026-05-18T08:06:14Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Lulu Group Retail use cases - 2026-04-29T09:27:58 [637826284335460]	2026-04-29T09:27:58Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Lulu Group - 2026-04-29T08:04:48 [495662155280610]	2026-04-29T08:04:48Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Lulu Group Retail - 2026-04-29T07:59:58 [433915806359744]	2026-04-29T07:59:59Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Khalifa Fund Credit Risk - 2026-04-25T13:45:33 [654401943814859]	2026-04-25T13:45:34Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Khalifa fund risk score  - 2026-04-25T13:31:28 [70196299776334]	2026-04-25T13:31:29Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Khalifa Fund Credit Risk and lending - 2026-04-25T13:18:06 [694991590235619]	2026-04-25T13:18:07Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Khalifa Fund economic development fund   - 2026-04-24T16:54:24 [714825183700028]	2026-04-24T16:54:25Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Bakehouse-usecase - 2026-04-24T12:34:51 [494873323549639]	2026-04-24T12:34:52Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Huda beauty - 2026-04-17T08:15:08 [182653877541679]	2026-04-17T08:15:08Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - aqweatherexp - 2026-04-16T18:54:31 [214020707852307]	2026-04-16T18:54:31Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Huda beauty cosmetic - 2026-04-16T18:49:58 [1067457482618048]	2026-04-16T18:49:59Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - 16april - 2026-04-16T15:02:55 [199736356670573]	2026-04-16T15:02:55Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - mehdi - 2026-04-16T14:25:20 [841189069300530]	2026-04-16T14:25:20Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - livedemomehdi - 2026-04-16T14:08:28 [1062076521358490]	2026-04-16T14:08:28Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - v47 - 2026-04-16T12:51:52 [744889733712339]	2026-04-16T12:51:52Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - testv47_last - 2026-04-16T12:34:43 [863480191977157]	2026-04-16T12:34:43Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - test - 2026-04-16T12:30:15 [282751572468380]	2026-04-16T12:30:16Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Testv47_1 - 2026-04-16T12:24:46 [33183381806693]	2026-04-16T12:24:46Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - testv47 - 2026-04-16T12:04:50 [1024585929279718]	2026-04-16T12:04:51Z	None		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - Telcom industry - 2026-04-13T07:47:50 [951770264912645]	2026-04-13T07:47:50Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - KPMG 1 - 2026-04-09T15:21:52 [919446407168500]	2026-04-09T15:21:53Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - KPMG US  - 2026-04-09T15:19:42 [501261804886510]	2026-04-09T15:19:42Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - KPMG telco - 2026-04-09T15:09:09 [297257806824809]	2026-04-09T15:09:09Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - testbeyondone - 2026-04-08T15:06:42 [188241452125206]	2026-04-08T15:06:43Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - hospitality - 2026-04-08T14:10:34 [366816556035549]	2026-04-08T14:10:34Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - testtags - 2026-04-08T10:08:32 [580944144409312]	2026-04-08T10:08:32Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - test2 - 2026-04-08T09:59:40 [597580778527254]	2026-04-08T09:59:41Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - hospitalityv46 - 2026-04-08T09:53:48 [179685772149081]	2026-04-08T09:53:48Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - testgeniecode - 2026-04-03T11:33:54 [198883365839636]	2026-04-03T11:33:54Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	Inspire AI - test2aprilmehdi - 2026-04-03T10:01:25 [583121476653511]	2026-04-03T10:01:25Z	mehdi.wissad@databricks.com		KEEP:no c<NN> lineage
+my-uae	job	dbdemos_lakehouse_retail_c360_init_adb_fe_uae_01_dbdemos_retail_c360 [717746008535380]	2024-09-12T06:54:41Z	kuldeep.singh@databricks.com		KEEP:no c<NN> lineage
+my-uae	dashboard	AFC Insights	2026-11-01T19:11:20.538Z			KEEP:no c<NN>
+my-uae	dashboard	Department of Finance — Workforce, Procurement and Budget An · 29564	2026-11-02T14:26:04.523Z			KEEP:no c<NN>
+my-uae	dashboard	DGE Workshop - Government Service Performance	2026-10-07T11:59:00.395Z			KEEP:no c<NN>
+my-uae	dashboard	New Dashboard 2026-08-14 15:29:29	2026-08-14T13:29:30.218Z			KEEP:no c<NN>
+my-uae	dashboard	seal before-kit bird_card_games	2026-12-10T07:09:04.548Z			KEEP:no c<NN>
+my-uae	dashboard	seal before-kit bird_codebase_community	2026-12-10T08:50:37.221Z			KEEP:no c<NN>
+my-uae	dashboard	seal before-kit bird_debit_card_specializing	2026-12-10T08:48:45.165Z			KEEP:no c<NN>
+my-uae	dashboard	seal before-kit bird_european_football_2	2026-12-10T08:50:16.305Z			KEEP:no c<NN>
+my-uae	genie	Adjust Prices on Best Selling Products	2026-12-13T06:41:09Z	140955700637792		KEEP:no c<NN>
+my-uae	genie	Merge Duplicate Customer Records	2026-12-13T05:54:51Z	146334157323561		KEEP:no c<NN>
+my-uae	genie	Rank Franchises Against Size Peers	2026-12-13T05:12:22Z	144470929661065		KEEP:no c<NN>
+my-uae	genie	Flag Unusual Sales Transactions	2026-12-13T04:52:42Z	146334157323561		KEEP:no c<NN>
+my-uae	genie	Explain Sales Swings by Driver	2026-12-13T03:28:49Z	145716786309312		KEEP:no c<NN>
+my-uae	genie	Explain Franchise Sales Shifts by Driver	2026-12-13T01:03:01Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Catch Franchise Sales Drops Early	2026-12-12T11:18:41Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Merge Duplicate Customer Records Review	2026-12-12T09:04:32Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Merge Duplicate Customer Records	2026-12-12T05:33:09Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Catch Unusual Franchise Sales Days	2026-12-12T03:33:13Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Catch Unusual Franchise Sales Days	2026-12-11T21:44:21Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Unusual Franchise Sales Days	2026-12-11T19:27:06Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Merge Duplicate Customer Records	2026-12-11T15:48:50Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Find What Moves Franchise Sales	2026-12-11T12:04:29Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Plan Hourly Bake Volumes	2026-12-11T10:32:43Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Franchise Sales Answers	2026-12-11T10:17:08Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Merge Duplicate Customer Records	2026-12-11T10:13:05Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Franchise Sales Swing Drivers	2026-12-11T09:54:40Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Catch Unusual Sales Transactions	2026-12-10T21:07:34Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Price Point Demand Response Planner	2026-12-10T17:08:58Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Pricing Control Exception Monitor	2026-12-10T17:07:42Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	agent01-fair european_football_2 semunity S1	2026-12-10T15:27:03Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair european_football_2 semunity S0	2026-12-10T15:27:03Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair european_football_2 nvidia S1	2026-12-10T15:27:02Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair european_football_2 nvidia S0	2026-12-10T15:27:01Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair european_football_2 raw S1	2026-12-10T15:27:00Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair european_football_2 raw S0	2026-12-10T15:27:00Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair debit_card_specializing semunity S1	2026-12-10T15:26:59Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair debit_card_specializing semunity S0	2026-12-10T15:26:58Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair debit_card_specializing nvidia S1	2026-12-10T15:26:57Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair debit_card_specializing nvidia S0	2026-12-10T15:26:57Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair debit_card_specializing raw S1	2026-12-10T15:26:56Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair debit_card_specializing raw S0	2026-12-10T15:26:56Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair codebase_community semunity S1	2026-12-10T15:26:54Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair codebase_community semunity S0	2026-12-10T15:26:54Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair codebase_community nvidia S1	2026-12-10T15:26:53Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair codebase_community nvidia S0	2026-12-10T15:26:52Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair codebase_community raw S1	2026-12-10T15:26:51Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair codebase_community raw S0	2026-12-10T15:26:51Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair card_games semunity S1	2026-12-10T15:26:50Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair card_games semunity S0	2026-12-10T15:26:50Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair card_games nvidia S1	2026-12-10T15:26:49Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair card_games nvidia S0	2026-12-10T15:26:48Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair card_games raw S1	2026-12-10T15:20:35Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	agent01-fair card_games raw S0	2026-12-10T15:20:34Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	Repeat Customer Product Recommendation Desk	2026-12-10T14:44:13Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	seal raw bird_california_schools	2026-12-10T10:10:59Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	seal raw bird_superhero	2026-12-10T10:10:37Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	seal raw bird_financial	2026-12-10T10:09:23Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	seal raw bird_codebase_community	2026-12-10T10:08:46Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	seal raw bird_debit_card_specializing	2026-12-10T10:07:26Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_toxicology	2026-12-10T02:07:43Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	Merge Duplicate Customer Records	2026-12-10T02:07:19Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 spider2_city_legislation	2026-12-10T01:52:44Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_california_schools	2026-12-10T01:45:30Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 spider2_bank_sales_trading	2026-12-10T01:45:10Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 spider2_f1	2026-12-10T01:40:19Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 spider2_IPL	2026-12-10T01:34:05Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_european_football_2	2026-12-10T01:32:11Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_codebase_community	2026-12-10T01:21:10Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 beaver_nova	2026-12-10T01:14:51Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_financial	2026-12-10T01:02:37Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_card_games	2026-12-10T00:37:44Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 beaver_neutron	2026-12-10T00:37:12Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_thrombosis_prediction	2026-12-10T00:02:27Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 beaver_dw	2026-12-09T23:49:32Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_formula_1	2026-12-09T23:43:15Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_debit_card_specializing	2026-12-09T23:37:39Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_superhero	2026-12-09T23:20:55Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 bird_student_club	2026-12-09T23:07:18Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	nvidia_iso B1 wwi_wwi	2026-12-09T22:50:37Z	4705626932245150		KEEP:no c<NN>
+my-uae	genie	Recommend Next Products	2026-12-09T17:30:06Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Trace Revenue Swings to Drivers	2026-12-09T06:24:18Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Recall Lapsed Customers	2026-12-08T14:54:49Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Under-Priced Sales Line Monitor	2026-12-08T13:19:29Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Flag Unusual Sales Transactions	2026-12-08T13:17:34Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Flag Duplicate Sales Entries	2026-12-08T13:13:04Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Coach Underperforming Franchises	2026-12-08T12:58:12Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Coach Franchises Below Peer Sales	2026-12-08T10:36:58Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	Stop Off-List Unit Prices At Franchises	2026-12-07T04:28:00Z	148462218908123		KEEP:no c<NN>
+my-uae	genie	NYC Taxi Trips Data Analysis Agent	2026-11-11T22:30:16Z	2363854477593901		KEEP:no c<NN>
+my-uae	genie	Use case: Budget Performance and Spend Analytics  Objective: Provide clear visib	2026-11-02T14:25:53Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Use case: Procurement Efficiency, Compliance and Value Analytics  Objective: Und	2026-11-02T14:25:41Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Corporate Finance — Shared Service Recharges Inflate Costs	2026-11-02T14:25:34Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Procurement — Rush Payments Carry Extra Cost	2026-11-02T14:25:29Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Human Resources — Internal Moves Stuck In Approvals	2026-11-02T14:25:25Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Use case: Workforce Composition, Structure and Movement Analytics  Objective: Gi	2026-11-02T14:25:12Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	AFC Investigations — Ask the Ledger	2026-11-01T19:57:55Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	AFC Screening — Ask the Data	2026-11-01T19:56:24Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Agent Ledger Investigation Audit	2026-11-01T19:54:01Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	DGE Workshop - Service Delivery Assistant	2026-10-07T11:58:16Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	MFZ Voice of the Customer	2026-09-29T12:48:41Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Treasury Liquidity Agent	2026-08-24T14:13:50Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Tadawul & Macro Monitoring Agent	2026-08-24T14:13:50Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	ESG & Shariah Compliance Agent	2026-08-24T14:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Real Estate Valuation Agent	2026-08-24T14:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Private Equity Deal Pipeline Agent	2026-08-24T14:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Portfolio Performance & Risk Agent	2026-08-24T14:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Energy & Sustainability Agent	2026-08-24T12:33:35Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Workforce & Payroll Agent	2026-08-24T12:33:35Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Dynamic Pricing Agent	2026-08-24T12:33:35Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Guest Satisfaction Agent	2026-08-24T12:33:34Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	F&B Cost Control Agent	2026-08-24T12:33:34Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Occupancy & ADR Forecast Agent	2026-08-24T12:33:34Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Islamic Banking Agent	2026-08-24T11:54:37Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	AML & Compliance Agent	2026-08-24T11:54:37Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Branch & Channel Agent	2026-08-24T11:54:36Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Cards & Spend Agent	2026-08-24T11:54:36Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Credit Risk Agent	2026-08-24T11:54:36Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Retail Deposits Agent	2026-08-24T11:54:36Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Warehouse Throughput Agent	2026-08-21T12:13:50Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Fuel & Cost Agent	2026-08-21T12:13:50Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Driver Performance Agent	2026-08-21T12:13:50Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Fleet Utilization Agent	2026-08-21T12:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Customer SLA Agent	2026-08-21T12:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Shipment Ops Agent	2026-08-21T12:13:49Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Market Intelligence Agent - Al Ghurair	2026-08-11T12:03:11Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Contract Performance Agent - Al Ghurair	2026-08-11T12:03:06Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Risk Assessment Agent - Al Ghurair	2026-08-11T12:03:01Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Financial Analysis Agent - Al Ghurair	2026-08-11T12:02:55Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Bid Management Agent - Al Ghurair	2026-08-11T12:02:50Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Supplier Intelligence Agent - Al Ghurair	2026-08-11T12:02:44Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Taxi Demand and Dispatch Insights	2026-08-11T10:48:34Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	SDB Bank — Lending Intelligence	2026-06-01T15:41:43Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	HR and Employee Data	2026-04-30T10:50:36Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	Guest Intelligence Hub	2026-04-08T07:37:16Z	8831055858438956		KEEP:no c<NN>
+my-uae	genie	Al Tamimi Genie Space	2026-03-29T11:21:05Z	147216389322486		KEEP:no c<NN>
+my-uae	genie	New Space (1)	2026-02-03T20:20:36Z	2640152942918894		KEEP:no c<NN>
+my-uae	genie	New Space	2026-02-03T20:19:29Z	2640152942918894		KEEP:no c<NN>
+my-gcp	app	c75-gen-dbg	2026-12-14T17:48:43Z	amr.ali@databricks.com		DELETE
+my-gcp	app	etisalat-network-ops-agent-v2	2026-05-17T23:45:26Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-c78-walk506b	2026-12-14T23:47:50Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c80-walk072b	2026-12-15T10:15:38Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c80-walk634n	2026-12-15T09:50:08Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c80-walkdevhi	2026-12-15T10:15:38Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c81-walkc47	2026-12-15T10:37:52Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c81-walkdevhi4	2026-12-15T10:38:36Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c82-walk527	2026-12-15T11:57:00Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c83-walk425	2026-12-15T14:27:33Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c83-walkdev1	2026-12-15T14:21:59Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c83-walkhigha	2026-12-15T14:38:01Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c84-fixmvp1015b	2026-12-15T17:21:23Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c84-walk634t	2026-12-15T15:39:58Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c84-walkdevb	2026-12-15T16:03:26Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c84-walkselinfo	2026-12-15T15:41:07Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c86-fixe2e01b	2026-12-15T19:54:02Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c90-walk574l	2026-12-16T00:15:28Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-c91-walkdevr1	2026-12-16T02:01:59Z	amr.ali@databricks.com		KEEP:<3h
+my-gcp	app	inspire-fw3-gcp	2026-12-14T04:30:28Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-fw7-gcp	2026-12-14T06:00:08Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-fw9-gcp	2026-12-14T08:50:17Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-account-54ae	2026-12-15T01:42:13Z	unknown		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-accountin-v2	2026-12-14T23:39:32Z	unknown		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-accounting	2026-12-14T22:59:19Z	unknown		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer	2026-12-14T17:16:11Z	0215d0be-d5ed-4fd2-a812-5ecac192e8c5		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-2	2026-12-15T00:38:38Z	8badcfdc-ed6a-4fd6-85ae-f0897a8ec98a		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-3	2026-12-15T11:41:50Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-4	2026-12-15T12:25:01Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-v2	2026-12-15T14:38:23Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-v3	2026-12-15T15:45:01Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-v4	2026-12-15T17:00:45Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-v5	2026-12-15T19:41:43Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-v6	2026-12-15T20:41:55Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-customer-v7	2026-12-15T21:40:04Z	b07f9203-05c0-4153-9f5a-9776297e5412		KEEP:no c<NN>
+my-gcp	app	inspire-live-walk-sales	2026-12-15T17:20:36Z	3950874e-1a14-44f0-8923-1be61cdb71cb		KEEP:protected
+my-gcp	app	inspire-live-walk-sales-2	2026-12-16T02:06:21Z	278b6f2f-7725-442c-beb0-64a58d329454		KEEP:no c<NN>
+my-gcp	app	inspire-mvpprobe-c	2026-12-13T11:14:03Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-rc2g-gcp	2026-12-05T03:04:10Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-ugw-c73	2026-12-14T10:43:32Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-upg-c72	2026-12-14T06:41:29Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-upg-gcp	2026-12-06T19:31:23Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-upg2-c72	2026-12-14T07:37:34Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-w616-c74	2026-12-14T14:53:04Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-w634-c76	2026-12-14T21:42:26Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-w634-c76b	2026-12-14T22:27:16Z	amr.ali@databricks.com		DELETE
+my-gcp	app	inspire-walk-c47b-customer	2026-12-15T15:35:58Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	app	inspire-walk-fw1	2026-12-13T07:03:47Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	inspire-whi-c74	2026-12-14T15:32:57Z	amr.ali@databricks.com		DELETE
+my-gcp	app	model-viewer-app	2026-07-09T20:25:46Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	semunity-manager	2026-11-17T13:29:24Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	travel-disruptions-app	2026-05-15T22:51:14Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	app	webcode	2026-06-01T18:19:50Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-gcp	job	dbx_inspire_ai_reduce_discount_leakage_0f654be7 [569726482622404]	2026-12-16T02:30:27Z	278b6f2f-7725-442c-beb0-64a58d329454	2026-12-16T03:18:23Z	KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI022UC053 Reduce Discount Leakage - v1 [958306646057393]	2026-12-16T02:23:18Z	278b6f2f-7725-442c-beb0-64a58d329454	2026-12-16T02:23:19Z	KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI022UC040 Reduce Discount Depth on Low-Risk Lines - v5 [228141996867339]	2026-12-16T01:28:11Z	278b6f2f-7725-442c-beb0-64a58d329454	2026-12-16T01:28:12Z	DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-16T01:13:14 [92435235724763]	2026-12-16T01:13:15Z	None	2026-12-16T01:13:16Z	KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-16T00:33:10 [304527148766019]	2026-12-16T00:33:11Z	41b14c60-6280-4af7-b422-97ea4307fd0e		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-16T00:26:37 [787186371848385]	2026-12-16T00:26:38Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-16T00:22:23 [720164144992971]	2026-12-16T00:22:24Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-16T00:15:29 [1033344570102410]	2026-12-16T00:15:30Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI022UC040 Reduce Discount Depth on Low-Risk Lines - v4 [714968450603853]	2026-12-16T00:10:48Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI027UC001 Match Duplicate Nation Records - v1 [13315333071793]	2026-12-15T23:40:06Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T23:15:14 [694302288574249]	2026-12-15T23:15:15Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI022UC040 Reduce Discount Depth on Low-Risk Lines - v3 [937322584374731]	2026-12-15T23:10:07Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI022UC024 Recover Returned Line Revenue - v4 [997656316045604]	2026-12-15T23:10:07Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T23:00:43 [32876359410235]	2026-12-15T23:00:44Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI022UC040 Reduce Discount Depth on Low-Risk Lines - v2 [105000549995247]	2026-12-15T23:00:22Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI022UC024 Recover Returned Line Revenue - v3 [908789630428999]	2026-12-15T23:00:21Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC002 Forecast New Customer Signups - v4 [729592199953656]	2026-12-15T22:40:10Z	cf7bbb06-3f51-4cbe-b6c0-ee55d8859dbd		DELETE
+my-gcp	job	go/inspire - MVP - AI022UC024 Recover Returned Line Revenue - v2 [198058706239546]	2026-12-15T22:06:00Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC004 Segment Customers by Region - v2 [630217184292498]	2026-12-15T21:53:54Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T21:34:31 [524152970384708]	2026-12-15T21:34:32Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T21:30:27 [308722500823116]	2026-12-15T21:30:28Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v7 [790926226483056]	2026-12-15T21:27:34Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T21:01:58 [171349939172431]	2026-12-15T21:01:59Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T21:00:54 [478202040901671]	2026-12-15T21:00:55Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_reduce_discount_depth_on_low_risk_lines_0f76fd66 [964101807943420]	2026-12-15T20:52:46Z	278b6f2f-7725-442c-beb0-64a58d329454	2026-12-16T01:52:32Z	DELETE
+my-gcp	job	dbx_inspire_ai_forecast_new_customer_signups_88f6ab52 [53400625893104]	2026-12-15T20:41:28Z	cf7bbb06-3f51-4cbe-b6c0-ee55d8859dbd		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC002 Forecast New Customer Signups - v3 [333049810964830]	2026-12-15T20:37:14Z	cf7bbb06-3f51-4cbe-b6c0-ee55d8859dbd		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T20:36:55 [309912647595211]	2026-12-15T20:36:56Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T20:35:56 [144530627595110]	2026-12-15T20:35:57Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_recover_returned_line_revenue_99196bfe [838753851720564]	2026-12-15T20:34:25Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T20:34:24 [893158677929449]	2026-12-15T20:34:25Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T20:33:24 [967084901691298]	2026-12-15T20:33:25Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v6 [673078652394079]	2026-12-15T20:29:50Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T20:29:35 [484707926719366]	2026-12-15T20:29:36Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T20:29:34 [760848383086430]	2026-12-15T20:29:34Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI022UC040 Reduce Discount Depth on Low-Risk Lines - v1 [657893689528712]	2026-12-15T20:20:41Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI022UC024 Recover Returned Line Revenue - v1 [450506014630235]	2026-12-15T20:13:55Z	278b6f2f-7725-442c-beb0-64a58d329454		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v5 [388754240534465]	2026-12-15T19:29:07Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_recover_stalled_orders_9273e829 [829262658043344]	2026-12-15T18:21:12Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	dbx_inspire_ai_protect_working_capital_on_slow_lines_61a80706 [107723643653657]	2026-12-15T18:05:29Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	dbx_inspire_ai_plan_staffing_for_peak_order_periods_0fdb49d6 [481163661017987]	2026-12-15T17:52:25Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	dbx_inspire_ai_rebalance_part_supply_across_suppliers_00ade22e [693706532455316]	2026-12-15T17:36:49Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC029 Plan Staffing for Peak Order Periods - v1 [134404481948002]	2026-12-15T17:26:42Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC038 Recover Stalled Orders - v1 [633390038059141]	2026-12-15T17:24:58Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	dbx_inspire_ai_plan_clerk_workload_by_order_arrival_9e8c3936 [1119071323009736]	2026-12-15T17:22:07Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC014 Rebalance Part Supply Across Suppliers - v1 [126683768752639]	2026-12-15T17:20:40Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC005 Protect Working Capital on Slow Lines - v1 [451078754926879]	2026-12-15T17:18:56Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC050 Prioritize High-Value Open Orders - v1 [328940388338250]	2026-12-15T17:11:12Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC028 Plan Clerk Workload by Order Arrival - v1 [692224898383487]	2026-12-15T17:09:11Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T17:00:39 [1080921776794728]	2026-12-15T17:00:40Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T17:00:24 [230956426422206]	2026-12-15T17:00:25Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v4 [954856505917913]	2026-12-15T16:47:56Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_decompose_revenue_variance_14d59cdc [1031110274416811]	2026-12-15T16:41:46Z	3950874e-1a14-44f0-8923-1be61cdb71cb		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T16:37:12 [1077487830029116]	2026-12-15T16:37:12Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T16:27:28 [327545808976540]	2026-12-15T16:27:29Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Live walk - 2026-12-15T16:23:18 [845292382148178]	2026-12-15T16:23:19Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_forecast_new_customer_signups_3d8b1d68 [395646920575923]	2026-12-15T16:15:19Z	a6483be8-5a2b-4a3c-b6b2-81d180252603		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T16:15:00 [176955179633720]	2026-12-15T16:15:01Z	844623f2-36fd-42dd-95f3-ba54d0251495		DELETE
+my-gcp	job	go/inspire - MVP - AI024UC008 Decompose Revenue Variance - v1 [811395517337490]	2026-12-15T16:13:44Z	3950874e-1a14-44f0-8923-1be61cdb71cb		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T16:13:05 [316109539568803]	2026-12-15T16:13:06Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_optimize_discount_thresholds_17ea9c08 [473228214976059]	2026-12-15T16:01:06Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI009UC002 Forecast New Customer Signups - v2 [758059894445481]	2026-12-15T15:59:48Z	a6483be8-5a2b-4a3c-b6b2-81d180252603		DELETE
+my-gcp	job	dbx_inspire_ai_target_customers_with_lapsed_orders_00143061 [328167171353117]	2026-12-15T15:58:21Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T15:55:03 [550989695575881]	2026-12-15T15:55:04Z	844623f2-36fd-42dd-95f3-ba54d0251495		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T15:50:56 [868277450853438]	2026-12-15T15:50:57Z	844623f2-36fd-42dd-95f3-ba54d0251495		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v3 [141071972985596]	2026-12-15T15:33:28Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_forecast_customer_signup_volume_fdc30271 [30755572397713]	2026-12-15T15:00:58Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:47:26 [424070637542128]	2026-12-15T14:47:27Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:39:49 [978686406176675]	2026-12-15T14:39:50Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:39:44 [377277877627975]	2026-12-15T14:39:45Z	bcee774c-cec6-48fa-933c-a27e028c00c2		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:39:43 [588802942951405]	2026-12-15T14:39:44Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - MVP - AI012UC002 Forecast Customer Signup Volume - v1 [814945016683244]	2026-12-15T14:29:53Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:25:54 [939748899122364]	2026-12-15T14:25:55Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:25:50 [710470724401575]	2026-12-15T14:25:50Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v2 [169331030824398]	2026-12-15T14:25:37Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:23:15 [101108290827945]	2026-12-15T14:23:15Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:14:14 [747735647650935]	2026-12-15T14:14:15Z	2890ce34-4f4d-4b60-8b9d-eb3212797bb2		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:13:54 [222738263255697]	2026-12-15T14:13:55Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T14:13:53 [130213218931411]	2026-12-15T14:13:54Z	2890ce34-4f4d-4b60-8b9d-eb3212797bb2		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T12:34:39 [517132747010343]	2026-12-15T12:34:40Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T12:34:37 [1115833178796564]	2026-12-15T12:34:38Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_find_duplicate_customer_records_4cd17d56 [155060466996876]	2026-12-15T12:27:41Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - MVP - AI010UC001 Find Duplicate Customer Records - v1 [950392421748936]	2026-12-15T12:19:15Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_segment_customers_by_region_ad01205b [1059570907877951]	2026-12-15T12:13:56Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T12:10:31 [216893378566099]	2026-12-15T12:10:31Z	8cdcc4f6-508d-43cd-b2db-bb8ef2cbddf1		DELETE
+my-gcp	job	go/inspire - MVP - AI012UC003 Segment Customers by Region - v1 [329323695953796]	2026-12-15T12:03:28Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	job	dbx_inspire_ai_prioritize_regional_acquisition_gaps_e09195cf [472602515661298]	2026-12-15T11:57:34Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_segment_customers_by_region_888aad31 [197515663561097]	2026-12-15T11:37:11Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - E2E walk - 2026-12-15T11:29:56 [882869867533214]	2026-12-15T11:29:57Z	6834cb85-5358-43a4-9e13-d727e1b703aa		DELETE
+my-gcp	job	go/inspire - E2E walk - 2026-12-15T11:29:56 [46620724006363]	2026-12-15T11:29:57Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	dbx_inspire_ai_match_duplicate_customer_records_73644605 [738227509771106]	2026-12-15T11:29:30Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - E2E walk - 2026-12-15T11:29:21 [1111724506561102]	2026-12-15T11:29:21Z	6834cb85-5358-43a4-9e13-d727e1b703aa		DELETE
+my-gcp	job	go/inspire - E2E walk - 2026-12-15T11:29:20 [46858435172196]	2026-12-15T11:29:21Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC003 Prioritize Regional Acquisition Gaps - v1 [102318771636784]	2026-12-15T11:15:19Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC004 Segment Customers by Region - v1 [1067199697138164]	2026-12-15T11:12:43Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T11:11:02 [1080895128055225]	2026-12-15T11:11:03Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI009UC001 Match Duplicate Customer Records - v1 [506195531363152]	2026-12-15T11:10:51Z	b07f9203-05c0-4153-9f5a-9776297e5412		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T11:10:44 [361554098032990]	2026-12-15T11:10:45Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - Walk c47b - 2026-12-15T11:10:35 [899289820782328]	2026-12-15T11:10:36Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	job	go/inspire - Walk c47b - 2026-12-15T11:09:58 [297142617339478]	2026-12-15T11:09:59Z	d19b9638-5044-4ab3-b935-d083a9b50489		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T11:04:44 [878336540369543]	2026-12-15T11:04:45Z	df674f6a-f272-4644-897b-887334e8d5c3		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T11:03:11 [948879081403030]	2026-12-15T11:03:11Z	df674f6a-f272-4644-897b-887334e8d5c3		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T10:51:01 [477416515949005]	2026-12-15T10:51:01Z	6834cb85-5358-43a4-9e13-d727e1b703aa		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T10:50:53 [604221919206399]	2026-12-15T10:50:54Z	df674f6a-f272-4644-897b-887334e8d5c3		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T10:49:46 [207704251476763]	2026-12-15T10:49:46Z	df674f6a-f272-4644-897b-887334e8d5c3		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T10:49:44 [704819006871225]	2026-12-15T10:49:44Z	6834cb85-5358-43a4-9e13-d727e1b703aa		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T10:25:49 [277379707291289]	2026-12-15T10:25:49Z	537206ef-f437-48f0-b706-e37b5476d88b		DELETE
+my-gcp	job	dbx_inspire_ai_forecast_new_customer_signups_cf78b866 [966598571426872]	2026-12-15T10:05:09Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI002UC002 Detect Unusual Ticket Spikes Per Account - v2 [518697440924967]	2026-12-15T10:02:46Z	8badcfdc-ed6a-4fd6-85ae-f0897a8ec98a		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T09:54:58 [910775704826338]	2026-12-15T09:54:59Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI009UC002 Forecast New Customer Signups - v1 [26909657454644]	2026-12-15T09:44:07Z	None		KEEP:no c<NN> lineage
+my-gcp	job	go/inspire - MVP - AI002UC003 Answer Support Operations Questions - v1 [876011021454065]	2026-12-15T09:42:18Z	8badcfdc-ed6a-4fd6-85ae-f0897a8ec98a		DELETE
+my-gcp	job	go/inspire - MVP - AI009UC002 Forecast Regional Signup Growth - v1 [287196346675052]	2026-12-15T09:42:13Z	2890ce34-4f4d-4b60-8b9d-eb3212797bb2		DELETE
+my-gcp	job	go/inspire - Live walk - 2026-12-15T09:37:32 [744192540961986]	2026-12-15T09:37:33Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_detect_interest_rate_mispricing_on_accounts_2a38176c [363037665244625]	2026-12-15T00:45:14Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_detect_unusual_ticket_spikes_per_account_32d76fb8 [342342662575170]	2026-12-15T00:00:19Z	8badcfdc-ed6a-4fd6-85ae-f0897a8ec98a		DELETE
+my-gcp	job	dbx_inspire_ai_detect_interbank_posting_gaps_3aab8846 [1065230457324486]	2026-12-14T23:18:37Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_detect_orphaned_posting_entries_9969e614 [770920407050807]	2026-12-14T22:51:02Z	None		KEEP:no c<NN> lineage
+my-gcp	job	dbx_inspire_ai_analyze_regional_support_trends_e6f0415b [712033786302926]	2026-12-14T16:56:19Z	0215d0be-d5ed-4fd2-a812-5ecac192e8c5		DELETE
+my-gcp	job	dbx_inspire_ai_coach_franchises_behind_their_size_peers_8a0ff61b [344947632685520]	2026-12-13T09:21:17Z	8f0fabae-c780-4e19-be61-946826c10ed0		KEEP:no c<NN> lineage
+my-gcp	job	semunity-manager launcher [499735894306979]	2026-11-17T14:47:02Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-gcp	job	semunity-manager-preview launcher [606088967432265]	2026-10-21T18:57:50Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-gcp	dashboard	AI001UC009 Coach Franchises Behind Their Size Peers	2026-12-13T10:05:05.970Z			KEEP:no c<NN>
+my-gcp	dashboard	AI002UC002 Detect Unusual Ticket Spikes Per Account	2026-12-15T00:35:42.282Z			KEEP:no c<NN>
+my-gcp	dashboard	AI009UC002 Forecast New Customer Signups	2026-12-15T16:34:40.231Z			KEEP:no c<NN>
+my-gcp	dashboard	AI024UC008 Decompose Revenue Variance	2026-12-15T17:17:55.773Z			KEEP:no c<NN>
+my-gcp	genie	Reduce Discount Leakage Monitor	2026-12-16T03:29:08Z	217497975556746		KEEP:no c<NN>
+my-gcp	genie	Reduce Discount Depth on Low-Risk Lines	2026-12-15T21:38:21Z	217497975556746		KEEP:no c<NN>
+my-gcp	genie	Forecast New Customer Signups	2026-12-15T21:30:36Z	216560254754944		KEEP:no c<NN>
+my-gcp	genie	Forecast New Customer Signups Cockpit	2026-12-15T21:30:12Z	216560254754944		KEEP:no c<NN>
+my-gcp	genie	Recover Returned Line Revenue	2026-12-15T21:12:53Z	217497975556746		KEEP:no c<NN>
+my-gcp	genie	Recover Stalled Orders	2026-12-15T19:35:44Z	211561518038439		KEEP:no c<NN>
+my-gcp	genie	Protect Working Capital on Slow Lines	2026-12-15T18:12:57Z	211561518038439		KEEP:no c<NN>
+my-gcp	genie	Peak Order Staffing Planner	2026-12-15T18:07:16Z	211561518038439		KEEP:no c<NN>
+my-gcp	genie	Rebalance Part Supply Across Suppliers	2026-12-15T17:58:18Z	211561518038439		KEEP:no c<NN>
+my-gcp	genie	Plan Clerk Workload by Order Arrival	2026-12-15T17:34:48Z	211561518038439		KEEP:no c<NN>
+my-gcp	genie	Decompose Revenue Variance	2026-12-15T17:13:19Z	212959939354109		KEEP:no c<NN>
+my-gcp	genie	Optimize Discount Thresholds Planner	2026-12-15T16:17:49Z	213600320595181		KEEP:no c<NN>
+my-gcp	genie	Target Customers with Lapsed Orders	2026-12-15T16:06:24Z	211561518038439		KEEP:no c<NN>
+my-gcp	genie	Customer Signup Forecast Cockpit	2026-12-15T15:28:35Z	218699117317513		KEEP:no c<NN>
+my-gcp	genie	Duplicate Customer Record Review	2026-12-15T12:50:46Z	214888923842438		KEEP:no c<NN>
+my-gcp	genie	Segment Customers by Region	2026-12-15T12:49:46Z	218699117317513		KEEP:no c<NN>
+my-gcp	genie	Customer Segments by Region	2026-12-15T12:17:04Z	214888923842438		KEEP:no c<NN>
+my-gcp	genie	Prioritize Regional Acquisition Gaps	2026-12-15T12:17:03Z	214888923842438		KEEP:no c<NN>
+my-gcp	genie	Duplicate Customer Record Review	2026-12-15T11:37:32Z	214888923842438		KEEP:no c<NN>
+my-gcp	genie	Interest Rate Mispricing Monitor	2026-12-15T01:37:18Z	212874938709581		KEEP:no c<NN>
+my-gcp	genie	Unusual Ticket Spikes Per Account	2026-12-15T00:31:32Z	213699246160875		KEEP:no c<NN>
+my-gcp	genie	Detect Interbank Posting Gaps	2026-12-14T23:24:22Z	211254707976145		KEEP:no c<NN>
+my-gcp	genie	Detect Orphaned Posting Entries	2026-12-14T22:55:01Z	211277098709046		KEEP:no c<NN>
+my-gcp	genie	Analyze Regional Support Trends	2026-12-14T17:10:03Z	218987943625686		KEEP:no c<NN>
+my-gcp	genie	Coach Franchises Behind Their Size Peers	2026-12-13T10:00:01Z	217407775160051		KEEP:no c<NN>
+my-adp	app	c75-reqprobe	2026-12-14T17:43:07Z	amr.ali@databricks.com		DELETE
+my-adp	app	eand-noc	2026-05-14T09:11:47Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	emirates-network-planner	2026-04-09T22:13:07Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	emirates-revenue-center	2026-04-06T23:28:41Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	etisalat-network-ops-agent	2026-05-14T00:27:47Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-access-check	2026-11-09T13:55:56Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-c76-walkdev3	2026-12-14T21:59:00Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c79-walkmvp4	2026-12-15T00:30:47Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c80-walkmvp2	2026-12-15T01:28:31Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c81-walk004b	2026-12-15T10:49:18Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c83-walk189genie	2026-12-15T14:38:51Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c86-fixrecords0	2026-12-15T20:29:35Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c86-walkdevk	2026-12-15T20:13:08Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c87-walk800d	2026-12-15T21:23:15Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c87-walkdevi2	2026-12-15T20:40:18Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c87-walkstart2	2026-12-15T21:22:58Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c88-walkstart3	2026-12-15T22:04:59Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c90-walkc47004	2026-12-16T00:22:58Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-c91-walkdevr2	2026-12-16T02:02:36Z	amr.ali@databricks.com		KEEP:<3h
+my-adp	app	inspire-e2e	2026-11-08T02:19:37Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-fw10-adp	2026-12-14T08:48:49Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-fw11-adp	2026-12-14T12:34:25Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-fw8-adp	2026-12-14T08:10:24Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-live-walk-custome-a28d	2026-12-15T15:42:51Z	65c07683-107e-4dc4-b54a-e6730fc3dee7		KEEP:no c<NN>
+my-adp	app	inspire-live-walk-customer	2026-12-15T10:40:28Z	0a4c5626-3478-406c-8535-bc4fd8448d02		KEEP:no c<NN>
+my-adp	app	inspire-live-walk-customer-2	2026-12-15T12:18:16Z	0195f45d-b931-4bfc-901e-2ce24cfcfef6		KEEP:no c<NN>
+my-adp	app	inspire-live-walk-customer-3	2026-12-15T15:34:41Z	65c07683-107e-4dc4-b54a-e6730fc3dee7		KEEP:no c<NN>
+my-adp	app	inspire-live-walk-sales	2026-12-16T03:42:37Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94		KEEP:protected
+my-adp	app	inspire-rc2g-adp	2026-12-05T03:20:29Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-v140r-adp	2026-11-04T14:59:21Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-w812-c73	2026-12-14T14:43:11Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-walk-c70	2026-12-13T22:50:26Z	amr.ali@databricks.com		DELETE
+my-adp	app	inspire-walk-stream	2026-12-13T05:18:51Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	inspire-wdev-c75	2026-12-14T17:54:42Z	amr.ali@databricks.com		DELETE
+my-adp	app	meridian-retention	2026-08-27T11:30:44Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	model-viewer-app	2026-06-11T11:51:45Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	n07-u02-volatility-dashboard	2026-04-11T18:59:00Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	retail-loyalty-portal	2026-03-05T13:17:22Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	app	semunity-manager	2026-12-06T19:27:20Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-adp	job	dbx_inspire_ai_tailor_offers_for_customer_groups_7fa9cf4f [68550252617257]	2026-12-16T03:25:21Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94	2026-12-16T03:40:14Z	KEEP:no c<NN> lineage
+my-adp	job	dbx_inspire_ai_catch_order_lines_billed_off_price_365a4199 [407040149516663]	2026-12-16T03:12:51Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94	2026-12-16T03:25:57Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI014UC001 Catch Order Lines Billed Off Price - v1 [632075252281615]	2026-12-16T02:51:54Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94	2026-12-16T02:51:56Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI013UC003 Tailor Offers for Customer Groups - v1 [129046139310004]	2026-12-16T02:51:41Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94	2026-12-16T02:51:42Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-16T02:22:52 [558493017406785]	2026-12-16T02:22:53Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94	2026-12-16T02:22:55Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC003 Plan Regional Signup Capacity - v4 [109888075594223]	2026-12-16T02:22:20Z	None	2026-12-16T02:22:21Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC002 Catch Regions with Sudden Signup Drops - v4 [314353957706422]	2026-12-16T02:20:32Z	None	2026-12-16T02:20:34Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v4 [839077018671812]	2026-12-16T02:19:02Z	None	2026-12-16T02:19:04Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-16T02:13:02 [344859575001430]	2026-12-16T02:13:03Z	50f65c6f-b6cc-4b97-b6ac-4c8e72b6ac94	2026-12-16T02:13:05Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC003 Plan Regional Signup Capacity - v3 [1045933828729238]	2026-12-16T02:00:40Z	None	2026-12-16T02:00:42Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC002 Catch Regions with Sudden Signup Drops - v3 [27271509371944]	2026-12-16T02:00:30Z	None	2026-12-16T02:00:32Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v3 [640032838328453]	2026-12-16T02:00:18Z	None	2026-12-16T02:00:20Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC003 Plan Regional Signup Capacity - v2 [302443088203027]	2026-12-16T01:53:06Z	None	2026-12-16T01:53:08Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC002 Catch Regions with Sudden Signup Drops - v2 [554256416675228]	2026-12-16T01:52:56Z	None	2026-12-16T01:52:57Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v2 [1068285747403004]	2026-12-16T01:52:46Z	None	2026-12-16T01:52:48Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC003 Plan Regional Signup Capacity - v1 [760896244523635]	2026-12-16T01:44:13Z	None	2026-12-16T01:44:15Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC002 Catch Regions with Sudden Signup Drops - v1 [44894392962609]	2026-12-16T01:44:03Z	None	2026-12-16T01:44:05Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v1 [1104425843121874]	2026-12-16T01:43:51Z	None	2026-12-16T01:43:53Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-16T01:17:17 [638611272306632]	2026-12-16T01:17:18Z	None	2026-12-16T01:17:20Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-16T01:12:51 [643697871726610]	2026-12-16T01:12:52Z	None	2026-12-16T01:12:54Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-16T00:42:11 [41896967834501]	2026-12-16T00:42:11Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480	2026-12-16T00:42:13Z	DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-16T00:41:57 [608132111832870]	2026-12-16T00:41:57Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480	2026-12-16T00:41:59Z	DELETE
+my-adp	job	dbx_inspire_ai_merge_duplicate_customer_records_378bcc2c [146889063855981]	2026-12-16T00:24:10Z	None	2026-12-16T00:24:10Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-16T00:23:32 [1105256411498904]	2026-12-16T00:23:34Z	None	2026-12-16T00:23:35Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-16T00:00:23 [796804300128146]	2026-12-16T00:00:23Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480	2026-12-16T00:00:26Z	DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-16T00:00:09 [553579992668068]	2026-12-16T00:00:09Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480	2026-12-16T00:00:11Z	DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T23:59:05 [1051440871285140]	2026-12-15T23:59:06Z	None	2026-12-15T23:59:08Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T23:58:55 [808914142769865]	2026-12-15T23:58:56Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480	2026-12-15T23:58:57Z	DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T23:58:40 [1115002495259082]	2026-12-15T23:58:40Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480	2026-12-15T23:58:42Z	DELETE
+my-adp	job	go/inspire - Run - 2026-12-15T23:57:17 [77240006356559]	2026-12-15T23:57:18Z	None	2026-12-15T23:57:19Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Run - 2026-12-15T23:57:04 [178026464170722]	2026-12-15T23:57:04Z	None	2026-12-15T23:57:06Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Run - 2026-12-15T23:56:56 [563922910479582]	2026-12-15T23:56:57Z	None	2026-12-15T23:56:58Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Run - 2026-12-15T23:55:44 [401261074862392]	2026-12-15T23:55:44Z	None	2026-12-15T23:55:46Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Run - 2026-12-15T23:55:37 [886511356591063]	2026-12-15T23:55:37Z	None	2026-12-15T23:55:39Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Run - 2026-12-15T23:55:23 [800965462258117]	2026-12-15T23:55:23Z	None	2026-12-15T23:55:25Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Run - 2026-12-15T23:55:16 [43028515853579]	2026-12-15T23:55:17Z	None	2026-12-15T23:55:18Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T23:50:58 [243807824030294]	2026-12-15T23:50:58Z	None	2026-12-15T23:50:59Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T23:50:41 [538437474086328]	2026-12-15T23:50:42Z	None	2026-12-15T23:50:43Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:16:49 [354042724013966]	2026-12-15T23:16:50Z	None	2026-12-15T23:16:51Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:15:55 [253554089250965]	2026-12-15T23:15:56Z	None	2026-12-15T23:15:58Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:15:39 [696535882034882]	2026-12-15T23:15:40Z	None	2026-12-15T23:15:42Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:14:46 [139193643832698]	2026-12-15T23:14:47Z	None	2026-12-15T23:14:48Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-15T23:12:25 [529527625891626]	2026-12-15T23:12:26Z	None	2026-12-15T23:12:28Z	KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale: Run 1 - 2026-12-15T23:06:38 [755728392087539]	2026-12-15T23:06:39Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:06:36 [547928692273118]	2026-12-15T23:06:37Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:06:20 [449910945405079]	2026-12-15T23:06:22Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:06:04 [539313671951607]	2026-12-15T23:06:05Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale: Run 1 - 2026-12-15T23:05:48 [1116770335507267]	2026-12-15T23:05:48Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale: Run 1 - 2026-12-15T23:05:35 [822505780511933]	2026-12-15T23:05:36Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:05:04 [305346608462539]	2026-12-15T23:05:05Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:04:51 [699654168391635]	2026-12-15T23:04:52Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale: Run 1 - 2026-12-15T23:04:44 [346838882710328]	2026-12-15T23:04:45Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Scratch Wholesale - 2026-12-15T23:04:32 [365160522193186]	2026-12-15T23:04:33Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:49:55 [284642124149116]	2026-12-15T22:49:55Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:49:42 [182507447769277]	2026-12-15T22:49:42Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:48:39 [330781057954050]	2026-12-15T22:48:40Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:48:24 [166296837607064]	2026-12-15T22:48:25Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:33:28 [1028687718901804]	2026-12-15T22:33:28Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:33:17 [179225464312900]	2026-12-15T22:33:17Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:32:08 [768694960425732]	2026-12-15T22:32:09Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Demo Pipeline - Scratch Bakery - 2026-12-15T22:31:54 [734369657897291]	2026-12-15T22:31:55Z	3aca40f1-3bbe-4597-afdf-e4a0f629c480		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T21:42:34 [1063466082994716]	2026-12-15T21:42:35Z	ce9fc6fe-410b-49c1-93cb-2fccc8d3eb6d		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T21:37:49 [84479737506294]	2026-12-15T21:37:50Z	ce9fc6fe-410b-49c1-93cb-2fccc8d3eb6d		DELETE
+my-adp	job	go/inspire - Water utility - 2026-12-15T20:54:38 [943837718209548]	2026-12-15T20:54:39Z	030835ef-3963-47da-840b-248754024977		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T20:27:20 [899114602326941]	2026-12-15T20:27:21Z	None		KEEP:no c<NN> lineage
+my-adp	job	dbx_inspire_ai_rescue_customers_heading_toward_closure_5040e4b1 [43425843361046]	2026-12-15T15:30:42Z	65c07683-107e-4dc4-b54a-e6730fc3dee7		DELETE
+my-adp	job	dbx_inspire_ai_group_loyalty_members_for_tailored_offers_59ad8d81 [1101212535721313]	2026-12-15T15:23:49Z	65c07683-107e-4dc4-b54a-e6730fc3dee7		DELETE
+my-adp	job	go/inspire - MVP - AI006UC002 Rescue Customers Heading Toward Closure - v1 [923263238299088]	2026-12-15T15:08:05Z	65c07683-107e-4dc4-b54a-e6730fc3dee7		DELETE
+my-adp	job	go/inspire - MVP - AI006UC001 Group Loyalty Members for Tailored Offers - v1 [503656963086390]	2026-12-15T15:03:18Z	65c07683-107e-4dc4-b54a-e6730fc3dee7		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T14:17:03 [516432826087608]	2026-12-15T14:17:05Z	2f6a9423-c4e5-4e4b-a11a-7f14c7b6c234		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T14:15:00 [320302367349657]	2026-12-15T14:15:01Z	2f6a9423-c4e5-4e4b-a11a-7f14c7b6c234		DELETE
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v3 [1098488194134896]	2026-12-15T12:38:13Z	0195f45d-b931-4bfc-901e-2ce24cfcfef6		DELETE
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v2 [82303561314190]	2026-12-15T11:33:19Z	0195f45d-b931-4bfc-901e-2ce24cfcfef6		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T11:15:07 [657171352851711]	2026-12-15T11:15:08Z	None		KEEP:no c<NN> lineage
+my-adp	job	go/inspire - Live walk - 2026-12-15T10:59:35 [774627984937223]	2026-12-15T10:59:36Z	ad321d7c-fdde-49a3-839a-261b858282d0		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T10:50:37 [386400516691986]	2026-12-15T10:50:38Z	None		KEEP:no c<NN> lineage
+my-adp	job	dbx_inspire_ai_merge_duplicate_customer_records_ed669a87 [871586351517605]	2026-12-15T10:28:53Z	0195f45d-b931-4bfc-901e-2ce24cfcfef6		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T10:24:53 [441917553208553]	2026-12-15T10:24:54Z	2f6a9423-c4e5-4e4b-a11a-7f14c7b6c234		DELETE
+my-adp	job	dbx_inspire_ai_merge_duplicate_customer_records_bb56aa33 [925417577522513]	2026-12-15T10:14:56Z	0a4c5626-3478-406c-8535-bc4fd8448d02		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T10:07:58 [645959426696723]	2026-12-15T10:07:59Z	2f6a9423-c4e5-4e4b-a11a-7f14c7b6c234		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T10:07:43 [18735431896845]	2026-12-15T10:07:44Z	2f6a9423-c4e5-4e4b-a11a-7f14c7b6c234		DELETE
+my-adp	job	go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records - v1 [39802623682820]	2026-12-15T09:56:22Z	0195f45d-b931-4bfc-901e-2ce24cfcfef6		DELETE
+my-adp	job	go/inspire - MVP - AI002UC001 Merge Duplicate Customer Records - v1 [712434704880083]	2026-12-15T09:45:37Z	0a4c5626-3478-406c-8535-bc4fd8448d02		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T09:39:55 [545695742754598]	2026-12-15T09:39:56Z	2f6a9423-c4e5-4e4b-a11a-7f14c7b6c234		DELETE
+my-adp	job	go/inspire - Live walk - 2026-12-15T09:37:06 [60236232541699]	2026-12-15T09:37:07Z	None		KEEP:no c<NN> lineage
+my-adp	job	dbx_inspire_ai_prioritize_regional_acquisition_effort_77ef6db9 [156359740775288]	2026-12-14T01:16:15Z	48fa80fc-4ece-45d3-a4b7-bc75b9b4cc3f		DELETE
+my-adp	job	dbx_inspire_ai_flag_unusual_franchise_sales_days_3086eef1 [436473637521722]	2026-12-07T04:38:42Z	f9e30b67-a3aa-40ed-819d-e83270bfcad9		KEEP:no c<NN> lineage
+my-adp	job	vibe_v533_matrix [984165077880365]	2026-10-13T11:08:11Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-adp	job	vibe_scope_v516_lane2 [186825949628701]	2026-10-10T00:17:52Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-adp	job	vibe_scope_v514_live [888726986400835]	2026-10-08T22:06:50Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-adp	job	dbx_vibe_vibetest_small_pipeline_ecm_mvm_v1 [436021842006140]	2026-09-24T18:59:38Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-adp	genie	Tailor Offers for Customer Groups	2026-12-16T03:48:42Z	140949960316606		KEEP:no c<NN>
+my-adp	genie	Catch Order Lines Billed Off Price	2026-12-16T03:34:47Z	140949960316606		KEEP:no c<NN>
+my-adp	genie	Rescue Customers Heading Toward Closure – Retention Call Queue	2026-12-15T15:36:24Z	148116030169197		KEEP:no c<NN>
+my-adp	genie	Loyalty Member Segments and Tailored Offers (AI006UC001)	2026-12-15T15:29:24Z	148116030169197		KEEP:no c<NN>
+my-adp	genie	Merge Duplicate Customer Records (AI001UC001)	2026-12-15T10:37:11Z	146146189854391		KEEP:no c<NN>
+my-adp	genie	Merge Duplicate Customer Records	2026-12-15T10:34:13Z	143817255438692		KEEP:no c<NN>
+my-adp	genie	Prioritize Regional Acquisition Effort	2026-12-14T01:42:21Z	146804420720916		KEEP:no c<NN>
+my-adp	genie	Flag Unusual Franchise Sales Days	2026-12-07T05:04:54Z	142015774350944		KEEP:no c<NN>
+my-adp	genie	N04-U01 Weekly District Pumping Energy Budget	2026-11-10T09:30:06Z	146893910983401		KEEP:no c<NN>
+my-adp	genie	Water Main Renewal Plan - Annual Budget (N10-U05)	2026-11-09T16:18:56Z	4705626932245150		KEEP:no c<NN>
+my-adp	genie	N07-U01 Affordability assistance referrals	2026-11-09T13:17:09Z	146893910983401		KEEP:no c<NN>
+my-adp	genie	Water Main Replacement Shortlist – Leak Risk (N02-U01)	2026-11-09T08:25:09Z	146893910983401		KEEP:no c<NN>
+my-adp	genie	Crew job cost vs like-for-like peers (N03-U01)	2026-11-08T05:51:07Z	146893910983401		KEEP:no c<NN>
+my-adp	genie	N01-U02 Bill payment reconciliation exceptions	2026-11-08T04:23:24Z	146893910983401		KEEP:no c<NN>
+my-aws	app	inspire-c86-fixuninstall445	2026-12-15T19:36:31Z	amr.ali@databricks.com		DELETE
+my-aws	app	inspire-c87-walk445e	2026-12-15T21:24:34Z	amr.ali@databricks.com		DELETE
+my-aws	app	inspire-c87-walk634k	2026-12-15T21:24:52Z	amr.ali@databricks.com		DELETE
+my-aws	app	inspire-c90-wacc	2026-12-16T00:14:09Z	amr.ali@databricks.com		DELETE
+my-aws	app	inspire-e2e-walk-kf2-sales	2026-12-03T12:39:03Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-fw10-aws	2026-12-14T10:19:33Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-fw2-aws	2026-12-13T08:18:02Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-fw5-aws	2026-12-14T04:54:02Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-fw6-aws	2026-12-14T05:27:58Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-fw9-aws	2026-12-14T08:51:55Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-gen-c70	2026-12-13T23:23:04Z	amr.ali@databricks.com		DELETE
+my-aws	app	inspire-live-k5-compliance	2026-12-03T06:58:33Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-live-walk-card	2026-12-14T12:22:07Z	29a3fd5f-d08a-4450-915f-a7b1bab8501a		KEEP:no c<NN>
+my-aws	app	inspire-live-walk-card-2e9e	2026-12-14T12:48:21Z	29a3fd5f-d08a-4450-915f-a7b1bab8501a		KEEP:no c<NN>
+my-aws	app	inspire-live-walk-finance	2026-12-14T18:46:25Z	7e624a1d-9c22-4cc7-885a-cccb570b1360		KEEP:no c<NN>
+my-aws	app	inspire-live-walk-sales	2026-12-16T00:40:59Z	unknown		KEEP:protected
+my-aws	app	inspire-live-walk-sales-2	2026-12-16T02:25:44Z	716b54ee-e1c1-46aa-8597-b24c961ef861		KEEP:no c<NN>
+my-aws	app	inspire-rc2g-aws	2026-11-29T15:36:31Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-retail-walk-customer	2026-12-15T20:17:18Z	d5f9e85c-e3d9-4ba4-942b-eca0dd1c756a		KEEP:no c<NN>
+my-aws	app	inspire-showcase-c38-fraud	2026-12-05T04:06:38Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		ASK:showcase demo
+my-aws	app	inspire-showcase-c38-store	2026-12-05T06:02:25Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		ASK:showcase demo
+my-aws	app	inspire-upg-aws	2026-12-03T13:58:55Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-upg-walk-v160-fraud	2026-12-03T23:34:53Z	2653f532-0329-44e2-a76c-2ab0705a1ebe		KEEP:no c<NN>
+my-aws	app	inspire-w800-c74	2026-12-14T15:15:30Z	amr.ali@databricks.com		DELETE
+my-aws	app	inspire-walk-c36-bld11-b-sales	2026-12-05T01:16:50Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		DELETE
+my-aws	app	inspire-walk-rc11d-e-sale	2026-12-02T16:49:59Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-walk-rc11d-e-sale-aed5	2026-12-02T17:26:58Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-walk-rc11d-e-sale-v2	2026-12-02T20:31:52Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-walk-rc11d-e-sale-v3	2026-12-03T01:36:17Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-walk-rc11d-e-sale-v4	2026-12-03T04:12:11Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-walk-rc11j-w1-sales	2026-12-05T12:00:44Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN>
+my-aws	app	inspire-walk-ugw	2026-12-13T05:33:16Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	inspire-walkhighb	2026-12-15T19:35:48Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	semunity-manager	2026-11-19T07:30:51Z	amr.ali@databricks.com		KEEP:no c<NN>
+my-aws	app	solution-builder-t05n9t	2026-06-19T15:58:39Z	aec5be3d-de3c-404c-8e60-feed0f265fd3		KEEP:no c<NN>
+my-aws	job	go/inspire - Live walk - 2026-12-16T03:01:22 [118827881030087]	2026-12-16T03:01:23Z	None	2026-12-16T03:01:24Z	KEEP:no c<NN> lineage
+my-aws	job	go/inspire - Live walk - 2026-12-16T03:00:44 [925226504907264]	2026-12-16T03:00:46Z	None	2026-12-16T03:00:47Z	KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_prioritize_stalled_high_value_leads_14715f4b [1023637320461082]	2026-12-16T01:51:25Z	716b54ee-e1c1-46aa-8597-b24c961ef861	2026-12-16T02:11:38Z	KEEP:no c<NN> lineage
+my-aws	job	go/inspire - MVP - AI003UC006 Prioritize Stalled High-Value Leads - v1 [276580885924174]	2026-12-16T01:18:36Z	716b54ee-e1c1-46aa-8597-b24c961ef861	2026-12-16T01:18:38Z	DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-16T00:38:59 [605857598106917]	2026-12-16T00:39:01Z	None	2026-12-16T00:39:02Z	KEEP:no c<NN> lineage
+my-aws	job	go/inspire - Live walk - 2026-12-16T00:27:58 [406699293577169]	2026-12-16T00:28:00Z	c04ad162-7332-48b8-897d-1a1260a8e9cd	2026-12-16T00:28:01Z	DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-16T00:09:04 [716181597218670]	2026-12-16T00:09:06Z	None		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_predict_customer_reorder_likelihood_f8476f13 [730776422417694]	2026-12-16T00:03:19Z	None	2026-12-16T00:26:43Z	KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_segment_customers_by_order_behavior_4e77fc1c [82102714803722]	2026-12-15T23:58:01Z	None	2026-12-16T00:38:34Z	KEEP:no c<NN> lineage
+my-aws	job	go/inspire - Export Walk Shop - 2026-12-15T23:53:30 [1025202478566072]	2026-12-15T23:53:32Z	None		KEEP:no c<NN> lineage
+my-aws	job	go/inspire - MVP - AI003UC001 Predict Customer Reorder Likelihood - v1 [15178156632215]	2026-12-15T23:33:37Z	None		KEEP:no c<NN> lineage
+my-aws	job	go/inspire - Export Walk Shop - 2026-12-15T23:28:40 [58763813056174]	2026-12-15T23:28:41Z	None		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_rebalance_regional_lead_allocation_8a4e3196 [270065654586326]	2026-12-15T23:27:33Z	716b54ee-e1c1-46aa-8597-b24c961ef861		DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-15T23:19:56 [77094383173204]	2026-12-15T23:19:57Z	None		KEEP:no c<NN> lineage
+my-aws	job	go/inspire - MVP - AI003UC002 Rebalance Regional Lead Allocation - v1 [867645899873132]	2026-12-15T23:09:49Z	716b54ee-e1c1-46aa-8597-b24c961ef861		DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-15T23:01:40 [641243518718958]	2026-12-15T23:01:42Z	None		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_segment_customers_by_region_62afffbf [1001655731910301]	2026-12-15T22:47:25Z	4688dddb-5c20-4384-a9e7-616f0b14c9d1		DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-15T22:41:11 [165766476263035]	2026-12-15T22:41:12Z	716b54ee-e1c1-46aa-8597-b24c961ef861		DELETE
+my-aws	job	go/inspire - MVP - AI002UC001 Segment Customers by Region - v1 [665394390890002]	2026-12-15T22:10:21Z	4688dddb-5c20-4384-a9e7-616f0b14c9d1		DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-15T22:06:30 [180431109700385]	2026-12-15T22:06:32Z	716b54ee-e1c1-46aa-8597-b24c961ef861		DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-15T21:41:41 [529521291681522]	2026-12-15T21:41:42Z	716b54ee-e1c1-46aa-8597-b24c961ef861		DELETE
+my-aws	job	go/inspire - Live walk - 2026-12-15T21:33:19 [776080970687106]	2026-12-15T21:33:20Z	4688dddb-5c20-4384-a9e7-616f0b14c9d1		DELETE
+my-aws	job	dbx_inspire_ai_detect_payment_method_anomalies_4c42cadc [843869239702589]	2026-12-15T20:26:35Z	dd37c4db-8124-4757-bb19-c95cf30d1cb8		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_prioritize_regional_outreach_targets_2db88365 [1104120326740349]	2026-12-15T20:11:29Z	d5f9e85c-e3d9-4ba4-942b-eca0dd1c756a		DELETE
+my-aws	job	dbx_inspire_ai_detect_duplicate_customer_records_5df9f12b [474499545701391]	2026-12-15T20:04:06Z	d5f9e85c-e3d9-4ba4-942b-eca0dd1c756a		DELETE
+my-aws	job	go/inspire - MVP - AI001UC002 Prioritize Regional Outreach Targets - v1 [402898277113155]	2026-12-15T19:48:55Z	d5f9e85c-e3d9-4ba4-942b-eca0dd1c756a		DELETE
+my-aws	job	go/inspire - MVP - N01-U01 Detect Payment Method Anomalies - v2 [443232252156796]	2026-12-15T19:45:51Z	dd37c4db-8124-4757-bb19-c95cf30d1cb8		KEEP:no c<NN> lineage
+my-aws	job	go/inspire - MVP - AI001UC001 Detect Duplicate Customer Records - v1 [547392207891531]	2026-12-15T19:45:14Z	d5f9e85c-e3d9-4ba4-942b-eca0dd1c756a		DELETE
+my-aws	job	dbx_inspire_ai_match_duplicate_gl_entries_91fc7a9b [62822486614214]	2026-12-14T18:32:22Z	7e624a1d-9c22-4cc7-885a-cccb570b1360		DELETE
+my-aws	job	dbx_inspire_ai_classify_cards_for_online_availability_0d3919c5 [900267816364574]	2026-12-14T12:33:15Z	29a3fd5f-d08a-4450-915f-a7b1bab8501a		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_prioritize_cards_for_set_reprints_257023a0 [743051246505037]	2026-12-14T11:58:47Z	29a3fd5f-d08a-4450-915f-a7b1bab8501a		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_recover_lapsed_customer_spend_f8ef9c96 [1072680554645360]	2026-12-06T05:19:42Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_map_franchise_sales_by_territory_59474683 [688216725151706]	2026-12-06T05:13:48Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_rank_franchises_by_sales_performance_d1d6eaf0 [869261991061078]	2026-12-06T03:07:51Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_protect_revenue_during_demand_shocks_6a621be9 [405445936912585]	2026-12-06T02:02:47Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_simulate_revenue_under_pricing_scenarios_1ad48512 [69763485423270]	2026-12-06T01:51:16Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_optimise_product_mix_per_franchise_a7d560a4 [504485560177629]	2026-12-06T01:04:30Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_recommend_next_product_per_customer_ea56dd1a [488976464826876]	2026-12-05T11:38:14Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_detect_fare_irregularities_17558eff [675273947604923]	2026-12-05T03:48:34Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_protect_margin_on_wholesale_cost_aa5b874b [149332342137768]	2026-12-05T03:47:45Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_detect_abnormal_transaction_values_cf101aa4 [203760985119550]	2026-12-05T01:00:18Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_track_alert_queue_aging_trends_6962ef67 [214659001827763]	2026-12-04T14:44:05Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_track_monitoring_coverage_rate_over_time_1670cb02 [796334306621692]	2026-12-04T06:00:52Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_detect_payment_method_anomalies_1ba32ab6 [146722161219579]	2026-12-03T22:58:21Z	2653f532-0329-44e2-a76c-2ab0705a1ebe		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_prioritize_high_value_sar_reviews_270df4be [449052105041518]	2026-12-03T20:02:05Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_prioritize_underperforming_franchise_locations_b6caf00b [614717934718657]	2026-12-03T12:00:47Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_reduce_alert_false_positive_rate_d3abf41e [970439487612148]	2026-12-03T06:36:14Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_reduce_peak_hour_staffing_cost_03db1938 [340166444858475]	2026-12-03T02:56:44Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_optimize_ginger_product_pricing_69a38cdf [175725280356446]	2026-12-02T20:15:09Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_forecast_daily_ginger_sales_93ac48b6 [895240451283557]	2026-12-02T16:55:27Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_simulate_revenue_under_pricing_scenarios_f1425935 [530850743473394]	2026-12-02T16:34:53Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_detect_unusual_transaction_patterns_e721ddf1 [131964838024783]	2026-12-02T16:27:51Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	dbx_inspire_ai_detect_payment_method_fraud_patterns_bfe84c43 [726118278823258]	2026-12-01T07:50:10Z	37572bbd-9a36-4dc7-afe0-916aaf41041e		KEEP:no c<NN> lineage
+my-aws	job	semunity-manager launcher [465572854597987]	2026-11-19T16:18:44Z	amr.ali@databricks.com		KEEP:no c<NN> lineage
+my-aws	dashboard	AI002UC001 Segment Customers by Region	2026-12-15T23:47:14.258Z			KEEP:no c<NN>
+my-aws	dashboard	AI01-UC01 Optimize Ginger Product Pricing	2026-12-02T20:32:41.733Z			KEEP:no c<NN>
+my-aws	dashboard	AI01-UC01 Reduce Alert False Positive Rate	2026-12-03T06:53:00.913Z			KEEP:no c<NN>
+my-aws	dashboard	AI01-UC03 Reduce Peak Hour Staffing Cost	2026-12-03T03:33:14.124Z			KEEP:no c<NN>
+my-aws	dashboard	AI01-UC05 Prioritize High-Value SAR Reviews	2026-12-03T20:40:49.411Z			KEEP:no c<NN>
+my-aws	dashboard	AI01-UC06 Track Monitoring Coverage Rate Over Time	2026-12-04T06:25:13.940Z			KEEP:no c<NN>
+my-aws	dashboard	AI01-UC07 Track Alert Queue Aging Trends	2026-12-04T15:09:18.525Z			KEEP:no c<NN>
+my-aws	dashboard	AI02-UC05 Prioritize Underperforming Franchise Locations	2026-12-03T12:36:10.855Z			KEEP:no c<NN>
+my-aws	dashboard	N01-U01 Detect Payment Method Anomalies	2026-12-03T23:31:27.189Z			KEEP:no c<NN>
+my-aws	genie	Prioritize Stalled High-Value Leads	2026-12-16T02:18:37Z	75554508695354		KEEP:no c<NN>
+my-aws	genie	Rebalance Regional Lead Allocation	2026-12-15T23:54:01Z	75554508695354		KEEP:no c<NN>
+my-aws	genie	Customer Region and Tenure Segments	2026-12-15T23:41:38Z	75386903838558		KEEP:no c<NN>
+my-aws	genie	Prioritize Regional Outreach Targets	2026-12-15T20:48:40Z	79091568366297		KEEP:no c<NN>
+my-aws	genie	Duplicate Customer Record Review	2026-12-15T20:09:19Z	79091568366297		KEEP:no c<NN>
+my-aws	genie	Match Duplicate GL Entries	2026-12-14T18:37:43Z	71291891952128		KEEP:no c<NN>
+my-aws	genie	Digital Card Release Priority Queue	2026-12-14T12:42:37Z	71102964301952		KEEP:no c<NN>
+my-aws	genie	Prioritize Cards for Set Reprints	2026-12-14T12:14:45Z	71102964301952		KEEP:no c<NN>
+my-aws	genie	Recover Lapsed Customer Spend	2026-12-06T06:33:22Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Map Franchise Sales by Territory	2026-12-06T05:36:24Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Franchise Sales Peer Performance	2026-12-06T03:36:19Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Pricing Revenue Scenario Lab	2026-12-06T02:12:37Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Protect Revenue During Demand Shocks	2026-12-06T02:12:12Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Optimise Product Mix Per Franchise	2026-12-06T01:21:53Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Next Product Recommendations for Franchise Managers	2026-12-05T11:55:52Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Protect Margin on Wholesale Cost	2026-12-05T05:57:05Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Detect Fare Irregularities	2026-12-05T04:01:00Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Detect Abnormal Transaction Values	2026-12-05T01:10:30Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Alert Queue Aging Early Warning	2026-12-04T15:02:09Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Monitoring Coverage Early Warning	2026-12-04T06:16:51Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Payment Method Anomaly Triage	2026-12-03T23:27:03Z	73875502640099		KEEP:no c<NN>
+my-aws	genie	Prioritize High-Value SAR Reviews	2026-12-03T20:28:02Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Prioritize Underperforming Franchise Locations	2026-12-03T12:30:19Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Reduce Alert False Positives	2026-12-03T06:47:02Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Reduce Peak Hour Staffing Cost	2026-12-03T03:23:28Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Optimize Ginger Product Pricing	2026-12-02T20:24:17Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Forecast Daily Ginger Sales	2026-12-02T17:20:18Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Simulate Revenue Under Pricing Scenarios	2026-12-02T16:48:12Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Unusual Transaction Investigation Monitor	2026-12-02T16:42:30Z	77581705341448		KEEP:no c<NN>
+my-aws	genie	Payment Method Fraud Pattern Monitor	2026-12-02T06:38:45Z	77581705341448		KEEP:no c<NN>
