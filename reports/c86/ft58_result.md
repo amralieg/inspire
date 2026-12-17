@@ -4,3 +4,4 @@ REQ-642 ON-DEV 3c3b132fc 09d087929; tests c32Wiz1 REQ-642 (11/11 with req643Find
 REQ-643 ON-DEV 3c3b132fc ae81b54f6; tests req643FindRoutes (11/11 pass) and r593DataWire REQ-643 find-path end to end in a browser harness (8/8 pass); no live-install walk done (brief says do not live-walk, a later walk builder does that)
 REQ-644 ON-DEV 0fa2e5503 c7fccc2bb; test r593DataWire REQ-644 catalog list and scope counts read once per wizard (8/8 pass); no code change
 Created assets: none (no App, job, alert, dashboard or Genie space).
+DONE fbbcdb544
