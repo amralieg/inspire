@@ -10,8 +10,8 @@ Merges, in order, --no-ff, reports/ dropped from each: c98_revstale1, c98_c1262,
 
 | suite | merge tip | origin/dev |
 |---|---|---|
-| app/installer/test | 371 passed, 2 skipped | not finished in budget |
-| v130_ailogs_test.py | 19 passed | not finished in budget |
+| app/installer/test | 371 passed, 2 skipped | 358 passed, 2 skipped (377 with v130) |
+| v130_ailogs_test.py | 19 passed | 19 passed |
 | v166 (app_shell_boundary, settings_owners, names_bound_once) | 47 passed | not run |
 | backend node --test (4757 tests) | 4752 pass, 3 skipped, 4 fail (after the plural fix; see below) | 4745 pass of 4753, 3 skipped, 5 fail |
 | noCompanyNames + repoRoot | 15 pass | n/a |
