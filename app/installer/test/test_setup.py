@@ -1416,6 +1416,48 @@ class DeployedSettingsTest(unittest.TestCase):
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
 
+    def slow_compute(self, polls_before_active):
+        """C78-INSTALL-COMPUTE-WAIT: run the compute wait with an App that stays STARTING for the given number of reads."""
+        reads = {"n": 0}
+
+        def api(method, path, body=None):
+            return Resp(409, {}, "App already exists") if path == "/api/2.0/apps" else Resp(200, {})
+
+        def api_get(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                reads["n"] += 1
+                state = "ACTIVE" if polls_before_active is not None and reads["n"] > polls_before_active else "STARTING"
+                return {"compute_status": {"state": state}, "description": setup.app_description("v1.4.0"), "service_principal_client_id": "SPNEW",
+                        "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)}
+            return {"Resources": [{"id": "1"}]}
+
+        saved, clock = setup.write_app_yaml_deploy, setup.time
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        setup.time = types.SimpleNamespace(sleep=lambda s: None)
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai",
+               "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main", "RELEASE_VERSION": "v1.4.0"}
+        out, error = io.StringIO(), ""
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        except RuntimeError as exc:
+            error = str(exc)
+        finally:
+            setup.write_app_yaml_deploy, setup.time = saved, clock
+        return out.getvalue(), error, reads["n"]
+
+    def test_compute_that_takes_longer_than_five_minutes_is_waited_for_with_progress(self):
+        said, error, reads = self.slow_compute(100)  # about 17 minutes at 10 s a read
+        self.assertNotIn("did not reach ACTIVE", error)
+        self.assertIn("Compute: ACTIVE", said)
+        self.assertIn("Compute: still STARTING after", said)
+
+    def test_compute_that_never_gets_active_is_given_the_full_window_before_failing(self):
+        said, error, reads = self.slow_compute(None)
+        self.assertIn(f"did not reach ACTIVE after {setup.COMPUTE_WAIT_MINUTES} minutes (still STARTING", error)
+        self.assertEqual(reads, setup.COMPUTE_WAIT_POLLS + 1)  # the polls plus the read of the service principal
+
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
         self.assertIsNone(error)

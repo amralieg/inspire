@@ -1385,6 +1385,12 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
     raise RuntimeError(f"The App {app_name} was still deploying after 5 minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
+COMPUTE_POLL_S = 10
+COMPUTE_WAIT_MINUTES = 30  # App compute can take far longer than 5 minutes to start; waiting is normal (C78-INSTALL-COMPUTE-WAIT)
+COMPUTE_WAIT_POLLS = COMPUTE_WAIT_MINUTES * 60 // COMPUTE_POLL_S
+COMPUTE_PROGRESS_POLLS = 60 // COMPUTE_POLL_S * 2  # a progress line every 2 minutes
+
+
 def step_create_app_and_find_sp(ctx):
     api = ctx["api"]
     api_get = ctx["api_get"]
@@ -1457,7 +1463,7 @@ def step_create_app_and_find_sp(ctx):
     compute_ready = False
     start_requested = False
     said = ""
-    for _ in range(30):
+    for polls in range(COMPUTE_WAIT_POLLS):
         info = api_get(f"/api/2.0/apps/{app_name}")
         app_url = _noted_app_url(app_url, info)
         state = info.get("compute_status", {}).get("state", "?")
@@ -1473,11 +1479,13 @@ def step_create_app_and_find_sp(ctx):
         if state != said:
             print(f"  Compute: {state}")
             said = state
-        time.sleep(10)
+        elif polls and polls % COMPUTE_PROGRESS_POLLS == 0:
+            print(f"  Compute: still {state} after {polls * COMPUTE_POLL_S // 60} minutes (slow compute is normal, waiting up to {COMPUTE_WAIT_MINUTES})")
+        time.sleep(COMPUTE_POLL_S)
 
     if not compute_ready:
         raise RuntimeError(
-            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+            f"App compute did not reach ACTIVE after {COMPUTE_WAIT_MINUTES} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
             f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
         )
 
