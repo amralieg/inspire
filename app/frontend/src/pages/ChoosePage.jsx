@@ -194,6 +194,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const valueBtnRef = useRef(null);
   const closeValue = useCallback(() => { setShowValue(false); valueBtnRef.current?.focus(); }, []);
   // REQ-616: the panel closes by Escape and by a click outside it (the toggle and the X close it too); focus returns to the toggle.
+  // REQ-095: it closes on the click, not the mousedown: closing on mousedown shifts the page before mouseup and the clicked control (the stats toggle) never fires.
   useEffect(() => {
     if (!showValue) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') closeValue(); };
@@ -202,8 +203,8 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
       setShowValue(false);
     };
     document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+    document.addEventListener('click', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDown); };
   }, [showValue, closeValue]);
   const [sort, setSort] = useState(() => { try { return globalThis.localStorage?.getItem(SORT_KEY) === 'value' ? 'value' : 'recent'; } catch { return 'recent'; } });
   const pickSort = (key) => { setSort(key); try { globalThis.localStorage?.setItem(SORT_KEY, key); } catch { /* no storage */ } };
