@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, tickTables, failDump } from './walkpick.mjs';
+import { UC_SELECT, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -70,7 +70,7 @@ async function wizard(ctx, launchRun) {
   const { page } = ctx;
   const next = async () => {
     const b = page.getByRole('button', { name: 'Next', exact: true });
-    for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000); // domains grouping can take minutes
+    await waitNextEnabled(page, b, await page.locator('[data-wiz-step]').first().getAttribute('data-wiz-step').catch(() => 'wizard')); // domains grouping can take minutes; bounded, names the step
     await b.click(); await settle(page, 2500);
   };
   await row(ctx, 'W01_start', 'Start New Discovery wizard: Start step', async () => {
@@ -122,8 +122,7 @@ async function wizard(ctx, launchRun) {
   await row(ctx, 'W07_domains', 'Wizard: Domains step (waits for grouping)', async () => {
     await next(); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
-    for (let k = 0; k < 120 && (await b.isDisabled()); k++) await page.waitForTimeout(5000);
-    if (await b.isDisabled()) throw new Error('domains grouping never finished (10 min)');
+    await waitNextEnabled(page, b, 'domains grouping');
   }, { settle: 3000 });
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next(); await visible(page.locator('[data-wiz-step=review]'));

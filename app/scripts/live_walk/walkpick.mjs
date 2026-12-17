@@ -44,3 +44,15 @@ export async function failDump(page, base, error, fs) {
   if (dom) fs.writeFileSync(`${base}.html`, dom);
   await capped(page.screenshot({ path: `${base}.png`, fullPage: false, timeout: 10000 }));
 }
+// C79-JOURNEY-RED (REQ-1088, REQ-1137): a wizard step whose Next stays disabled used to wait 10 min and end in a bare 20 s click timeout, so the walk hung and named no cause.
+// Wait at most WALK_NEXT_MS (default 5 min) and name the step, the wait and the page's own hint text.
+export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.env.WALK_NEXT_MS) || 300000) {
+  const t0 = Date.now();
+  while (await btn.isDisabled()) {
+    if (Date.now() - t0 >= ms) {
+      const hint = await page.locator('body').innerText({ timeout: 5000 }).then((t) => t.replace(/\s+/g, ' ').slice(0, 200)).catch(() => '');
+      throw new Error(`Next stayed disabled on ${stepLabel} for ${Math.round((Date.now() - t0) / 1000)} s (limit ${Math.round(ms / 1000)} s): ${hint}`);
+    }
+    await page.waitForTimeout(Math.min(5000, Math.max(50, ms / 10)));
+  }
+}
