@@ -1,0 +1,2 @@
+REQ-1396 ALREADY-ON-DEV e70730c48 app/agent/tests/unit/v220_demo_chat_model_test.py (test_a_list_of_content_parts_is_joined_into_text; 10 passed locally on origin/dev 84967f117; helper _chat_content_text at app/dbx_generate_demo_data.py:1260, sole chat-content read at :1351; closing grep for other chat-message content .strip sites found only Genie instruction lists, a different shape). NOT-WALKED. No Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE e70730c48
