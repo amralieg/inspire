@@ -1,0 +1,10 @@
+# highcheck1: High ids vs origin/dev 09b02936278bb93f48dc5d9b49077e6a5b717113 (branch scratch/c96_highcheck1)
+C90-ACCEPT-DOUBLE FIXED-UNWALKED dbdd6ef166 (same change as 8cd6e0c989; merged 242b5c76c3, ancestor of dev). Live walk of match/accept never PASSED: walkacceptguard1 R06-MATCH-ACCEPT BLOCKED/WAITING (Discover running, a1b2f36f18); walkstartsync7 R07/R08 PASS (130fb7294) covers repeat generate-genie and implement 409 only.
+C93-GENAPP-ROWS0 FIXED-UNWALKED 206dc643ba (walk634.mjs only, no product change; merged f3ba17da71, ancestor). walk634t R06 PASS only checks the generated App opens and decide(); a visible-rows count live is unproven.
+C93-INSTALL-NOREADGRANT FIXED-UNWALKED baa03bd293 (merged 6b630852a1, ancestor, review6 APPROVED). walk445q W03_data PASS (4a33930368) is older than the merge and used a hand-granted fixture; no walk of the amber row after the merge.
+No id is OPEN, so no fix branch and no code change (lines added/removed src 0, tests 0).
+WALK SPEC accept: scratch App on current dev build, installed through the workspace installer; no job of the App SP running. Run Discover then Match to a finished result. At 1440x900 and 1280x800: click Accept once and, separately, POST match/accept twice. PASS = exactly one new Match run and the repeat answers 409 with that run id; check served asset hash = build, no console errors or 4xx/5xx (409 expected), one screenshot per row named by id.
+WALK SPEC genapp rows: same App, run Implement with the generated App output, open the generated App at both viewports, click Screen. PASS = at least 1 visible row (hidden rows not counted) for a table with data, plus the empty state when it has none; no console errors; screenshot per row.
+WALK SPEC grant: new scratch schema with 3 tables, granted to the walk SP but not to the App SP; install, open Choose and Data step (Let me choose), expand the schema. PASS = no "cannot read this yet" amber row for the walk's own tables, and the tables are tickable and Discover starts; both viewports.
+Created nothing in the workspace (D-33 n/a).
+DONE 00b588c182
