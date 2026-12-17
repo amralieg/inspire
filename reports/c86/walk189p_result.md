@@ -4,4 +4,6 @@ Fixture: amrali_semunity.c96_walk189p_fx (customers 200, products 40, orders 150
 Created, to delete (D-33): App inspire-c96-walk189p; schema amrali_semunity.c96_walk189p_fx; workspace folders /Users/amr.ali@databricks.com/inspire-install-c96walk189p and /Workspace/Users/amr.ali@databricks.com/walks189p; walk-SP and App-SP grants above; Discover session rows in inspire_01._inspire; local folder /home/amr.ali/c96w/walk189p.
 Discover start walk run 724174353154797 (journey.mjs --phase start --ttfuc, desktop) submitted, results in /Workspace/Users/amr.ali@databricks.com/walks189p/j189p_20261217T020448Z.
 Not worked on yet: Build MVP, R07 vibe and rebuild, laptop 1280x800, cleanup.
-WAITING 724174353154797 read results.json (session id, W09); then mvp.mjs --session <id> (Build MVP, one use case), after it SUCCESS run walk for R07 vibe + Rebuild with 1 vibe, then rebuild-wait, R07 checks both viewports, cleanup.
+M01 BLOCKED first Build MVP walk (run 653680684697740) failed B02/B03: Discover run 660710777706611 was still running (Review page Live Preview banner); Discover later ended SUCCESS
+M02 WAITING Build MVP walk re-submitted after Discover SUCCESS, walk run 84925520380862 (results in the walks folder, m189p2_20261217T022217Z); R07 not started, D-33 cleanup not started
+WAITING 84925520380862 when it ends read results.json (B02-B05); if the MVP build is started wait for that job, then run the R07 walk with Rebuild click at 1440x900 and 1280x800, then D-33 cleanup
