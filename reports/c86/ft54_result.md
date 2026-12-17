@@ -5,4 +5,4 @@ REQ-621 ON-DEV d0c55cbbd; proof: c28Dialog.test.mjs 'REQ-621 an infographic file
 REQ-622 ON-DEV 689dd6e2a, 9b9c6220b; proof: req610Overview.test.mjs 'REQ-622 filter over the header, frozen header and ID column, styled header' (same run, 32 pass 0 fail). Column count is 17 by REQ-656, which supersedes 'more columns'.
 REQ-623 ON-DEV b7db56ee4, 38bd8d793; proof: gi6Brand 'REQ-623 one-click workbook links every use-case ID', c25AgentPptx GI-3b, c25AgentPdf GI-3a, c34InfogSpread GI-4 (all pass). Link is <app>/<run>/<id> (brand.js:23); ResultsPage.jsx:1060-1064 opens that use case's side panel on load.
 Created: no Apps, jobs, alerts, dashboards or Genie spaces.
-DONE 070fffc09
+DONE ff068bc87
