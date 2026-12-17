@@ -1,5 +1,5 @@
 // A 403 that names a missing OAuth scope is the App's sign-in being narrow, not a grant the person lacks: it is never a Permission Required.
-const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope|required scope/i;
+const { SCOPE_REFUSED } = require('./apiRefusal');
 const scopeRefusal = (table) => SCOPE_REFUSED.test(String((table.data && (table.data.message || table.data.error)) || ''));
 
 const ID = '[A-Za-z_][A-Za-z0-9_]*';

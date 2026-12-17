@@ -17,7 +17,7 @@ const UC = '/api/2.1/unity-catalog';
 const PROBE_PREFIX = '.inspire_write_check_';
 const FALLBACK_FOLDER = 'inspire_output';
 const SWEEP_LIMIT = 20;
-const SCOPE_RE = /does not have required scopes|required scope/i;
+const { SCOPE_REFUSED } = require('./apiRefusal');
 const SCOPE_VERDICT = {
   kind: 'scope',
   reason: "the App's sign-in lacks a scope this check needs",
@@ -333,7 +333,7 @@ async function runReadRefusal(dbFetch, req, reads) {
   return plan.skipped.length ? unreadableRefusal(req, runUnreadableTablesText(plan.skipped), plan.skipped) : null;
 }
 
-const scopeMissing = (got) => SCOPE_RE.test(String(got.data.message || got.data.error || ''));
+const scopeMissing = (got) => SCOPE_REFUSED.test(String(got.data.message || got.data.error || ''));
 const probeName = () => `${PROBE_PREFIX}${crypto.randomUUID().replace(/-/g, '')}`;
 const leftover = (entry) => entry.directory && String(entry.path || '').split('/').pop().startsWith(PROBE_PREFIX);
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
