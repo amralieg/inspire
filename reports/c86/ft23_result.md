@@ -6,3 +6,4 @@ REQ-147 ON-DEV 4e54a9aed + e29f8a058 + e80ada8d6 (zero-money and zero-result pub
 REQ-157 NOT-CODE (Amr decision D-SL-6C, 11-18: local-only branches stay on the Mac; the row is a process question, closed as checked, nothing to build)
 Pre-push checks: noCompanyNames 11/11 pass; both notebook copies identical (cmp ok); bundle-agent-notebook.mjs leaves no diff.
 Assets created: none (no App, job, alert, dashboard or Genie space). Skipped destructive steps: none.
+DONE aed2616db
