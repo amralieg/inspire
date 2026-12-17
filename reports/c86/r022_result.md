@@ -1,2 +1,2 @@
 REQ-022 PASS-ON-DEV (not live-walked, per brief) commits on origin/dev: 2b91683c7 (every MVP read of a scoped table goes through its Table Scope), 2279474fc (rows-only scope names its columns via run session), 6288b868d (preview/profile reads through Data Filters), bdb28e583, 80ceb44d8 (rate-table read). Proof run on origin/dev 148f51493: app/backend/test/groupingPreviewScope.test.js 16/16 pass; app/agent/tests/unit/rc15_l1_scope_read_gate_test.py 38 passed (unscoped read refused in every spelling, publish gate blocks an unscoped MVP, rows-only scope names its columns, never widened). No code change needed. Live walk still pending: ledger says rc.8 walk FAIL, a later walk builder must confirm on an installed build.
-DONE ON-DEV
+DONE 985108acb
