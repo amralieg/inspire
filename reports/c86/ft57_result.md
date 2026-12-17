@@ -6,4 +6,4 @@ REQ-639 ON-DEV ab317a19a (Links found-N / none-in-M-tables summary, case-insensi
 REQ-634 NOT-CODE (process ask: install, MVP with Dashboard and Alert, visual walk). The walker is on dev (walk634.mjs, merged f3ba17da7, C93-GENAPP-ROWS0); scripts/live_walk/test/walk634.test.mjs 23/23 pass. The live walk with screenshots is for the later walk builder.
 Assets created: none (no App, job, alert, dashboard or Genie space). Skipped: none.
 Note: git fetch from origin failed (pack unresolved deltas; clone seeded from a sibling partial clone), so base is the local origin/dev dated 2026-12-17 13:05.
-DONE 9a79fd0f7
+DONE 85091fefe
