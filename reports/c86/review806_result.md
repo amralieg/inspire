@@ -11,3 +11,4 @@ ITEMS
 2. app/backend/test/c806ReviewLoadTime.test.js:68-73 - the strip test only covers a long string WITHOUT the marker, which is exactly what the gate hides; add a case 'Col is UNKNOWN_FROM_METADATA. ' + pad(200000, 'select 1 ') asserting < 500 ms and the marker sentence removed. It fails on the current branch (seconds, quadratic) and passes after item 1.
 NOTE (not a diff item): fix806q_result.md reports the live 3000 ms bar is still NOT met (5.5 to 7.3 s, six loads); REQ-806 stays open after this fix (its NEXT items: parallel results/usecases reads, gzip of large JSON responses).
 D-33: created no App, job, alert, dashboard or Genie space.
+DONE 7e31aaefa
