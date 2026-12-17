@@ -40,7 +40,8 @@ def _write(folder, files):
 
 def _import_pre_314(folder, modules):
     script = f"import sys; sys.path.insert(0, sys.argv[1]); import {', '.join(modules)}"
-    return subprocess.run([_pre_314_python(), "-I", "-c", script, folder], capture_output=True, text=True, timeout=120)
+    return subprocess.run([_pre_314_python(), "-I", "-c", script, folder], capture_output=True, text=True, timeout=120,
+                          env={**{k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}, "NO_COLOR": "1"})  # -I keeps FORCE_COLOR, which colours the traceback
 
 
 def test_the_shipped_shell_modules_build_with_no_name_error(agent_ns, tmp_path):

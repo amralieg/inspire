@@ -47,8 +47,8 @@ def _changed(after, **sections):
 
 @pytest.mark.parametrize("requester,owners", [
     (OWNER, None),
-    ("  Lee.Chan@Example.com ", None),
-    (APP_OWNER, ["Pat.Kim@example.com"]),
+    ("  " + OWNER.upper() + " ", None),
+    (APP_OWNER, [APP_OWNER.title()]),
 ])
 def test_an_owner_applies_a_settings_change(agent_ns, requester, owners):
     inst, seen, run = _owned_run(agent_ns, requester, owners=owners)
@@ -171,12 +171,12 @@ def test_the_refusal_stops_the_run_at_once_and_marks_it_failed(agent_ns):
 
 def test_the_refusal_names_the_use_case_with_or_without_an_app_and_lists_every_setting_asked(agent_ns):
     refusal = agent_ns["implement_settings_refusal"]
-    live = {"spec_version": 3, "created_by": "Lee.Chan@example.com", "spec_json": {"outputs": {"app": False, "app_owners": [APP_OWNER]}}}
+    live = {"spec_version": 3, "created_by": OWNER.title(), "spec_json": {"outputs": {"app": False, "app_owners": [APP_OWNER]}}}
     told = ("Only the owners of this use case can change its settings: the person who asked for v3 and the App owners it names, and "
             f"{OTHER}, who asked for v4, is not one of them, so go/inspire applied nothing of v4, and the version you have now stays as it is")
     assert refusal(live, OTHER, 4) == told
     assert refusal(dict(live, spec_json={"outputs": {"app": True, "app_owners": [APP_OWNER]}}), OTHER, 4) == told
-    assert refusal(live, " lee.chan@EXAMPLE.COM", 4) == "" and refusal(live, APP_OWNER.upper(), 4) == ""
+    assert refusal(live, " " + OWNER.upper(), 4) == "" and refusal(live, APP_OWNER.upper(), 4) == ""
     assert refusal(dict(live, spec_json="not a spec"), "lee.chan@example.com", 4) == ""
     validate = agent_ns["validate_implement_spec"]
     before = validate(_changed({"act_now_share": "0.05"}, config={"assumptions": {"WEEKS_LEFT": 12, "KEEP_RATE": 0.4}}))[0]
