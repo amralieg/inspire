@@ -4,4 +4,4 @@ c92MissingTable500 (b) REJECT the only fix is changing the expected status 403 t
 implementTableReads 403 body REJECT the only fix is adding REQ-406 (6b2cc3647) `permissions`/`request` fields to a deepEqual expected body: an expected-value change; alternative needing Amr: accept the decided-test update
 personReads 403 bodies (2 tests) REJECT same as implementTableReads: deepEqual expected body change for REQ-406 fields
 genie-repair test NOT REVIEWED time budget spent (a history search on the blob-less clone took ~20 min); next session reviews it
-DONE pending
+DONE 11c4e2b57a2d79a5908eadfb6a34c9a366b6a87e
