@@ -9,3 +9,4 @@ cause H (notebook, size, embed and leak checks) CORRECTION to the coordinator le
 release gate: aggregate of backend, frontend, python-unit, checks; no separate cause.
 run 49958008532 (fix/c96_fix806v): rerun --failed issued; app_shell web 1/4 and frontend browser 4/4 still in progress at write time; comparison pending.
 Not worked on: causes C-G, size cap, leak hits.
+WAITING 49969058287 compare rerun of 49958008532 (app_shell web 1/4, frontend browser 4/4) once finished; causes B-H still open
