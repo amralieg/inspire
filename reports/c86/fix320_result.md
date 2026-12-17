@@ -8,4 +8,4 @@ Pass counts (app/installer/test, slices of 3, python 3.12):
 - Rest: 9, 7, 20, 13, 75, 25, 65 (2 skipped), 3 passed; c46/c51/c59 slice: c51 10, c59 1, c46 1 passed once databricks-sdk was installed in the scratch venv (host env, not a repo issue).
 Not touched: backend 403-body tests, installer 5-minute give-up tests. No agent files changed, no notebook regeneration needed. No Apps/jobs created.
 
-DONE
+DONE 2ac036b13
