@@ -2790,6 +2790,8 @@ function scopeTextOf(scope, tables) {
 
 // A verdict that let a person in is kept SESSION_ALLOW_MS: every implement request runs this check, and each run re-read the launch record, the
 // scope listing and a probe of every scope table on the warehouse (a busy warehouse made the Build wizard's reads time out). A refusal is never kept.
+// c96 reprorun1 DIAGNOSTICS (branch only): per-request notes returned in the /sessions body as _diag.
+function diagNote(req, text) { try { (req._diag = req._diag || []).push(String(text).slice(0, 400)); console.warn(`[c96diag] ${String(text).slice(0, 400)}`); } catch { /* diagnostics never throw */ } }
 const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
@@ -2831,7 +2833,7 @@ async function launchersOf(req, ids) {
     for (const r of await launchSql(resolveHost(req), statement, await policyReadToken(req))) if (!out.has(String(r.session_id))) out.set(String(r.session_id), String(r.launched_by || '').trim().toLowerCase() || null);
     req.knownLaunchers = new Map([...(req.knownLaunchers || []), ...ids.map((id) => [id, out.get(id) || ''])]); // the per-run verdicts of the same list reuse these
     return out;
-  } catch { return null; }
+  } catch (err) { diagNote(req, `launchersOf failed: ${err && err.message}`); return null; }
 }
 
 // C47-CUJ-B-BUG-17: the currency each listed run was launched with, from the launch record. A run with none recorded (an older run) gets no field.
@@ -2885,18 +2887,23 @@ async function visibleSessions(req, warehouseId, parsedDb, sessions) {
     launchersOf(req, ids),
   ]);
   const scopes = new Map(scopeRows.map((r) => [String(r.session_id), r]));
+  diagNote(req, `visibleSessions person=${String(person).trim().toLowerCase()} token=${!!forwardedTokenOf(req)} sessions=${ids.join('|')} scopeRows=${scopeRows.length} launchers=${launchers ? JSON.stringify([...launchers]) : 'null'}`);
   const checked = new Map();
   // RC11KF-K15-01: the scopes of the runs the person did not launch are checked together before the per-run verdicts read them.
   if (launchers && forwardedTokenOf(req)) {
     const texts = [...new Set(sessions.filter((s) => launchers.get(String(s.session_id)) !== String(person).trim().toLowerCase()).map((s) => scopeTextOf(scopes.get(String(s.session_id)) || {})))];
     const refusals = await scopeRefusals(req, texts);
     texts.forEach((text, i) => checked.set(text, refusals[i]));
+    diagNote(req, `scopeRefusals ${JSON.stringify(texts.map((t, i) => [t.slice(0, 80), refusals[i] && { status: refusals[i].status, request: refusals[i].request }]))}`);
   }
   const verdicts = await Promise.all(sessions.map(async (s) => {
     const scope = scopes.get(String(s.session_id)) || {};
     try {
-      return !(await sessionHiddenFrom(req, s.session_id, scope, { checked, ...(launchers ? { launcher: launchers.get(String(s.session_id)) || null } : {}) }));
-    } catch {
+      const hidden = await sessionHiddenFrom(req, s.session_id, scope, { checked, ...(launchers ? { launcher: launchers.get(String(s.session_id)) || null } : {}) });
+      diagNote(req, `verdict session=${s.session_id} visible=${!hidden} launcher=${launchers ? launchers.get(String(s.session_id)) || null : 'unread'} hidden=${hidden ? JSON.stringify({ status: hidden.status, request: hidden.request }) : 'no'}`);
+      return !hidden;
+    } catch (err) {
+      diagNote(req, `verdict session=${s.session_id} visible=false THREW ${err && err.message}`);
       return false; // a check that cannot finish shows nothing
     }
   }));
@@ -2949,7 +2956,8 @@ async function visibleSessionsOf(req, sessions) {
   if (!parsed || !warehouseId) return [];
   try {
     return await visibleSessions(req, warehouseId, parsed, sessions);
-  } catch {
+  } catch (err) {
+    diagNote(req, `visibleSessionsOf THREW ${err && err.message}`);
     return [];
   }
 }
@@ -4578,6 +4586,7 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     // Omit results_json — payloads can exceed SQL Statement API INLINE (~25MB) limit for LIMIT 20.
     // Full results load per session via GET /api/inspire/results.
     const { sessions, truncated } = await sessionListOf(req, warehouse_id, table, sessionListCap(req.query.all === '1'));
+    diagNote(req, `route sessionListOf n=${sessions.length} ids=${sessions.map((x) => x.session_id).join('|')} truncated=${truncated} db=${inspire_database}`);
     // RC6-SET-01: the use case figures are read while the starting runs and the visibility checks run; attach never rejects.
     const figures = attachSessionUsecaseOverviews(req.dbHost, req.dbToken, warehouse_id, catalog, schema, sessions.slice());
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
@@ -4605,9 +4614,11 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     const managerMemo = new Map();
     await Promise.all(sessions.map((s) => attachEditRights(req, inspire_database, s, managerMemo)));
 
-    res.json({ sessions, truncated });
+    diagNote(req, `route listed=${listedShown.length} starting=${starting.length} final=${sessions.length}`);
+    res.json({ sessions, truncated, _diag: req._diag || [] });
   } catch (err) {
     const msg = err.message || String(err);
+    diagNote(req, `route catch: ${msg}`);
     if (isMissingTableError(msg)) {
       // A fresh workspace has no runs yet: that is the normal first-run state, not an error. The App shows its empty state.
       return res.json({ sessions: [], first_run: true });
