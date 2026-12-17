@@ -5,3 +5,4 @@ REQ-813 ON-DEV 1e0f6cac1 (tier names on the left axis, none at the right edge) t
 REQ-813a ON-DEV 1e0f6cac1 + 754960000 (names Invest, Plan, Explore, Investigate top to bottom) test frontend/test/c44Tier.test.mjs (a),(e) passed
 REQ-814 ON-DEV 754960000 (tier filter replaces Ultra High..Low; tier badge on every row) test frontend/test/ui/c44TierFilter.ui.test.mjs passed (3 UI tests passed across c44TierFilter + c47ValueMapTierBands, run on npm run build output)
 Not run: live walk (a later walk builder does it). No App, job, alert, dashboard or Genie space created. Clone was rate-limited; seeded from a sibling clone's origin/dev.
+DONE d9a81967f
