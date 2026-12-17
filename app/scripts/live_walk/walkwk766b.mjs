@@ -27,7 +27,7 @@ export const spec = {
     // REQ-769: tick every use case with the header checkbox, then Calculate value for N.
     await page.getByRole('checkbox', { name: 'Select all', exact: true }).first().check();
     const open = page.getByRole('button', { name: /^Calculate value for \d+/ }).first();
-    await open.waitFor({ timeout: 15000 });
+    await open.waitFor({ timeout: 240000 }); // the button reads "A value run is going" while the automatic run works
     n.openLabel = (await open.innerText()).trim();
     await open.click();
     // Some already have a value: the dialog asks which ones. Pick "All N" so every row is calculated again, then press its confirm button "Calculate N".
