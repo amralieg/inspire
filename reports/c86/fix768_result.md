@@ -2,4 +2,4 @@ REQ-768 fix768 PASS(unit) root cause: app/backend/lib/valueCasePlan.js planFrom 
 REQ-768 fix: planFrom(rows) marks an estimate assumed unless its why names the row count or a numeric column; yearlyOf inputs carry basis (records or column read) or assumed when plan.facts is set; scaleToTarget marks scaled inputs assumed; prompt says event/incident counts are data (metric records); ValueHow.inputText appends the basis.
 REQ-768 test: new backend/test/valueCasePlanLiveBasis.test.js, fail-pre 5 of 6 fail, pass-post 6 of 6; valueCasePlan.test.js + noCompanyNames 29/29 pass (WZ1-G baseline unchanged: new fields only when plan.facts is set). Closing grep: planFrom( callers = implementRoutes.js modelPlanOf only.
 NOT RUN: live walk on a scratch App (no install, no screenshots); frontend npm run build (no node_modules locally); valueCasePlanRoutes/Year/Fallback tests (need express, not installed here): coordinator's serverless CI should cover them. No Apps, jobs or other assets created.
-DONE 5c53184e6
+DONE 37d645e97
