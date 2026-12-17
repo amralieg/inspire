@@ -13,8 +13,10 @@ Diff summary: src 0, tests 0 lines; adds reports/c86/fix063_result.md.
 
 Pass counts (venv with requirements incl. sqlglot==30.11.0, run from repo root):
 - rc2_app_title_test.py: 10 passed (before installing sqlglot: 9 passed, 1 failed)
-- rc2_app_without_genie_test.py (neighbour rc2 file): see line below
+- rc2_app_without_genie_test.py (neighbour rc2 file): 2 passed
 - v143_vibes_test.py -k "rollback or replay or saved": 21 passed
 
 Note for the coordinator: the serverless/CI runner must install app/agent/requirements.txt; the reconciler's 9/10 reflects a runner missing sqlglot.
 Apps, jobs, alerts, dashboards, Genie spaces created: none. Skipped destructive/outward steps: none.
+
+DONE (this commit; sha reported to the coordinator)
