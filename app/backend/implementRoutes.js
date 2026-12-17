@@ -3964,7 +3964,7 @@ function registerImplementRoutes(app, deps) {
             throw Object.assign(new Error('The App cannot write into this run’s Documents folder.'), { statusCode: 403 });
           }
           let detail = '';
-          try { detail = String(JSON.parse(why).message || '').slice(0, 200); } catch { /* not JSON */ }
+          try { detail = String(parseExactJson(why).message || '').slice(0, 200); } catch { /* not JSON */ }
           throw I.badRequest(`${lead} (HTTP ${resp.status}${detail ? `: ${detail}` : ''}).`, 502);
         };
         if (volume) {
