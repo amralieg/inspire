@@ -4,3 +4,4 @@ REQ-626 ON-DEV: icons on wizard, plan cards, use case rows, domain tiles (e6825a
 REQ-627 ON-DEV: Nova favicon and App logo (66ec521a25); test gi1Brand.test.mjs 'favicon is the Nova mark, index.html links it, logo component shows it' pass
 REQ-628 FIXED a6b3f74c2a: c44Brand 'no bare Inspire in backend messages and the API docs' was red on origin/dev (backend/lib/agentPublish.js:103 'not this build of Inspire'); now go/inspire; c44Brand 4 pass, gi6Brand pass, noCompanyNames 11 pass; closing grep 'this build of Inspire' over app (excluding node_modules, docs, dist) = 0 hits; no new test needed, existing c44Brand is the fail-first (red before, green after); notebooks cmp identical, bundle script no diff
 Created assets (D-33): none. Skipped destructive steps: none.
+DONE a6b3f74c2a
