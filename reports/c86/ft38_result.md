@@ -10,4 +10,4 @@ REQ-512e ON-DEV e098fb28f: no Domain or MVP column, Build MVP and Generate docs 
 Assets created: none (no App, job, alert, dashboard or Genie space). Destructive steps skipped: none.
 Not covered: live-walk proof (a later walk builder); REQ-512f is not in this task.
 Setup note: GitHub refused the clone (rate limit), so the clone was seeded by copying a sibling clone and branching from its origin/dev (e098fb28f); fetch of newer dev failed (pack error), so dev could be a few commits ahead.
-DONE e098fb28f
+DONE 742b1f818
