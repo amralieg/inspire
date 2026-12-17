@@ -1,0 +1,182 @@
+{
+ "walk": "walk406",
+ "tables": [
+  "c97_chk85c_fix.sealed.orders",
+  "c97_chk85c_fix.sealed.items"
+ ],
+ "app": "https://inspire-c97-chk85c-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-17T04:18:35.494Z",
+ "rows": [
+  {
+   "id": "REQ-406_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-407_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-408_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-409_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-1285_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "desktop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-406_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-407_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-408_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-409_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  },
+  {
+   "id": "REQ-1285_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "locator.evaluate: Timeout 20000ms exceeded.",
+   "facts": {
+    "viewport": "laptop",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ]
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": []
+  }
+ ],
+ "finished": "2026-12-17T04:20:56.202Z"
+}
