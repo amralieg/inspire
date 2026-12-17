@@ -100,7 +100,7 @@ async function wizard(ctx, launchRun) {
   });
   await row(ctx, 'W04_classify', 'Wizard: Classify step', async () => { await next('W03_data'); await visible(page.locator('[data-wiz-step=tree]')); await page.waitForTimeout(4000);
     const moved = await includeExcluded(page, TABLES); // the classifier may call a walk table technical: include it as a user would
-    if (moved.length) { note(`W04_classify: included ${moved.length} excluded table(s): ${moved.join(', ')}`); await settle(page, 1500); }
+    if (moved.length) { note(`W04_classify: included ${moved.length} excluded ${moved.length === 1 ? 'table' : 'tables'}: ${moved.join(', ')}`); await settle(page, 1500); }
   });
   await row(ctx, 'W05_links', 'Wizard: Links step', async () => { await next('W04_classify'); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'W06_filters', 'Wizard: Filters step', async () => {
