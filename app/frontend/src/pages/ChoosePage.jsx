@@ -191,6 +191,20 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
   const [runFilter, setRunFilter] = useState('');
   const [query, setQuery] = useState('');
   const [showValue, setShowValue] = useState(false);
+  const valueBtnRef = useRef(null);
+  const closeValue = useCallback(() => { setShowValue(false); valueBtnRef.current?.focus(); }, []);
+  // REQ-616: the panel closes by Escape and by a click outside it (the toggle and the X close it too); focus returns to the toggle.
+  useEffect(() => {
+    if (!showValue) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') closeValue(); };
+    const onDown = (e) => {
+      if (e.target.closest?.('[data-value-all-panel]') || valueBtnRef.current?.contains(e.target)) return;
+      setShowValue(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+  }, [showValue, closeValue]);
   const [sort, setSort] = useState(() => { try { return globalThis.localStorage?.getItem(SORT_KEY) === 'value' ? 'value' : 'recent'; } catch { return 'recent'; } });
   const pickSort = (key) => { setSort(key); try { globalThis.localStorage?.setItem(SORT_KEY, key); } catch { /* no storage */ } };
   const apiFetch = useMemo(() => makeApiFetch({ token, databricksHost, showcase }), [token, databricksHost, showcase]);
@@ -441,7 +455,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
           <PageHeader icon={Rocket} title="Welcome back" subtitle="Open a run or start a new one."
             actions={<div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => onViewResults(null)}>View all runs</Button>
-              {allTotals?.all && <Button variant="secondary" size="sm" aria-expanded={showValue} onClick={() => setShowValue((on) => !on)}>Value across all runs</Button>}
+              {allTotals?.all && <Button ref={valueBtnRef} variant="secondary" size="sm" aria-expanded={showValue} onClick={() => setShowValue((on) => !on)}>Value across all runs</Button>}
             </div>} />
           {!error && <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-bg-subtle border border-border rounded-full">
             <BarChart3 size={14} className="text-db-red-fg" />
@@ -454,7 +468,7 @@ export default function ChoosePage({ settings, update, onNoData, onDemo, demo = 
         <div className="flex justify-start">{startButton()}</div>
 
         {anyRunValue(allTotals) && <ValueDisclaimer />}
-        {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} />}
+        {allTotals?.all && showValue && <AllRunsValuePanel reply={allTotals} total={sessions.length} onClose={closeValue} />}
         <OverallBand runs={finishedRuns} valueKnown={Boolean(allTotals)} all={allTotals?.all} hideValue={Boolean(allTotals?.all && showValue)} />
         {inspireDatabase && warehouseId && (
           <PortfolioCards portfolio={portfolio} error={portfolioError} sessions={sessions} active={runFilter} onCard={openCard} />

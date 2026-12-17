@@ -1,2 +1,0 @@
-ISS-C85-01 DONE-CODE 000b9d826 node --test w68bAccessSweepLakebase noCompanyNames ucPermissionErrors routePolicy: 182 pass 0 fail; cmp notebook ok, bundle leaves no diff; closing grep 'required scope' in app/backend non-test: only apiRefusal.js:6 (SCOPE_REFUSED, exported) plus 2 broader useCaseAlerts.js alert-classifier patterns (also match 'oauth scope', 'scopes are missing'; left as distinct, not a copy). Lines: src +7/-6 net of 4 files (cherry-pick fe9ad0870 adds src +5/-1, tests +17/-1 previously); no tests changed in this commit. No walk (code only).
-DONE 000b9d826
