@@ -7,8 +7,9 @@ Created (D-33, my-gcp): App inspire-c96-walk634w; schema amrali_cat.c96_walk634w
 DISCOVER launched by journey start walk (run 499012583763679, J01..W09 and M01 PASS): session 1797471507435449817, Discover run 465762828594429 (my-gcp), running. Walk results folder /Workspace/Users/<me>/c96w_walks/start_20261217T013627Z.
 Also to delete at cleanup (D-33, successor): everything listed above plus walk634u assets named in walk634u_result.md (App inspire-c94-walk634u; schemas amrali_cat.c94_walk634u_stage and amrali_cat_02.c94_walk634u_fx; folder inspire-install-c94walk634u; its jobs). walk634v created nothing.
 IMPLEMENT PASS walk run 49769903037282 (impl1): wizard through 4 steps in the UI, review step reads 'The MVP: Dashboard, Genie Agent, App, Alert, the result table and the notebook that fills it', alert recipient set, 'All Good, Build it Now' pressed (shots reports/c86/walk634w_evidence/impl1_shots). MVP job run 133936089586159 (my-gcp, AI044UC001) RUNNING.
-R03 BLOCKED MVP building, no dashboard yet
-R04 BLOCKED MVP building, no Genie space yet
-R05 BLOCKED MVP building, no alert yet
-NOT DONE: R03/R05 walk (walk634.mjs --dash --alert), R04 user-session Genie proof, cleanup.
-WAITING 133936089586159 successor: when the MVP run ends (my-gcp), read dashboard, alert and Genie URLs from the Build page of session 1797471507435449817, run walk634.mjs --dash --alert --genie at both viewports against App inspire-c96-walk634w, user-session Genie proof, then D-33 cleanup (also the MVP job, dashboard, alert, Genie space and generated App).
+MVP run 133936089586159 ended INTERNAL_ERROR FAILED at 02:23Z: task inspire_notebook, 'Workload failed, see run output for details'. Cause not read (time budget 2700 s already over). No dashboard, alert or Genie space was built.
+R03 BLOCKED MVP run 133936089586159 failed, no dashboard
+R04 BLOCKED MVP run failed, no Genie space
+R05 BLOCKED MVP run failed, no alert
+NOT DONE: read the failed task output, rebuild the MVP, walks, user-session Genie proof, D-33 cleanup (nothing deleted; assets listed above plus walk634u list stay).
+BLOCKED time budget spent; MVP run 133936089586159 failed (inspire_notebook), root cause unread, R03-R05 unwalked, cleanup not done
