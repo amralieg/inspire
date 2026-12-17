@@ -61,7 +61,7 @@ for (const viewport of ['desktop', 'laptop']) {
     let state = (() => { try { return JSON.parse(m.text).state; } catch { return '?'; } })();
     if (state === 'none' && viewport === 'desktop') {
       const s = await postFollow(page, '/api/inspire/match/start', { ...where, business_name: 'Scratch Wholesale',
-        use_cases: [{ input_no: 1, name: 'Churn watch', description: 'Spot customers whose orders drop.' }], params: {} });
+        use_cases: [{ input_no: 1, name: 'Churn watch', description: 'Spot customers whose orders drop.' }], params: { '00_business_name': 'Scratch Wholesale', '01_uc_metadata': String(a.tables || '') } });
       console.log('MATCH START', s.status, s.text);
       if (s.status >= 400) fail(`match/start answered ${s.status} ${s.text}`);
       const rid = runIdOf(s.text); const sid = (() => { try { return JSON.parse(s.text).session_id; } catch { return null; } })();
