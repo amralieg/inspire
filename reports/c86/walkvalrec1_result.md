@@ -1,0 +1,8 @@
+# walkvalrec1 (C86-VALUE-RECORDS0, C86-01, C86-02), my-gcp
+FIXES ON DEV (origin/dev bdf54958f): 00de60308 (scope rows before the plan) and ab66e663d (sub-label reuses the volume unit) are ancestors of dev; valueModel.js totalFormulaOf has "records in scope" before the plan and "records a year" after. 25f2ef65e (C86-01, run-figures 500) and 21031d0f3/2f0b53c34 are not ancestors: C86-01 is on dev as 9afe45a15 (a missing __inspire_session table reads as an empty scope, C89-MISSINGTABLE-500, merged 09b029362); C86-02 ("Not set" never 0) is in dev's FormulaBar.jsx/valueModel.js (Not set at total) via the fixrecords0 merge a996f3f15.
+WALK TARGET: existing scratch App inspire-c96-walkgenie4 (not created by me, not deleted by me), served asset index-TPI-6sWg.js = dev dist (app/frontend/dist/index.html); session 1797472039491821859. Walk script app/scripts/live_walk/walkvalrec1.mjs (new): opens first use case, Calculate value, reads volume box 12 s before Next, clicks Next, reads after; screenshots before/after; both viewports.
+C86-VALUE-RECORDS0 WAITING run 165070015445291 (serverless my-gcp, results /Workspace/Users/amr.ali@databricks.com/walks_c97vr1/walkvalrec1_20261217T030540Z)
+C86-01 WAITING no live row yet: covered by the same session read (value/answers 200); not walked separately
+C86-02 WAITING same walk (volume box never 0, total "Not set" not 0)
+NOT WORKED ON: C86-01 dedicated 500-at-launch walk (needs a fresh session before tables exist), cleanup of walk folders (D-33: workspace folder walks_c97vr1 to delete after the run is read; no App, job, schema, Genie space, dashboard or alert created by me).
+WAITING 165070015445291 export the results folder, read results.json and shots, write PASS/FAIL per row, delete walks_c97vr1, then DONE
