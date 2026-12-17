@@ -14,3 +14,4 @@ Pass counts (raw, local):
 Failures, all also red on origin/dev (same files run in a dev worktree): personReads (b) must-keep 403; implementTableReads "checks only the chosen use cases' tables"; inspireInstallerPython; launchStalled catalog-list budget; c92MissingTable500 "skips a chosen table the App cannot read"; "strategy or use case file the App cannot read refuses the run (REQ-418)". Not investigated further.
 Not run locally: full frontend UI suite and installer python tests (coordinator CI on serverless). No live walk (not asked).
 Assets created: none. Temporary dev worktree removed.
+DONE c707eb7af4d7281541e6e1dc4ba533f6a6e34f64
