@@ -1998,6 +1998,18 @@ class GenieCodeInstallCheckTest(unittest.TestCase):
         api, _ = self.gateway(raises=setup.requests.exceptions.ConnectTimeout("slow"))
         self.assertIn("not checked", self.check(api))
 
+    def test_the_requests_stand_in_carries_the_real_timeout_tree(self):
+        # must-fail on a host without requests: the stand-in lacked ConnectTimeout, so the test above died building its error
+        stub = support.requests_stub().exceptions
+        for name in ("HTTPError", "ConnectionError", "Timeout", "ConnectTimeout", "ReadTimeout"):
+            self.assertTrue(issubclass(getattr(stub, name), stub.RequestException), name)
+        self.assertTrue(issubclass(stub.ConnectTimeout, stub.ConnectionError))
+        self.assertTrue(issubclass(stub.ConnectTimeout, stub.Timeout))
+        self.assertFalse(issubclass(stub.ReadTimeout, stub.ConnectionError))
+        # must-keep: whichever requests is loaded, the setup module's error classes include the ones the tests raise
+        for name in ("HTTPError", "ConnectTimeout"):
+            self.assertTrue(hasattr(setup.requests.exceptions, name), name)
+
     def test_a_notebook_without_the_constants_is_reported_not_raised(self):
         api, calls = self.gateway()
         said = setup.genie_code_install_check(api, json.dumps({"cells": []}), "someone@example.com")

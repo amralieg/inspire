@@ -175,6 +175,50 @@ def load_starter(stage):
     return ns
 
 
+def requests_stub():
+    """The stand-in for `requests` when it is not installed: the real exception tree (requests.exceptions, HTTPError(msg, response=...)),
+    models.Response and the verbs, so a path that raises or catches ConnectTimeout, ReadTimeout or ConnectionError behaves as it does
+    against the real library (C78-DEV-RED-REDACT, C78-SETUP-STUB-CONNECTTIMEOUT)."""
+    requests = types.ModuleType("requests")
+    # mirrors the parts of requests the tests build: HTTPError(msg, response=...) and models.Response (C78-DEV-RED-REDACT)
+    class Response:
+        def __init__(self):
+            self.status_code, self.url, self.headers, self._content = None, "", {}, b""
+
+        def json(self):
+            return json.loads(self._content)
+
+    class RequestException(OSError):
+        def __init__(self, *args, response=None, **kwargs):
+            super().__init__(*args)
+            self.response = response
+
+    class HTTPError(RequestException):
+        pass
+
+    class ConnectionError(RequestException):
+        pass
+
+    class Timeout(RequestException):
+        pass
+
+    class ConnectTimeout(ConnectionError, Timeout):
+        pass
+
+    class ReadTimeout(Timeout):
+        pass
+
+    def _no_network(*args, **kwargs):
+        raise ConnectionError("requests is not installed: the test stub has no network")
+
+    requests.exceptions = types.SimpleNamespace(RequestException=RequestException, HTTPError=HTTPError, ConnectionError=ConnectionError,
+                                                Timeout=Timeout, ConnectTimeout=ConnectTimeout, ReadTimeout=ReadTimeout)
+    requests.get = requests.post = requests.put = requests.patch = requests.delete = _no_network
+    requests.models = types.SimpleNamespace(Response=Response)
+    requests.utils = types.SimpleNamespace(quote=lambda s: s)
+    return requests
+
+
 def load_setup():
     try:
         import databricks.sdk
@@ -191,43 +235,7 @@ def load_setup():
     try:
         import requests
     except ImportError:
-        requests = types.ModuleType("requests")
-        # mirrors the parts of requests the tests build: HTTPError(msg, response=...) and models.Response (C78-DEV-RED-REDACT)
-        class Response:
-            def __init__(self):
-                self.status_code, self.url, self.headers, self._content = None, "", {}, b""
-
-            def json(self):
-                return json.loads(self._content)
-
-        class RequestException(OSError):
-            def __init__(self, *args, response=None, **kwargs):
-                super().__init__(*args)
-                self.response = response
-
-        class HTTPError(RequestException):
-            pass
-
-        class ConnectionError(RequestException):
-            pass
-
-        class Timeout(RequestException):
-            pass
-
-        class ConnectTimeout(ConnectionError, Timeout):
-            pass
-
-        class ReadTimeout(Timeout):
-            pass
-
-        def _no_network(*args, **kwargs):
-            raise ConnectionError("requests is not installed: the test stub has no network")
-
-        requests.exceptions = types.SimpleNamespace(RequestException=RequestException, HTTPError=HTTPError, ConnectionError=ConnectionError,
-                                                    Timeout=Timeout, ConnectTimeout=ConnectTimeout, ReadTimeout=ReadTimeout)
-        requests.get = requests.post = requests.put = requests.patch = requests.delete = _no_network
-        requests.models = types.SimpleNamespace(Response=Response)
-        requests.utils = types.SimpleNamespace(quote=lambda s: s)
+        requests = requests_stub()
         sys.modules["requests"] = requests
     spec = importlib.util.spec_from_file_location("inspire_setup_under_test", INSTALLER_DIR / "inspire_setup.py")
     module = importlib.util.module_from_spec(spec)
