@@ -66,9 +66,8 @@ SHELL_ENTRY_POINTS = {
     ("_implement_take_out_app", "shell_core.page_problems_split"),
     # Served App read (REQ-214): the check reads the page filters and the first decision-list rows of the App it checks, through the same
     # Shell class the App runs, so each all-column and filter ask is judged against what the served App shows, not the spec alone.
-    ("implement_served_pages", "shell_core.Shell.filters"),
+    ("_implement_app_check", "shell_core.Shell.filters"),
     ("_implement_app_check", "shell_core.Shell.pages"),
-    ("implement_served_pages", "shell_core.Shell.pages"),
     ("_implement_app_check", "shell_core.served_filter_problem"),
     ("implement_served_rows", "shell_core.Shell.records"),
     ("_implement_app_check", "shell_core.HttpError"),
