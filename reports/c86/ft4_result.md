@@ -5,3 +5,4 @@ REQ-808 ON-DEV (test added in c16c8a3cd; five labelled paragraphs, story first, 
 REQ-809 ON-DEV (test added in cfec95539; priority graph on PPTX overview slide and catalog Summary sheet); test: app/frontend/test/c44Prio.test.mjs (a)(b) passed, 4 passed in file.
 REQ-810 ON-DEV (test added in cfec95539; circle labels are the UC part, UC plus three digits for AIxxxUCyyy ids); test: c44Prio.test.mjs (c)(d) passed; chart geometry c44Wave.test.mjs 4 passed. Three files together: 20 tests, 20 pass, 0 fail.
 No live walk done (not in scope). No Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE 127989f06
