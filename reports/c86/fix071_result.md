@@ -17,4 +17,5 @@ Lines: +222 / -6 (src+tests), 3 new files.
 Leak step on tip 157557f1 (CI run 50106882394, workflow_dispatch, job "notebook, size, embed and leak checks", step "leak scan against origin/main"): PASS (success)
 Created and left behind: no Apps, jobs, alerts, dashboards or Genie spaces (D-33: none). No walks (no UI change).
 Not worked on: the other jobs of that CI run (coordinator runs full CI); the secret scanner itself is unchanged.
-DONE c60dbcc9
+Found, not mine, not fixed (out of scope): the same job's "embed check" step is red on pure origin/dev 600fef80 too (run locally: python agent/app_shell/embed.py check --build reports stale inspire_discover.ipynb and inspire_generate.ipynb; fix: regenerate notebooks with the command that step prints). It is the next red in that job once the leak step is green.
+DONE 157557f1
