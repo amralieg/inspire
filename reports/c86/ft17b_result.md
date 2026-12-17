@@ -7,4 +7,4 @@ REQ-769 ON-DEV 17c99c875, 3871f7d04, call site ResultsPage.jsx:2330 <ValueRunPro
 REQ-770 ON-DEV 3ce73fff2, 6960d7f51, 67bc88127 (Edit panel with How I calculated it, Keep / Let me add manually / Recalculate). Tests: frontend test/ui/c33ValueEditPanel + valueEdit 10 pass 0 fail (value Edit has the name Edit classes and height)
 Created, to delete: none (no App, job, alert, dashboard or Genie space).
 Caveat: code on dev is proven by tests; the live viewport walk of these rows (1440x900 and 1280x800 screenshots) is not done here.
-DONE fa63279d3
+DONE 600fef800
