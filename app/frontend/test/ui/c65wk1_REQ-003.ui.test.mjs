@@ -42,3 +42,33 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1280, 420]]) {
     }
   });
 }
+
+// REQ-1454: a note that lands in the footer after the scroll (the plan or an access check answers late on a slow runner) shrinks the body by its height;
+// the last chosen option the person scrolled to must stay inside the body.
+test('REQ-003: a note that lands in the footer after the scroll leaves the last chosen option inside the body', async () => {
+  const ui = await openUi('implement', STUDIO_STATE);
+  const { page } = ui;
+  try {
+    await page.locator('[data-asset-tiles]').waitFor({ timeout: 20000 });
+    const wizard = await openSettings(page);
+    await goToStep(page, 'Review & build');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(300);
+    const rows = wizard.locator('[data-picked-value]');
+    await rows.last().evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+    await page.waitForTimeout(300);
+    await wizard.locator('footer').evaluate((el) => {
+      const note = document.createElement('p');
+      note.setAttribute('data-late-note', '');
+      note.style.cssText = 'height:58px;margin:0';
+      el.prepend(note);
+    });
+    await page.waitForFunction(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))));
+    const last = await rows.last().boundingBox();
+    const box = await wizard.locator('[data-wizard-body]').boundingBox();
+    assert.ok(last && last.y >= box.y - 1 && last.y + last.height <= box.y + box.height + 1,
+      `a late footer note leaves the last chosen option inside the body (row y=${last?.y}, body ${box.y}..${box.y + box.height})`);
+  } finally {
+    await ui.close();
+  }
+});

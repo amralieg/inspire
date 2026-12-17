@@ -3,7 +3,7 @@ import Button from '../components/ui/Button';
 import { permanentPickProblem } from '../lib/pickProblem';
 import { withStartDeadline } from '../lib/startDeadline';
 import { nameOfUseCase } from '../lib/useCaseFields';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { moneyPartsOf } from '../lib/moneyParts.js';
 import { MEASURE_LABELS as MONEY_PART_LABEL, measureAnswersOf, measureRows, specSeededFromSaved, specWithMeasure } from '../lib/measureSettings.js';
 import BuildChoice from '../components/BuildChoice';
@@ -873,6 +873,26 @@ export default function ImplementWizard({
     writeWizardDraft(draftKey, { stamp: draftStamp.current, spec, step, build, visited });
   }, [loading, draftKey, spec, step, build, visited]);
 
+  // REQ-003 (REQ-1454): a note that arrives in the footer after the plan (Nothing to build, Before you start) makes the body shorter; the
+  // body keeps its scroll offset, so the row a person scrolled to the bottom edge sat under the footer. A body that shrinks while it is
+  // scrolled gives the lost height back to its scroll offset, so what was at the bottom edge stays there. A render checks it in the same
+  // commit; the observer covers a footer that grows with no render (a late font, a wrapped line).
+  const bodyHeight = useRef(0);
+  const keepBottomEdge = useCallback(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const lost = bodyHeight.current - body.clientHeight;
+    if (lost > 0 && body.scrollTop > 0) body.scrollTop += lost;
+    bodyHeight.current = body.clientHeight;
+  }, []);
+  useLayoutEffect(keepBottomEdge);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(keepBottomEdge);
+    watch.observe(body);
+    return () => watch.disconnect();
+  }, [keepBottomEdge]);
   useEffect(() => {
     bodyRef.current?.scrollTo?.(0, 0);
     setVisited((prev) => (prev.includes(step) ? prev : [...prev, step]));
