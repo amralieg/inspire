@@ -5,4 +5,4 @@ REQ-631 ON-DEV a7fbc59a9, 1d2bcf96d, 26d643f69 (value red, discovery cost green,
 REQ-632 ON-DEV f84dff0a1, 69842dcf8 (run Download menu: Catalog Excel, Strategy PDF, PowerPoint). Tests: frontend/test/gr4RunDownload.test.mjs plus test/ui/gr4RunDownload.ui.test.mjs: pass.
 REQ-633 ON-DEV 26d643f69, 5d253656f (status chips Running/Queued/Deferred/Done/Failed/Cancelled in RunsPage.jsx STATE_LABEL, documents count per run). Tests: frontend/test/ui/c52RunsStates.ui.test.mjs, c29RunCard.ui.test.mjs: pass (29 pass, 0 fail across the three ui files).
 Not worked: live walk of any row (a later walk builder does that); the ledger rows stay OPEN until that walk. No App, job, alert, dashboard or Genie space created. No destructive step skipped.
-DONE ab9fc4d8f
+DONE 7fda01237
