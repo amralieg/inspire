@@ -241,6 +241,7 @@ const ROUTE_POLICY = {
   'GET /api/inspire/step-results': tracked('read the step results of a session'),
   'GET /api/inspire/usecases': tracked('read the use cases of a session'),
   'GET /api/inspire/results': tracked('read the results of a session'),
+  'GET /api/inspire/usecase-detail': tracked('read the long bodies of one use case of a session'),
   'GET /api/inspire/genie-progress': tracked('read the Genie progress of a session'),
   'GET /api/inspire/feedback': tracked('read feedback'),
   'POST /api/inspire/ack': tracked('acknowledge a step'),

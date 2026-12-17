@@ -3934,6 +3934,7 @@ async function builtScopesOfRows(req, warehouseId, catalog, schema, rows) {
 }
 
 // REQ-619: the agent-only prompt columns (code_structure_mandate is 33 KB of a 45 KB row) are read by the build through its own query, never by a page.
+const REVIEW_SUMMARY = require('./lib/reviewSummary');
 const AGENT_ONLY_USE_CASE_COLUMNS = 'code_structure_mandate, directly_involved_schema, foreign_key_relationships, available_tables_listing, technique_implementation_guidance';
 // Get use cases from __inspire_usecases table (final polished data)
 app.get('/api/inspire/usecases', requireToken, async (req, res) => {
@@ -3943,6 +3944,9 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
     if (!inspire_database || !warehouse_id) {
       return res.status(400).json({ error: 'inspire_database and warehouse_id required.' });
     }
+    const summary = REVIEW_SUMMARY.isSummary(req.query); // REQ-806: the Review page's first read leaves the long bodies out
+    const except = summary ? `${AGENT_ONLY_USE_CASE_COLUMNS}, ${REVIEW_SUMMARY.SUMMARY_EXCEPT}` : AGENT_ONLY_USE_CASE_COLUMNS;
+    const extra = summary ? REVIEW_SUMMARY.SUMMARY_EXTRA : '';
     const listAll =
       String(all_sessions || '').toLowerCase() === '1' ||
       String(all_sessions || '').toLowerCase() === 'true';
@@ -3964,9 +3968,9 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
       // SEC-02 (F4): only the sessions this person may see are read.
       const shownIds = (await visibleSessionList(req, warehouse_id, parsedDb, sessionListCap(true))).rows.map((r) => String(r.session_id)).filter((id) => /^\d+$/.test(id));
       if (!shownIds.length) return res.json({ usecases: [], count: 0, all_sessions: true });
-      sql = `SELECT * EXCEPT (${AGENT_ONLY_USE_CASE_COLUMNS}) FROM ${table} WHERE session_id IN (${shownIds.join(', ')}) ORDER BY session_id DESC, id LIMIT ${lim}`;
+      sql = `SELECT * EXCEPT (${except})${extra} FROM ${table} WHERE session_id IN (${shownIds.join(', ')}) ORDER BY session_id DESC, id LIMIT ${lim}`;
     } else {
-      sql = `SELECT * EXCEPT (${AGENT_ONLY_USE_CASE_COLUMNS}) FROM ${table} WHERE session_id = ${session_id} ORDER BY id`;
+      sql = `SELECT * EXCEPT (${except})${extra} FROM ${table} WHERE session_id = ${session_id} ORDER BY id`;
     }
     const result = await executeSql(req.dbHost, req.dbToken, warehouse_id, sql);
     const rows = sqlResultToObjects(result);
@@ -3996,6 +4000,7 @@ app.get('/api/inspire/usecases', requireToken, async (req, res) => {
         row.genie_instruction || row.GENIE_INSTRUCTION || row.Genie_Instruction || '',
       );
       row['Technical Design'] = row.high_level_design || '';
+      if (summary) row._summary = true;
       row._domain = row.business_domain || '';
       row['Idea Theme'] = row.idea_theme || '';
       row['BoB Score'] = row.bob_score != null && row.bob_score !== '' ? row.bob_score : '';
@@ -4410,6 +4415,7 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
     if (results) {
       const cleaned = stripDisclaimerDeep(results);
       results = { ...cleaned, executive_summary: executiveSummaryOf(cleaned) };
+      if (REVIEW_SUMMARY.isSummary(req.query)) results = REVIEW_SUMMARY.summarizeResults(results);
     }
 
     const pending_artifacts = await readPendingArtifacts(req, warehouse_id, table, rows[0].session_id);
@@ -4426,6 +4432,30 @@ app.get('/api/inspire/results', requireToken, async (req, res) => {
       // No results yet for a fresh workspace: the normal first-run state. The App shows nothing scary.
       return res.json({ results: null, found: false, first_run: true });
     }
+    if (isReadDenied(err.message)) return PM_ERROR.sendFailure(res, 403, err.message);
+    PM_ERROR.sendFailure(res, 500, err.message);
+  }
+});
+
+// REQ-806: the long bodies of one use case, read when its row is opened on the Review page (the first load carries a summary).
+app.get('/api/inspire/usecase-detail', requireToken, async (req, res) => {
+  try {
+    const { inspire_database, warehouse_id, session_id, id } = req.query;
+    if (invalidSessionId(session_id) || session_id == null || String(session_id).trim() === '') return res.status(400).json({ error: 'session_id must be numeric.' });
+    if (!inspire_database || !warehouse_id || !id) return res.status(400).json({ error: 'inspire_database, warehouse_id and id required.' });
+    const parsedDb = splitInspireDatabase(inspire_database);
+    if (!parsedDb) return res.status(400).json({ error: INSPIRE_DB_SHAPE });
+    if (await refuseHiddenSession(req, res, session_id)) return;
+    const { catalog, schema } = parsedDb;
+    const ucTable = `\`${catalog}\`.\`${schema}\`.\`__inspire_usecases\``;
+    const sessionTable = `\`${catalog}\`.\`${schema}\`.\`__inspire_session\``;
+    const [runRows, ucRows] = await Promise.all([
+      executeSql(req.dbHost, req.dbToken, warehouse_id, `SELECT results_json FROM ${sessionTable} WHERE session_id = ${session_id} LIMIT 1`).then(sqlResultToObjects),
+      executeSql(req.dbHost, req.dbToken, warehouse_id, `SELECT high_level_design, genie_instruction FROM ${ucTable} WHERE session_id = ${session_id} AND id = '${String(id).replace(/'/g, "''")}' LIMIT 1`).then(sqlResultToObjects).catch(() => []),
+    ]);
+    const results = runRows[0] ? parseResultsJson(runRows[0].results_json) : null;
+    res.json(REVIEW_SUMMARY.detailOf(results, ucRows[0], id));
+  } catch (err) {
     if (isReadDenied(err.message)) return PM_ERROR.sendFailure(res, 403, err.message);
     PM_ERROR.sendFailure(res, 500, err.message);
   }

@@ -29,7 +29,15 @@ test.before(async () => {
       let columns = ['x'];
       let rows = [];
       if (/results_json, completed_on/.test(sql)) { columns = ['results_json', 'completed_on', 'session_id', 'generation_path']; rows = [[results, '2026-12-01', '806000600806', '']]; }
-      else if (/__inspire_usecases/.test(sql) && /SELECT \*/.test(sql)) { columns = cols; rows = ucRows.map((r) => cols.map((c) => String(r[c]))); }
+      else if (/SELECT results_json FROM/.test(sql)) { columns = ['results_json']; rows = [[results]]; }
+      else if (/SELECT high_level_design, genie_instruction FROM/.test(sql)) { const r = ucRows.find((u) => sql.includes(`id = '${u.id}'`)); columns = ['high_level_design', 'genie_instruction']; rows = r ? [[r.high_level_design, r.genie_instruction]] : []; }
+      else if (/__inspire_usecases/.test(sql) && /SELECT \*/.test(sql)) {
+        // REQ-806: the read honours the column list it is given, so a summary read returns what it names and no more.
+        const left = new Set(String((/EXCEPT \(([^)]*)\)/.exec(sql) || [])[1] || '').split(',').map((c) => c.trim()));
+        const head = /SUBSTR\(genie_instruction, 1, (\d+)\) AS genie_instruction/.exec(sql);
+        columns = cols.filter((c) => !left.has(c)).concat(head ? ['genie_instruction'] : []);
+        rows = ucRows.map((r) => columns.map((c) => (c === 'genie_instruction' && head ? String(r[c]).slice(0, Number(head[1])) : String(r[c]))));
+      }
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ statement_id: 's', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: columns.map((name) => ({ name })) }, total_chunk_count: 1 }, result: { data_array: rows } }));
     });
@@ -97,3 +105,40 @@ for (const path of ['results', 'usecases']) {
     assert.deepEqual(JSON.parse(require('zlib').gunzipSync(zipped.raw)), JSON.parse(plain.raw.toString()));
   });
 }
+
+// REQ-806 (fix806u): the first Review read is a summary: SQL, high_level_design and genie_instruction bodies stay out (a short head stays for the favorite key and the instruction flags);
+// the bodies of one use case load when its row is opened.
+const bytesOf = async (path, extra = '') => {
+  const resp = await fetch(`${inspire.url}/api/inspire/${path}?inspire_database=c.s&warehouse_id=w1&session_id=806000600806${extra}`, { headers: { 'accept-encoding': 'identity', 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } });
+  const text = await resp.text();
+  return { status: resp.status, bytes: text.length, body: JSON.parse(text) };
+};
+const SUMMARY_MAX_SHARE = 0.25;
+
+test('REQ-806: /results?view=summary carries no long body, a fraction of the stored run, with every use case and the head of SQL kept', async () => {
+  const full = await bytesOf('results');
+  const got = await bytesOf('results', '&view=summary');
+  const list = got.body.results.domains.flatMap((d) => d.use_cases);
+  assert.equal(list.length, 600, 'every use case is still listed');
+  assert.ok(got.bytes < full.bytes * SUMMARY_MAX_SHARE, `summary ${got.bytes} bytes of ${full.bytes}`);
+  assert.ok(list.every((u) => u._summary === true && !('Technical Design' in u) && u.SQL.length <= 120 && u.genie_instruction.length <= 121));
+  assert.equal(list[0].SQL, ucs[0].SQL.slice(0, 120), 'the favorite key reads the same first 120 characters');
+  assert.deepEqual(list.map((u) => [u.No, u.Name, u['Business Domain']]), ucs.map((u) => [u.No, u.Name, u['Business Domain']]));
+  assert.ok(list.every((u) => u.Statement.trim().length > 0), 'the statement stays');
+});
+
+test('REQ-806: /usecases?view=summary reads no high_level_design and a head of genie_instruction, and answers inside the bar', async () => {
+  const full = await bytesOf('usecases');
+  const t = Date.now();
+  const got = await bytesOf('usecases', '&view=summary');
+  assert.ok(Date.now() - t < SERVER_MS);
+  assert.equal(got.body.count, 600);
+  assert.ok(got.bytes < full.bytes * SUMMARY_MAX_SHARE, `summary ${got.bytes} bytes of ${full.bytes}`);
+  assert.ok(got.body.usecases.every((r) => r._summary === true && !r.high_level_design && r['Technical Design'] === '' && r.genie_instruction.length === 121));
+});
+
+test('REQ-806: /usecase-detail returns the long bodies of one use case for the row that was opened', async () => {
+  const got = await bytesOf('usecase-detail', `&id=${ucs[41].No}`);
+  assert.equal(got.status, 200);
+  assert.deepEqual(got.body, { id: ucs[41].No, SQL: ucs[41].SQL, 'Technical Design': ucs[41]['Technical Design'], genie_instruction: ucs[41].genie_instruction });
+});

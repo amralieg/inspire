@@ -346,6 +346,8 @@ export default function ResultsPage({
   const [kpiPanelOpen, setKpiPanelOpen] = useState(false);
   // Only one card expanded at a time
   const [expandedUseCase, setExpandedUseCase] = useState(null);
+  const [ucDetail, setUcDetail] = useState({});
+  const ucDetailAsked = useRef(new Set());
   const [implementUc, setImplementUc] = useState(null);
   const [implementFocus, setImplementFocus] = useState(null);
   const [implementView, setImplementView] = useState({ latest: [], notebook_run: null });
@@ -642,9 +644,12 @@ export default function ResultsPage({
       });
       if (sid) q.set('session_id', sid);
       // REQ-806: the use case rows are read together with the run (they are independent); both are awaited before the first paint so it carries notebook_path / genie fields.
-      const ucRead = apiFetch(`/api/inspire/usecases?${q}`).then((ucData) => (ucData.usecases?.length > 0 ? ucData.usecases : null), () => null);
+      // REQ-806: the first read is a summary (no SQL, Technical Design or genie_instruction bodies); a row's bodies load when it is opened (ucDetail below).
+      const qs = new URLSearchParams(q);
+      if (!showcase) qs.set('view', 'summary'); // a demo reads its recorded run whole
+      const ucRead = apiFetch(`/api/inspire/usecases?${qs}`).then((ucData) => (ucData.usecases?.length > 0 ? ucData.usecases : null), () => null);
       // Try final results_json first
-      const data = await apiFetch(`/api/inspire/results?${q}`);
+      const data = await apiFetch(`/api/inspire/results?${qs}`);
       if (data.results) {
         const loadedUsecases = await ucRead;
         setResults(data.results);
@@ -1323,7 +1328,7 @@ export default function ResultsPage({
     const favKey = favoriteKeyOf(uc);
     const tid = trackingIdOf(uc);
     return {
-      uc,
+      uc: uc._summary && ucDetail[tid] ? { ...uc, ...ucDetail[tid] } : uc, // REQ-806: the opened row's long bodies, once loaded
       index: idx,
       tier: tierOfUc.get(uc) || '',
       isFavorite: !!(favKey && favorites[favKey]),
@@ -1406,6 +1411,16 @@ export default function ResultsPage({
     requestAnimationFrame(() => document.querySelector(`[data-use-case-id="${String(id).replace(/"/g, '')}"]`)?.scrollIntoView?.({ block: 'center' }));
   };
   const readerIndex = expandedUseCase ? filteredUseCases.findIndex((uc) => cardKeys.get(uc) === expandedUseCase) : -1;
+  // REQ-806: the first read is a summary; the SQL, Technical Design and genie_instruction of a row load once, when it is opened.
+  const openedUc = readerIndex >= 0 ? filteredUseCases[readerIndex] : null;
+  const openedId = openedUc && openedUc._summary && !showcase ? trackingIdOf(openedUc) : '';
+  useEffect(() => { ucDetailAsked.current.clear(); setUcDetail({}); }, [results, usecases]); // a new read of the run drops the loaded bodies; the opened row asks again below
+  useEffect(() => {
+    if (!openedId || !inspireDb || !warehouseId || !selectedSessionId || ucDetailAsked.current.has(`${selectedSessionId}|${openedId}`)) return;
+    ucDetailAsked.current.add(`${selectedSessionId}|${openedId}`);
+    const dq = new URLSearchParams({ inspire_database: inspireDb, warehouse_id: warehouseId, session_id: String(selectedSessionId), id: openedId });
+    apiFetch(`/api/inspire/usecase-detail?${dq}`).then((d) => setUcDetail((prev) => ({ ...prev, [openedId]: { SQL: d.SQL || '', 'Technical Design': d['Technical Design'] || '', genie_instruction: d.genie_instruction || '' } })), () => ucDetailAsked.current.delete(`${selectedSessionId}|${openedId}`));
+  }, [openedId, inspireDb, warehouseId, selectedSessionId, results, usecases]);
   // REQ-806 (W63): the first ROW_CHUNK rows are full, the rest are `light` rows (number and title). Once the list has been quiet for 1.5 s the others become full ROW_STEP at a time, one task each, so a 600 row list never holds the page for one long task and the opening click is answered first.
   const [rowLimit, setRowLimit] = useState(ROW_CHUNK);
   useEffect(() => {

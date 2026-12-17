@@ -2011,6 +2011,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /api/inspire/usecase-detail:
+    get:
+      tags: [Results]
+      summary: Get the long bodies of one use case
+      description: |
+        Returns the SQL, Technical Design and genie_instruction of one use case. The Review page's first read
+        (`view=summary` on `/api/inspire/results` and `/api/inspire/usecases`) leaves these out; the page asks here when a row is opened.
+      parameters:
+        - $ref: '#/components/parameters/DatabricksHost'
+        - $ref: '#/components/parameters/InspireDatabase'
+        - $ref: '#/components/parameters/WarehouseId'
+        - $ref: '#/components/parameters/SessionId'
+        - name: id
+          in: query
+          required: true
+          schema: { type: string }
+          description: The use case id.
+      responses:
+        '200':
+          description: The long bodies of the use case
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  SQL: { type: string }
+                  Technical Design: { type: string }
+                  genie_instruction: { type: string }
+
   /api/inspire/usecases:
     get:
       tags: [Results]
