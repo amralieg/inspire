@@ -12,4 +12,4 @@ Note: the ledger row for REQ-545 still says T-UX-19 "no score box"; the REQ-752-
 Created assets: none (no App, job, alert, dashboard or Genie space).
 Skipped: nothing. Not run: the full CI (the coordinator runs it on serverless).
 
-DONE
+DONE a1b653b8
