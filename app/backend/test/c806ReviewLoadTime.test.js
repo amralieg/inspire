@@ -91,3 +91,17 @@ test('REQ-806: a 20 KB whitespace run before a long marker sentence is linear (n
   assert.ok(Date.now() - t < 500, `strip took ${Date.now() - t} ms`);
   assert.equal(out.Note.includes('UNKNOWN'), false);
 });
+
+test('REQ-806: two marker sentences in a row both go, as before the fix', () => {
+  const out = stripDisclaimerDeep({ Note: 'Col A is UNKNOWN_FROM_METADATA. Col B is UNKNOWN_FROM_METADATA. Keep this.' });
+  assert.equal(out.Note, 'Keep this.');
+});
+
+test('REQ-806: a 100 KB whitespace run and a 20 KB tail after a marker are linear in the strip', () => {
+  const t = Date.now();
+  const ws = stripDisclaimerDeep({ Note: 'a.' + ' '.repeat(100000) + 'b'.repeat(20000) + '. UNKNOWN_FROM_METADATA. UNKNOWN_FROM_METADATA here.' });
+  const tail = stripDisclaimerDeep({ Note: 'Keep. Col is UNKNOWN_FROM_METADATA ' + 'x '.repeat(10000) });
+  assert.ok(Date.now() - t < 500, `strip took ${Date.now() - t} ms`);
+  assert.equal(ws.Note.includes('UNKNOWN'), false);
+  assert.equal(tail.Note, 'Keep.');
+});
