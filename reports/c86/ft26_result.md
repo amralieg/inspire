@@ -1,0 +1,7 @@
+REQ-320 STILL-OPEN umbrella journey row (needs a live journey walk by a later walk builder; not run here). Evidence: v266_app_shell_names_defined_test + installer test_setup 157 pass, 1 fail (test_a_busy_or_silent_gateway_is_not_a_verdict: AttributeError SimpleNamespace has no ConnectTimeout, a test stub gap, not touched). v140_implement_test.py has 59 failures on origin/dev e098fb28f (not triaged, first file to look at: app/agent/tests/unit/v140_implement_test.py).
+REQ-326 ON-DEV d366d3128, a7c9dc909 (busy retry for Genie round, SQL, App deploy). Test: w68b_req326_sql_deploy_busy_test.py + rc2_busy_retry_test.py 23 passed.
+REQ-346 ON-DEV (guard compares pinned grouping, scope, measure; see f677f63dc, 094f429b6). Test: rc2_choice_guard_test.py (with v354+v261: 36 passed).
+REQ-350 ON-DEV 78804977a (REQ-506 removed the rail and Agent page; AGENT_PAGE_SHOWN is gone from src). Test app/agent/agent/app_shell/web/test/agentHidden.test.mjs exists but NOT RUN here: playwright is not installed in this checkout; the coordinator CI must run it.
+REQ-354 ON-DEV 734886e3d, 0feb79727, 7830651e6 (D-SL-5A: Uninstall all deletes build launcher jobs). Test: v354_build_jobs_uninstall_test.py + v261_siblings_test.py 36 passed (with rc2_choice_guard). Dialog wording naming the jobs not verified by a test or walk here.
+No code changed, no assets created. Over the 2400s budget (a long v140 run); no live walk done.
+BLOCKED playwright missing for REQ-350 test, REQ-320 needs live walk; 4 rows ON-DEV with passing tests
