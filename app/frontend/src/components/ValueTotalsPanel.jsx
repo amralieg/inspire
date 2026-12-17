@@ -165,8 +165,8 @@ export function AllRunsValuePanel({ reply, total = 0, onClose }) {
   const all = reply.all || { totals: [] };
   return (
     <section aria-label="Value across runs" data-value-all-panel="" data-value-overall="" className="relative mb-4 rounded-xl border border-border bg-surface p-4">
-      {onClose && <button type="button" aria-label="Close value across all runs" onClick={onClose} className="absolute right-3 top-3 rounded p-1 text-text-secondary hover:bg-bg-subtle hover:text-text-primary"><X size={16} aria-hidden="true" /></button>}
-      <h2 className="pr-8 text-base font-bold text-text-primary">Business value across all runs</h2>
+      {onClose && <button type="button" aria-label="Close value across all runs" onClick={onClose} className="absolute end-3 top-3 rounded p-1 text-text-secondary hover:bg-bg-subtle hover:text-text-primary"><X size={16} aria-hidden="true" /></button>}
+      <h2 className="pe-8 text-base font-bold text-text-primary">Business value across all runs</h2>
       {reply.truncated && total > (reply.cap || (reply.runs || []).length) && <p className="text-[12px] text-text-secondary">{`The total counts only the newest ${reply.cap || (reply.runs || []).length} of ${total} runs`}</p>}
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="ALL RUNS" totals={all.totals || []} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />

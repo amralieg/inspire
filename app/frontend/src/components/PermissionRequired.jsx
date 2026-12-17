@@ -173,7 +173,7 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
         </div>
       )}
       {(text || steps) && (
-        <details data-permission-advanced="" open={advancedOpen} onToggle={(e) => setAdvancedState(e.currentTarget.open)} className="space-y-3">
+        <details data-permission-advanced="" open={advancedOpen} onToggle={(e) => { if (e.currentTarget.open !== advancedOpen) setAdvancedState(e.currentTarget.open); }} className="space-y-3">
           <summary className="cursor-pointer text-xs font-semibold text-text-primary">Advanced</summary>
           {text && <p className="text-sm text-text-primary">{ADVANCED_LINE}</p>}
           {granted.length > 0 && (
