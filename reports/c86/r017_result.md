@@ -1,0 +1,2 @@
+REQ-017 FIXED 1db8301f1: on origin/dev the MVP page copy had paragraphs over 32 words; ported c80 trim (5f221b619, never merged) plus header test. app/frontend/test/mvpPageCopy.test.mjs 4/4 (REQ-017 length test red on dev source, green now; planted must-fail and clean must-keep cases); UI tests implementMvp, implementTower, implement 121/121; noCompanyNames pass; notebook cmp ok; npm run build ok. 7554f81db is on dev but unrelated (CI regressions). Live walk NOT run (row stays DEV, not DONE). Created no Apps, jobs, alerts, dashboards or Genie spaces.
+DONE 1db8301f1
