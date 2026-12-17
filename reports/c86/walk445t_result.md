@@ -4,3 +4,5 @@ R04 BLOCKED not run: needs the MVP build to finish (--phase post --uc AI001UC001
 R05 BLOCKED not run: uninstall runs last (post phase without --keep)
 NOT WORKED ON: R04, R05 at both viewports, D-33 cleanup (all assets from walk445s_result.md still live: App inspire-c97-walk445s, schemas c97_walk445s_stage, c97_walk445s, amrali_semunity.c97_walk445s_inspire, install folder, Discover job, runs)
 WAITING 130025931642469 when the MVP build job is TERMINATED (watcher writes /home/amr.ali/c97w/walk445t/mvp_done.txt): run walk445_mvp.mjs --phase post --uc AI001UC001 --value-sql <sql> --warehouse 2ad1b26db73a7c6f, R04/R05 at 1440x900 and 1280x800, uninstall, D-33 cleanup
+STATUS 04:45Z: MVP job 130025931642469 still RUNNING on my-adp (it is on my-adp, not my-gcp), 33 min in; watcher PID 226688 alive. Time budget nearly spent; post phase, R01 laptop, R04/R05 both viewports and D-33 cleanup NOT done, all assets still live. Stored value query for AI001UC001 not yet read.
+WAITING 130025931642469 on my-adp: when TERMINATED run post phase (--uc AI001UC001 --value-sql <stored query> --warehouse 2ad1b26db73a7c6f) at both viewports, then uninstall and D-33 cleanup
