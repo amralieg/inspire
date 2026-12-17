@@ -175,6 +175,20 @@ def load_starter(stage):
     return ns
 
 
+def requests_stub():
+    """The stand-in for `requests` when it is not installed: the real exception tree (requests.exceptions), so a path that
+    raises or catches ConnectTimeout, ReadTimeout or ConnectionError behaves as it does against the real library."""
+    requests = types.ModuleType("requests")
+    errors = {"RequestException": IOError}
+    for name, base in (("HTTPError", "RequestException"), ("ConnectionError", "RequestException"), ("Timeout", "RequestException"),
+                       ("ConnectTimeout", ("ConnectionError", "Timeout")), ("ReadTimeout", "Timeout")):
+        bases = tuple(errors[b] for b in ((base,) if isinstance(base, str) else base))
+        errors[name] = type(name, bases, {})
+    requests.exceptions = types.SimpleNamespace(**errors)
+    requests.utils = types.SimpleNamespace(quote=lambda s: s)
+    return requests
+
+
 def load_setup():
     try:
         import databricks.sdk
@@ -191,9 +205,7 @@ def load_setup():
     try:
         import requests
     except ImportError:
-        requests = types.ModuleType("requests")
-        requests.exceptions = types.SimpleNamespace(HTTPError=type("HTTPError", (Exception,), {}))
-        requests.utils = types.SimpleNamespace(quote=lambda s: s)
+        requests = requests_stub()
         sys.modules["requests"] = requests
     spec = importlib.util.spec_from_file_location("inspire_setup_under_test", INSTALLER_DIR / "inspire_setup.py")
     module = importlib.util.module_from_spec(spec)
