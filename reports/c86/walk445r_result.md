@@ -1,0 +1,3 @@
+# walk445r (REQ-445 R04 value vs SQL, R05 uninstall; continues walk445q), branch scratch/c97_walk445r, my-uae
+BUILD: origin/dev bdf54958f (merged with fix/c93_walk445q walk scripts 3443b44a32); release v1.6.2 built locally (App zip, assets tar rebuilt from cache via the internal PyPI proxy; release.py verify 0 failures)
+CREATED (D-33 list): App inspire-c97-walk445r; schema inspire_01.c97_walk445r (volume rel); schema inspire_walk_uae2.c97_walk445r (5 neutral tables); grant USE_SCHEMA+SELECT on it to walk SP 7332c15d; folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c97walk445r; runs cp 187158769971849 (done)
