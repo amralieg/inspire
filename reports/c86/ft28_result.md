@@ -1,0 +1,8 @@
+# ft28 result (rows verified on origin/dev e098fb28f; no code changed; no live walk, per brief)
+REQ-415 ON-DEV fd755e81e; python req415_ai_function_probe_test + req415_swallowed_name_error_test + req423_model_access_worlds_test: 34 passed (one run). Live error texts unverified, not walked.
+REQ-418 ON-DEV f6181111d; node identityStep.test.mjs + c32Wiz1.test.mjs 15/15; backend c47SourceGrantRows + catalogAccess + req593a_identity 57/57. CONFLICT for Amr: the wizard default for built Apps is per-user (APP_ACCESS_DEFAULT='user', implementWizard.js:224, REQ-599 2e9804aca, Amr 11-30, later than REQ-418 11-19), so a hidden identity step means per-user, not the service principal that the REQ-418 quote asks for. Not changed: it would reverse a newer ask.
+REQ-420 ON-DEV 5afd965f1; backend spCatalogs + catalogList + modelAccessWorlds 12/12 (REQ-420 list-from-grants and refusal cases); installer test_read_catalogs.py 30/30 (revoke only Inspire's own grants on dropped catalogs, nothing revoked until confirmed). Grep "Load all catalogs" in frontend src, backend: 0 hits. Revoke is only fake-workspace tested.
+REQ-422 ON-DEV e48582a60; python req422_demo_model_resolver + req422_model_service_parity + req422_unity_gateway_names: 16 passed. Not walked on an enforced workspace.
+REQ-423 ON-DEV e48582a60; python req423_model_access_worlds_test (in the 34 above) + backend modelAccessWorlds.test.js (setups enforced, gateway-only, none, sp-denied, rate-limit-0 all pass, in the 12/12 above).
+Ledger status stays OPEN for all five only because the live walk is pending (a later walk builder). Created no Apps, jobs, alerts, dashboards or Genie spaces.
+DONE e098fb28f
