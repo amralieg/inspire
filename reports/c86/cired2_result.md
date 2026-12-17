@@ -9,3 +9,4 @@ node PASS-LOCAL exactJsonSites: JSON.parse(why) at implementRoutes.js:3967 now p
 frontend browser 1/4, 4/4 BLOCKED not started (time budget): r594_valueDialog, w63Scale600 timing, scroll-into-view REQ-003
 NOT RUN: CI on this branch; not pushed-verified until the push below
 BLOCKED time budget 3600s: CI not triggered; next: push, run CI on scratch/c97_cired2, then browser 1/4 and 4/4
+WAITING 49980427550 compare against run 49969058287; next: frontend browser 1/4 and 4/4 (not started), Opus approval for the v166 list edit
