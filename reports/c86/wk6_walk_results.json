@@ -1,0 +1,255 @@
+{
+ "walk": "wk6",
+ "fx": "<fixture-catalog>.c98_wk6_fx",
+ "app": "<app-url>",
+ "started": "2026-12-17T14:56:23.451Z",
+ "rows": [
+  {
+   "id": "SETUP",
+   "title": "App opens; defaults skip the setup wizard; asset hash",
+   "viewport": "desktop",
+   "notes": [],
+   "defaults": {
+    "skips": true,
+    "version": "v1.6.2",
+    "canManage": false
+   },
+   "assets": [
+    "index-COZHKKk2.js",
+    "index-C3sq_3ek.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "fails": [],
+   "shot": "shots/SETUP_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/home",
+   "seconds": 12
+  },
+  {
+   "id": "REQ-821",
+   "title": "Home and Data step show no decimal money or numbers",
+   "viewport": "desktop",
+   "notes": [
+    "home page only, a fresh App holds no run, so no value or document figures were on screen"
+   ],
+   "fails": [],
+   "shot": "shots/REQ-821_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/home",
+   "seconds": 1
+  },
+  {
+   "id": "REQ-825",
+   "title": "Data step: green both read, amber App cannot, red person cannot (rows and tint)",
+   "viewport": "desktop",
+   "notes": [],
+   "grid": [
+    {
+     "n": "<fixture-catalog>.c98_wk6_fx.t_app_only",
+     "s": "person",
+     "cb": false,
+     "bg": "rgba(239, 68, 68, 0.1)",
+     "btn": "Request Access"
+    },
+    {
+     "n": "<fixture-catalog>.c98_wk6_fx.t_both",
+     "s": "ok",
+     "cb": true,
+     "bg": "rgba(34, 197, 94, 0.1)",
+     "btn": ""
+    },
+    {
+     "n": "<fixture-catalog>.c98_wk6_fx.t_person_only",
+     "s": "app",
+     "cb": false,
+     "bg": "rgba(234, 179, 8, 0.1)",
+     "btn": "Let go/inspire read"
+    }
+   ],
+   "fails": [],
+   "shot": "shots/REQ-825_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/start",
+   "seconds": 19
+  },
+  {
+   "id": "REQ-826a",
+   "title": "Red/amber rows show Request Access next to them; locked note",
+   "viewport": "desktop",
+   "notes": [],
+   "fails": [],
+   "shot": "shots/REQ-826a_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/start",
+   "seconds": 1
+  },
+  {
+   "id": "REQ-826b",
+   "title": "Launch with an unreadable table: refusal asks to Request Access or choose other tables",
+   "viewport": "desktop",
+   "notes": [],
+   "fails": [
+    "refusal copy lacks Request Access / choose other tables: You can't read 1 source table; ask the owner for SELECT"
+   ],
+   "expected4xx": {},
+   "refusal": {
+    "status": 403,
+    "message": "You can't read 1 source table; ask the owner for SELECT",
+    "keys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ]
+   },
+   "shot": "shots/REQ-826b_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL",
+   "url": "/#/start",
+   "seconds": 5
+  },
+  {
+   "id": "SETUP",
+   "title": "App opens; defaults skip the setup wizard; asset hash",
+   "viewport": "laptop",
+   "notes": [],
+   "defaults": {
+    "skips": true,
+    "version": "v1.6.2",
+    "canManage": false
+   },
+   "assets": [
+    "index-COZHKKk2.js",
+    "index-C3sq_3ek.css",
+    "ImplementWizard-DhFHSPka.css"
+   ],
+   "fails": [],
+   "shot": "shots/SETUP_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/home",
+   "seconds": 7
+  },
+  {
+   "id": "REQ-821",
+   "title": "Home and Data step show no decimal money or numbers",
+   "viewport": "laptop",
+   "notes": [
+    "home page only, a fresh App holds no run, so no value or document figures were on screen"
+   ],
+   "fails": [],
+   "shot": "shots/REQ-821_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/home",
+   "seconds": 1
+  },
+  {
+   "id": "REQ-825",
+   "title": "Data step: green both read, amber App cannot, red person cannot (rows and tint)",
+   "viewport": "laptop",
+   "notes": [],
+   "grid": [
+    {
+     "n": "<fixture-catalog>.c98_wk6_fx.t_app_only",
+     "s": "person",
+     "cb": false,
+     "bg": "rgba(239, 68, 68, 0.1)",
+     "btn": "Request Access"
+    },
+    {
+     "n": "<fixture-catalog>.c98_wk6_fx.t_both",
+     "s": "ok",
+     "cb": true,
+     "bg": "rgba(34, 197, 94, 0.1)",
+     "btn": ""
+    },
+    {
+     "n": "<fixture-catalog>.c98_wk6_fx.t_person_only",
+     "s": "app",
+     "cb": false,
+     "bg": "rgba(234, 179, 8, 0.1)",
+     "btn": "Let go/inspire read"
+    }
+   ],
+   "fails": [],
+   "shot": "shots/REQ-825_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/start",
+   "seconds": 19
+  },
+  {
+   "id": "REQ-826a",
+   "title": "Red/amber rows show Request Access next to them; locked note",
+   "viewport": "laptop",
+   "notes": [],
+   "fails": [],
+   "shot": "shots/REQ-826a_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "url": "/#/start",
+   "seconds": 1
+  },
+  {
+   "id": "REQ-826b",
+   "title": "Launch with an unreadable table: refusal asks to Request Access or choose other tables",
+   "viewport": "laptop",
+   "notes": [],
+   "fails": [
+    "refusal copy lacks Request Access / choose other tables: You can't read 1 source table; ask the owner for SELECT"
+   ],
+   "expected4xx": {},
+   "refusal": {
+    "status": 403,
+    "message": "You can't read 1 source table; ask the owner for SELECT",
+    "keys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ]
+   },
+   "shot": "shots/REQ-826b_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL",
+   "url": "/#/start",
+   "seconds": 5
+  }
+ ],
+ "finished": "2026-12-17T14:57:34.725Z"
+}
