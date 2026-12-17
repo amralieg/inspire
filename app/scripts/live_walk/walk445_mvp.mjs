@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { failDump } from './walkpick.mjs';
 import { spawnSync } from 'node:child_process';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue } from './walk445_parts.mjs';
+import { LABELS, ROW_ORDER, parseWalkArgs, reviewHash, buildHash, cardSelector, confirmName, confirmId, appDown, firstNumber, sameValue, kpiShown } from './walk445_parts.mjs';
 
 const o = parseWalkArgs(args());
 const res = results(o.out, { walk: `walk445-${o.phase}`, phase: o.phase, session: o.session, vp: o.vp });
@@ -99,10 +99,12 @@ if (o.phase === 'build') {
     // the value is read on the review page; the generated App is only probed when this MVP delivered one (appUrl null: page.goto(null) threw)
     if (appUrl) { await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
       if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no value to read' }; }
-    await goto(reviewHash(o.session));
-    const shown = firstNumber((await page.locator('[data-value-box], [aria-label*=value i]').first().innerText().catch(() => '')) || await text());
+    // REQ-445 R04: the value of the chosen use case is its Target KPI on the Build page (the review headline sums all use cases)
+    await goto(buildHash(o.session)); await selectUc(uc);
+    const card = page.getByRole('region', { name: 'Target KPI' }).first(); await card.waitFor({ timeout: 60000 });
+    const kpi = kpiShown(await card.innerText()); const shown = kpi.value;
     const q = await sql(o.valueSql); const want = firstNumber(q.v);
-    return { detail: `shown ${shown}, sql ${want} (${q.state})`, rag: sameValue(shown, want) ? 'PASS' : 'FAIL' };
+    return { detail: `shown ${shown} (${kpi.label} on the Target KPI card of ${uc}), sql ${want} (${q.state})`, rag: sameValue(shown, want) ? 'PASS' : 'FAIL' };
   });
   if (!o.keep) out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
     await goto(buildHash(o.session, '')); await selectUc(uc);

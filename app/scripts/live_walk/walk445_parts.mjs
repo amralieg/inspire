@@ -38,3 +38,14 @@ export function sameValue(shown, sql, tol = 0.01) {
 }
 // one result line "<id> PASS|FAIL|BLOCKED <evidence>"
 export const resultLine = (id, rag, evidence) => `${id} ${rag} ${String(evidence).replace(/\s+/g, ' ').slice(0, 300)}`;
+// R04: the per-use-case value is the Target KPI card of the chosen use case on the Build page (the review headline is the total of all use cases).
+// The card lists Unit, Baseline, Latest, Target, Direction as label then value lines; the shown value is Latest, else Baseline.
+export function kpiFact(cardText, label) {
+  const lines = String(cardText || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const at = lines.findIndex((l) => l.toLowerCase() === label.toLowerCase());
+  return at >= 0 ? lines[at + 1] ?? null : null;
+}
+export function kpiShown(cardText) {
+  for (const label of ['Latest', 'Baseline']) { const n = firstNumber(kpiFact(cardText, label)); if (n !== null) return { label, value: n }; }
+  return { label: null, value: null };
+}
