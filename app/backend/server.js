@@ -2739,7 +2739,8 @@ async function scopeRefusal(req, { lost, notChecked }, launch) {
 async function launchTablesRefusal(req, reads) {
   const refusal = reads.refusal;
   if (!refusal || refusal.kind !== 'tables') return reads;
-  return { ...reads, refusal: await scopeRefusal(req, { lost: refusal.unreadable, notChecked: false }, true) };
+  const scoped = await scopeRefusal(req, { lost: refusal.unreadable, notChecked: false }, true); // only its words: the read plan's unreadable and permissions stay (REQ-406)
+  return { ...reads, refusal: { ...refusal, message: scoped.message } };
 }
 
 async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, launch = false } = {}) {
