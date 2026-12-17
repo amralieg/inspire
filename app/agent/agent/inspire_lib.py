@@ -27561,7 +27561,7 @@ def implement_served_pages(shell, headers: dict, problem, errors: tuple) -> tupl
             served[page["id"]] = implement_served_page(metas[page["id"]], problem, implement_served_rows(shell, headers, page))
         except errors as error:
             metas.pop(page["id"], None)
-            detail = str(getattr(error, 'message', None) or error).strip()
+            detail = redact_error(getattr(error, 'message', None) or error)
             failed.append(f"page {page['id']}: {detail}")
     return metas, served, failed
 
