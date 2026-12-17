@@ -1,0 +1,5 @@
+# walk1410g: REQ-1410 re-run on a fresh install (my-gcp), journey.mjs from walk1410f (records POST /api/run)
+Build: v1.6.2 (dev 84967f117, same artifacts as walk1410f), installed through the workspace installer as scratch App inspire-c98-w1410g (install run via inspire_installer notebook, SUCCESS, App RUNNING/ACTIVE). No job of the App SP existed before the install (App did not exist); only unrelated CI jobs were active.
+Created for D-33 cleanup: App inspire-c98-w1410g; catalogs c98_inst1410g, c98_data1410g; workspace folders inspire-install-c98-w1410g, walks_w1410g; walk runs.
+REQ-1410 WAITING run 679457694204689 (walk1410a.mjs --tables c98_data1410g.fx.{customers,products,orders,payments}), results in /Workspace/Users/amr.ali@databricks.com/walks_w1410g/walk1410g_20261217T125438Z; takes ~10+ min.
+WAITING 679457694204689 on finish: export results folder, record REQ-1410 desktop/laptop rows (startCalls, run-figures, value/answers statuses), then D-33 cleanup (delete App, drop both catalogs CASCADE, delete both folders, re-verify)
