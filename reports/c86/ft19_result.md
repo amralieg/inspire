@@ -6,4 +6,5 @@ REQ-779 ON-DEV 1cf239b8a, c36537276 (value box and score box share ROW_BOX / BOX
 REQ-780 ON-DEV 9cc451ca2, 938d3f081, 641956d3c, e4e3cfd54 (ROI box, header card and wizard ROI row removed); tests c24RoiTune.ui.test.mjs + req611S6.ui.test.mjs 8/8 pass; closing grep: grep -w -i roi frontend/src has no hits (backend lib/valueProjection.js still computes roi_3y as data, shown nowhere)
 Pre-push: noCompanyNames 11/11 pass; notebook copies identical (cmp); bundle-agent-notebook leaves no diff; no frontend source change so no build needed.
 Assets created: none (no App, job, alert, dashboard or Genie space). No live walk (not requested). Destructive steps skipped: none.
-Code SHA: see last line.
+Code SHA: b5d01d017 (test); result line below.
+DONE b5d01d017
