@@ -427,7 +427,7 @@ class DeployScriptTest(unittest.TestCase):
         bin_dir = self.tmp / "bin"
         bin_dir.mkdir(exist_ok=True)
         cli_log, build_log = self.tmp / "cli.log", self.tmp / "build.log"
-        (bin_dir / "databricks").write_text('#!/usr/bin/env bash\n[[ " $* " == *" current-user "* ]] && echo \'{"userName": "me@example.test"}\'\n'
+        (bin_dir / "databricks").write_text('#!/usr/bin/env bash\n[[ " $* " == *" current-user "* ]] && echo \'{"userName": "me@example.com"}\'\n'
                                             '[[ " $* " == *" current-user "* ]] || echo "${@:3}" >> "$CLI_LOG"\n')
         (bin_dir / "python3").write_text(
             '#!/usr/bin/env bash\nif [[ "$1" == *installer/release.py ]]; then\n'
@@ -476,7 +476,7 @@ class DeployScriptTest(unittest.TestCase):
         stage_run = [i for i, line in enumerate(cli) if line.startswith("jobs submit") and i < len(cli) - 1]
         self.assertEqual(len(stage_run), 1)
         self.assertGreater(stage_run[0], max(i for i, line in enumerate(cli) if line.startswith("fs cp")))
-        self.assertIn("workspace import /Workspace/Users/me@example.test/inspire-install/inspire_stage_files", "\n".join(cli))
+        self.assertIn("workspace import /Workspace/Users/me@example.com/inspire-install/inspire_stage_files", "\n".join(cli))
 
     def test_a_large_file_without_a_volume_stops_before_any_import(self):
         run, cli, _ = self.run_script(("--tag", "v1.4.0"), big=True)

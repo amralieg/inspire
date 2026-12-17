@@ -231,10 +231,17 @@ jobs:
             echo "::error::LEAK_SCAN_PY secret is missing"
             exit 1
           fi
-          git fetch -q origin main
+          git fetch -q origin main dev
           scan="$RUNNER_TEMP/leak_scan.py"
           printf '%s' "$LEAK_SCAN_PY" | base64 -d > "$scan"
-          python "$scan" "$GITHUB_WORKSPACE" origin/main
+          # REQ-071: the tree is diffed against main as before; commit messages are read only for commits not yet on dev
+          # (history already on dev cannot be rewritten): the commits of this push, or of the branch or PR after origin/dev.
+          MESSAGE_BASE=origin/dev
+          if [ "${{ github.event_name }}" = push ] && [ "${{ github.ref }}" = refs/heads/dev ]; then
+            before="${{ github.event.before }}"
+            if git cat-file -e "$before^{commit}" 2>/dev/null; then MESSAGE_BASE="$before"; else MESSAGE_BASE=origin/main; fi
+          fi
+          python app/scripts/leak_scan_ci.py "$scan" "$GITHUB_WORKSPACE" origin/main "$MESSAGE_BASE"
       - if: ${{ !cancelled() }}
         name: notebook parses and both copies are identical
         working-directory: app/agent/tests
