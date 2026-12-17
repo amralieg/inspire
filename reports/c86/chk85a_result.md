@@ -2,3 +2,4 @@ C85-02/REQ-1285 FAIL-FIRST-PASS dev still lacked the fix (fix/c85_fixruncheck403
 C85-02 live walk BLOCKED not run: no scratch App installed (REQ-1088, time); coordinator to walk on my-aws. No App, job or grant created, nothing to clean up.
 C85-01 (Lakebase OAuth-scope 403, 427e7dfd0b on fix/c85_fixnonadmin403) NOT in this branch, not worked on.
 Lines: src ~+25 -10, tests ~+40 -2.
+DONE 5d5e943a82
