@@ -1,0 +1,144 @@
+{
+ "walk": "implement",
+ "session": "1797471507435449817",
+ "app": "https://inspire-c96-walk634w-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-17T01:48:50.134Z",
+ "rows": [
+  {
+   "id": "IMPL_submit",
+   "rag": "PASS",
+   "detail": "Build with these choices pressed | text: go/inspire v1.6.2 01 Start 02 Monitor 03 Review 04 Build 05 Run Live walk inspire_test_nonadmin AI: ready Build Every use case of this session. No MVP started yet Pick any use case in the list to start its MVP. 0 MVPS 0 BUILDING 0 READY 0 DATABRICKS AI NOTEBOOKS 4 NOT STARTED Not built (4) Pick one ",
+   "trail": [
+    {
+     "id": "I01_build",
+     "buttons": [
+      "go/inspire",
+      "01\nStart",
+      "03\nReview",
+      "04\nBuild",
+      "05\nRun",
+      "Match Duplicate Customer Records\nBELOW YOUR BAR",
+      "Prioritize Reactivation of Dormant Customers\nBELOW YOUR BAR",
+      "Forecast Regional Customer Growth\nBELOW YOUR BAR",
+      "Segment Customers by Region\nBELOW YOUR BAR",
+      "Start Use Case MVP with Genie",
+      "Use case details",
+      "Set rule"
+     ]
+    },
+    {
+     "id": "I02_list",
+     "buttons": [
+      "go/inspire",
+      "01\nStart",
+      "03\nReview",
+      "04\nBuild",
+      "05\nRun",
+      "Match Duplicate Customer Records\nBELOW YOUR BAR",
+      "Prioritize Reactivation of Dormant Customers\nBELOW YOUR BAR",
+      "Forecast Regional Customer Growth\nBELOW YOUR BAR",
+      "Segment Customers by Region\nBELOW YOUR BAR",
+      "Start Use Case MVP with Genie",
+      "Use case details",
+      "Set rule"
+     ]
+    },
+    {
+     "id": "I03_wizard",
+     "buttons": [
+      "Details",
+      "Close",
+      "Next"
+     ]
+    },
+    {
+     "id": "I100_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "Next"
+     ]
+    },
+    {
+     "id": "I101_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "3. Look",
+      "4. Build",
+      "Create new",
+      "Add to an existing one",
+      "Back",
+      "Next"
+     ]
+    },
+    {
+     "id": "I102_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "2. What",
+      "4. Build",
+      "Back",
+      "Next"
+     ]
+    },
+    {
+     "id": "I103_step",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "2. What",
+      "3. Look",
+      "+\nCalculate value\nat stake",
+      "Change What it builds",
+      "Change Alert",
+      "Change Data it reads in Advanced",
+      "Change First run in Advanced",
+      "Change Result table in Advanced",
+      "Change Target KPI",
+      "Change Hold back a share of records to measure impact",
+      "Change Keep it fresh in Advanced",
+      "Change App",
+      "Change timezone",
+      "Change failure emails",
+      "Change checks and plan",
+      "Back",
+      "All Good, Build it Now"
+     ]
+    },
+    {
+     "id": "I90_submitted",
+     "buttons": [
+      "Details",
+      "Close",
+      "1. How to build",
+      "2. What",
+      "3. Look",
+      "+\nCalculate value\nat stake",
+      "Change What it builds",
+      "Change Alert",
+      "Change Data it reads in Advanced",
+      "Change First run in Advanced",
+      "Change Result table in Advanced",
+      "Change Target KPI",
+      "Change Hold back a share of records to measure impact",
+      "Change Keep it fresh in Advanced",
+      "Change App",
+      "Change timezone",
+      "Change failure emails",
+      "Change checks and plan"
+     ]
+    }
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-17T01:49:30.045Z"
+}
