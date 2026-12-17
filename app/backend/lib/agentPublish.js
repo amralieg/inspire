@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { APP_DIR } = require('./appPaths');
 const { AGENT_NOTEBOOKS } = require('./inspireJobParams');
+const { accessDenied } = require('./permissionError');
 
 const AGENT_LIB = 'inspire_lib.py';
 const NOTEBOOK_NAMES = [AGENT_NOTEBOOKS.discover, AGENT_NOTEBOOKS.generate];
@@ -71,6 +72,40 @@ async function publishAgent({ dbFetch, host, token, folder, dir = APP_DIR }) {
   return { path: `${folder}/${AGENT_NOTEBOOKS.discover}` };
 }
 
+/** The pinned lib sha of each published notebook, or null when a notebook cannot be read: only a notebook that pins this build's lib is this build. */
+async function publishedPins(dbFetch, host, token, folder) {
+  const out = [];
+  for (const n of NOTEBOOK_NAMES) {
+    const r = await dbFetch(host, token, `/api/2.0/workspace/export?path=${encodeURIComponent(`${folder}/${n}`)}&format=JUPYTER`);
+    if (!r.ok) return null;
+    const pins = pinsOf(Buffer.from((await r.json()).content || '', 'base64'));
+    out.push(pins.length === 1 ? pins[0] : null);
+  }
+  return out;
+}
+
+/**
+ * REQ-1396: a signature-driven re-publish (not an explicit one) by a user without Edit on the installer's notebooks reuses the
+ * published notebook only when it is this build (both notebooks pin the bundled inspire_lib.py). A different build is never run:
+ * the caller is told which right the folder needs.
+ */
+async function publishOrReuse({ dbFetch, host, token, folder, dir = APP_DIR, explicit = false }) {
+  try {
+    return { ...(await publishAgent({ dbFetch, host, token, folder, dir })), reused: false };
+  } catch (err) {
+    if (explicit || !accessDenied(err)) throw err;
+    const nb = `${folder}/${AGENT_NOTEBOOKS.discover}`;
+    const st = await dbFetch(host, token, `/api/2.0/workspace/get-status?path=${encodeURIComponent(nb)}`);
+    if (!st.ok || (await st.json()).object_type !== 'NOTEBOOK') throw err;
+    const lib = sha256(readAgent(dir)[AGENT_LIB]);
+    const pins = await publishedPins(dbFetch, host, token, folder);
+    if (!pins || pins.some((p) => p !== lib)) {
+      throw new Error(`The notebooks in ${folder} are not this build of Inspire, and you do not have the Edit permission on ${folder} to update them. Ask a person with Edit on ${folder} to run the installer or republish the notebook, then try again. (${(err && err.message) || err})`);
+    }
+    return { path: nb, reused: true };
+  }
+}
+
 /** destination_path may be the notebook path (…/inspire_discover) or its folder; return the folder. */
 function agentFolderOf(p) {
   const t = String(p).replace(/\/+$/, '');
@@ -78,4 +113,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, publishOrReuse, agentFingerprint, AGENT_FILES, AGENT_LIB };

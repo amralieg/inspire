@@ -12551,7 +12551,8 @@ GENIE_SQL_NESTING_RULE = ("Spark rejects a window function inside an aggregate, 
                           "CANNOT_CONVERT_COLUMN_INTO_BOOL. The condition of `F.when` is a Column, `F.when(F.col('closed'), value)`, "
                           "never a column name such as `F.when('closed', value)`, which raises NOT_COLUMN; a condition written as SQL "
                           "text goes through `F.expr('days > 0')`. Count the rows that meet a condition with "
-                          "`F.count_if(condition)`, which gives 0 when none do, never `F.sum(condition.cast('int'))` or "
+                          "`F.count_if(condition)`, which gives 0 when none do, never `F.sum(condition)` (Spark cannot sum a True/False "
+                          "column: DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE), `F.sum(condition.cast('int'))` or "
                           "`F.sum(F.when(condition, 1))`, which give NULL when the condition is NULL on every row of a group, and wrap "
                           "any other sum whose answer over no value is 0 in `F.coalesce(..., F.lit(0))`. Name every field of a struct "
                           "that goes into an array, a `when` or a union with another struct, `F.struct(F.lit('after as_of_date')"
@@ -13322,7 +13323,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "75a93bec23cbbbdbba016b1121192919bd1bc6de7c41bf6c3e04ec476757f311", "size": 2051028}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "1d41b8cc8dfd73709286349095f8f193117aa6aa75aef34ac590fdde7b74d05b", "size": 303265}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "7e353364d34c1deab16902ff1251fa0acd93dcc54f4bcea557d1d1ded32710ff", "size": 2051028}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "1d41b8cc8dfd73709286349095f8f193117aa6aa75aef34ac590fdde7b74d05b", "size": 303265}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -23756,6 +23757,34 @@ def implement_install_problems(cells) -> list:
     return problems
 
 
+_IMPLEMENT_BOOLEAN_METHODS = ("isNull", "isNotNull", "isin", "like", "rlike", "startswith", "endswith", "contains", "between", "isNaN")
+
+
+def _implement_is_boolean_column(node) -> bool:
+    if isinstance(node, (ast.Compare, ast.BoolOp)) or (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Not, ast.Invert))):
+        return True
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.BitAnd, ast.BitOr)):
+        return _implement_is_boolean_column(node.left) or _implement_is_boolean_column(node.right)
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _IMPLEMENT_BOOLEAN_METHODS
+
+
+def implement_boolean_sum_problems(cells) -> list:
+    problems = []
+    for label, source in cells:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and node.args and isinstance(node.func, (ast.Attribute, ast.Name))
+                    and (node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id) == "sum"
+                    and (isinstance(node.func, ast.Name) or (isinstance(node.func.value, ast.Name) and node.func.value.id == "F"))
+                    and _implement_is_boolean_column(node.args[0])):
+                problems.append(f"{label} line {node.lineno} sums a True/False condition, which Spark rejects with "
+                                "DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE: count the rows with F.count_if(condition), or sum "
+                                "F.when(condition, 1).otherwise(0)")
+    return problems
+
+
 def implement_denial_catch_problems(cells) -> list:
     problems = []
     for label, source in cells:
@@ -24370,6 +24399,11 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
             if None not in value.keys and "status" not in keys:
                 problems.append(f"{where} line {node.lineno} returns a dict with no 'status', so it is not an outcome: return "
                                 f"{IMPLEMENT_OUTCOME_SHAPE}")
+            for key, item in zip(value.keys, value.values):
+                if (isinstance(key, ast.Constant) and key.value == "status" and isinstance(item, ast.Constant)
+                        and isinstance(item.value, str) and item.value not in ("written", "stopped")):
+                    problems.append(f"{where} line {node.lineno} returns the status {item.value!r}, which is neither 'written' nor "
+                                    f"'stopped', so the run reads it as no outcome: return {IMPLEMENT_OUTCOME_SHAPE}")
     if _implement_falls_through(function.body):
         problems.append(f"{where} can reach its end without a return, so that path gives no outcome: end every path with a return "
                         f"of {IMPLEMENT_OUTCOME_SHAPE}")
@@ -27561,7 +27595,7 @@ def implement_served_pages(shell, headers: dict, problem, errors: tuple) -> tupl
             served[page["id"]] = implement_served_page(metas[page["id"]], problem, implement_served_rows(shell, headers, page))
         except errors as error:
             metas.pop(page["id"], None)
-            detail = str(getattr(error, 'message', None) or error).strip()
+            detail = redact_error(getattr(error, 'message', None) or error)
             failed.append(f"page {page['id']}: {detail}")
     return metas, served, failed
 
@@ -28065,8 +28099,7 @@ def implement_vision_endpoints() -> list:
 
 def implement_vision_verdict(reply) -> tuple:
     content = ((((reply or {}).get("choices") or [{}])[0] or {}).get("message") or {}).get("content")
-    text = content if isinstance(content, str) else "".join(str(part.get("text") or "") for part in content or []
-                                                           if isinstance(part, dict) and part.get("type") == "text")
+    text = chat_content_text(content)
     cleaned = clean_json_response(text, want=dict) if text else ""
     try:
         parsed = json.loads(cleaned) if cleaned else None
@@ -60394,6 +60427,23 @@ class JobLauncher:
     def tag_fields_to_remove(live, tags):
         return ["tags"] if set(live or {}) - set(tags or {}) else None
     @staticmethod
+    def stale_run_as(w, job_id):
+        """C98-DELEGATE-PRINCIPAL: a reused job keeps the principal that created it. When that App, builder or person is gone,
+        every scheduled run fails with "Delegating principal ... is not a member of workspace". Returns the RunAs of the identity
+        running now when the job's own run-as differs from it (or is missing), else None so a job already running as it is left alone."""
+        try:
+            me = str(w.current_user.me().user_name or "").strip()
+            if not me:
+                return None
+            job = w.jobs.get(job_id=job_id)
+        except Exception:
+            return None
+        live = str(getattr(job, "run_as_user_name", None) or "").strip()
+        if live == me:
+            return None
+        from databricks.sdk.service import jobs as _ra_jobs
+        return _ra_jobs.JobRunAs(user_name=me) if "@" in me else _ra_jobs.JobRunAs(service_principal_name=me)
+    @staticmethod
     def _live_settings(w, job_id, job_name):
         try:
             return getattr(w.jobs.get(job_id=job_id), "settings", None)
@@ -60474,6 +60524,10 @@ class JobLauncher:
                     _extra["schedule"] = _schedule
                 _live_tags = getattr(_live, "tags", None)
                 _tags = JobLauncher.merged_tags(_live_tags, self.job_tags, replaced=JobLauncher.RUN_OWNED_TAG_KEYS)
+                _run_as = JobLauncher.stale_run_as(w, _existing_job_id)
+                if _run_as is not None:
+                    _extra["run_as"] = _run_as
+                    print(f"Job {_job_name} ran as a principal that is not in this workspace; it now runs as the identity of this run.")
                 w.jobs.update(job_id=_existing_job_id, new_settings=_jl_jobs.JobSettings(name=_job_name, tags=_tags, tasks=[task], timeout_seconds=JobLauncher.RUN_TIMEOUT_S, **_extra),
                               fields_to_remove=JobLauncher.tag_fields_to_remove(_live_tags, _tags))
                 _job_id = _existing_job_id
@@ -66273,7 +66327,7 @@ class JobLauncher:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
-                + implement_summary_call_problems(cells)
+                + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
                 + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
                 + implement_grouping_problems(cells, grouping)

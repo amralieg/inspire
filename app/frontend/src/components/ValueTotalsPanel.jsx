@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { moneyText } from './ValueBox';
 import ValueInfo from './ValueInfo';
 import Badge from './ui/Badge';
@@ -160,11 +161,12 @@ export function RunValuePanel({ run, useCases, nameOf, counts }) {
 }
 
 // All runs: reply = C6 without session_id: { runs, all, truncated }. REQ-487: the number only, no per-run list.
-export function AllRunsValuePanel({ reply, total = 0 }) {
+export function AllRunsValuePanel({ reply, total = 0, onClose }) {
   const all = reply.all || { totals: [] };
   return (
-    <section aria-label="Value across runs" data-value-all-panel="" data-value-overall="" className="mb-4 rounded-xl border border-border bg-surface p-4">
-      <h2 className="text-base font-bold text-text-primary">Business value across all runs</h2>
+    <section aria-label="Value across runs" data-value-all-panel="" data-value-overall="" className="relative mb-4 rounded-xl border border-border bg-surface p-4">
+      {onClose && <button type="button" aria-label="Close value across all runs" onClick={onClose} className="absolute right-3 top-3 rounded p-1 text-text-secondary hover:bg-bg-subtle hover:text-text-primary"><X size={16} aria-hidden="true" /></button>}
+      <h2 className="pr-8 text-base font-bold text-text-primary">Business value across all runs</h2>
       {reply.truncated && total > (reply.cap || (reply.runs || []).length) && <p className="text-[12px] text-text-secondary">{`The total counts only the newest ${reply.cap || (reply.runs || []).length} of ${total} runs`}</p>}
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <TotalBox label="ALL RUNS" totals={all.totals || []} sub={statusCounts(all.n_calculated ?? 0, all.n_estimated ?? 0)} />
