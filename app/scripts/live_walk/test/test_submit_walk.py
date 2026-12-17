@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec
+from submit_walk import job_spec, CLASSIC_MAX_WORKERS
 
 
 class JobSpec(unittest.TestCase):
@@ -9,6 +9,23 @@ class JobSpec(unittest.TestCase):
         t = job_spec("n", "/Workspace/x", "https://app", "s.mjs", ["--row", "genie"])["tasks"][0]
         self.assertEqual(t["max_retries"], 0)
         self.assertEqual(t["spark_python_task"]["parameters"][-2:], ["--row", "genie"])
+
+    # REQ-761-c27: a walk that cannot run on serverless runs on an ephemeral job cluster (created by the submit, gone after the run),
+    # autoscaled up to a stated cap so parallel walks do not each pay for a cluster.
+    def test_classic_walk_uses_an_ephemeral_capped_job_cluster(self):
+        spec = job_spec("n", "/Workspace/x", "https://app", "s.mjs", [], classic={"node_type_id": "nt", "spark_version": "sv", "max_workers": 99})
+        t = spec["tasks"][0]
+        self.assertEqual(t["new_cluster"]["autoscale"], {"min_workers": 1, "max_workers": CLASSIC_MAX_WORKERS})
+        self.assertEqual((t["new_cluster"]["node_type_id"], t["new_cluster"]["spark_version"]), ("nt", "sv"))
+        self.assertNotIn("environment_key", t)
+        self.assertNotIn("environments", spec)
+        self.assertEqual(t["max_retries"], 0)
+
+    # must keep: without --classic the walk stays on serverless (environment version 4) with no cluster.
+    def test_default_walk_stays_serverless(self):
+        spec = job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])
+        self.assertEqual(spec["environments"][0]["spec"]["client"], "4")
+        self.assertNotIn("new_cluster", spec["tasks"][0])
 
 
 if __name__ == "__main__":

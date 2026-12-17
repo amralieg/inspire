@@ -591,7 +591,7 @@ def test_an_error_the_shell_raises_after_reading_a_row_comes_back_without_the_ro
             return {"columns": [], "rows": [{"v": secret}]}
 
     core = types.SimpleNamespace(**{k: getattr(modules["shell_core"], k) for k in ("SETTINGS_FILE", "PAGES_DIR", "HttpError", "CHECK_FAILED", "CHECK_DESIGN",
-                                                                                         "CHECK_SLOW", "CHECK_NOTE")}, Shell=Shell)
+                                                                                         "CHECK_SLOW", "CHECK_NOTE", "served_filter_problem")}, Shell=Shell)
     inst = _with_workspace(_inspire(agent_ns, FakeSpark()))
     work = tmp_path / "work"
     work.mkdir()
@@ -664,7 +664,7 @@ def test_the_check_reads_lakebase_rows_through_the_same_watch(agent_ns, tmp_path
             return {"columns": [], "rows": [{"v": secret}, {"v": "n01_u01"}]}
 
     core = types.SimpleNamespace(**{k: getattr(modules["shell_core"], k) for k in ("SETTINGS_FILE", "PAGES_DIR", "HttpError", "CHECK_FAILED", "CHECK_DESIGN",
-                                                                                         "CHECK_SLOW", "CHECK_NOTE")}, Shell=Shell)
+                                                                                         "CHECK_SLOW", "CHECK_NOTE", "served_filter_problem")}, Shell=Shell)
     inst = _with_workspace(_inspire(agent_ns, FakeSpark()))
     work = tmp_path / "work"
     work.mkdir()
