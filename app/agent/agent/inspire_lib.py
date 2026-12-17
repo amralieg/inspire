@@ -4017,7 +4017,7 @@ def setup_logging(output_dir):
         os.makedirs(output_dir, exist_ok=True)
     except (PermissionError, OSError):
         pass  # re-raised implicitly below if we can't write anywhere
-    # B14: defensive stale-file removal — prior partial init on a warm-reused Serverless container can leave log.txt with restrictive perms, causing EACCES on FileHandler mode='w' when session_id is user-supplied and reused across re-runs.
+    # B14: remove a stale log file first: a warm Serverless container can leave it unwritable (EACCES) when a session id is reused.
     if os.path.isfile(log_file_path):
         try:
             os.chmod(log_file_path, 0o644)
@@ -13330,7 +13330,7 @@ IMPLEMENT_RESULT_HISTORY_SOURCE = inspire_notebook_asset("result_history")
 exec(compile(IMPLEMENT_RESULT_HISTORY_SOURCE, "<inspire_result_history>", "exec"), globals())
 
 
-# Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of the pinned result_history asset).
+# Match Use Cases (the agent reads and writes these tables; no generated notebook runs them, so they stay out of result_history).
 MATCH_INPUT_TABLE = "__inspire_match_input"
 MATCH_TABLE = "__inspire_match"
 MATCH_DECISION_TABLE = "__inspire_match_decision"
@@ -29414,7 +29414,7 @@ def implement_page_rules(outputs: dict, name: str, label: str, kinds=(), not_dra
 
 
 def implement_left_out_companions(shell_sql, page: dict, written) -> list:
-    # A layout kept with the views of unwritten companions left out (_implement_app_layout) cannot be asked to read them: the page check skips them.
+    # A layout kept without the views of unwritten companions cannot be asked to read them: the page check skips them.
     result = page.get("result_table")
     have = {str(t).lower() for t in written or ()}
     return [c for c in (inspire_shell_facts.companion(result, s) for s in shell_sql.layout_contract(page)) if c.lower() not in have] if result and page.get("layout") else []
@@ -29829,8 +29829,8 @@ def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool
                 + implement_driver_problems(page, shell_sql))
     problems += implement_page_fanout_problems(page, result, many, real, shell_sql.RECORDS_DATASET) if result and many else []
     texts = [str(d.get("sql") or "") for d in page["datasets"]]
-    # REQ-250: the result table's companions (and their live, candidate and versioned forms) are the use case's, through implement_use_case_table.
-    # FX-71 (REQ-264): with written_only the contract companions count only when the run wrote them (they are in allowed then); one the run has not written is named as that.
+    # REQ-250: the result table's companions (and their live, candidate and versioned forms) are the use case's, via implement_use_case_table.
+    # FX-71 (REQ-264): with written_only the contract companions count only once the run wrote them.
     reads = implement_written_reads(allowed, result) if written_only else implement_use_case_reads(allowed, result)
     unknown = _implement_unknown_tables(texts, reads)
     unwritten = [u for u in unknown if implement_use_case_table(u, implement_app_result_reads(result))] if written_only else []
@@ -34843,7 +34843,7 @@ def implement_app_mark_protected(files: dict, protected: dict, blocked=()) -> di
 
 
 def implement_app_mark_sources(files: dict, read_tables, skip=()) -> dict:
-    # SEC-01 W6: the App settings list every source table the pages read (never the result table), so the shell can check the viewer reads them.
+    # SEC-01 W6: the App settings list every source table the pages read (never the result table), for the viewer-read check.
     if IMPLEMENT_APP_SETTINGS_FILE not in files:
         return files
     settings = json.loads(files[IMPLEMENT_APP_SETTINGS_FILE])
@@ -34951,8 +34951,8 @@ def implement_use_case_reads(allowed, result_table) -> list:
 
 
 def implement_written_reads(allowed, result_table) -> list:
-    # FX-71 (REQ-264, REQ-250): the one list the page, dashboard and alert checks read from: the allowed tables (the layout's companions are in it
-    # once the run wrote them) and the result's base companions, which the notebook writes with the result. A contract companion the run has not
+    # FX-71 (REQ-264, REQ-250): the one list the page, dashboard and alert checks read from: the allowed tables (with the layout's companions
+    # once the run wrote them) and the result's base companions. A contract companion the run has not
     # written is not in it, so no page, dashboard or alert reads a table that is not there.
     return list(dict.fromkeys(list(allowed or ()) + implement_companion_tables(_implement_plain_table(result_table or ""))))
 
@@ -64476,7 +64476,7 @@ class JobLauncher:
             spec["outputs"].update(names)
             changed.update(names)
         if scope_chosen:
-            # The saved Statement carries the Discover run's scope text: the build's scope replaces it before any Databricks AI instruction is written.
+            # The saved Statement carries the Discover run's scope text; the build's scope replaces it.
             row = implement_chosen_scope_row(row.asDict() if hasattr(row, "asDict") else row, self._row_to_uc(row),
                                              lambda uc: self._genie_involved_tables(uc))
         if not str(use_case.get("genie_instruction") or "").strip():
@@ -66006,7 +66006,7 @@ class JobLauncher:
                 "those rows and return status 'written', then run it again")
 
     def _implement_data_shortfall_text(self, data) -> str:
-        # REQ-295: the readiness reason the data gate recorded (for example 'Too few usable numeric features exist (2); at least 3 are needed'),
+        # REQ-295: the readiness reason the data gate recorded (e.g. 'Too few usable numeric features exist (2)'),
         # so an acceptance failure on that data names its cause.
         data = data if isinstance(data, dict) else {}
         if str(data.get("state") or "") not in ("short", "unreliable"):
@@ -76075,7 +76075,7 @@ def main():
     except Exception:
         pass
 
-    # B15: fire the launcher gate for ANY interactive run (regardless of widget-persisted session_id) — Databricks widgets persist their last-set value across kernel restarts, so a prior job-spec run's SID can leak into a subsequent interactive run and bypass the launcher, forcing in-process execution with a stale session_id (B14 amplifier). Only skip the gate when we are an inner job (job context AND widget-provided SID) or when the child marker is present.
+    # B15: fire the launcher gate for ANY interactive run: a widget keeps its last value across kernel restarts, so a prior job run's session id can leak in.
     _is_job_context = _detect_is_job_context()
     _should_fire = _should_fire_launcher_gate(_is_job_context, _raw_session_id_from_widget, _child_marker_from_widget)
     _launcher_source = "Inspire App" if _raw_session_id_from_widget else "Inspire Notebook"
@@ -76271,7 +76271,7 @@ def main():
     output_language_str = dbutils.widgets.get("12_documents_languages")
 
     # --- Inspire Session ID (optional - auto-generated if empty) ---
-    # B15: read from the launcher-gate-post-value, not the raw widget, so that when the gate cleared a persisted-widget SID (interactive fallback path) we don't accidentally re-inherit the stale value.
+    # B15: read the launcher-gate value, not the raw widget, so a session id the gate cleared is not inherited again.
     user_session_id = _raw_session_id_from_widget
 
     # --- Generate Databricks AI Instruction For (text: 'all' or non-negative integer) ---
