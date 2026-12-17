@@ -6,4 +6,4 @@ REQ-602 ON-DEV adc102c0f: d4Domains T-602-01/02/03 and t587Ui05Links T-602-01 (p
 REQ-603 ON-DEV bc8d5b447: t587Ui05Links 'REQ-603: /api/relationships is asked once Classify has finished, before Next' pass; StartWizard.jsx keeps Links mounted from then on
 REQ-604 ON-DEV ea39c6dba: d4Domains T-604-01 (9,000 tables chunked, retry, skip note, dedupe line), T-604-01b; backend scopeDomains.test.js; pass
 Not verified here: live behaviour on an installed build (rows were reopened after walks graded label-only); the walk builder must run a live walk for each row.
-DONE fa229704c
+DONE cc2193554
