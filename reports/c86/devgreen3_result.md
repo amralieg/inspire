@@ -6,4 +6,4 @@
 5 backend Swagger UI pinned 5.18.2 NO CHANGE NEEDED: passes in both CI runs (50038280087, 50083548261) and locally (backendPaths.test.js 4 passed).
 Also red in run 50083548261, not in this task, untouched: RC6-B-10, REQ-806 slow CPU, dir/physical-side text box test, Request access destination, REQ-628 (fixed on devgreen2 444e1fdad), the 4 backend 403 tests.
 Checks: noCompanyNames 11 passed; notebook cmp ok; bundle script no diff. No Apps, jobs, alerts, dashboards or Genie spaces created.
-WAITING none: next step is a full CI run on serverless by the coordinator.
+DONE d4cfe67d2
