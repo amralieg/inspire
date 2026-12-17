@@ -6,4 +6,4 @@ J_ALL PASS journey.mjs rc=0 desktop 1440x900 (run 578552921360193 and, with the 
 J_ALL PASS journey.mjs rc=0 laptop 1280x800 (run 713213846603747), J01-W09 + M01 PASS, results walks_c98/fixjourney1l_20261217T105130Z
 NOT CHECKED: served asset hash vs build, per-row screenshot review (shots are in the result folders), root cause of the old W09 no-navigation (not reproduced; may be the old build).
 D-33: deleted App, 3 Discover jobs (2 runs cancelled), 3 schemas (install, stage volume, 4 fixture tables), install folder; re-verified 0 left. Build branch origin/scratch-build/c98_fixjourney1 and draft release remain (coordinator may delete).
-DONE f0ced2536
+DONE 25d6a87c2
