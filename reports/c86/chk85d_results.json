@@ -1,0 +1,1412 @@
+{
+ "walk": "walk406",
+ "tables": [
+  "c97_chk85d_fix.revoke_demo.fruit"
+ ],
+ "hook": true,
+ "app": "https://inspire-c97-chk85d-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-17T04:47:20.618Z",
+ "rows": [
+  {
+   "id": "REQ-406_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-407_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_desktop",
+   "viewport": "desktop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-409_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-1285_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "HOOK-pickable_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "HOOK-revoke_desktop",
+   "viewport": "desktop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "desktop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-406_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-407_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-408_laptop",
+   "viewport": "laptop",
+   "rag": "FAIL",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-409_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "REQ-1285_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "HOOK-pickable_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  },
+  {
+   "id": "HOOK-revoke_laptop",
+   "viewport": "laptop",
+   "rag": "PASS",
+   "error": "",
+   "facts": {
+    "viewport": "laptop",
+    "regrant": "SUCCEEDED",
+    "assets": [
+     "index-DoV6aKth.js",
+     "index-DW2VG1eW.css",
+     "ImplementWizard-DhFHSPka.css"
+    ],
+    "pickableBefore": [
+     true
+    ],
+    "revoke": [
+     "SUCCEEDED REVOKE ALL PRIVILEGES ON TABLE c97_chk85d_fix.revoke_demo.fruit FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON SCHEMA c97_chk85d_fix.revoke_demo FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`",
+     "SUCCEEDED REVOKE SELECT ON CATALOG c97_chk85d_fix FROM `e609cc11-ab7d-4e29-8f57-5df91efdb09c`"
+    ],
+    "showGrantsAppSp": [
+     {
+      "on": "TABLE c97_chk85d_fix.revoke_demo.fruit",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": []
+     },
+     {
+      "on": "SCHEMA c97_chk85d_fix.revoke_demo",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     },
+     {
+      "on": "CATALOG c97_chk85d_fix",
+      "state": "SUCCEEDED",
+      "error": "",
+      "rows": [
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "BROWSE",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE CATALOG",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ],
+       [
+        "e609cc11-ab7d-4e29-8f57-5df91efdb09c",
+        "USE SCHEMA",
+        "CATALOG",
+        "c97_chk85d_fix"
+       ]
+      ]
+     }
+    ],
+    "revokeProven": true,
+    "checkStatus": 403,
+    "checkHasPermissions": true,
+    "checkBodyKeys": [
+     "unreadable",
+     "request",
+     "permissions",
+     "error"
+    ],
+    "checkBody": "{\"unreadable\":[\"c97_chk85d_fix.revoke_demo.fruit\"],\"request\":\"inspire\",\"permissions\":[{\"statements\":[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"],\"instructions\":[],\"steps\":[],\"principal\":\"e609cc11-ab7d-4e29-8f57-5df91efdb09c\",\"why\":\"Discover reads c97_chk85d_fix.revoke_demo.fruit as the go/inspire App, which cannot read it yet.\",\"principal_name\":\"the go/inspire App (inspire-c97-chk85d)\"},{\"statements\":[\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`",
+    "shownKey": "[\"GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\",\"GRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`\"]",
+    "bundleHasFix": true,
+    "dialogOpen": true,
+    "nextDisabledBehind": true,
+    "title": "Permission Required",
+    "requestBtn": 1,
+    "copyBtn": 1,
+    "sql": "GRANT USE CATALOG ON CATALOG `c97_chk85d_fix` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT USE SCHEMA ON SCHEMA `c97_chk85d_fix`.`revoke_demo` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT SELECT ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;\nGRANT READ METADATA ON TABLE `c97_chk85d_fix`.`revoke_demo`.`fruit` TO `e609cc11-ab7d-4e29-8f57-5df91efdb09c`;",
+    "schemaLevel": false,
+    "tableLines": 1,
+    "dialogClosed": true,
+    "wizardStillOpen": true,
+    "backEnabled": true,
+    "note": "You can read 0 of 1 table. 1 need access: c97_chk85d_fix.revoke_demo.fruit. Request Access first, or choose other tables you can read.\n\nRequest Access\nLeave them out"
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "403 POST /api/run/check"
+   ]
+  }
+ ],
+ "finished": "2026-12-17T04:48:29.415Z"
+}
