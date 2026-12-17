@@ -9,3 +9,4 @@ REQ-312 FIXED e80ada8d6. Proof run on dev: installer test_release.py + test_c51_
 REQ-320 SUPERSEDED: umbrella ask ("make the E2E journey smooth"), ledger says not in RC2 scope; the journey reds are tracked by C79-JOURNEY-RED (REQ-1137, REQ-1454; latest e098fb28f). Close as an umbrella; no code of its own.
 OBSERVATION (not a row): agent/tests/unit/v198_notebook_assets_out_test.py::test_no_notebook_copy_holds_the_app_shell_or_the_kind_registry_and_each_stays_under_its_size_cap FAILS on dev: notebook is 5,905,109 bytes, inside the 100,000 headroom of the 6,000,000 cap. Not changed (decided test); coordinator should log an issue. Also v140_implement_test.py passed here (512 passed with fx108), although the rc.2 commit lists 8 known failures.
 Also run: notebook sync checks above; noCompanyNames not run (no src change).
+DONE 8fe88821b
