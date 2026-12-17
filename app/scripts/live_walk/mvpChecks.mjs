@@ -17,12 +17,12 @@ export function mvpPageData({ summary = '', alerts = [] }) {
   return { rag: 'PASS' };
 }
 
-// E2E-01 spec (app/docs/requirements/ledger.md): "run MVP -> App/dashboard/Genie/alert green". Green = App Running, Genie Agent Live, no asset in an error state.
+// E2E-01 spec (app/docs/requirements/ledger.md): "run MVP -> App/dashboard/Genie/alert green". Green = App Running, Dashboard Published, Genie Agent Live, an Alert present and OK, Triggered or Not checked yet, no asset in an error state.
 export function mvpAssetsGreen({ body = '' }) {
   const text = body.replace(/\s+/g, ' ');
   const bad = ASSET_BAD.exec(text);
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}"` };
-  const missing = [['App', /App\W{0,6}Running\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i]].filter(([, re]) => !re.test(text)).map(([n]) => n);
+  const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
   if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}` };
   return { rag: 'PASS' };
 }
