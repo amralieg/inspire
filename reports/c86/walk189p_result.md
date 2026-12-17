@@ -1,0 +1,7 @@
+# walk189p (REQ-189 R07 vibe rebuild): fresh App inspire-c96-walk189p on my-uae, build dev 09b029362 (branch merged with dev, local release v1.6.2)
+R01 PASS install: installer run 931821203903341 TERMINATED SUCCESS (fresh App, so no App SP job could be running); App https://inspire-c96-walk189p-3642885996758754.14.azure.databricksapps.com RUNNING; build assets index-J3Ai4Lw_.js, index-TPI-6sWg.js, index-DW2VG1eW.css (served-hash check in the walk rows below).
+Fixture: amrali_semunity.c96_walk189p_fx (customers 200, products 40, orders 1500, order_items 4000); walk SP and App SP granted USE CATALOG/BROWSE on amrali_semunity and USE SCHEMA/SELECT on the fixture schema.
+Created, to delete (D-33): App inspire-c96-walk189p; schema amrali_semunity.c96_walk189p_fx; workspace folders /Users/amr.ali@databricks.com/inspire-install-c96walk189p and /Workspace/Users/amr.ali@databricks.com/walks189p; walk-SP and App-SP grants above; Discover session rows in inspire_01._inspire; local folder /home/amr.ali/c96w/walk189p.
+Discover start walk run 724174353154797 (journey.mjs --phase start --ttfuc, desktop) submitted, results in /Workspace/Users/amr.ali@databricks.com/walks189p/j189p_20261217T020448Z.
+Not worked on yet: Build MVP, R07 vibe and rebuild, laptop 1280x800, cleanup.
+WAITING 724174353154797 read results.json (session id, W09); then mvp.mjs --session <id> (Build MVP, one use case), after it SUCCESS run walk for R07 vibe + Rebuild with 1 vibe, then rebuild-wait, R07 checks both viewports, cleanup.
