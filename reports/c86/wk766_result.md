@@ -1,12 +1,14 @@
 # wk766 result (REQ-766, REQ-768, REQ-769, REQ-770)
-Build: origin/dev 202b7719d plus regenerated discover/generate notebooks (dev shipped them pinning a stale inspire_lib sha256, so the release build failed). Agent v1.6.2. Served asset index-C_2FrWdO.js equals the local frontend build.
-App: inspire-c98-wk766 on my-gcp (scratch), installed through the workspace installer run 356672193090416 (TERMINATED SUCCESS). Assets tar reused from an earlier install of the same version (public PyPI file host is blocked by the egress firewall; not worked around).
-Probe run 1109561488687199: /api/defaults 200, agentVersion v1.6.2, sessions endpoint 200 (fresh install: no finished run yet).
-Journey start run 382406859870323 (fixture tables, launches discovery) is running; the walk walkwk766.mjs then runs on its session.
-Issue (High, found on dev): app/agent/agent/inspire_discover.ipynb and inspire_generate.ipynb were stale versus inspire_lib.py; release.py build fails. Fixed on this branch by gen_notebooks.py write.
-REQ-766 BLOCKED not yet walked (One by one lives in the agent app shell, route to it from the Use cases page not found yet)
-REQ-768 BLOCKED not yet walked
-REQ-769 BLOCKED not yet walked
-REQ-770 BLOCKED not yet walked
-Cleanup due (D-33): App inspire-c98-wk766, install folder inspire-install-c98-wk766, schema amrali_cat.c98_wk766_inst, walk folders walks_wk766.
-WAITING 382406859870323 when it ends, read its session id from results.json, then submit walkwk766.mjs wk766 -- --session <id>
+Build: origin/dev 202b7719d plus regenerated discover/generate notebooks (dev shipped them pinning a stale inspire_lib sha256, so release.py build failed; fixed by gen_notebooks.py write, commit 6a8e51852). Agent v1.6.2.
+App: inspire-c98-wk766 on my-gcp, https://inspire-c98-wk766-8259555029405006.gcp.databricksapps.com, installed through the workspace installer (run 356672193090416, SUCCESS). No job of its service principal existed before install (App was new). Assets tar reused from an earlier install of the same version because the public PyPI file host is blocked by the egress firewall (not worked around).
+Proofs: /api/defaults 200, agentVersion v1.6.2 (probe run 1109561488687199); served asset index-C_2FrWdO.js equals the local frontend build; journey start run 382406859870323 passed W01..W09 + M01 (setup wizard completed by the walk, session 1797528263592919385, discovery job run 1031530190246337 SUCCESS). Walk run 843071813208714 (walkwk766.mjs, both viewports, console/page/4xx-5xx = 0). Screenshots: reports/c86/wk766_shots/REQ-<n>_<viewport>.png.
+Not proven: the wizard-skipped flag of /api/defaults was not printed by the probe (only status 200 and version).
+
+REQ-766 BLOCKED 1440x900 and 1280x800 not walked: "One by one" and "Mark done" live in the agent app shell (agent/agent/app_shell/web, Page.jsx work-mode toggle), and I found no route to it from the Use cases page in the main frontend in the time budget.
+REQ-768 FAIL 1440x900 and 1280x800: clicked Edit value on the first calculated use case; formula inputs are generic estimates ("1,200 Times the task is done per year", "$2.5M Spend this touches per year", "10 People whose work gets faster"), none names a record count read from the data; no flat 1,000,000 though. Shots REQ-768_*.png.
+REQ-769 BLOCKED both viewports: selected all use cases, clicked "Calculate value for N" and the dialog start; in 20 s no progressbar appeared and the total stayed "$187K, 2 reviewed calculations", so the bulk run did not start from my steps (walker issue not excluded). Needs a second walk with the dialog step fixed. Shots REQ-769_*.png.
+REQ-770 BLOCKED both viewports: value Edit measured 51x24 px, padding 5px, radius 10px; the use case name Edit button was not located by my selector (/^Edit (name|use case)/), so no comparison. Code check only: both use EDIT_BTN from UseCaseNameEditor.jsx. Shots REQ-770_*.png.
+
+Cleanup (D-33): App inspire-c98-wk766 deleted (owned_cleanup.py), workspace folders inspire-install-c98-wk766 and walks_wk766 deleted, fixture grant for the App SP removed. Left, needs a destructive step by Amr: schema amrali_cat.c98_wk766_inst (created by the installer) and its tables.
+Issue (High, found on dev): stale generated notebooks vs inspire_lib.py (release build failed). Not worked: Medium and below.
+BLOCKED REQ-766, REQ-769, REQ-770 not walked; REQ-768 FAIL; next: fix walk selectors for bulk start and name Edit, find the Match route, reinstall and rerun
