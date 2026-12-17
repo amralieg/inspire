@@ -5,4 +5,9 @@ REQ-1396-CHATMODEL NOT RUN generate_demo_data step must finish SUCCESS with list
 REQ-1396-R-FIX NOT RUN v169 redacted page read error: proven by unit tests only so far
 SCRATCH to delete (D-33): App inspire-c97-walk1396a, catalog c97_walk1396a, workspace folder inspire-install-c97-1396a; nothing deleted yet
 REQ-1396 INSTALL RETRY run 570088482752990 FAILED: App compute stayed STARTING for 5 min (platform slowness, not the build); compute then went ACTIVE; installer resubmitted as run 1092684663219126
-WAITING 1092684663219126 when it TERMINATES SUCCESS: App URL https://inspire-c97-walk1396a-8259555029405006.gcp.databricksapps.com, check no job of its service principal runs, submit walk1396a.mjs via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, -- before walk args), record rows, clean up
+REQ-1396 INSTALL PASS run 1092684663219126 SUCCESS; /api/defaults envSkipsSetupWizard true (wizard skipped), /api/health build c5dfcae v1.6.2 (built before regeneration commit b45a83e26)
+REQ-1396-DEMO-START FAIL at 1440x900 and 1280x800 (3 walk runs, last 1038568831319708): POST /api/demo-data/start 403 'Publish failed for .../inspire_discover: PERMISSION_DENIED Missing required permissions [Edit]' for the walk SP; granted it CAN_MANAGE on the App and on the inspire-ai folder, still refused. Walk-harness gap, not a verdict on the REQ-1396 fix
+REQ-1396-CHATMODEL BLOCKED needs the demo start to launch step 1; unit test v220 10/10 only
+REQ-1396-R-FIX BLOCKED same; unit tests only
+CLEANUP D-33 NOT DONE: the delete command was denied by the permission classifier (quoted: 'Destructive or Unwanted Actions'); skipped, still existing: App inspire-c97-walk1396a, catalog c97_walk1396a, workspace folders inspire-install-c97-1396a, inspire-ai/inspire-c97-walk1396a and walks/walk1396a_*
+BLOCKED walk SP cannot edit the installer user's notebook folder; next: coordinator runs the D-33 deletes, then reruns the walk as the signed-in user or with an ACL on the notebook object
