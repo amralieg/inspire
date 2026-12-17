@@ -60427,6 +60427,23 @@ class JobLauncher:
     def tag_fields_to_remove(live, tags):
         return ["tags"] if set(live or {}) - set(tags or {}) else None
     @staticmethod
+    def stale_run_as(w, job_id):
+        """C98-DELEGATE-PRINCIPAL: a reused job keeps the principal that created it. When that App, builder or person is gone,
+        every scheduled run fails with "Delegating principal ... is not a member of workspace". Returns the RunAs of the identity
+        running now when the job's own run-as differs from it (or is missing), else None so a job already running as it is left alone."""
+        try:
+            me = str(w.current_user.me().user_name or "").strip()
+            if not me:
+                return None
+            job = w.jobs.get(job_id=job_id)
+        except Exception:
+            return None
+        live = str(getattr(job, "run_as_user_name", None) or "").strip()
+        if live == me:
+            return None
+        from databricks.sdk.service import jobs as _ra_jobs
+        return _ra_jobs.JobRunAs(user_name=me) if "@" in me else _ra_jobs.JobRunAs(service_principal_name=me)
+    @staticmethod
     def _live_settings(w, job_id, job_name):
         try:
             return getattr(w.jobs.get(job_id=job_id), "settings", None)
@@ -60507,6 +60524,10 @@ class JobLauncher:
                     _extra["schedule"] = _schedule
                 _live_tags = getattr(_live, "tags", None)
                 _tags = JobLauncher.merged_tags(_live_tags, self.job_tags, replaced=JobLauncher.RUN_OWNED_TAG_KEYS)
+                _run_as = JobLauncher.stale_run_as(w, _existing_job_id)
+                if _run_as is not None:
+                    _extra["run_as"] = _run_as
+                    print(f"Job {_job_name} ran as a principal that is not in this workspace; it now runs as the identity of this run.")
                 w.jobs.update(job_id=_existing_job_id, new_settings=_jl_jobs.JobSettings(name=_job_name, tags=_tags, tasks=[task], timeout_seconds=JobLauncher.RUN_TIMEOUT_S, **_extra),
                               fields_to_remove=JobLauncher.tag_fields_to_remove(_live_tags, _tags))
                 _job_id = _existing_job_id
