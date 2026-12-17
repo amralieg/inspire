@@ -3,3 +3,4 @@ Why walk593r got no rows (not a product bug): the walk signs in as the test non-
 CLEANUP (D-33): deleted the four walk/probe result folders I created under walks_c97 (verified delete returned no error). No App, job, alert, dashboard or Genie space created by me.
 LEFT FOR AMR (previously refused, not retried): App inspire-c97-walk593r; workspace folders inspire-install-c97-593r and walks_c97; catalogs c97_walk593r and c97_walk593r_x (with the grants above on them; the person grants and the revoke go away with the catalogs).
 Not worked on: other REQ-593 rows.
+DONE de4ef8683
