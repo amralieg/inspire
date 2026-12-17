@@ -1,0 +1,9 @@
+# ft2 result (branch scratch/c98_ft2, base origin/dev e098fb28f)
+REQ-796 ON-DEV 226627faf/9e9d0b5be: after Request access, Try again sits beside it and only re-reads; test permissionDialog.test.mjs 'REQ-796' (6/6 pass) + frontend/test/ui/c38GridTryAgain.ui.test.mjs + accessRequest.ui.test.mjs (14/14 pass)
+REQ-797 ON-DEV 226627faf: a refused request shows exact Permissions-page steps (RequestSteps.jsx, accessRequestText.js requestStepLines); test frontend/test/accessRequest.test.mjs (9/9 pass), permissionDialog.test.mjs 'REQ-797/798' (6/6 pass)
+REQ-798 ON-DEV 226627faf: form link ends with activeTab=permissions (withTab in accessRequestText.js), opened only on click; test accessRequest.test.mjs 'requestFormLink ends the URL with activeTab=permissions' (9/9 pass), permissionDialog.test.mjs (6/6 pass)
+REQ-799 ON-DEV 5ad2e74e7 + 975895d70: row-level Try again in the grid (RequestAccessBar.jsx row, PermissionRequired.jsx row); test frontend/test/ui/c38GridTryAgain.ui.test.mjs 'REQ-799' x2 (14/14 pass with accessRequest.ui.test.mjs)
+REQ-800 STILL-OPEN: uninstall-leaves-nothing half is ON-DEV (b03a0cec3, app/agent/tests/unit/req800_uninstall_leaves_nothing_test.py, 1 passed). Left: the live lifecycle lane (install, run, goals met, jobs succeed, vibe adds feature+UI and App still works) has no script; it needs a serverless walk, which this task forbids. First file: app/scripts/live_walk/journey.mjs (add a lifecycle phase set; mvp.mjs for the install/run rows).
+Evidence runs were local (3 test files max per run); the coordinator runs full CI on serverless. No code changed, no App/job/alert/dashboard/Genie space created (D-33: nothing to delete).
+Env note: chromium download unavailable, UI tests ran via a wrapper at ~/.cache/ms-playwright pointing at /usr/bin/google-chrome.
+DONE e098fb28f
