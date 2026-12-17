@@ -42,7 +42,7 @@ const mainStepOf = (page) => (page.startsWith('driver:') ? 'Each kind' : STEP_OF
 // The Formula bar names a kind page `kind:<id>`; the dialog names it `driver:<id>`.
 // REQ-782-02: the bar shows on every step, so before the plan arrives (the Data step) it shows its boxes empty.
 const NO_PLAN = { drivers: [], economic_factors: [] };
-const NO_ANSWERS = { drivers: {} };
+const NO_ANSWERS_BASE = { drivers: {} };
 const barStepOf = (p) => (p.startsWith('driver:') ? `kind:${p.slice(7)}` : p);
 const pageOfBarStep = (p) => (p.startsWith('kind:') ? `driver:${p.slice(5)}` : p);
 
@@ -123,6 +123,8 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
 
   const plan = planState.plan;
   const facts = factsState.facts;
+  // Before the plan is in, the formula bar reads the chosen scope (C86-VALUE-RECORDS0).
+  const NO_ANSWERS = { ...NO_ANSWERS_BASE, scope };
   const preview = usePreview(plan && answers ? plan : null, answers, apiPostJson);
   const loadHistory = useCallback(() => values.history(useCaseId).then(setHistory, () => setHistory([])), [values, useCaseId]);
   useEffect(() => { if (version) loadHistory(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -402,7 +404,7 @@ export default function CalculateValueDialog({ uc, table, apiPostJson, apiFetch,
       bodyProps={{ 'data-wizard-body': '' }}
       below={(
         <>
-        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || { ...NO_ANSWERS, scope }} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
+        <div className="mt-2"><FormulaBar plan={plan || NO_PLAN} answers={answers || NO_ANSWERS} yearly={yearly} status={preview.status} steps={pages.map(barStepOf)} current={barStepOf(page)} onEdit={({ step: s }) => { go(pageOfBarStep(s)); setFocusTick((t) => t + 1); }} /></div>
         <ol aria-label="Steps" className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
           {stepsOn.map((name, k) => (
             <li key={name} aria-current={k === step ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${k === step ? 'font-semibold text-text-primary' : 'text-text-secondary'}`}>
