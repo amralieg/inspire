@@ -2,3 +2,4 @@ C93-MVP-GROUPING-ID_desktop FAIL build v1.6.2-rc.9 (dev 662f97788), run 87605128
 C93-MVP-GROUPING-ID_laptop FAIL same build, run 32856437075586 (my-aws, 1280x800), identical to desktop: B01..B05 FAIL, no console errors or 4xx/5xx, screenshot B01_list_build_mvp_laptop_light.png (deleted, not committed).
 NOT RERUN: both runs' outputs were read and recorded before deletion, so no evidence is missing; a rerun needs a fresh install plus Discover and only repeats the same missing-run FAIL until the run lookup is fixed (needs its own REQ).
 CLEANUP D-33 re-verified by get on my-aws in this session: App inspire-c94-walkmvp013 gone; schema amr_ali_cat_02.c94_walkmvp013 gone; schema+volume amr_ali_cat.c94_walkmvp013_stage gone; folders inspire-install-c94-walkmvp013 and walks_c94walkmvp013 gone; job 526047728135520 gone; grants removed with the schema; no dashboard, alert or Genie space was created. Nothing refused or left.
+DONE 65c31f3eb
