@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, tickTables } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, tickTables, failDump } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -28,4 +28,32 @@ test('UC_SELECT skips the Select all header; /^Select / counted it', async () =>
   assert.equal(await expectOn(spec((p) => p.getByRole('checkbox', { name: UC_SELECT }).count()), results), 2);
   assert.equal(await expectOn(spec((p) => p.getByRole('checkbox', { name: /^Select / }).count()), results), 3);
   assert.equal(await expectOn(spec((p) => p.getByRole('checkbox', { name: UC_SELECT }).first().getAttribute('aria-label')), results), 'Select Churn model');
+});
+// C93-W03-PICK-TIMEOUT: CatalogGrid rows carry data-grid-row/-state; a row the walk identity cannot read (state person) has no checkbox.
+const grid = (n, st, ok) => `<tr data-grid-row="${n}" data-grid-state="${st}"><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n.split('.').pop()}</span></td></tr>`;
+test('must-fail: a table the walk identity cannot read is named with its row state, not a bare timeout', async () => {
+  const html = data(grid(T[0], 'ok', true) + grid(T[1], 'person', false));
+  await assert.rejects(expectOn(spec((p) => tickTables(p, T, '')), html), /table not pickable: c\.s\.restricted_customers state=person: the walk identity cannot read it/);
+});
+test('must-fail: a table the App cannot read says the App needs the grant', async () => {
+  const html = data(grid(T[0], 'ok', true) + grid(T[1], 'app', false));
+  await assert.rejects(expectOn(spec((p) => tickTables(p, T, '')), html), /state=app: the App cannot read it/);
+});
+test('must-fail: a table missing from the schema lists the rows that are there', async () => {
+  await assert.rejects(expectOn(spec((p) => tickTables(p, T, '')), data(grid(T[0], 'ok', true))), /table not listed: c\.s\.restricted_customers .*rows under its schema: c\.s\.readable_orders\|ok/);
+});
+test('must-keep: a checkbox that appears after the schema loads is still ticked', async () => {
+  const html = `${data('')}<script>setTimeout(() => { document.querySelector('table').innerHTML = '${grid(T[0], 'ok', true)}'; }, 300);</script>`;
+  assert.equal(await expectOn(spec(async (p) => { await tickTables(p, [T[0]], ''); return p.getByRole('checkbox', { name: T[0], exact: true }).isChecked(); }), html), true);
+});
+test('failDump writes the error, grid rows, a DOM snapshot and a screenshot', async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faildump-')); const base = path.join(dir, 'fail_W03_data_desktop_light');
+  await expectOn(spec((p) => failDump(p, base, 'locator.evaluate: Timeout 20000ms exceeded.', fs)), data(grid(T[1], 'person', false)));
+  const txt = fs.readFileSync(`${base}.txt`, 'utf8');
+  assert.match(txt, /^locator\.evaluate: Timeout 20000ms exceeded\.\n/);
+  assert.match(txt, /GRID\|c\.s\.restricted_customers\|person\|\n/);
+  assert.match(fs.readFileSync(`${base}.html`, 'utf8'), /data-grid-state="person"/);
+  assert.ok(fs.statSync(`${base}.png`).size > 0);
+  fs.rmSync(dir, { recursive: true });
 });

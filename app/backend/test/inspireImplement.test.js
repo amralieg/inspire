@@ -1337,3 +1337,13 @@ test('a schedule without an enabled choice is enabled; only an explicit false pa
   assert.equal(omitted.spec.schedule.enabled, true);
   assert.equal(spec({ schedule: { enabled: false, cron: '0 0 6 * * ?' } }).spec.schedule.enabled, false);
 });
+
+
+test('C94-REVIEW-CONSOLE-ERRS: a DELTA_TABLE_NOT_FOUND probe counts as a lost table and a picked-table read names the picked table (must-fail on faef82ba2)', () => {
+  const m = '[DELTA_TABLE_NOT_FOUND] Delta table `main`.`inspire`.`t` doesn\'t exist.';
+  assert.equal(I.tableAccessReason('main.inspire.t', m), 'not found');
+  const err = I.pickedTableError(new Error('[DELTA_TABLE_NOT_FOUND] information_schema.columns doesn\'t exist.'), 'main.s.returns');
+  assert.match(err.message, /TABLE_OR_VIEW_NOT_FOUND.*`returns`/);
+  const other = new Error('[UNRESOLVED_COLUMN] information_schema.columns column x not found');
+  assert.equal(I.pickedTableError(other, 'main.s.returns'), other);
+});

@@ -10,6 +10,7 @@
 // A run is launched through deps.launchRun (the launch form's own checks and job). The job gets 14_session_id and one "- RUN PLAN: <plan_id>" line
 // in 08_generation_instructions; the plan itself stays in the store and is never sent inline. At most MAX_RUNNING runs run per session.
 const schema = require('../../shared/run_plan.schema.json');
+const { isMissingTableError } = require('./inspireFeedback');
 const LB = require('./launchBoard');
 const { INSPIRE_NOTEBOOK_WIDGET_KEYS } = require('./inspireJobParams');
 const { isMissingColumnError } = require('./inspireImplement');
@@ -93,7 +94,7 @@ function tableOf(inspireDatabase, table = TABLE) {
   if (parts.length !== 2 || parts.some((p) => !p || /[`\u0000-\u001f\u007f]/.test(p))) throw fail(400, 'inspire_database must be catalog.schema.');
   return `\`${parts[0]}\`.\`${parts[1]}\`.\`${table}\``;
 }
-const isMissingTable = (err) => /TABLE_OR_VIEW_NOT_FOUND|does not exist|cannot be found/i.test(String((err && err.message) || ''));
+const isMissingTable = isMissingTableError;
 const str = (name, value) => ({ name, value: value == null ? null : String(value), type: 'STRING' });
 const UNKNOWN_CACHE = { hit_pct: null, saved_usd: null };
 const finite = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
