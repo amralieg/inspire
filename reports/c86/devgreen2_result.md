@@ -7,3 +7,4 @@
 5b v198 notebook size cap FIXED 7c089fe80: dropped the stale "What changed in v0.7.3", "Remaining issues" and "What's new since v0.7.0" change notes from the notebook's intro cell (docs only; code cell and inspire_lib.py byte-identical). Notebook 5,904,287 -> 5,899,507 B, both copies identical (cmp ok), generator check current, bundle script no diff. v198: 11 passed. Margin is only 493 B under the 5,900,000 B budget: the next agent change needs another cut.
 Not touched (as ordered): 4 backend 403-body tests, installer 5 minute give-up tests. Not worked on: browser 1/4, 2/4, 4/4 rows and v130 round-36 Pareto halo (not in this task, undiagnosed).
 No Apps, jobs, alerts, dashboards or Genie spaces created.
+DONE cf052878b
