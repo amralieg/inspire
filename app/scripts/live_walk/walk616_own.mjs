@@ -1,6 +1,8 @@
 // REQ-616: Start wizard own-data path (profile/catalog picker to the existing-data config), never pressing launch. One row per step, outcome asserted.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out; const VP = a.viewport || 'desktop';
+const CATALOG = a.catalog || process.env.WALK_CATALOG;
+if (!CATALOG) { console.error('walk616_own: pass --catalog <name> (or set WALK_CATALOG): the catalog to tick in the picker'); process.exit(2); }
 const res = results(out, { walk: 'walk616_own', viewport: VP });
 const browser = await launch(); const { page, log, context } = await openContext(browser, { viewport: VP, theme: 'light' });
 const DLG = '[role=dialog],[aria-modal=true],dialog[open]';
@@ -60,7 +62,7 @@ async function path(card, tag) {
       m = mark(log); await d.getByText('Let me choose', { exact: false }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 1500);
       await d.getByRole('button', { name: /choose catalogs/i }).first().click({ timeout: 8000 }).catch(() => {}); await settle(page, 3000); const s3 = await state();
       await row(`${tag}_S${i}_catalog_picker`, 'Let me choose > Choose catalogs', m, s3.text !== st.text, `buttons ${s3.buttons.join(',').slice(0, 200)}; fields ${s3.fields.join(';').slice(0, 160)}`); info(`${tag}_S${i}_picker`, s3);
-      const boxes = page.getByRole('checkbox'); const pref = boxes.filter({ has: page.locator('xpath=.') }); if (await boxes.count()) { m = mark(log); const smp = page.getByRole('checkbox', { name: 'samples', exact: true }); await ((await smp.count()) ? smp.first() : boxes.first()).check({ timeout: 5000 }).catch(() => {}); await settle(page, 1500); const s4 = await state(); await row(`${tag}_S${i}_tick_catalog`, 'tick first catalog', m, true, `checkboxes ${await boxes.count()}; ${s4.text.slice(0, 160)}`); }
+      const boxes = page.getByRole('checkbox'); const pref = boxes.filter({ has: page.locator('xpath=.') }); if (await boxes.count()) { m = mark(log); const smp = page.getByRole('checkbox', { name: CATALOG, exact: true }); await ((await smp.count()) ? smp.first() : boxes.first()).check({ timeout: 5000 }).catch(() => {}); await settle(page, 1500); const s4 = await state(); await row(`${tag}_S${i}_tick_catalog`, 'tick first catalog', m, true, `checkboxes ${await boxes.count()}; ${s4.text.slice(0, 160)}`); }
       const done = page.getByRole('button', { name: /^(done|apply|confirm|select|use selection|ok)$/i }); if (await done.count()) await done.first().click({ timeout: 5000 }).catch(() => {}); await settle(page, 1500); st = await state();
     }
     if (/Classify:/.test(st.text)) { for (let w = 0; w < 30 && !(await nextState()).enabled; w++) await page.waitForTimeout(5000); st = await state(); await row(`${tag}_S${i}_classify_ready`, 'classification finished, Next offered', m, (await nextState()).enabled, st.text.slice(-200)); }
