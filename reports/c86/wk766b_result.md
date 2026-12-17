@@ -1,0 +1,8 @@
+# wk766b result (REQ-766, REQ-769, REQ-770)
+Build: origin/dev 846a57c69 (agent v1.6.2), installed through the workspace installer (run 969997622085655, SUCCESS) into scratch App inspire-c98-wk766b on my-gcp, https://inspire-c98-wk766b-8259555029405006.gcp.databricksapps.com. New App, no service-principal job existed before install. Assets tar reused from an earlier install of the same version (public file host blocked by the egress firewall, not worked around).
+Proofs: /api/defaults 200, agentVersion v1.6.2, envSkipsSetupWizard=true (probe run 112553353884378); served asset index-C_2FrWdO.js is in the local frontend build. Journey start run 968069335116980 SUCCESS, session 1797530608071916951, discovery job run 899559992680204.
+Walker fixed from code (app/scripts/live_walk/walkwk766b.mjs): bulk dialog confirm is the role=dialog "Calculate value" button "Calculate N" (radio 2 = All N); run progress is [data-value-run-progress] / [data-value-run-total] / [data-value-bg] progressbar (the old walker looked for attributes that do not exist); name Edit is button[title="Rename this use case"], value Edit is [data-value-edit].
+REQ-769 WAITING walk run 1045137875886121 (waits inside the job for the discovery run to finish)
+REQ-770 WAITING walk run 1045137875886121
+REQ-766 not started: One by one lives in the generated MVP App's shell, reached by Build MVP on a use case then opening the built App.
+WAITING 1045137875886121 read results.json in /Workspace/Users/amr.ali@databricks.com/walks_wk766b/w769_20261217T180709Z, record rows, then delete App inspire-c98-wk766b, folders and run REQ-766 via Build MVP

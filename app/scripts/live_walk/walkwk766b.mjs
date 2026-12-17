@@ -23,7 +23,7 @@ export const spec = {
     const vp = `${page.viewportSize().width}x${page.viewportSize().height}`;
     const shot = (req) => page.screenshot({ path: `${a.out}/shots/${req}_${vp}.png` }).catch(() => {});
     const n = (globalThis.__wk = { vp });
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 120000 });
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 1500000 });
     // REQ-769: tick every use case with the header checkbox, then Calculate value for N.
     await page.getByRole('checkbox', { name: 'Select all', exact: true }).first().check();
     const open = page.getByRole('button', { name: /^Calculate value for \d+/ }).first();
