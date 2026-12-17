@@ -20,3 +20,4 @@ REQ-110 ON-DEV cb33a5f5b 5f23bccda f5b5f5609 16e0d165e app_shell/web/test/phoneH
 REQ-111 ON-DEV cb33a5f5b 5f23bccda f5b5f5609 16e0d165e app_shell/web/test/phoneHeader.test.mjs 1/1
 REQ-115 ON-DEV eaef3bf75 backend/test/releaseLabel.test.js 3/3 (checks the release label; "each installer installs its own files" is not shown by it, live installer proof not run); ledger says OPEN: partly stale
 Ledger text not edited: 19 of 19 rows have code on dev; ledger Status column needs updating by the coordinator. OPEN rows fixed: none needed. Created assets (Apps, jobs, etc.): none.
+DONE 1def9381f
