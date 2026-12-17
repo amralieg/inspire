@@ -1,0 +1,112 @@
+# Databricks notebook source
+# Runner notebook for serverless_ci.py: copies the SHA-pinned snapshot to a run-local folder, runs one suite
+# (or one shard of it) with the command from repo CLAUDE.md section 3, prints the counts, fails the run on failure.
+# No token or secret is read or passed: the snapshot is a workspace file uploaded by the submitter.
+import fnmatch
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+SUITES = ("py", "installer", "backend", "shell", "frontend")
+# pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
+SUITE_ROOT = {
+    "py": ("app/agent/tests", ("test_*.py", "*_test.py")),
+    "installer": ("app/installer/test", ("test_*.py", "*_test.py")),
+    "backend": ("app/backend/test", ("*.test.js",)),
+    "shell": ("app/agent/agent/app_shell/web/test", ("*.test.mjs",)),
+    "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
+}
+PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
+            "psycopg[binary]==3.3.6"]
+
+
+def parse_shard(text):
+    """'i/n' -> (i, n) with 1 <= i <= n."""
+    m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
+    if not m or not (1 <= int(m.group(1)) <= int(m.group(2))):
+        raise ValueError("shard must be i/n with 1 <= i <= n, got %r" % (text,))
+    return int(m.group(1)), int(m.group(2))
+
+
+def shard_files(files, i, n):
+    """Stable split: the sorted list dealt round-robin; every file lands in exactly one shard."""
+    return sorted(files)[i - 1::n]
+
+
+def collect(root, suite, files_globs=""):
+    base, patterns = SUITE_ROOT[suite]
+    found = set()
+    for pat in patterns:
+        found.update(glob.glob(os.path.join(root, base, "**", pat), recursive=True))
+    found = {os.path.relpath(p, root) for p in found if "node_modules" not in p}
+    if files_globs:
+        wanted = [g for g in files_globs.split(",") if g]
+        found = {p for p in found if any(fnmatch.fnmatch(p, g) or fnmatch.fnmatch(os.path.basename(p), g) for g in wanted)}
+    return sorted(found)
+
+
+def counts_from(output):
+    out = {}
+    for key in ("passed", "failed", "error", "errors", "skipped"):
+        m = re.search(r"(\d+) %s\b" % key, output)
+        if m:
+            out[key] = int(m.group(1))
+    for key in ("pass", "fail", "skipped"):
+        m = re.search(r"^# %s (\d+)" % key, output, re.M)
+        if m:
+            out["node_" + key] = int(m.group(1))
+    return out
+
+
+def run(cmd, cwd, env=None):
+    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return p.returncode, p.stdout
+
+
+def main(sha, suite, shard, files_globs, snapshot):
+    i, n = parse_shard(shard)
+    work = tempfile.mkdtemp(prefix="inspire_ci_")
+    local = os.path.join(work, "snap.tgz")
+    shutil.copy(snapshot, local)
+    root = os.path.join(work, "repo")
+    os.makedirs(root)
+    with tarfile.open(local) as tf:
+        tf.extractall(root)
+    print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
+    use = suite
+    if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
+        print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
+        use = "py"
+    mine = shard_files(collect(root, use, files_globs), i, n)
+    print("suite %s shard %d/%d: %d files" % (use, i, n, len(mine)))
+    if not mine:
+        raise RuntimeError("no test files selected")
+    if use in ("py", "installer"):
+        code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
+        print(out[-2000:] if code else "deps ok")
+        code, out = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--timeout=600"] + mine, root)
+    else:
+        cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
+        cwd = os.path.join(root, cwd)
+        if use != "backend":
+            code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd)
+            print("npm ci rc=%d" % code)
+        rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
+        extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
+        code, out = run(["node", "--test"] + extra + rel, cwd)
+    print(out[-60000:])
+    print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
+    if code:
+        raise RuntimeError("suite %s shard %d/%d failed (rc=%d)" % (use, i, n, code))
+
+
+if __name__ == "__main__" and "dbutils" in globals():
+    _get = dbutils.widgets.get  # noqa: F821
+    dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
+    dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
+    main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))
