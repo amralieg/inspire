@@ -1,3 +1,7 @@
 # wk608 result (my-adp; App inspire-c98-wk608; branch scratch/c98_wk608 from origin/dev 600fef800)
-Setup: dev notebooks were stale (pin mismatch), regenerated in 0efdecec2; release built locally v1.6.2-rc.9; installer run 566012062664186 on my-adp.
-WAITING 566012062664186 install; then probe walk
+Setup: origin/dev ships stale generated notebooks (inspire_discover and inspire_generate pin an old inspire_lib sha, so the release build refused); regenerated with gen_notebooks.py write plus bundle-agent-notebook.mjs in 0efdecec2. Release built locally as v1.6.2-rc.9 (zip from dev plus the reused v1.6.2 assets), staged to a workspace folder, installer submitted on my-adp as a serverless run with local_files=1. No job of the App's service principal existed: the App did not exist before the install.
+Probe walk script: app/scripts/live_walk/walk608probe.mjs (the in-repo uiFlowProbe.js copied next to it at submit time; one row and one screenshot per wizard step, 1440x900 = desktop and 1280x800 = laptop).
+Created (D-33, delete before DONE): App inspire-c98-wk608; schema c98_wk608_inst in catalog amrali_semunity; workspace folder inspire-install-c98-wk608 and the walks folder; any dbx_inspire_ai_* job the install creates.
+Not worked: wizard steps beyond the first Next that stays disabled; no fix to any probe finding yet.
+step1_start..step6 PENDING no probe numbers yet: the install has not finished
+WAITING 566012062664186 when TERMINATED SUCCESS: prove the defaults endpoint skips the wizard, copy frontend/test/ui/support/uiFlowProbe.js into app/scripts/live_walk, submit walk608probe.mjs twice with submit_walk.py (--profile my-adp --app APP_URL --base /Workspace/Users/<me>/walks, then walk608probe wk608 -- --viewport desktop, and laptop), export results, write the five numbers per step per viewport, then D-33 cleanup
