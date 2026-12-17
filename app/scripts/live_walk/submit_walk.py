@@ -1,13 +1,23 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
-# Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER SCRIPT NAME [script args...]
+# Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--classic-node-type NT] SCRIPT NAME [script args...]
+# --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
 import argparse, json, os, subprocess, tempfile, time
 
+CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 
-def job_spec(name, ws, app, script, extra):
+
+def job_spec(name, ws, app, script, extra, classic=None):
     # max_retries 0: a red walk must not be run again by the platform (a second run repeats every start the first one made and overwrites walk.log).
-    return {"run_name": f"live walk {name}", "tasks": [{"task_key": "walk", "max_retries": 0, "environment_key": "e", "spark_python_task": {
-        "python_file": ws + "/_scripts/walk_job.py", "parameters": [ws + "/_scripts", script, ws, app, *extra]}}],
-        "environments": [{"environment_key": "e", "spec": {"client": "4"}}]}
+    task = {"task_key": "walk", "max_retries": 0, "spark_python_task": {
+        "python_file": ws + "/_scripts/walk_job.py", "parameters": [ws + "/_scripts", script, ws, app, *extra]}}
+    spec = {"run_name": f"live walk {name}", "tasks": [task]}
+    if classic:
+        task["new_cluster"] = {"spark_version": classic["spark_version"], "node_type_id": classic["node_type_id"],
+                               "autoscale": {"min_workers": 1, "max_workers": min(classic.get("max_workers", CLASSIC_MAX_WORKERS), CLASSIC_MAX_WORKERS)}}
+    else:
+        task["environment_key"] = "e"
+        spec["environments"] = [{"environment_key": "e", "spec": {"client": "4"}}]
+    return spec
 
 
 if __name__ == "__main__":
@@ -15,6 +25,8 @@ if __name__ == "__main__":
     ap.add_argument("--profile", required=True)
     ap.add_argument("--app", required=True)
     ap.add_argument("--base", required=True, help="workspace folder that receives scripts and results")
+    ap.add_argument("--classic-node-type", help="run on an ephemeral job cluster of this node type instead of serverless")
+    ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     ap.add_argument("script")
     ap.add_argument("name")
     ap.add_argument("extra", nargs="*", default=[])
@@ -23,7 +35,8 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run(["databricks", "workspace", "import-dir", here, ws + "/_scripts", "--overwrite", "--profile", a.profile],
                    check=True, stdout=subprocess.DEVNULL)
-    spec = job_spec(a.name, ws, a.app, a.script, a.extra)
+    classic = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version} if a.classic_node_type else None
+    spec = job_spec(a.name, ws, a.app, a.script, a.extra, classic)
     f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump(spec, f); f.close()
     out = subprocess.run(["databricks", "jobs", "submit", "--no-wait", "--json", "@" + f.name, "--profile", a.profile, "-o", "json"],
                          capture_output=True, text=True)
