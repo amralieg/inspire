@@ -11,3 +11,14 @@ def test_a_failed_app_fit_error_never_shows_a_page_id(agent_ns):
 def test_ordinary_words_after_page_are_kept(agent_ns):
     text = agent_ns["implement_status_error"]("the landing page is missing a title")
     assert "landing page is missing a title" in text, text
+
+
+def test_every_spelling_of_a_page_id_is_hidden_and_ordinary_page_words_stay(agent_ns):
+    # REQ-237 (class sweep): plural lists, quotes, a capital P, "page_id" and a colon never carry the id into the status line.
+    for raw in ("pages n06_u01 and n06_u02 do not hold together", "page 'n06_u01' has no data", 'App page "n06_u01" failed',
+                "page_id n06_u01 failed", "page: n06_u01 failed", "Page n06_u01: chart failed", "page N06_U01: x",
+                "page n06_u01-extra failed", "pages n06_u01, n06_u02 and n06_u03 failed"):
+        text = agent_ns["implement_status_error"](raw)
+        assert "n06_u0" not in text.lower(), (raw, text)
+    for kept in ("the landing page is missing a title", "page 3 of the report is empty", "the pages are slow to load"):
+        assert agent_ns["implement_status_error"](kept).startswith(kept.split(" is ")[0].split(" are ")[0].split(" of ")[0]), kept
