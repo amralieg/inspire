@@ -5,4 +5,4 @@ REQ-477 NOT-CODE: a precedence and confirmation ask to the coordinator (CI slots
 REQ-478 ON-DEV 40afc297d b6a588435 b93a05eed f9086b803; tests: resultTableManaged + fx91NoSpText + fx69cGrantOrder 18/18, req478_managed_result_table_test.py 5/5, inspireSetup 16/16. Note: the row's "installer grants all" part is superseded by decided REQ-518 D6 (no MANAGE on a data catalog; test asserts it), left as decided
 REQ-479 ON-DEV 11e34dd62 09f5438c6 b93a05eed (Build grants with the person's token, recipients named once); tests: appReadsByYou + implementIdentity + inspireImplement 140/140 pass. Same D6 note: no installer MANAGE on a data catalog
 Checks: noCompanyNames 11/11, both notebook copies identical, bundle script leaves no diff. No code changed; no App, job, alert, dashboard or Genie space created.
-DONE a9a994bbc
+DONE c6e3a25ff
