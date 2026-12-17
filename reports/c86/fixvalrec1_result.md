@@ -7,4 +7,5 @@ C86-01 BLOCKED not walked: no row definition or walk script for it was found in 
 C86-02 BLOCKED not walked: the first use case on the new session showed Edit (a value), and no no-value walk script exists; out of time budget.
 NOT WORKED ON: C86-01 and C86-02 rows.
 CLEANUP: see the D-33 line below.
-D-33 DONE-LIST: PLACEHOLDER
+D-33 DELETED: App inspire-c97-fixvalrec1 (verified gone); Discover job 1042910915679324 (run 979107570981572 had finished); schema c78_walkdev.c97_fixvalrec1_fx (with its grants); catalog c97_fixvalrec1 (inst schema, rel volume, installer schema); workspace folder inspire-install-c97-fixvalrec1 and walks/ds_fvr1_*, vr_desktop_*, vr_laptop_*; draft release scratch-c97_fixvalrec1-60c60eda1. SKIPPED (permission classifier denied the push --delete): remote branch scratch-build/c97_fixvalrec1, for the coordinator. USE CATALOG grants of the two SPs on the shared c78_walkdev catalog left.
+DONE XXXX
