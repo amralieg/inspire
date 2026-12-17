@@ -94,9 +94,9 @@ if (o.phase === 'build') {
     const tab = page.getByRole('link', { name: LABELS.genieWord }).or(page.getByRole('button', { name: LABELS.genieWord })).or(page.getByRole('tab', { name: LABELS.genieWord }));
     if (!(await tab.count())) return { rag: 'FAIL', detail: `no Genie or Ask control in the App (gen walk rc ${g.status})` };
     await tab.first().click(); await settle(page, 3000);
-    const box = page.getByRole('textbox').last(); await box.fill('How many rows does the main table hold?'); await box.press('Enter');
+    const box = page.getByRole('textbox').last(); await box.fill('How many leads are there in total?'); await box.press('Enter');
     await page.waitForTimeout(45000); const t = await text();
-    return { detail: `asked once; gen walk rc ${g.status}; answer text ${t.length} chars`, rag: g.status === 0 && /\d/.test(t.split('How many rows')[1] || '') ? 'PASS' : 'FAIL' };
+    return { detail: `asked once; gen walk rc ${g.status}; answer text ${t.length} chars`, rag: g.status === 0 && /\d/.test(t.split('How many leads')[1] || '') ? 'PASS' : 'FAIL' };
   });
   out.R04 = await row('R04', 'Value in the App equals the SQL on the source', async () => {
     if (!o.valueSql) return { rag: 'BLOCKED', detail: 'no --value-sql given' };

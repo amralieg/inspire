@@ -1,0 +1,7 @@
+# walk445w (continues walk445v; my-adp; App inspire-c98-w445v; branch scratch/c98_walk445w from 59679411e)
+MVP build run 969378502147754 TERMINATED SUCCESS (12:13Z, 58 min). Generated App inspire-live-walk-sales-3, Genie space 01f1fa110ae71096bdf30759ebf80cc9, job 381588735799680, status ready_with_warnings.
+R01 PASS post walks desktop 546738254632643 and laptop 90326437536902 (results post445wdesktop_20261217T140116Z, post445wlaptop_20261217T140134Z): Build page shows Open App.
+R03 FAIL (harness) desktop/laptop post walks: Genie tab opened and answered, but the question "How many rows does the main table hold?" is out of scope and the App replied "Sorry, I can only help with questions about this use case" (shot shots/R03_desktop.png). Harness fixed to ask an in-scope question (walk445_mvp.mjs); rerun 163581553522171 (desktop).
+R04 FAIL (product, both viewports): Build page has no Target KPI card for the use case (locator.waitFor 60 s). Cause on the page: "No model passed this use case's acceptance check in the last run: Minimum backtest folds is 3, and this run measured 1"; MVP is "BUILT, RESULTS NOT TRUSTED YET", so no value is shown to compare with SQL (sum(amount) on opportunities = 3990600.0, 400 rows). Shot shots/R04_desktop.png.
+Generated App walk (gen_walk.log, both viewports): T-APP-01, T-APP-02, T-APP-05 PASS; T-APP-03 FAIL (rows/cards 0), T-APP-04 FAIL (locator timeout 15 s). Not in REQ-445 scope, recorded as issues.
+WAITING 163581553522171 R03 rerun; then REQ-1228 reinstall, R05 uninstall, D-33 cleanup
