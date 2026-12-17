@@ -41,3 +41,35 @@ test('REQ-616: the Value across all runs button toggles its panel (aria-expanded
     assert.deepEqual(ui.pageErrors, []);
   } finally { await ui.close(); }
 });
+
+test('REQ-616 C98-616-CLOSE: the open panel closes by its X, by Escape and by a click outside; a click inside keeps it open; aria-expanded tracks state and focus returns to the toggle', async () => {
+  const ui = await openUi('choose', { sessions }, '', { mount });
+  try {
+    await ui.page.locator('[data-overall] [data-metric="value"]').waitFor({ timeout: 20000 });
+    const btn = ui.page.getByRole('button', { name: 'Value across all runs', exact: true });
+    const panel = ui.page.locator('[data-value-all-panel]');
+    const open = async () => {
+      await btn.click();
+      await panel.waitFor({ timeout: 10000 });
+      assert.equal(await btn.getAttribute('aria-expanded'), 'true');
+    };
+    const closed = async () => {
+      await panel.waitFor({ state: 'detached', timeout: 10000 });
+      assert.equal(await btn.getAttribute('aria-expanded'), 'false');
+    };
+    await open();
+    await panel.locator('h2').click();
+    await panel.waitFor({ timeout: 2000 });
+    assert.equal(await btn.getAttribute('aria-expanded'), 'true', 'a click inside keeps the panel open');
+    await panel.getByRole('button', { name: /close/i }).click();
+    await closed();
+    await open();
+    await ui.page.keyboard.press('Escape');
+    await closed();
+    assert.equal(await ui.page.evaluate(() => document.activeElement?.textContent), 'Value across all runs', 'focus returns to the toggle');
+    await open();
+    await ui.page.mouse.click(5, 5);
+    await closed();
+    assert.deepEqual(ui.pageErrors, []);
+  } finally { await ui.close(); }
+});
