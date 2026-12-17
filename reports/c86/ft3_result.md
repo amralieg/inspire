@@ -4,4 +4,4 @@ REQ-803 ON-DEV e0066e531 (origin/dev e098fb28f) test backend/test/req803Scale.te
 REQ-804 ON-DEV 9b48246e1 (origin/dev e098fb28f) test backend/test/c43QueueMove.test.js 2/2 pass (move up, move later, remove; running run keeps running)
 REQ-805 ON-DEV 4a377957c (origin/dev e098fb28f) test frontend/test/ui/c47pin_REQ-805.ui.test.mjs 1/1 pass ("Run all N selected" button plus sequential explainer)
 No code changed; no live walk (per brief); no Apps, jobs or alerts created. Backend runs: 19/19 across 3 files (+ 2/2 req801, 1/1 req805).
-DONE
+DONE 93e2757e4
