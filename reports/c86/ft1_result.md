@@ -6,3 +6,4 @@ REQ-793 ON-DEV (code half) d3021208, 2d28ddd2, fe593441 (Classify and domain gra
 REQ-794 NOT-CODE: an ask to attack the whole ledger and give an ETA; it is a coordination and reporting ask, answered by the coordinator heartbeat, no code path
 REQ-795 ON-DEV 5f349ffe, 9e9d0b5b, 605d4772 (Request access answers via the API, names the App by application id, Try again only re-checks) | test: backend/test/accessRequest.test.js + frontend/test/accessRequest.test.mjs: 36 pass/0 fail together with currencySelect
 Setup note: deps installed with npm ci in app/frontend and app/backend; the local run needs them, otherwise frontend tests fail with ERR_MODULE_NOT_FOUND (esbuild, express). Created no Apps, jobs, alerts, dashboards or Genie spaces.
+DONE 94f9a42e
