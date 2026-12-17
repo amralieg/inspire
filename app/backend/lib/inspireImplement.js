@@ -2,6 +2,7 @@ const { storedForms, sameUseCaseId } = require('../../shared/useCaseId.mjs');
 const { joinSentences } = require('./sentences');
 const { inspireJobName } = require('./jobNames');
 const { appShellCatalog } = require('./appShell');
+const { isMissingObjectError } = require('./inspireFeedback');
 const { IMPLEMENT_RUN_ID_PARAM, parseMaybeJson, resourceTagKey, useCaseNameTag, resourceTagValue, withInspireInstallParams } = require('./inspireJobParams');
 const { parseExactJson } = require('./exactJson');
 const { permissionRequired } = require('./permissions');
@@ -2372,10 +2373,9 @@ function tableParts(name) {
 // (information_schema.columns) instead of the table, so Try again cannot help. The error names the picked table instead;
 // any other error passes through as it is. system.information_schema is not the fix: for a missing catalog it returns no
 // rows and no error, so the picked table would read as having no columns.
-const MISSING_OBJECT_CODE = /\b(?:TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b/;
 function pickedTableError(err, table) {
   const message = String((err && err.message) || err || '');
-  if (!MISSING_OBJECT_CODE.test(message) || !/information_schema/i.test(message)) return err;
+  if (!isMissingObjectError(message) || !/information_schema/i.test(message)) return err;
   const t = tableParts(table);
   return Object.assign(new Error(`[TABLE_OR_VIEW_NOT_FOUND] The table or view \`${t.catalog}\`.\`${t.schema}\`.\`${t.table}\` cannot be found.`),
     { statusCode: (err && err.statusCode) || 400 });
@@ -2910,14 +2910,13 @@ function tableProbeStatement(name) {
   return { sql: `SELECT * FROM ${quoteTable(name)} LIMIT 0`, parameters: null };
 }
 
-const IMPLEMENT_TABLE_GONE_RE = /\b(TABLE_OR_VIEW_NOT_FOUND|SCHEMA_NOT_FOUND|CATALOG_NOT_FOUND|NO_SUCH_CATALOG_EXCEPTION)\b|cannot be found|was not found/i;
 const IMPLEMENT_TABLE_DENIED_RE = /\b(INSUFFICIENT_PERMISSIONS|PERMISSION_DENIED)\b|does not have \w+( \w+)? (privilege )?on/i;
 
 function tableAccessReason(table, message) {
   const text = str(message);
   const catalog = plainTable(table).split('.')[0].toLowerCase();
   if (!catalog || !text.replace(/[`'"]/g, '').toLowerCase().includes(catalog)) return '';
-  if (IMPLEMENT_TABLE_GONE_RE.test(text)) return 'not found';
+  if (isMissingObjectError(text) || /was not found/i.test(text)) return 'not found';
   if (isReadDenied(text)) return 'no read access';
   return '';
 }

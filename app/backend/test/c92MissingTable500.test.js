@@ -80,3 +80,75 @@ test('must keep: a permission failure on the same tables still surfaces as an er
     assert.ok(status >= 400, `${path} answered ${status}`);
   }
 });
+
+// C89 follow-up (fix89c): with the policy enforced (production), a person who launched a session through POST /api/run must read it at once, and a
+// person who did not launch an unknown session must keep getting 403. The ledger here is stateful: the launch INSERT is what the reads then find.
+const { fakeWorkspace } = require('./support/serverProcess');
+const { LAUNCH_PARAMS, LAUNCH_ENV, PERSON, PERSON_HEADERS, OUTPUT_FOLDERS, launchWorkspaceAnswer, statementOf } = require('./support/launchWorkspace');
+
+const OTHER = ['kim.ray', 'example.com'].join('@');
+const LEDGER_QUERY = 'inspire_database=main._inspire&warehouse_id=w1';
+
+function ledgerWorkspace(missing) {
+  const rows = [];
+  const base = launchWorkspaceAnswer();
+  const answer = (call) => {
+    if (call.path === '/api/2.0/sql/statements') {
+      const sql = statementOf(call);
+      const params = Object.fromEntries(((call.body && call.body.parameters) || []).map((p) => [p.name, p.value]));
+      if (/^INSERT INTO .*__inspire_launch/.test(sql)) { rows.push(params); return base(call); }
+      if (/^SELECT launched_by FROM .*session_id = :session_id/.test(sql)) {
+        const hit = rows.find((r) => r.session_id === params.session_id);
+        return [200, { statement_id: 's1', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'launched_by' }] } }, result: { data_array: hit ? [[hit.launched_by]] : [] } }];
+      }
+      if (missing && /__inspire_(session|usecases|value)/.test(sql)) {
+        return [200, { statement_id: 's1', status: { state: 'FAILED', error: { message: '[TABLE_OR_VIEW_NOT_FOUND] The table or view cannot be found.' } } }];
+      }
+      if (/^\s*SELECT/i.test(sql) && /__inspire_/.test(sql)) return [200, { statement_id: 's1', status: { state: 'SUCCEEDED' }, manifest: { schema: { columns: [{ name: 'x' }] } }, result: { data_array: [] } }];
+    }
+    return base(call);
+  };
+  return { answer, rows };
+}
+
+async function creatorFlow(missing, run) {
+  const ledger = ledgerWorkspace(missing);
+  const workspace = await fakeWorkspace(ledger.answer, { folders: OUTPUT_FOLDERS });
+  const app = await startInspire({ ...LAUNCH_ENV, DATABRICKS_HOST: workspace.url });
+  const read = async (path, sid, who) => {
+    const resp = await fetch(`${app.url}${path}?${LEDGER_QUERY}&session_id=${sid}`, { headers: { ...PERSON_HEADERS, 'x-forwarded-email': who } });
+    return { status: resp.status, body: await resp.json().catch(() => ({})) };
+  };
+  try {
+    await run({ app, ledger, read });
+  } finally {
+    await app.stop();
+    await workspace.close();
+  }
+}
+
+for (const missing of [false, true]) {
+  test(`(a) the person who launched session 1001 reads run-figures and value/answers right after the launch answers, never 403 (tables ${missing ? 'missing' : 'present'})`, async () => {
+    await creatorFlow(missing, async ({ app, ledger, read }) => {
+      const launched = await fetch(`${app.url}/api/run`, { method: 'POST', headers: PERSON_HEADERS, body: JSON.stringify({ params: { ...LAUNCH_PARAMS, '14_session_id': '1001' } }) });
+      assert.equal(launched.status, 200, await launched.text());
+      assert.equal(ledger.rows.length, 1, 'the launch wrote its row before it answered');
+      assert.equal(ledger.rows[0].session_id, '1001');
+      for (const path of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+        const got = await read(path, '1001', PERSON);
+        assert.equal(got.status, 200, `${path} ${JSON.stringify(got.body)}`);
+      }
+    });
+  });
+}
+
+test('(b) must keep: a person who did not launch an unknown session still gets 403, and so does a person who did not launch session 1001', async () => {
+  await creatorFlow(true, async ({ app, read }) => {
+    await fetch(`${app.url}/api/run`, { method: 'POST', headers: PERSON_HEADERS, body: JSON.stringify({ params: { ...LAUNCH_PARAMS, '14_session_id': '1001' } }) });
+    for (const path of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+      assert.equal((await read(path, '2002', OTHER)).status, 403, `${path} unknown session`);
+      assert.equal((await read(path, '1001', OTHER)).status, 403, `${path} someone else's session`);
+      assert.equal((await read(path, '2002', PERSON)).status, 403, `${path} unknown session, even for a launcher of another`);
+    }
+  });
+});

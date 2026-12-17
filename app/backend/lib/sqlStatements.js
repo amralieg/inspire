@@ -1,6 +1,7 @@
 const { parseExactJson } = require('./exactJson');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { plural } = require('./plural');
+const { isMissingTableError } = require('./inspireFeedback');
 const { busyDelayMs, isTransientStatus } = require('./busyRetry');
 
 const PAGE_SQL_DEADLINE_MS = 100000; // 100 s: the Apps proxy answers 502 exactly 120 s after a request starts (seen 07:29:03 to 07:31:03Z), so a deadline under it lets our own error reach the page
@@ -153,7 +154,7 @@ function createExecuteSql(dbFetch, { now = Date.now, sleep = (ms) => new Promise
       const errMsg = result.status?.error?.message || 'SQL statement execution failed';
       // INLINE results are capped at 25 MiB: a read that hits the cap runs again as EXTERNAL_LINKS, which has no cap.
       if (!external && /Inline byte limit exceeded/i.test(errMsg) && isIdempotentSql(sql)) return runOnce(host, token, warehouseId, sql, parameters, { ...options, external: true });
-      if (!(options && options.quietMissing && /TABLE_OR_VIEW_NOT_FOUND/.test(errMsg))) console.warn(`   ⚠️ SQL failed: ${errMsg.substring(0, 300)}`);
+      if (!(options && options.quietMissing && isMissingTableError(errMsg))) console.warn(`   ⚠️ SQL failed: ${errMsg.substring(0, 300)}`);
       // The statement reports FAILED with HTTP 200: its error_code (status.error.error_code) and sql_state are the structured fields.
       throw Object.assign(new Error(errMsg), { error_code: errorCodeOf(result.status?.error), sql_state: result.status?.sql_state || undefined });
     }
