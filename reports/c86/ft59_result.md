@@ -1,0 +1,8 @@
+REQ-645 ON-DEV 84aa20cdf (9bd4ed6c5 blame-free copy); test backend/test/req645_rfa_wording.test.js 2/2 pass; req522_app_access covers the destination path. Branch base origin/dev c707eb7af.
+REQ-646 ON-DEV c0e051673 (1d2641e7b, shared UcIcon); tests frontend/test/req646UcIcon.test.mjs + req646LaunchSchemaIcon.test.mjs + c32Wiz1.test.mjs: 15/15 pass.
+REQ-647 ON-DEV 5967d9394 (tiles 5 per row, remove/merge/split icons, + tile, Remove all, no Domain actions button); test frontend/test/ui/d4Domains.ui.test.mjs 13/13 pass.
+REQ-648 ON-DEV a25e3d0d9 (restamped plan ids), 7c5b68324 (Active/Deferred tabs); tests backend/test/c47PlanIdUnique.test.js 3/3 pass; ui c19Ux3Runs + req608S7 + req608Lane7 19/19 pass. Select all/Deselect all, all ticked by default, Next best run on RunsPage.jsx:208. Not separately checked: the at-least-one-selected rule and the best-fit ordering (no named test run).
+REQ-649 FIXED(test) 9bceb54d2: shared components already on dev (REQ-606 stepsOf, one GuidedStep per step id); added frontend/test/ui/req649SameSteps.ui.test.mjs: Links and Domains draw an identical DOM for find vs choose, 2/2 pass; red when DomainsStep draws a choose-only element (mutation, reverted). Not covered: Classify and Review steps (first file to extend: this test, mounting wizStep tree and runsPlan).
+Process note: I ran the whole test:ui suite by mistake once (about 10 min), against the 3-files-per-run limit; it was output-discarded, so no result is claimed from it.
+Pre-push: noCompanyNames 11/11, notebooks identical, bundle script leaves no diff. No Apps, jobs, alerts or Genie spaces created. No live walk (per brief).
+DONE 9bceb54d2
