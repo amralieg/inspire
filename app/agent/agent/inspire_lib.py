@@ -12551,7 +12551,8 @@ GENIE_SQL_NESTING_RULE = ("Spark rejects a window function inside an aggregate, 
                           "CANNOT_CONVERT_COLUMN_INTO_BOOL. The condition of `F.when` is a Column, `F.when(F.col('closed'), value)`, "
                           "never a column name such as `F.when('closed', value)`, which raises NOT_COLUMN; a condition written as SQL "
                           "text goes through `F.expr('days > 0')`. Count the rows that meet a condition with "
-                          "`F.count_if(condition)`, which gives 0 when none do, never `F.sum(condition.cast('int'))` or "
+                          "`F.count_if(condition)`, which gives 0 when none do, never `F.sum(condition)` (Spark cannot sum a True/False "
+                          "column: DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE), `F.sum(condition.cast('int'))` or "
                           "`F.sum(F.when(condition, 1))`, which give NULL when the condition is NULL on every row of a group, and wrap "
                           "any other sum whose answer over no value is 0 in `F.coalesce(..., F.lit(0))`. Name every field of a struct "
                           "that goes into an array, a `when` or a union with another struct, `F.struct(F.lit('after as_of_date')"
@@ -23756,6 +23757,34 @@ def implement_install_problems(cells) -> list:
     return problems
 
 
+_IMPLEMENT_BOOLEAN_METHODS = ("isNull", "isNotNull", "isin", "like", "rlike", "startswith", "endswith", "contains", "between", "isNaN")
+
+
+def _implement_is_boolean_column(node) -> bool:
+    if isinstance(node, (ast.Compare, ast.BoolOp)) or (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Not, ast.Invert))):
+        return True
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.BitAnd, ast.BitOr)):
+        return _implement_is_boolean_column(node.left) or _implement_is_boolean_column(node.right)
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _IMPLEMENT_BOOLEAN_METHODS
+
+
+def implement_boolean_sum_problems(cells) -> list:
+    problems = []
+    for label, source in cells:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and node.args and isinstance(node.func, (ast.Attribute, ast.Name))
+                    and (node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id) == "sum"
+                    and (isinstance(node.func, ast.Name) or (isinstance(node.func.value, ast.Name) and node.func.value.id == "F"))
+                    and _implement_is_boolean_column(node.args[0])):
+                problems.append(f"{label} line {node.lineno} sums a True/False condition, which Spark rejects with "
+                                "DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE: count the rows with F.count_if(condition), or sum "
+                                "F.when(condition, 1).otherwise(0)")
+    return problems
+
+
 def implement_denial_catch_problems(cells) -> list:
     problems = []
     for label, source in cells:
@@ -24370,6 +24399,11 @@ def implement_outcome_contract_problems(cells, need_entry: bool = False) -> list
             if None not in value.keys and "status" not in keys:
                 problems.append(f"{where} line {node.lineno} returns a dict with no 'status', so it is not an outcome: return "
                                 f"{IMPLEMENT_OUTCOME_SHAPE}")
+            for key, item in zip(value.keys, value.values):
+                if (isinstance(key, ast.Constant) and key.value == "status" and isinstance(item, ast.Constant)
+                        and isinstance(item.value, str) and item.value not in ("written", "stopped")):
+                    problems.append(f"{where} line {node.lineno} returns the status {item.value!r}, which is neither 'written' nor "
+                                    f"'stopped', so the run reads it as no outcome: return {IMPLEMENT_OUTCOME_SHAPE}")
     if _implement_falls_through(function.body):
         problems.append(f"{where} can reach its end without a return, so that path gives no outcome: end every path with a return "
                         f"of {IMPLEMENT_OUTCOME_SHAPE}")
@@ -66272,7 +66306,7 @@ class JobLauncher:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
-                + implement_summary_call_problems(cells)
+                + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
                 + implement_training_read_problems(cells, required=training_read) + implement_rank_rows_problems(cells)
                 + implement_grouping_problems(cells, grouping)
