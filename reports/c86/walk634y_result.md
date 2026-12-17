@@ -1,0 +1,13 @@
+# walk634y result (REQ-634)
+Build: origin/dev bdf54958f (v1.6.2), packaged as a local release (frontend built, app zip, assets tar with notebook pins regenerated from this commit), installed on my-adp through the workspace installer (run 305709183000498 SUCCESS) as App inspire-c97y-walk634y (https://inspire-c97y-walk634y-7405617889454112.12.azure.databricksapps.com). New App, so no job of its service principal existed before the install.
+Fresh inspire database: schema amrali_semunity.c97y_walk634y_inspire (own, empty). A new catalog could not be created: "QUOTA_EXCEEDED.UC_RESOURCE_QUOTA_EXCEEDED Cannot create 1 Catalog(s) in Metastore (estimated count: 1002, limit: 1000)". The installer setting inspire_schema gives the App its own database inside an existing catalog instead; no other walk's tables are in it, so the foreign-page SELECT refusal of walk634x cannot occur.
+WIZARD PASS /api/defaults (probe run 53130186116100): envSkipsSetupWizard=true, inspireDatabase=amrali_semunity.c97y_walk634y_inspire, warehouse preset, agentVersion v1.6.2.
+ASSET HASH PASS served assets/index-TPI-6sWg.js and index-DW2VG1eW.css = build output of dev bdf54958f.
+Fixture: 3 neutral tables (customers, products, orders) in vibe_dryrun_smoke_v2.c97y_walk634y_fx (not the install catalog); walk SP and App SP granted USE CATALOG on that catalog and USE SCHEMA, SELECT on that schema only (my own grants, accepted).
+DISCOVER launched by journey start walk (run 607709402064705, J01..W09 and M01 steps ran, no failed rows): session 1797479016420821017, Discover run 691925138104922 (my-adp), RUNNING at 03:46Z. Walk results folder /Workspace/Users/<me>/c97ywalks/start_20261217T034129Z.
+Created (D-33, my-adp, none deleted yet): App inspire-c97y-walk634y; schemas amrali_semunity.c97y_walk634y_inspire, vibe_dryrun_smoke_v2.c97y_walk634y_fx, vibe_dryrun_smoke_v2.c97y_walk634y_stage (volume rel); workspace folders inspire-install-c97ywalk634y and c97ywalks; install/copy/probe/walk jobs; later the MVP App, dashboard, alert, Genie space.
+R03 BLOCKED Discover run 691925138104922 still running; MVP not built yet, no dashboard
+R04 BLOCKED same, no Genie space yet
+R05 BLOCKED same, no alert yet
+Not done: R03-R05 walks at 1440x900 and 1280x800, user-session Genie proof, D-33 cleanup. Not worked on: any walk on my-uae or my-aws.
+WAITING 691925138104922 successor: when the Discover run ends (my-adp), run walkimplement.mjs (ticks App, Dashboard, Genie, Alert in the UI, "All Good, Build it Now") on session 1797479016420821017 against the App URL above, wait for the MVP run (REQ-1088), then walk634.mjs --dash --alert --genie at both viewports, then D-33 cleanup of everything listed above.
