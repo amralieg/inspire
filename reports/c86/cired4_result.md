@@ -1,0 +1,11 @@
+# cired4 result (branch scratch/c98_cired4 from c98_cired3 a3aeb06b6, merged dev 84967f117)
+merge PASS notebooks, embed, bundle, dist regenerated (8a473d620); cmp, embed check, gen_notebooks check pass locally
+reports/ folder removal PASS-LOCAL removed from the CI-tested tree (fdf0406b8): fixes the 2 repo-root tests (backend) and reports_catalog_literal (python 8/10); this result file is added after the CI-tested commit, so a CI run on the final commit fails those 3 again; the coordinator merges without reports/
+REQ-806 timing PASS in CI 49991031437 (browser 1/4 green there); threshold untouched; no code change
+REQ-003 scroll UNRESOLVED browser 4/4 fails on runner at 1440x900 and 1280x420 (row below body bottom after scrollIntoView); passes locally; not reproduced, not fixed
+ISS-C85-02 REQ-406 grant dialog PASS-LOCAL fixed: Permission Required kept the grant SQL inside a collapsed Advanced block until the access check returned, so the immediate read saw none; now open while the check is out (PermissionRequired.jsx, 389370b46); req825, c23_perm_dialog, checkAccessNow 5/5
+backend node OPUS-APPROVAL NEEDED 4 tests are stale against decided features, pre-existing on dev (dev CI 49988386478, 50030562841 also red): (1) c92MissingTable500 (b) expects 403 for an unknown session, REQ-1410 (404e8f3f6) made it 200; (2) implementTableReads and (3,4) personReads deepEqual 403 bodies lack the `permissions` and `request` fields REQ-406 (6b2cc3647) added. Fix is a test-expectation edit (add the new fields; 200 for the unknown session); I did not edit decided tests (edit was blocked by the permission classifier)
+python 2/10 v166 list: still lists stale ('_implement_app_check','shell_core.Shell.filters'); removing that entry is a test edit, needs Opus approval; genie-repair test also red, pre-existing on dev
+leak PRE-EXISTING scan hits: 4 old commit messages with 15-digit run ids (already on dev history, cannot be fixed without a rewrite) and one scrambled line in pdf.worker.min-CIqJB0yW.js (same file on dev)
+CI run 50036141036 on 389370b46 (per-job result in the next update)
+WAITING 50036141036 read per-job result; then Opus-approved test edits (backend 4, v166), REQ-003 runner scroll
