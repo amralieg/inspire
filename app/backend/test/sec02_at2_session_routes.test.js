@@ -102,6 +102,21 @@ const scopeReadFailing = (failures, message = '[INSUFFICIENT_PERMISSIONS] scope 
   };
   return () => { global.fetch = base; };
 };
+// Each scope read answers with the next message in turn (null: the real answer); reads after the list is used up are real.
+const scopeReadsAnswering = (messages) => {
+  const base = global.fetch;
+  const left = [...messages];
+  global.fetch = async (url, opts = {}) => {
+    let statement = '';
+    try { statement = String(JSON.parse(opts.body).statement || ''); } catch { statement = ''; }
+    if (/^\s*SELECT session_id, catalogs, schemas_str, tables_str FROM/.test(statement) && /LIMIT 1/.test(statement) && left.length) {
+      const message = left.shift();
+      if (message) return W.answer({ statement_id: 's1', status: { state: 'FAILED', error: { message } } });
+    }
+    return base(url, opts);
+  };
+  return () => { global.fetch = base; };
+};
 const SHARED_CHECK = ['/api/inspire/value', '/api/inspire/value/totals', '/api/inspire/value/estimates', '/api/inspire/run-figures'];
 for (const route of SHARED_CHECK) {
   test(`C75-VALUETOTALS-403 ${route}: a colleague who can read the scope is not refused when the first scope read fails`, async () => {
@@ -145,5 +160,48 @@ for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) 
     let got;
     try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.LAUNCHER }); } finally { restore(); }
     assert.equal(got.status, 500, got.text.slice(0, 300));
+  });
+}
+
+// REQ-1410 (fix1410b): the walk had no launch record either (a catalog that never ran Inspire), and the person is not a launcher: the empty scope
+// was refused as "could not check that you can read every table" (403). A missing __inspire_session with no launch record is no scope: 200.
+// Must keep: the same missing table with a launch record of someone else, and a real unreadable table, still answer 403.
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  const call = (sid, person) => S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person });
+  test(`REQ-1410 ${route}: a missing __inspire_session table and no launch record answers 200 for a person who is not a launcher`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: {} });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 200, got.text.slice(0, 300));
+    assert.doesNotMatch(got.text, /could not check that you can read every table/);
+  });
+  test(`REQ-1410 ${route}: a missing __inspire_session table with another person's launch record stays 403`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+  });
+  test(`REQ-1410 ${route}: a session whose scope holds a table the person cannot read stays 403`, async () => {
+    await W.seed();
+    const got = await S.request('GET', one(route) + (route.endsWith('answers') ? UC : ''), { person: W.READER });
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+    assert.equal(got.data && got.data.request, 'person');
+  });
+}
+
+// REQ-1410 fail closed (rev807): only the App's own read may say the table is missing. A 403 on the App read followed by a person's
+// "not found" (a person who cannot see the _inspire schema gets that for a table that exists) must NOT mean "no session": 403 stays.
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  test(`REQ-1410 ${route}: an App read refused (403) and the person's read saying not found does not set no-session: stays 403`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: {} });
+    const restore = scopeReadsAnswering(['[INSUFFICIENT_PERMISSIONS] scope read refused', '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.']);
+    let got;
+    try { got = await S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person: W.READER }); } finally { restore(); }
+    assert.equal(got.status, 403, got.text.slice(0, 300));
   });
 }

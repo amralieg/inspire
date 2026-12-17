@@ -139,3 +139,15 @@ test('C86-VALUE-RECORDS0: before the case plan is in, Records counted shows the 
   // With the plan in, the plan's yearly groups still win.
   assert.match(by(boxes(base), 'volume').text, /12/);
 });
+
+test('C86-VALUE-RECORDS0: Records counted never reads 0 while the count is unknown; "records in scope" before the plan, "records a year" after', async () => {
+  const { boxes, render } = await load(FILE);
+  const open = { plan: { case_noun: 'record', groups: [], drivers: [] }, answers: { drivers: {} }, yearly: null, status: 'idle', current: 'data' };
+  const unknown = by(boxes(open), 'volume');
+  assert.deepEqual([unknown.text, unknown.sub], ['Not set', 'records in scope']);
+  assert.doesNotMatch(render(open), /<b[^>]*>0<\/b>|0 records/);
+  const scoped = by(boxes({ ...open, answers: { drivers: {}, scope: { rows_after: 50 } } }), 'volume');
+  assert.deepEqual([scoped.text, scoped.sub], ['50', 'records in scope']);
+  const planned = by(boxes({ ...open, plan: PLAN, answers: ANSWERS }), 'volume');
+  assert.deepEqual([planned.text, planned.sub], ['12,000', 'records a year']);
+});

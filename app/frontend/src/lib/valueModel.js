@@ -13,9 +13,10 @@ export function totalFormulaOf({ plan, answers, yearly }) {
   const noun = plan?.case_noun || 'record';
   // C86-VALUE-RECORDS0: the plan's groups arrive only after Next; until then the volume is the rows the chosen scope counted (the server's number), never 0.
   const scoped = groups.length ? null : num(answers?.scope?.rows_after);
-  const volume = scoped ?? groups.reduce((s, g) => s + (num(g.records_per_year) || 0), 0);
-  const unit = scoped === null ? `${noun}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}` : `${noun}s in scope`;
-  const label = `${countText(volume)} ${unit}`;
+  // An unknown count (no groups, no scoped rows yet) is null, never 0: the box reads "Not set" until the server's number is in.
+  const volume = scoped ?? (groups.length ? groups.reduce((s, g) => s + (num(g.records_per_year) || 0), 0) : null);
+  const unit = groups.length ? `${noun}s a year${Number(plan?.days) > 0 ? ` (scaled from ${spanText(plan.days)} of data)` : ''}` : `${noun}s in scope`;
+  const label = volume === null ? 'Not set' : `${countText(volume)} ${unit}`;
   const terms = [{ id: 'volume', label, unit, value: volume, source: groups.length || scoped !== null ? 'data' : 'assumption' }];
   for (const d of (plan?.drivers || []).filter((x) => answers?.drivers?.[x.id]?.on)) {
     const amount = num((yearly?.parts || []).find((p) => p.id === d.id)?.amount);
