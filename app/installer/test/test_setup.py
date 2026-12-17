@@ -1410,11 +1410,40 @@ class DeployedSettingsTest(unittest.TestCase):
             finally:
                 setup.write_app_yaml_deploy, setup.time = saved, clock
             message = str(caught.exception)
-            self.assertIn(f"did not reach ACTIVE after 5 minutes (still {stays}", message, stays)
+            self.assertIn(f"did not reach ACTIVE after {setup.COMPUTE_WAIT_LIMIT_S // 60} minutes (still {stays}", message, stays)
             self.assertEqual("after the installer asked it to start" in message, started, stays)
             self.assertEqual(("POST", "/api/2.0/apps/inspire-ai/start") in asked, started, stays)
             if stays != "STARTING":
                 self.assertNotIn("STARTING", message, stays)
+
+    def test_compute_that_reaches_active_after_six_minutes_is_waited_for_with_progress(self):
+        waited = {"s": 0}
+        said = io.StringIO()
+
+        def api_get(path):
+            return {"compute_status": {"state": "ACTIVE" if waited["s"] >= 360 else "STARTING"}, "url": APP_URL}
+
+        def sleep(s):
+            waited["s"] += s
+
+        with contextlib.redirect_stdout(said):
+            url, error = setup._wait_for_compute(lambda *a: Resp(200, {}), api_get, "inspire-ai", "", sleep=sleep)
+        self.assertIsNone(error)
+        self.assertEqual(waited["s"], 360)
+        lines = [l for l in said.getvalue().splitlines() if "Compute: STARTING" in l]
+        self.assertGreaterEqual(len(lines), 6, "progress is printed at least every 60 s")
+        self.assertIn("Compute: ACTIVE", said.getvalue())
+
+    def test_compute_wait_limit_is_one_constant_and_the_message_names_it(self):
+        waited = {"s": 0}
+
+        def sleep(s):
+            waited["s"] += s
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            _, error = setup._wait_for_compute(lambda *a: Resp(200, {}), lambda p: {"compute_status": {"state": "STARTING"}}, "inspire-ai", "", sleep=sleep)
+        self.assertEqual(waited["s"], setup.COMPUTE_WAIT_LIMIT_S)
+        self.assertIn(f"did not reach ACTIVE after {setup.COMPUTE_WAIT_LIMIT_S // 60} minutes (still STARTING", error)
 
     def test_a_deployment_that_copied_the_old_app_yaml_is_deployed_again_with_the_settings(self):
         calls, deployed, said, error = self.deploy([ZIP_YAML, WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})])
@@ -2201,3 +2230,24 @@ class ServicePrincipalOnlyTest(unittest.TestCase):
     def test_the_app_user_scopes_are_only_the_ones_a_person_sends_as_themselves(self):
         self.assertEqual(sorted(setup.INSPIRE_APP_OWN_SCOPES),
                          ["apps", "catalog.catalogs:read", "catalog.schemas:read", "catalog.tables:read", "files", "sql", "workspace.workspace"])
+
+
+class UnpackBundleStageTest(unittest.TestCase):
+    def test_each_unpack_uses_its_own_stage_folder_and_removes_it(self):
+        import zipfile
+        shared = os.path.join(tempfile.gettempdir(), "inspire_ws_zip_stage")
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as folder:
+                source = os.path.join(folder, "bundle.zip")
+                with zipfile.ZipFile(source, "w") as zf:
+                    zf.writestr("app.yaml", "command: []\n")
+                root = os.path.join(folder, "root")
+                os.makedirs(root)
+                stages = []
+                real = tempfile.mkdtemp
+                with mock.patch.object(tempfile, "mkdtemp", lambda *a, **k: stages.append(real(*a, **k)) or stages[-1]):
+                    dest = setup._unpack_bundle(source, root)
+                self.assertTrue(os.path.isfile(os.path.join(dest, "app.yaml")))
+                self.assertEqual(len(stages), 1)
+                self.assertNotEqual(stages[0], shared)
+                self.assertFalse(os.path.exists(stages[0]), "the private stage is removed after the copy")

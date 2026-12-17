@@ -52,9 +52,10 @@ export function DocsHeader({ names, pages, pageId, made = false }) {
 
 export function DocumentsPage({ options, set, single = false }) {
   const each = options.layout === 'each';
-  const offered = kindsForLayout(options.layout);
+  const offered = kindsForLayout(options.layout); // the three overall cards stay Excel, PDF and PowerPoint (decided docs#7); the selection infographic is the checkbox below
   // C28 (REQ-570): overall documents are Excel, PDF and PowerPoint; one document per use case also offers the infographic and Word.
-  const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout) });
+  const pickScope = (layout) => set({ layout, kinds: kindsOnLayout(options.kinds, layout), selectionInfographic: false });
+  const pickSelectionInfographic = () => { const on = !options.selectionInfographic; set({ selectionInfographic: on, kinds: on ? [...options.kinds.filter((k) => k !== 'infographic'), 'infographic'] : options.kinds.filter((k) => k !== 'infographic') }); }; // REQ-620
   return (
     <div className="space-y-3">
       {!single && <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Documents for">
@@ -80,6 +81,7 @@ export function DocumentsPage({ options, set, single = false }) {
           );
         })}
       </div>
+      {!each && <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary"><input type="checkbox" data-selection-infographic checked={options.selectionInfographic === true} onChange={pickSelectionInfographic} />Also make one picture per selected use case</label>}
     </div>
   );
 }
@@ -94,7 +96,7 @@ export function LayoutPage({ options, set, eachApplies, count, single = false })
         <legend className="text-sm font-bold text-text-primary">How many files</legend>
         {[['one', 'One file for all selected', `All ${plural(count, 'use case')} together`, Files], ['each', 'One file for each use case', `${plural(count, 'file')} for each document type`, File]].map(([v, label, hint, Icon]) => (
           <label key={v} className={`${card(options.layout === v)} flex cursor-pointer items-start gap-3`}>
-            <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: kindsOnLayout(options.kinds, v) })} className="mt-1" />
+            <input type="radio" name="docs-layout" value={v} checked={options.layout === v} onChange={() => set({ layout: v, kinds: kindsOnLayout(options.kinds, v), selectionInfographic: false })} className="mt-1" />
             {chip(options.layout === v, Icon)}
             <span><span className="block text-sm font-bold text-text-primary">{label}</span><span className="block text-xs text-text-secondary">{hint}</span></span>
           </label>

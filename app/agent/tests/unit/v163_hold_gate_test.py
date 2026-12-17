@@ -1,3 +1,4 @@
+import tempfile
 import ast
 import calendar
 import json
@@ -116,7 +117,7 @@ def _genie_tries(agent_ns, verdicts, route, responder=None, status=None):
     calls = []
     inst = _rebuild(agent_ns, calls)
     del inst._implement_fill_and_preview
-    inst.local_log_output_dir = "/tmp/inspire_test_implement"
+    inst.local_log_output_dir = tempfile.mkdtemp(prefix="inspire_test_")
     inst._sanitize_name = lambda s: str(s).replace(" ", "_")
     if responder:
         inst.spark = FakeSpark(responder=responder)

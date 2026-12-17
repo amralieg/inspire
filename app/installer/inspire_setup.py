@@ -406,6 +406,38 @@ def write_app_yaml_deploy(path, inspire_db, warehouse_id, notebook_path, sp_reso
 
 
 APP_DEPLOY_TRIES = 3
+COMPUTE_WAIT_LIMIT_S = 1800  # the one limit for App compute to reach ACTIVE (a cold start can take well over 5 minutes)
+COMPUTE_POLL_S = 10
+COMPUTE_PROGRESS_S = 60
+
+
+def _wait_for_compute(api, api_get, app_name, app_url, sleep=None):
+    """Wait for the App compute to be ACTIVE, starting it once if STOPPED. Returns (app_url, error or None).
+    Elapsed time is the sum of the sleeps, so tests with a fake sleep need no clock. Prints progress every COMPUTE_PROGRESS_S."""
+    sleep = sleep or time.sleep
+    waited, said_at, said, start_requested, state = 0, -COMPUTE_PROGRESS_S, "", False, "?"
+    while True:
+        info = api_get(f"/api/2.0/apps/{app_name}")
+        app_url = _noted_app_url(app_url, info)
+        state = info.get("compute_status", {}).get("state", "?")
+        if state == "ACTIVE":
+            print("Compute: ACTIVE ✅")
+            return app_url, None
+        if state == "STOPPED" and not start_requested:
+            print("  Compute: STOPPED, starting it")
+            api("POST", f"/api/2.0/apps/{app_name}/start")
+            start_requested = True
+            continue
+        if waited >= COMPUTE_WAIT_LIMIT_S:
+            return app_url, (
+                f"App compute did not reach ACTIVE after {COMPUTE_WAIT_LIMIT_S // 60} minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
+                f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
+            )
+        if state != said or waited - said_at >= COMPUTE_PROGRESS_S:
+            print(f"  Compute: {state} ({waited // 60} min {waited % 60} s so far, waiting up to {COMPUTE_WAIT_LIMIT_S // 60} min)")
+            said, said_at = state, waited
+        sleep(COMPUTE_POLL_S)
+        waited += COMPUTE_POLL_S
 
 
 def _workspace_file_text(api, path):
@@ -570,7 +602,18 @@ def _normalize_bundle_root(extracted_dir):
     return extracted_dir
 
 
-def _unpack_bundle(source_zip, bundle_root, stage="/tmp/inspire_ws_zip_stage"):
+def _unpack_bundle(source_zip, bundle_root, stage=None):
+    # One private folder per call: a fixed /tmp path collides between concurrent runs and users.
+    own_stage = stage is None
+    stage = stage or tempfile.mkdtemp(prefix="inspire_ws_zip_")
+    try:
+        return _unpack_bundle_from(source_zip, bundle_root, stage)
+    finally:
+        if own_stage:
+            shutil.rmtree(stage, ignore_errors=True)
+
+
+def _unpack_bundle_from(source_zip, bundle_root, stage):
     if os.path.exists(stage):
         shutil.rmtree(stage)
     os.makedirs(stage, exist_ok=True)
@@ -1454,32 +1497,9 @@ def step_create_app_and_find_sp(ctx):
     ctx["APP_USERS_SUMMARY"] = _app_users_access(api, app_name)
     print(f"  {ctx['APP_USERS_SUMMARY']}")
 
-    compute_ready = False
-    start_requested = False
-    said = ""
-    for _ in range(30):
-        info = api_get(f"/api/2.0/apps/{app_name}")
-        app_url = _noted_app_url(app_url, info)
-        state = info.get("compute_status", {}).get("state", "?")
-        if state == "ACTIVE":
-            print("Compute: ACTIVE ✅")
-            compute_ready = True
-            break
-        if state == "STOPPED" and not start_requested:
-            print("  Compute: STOPPED, starting it")
-            api("POST", f"/api/2.0/apps/{app_name}/start")
-            start_requested = True
-            continue
-        if state != said:
-            print(f"  Compute: {state}")
-            said = state
-        time.sleep(10)
-
-    if not compute_ready:
-        raise RuntimeError(
-            f"App compute did not reach ACTIVE after 5 minutes (still {state}{', after the installer asked it to start' if start_requested else ''}). "
-            f"Start it manually: Compute → Apps → {app_name} → Start, then re-run."
-        )
+    app_url, compute_error = _wait_for_compute(api, api_get, app_name, app_url)
+    if compute_error:
+        raise RuntimeError(compute_error)
 
     print("\nFinding new service principal...")
     time.sleep(5)
