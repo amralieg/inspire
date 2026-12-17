@@ -60,3 +60,14 @@ test('RC11K3-K12-03: no raw "(assumption:" or "(estimate:" marker reaches a docu
   assert.doesNotMatch(out, /\b(assumption|estimate|missing data):/i);
   assert.match(out, /\(assuming uplift of 5%\)/);
 });
+
+test('REQ-806: document text with a marker or schema sentence and a long tail with no sentence mark is linear and drops the sentence', async () => {
+  const { plainDocText } = await import('../src/lib/docgen/docText.js');
+  const tail = 'select 1 '.repeat(22222);
+  const t = Date.now();
+  const a = plainDocText('Col is UNKNOWN FROM METADATA. ' + tail);
+  const b = plainDocText('Fine. ' + tail + 'a.b schema');
+  assert.ok(Date.now() - t < 500, `docText took ${Date.now() - t} ms`);
+  assert.equal(a.trim(), tail.trim());
+  assert.ok(b.startsWith('Fine.'));
+});

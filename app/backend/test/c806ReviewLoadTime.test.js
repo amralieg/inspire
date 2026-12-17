@@ -71,3 +71,15 @@ test('REQ-806: the disclaimer strip of long text with no sentence mark is linear
   assert.ok(Date.now() - t < 500, `strip took ${Date.now() - t} ms`);
   assert.equal(out.domains[0].use_cases[0].Note, 'Fine.Done.');
 });
+
+test('REQ-806: a marker sentence followed by a long tail with no sentence mark is linear too, and the marker sentence goes', () => {
+  const tail = pad(200000, 'select 1 ');
+  const spaces = { Note: 'Col is UNKNOWN_FROM_METADATA.' + ' '.repeat(100000) + 'Next' };
+  const long = { domains: [{ use_cases: [{ SQL: 'Col is UNKNOWN_FROM_METADATA. ' + tail, Other: 'a.b ' + tail }] }] };
+  const t = Date.now();
+  const out = stripDisclaimerDeep(long);
+  const outSpaces = stripDisclaimerDeep(spaces);
+  assert.ok(Date.now() - t < 500, `strip took ${Date.now() - t} ms`);
+  assert.equal(out.domains[0].use_cases[0].SQL, tail.trim());
+  assert.equal(outSpaces.Note, 'Next');
+});

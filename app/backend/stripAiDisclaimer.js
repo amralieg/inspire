@@ -18,10 +18,10 @@ function stripAiDemoDisclaimerHtml(s) {
 
 // RC11J-W3-01: the agent's own markers are not customer text: the sentence naming UNKNOWN_FROM_METADATA goes, and so does a "[ASSUMPTION ...]" tag
 // outside the use cases (a use case's tag is worded by the page, placeholderWords.js).
-const UNKNOWN_SENTENCE = /[^.!?\n]*\bUNKNOWN[_ ]FROM[_ ]METADATA\b[^.!?\n]*[.!?]?\s*/g;
+const UNKNOWN_SENTENCE = /(?<=^|[.!?\n]\s*)[^.!?\n]*\bUNKNOWN[_ ]FROM[_ ]METADATA\b[^.!?\n]*[.!?]?\s*/g;
 const ASSUMPTION_TAG = /\[\s*ASSUMPTION\b[^[\]]*\]\s*/gi;
-// REQ-806: UNKNOWN_SENTENCE starts with [^.!?\n]*, which is quadratic on a long text with no sentence mark (46 s for 600 use cases of 18 KB);
-// the cheap marker tests below keep the replace to the strings that carry a marker.
+// REQ-806: an unanchored [^.!?\n]* prefix is quadratic on a long text with no sentence mark (46 s for 600 use cases of 18 KB), so the sentence
+// regexes start only at a sentence start ((?<=^|[.!?\n]\s*)): a failed attempt is linear. The marker test below stays as a fast path.
 const UNKNOWN_MARKER = /\bUNKNOWN[_ ]FROM[_ ]METADATA\b/;
 const USE_CASE_KEYS = new Set(['domains', 'use_cases']);
 
