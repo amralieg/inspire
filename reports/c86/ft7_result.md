@@ -4,3 +4,4 @@ REQ-628b ON-DEV d8719c206 (jobNames.js legacy matcher, inspire_lib.py TABLE_ELEC
 REQ-787b ON-DEV 1508b05d1 (discover_time_budget_minutes removed) test agent w35_no_discover_budget_test.py 2 pass (5 with the 628b file); closing grep: only the test references the name
 REQ-822 ON-DEV 2057d90b7 scripts/grant_walk_identity.py + installer/inspire_setup.py; tests installer test_c59_ft06c_req822_grants.py, test_c44_grant_verify.py, agent grant_walk_identity_test.py 6/6 pass; backend/test/inspireSetup.test.js 16/16 pass
 No code changed; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete). Not live-walked, per brief.
+DONE fa9adf32a
