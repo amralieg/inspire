@@ -70044,7 +70044,7 @@ class JobLauncher:
             except (core.HttpError, db.QueryError, ValueError, KeyError) as error:
                 self._implement_app_speeds = {"_error": inspire_redact_text(error, seen, known)[:300]}
             found = shell.checked(dict(IMPLEMENT_APP_CHECK_HEADERS))
-            metas, served, read_failed = implement_served_pages(shell, dict(IMPLEMENT_APP_CHECK_HEADERS), core.served_filter_problem,
+            metas, served, read_failed = implement_served_pages(shell, dict(IMPLEMENT_APP_CHECK_HEADERS), lambda item: core.served_filter_problem(item),
                                                                 (core.HttpError, db.QueryError))
             found += [(core.CHECK_FAILED, text) for text in read_failed if text not in {t for _k, t in found}]
             self._implement_app_ranges = {ident: implement_default_ranges(meta) for ident, meta in metas.items()}
