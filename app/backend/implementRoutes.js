@@ -2156,10 +2156,13 @@ function registerImplementRoutes(app, deps) {
     const built = I.previousBuilt(await loadHistory(req.dbHost, req.dbToken, warehouseId, catalog, schema, sessionId, useCaseId));
     if (!built) return null;
     const sub = Object.create(req);
+    // REQ-800: Uninstall All cannot also vibe, retry, roll back or remove a kept version, so the last version's own instructions are dropped.
+    const kept = { ...built.spec_json };
+    for (const key of ['vibes', 'vibe_previous', 'retry_outputs', 'retry_asks', 'rollback_outputs', 'remove_kept']) delete kept[key];
     Object.defineProperties(sub, {
       query: { value: { ...req.query, session_id: sessionId, use_case_id: useCaseId } },
       body: { value: { inspire_database: q(req, 'inspire_database'), warehouse_id: warehouseId,
-        spec: { ...built.spec_json, uninstall: true, based_on_version: built.spec_version } } },
+        spec: { ...kept, uninstall: true, based_on_version: built.spec_version } } },
     });
     const got = await oneBuildAtATime(sub, async () => startVersion(sub, await prepareSubmission(sub)));
     return { session_id: sessionId, use_case_id: useCaseId, spec_version: got.spec_version };

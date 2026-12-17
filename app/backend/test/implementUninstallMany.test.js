@@ -23,8 +23,8 @@ const B = built('N01-U02', 'Forecast demand', 'churn-desk');
 const C = built('N01-U03', 'Rank leads', 'leads-desk');
 const USE_CASES = [{ id: 'N01-U01', use_case: 'Predict churn' }, { id: 'N01-U02', use_case: 'Forecast demand' }, { id: 'N01-U03', use_case: 'Rank leads' }, { id: 'N01-U04', use_case: 'Never built' }];
 
-async function post(route, body) {
-  const made = makeApp({ history: [A, B, C], registry: [A, B, C], useCases: USE_CASES,
+async function post(route, body, history = [A, B, C]) {
+  const made = makeApp({ history, registry: history, useCases: USE_CASES,
     appsByName: { 'churn-desk': { name: 'churn-desk', url: 'https://churn-desk.example.com' }, 'leads-desk': { name: 'leads-desk', url: 'https://leads-desk.example.com' } } });
   const srv = await listen(made.app);
   try {
@@ -70,4 +70,14 @@ test('the run an Uninstall version starts deletes the App, its jobs, pipelines a
   assert.match(body, /jobs\/delete/, 'the use case job, which holds the schedule');
   assert.match(body, /_implement_delete_build_jobs\(/, 'the build jobs of every version');
   assert.match(src, /def _implement_lakebase_sync_off/, 'the Lakebase sync pipeline is taken off the job with the App');
+});
+
+// REQ-800: the last built version can be a vibe version; its stored spec carries the vibe, and Uninstall All refuses a spec that also vibes.
+test('uninstall-one queues the Uninstall version when the last built version was a vibe version', async () => {
+  const vibed = { ...C, spec_version: 2, spec_json: JSON.stringify({ ...specFor('N01-U03', 'Rank leads'), vibes: 'Add a weekly trend column', vibe_previous: 'keep', remove_kept: [1] }) };
+  const got = await post('uninstall-one', { use_case_id: 'N01-U03' }, [vibed]);
+  assert.equal(got.status, 200, JSON.stringify(got.data));
+  const spec = got.specs.find((s) => s.use_case_id === 'N01-U03');
+  assert.equal(spec.uninstall, true);
+  assert.equal(spec.vibes, undefined);
 });
