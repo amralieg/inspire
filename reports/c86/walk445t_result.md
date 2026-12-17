@@ -1,0 +1,6 @@
+# walk445t (REQ-445 R04, R05, cleanup), branch scratch/c97_walk445t from 48ef1c600
+R01 PASS (desktop only) Build MVP started from the review page: walk run 259609400766403 TERMINATED SUCCESS, walk.log has one row "PASS R01 desktop build started, page /#/build/1797478976901791638/AI001UC001, run not shown". Only ONE viewport ran (desktop, the --vp value); the laptop (1280x800) viewport did NOT run and a second build was not started. The build job itself is run 130025931642469 (MVP - AI001UC001, App SP 58dfe289), RUNNING at 04:15Z, started 04:11Z.
+R04 BLOCKED not run: needs the MVP build to finish (--phase post --uc AI001UC001 --value-sql "<sql>" --warehouse 2ad1b26db73a7c6f; the brief gave no SQL string, the post phase needs one)
+R05 BLOCKED not run: uninstall runs last (post phase without --keep)
+NOT WORKED ON: R04, R05 at both viewports, D-33 cleanup (all assets from walk445s_result.md still live: App inspire-c97-walk445s, schemas c97_walk445s_stage, c97_walk445s, amrali_semunity.c97_walk445s_inspire, install folder, Discover job, runs)
+WAITING 130025931642469 when the MVP build job is TERMINATED (watcher writes /home/amr.ali/c97w/walk445t/mvp_done.txt): run walk445_mvp.mjs --phase post --uc AI001UC001 --value-sql <sql> --warehouse 2ad1b26db73a7c6f, R04/R05 at 1440x900 and 1280x800, uninstall, D-33 cleanup
