@@ -4,4 +4,4 @@ REQ-608 ON-DEV (code, partial proof) lanes 1-8 each have tests on dev (req608Lan
 REQ-607 PASS ON-DEV 2fd396591 (Follow the job button), 45d208927 (run link on open build page); implement.ui.test.mjs 'REQ-607: a finished build and a failed build still link to their job run' passes (in the 80/80 run)
 REQ-609 PASS ON-DEV edb926ed9 (header, hours editable, shared with Settings), 00aae6db8 (Why? lists only present kinds); req608Lane6 + req609Kinds + valueDisclaimer 13/13 pass
 No code changed; no App, job, alert, dashboard or Genie space created; no live walk run (per brief).
-DONE
+DONE 6442c1e5b
