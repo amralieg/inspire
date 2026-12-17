@@ -9,3 +9,4 @@ REQ-456 ON-DEV b93a05ee (identity holds every permission up front), 68ccfffb, ec
 
 Not worked on: live walks for these rows (later walk builder); the ledger status flip is for the coordinator.
 Local runs only (3 files each); the coordinator runs full CI on serverless.
+DONE 74be7b6d9
