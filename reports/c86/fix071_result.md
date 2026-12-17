@@ -14,5 +14,7 @@ The leak scanner is the LEAK_SCAN_PY repository secret and is not readable from 
 Local checks before push: noCompanyNames.test.js 11/11 pass; the two notebook copies are identical (cmp); bundle-agent-notebook.mjs leaves no diff; no frontend source changed, so no npm run build (the dist worker was patched in place the way 6ec21d89 did).
 Lines: +222 / -6 (src+tests), 3 new files.
 
-Leak step on tip 157557f1 (CI run 50106882394, workflow_dispatch): pending
-WAITING 50106882394 read the "leak scan against origin/main" step of job "notebook, size, embed and leak checks"; if green write DONE <sha>
+Leak step on tip 157557f1 (CI run 50106882394, workflow_dispatch, job "notebook, size, embed and leak checks", step "leak scan against origin/main"): PASS (success)
+Created and left behind: no Apps, jobs, alerts, dashboards or Genie spaces (D-33: none). No walks (no UI change).
+Not worked on: the other jobs of that CI run (coordinator runs full CI); the secret scanner itself is unchanged.
+DONE c60dbcc9
