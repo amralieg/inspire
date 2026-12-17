@@ -46,6 +46,7 @@ const snap = (el) => el.evaluate((e) => {
     ownAria: ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].map((k) => own.getAttribute(k) && `${k}=${own.getAttribute(k)}`).filter(Boolean).join(','),
     tag: own.tagName.toLowerCase(), href: own.getAttribute('href') || '', cursor: getComputedStyle(own).cursor,
     focused: d.activeElement === own,
+    radios: d.querySelectorAll('[role=radio]').length, radiosChecked: d.querySelectorAll('[role=radio][aria-checked=true]').length, // REQ-616: a click on an already-selected radio card is a no-op by design
   };
 });
 for (const [id, route, path, label] of T) {
@@ -68,10 +69,10 @@ for (const [id, route, path, label] of T) {
   if (s0.ownText !== s1.ownText || s0.ownLabel !== s1.ownLabel) kinds.push('control-label-flipped'); if (s0.ownAria !== s1.ownAria) kinds.push('aria-state');
   if (s1.gone) kinds.push('control-gone');
   if (reqs.length) kinds.push(`requests:${[...new Set(reqs)].join(';').slice(0, 120)}`);
-  const current = /aria-current/.test(s0.ownAria); const d = since(log, m);
+  const current = /aria-current/.test(s0.ownAria); const selected = /aria-checked=true/.test(s0.ownAria); const d = since(log, m);
   const bad = d.consoleErrors.length + d.pageErrors.length + d.badResponses.length + d.failedRequests.length;
-  const verdict = bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : 'NOOP-DEFECT';
+  const verdict = bad ? 'FAIL' : kinds.length ? 'EFFECT' : current ? 'NOOP-CURRENT-PAGE' : selected ? 'NOOP-ALREADY-SELECTED' : 'NOOP-DEFECT';
   res.rows.push({ id: `${VP}_${id}`, verdict, route, path, label: String(label), kinds, before: s0, after: s1, ...d }); res.save();
-  console.log(id, verdict, kinds.join(',') || '-', s0.ownAria, s0.tag);
+  console.log(id, verdict, kinds.join(',') || '-', s0.ownAria, s0.tag, `radios ${s0.radiosChecked}/${s0.radios} -> ${s1.radiosChecked}/${s1.radios}`);
 }
 res.save(); await browser.close();
