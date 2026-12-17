@@ -17,11 +17,21 @@ export const spec = {
     await page.locator('[data-wiz-step=data]').waitFor({ timeout: 60000 });
     await page.locator('[data-wiz-kind=choose]').click(); await settle(3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
-    await page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }).waitFor({ timeout: 120000 });
-    await page.getByRole('button', { name: `Expand ${a.catalog}`, exact: true }).click(); await settle(3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${a.schema}$`) }).click(); await settle(4000);
-    await page.getByRole('button', { name: `Expand ${a.appCatalog}`, exact: true }).click(); await settle(3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${a.appCatalog}\\.${a.schema}$|Expand ${a.schema}$`) }).last().click(); await settle(4000);
+    const log = (m) => console.log('STEP', m);
+    const rows = async () => (await page.locator('[data-grid-row]').evaluateAll((es) => es.map((e) => e.getAttribute('data-grid-row')))).filter((n) => /c97_walk593r/.test(n));
+    // Expand by exact aria-label (Expand <fullName>), then wait for the next level's rows; log the rows and screenshot on timeout.
+    const expand = async (name, child) => {
+      const btn = page.getByRole('button', { name: `Expand ${name}`, exact: true });
+      await btn.waitFor({ timeout: 120000 }); await btn.scrollIntoViewIfNeeded(); await btn.click();
+      try { await page.locator(`[data-grid-row="${child}"]`).waitFor({ timeout: 60000 }); log(`expanded ${name}, saw ${child}`); }
+      catch { log(`TIMEOUT after expanding ${name}; rows: ${(await rows()).join(',')}`); await page.screenshot({ path: `${a.out}/shots/R03_593a_expand_timeout.png` }).catch(() => {}); throw new Error(`no row ${child} after expanding ${name}`); }
+    };
+    await expand(a.catalog, `${a.catalog}.${a.schema}`);
+    await expand(`${a.catalog}.${a.schema}`, a.readable);
+    log(`rows ${(await rows()).join(',')}`);
+    await expand(a.appCatalog, `${a.appCatalog}.${a.schema}`);
+    await expand(`${a.appCatalog}.${a.schema}`, a.appLocked);
+    log(`rows ${(await rows()).join(',')}`);
   },
   async expect(page, a) {
     const c = checks();
