@@ -17,7 +17,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from serverless_ci_runner import PIP_DEPS, SUITES, parse_shard, shard_files  # noqa: E402,F401
+from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, parse_shard, run, shard_files, summarize  # noqa: E402,F401
 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
@@ -149,6 +149,16 @@ def wait(api, run_id, poll=20):
         time.sleep(poll)
 
 
+def run_report(api, run_id):
+    """Text of every task of a finished run: the task error (carries the pytest tail) or the notebook exit value."""
+    out = []
+    for t in api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id).get("tasks", []):
+        o = api.get("/api/2.2/jobs/runs/get-output?run_id=%s" % t["run_id"])
+        out.append("task %s %s\n%s" % (t["run_id"], t.get("state", {}).get("result_state"),
+                                       o.get("error") or (o.get("notebook_output") or {}).get("result") or ""))
+    return "\n".join(out)
+
+
 def main(argv=None, api=None):
     args = parse_args(argv)
     api = api or Cli(args.profile)
@@ -158,6 +168,7 @@ def main(argv=None, api=None):
         return 0
     ok, st = wait(api, run_id)
     print("RESULT %s %s" % ("PASS" if ok else "FAIL", json.dumps(st)))
+    print(run_report(api, run_id))
     return 0 if ok else 1
 
 

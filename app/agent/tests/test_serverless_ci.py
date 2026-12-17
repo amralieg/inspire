@@ -113,3 +113,31 @@ def test_submit_skips_the_upload_when_the_sha_folder_exists():
 def test_main_no_wait_prints_the_run_id_and_exits_zero(capsys):
     assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "installer", "--no-wait"], api=FakeApi(have_snapshot=True)) == 0
     assert "run_id=4242" in capsys.readouterr().out
+
+
+def test_aborted_pytest_surfaces_the_test_that_was_running(tmp_path):
+    """REQ-1456 / REQ-1454: rc=-6 runs showed no test name; the summary must name the signal and the last test."""
+    import sys
+    t = tmp_path / "test_boom.py"
+    t.write_text("import os\ndef test_fine():\n    pass\ndef test_native_abort():\n    os.abort()\n")
+    code, out = ci.run([sys.executable, "-m", "pytest", "-v", "-p", "no:cacheprovider", "-p", "no:faulthandler", str(t)], str(tmp_path))
+    assert code == -6
+    text = ci.summarize(code, out, str(tmp_path / "missing.xml"))
+    assert "SIGABRT" in text and "test_native_abort" in text and text.count("\n") <= ci.TAIL_LINES + 105
+
+
+def test_summary_lists_failing_tests_from_junit(tmp_path):
+    x = tmp_path / "j.xml"
+    x.write_text('<testsuites><testsuite><testcase classname="a.b" name="ok"/>'
+                 '<testcase classname="a.b" name="bad"><failure message="x"/></testcase></testsuite></testsuites>')
+    text = ci.summarize(1, "1 failed, 1 passed in 0.1s", str(x))
+    assert "FAILING a.b::bad" in text and "junit_tests=2 junit_failing=1" in text and "'passed': 1" in text
+
+
+def test_run_report_returns_the_task_error_text():
+    class Api:
+        def get(self, path):
+            if "get-output" in path:
+                return {"error": "RuntimeError: suite py shard 1/4 failed (rc=-6)\nFAILING a::b"}
+            return {"tasks": [{"run_id": 7, "state": {"result_state": "FAILED"}}]}
+    assert "FAILING a::b" in ci.run_report(Api(), 1)

@@ -7,10 +7,12 @@ import glob
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
+import xml.etree.ElementTree as ET
 
 SUITES = ("py", "installer", "backend", "shell", "frontend")
 # pytest collects test_*.py and *_test.py; the node suites collect *.test.js / *.test.mjs
@@ -63,6 +65,35 @@ def counts_from(output):
     return out
 
 
+TAIL_LINES = 200
+
+
+def junit_failures(path):
+    """(tests, failing test ids) from a junit xml file; ([0, []]) when pytest died before writing it."""
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return 0, []
+    cases = list(root.iter("testcase"))
+    bad = ["%s::%s" % (c.get("classname", ""), c.get("name", "")) for c in cases if c.find("failure") is not None or c.find("error") is not None]
+    return len(cases), bad
+
+
+def summarize(code, out, junit_path=None):
+    """The text a failed (or finished) run must surface: exit status, counts, failing tests, last TAIL_LINES lines."""
+    why = "rc=%d" % code
+    if code < 0:
+        try:
+            why += " (%s)" % signal.Signals(-code).name
+        except ValueError:
+            pass
+    ran, bad = junit_failures(junit_path) if junit_path else (0, [])
+    lines = ["SUMMARY %s counts=%s junit_tests=%d junit_failing=%d" % (why, counts_from(out), ran, len(bad))]
+    lines += ["FAILING " + b for b in bad[:100]]
+    lines += ["--- last %d lines of pytest output ---" % TAIL_LINES] + out.splitlines()[-TAIL_LINES:]
+    return "\n".join(lines)
+
+
 def run(cmd, cwd, env=None):
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return p.returncode, p.stdout
@@ -89,7 +120,10 @@ def main(sha, suite, shard, files_globs, snapshot):
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
-        code, out = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--timeout=600"] + mine, root)
+        junit = os.path.join(work, "junit.xml")
+        env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
+        code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",
+                         "--junitxml=" + junit] + mine, root, env)
     else:
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
@@ -99,14 +133,17 @@ def main(sha, suite, shard, files_globs, snapshot):
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
         extra = {"backend": [], "shell": ["--test-timeout=120000"], "frontend": ["--test-global-setup=test/ui/prebundle.mjs"]}[use]
         code, out = run(["node", "--test"] + extra + rel, cwd)
-    print(out[-60000:])
+    text = summarize(code, out, junit if use in ("py", "installer") else None)
+    print(text)
     print("RESULT suite=%s shard=%d/%d sha=%s rc=%d counts=%s" % (use, i, n, sha, code, counts_from(out)))
     if code:
-        raise RuntimeError("suite %s shard %d/%d failed (rc=%d)" % (use, i, n, code))
+        # the run's error field is the only text the Jobs API returns for a failed notebook task: put the tail in it
+        raise RuntimeError("suite %s shard %d/%d failed (rc=%d)\n%s" % (use, i, n, code, text[-8000:]))
+    return text
 
 
 if __name__ == "__main__" and "dbutils" in globals():
     _get = dbutils.widgets.get  # noqa: F821
     dbutils.widgets.text("sha", ""); dbutils.widgets.text("suite", "py"); dbutils.widgets.text("shard", "1/1")  # noqa: F821,E702
     dbutils.widgets.text("files", ""); dbutils.widgets.text("snapshot", "")  # noqa: F821,E702
-    main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))
+    dbutils.notebook.exit(main(_get("sha"), _get("suite"), _get("shard"), _get("files"), _get("snapshot"))[-4000:])  # noqa: F821
