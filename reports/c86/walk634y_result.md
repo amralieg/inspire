@@ -6,8 +6,10 @@ ASSET HASH PASS served assets/index-TPI-6sWg.js and index-DW2VG1eW.css = build o
 Fixture: 3 neutral tables (customers, products, orders) in vibe_dryrun_smoke_v2.c97y_walk634y_fx (not the install catalog); walk SP and App SP granted USE CATALOG on that catalog and USE SCHEMA, SELECT on that schema only (my own grants, accepted).
 DISCOVER launched by journey start walk (run 607709402064705, J01..W09 and M01 steps ran, no failed rows): session 1797479016420821017, Discover run 691925138104922 (my-adp), RUNNING at 03:46Z. Walk results folder /Workspace/Users/<me>/c97ywalks/start_20261217T034129Z.
 Created (D-33, my-adp, none deleted yet): App inspire-c97y-walk634y; schemas amrali_semunity.c97y_walk634y_inspire, vibe_dryrun_smoke_v2.c97y_walk634y_fx, vibe_dryrun_smoke_v2.c97y_walk634y_stage (volume rel); workspace folders inspire-install-c97ywalk634y and c97ywalks; install/copy/probe/walk jobs; later the MVP App, dashboard, alert, Genie space.
-R03 BLOCKED Discover run 691925138104922 still running; MVP not built yet, no dashboard
-R04 BLOCKED same, no Genie space yet
-R05 BLOCKED same, no alert yet
-Not done: R03-R05 walks at 1440x900 and 1280x800, user-session Genie proof, D-33 cleanup. Not worked on: any walk on my-uae or my-aws.
-WAITING 691925138104922 successor: when the Discover run ends (my-adp), run walkimplement.mjs (ticks App, Dashboard, Genie, Alert in the UI, "All Good, Build it Now") on session 1797479016420821017 against the App URL above, wait for the MVP run (REQ-1088), then walk634.mjs --dash --alert --genie at both viewports, then D-33 cleanup of everything listed above.
+Discover run 691925138104922 TERMINATED SUCCESS at 03:55Z.
+IMPLEMENT FAIL walk run 1053214998002187 (impl1, walkimplement.mjs from fix/c93_walk634r, rc=1): wizard reached the last step (controls: Change App, Change Alert, Change checks and plan, Back) but no Build button was found/pressed, row IMPL_submit FAIL; no MVP queued. Cause not diagnosed (time budget). Evidence: workspace folder c97ywalks/impl1_20261217T035559Z (deleted at cleanup; shots I101-I103 only seen in the log).
+R03 BLOCKED implement step failed, no MVP, no dashboard
+R04 BLOCKED no Genie space
+R05 BLOCKED no alert
+CLEANUP D-33 (my-adp): deleted App inspire-c97y-walk634y (state DELETING at last check), schemas amrali_semunity.c97y_walk634y_inspire, vibe_dryrun_smoke_v2.c97y_walk634y_fx and _stage (CASCADE, volume and fixture tables), workspace folders inspire-install-c97ywalk634y, c97ywalks and inspire-ai/inspire-c97y-walk634y. Grants went with the schemas; catalog-level USE CATALOG for the walk SP and App SP on vibe_dryrun_smoke_v2 left (shared catalog). Jobs were serverless one-off runs, none running. No Genie space, dashboard or alert was created.
+BLOCKED walkimplement.mjs does not press Build in the last wizard step on dev bdf54958f (IMPL_submit FAIL); R03-R05 unwalked, cleanup done
