@@ -5,3 +5,4 @@ C89-MISSINGTABLE-500-R02 PASS /api/workspace/list?optional=1 on a missing folder
 Observation (not filed as ISSUE, Very Low if Amr wants it): a Review route for a session id with no launch record and no scope answers 403 on every read and the page logs about 9-13 console errors (runs 329342059941861, 340568815614616); fail-closed by design (SEC-02), only the expected shape for an unknown session id. A non-numeric session id answers 400 "session_id must be numeric".
 D-33 deleted: App inspire-c96-walk500b (delete issued, state UNAVAILABLE/Deleting); schemas <fixture catalog>.c96_walk500b_fx, <install catalog>.c96_walk500b_inst, <install catalog>.c96_walk500b_tmp (dropped, verified); workspace folders inspire-install-c96-walk500b, walks500b, inspire-ai/inspire-c96-walk500b (verified gone). Jobs, alerts, dashboards, Genie spaces: none (one-off submitted runs only).
 Not done: no product code changed; no Medium+ issue found.
+DONE a383ebbaa
