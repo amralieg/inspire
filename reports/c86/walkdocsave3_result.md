@@ -8,3 +8,4 @@ Caveat: "keeps the user's text" was proven as: the Generate documents dialog sta
 New file: app/scripts/live_walk/walkdocsave403.mjs (walk script only, no product code changed, no unit test added).
 D-33 cleanup, each re-verified: App inspire-c97-walkdocsave3 (apps get: does not exist); workspace folders inspire-install-c97-walkdocsave3, walks/ds3_*, walks/ds3b_* (do not exist); schemas c78_walkdev.c97_walkdocsave3_tmp and c78_walkdev.c97_walkdocsave3_fx (not listed); run folder plan_1797482296109734079-* (gone); Discover job: ran under the App, no run of the App SP left. Walk SP and App SP grants on c78_walkdev: the walk SP USE CATALOG on c78_walkdev left in place (shared by other walks); App SP grants went with the App. No refused deletes. Dashboards, alerts, Genie spaces: none created. Run folder docs_1797482296109734079: never created (the save was refused).
 Not worked on: any row other than DOCSAVE-B; edited-wording retention.
+DONE 94a6eb0ea
