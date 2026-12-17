@@ -34,9 +34,11 @@ await dlg.getByRole('button', { name: /no profile|profile/i }).first().click({ t
 s2 = await state(); await row('O02_profile_picker', 'click profile picker', m, s2.buttons.join() !== st.buttons.join() || s2.text !== st.text, `buttons ${s2.buttons.join(',').slice(0, 200)}`); info('O02_controls', s2); st = s2;
 const opts = page.locator(`${DLG} [role=option], ${DLG} [role=menuitem], [role=listbox] [role=option]`);
 const cnt = await opts.count(); let picked = '';
-for (let k = 0; k < cnt; k++) { const t = (await opts.nth(k).innerText().catch(() => '')).trim(); if (t && !/^no profile/i.test(t)) { picked = t.slice(0, 40); m = mark(log); await opts.nth(k).click({ timeout: 8000 }).catch(() => {}); break; } }
+let pickedChecked = false;
+for (let k = 0; k < cnt; k++) { const t = (await opts.nth(k).innerText().catch(() => '')).trim(); if (t && !/^no profile/i.test(t)) { picked = t.slice(0, 40); m = mark(log); await opts.nth(k).click({ timeout: 8000 }).catch(() => {}); await settle(page, 800); pickedChecked = (await opts.nth(k).getAttribute('aria-checked').catch(() => null)) === 'true' || (await opts.nth(k).getAttribute('aria-selected').catch(() => null)) === 'true'; break; } }
 await settle(page, 2500); s2 = await state();
-await row('O03_pick_profile', `pick profile option (${cnt} options)`, m, !!picked && (s2.text !== st.text || s2.buttons.join() !== st.buttons.join()), `picked ${picked ? 'first non-default' : 'none'}; buttons ${s2.buttons.join(',').slice(0, 200)}`); info('O03_controls', s2); st = s2;
+// the picked card is already the selected one on open, so a text/buttons change is not required: the pick counts when the card reports checked/selected or the page changed
+await row('O03_pick_profile', `pick profile option (${cnt} options)`, m, !!picked && (pickedChecked || s2.text !== st.text || s2.buttons.join() !== st.buttons.join()), `picked ${picked ? 'first non-default' : 'none'}; buttons ${s2.buttons.join(',').slice(0, 200)}`); info('O03_controls', s2); st = s2;
 const nextState = async () => { const n = page.locator(DLG).first().getByRole('button', { name: /^next$/i }); return { n: await n.count(), enabled: await n.first().isEnabled().catch(() => false) }; };
 async function path(card, tag) {
   // back to Path step: reopen the wizard fresh

@@ -1,0 +1,2 @@
+walk616l (REQ-616). App inspire-c96-walk616l on my-aws, built from origin/dev bdf54958f (v1.6.2); install run 810878530870309 SUCCESS (no App existed before, so no App SP job running). Fixture schema amr_ali_cat_02.c96_walk616l_fx (customers, orders).
+R00 PASS install: probe run 968063529091470, /api/defaults 200 with envSkipsSetupWizard true; served index-TPI-6sWg.js, index-DW2VG1eW.css, ImplementWizard-DhFHSPka.css are all in the built zip (asset hash = build).
