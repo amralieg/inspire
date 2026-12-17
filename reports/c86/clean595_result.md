@@ -11,3 +11,4 @@ Dashboard "c97 walk595b dash" 01f1f9cfacda1789abbb1707c82cac2e DELETED (trashed)
 Catalog-level grant on amrali_cat to the deleted App SP c789d1c6: REFUSED revoke ("Could not find principal"); harmless orphan, please delete nothing further unless wanted: "please delete grant on catalog amrali_cat for principal c789d1c6-499e-4311-a71e-c3d0574aed02"
 Walk SP grants (USE CATALOG amrali_cat): NOT FOUND by name in the catalog grant list beyond the App SP; no action.
 Not worked on: other c97 Apps (chk85c, walk1396a, walk593r) and their folders, not part of this task.
+DONE ab5dafbd3
