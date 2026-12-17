@@ -1,0 +1,22 @@
+# rv6 result (WIP, time budget exceeded; NO tests were run; verdicts are commit-evidence candidates only)
+REQ-141 ON-DEV(candidate) 8f1c844fb bce49b79e; test candidate app/frontend/test/ui/measureRule.ui.test.mjs, app/agent/tests/unit/rc2_zero_money_test.py; pass n/a (not run)
+REQ-142 ON-DEV(candidate) 9fd6b29a5 1ade451e8; test candidate app/frontend/test/ui/implementApp.ui.test.mjs; pass n/a (not run)
+REQ-144 ON-DEV(candidate) 2bd47993e 2b25e8aa7; test candidate app/frontend/test/ui/renameSelectAll.ui.test.mjs; pass n/a (not run)
+REQ-145 ON-DEV(candidate) 32a10b3b1 72e89f6a5; test candidate app/frontend/test/ui/buildPolish.ui.test.mjs; pass n/a (not run)
+REQ-146 ON-DEV(candidate) 1a6a6e12f cb0685c14; test candidate app/frontend/test/ui/buildPolish.ui.test.mjs; pass n/a (not run)
+REQ-147 ON-DEV(candidate) 4e54a9aed 02aca8611 266a80226; test candidate app/agent/tests/unit/rc13_zero_result_test.py; pass n/a (not run)
+REQ-148 ON-DEV(candidate, weak: only squash 1a6a6e12f, ledger says reopened) 1a6a6e12f; test candidate app/agent/tests/unit/rc13_space_order_test.py; pass n/a (not run)
+REQ-149 ON-DEV(candidate) acc438125 cc692ba7b; test candidate app/agent/tests/unit/req149_lakebase_precheck_test.py; pass n/a (not run)
+REQ-150 ON-DEV(candidate) 91546cda3 d2da0870d de2a84660; test candidate app/agent/tests/unit/v149_scope_grant_test.py; pass n/a (not run)
+REQ-152 ON-DEV(candidate) cbcce4d42 dc6e2439b; test candidate app/agent/tests/unit/rc2_app_without_genie_test.py; pass n/a (not run)
+REQ-155 ON-DEV(candidate) eb60aaa77 2b25e8aa7; test candidate app/frontend/test/storedCardTitle.test.mjs; pass n/a (not run)
+REQ-164 ON-DEV(candidate) e9337e797 c0dd96ecf; test candidate app/backend/test/launchStalled.test.js; pass n/a (not run)
+REQ-165 ON-DEV(candidate) 278f4b23b 5d430f66d; test candidate app/agent/tests/unit/rc2_quality_bar_guard_test.py; pass n/a (not run)
+REQ-166 ON-DEV(candidate) 3857cf8d2 60b5db38a; test candidate app/frontend/test/ui/wizardStepCount.ui.test.mjs; pass n/a (not run)
+REQ-168 ON-DEV(candidate) 7aab3b9df e2dfe5a52; test candidate app/agent/agent/app_shell/web/test/phoneTitle.test.mjs; pass n/a (not run)
+REQ-171 ON-DEV(candidate) 5b8940fd1 da9fc79e9 210a81726; test candidate app/frontend/test/req171ExcelFilterColumns.test.mjs; pass n/a (not run)
+REQ-175 ON-DEV(candidate) 207090a9a 5c2e6aef8; test candidate app/agent/tests/unit/rc2_names_agree_test.py; pass n/a (not run)
+REQ-178 ON-DEV(candidate) 68f3b044d 7a63ea0d1; test candidate app/backend/test/req178Grants.test.js; pass n/a (not run)
+REQ-179 OPEN-unknown: no commit names REQ-179 on dev (only squashes e80ada8d6 7554f81db touch it); no test names it; needs a behavioural check
+No fixes made. Not done: running any test, per-row verification, OPEN fixes.
+BLOCKED time budget exceeded (6834s of 2400s) before any test run; rows above are unverified candidates
