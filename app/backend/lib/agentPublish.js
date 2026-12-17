@@ -71,6 +71,24 @@ async function publishAgent({ dbFetch, host, token, folder, dir = APP_DIR }) {
   return { path: `${folder}/${AGENT_NOTEBOOKS.discover}` };
 }
 
+const isPermissionDenied = (err) => /PERMISSION_DENIED|\b403\b/.test(String((err && err.message) || err));
+
+/**
+ * REQ-1396: a signature-driven re-publish (not an explicit one) by a user without Edit on the installer's notebooks
+ * must not fail the caller: the installer already published this build, so the existing notebook is used.
+ */
+async function publishOrReuse({ dbFetch, host, token, folder, dir = APP_DIR, explicit = false }) {
+  try {
+    return { ...(await publishAgent({ dbFetch, host, token, folder, dir })), reused: false };
+  } catch (err) {
+    if (explicit || !isPermissionDenied(err)) throw err;
+    const nb = `${folder}/${AGENT_NOTEBOOKS.discover}`;
+    const st = await dbFetch(host, token, `/api/2.0/workspace/get-status?path=${encodeURIComponent(nb)}`);
+    if (!st.ok || (await st.json()).object_type !== 'NOTEBOOK') throw err;
+    return { path: nb, reused: true };
+  }
+}
+
 /** destination_path may be the notebook path (…/inspire_discover) or its folder; return the folder. */
 function agentFolderOf(p) {
   const t = String(p).replace(/\/+$/, '');
@@ -78,4 +96,4 @@ function agentFolderOf(p) {
   return base === AGENT_NOTEBOOKS.discover || base === AGENT_NOTEBOOKS.generate ? path.posix.dirname(t) : t;
 }
 
-module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, agentFingerprint, AGENT_FILES, AGENT_LIB };
+module.exports = { agentFilePath, AGENT_SIDECAR_DIR, agentFolderOf, publishAgent, publishOrReuse, agentFingerprint, AGENT_FILES, AGENT_LIB };
