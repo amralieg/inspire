@@ -147,3 +147,33 @@ for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) 
     assert.equal(got.status, 500, got.text.slice(0, 300));
   });
 }
+
+// REQ-1410 (fix1410b): the walk had no launch record either (a catalog that never ran Inspire), and the person is not a launcher: the empty scope
+// was refused as "could not check that you can read every table" (403). A missing __inspire_session with no launch record is no scope: 200.
+// Must keep: the same missing table with a launch record of someone else, and a real unreadable table, still answer 403.
+for (const route of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
+  const call = (sid, person) => S.request('GET', `${route}?${W.DB}&session_id=${sid}${route.endsWith('answers') ? UC : ''}`, { person });
+  test(`REQ-1410 ${route}: a missing __inspire_session table and no launch record answers 200 for a person who is not a launcher`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: {} });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 200, got.text.slice(0, 300));
+    assert.doesNotMatch(got.text, /could not check that you can read every table/);
+  });
+  test(`REQ-1410 ${route}: a missing __inspire_session table with another person's launch record stays 403`, async () => {
+    const sid = nextSid++;
+    await W.seed({ sessionLaunchers: { [sid]: W.LAUNCHER } });
+    const restore = scopeReadFailing(99, '[TABLE_OR_VIEW_NOT_FOUND] The table or view `__inspire_session` cannot be found.');
+    let got;
+    try { got = await call(sid, W.READER); } finally { restore(); }
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+  });
+  test(`REQ-1410 ${route}: a session whose scope holds a table the person cannot read stays 403`, async () => {
+    await W.seed();
+    const got = await S.request('GET', one(route) + (route.endsWith('answers') ? UC : ''), { person: W.READER });
+    assert.equal(got.status, 403, got.text.slice(0, 300));
+    assert.equal(got.data && got.data.request, 'person');
+  });
+}
