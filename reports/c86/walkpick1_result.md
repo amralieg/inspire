@@ -9,3 +9,4 @@ W03_data_laptop PASS 1280x800: same flow, run 155351829927092, all 12 rows PASS,
 Ran on my-uae BEFORE the coordinator's "no walks on my-uae" message arrived; nothing further runs there, no my-adp re-walk done (time budget).
 D-33 CLEANUP verified absent on my-uae: App, both schemas, both workspace folders, Discover jobs 852955889452540 and 611672496978844 (runs cancelled), App SP catalog grants revoked (inspire_walk_uae2 and inspire_01). Volume rel went with its schema.
 NOT WORKED ON: re-walk on my-adp; no code change (fixes already on dev).
+DONE ead729409
