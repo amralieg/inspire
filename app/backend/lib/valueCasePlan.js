@@ -103,7 +103,7 @@ function planMessages({ table, columns, useCase = null, rows = null }) {
     'Use only the listed columns, the driver ids and the input ids below. records means the number of records per year in the group.',
     `Drivers and inputs: ${DEF.drivers.map((d) => `${d.id} (${d.inputs.map((i) => `${i.id}:${i.kind}`).join(', ')})`).join('; ')}`,
     'For time_saved ask hours_saved: the hours the use case takes off each time, one number. Percent inputs are 0-100. Mark a driver on only when the data supports it.',
-    'Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.',
+    'Every count of events or incidents is source data with metric records; a count of people is a number you propose. Every money or volume input is either source data (a record count, or a sum or average of a numeric column) or a number you propose from the facts below (the row count and the numeric columns); never a round placeholder. The why of a proposed number names those facts, e.g. the row count or the column.',
     'Plan for the use case named below: its filter, drivers and estimates fit what it does, not the table in general. The user\'s own input always wins.',
   ].join('\n');
   const numeric = columns.filter((c) => NUMERIC.test(String(c.data_type))).map(nameOf);
@@ -112,8 +112,16 @@ function planMessages({ table, columns, useCase = null, rows = null }) {
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
+// REQ-768: does a "why" name a fact read from the table: the row count (as 1,200 or 1200) or a numeric column?
+function namesFact(why, columns, rows) {
+  const n = Number(rows);
+  const t = String(why).toLowerCase();
+  if (n > 0 && t.replace(/,/g, '').includes(String(Math.round(n)))) return true;
+  return columns.some((c) => NUMERIC.test(String(c.data_type)) && t.includes(nameOf(c).toLowerCase()));
+}
+
 // The model reply as a full plan (without groups); the fallback plan when the reply is not usable JSON.
-function planFrom(data, columns, groupBy = '') {
+function planFrom(data, columns, groupBy = '', rows = null) {
   let got;
   try {
     got = parseExactJson(replyContent(data).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
@@ -157,12 +165,16 @@ function planFrom(data, columns, groupBy = '') {
       if (!input || asked.has(input.id) || (a.kind !== undefined && a.kind !== input.kind)) continue;
       if (a.source === 'data' && metricIds.has(String(a.metric)) && fits(input, String(a.metric), plan.metrics)) asked.set(input.id, askOf(def, input, { source: 'data', metric: String(a.metric) }));
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
-        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: text(a.why, 160) || assumedWhy(input.id), ...(text(a.why, 160) ? {} : { assumed: true }) }));
+        // REQ-768: with the facts read (rows), a proposed number is a basis only when its why names the row count or a numeric column; any other is marked assumed.
+        const why = text(a.why, 160);
+        const based = why && (rows === null || namesFact(why, columns, rows));
+        asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: based ? why : (why ? `${why} (${assumedWhy(input.id)})` : assumedWhy(input.id)), ...(based ? {} : { assumed: true }) }));
       }
     }
     return { id: def.id, label: text(d.label, 200) || def.label, verb: VERBS[def.id], on: d.on === true, why: text(d.why, 200),
       asks: def.inputs.map((i) => asked.get(i.id) || askOf(def, i)) };
   });
+  if (rows !== null) plan.facts = { rows: Number(rows) || 0 }; // REQ-768: the plan was made from the rows read, so its shown inputs carry their basis
   return plan;
 }
 
@@ -298,6 +310,15 @@ function applyRows(amount, rows) {
   return a;
 }
 
+// REQ-768: what the shown input comes from: the records or numeric column read (data), or a marked assumption (anything else).
+function basisOf(ask, tuned, plan) {
+  if (ask.source === 'data' && tuned) {
+    const m = (plan.metrics || []).find((x) => x.id === ask.metric);
+    return { basis: m ? `${m.agg === 'sum_per_year' ? 'sum' : 'average'} of ${m.column} read from the data` : `${plan.case_noun || 'record'} count read from the data` };
+  }
+  return { assumed: true, basis: ask.why && !/^assumed/.test(ask.why) ? ask.why : ASSUMED };
+}
+
 // { yearly } or { errors: { <driver id | 'currency'>: message } }. Pure arithmetic: no SQL.
 function yearlyOf(plan, answers) {
   const drivers = Array.isArray(plan && plan.drivers) ? plan.drivers.filter((d) => DEF.drivers.some((x) => x.id === d.id) && Array.isArray(d.asks)) : [];
@@ -336,7 +357,8 @@ function yearlyOf(plan, answers) {
     const amount = mineRows.length ? round2(applyRows(base, mineRows)) : base;
     parts.push({ id: d.id, label: d.label, verb: d.verb || VERBS[d.id], amount, ...(mineRows.length ? { base_amount: base } : {}), per_group: dataAsks.length > 0,
       inputs: d.asks.map((ask) => ({ id: ask.id, label: ask.label, kind: ask.kind, source: tuned ? ask.source : 'estimate',
-        value: ask.source === 'data' && tuned ? round2(VDC.dataFigure(ask, groups, ((plan.metrics || []).find((m) => m.id === ask.metric) || {}).agg)) : fixed[ask.id] })) });
+        value: ask.source === 'data' && tuned ? round2(VDC.dataFigure(ask, groups, ((plan.metrics || []).find((m) => m.id === ask.metric) || {}).agg)) : fixed[ask.id],
+        ...(plan.facts ? basisOf(ask, tuned, plan) : {}) })) });
   }
   // FX-97: market and customer factors move the revenue part only (after the credit share); a plan with no revenue kind on ignores them.
   const revenue = parts.filter(isRevenuePart).reduce((s, p) => s + p.amount, 0);
@@ -398,7 +420,7 @@ function scaleToTarget(plan, target, currency = 'USD') {
   const factor = movable > 0 && attribution > 0 ? ((target * 100) / attribution - fixed) / movable : 0;
   if (!(factor > 0)) return null;
   const drivers = plan.drivers.map((d) => (ids.has(d.id)
-    ? { ...d, asks: d.asks.map((a) => (a.source === 'estimate' && a.kind === 'money' ? { ...a, default: Math.round(a.default * factor * 10000) / 10000 } : a)) }
+    ? { ...d, asks: d.asks.map((a) => (a.source === 'estimate' && a.kind === 'money' ? { ...a, default: Math.round(a.default * factor * 10000) / 10000, assumed: true, why: `scaled to the expected range, not read from the data (${ASSUMED})` } : a)) }
     : d));
   return { ...plan, drivers };
 }
