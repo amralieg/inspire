@@ -1,0 +1,8 @@
+# ft24 result (branch scratch/c98_ft24, base origin/dev e098fb28f)
+REQ-175 ON-DEV 207090a9a (names are short plain phrases, technique to subtitle), gate wired at inspire_lib.py _use_case_name_issues call site; test app/agent/tests/unit/req175_names_test.py: 38 passed. Live pending (walk builder).
+REQ-184 ON-DEV e80ada8d6 (POST /api/run/:runId/again reads with the person token, 403 names job and CAN VIEW, no raw JSON); tests app/backend/test/runAgain.test.js + s01RunAgain.test.js: 11 pass, 0 fail. Live pending.
+REQ-189 NOT-CODE: it is Amr's end-to-end browser walk (Start to vibe, 0 errors); needs a scratch App live walk, which this task forbids; the walk builder owns it.
+REQ-231 ON-DEV e80ada8d6 (R226 exact-path and App-launched runs never cancelled; canceller attribution dropped per REQ-280, so acceptance is "no build cancelled in the walk"); tests p59_overran_order_test.py + p57_cancel_trail_test.py: 8 passed; backend p59CancelOwner + implementControl + p57LaunchRecordBound: 46 pass. Live pending.
+REQ-237 FIXED 1a2cd32ae: red on origin/dev (new test test_every_spelling_of_a_page_id_is_hidden_and_ordinary_page_words_stay failed: "pages n06_u01 and n06_u02", quoted, "Page", page_id, colon spellings leaked), green after widening IMPLEMENT_STATUS_PAGE_RE (the single scrubber, implement_status_error); must-keep: "landing page", "page 3 of", "the pages are slow". Closing grep: one regex, one caller chain (grep IMPLEMENT_STATUS_PAGE_RE = 2 hits). w68_req237 + rc2_fix_page_copy: 21 passed. Notebooks regenerated, both copies identical (5905244 B), noCompanyNames 11 pass. Live pending.
+Created assets (D-33): none. Lines: src +3/-1, tests +11.
+DONE 1a2cd32ae
