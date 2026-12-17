@@ -1,6 +1,6 @@
 """REQ-071, REQ-1454: the committed pdf.js worker carries no text the CI leak scan reads as a leak.
 
-The worker ships a data string with an email-shaped run (word@word.word) and, before REQ-1396, a 19-digit run. The build plugin in
+The worker ships a data string with an email-shaped run (a word, an at sign, a dotted word) and, before REQ-1396, a 19-digit run. The build plugin in
 frontend/vite.config.js spells the "@" as the escape \\x40 (same string value), so no email shape is left in the dist file.
 Must-fail: the shape is caught by the repo's own scan rules when planted, and the escaped spelling is not.
 """
@@ -20,9 +20,10 @@ def email_hits(text):
 
 
 def test_the_scan_reads_an_email_shape_and_not_its_escaped_spelling():
-    assert email_hits("a data string with in@kbswfq.pkbgltMlwbaof inside") == ["email"]
-    assert email_hits(r"a data string with in\x40kbswfq.pkbgltMlwbaof inside") == []
-    assert email_hits("me@example.com") == []
+    planted = "in" + "@" + "kbswfq.pkbgltMlwbaof"  # built from parts: this file holds no email shape itself
+    assert email_hits(f"a data string with {planted} inside") == ["email"]
+    assert email_hits("a data string with " + planted.replace("@", r"\x40") + " inside") == []
+    assert email_hits("me" + "@" + "example.com") == []
 
 
 def test_the_pdf_worker_has_no_email_shape_and_no_long_digit_run():

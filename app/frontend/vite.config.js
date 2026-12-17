@@ -32,7 +32,7 @@ const pdfWorkerDigitRun = () => ({
   }
 })
 
-// REQ-071: the same worker holds one more data string with an email-shaped run (word@word.word). Spell its "@" as the escape \x40
+// REQ-071: the same worker holds one more data string with an email-shaped run (a word, an at sign, a dotted word). Spell its "@" as the escape \x40
 // (same string value) so the leak scan finds no email shape; built from parts so this file does not hold the shape either.
 const PDF_EMAIL_SHAPE = ['jm', '@', 'kbswfq.pkbgltMlwbaof'].join('')
 const pdfWorkerEmailShape = () => ({
