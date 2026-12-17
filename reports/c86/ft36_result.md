@@ -1,0 +1,7 @@
+REQ-480 PASS ON-DEV ba73e79 (origin/dev tip): frontend/test/ui/valueAllRunsPanel.ui.test.mjs 9/9 pass (totals only, per-run total green/amber/grey in its run-value box). Note: the "20+M" cap is superseded by the decided test "25,000,000 renders as the real amount, no cap"; not changed.
+REQ-481 PASS ON-DEV ba73e79: frontend/test/ui/valueDisclaimer.ui.test.mjs 4/4 + backend/test/openapiValueDisclaimer.test.js 1/1 pass; one text in backend/lib/valueDisclaimer.json, ValueDisclaimer on Choose, Runs, Implement and Results pages.
+REQ-482 PASS ON-DEV ba73e79: shared BusyNote on every wait state; frontend/test/ui/busySweep.test.mjs + busySweepDialogResults.test.mjs 7/7 pass, busyNote.ui.test.mjs pass.
+REQ-483 PASS ON-DEV ba73e79: frontend/test/ui/buildNeverBlocked.ui.test.mjs + busyNote.ui 11/11 pass (Build never disabled by app reads); backend appReadsBlocking + fx69cGrantOrder 8/8 pass.
+REQ-484 PASS ON-DEV ba73e79: agent/agent/app_shell/web/test/valueCounter.test.mjs 6/6 pass (per-user total, team line, per-case-resolved text, streak, badges); server side shell_sql.py per_case, tests agent/tests/unit/fx84_value_basis_test.py and fx84_value_counter_test.py NOT run here (no pytest); left to serverless CI.
+No code changed; no Apps, jobs, alerts, dashboards or Genie spaces created. Live walks not done (a later walk builder does that). Ledger SHAs 650f86f68 etc. not checkable: shallow clone.
+DONE ba73e79
