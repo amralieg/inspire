@@ -5,7 +5,7 @@ REQ-063 ON-DEV rc2_app_title_test 9/10; the 1 red (test_a_rolled_back_app_keeps_
 REQ-064 ON-DEV 700cec8f3,87546a08 req064TopBarWorkFilter.test.mjs 7/7 (batch with c47pin_req069 and jargonGate)
 REQ-065 ON-DEV 5ab4475e5,e15c68503,6a95b05bd,2c8c9bf4d v261_siblings_test 12/12 (batch with c47pin_req080)
 REQ-066 ON-DEV mainBundle.ui.test.mjs 7/7 (batch with buildValueEstimate and valueRunKinds ui); ledger row already notes live main bundle 607,274 B vs 1,300,000 limit
-REQ-067 ON-DEV f151ab47f,53f468dad,603057533,d37f2fab8,0cbee9dd8 v296_genie_money_parity_test: 1 error in 0.49s
+REQ-067 ON-DEV f151ab47f,53f468dad,603057533,d37f2fab8,0cbee9dd8 v296_genie_money_parity_test: 10/10
 REQ-069 ON-DEV 04a18b29b c47pin_req069.test.mjs 7/7 (batch of 3 web tests)
 REQ-070 OPEN dev green not proven: ledger notes CI run failure on dev 6574868e; fixes landed (2f36f696a,2b39ae85e wizPlanSortMultiObject 14/14 batch) but full-suite green needs the serverless CI run
 REQ-072 OPEN live walk of every App mode never done (not code; only K13-01 audience fix 3205f8083 is on dev, no test cites REQ-072); needs MVP App walk
@@ -22,4 +22,3 @@ REQ-451 ON-DEV 9c9dc5967,1147b58c8,cd8c2084a c44Units.test.js 27/27 batch (units
 REQ-078/096/451-status (FX-34b) ON-DEV 9c9dc5967,1e1d6a072 139299bc7 ancestor of dev; fail-first tests in valueRunKinds 27/27
 No code changes made, no fixes, no walks. No Apps/jobs created (D-33: none). Notebook bundle: no diff after scripts/bundle-agent-notebook.mjs.
 Not run: noCompanyNames passed 14/14 in the wizPlan batch.
-DONE 7dacda736
