@@ -218,7 +218,7 @@ function hasDatabricksPlatformAuth() {
 // Path to the bundled notebook file — try several candidate locations
 // v47: switched from DBC archive to direct JUPYTER (.ipynb) format
 const { NOTEBOOK_CANDIDATES } = require('./lib/appShell');
-const { publishAgent, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
+const { publishAgent, publishOrReuse, agentFingerprint, agentFolderOf, agentFilePath } = require('./lib/agentPublish');
 const { AGENT_NOTEBOOKS } = require('./lib/inspireJobParams');
 // The App ships the split agent itself (no embedded copy); the preview routes read the Discover notebook. When it is missing they answer "not found" and name the path.
 const BUNDLED_NOTEBOOK_FILE = 'inspire_discover.ipynb';
@@ -1335,6 +1335,7 @@ async function findPublishedNotebook(host, token) {
  * @returns {{ path: string, republished: boolean }}
  */
 async function ensureNotebookPublished(host, token, force = false) {
+  const explicit = force;
   const fp = getBundledNotebookFingerprint();
   if (fp) {
     try {
@@ -1362,8 +1363,12 @@ async function ensureNotebookPublished(host, token, force = false) {
 
   // 3. Publish the split agent (checks the lib against the pin both notebooks carry)
   console.log(`📦 Auto-publishing the agent to ${NOTEBOOK_FOLDER}...`);
-  const published = await publishAgent({ dbFetch, host, token, folder: NOTEBOOK_FOLDER, dir: APP_DIR });
+  const published = await publishOrReuse({ dbFetch, host, token, folder: NOTEBOOK_FOLDER, dir: APP_DIR, explicit });
   cachedNotebookPath = published.path;
+  if (published.reused) {
+    console.log(`📓 No edit access to ${NOTEBOOK_FOLDER}; using the notebook the installer published`);
+    return { path: cachedNotebookPath, republished: false };
+  }
 
   const newFp = getBundledNotebookFingerprint();
   if (newFp) {
