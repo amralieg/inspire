@@ -1,9 +1,10 @@
 // Real user journey on the App as the walk SP. Phases: --phase start (home..launch) | review --session <id> [--wait] (Review list, detail, Calculate value). Docs, Build MVP and the 6-cell matrix live in other files.
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
+import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tablesProblem } from './tablesGuard.mjs';
+import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT, tickTables } from './walkpick.mjs';
+import { UC_SELECT, tickTables, failDump } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -31,7 +32,7 @@ async function row(ctx, id, title, fn, opts = {}) {
   const t0 = Date.now();
   try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
   await settle(page, opts.settle ?? 1000);
-  if (r.error) writeFileSync(`${out}/fail_${id}_${viewport}_${theme}.txt`, `${r.error}\n${(await text(page).catch(() => '')).replace(/\n+/g, ' / ').slice(0, 1500)}\n` + (await page.evaluate(() => [...(document.querySelector('[role=dialog]') || document).querySelectorAll('button, a, [role=tab], input, select, textarea')].filter((e) => e.offsetParent).map((e) => `${e.tagName}|${e.type || ''}|${e.disabled ? 'DIS' : ''}|${(e.getAttribute('aria-label') || e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 90)}`).slice(0, 150)).catch(() => []).then((l) => l.join('\n'))));
+  if (r.error) await failDump(page, `${out}/fail_${id}_${viewport}_${theme}`, r.error, fs);
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${out}/${r.shot}`, fullPage: false }).catch((e) => { r.shotError = e.message.slice(0, 100); });
   Object.assign(r, since(log, m));
@@ -91,6 +92,7 @@ async function wizard(ctx, launchRun) {
     await page.getByRole('button', { name: `Expand ${CAT}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${SCH}$`) }).click(); await settle(page, 3000);
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
+    { const text = async (pg) => scopedGridText(await gridRows(pg), CAT, SCH, TABLES); const unreadable = appCannotReadProblem(CAT, SCH, await text(page)); if (unreadable) throw new Error(unreadable); } // C93-INSTALL-NOREADGRANT: text here is only the walk's own CAT.SCH and TABLES rows, so another amber catalog cannot fail W03
     await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');

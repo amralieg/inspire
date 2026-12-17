@@ -84,6 +84,15 @@ test('REQ-585 9: another election mode never reports progress (must-exclude)', a
   assert.deepEqual(seen, []);
 });
 
+// REQ-585 R9: the wizard's find path sends no 04_table_election (LaunchPage launchParams drops it); absent means "decide" (canonicalTableElection, the notebook default), so it labels and reports.
+test('REQ-585 R9: a launch with no table election labels the scope and reports progress (must-fail on the base)', async () => {
+  for (const params of [{ ...PARAMS, '04_table_election': undefined }, { ...PARAMS, '04_table_election': '' }]) {
+    const seen = [];
+    await TL.labelBeforeLaunch(params, deps([]), { budgetMs: 6500, onProgress: (p) => seen.push(p) });
+    assert.ok(seen.length >= 1 && seen[0].done === 0 && seen[0].total > 0, `progress starts at 0 of N, got ${JSON.stringify(seen[0])}`);
+  }
+});
+
 // ---- 9: the progress store and route ------------------------------------------------------------------------------------------------
 
 function fakeApp() {

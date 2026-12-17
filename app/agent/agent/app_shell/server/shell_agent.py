@@ -1013,6 +1013,15 @@ def source_scope(sources) -> tuple:
     return frozenset(tables), frozenset(identifier_words(names))
 
 
+def page_scope_words(page: dict) -> frozenset:
+    """The words of the page's own list and table: their titles and column names. A question that names them is about this page (C94-GENIE-RELATED-LLMCALLS)."""
+    records, names = page.get("records") or {}, []
+    names += [records.get("title"), *shell_sql.list_columns(page)] if records else []
+    for table in page.get("tables") or []:
+        names += [table.get("title"), *[c.get("column") for c in table.get("columns") or [] if isinstance(c, dict)]]
+    return frozenset(identifier_words(names))
+
+
 def plain_question(text) -> str:
     folded = unicodedata.normalize("NFKC", str(text or "")).translate(APOSTROPHES)
     return " ".join("".join(c for c in folded if unicodedata.category(c) != "Cf").split())
@@ -1840,6 +1849,7 @@ class Agent:
                  "person_asks": job["question"]}
         self.source_columns(ws, who, page, about["source_data"])
         tables, scoped = source_scope(about["source_data"])
+        scoped = scoped | page_scope_words(page)
         known = topic_words(json.dumps({k: v for k, v in about.items() if k not in ("person_asks", "earlier_turns")}, ensure_ascii=False,
                                        default=str)) | scoped
         verdict, by = topic_by_rule(job["question"], known, bool(on_screen), scoped, tables), "rule"
