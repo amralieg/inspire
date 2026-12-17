@@ -26,4 +26,4 @@ Part B: CHANGES
 3. If fix806r lands first, rebase over it: in c806ReviewLoadTime.test.js keep both appended blocks, then rebuild dist once.
 4. Report the exact new SHAs to cherry-pick in order.
 
-DONE PENDING_SHA
+DONE 96bdde04e
