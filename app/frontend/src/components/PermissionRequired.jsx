@@ -37,7 +37,8 @@ export default function PermissionRequired({ permissions, onStart, onRetry, onCl
   const reasons = (permissions || []).filter((p) => p?.why).map((p) => p.why);
   const asked = statementsOf(permissions);
   const listKey = grantListKey(permissions);
-  const advancedOpen = advancedState ?? (offer !== null && !offerShown(offer));
+  // The grants stay readable while the access check is still out (ISS-C85-02 REQ-406); an offer to send the request is what folds them.
+  const advancedOpen = advancedState ?? (offer === null || !offerShown(offer));
   useEffect(() => {
     setOffer(null);
     setRequestText('');
