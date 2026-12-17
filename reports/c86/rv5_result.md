@@ -21,3 +21,4 @@ REQ-140 ON-DEV 1a6a6e12f 10c0231af b8612ba06 app/frontend/test/c52I43UntestedBug
 NOTE: 18 of 19 rows are ON-DEV with a passing test, 1 NOT-CODE, 0 OPEN. The ledger Status column still says OPEN or LOCAL for REQ-116, 118, 119, 120, 123, 125, 128, 129, 130, 133, 138, 139 (not edited here; the coordinator decides). Live-walk status is not proven by this task.
 NOTE: runs needed `npm ci` in app/backend and app/frontend and `pip install pytest sqlglot` in a venv; before that, some backend tests failed on missing modules (express, react), not on code. REQ-116 and REQ-118 tests use the agent notebook-embedded libs and passed unchanged.
 App/job/dashboard/Genie space created: none.
+DONE 2c9d8c836
