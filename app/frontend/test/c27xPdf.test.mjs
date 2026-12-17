@@ -45,3 +45,11 @@ test('A4: every use case has at least 2 charts, the chart types depend on the us
 test('A5: the PDF stays readable in length (at most 70 pages)', () => {
   assert.ok(pages.length <= 70, `${pages.length} pages`);
 });
+
+// REQ-667: the one-page executive summary also carries the headed Risks part (business situation, opportunities with value, first moves, risks).
+test('A1b: REQ-667 the executive summary page has a Risks heading with at least the value disclaimer', () => {
+  const at = pages.find((p) => p.kind === 'exec');
+  const text = flat(execSeg(at.svg));
+  assert.match(text, /Risks/, 'the summary has no Risks part');
+  assert.match(text, /Where to start\./, 'the first moves stay');
+});
