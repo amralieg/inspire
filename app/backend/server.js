@@ -2794,7 +2794,7 @@ const SESSION_ALLOW_MS = 30000;
 const sessionAllowed = new Map();
 async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   const person = RP.forwardedPerson(req.headers);
-  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${scopeTextOf(scope, opts.tables)}` : '';
+  const key = person ? `${String(person).trim().toLowerCase()}|${sessionId}|${opts.noSession ? 'no-session-table|' : ''}${scopeTextOf(scope, opts.tables)}` : '';
   if (key && sessionAllowed.get(key) > Date.now()) return null;
   const hidden = await sessionHiddenUncached(req, sessionId, scope, opts);
   if (key && !hidden && forwardedTokenOf(req)) {
@@ -2804,12 +2804,13 @@ async function sessionHiddenFrom(req, sessionId, scope, opts = {}) {
   return hidden;
 }
 
-async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked } = {}) {
+async function sessionHiddenUncached(req, sessionId, scope, { tables, launcher: known, checked, noSession } = {}) {
   const person = RP.forwardedPerson(req.headers);
   // Fail closed: with no person nothing is shown; with no sign-in token only the person's own launches are (their reads cannot be probed).
   if (!person) return { status: 403, request: 'person', permissions: [], unreadable: [] };
   const launcher = known !== undefined ? known : await readLaunchRecord(req, { kind: 'session', inspireDatabase: (await requestedInspireDb(req)).inspireDatabase, sessionId: String(sessionId) }).catch((err) => { throw launchRecordUnreadable(`session ${sessionId}`, err); });
   if (launcher && launcher === String(person).trim().toLowerCase()) return null;
+  if (noSession && !launcher) return null; // REQ-1410: no __inspire_session table and no launch record: the session does not exist, so there is no scope to hide (200, empty)
   if ((!launcher || !scopeTextOf(scope, tables)) && await isManager(req)) return null; // UPG-01: a v1.6.0 run with no ledger row or no scope stays visible to a manager
   if (!forwardedTokenOf(req)) { // no sign-in token to probe reads with: only the launcher sees it
     // SEC-03 (c23): with no sign-in token the person's own listing cannot be asked, so no table name is shown.
@@ -2917,6 +2918,7 @@ async function requestedInspireDb(req) {
 async function sessionHidden(req, sessionId, { tables } = {}) {
   const sid = String(sessionId == null ? '' : sessionId).trim();
   let scope = null;
+  let noSession = false;
   const { inspireDatabase, warehouseId } = await requestedInspireDb(req);
   const parsed = splitInspireDatabase(inspireDatabase);
   if (isInt64Id(sid) && parsed && warehouseId) {
@@ -2931,7 +2933,7 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
         failure = null;
         break;
       } catch (err) {
-        if (isMissingTableError(err)) { failure = null; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure
+        if (isMissingTableError(err)) { failure = null; noSession = true; break; } // REQ-1410: a fresh install has no __inspire_session before the first run writes it: no scope, not a failure
         failure = err;
       }
     }
@@ -2939,7 +2941,7 @@ async function sessionHidden(req, sessionId, { tables } = {}) {
     // Only a missing table reads that way; permission denied or a warehouse that is down still throws.
     if (failure && !isMissingTableError(failure)) throw failure;
   }
-  return sessionHiddenFrom(req, sid, scope || {}, { tables }); // a failed read throws (503 busy / 500): never "you did not launch it"
+  return sessionHiddenFrom(req, sid, scope || {}, { tables, noSession }); // a failed read throws (503 busy / 500): never "you did not launch it"
 }
 
 // Cross-session lists: keeps the sessions the person may see. Same inspire database and warehouse as the request.
