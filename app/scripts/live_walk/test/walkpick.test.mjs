@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, tickTables, failDump } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -56,4 +56,11 @@ test('failDump writes the error, grid rows, a DOM snapshot and a screenshot', as
   assert.match(fs.readFileSync(`${base}.html`, 'utf8'), /data-grid-state="person"/);
   assert.ok(fs.statSync(`${base}.png`).size > 0);
   fs.rmSync(dir, { recursive: true });
+});
+test('C79-JOURNEY-RED must-fail: a Next that stays disabled fails in the limit and names the step (was a 10 min hang)', async () => {
+  const html = '<p>Pick at least 2 tables</p><button disabled>Next</button>';
+  await assert.rejects(expectOn(spec((p) => waitNextEnabled(p, p.getByRole('button', { name: 'Next' }), 'data', 300)), html), /Next stayed disabled on data for .*Pick at least 2 tables/);
+});
+test('C79-JOURNEY-RED must-keep: an enabled Next returns at once', async () => {
+  assert.equal(await expectOn(spec(async (p) => { await waitNextEnabled(p, p.getByRole('button', { name: 'Next' }), 'data', 300); return true; }), '<button>Next</button>'), true);
 });
