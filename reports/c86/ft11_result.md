@@ -5,3 +5,4 @@ REQ-660 ON-DEV f628f3ab2 + e9491b8c6 (stages checklist removed from Overview); t
 REQ-661 ON-DEV a7f14c736 (Generate docs is an outlined button, same height as Build MVP); test frontend/test/ui/req608S6.ui.test.mjs: in the 33 pass above
 REQ-662 ON-DEV ae94a6907 (infographic picker asked once, one Next per step); test frontend/test/ui/fx114GenerateDocsWizard.ui.test.mjs W6/W6b: in the 33 pass above
 Pre-push: noCompanyNames pass, both notebook copies identical, no agent file changed. No Apps, jobs, alerts, dashboards or Genie spaces created. No live walk (per brief).
+DONE 06d919bb3
