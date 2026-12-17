@@ -10,4 +10,4 @@ REQ-700-c27 ON-DEV a8da2df4b (R6 signal-column gate readout; gate from REQ-413);
 Pre-push checks: noCompanyNames 11 pass; both agent notebooks identical (cmp); bundle-agent-notebook leaves no diff.
 Not run: full CI (coordinator runs it on serverless). Open for the coordinator: live proof of 668, 669, 670, 700-c27 on an installed build.
 
-DONE (SHA filled by the pushed commit, see git ls-remote)
+DONE 49976867f
