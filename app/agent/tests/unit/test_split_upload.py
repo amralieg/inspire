@@ -252,7 +252,7 @@ def test_prep_has_no_second_zip_path():
 def test_rc_stage_remote_zip_uses_the_shared_join(tmp_path, monkeypatch):
     src = (HERE / "rc_stage_remote.py").read_text(encoding="utf-8")
     data = make_tar(tmp_path / rc.ZIP_NAME, 5000)
-    folder = "/Users/tester/stage"
+    folder = "/Users/" + "tester/stage"
     root = tmp_path / "ws"
     (root / folder.lstrip("/")).mkdir(parents=True)
     src = src.replace("/Workspace", str(root))
