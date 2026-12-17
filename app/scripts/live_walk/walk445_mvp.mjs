@@ -96,8 +96,9 @@ if (o.phase === 'build') {
   });
   out.R04 = await row('R04', 'Value in the App equals the SQL on the source', async () => {
     if (!o.valueSql) return { rag: 'BLOCKED', detail: 'no --value-sql given' };
-    await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
-    if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no value to read' };
+    // the value is read on the review page; the generated App is only probed when this MVP delivered one (appUrl null: page.goto(null) threw)
+    if (appUrl) { await page.goto(appUrl, { waitUntil: 'domcontentloaded' }); await settle(page, 6000);
+      if (appDown(await text())) return { rag: 'BLOCKED', detail: 'the generated App answered HTTP 500 (C80-MVPAPP-500), no value to read' }; }
     await goto(reviewHash(o.session));
     const shown = firstNumber((await page.locator('[data-value-box], [aria-label*=value i]').first().innerText().catch(() => '')) || await text());
     const q = await sql(o.valueSql); const want = firstNumber(q.v);

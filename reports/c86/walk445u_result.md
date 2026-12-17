@@ -1,0 +1,8 @@
+# walk445u (REQ-445 post phase + REQ-616), branch scratch/c98_walk445u from scratch/c97_walk445t 70f1aaa26c
+BUILD: installed build = dev bdf54958f (v1.6.2), App inspire-c97-walk445s on my-adp, MVP job 130025931642469 TERMINATED SUCCESS. No job of the App SP was running (only unrelated suite runs).
+NOTE harness: --uc must be the use case name ("Keep Customers Whose Ordering Is Slowing"), not AI001UC001 (selectUc finds a button by name; run 138414149517104 failed on the id). Stored value query read from __inspire_implement (AI001UC001): COUNT(DISTINCT customer_id) over last 91 days = 92 on the warehouse.
+FIX (harness): walk445_mvp.mjs R04 called page.goto(null) when the MVP has no App (run 787395628437127 FAIL "url: expected string"); now probes the App only when appUrl exists. No fail-first test (needs serverless live walk; the dry-run fixtures do not cover this row).
+R01 PASS 1280x800 laptop, run 50346967324968: Build page Ready, live assets Genie Agent + Notebook, no App in this MVP; 0 console errors, 0 4xx/5xx; shot reports/c86/walk445u_evidence/shots/R01_laptop_1280x800.png
+R03 BLOCKED 1280x800 no generated App in this MVP (Build page: App "Not in this MVP"); shot R03_laptop_1280x800.png
+R04 FAIL 1280x800 shown 604 vs SQL 92: the row reads the first number on the Review page, which is the headline "Business value at stake per year $604K" (all 18 use cases), while the stored query is the per-use-case KPI count (92). Unlike quantities: no App value defect shown, row definition/harness reads the wrong element. Shot R04_laptop_1280x800.png
+REQ-616 NOT-COVERED: installed build bdf54958f does not contain dev d2ee0b22f (git merge-base --is-ancestor false); not reinstalled per brief.
