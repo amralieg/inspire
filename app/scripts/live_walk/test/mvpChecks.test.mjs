@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { mvpPageData, mvpAssetsGreen } from '../mvpChecks.mjs';
 const WARN = 'Notebook: No data yet / Too few usable rows / registry monitoring (0)';
-const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Genie Agent Live / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
+const BUILT = { summary: '1 of 1 MVP ready / MVP READY WITH WARNINGS', alerts: [], body: `1 of 1 MVP ready / App Running / Dashboard Published / Genie Agent Live / Alert OK / Notebook ready / Job Idle / score 3.6 / ${WARN}` };
 // The pre-fix check: a free-text match anywhere on the page plus a numbers floor.
 const oldCheck = (text, cells = 0) => /No (data|results|rows)|Nothing to show|not found|Build failed|Loading/i.test(text) ? 'FAIL' : (cells < 1 && (text.match(/\d[\d,.]*/g) || []).length < 5 ? 'FAIL' : 'PASS');
 
@@ -29,4 +29,16 @@ test('B06 must-fail: a stopped or failed asset is caught', () => {
   assert.match(mvpAssetsGreen({ body: 'App Stopped / Genie Agent Live' }).cause, /App/);
   assert.match(mvpAssetsGreen({ body: 'App Running / Genie Agent Cannot read' }).cause, /Cannot read/);
   assert.equal(mvpAssetsGreen({ body: 'App Running' }).rag, 'FAIL');
+});
+test('B06 must-keep: Dashboard Published with an Alert OK, Triggered or Not checked yet passes', () => {
+  for (const alert of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `App Running / Dashboard Published / Genie Agent Live / Alert ${alert}` }).rag, 'PASS', alert);
+});
+test('B06 must-fail (E2E-01 "App/dashboard/Genie/alert green"): a missing or unhealthy dashboard or alert is caught', () => {
+  const base = 'App Running / Genie Agent Live';
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard 0 / Alert 0` }).cause, /not green: Dashboard, Alert/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published / Alert 0` }).cause, /not green: Alert$/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard 0 / Alert OK` }).cause, /not green: Dashboard$/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Not published / Alert OK` }).cause, /not green: Dashboard/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published / Alert Check failed` }).cause, /Check failed/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published / Alert In the trash` }).cause, /In the trash/);
 });
