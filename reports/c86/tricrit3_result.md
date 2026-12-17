@@ -6,3 +6,4 @@ REQ-275 NOT-CODE 2PM 2026-11-13 test-build ask has passed; slow-lane triage alre
 REQ-1057 NOT-CODE one-off Haiku scout sweep instruction; no code
 REQ-472 FIXED dev has anchor + review loop + business cap (5b9a4e944), factors-first dialog + "Calculating Value at Stake for <name>" title (valueLabels.js dialogTitleFor) + Value filter (7d155e008, 3f8e42065, FX-101 d66f65ff9); backend tests valueAnchorReview + valueTune pass locally (16/16 with c36GenOp). UI tests valueDialogReq472, resultsValueFilter not run here (no Chromium): confirm in serverless CI
 REQ-578 FIXED dev retires Generate Use Cases (c36GenOp passes; notebook now "Discover Use Cases / Match Use Cases"), MatchResultsPanel shows per-piece requirement/status/confidence/evidence/gap with keep/drop/use-known-data choice (c33 wizard + c22339fcd, 61e1dd102); UI tests not run here (no Chromium): confirm in serverless CI
+DONE d10bea187
