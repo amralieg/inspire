@@ -175,13 +175,15 @@ def test_plan_never_deletes_an_unticked_output_unless_asked(agent_ns):
 
 
 def test_halert2_a_first_build_with_alert_ticked_plans_the_alert_step(agent_ns):
-    # REQ-1457: the wizard's Alert tick reaches the spec and the plan of a first MVP build.
+    # REQ-1457: the wizard's Alert tick (with a recipient) survives validation and is in the build list of a first MVP build.
     validate = agent_ns["validate_implement_spec"]
-    spec, errors = validate(dict(VALID, outputs=dict(VALID["outputs"], alert=True)))
-    print("ERRS", errors, "OUT", spec and spec["outputs"])
+    ticked = dict(VALID["outputs"], alert=True, alert_recipients=["owner@example.com"])
+    spec, errors = validate(dict(VALID, outputs=ticked))
+    assert errors == [] and spec["outputs"]["alert"] is True
     plan = agent_ns["implement_plan"](None, spec, {}, has_built_notebook=False)
-    print("PLAN", plan["build"], plan["refresh"])
-    assert "alert" in plan["build"]
+    assert "alert" in plan["build"] and plan["build"][-1] == "alert"
+    # an Alert tick with nobody to email is refused up front, never silently dropped
+    assert any("recipient" in e for e in validate(dict(VALID, outputs=dict(ticked, alert_recipients=[])))[1])
 
 
 def test_outputs_only_edit_builds_the_new_output_without_rebuilding(agent_ns):
