@@ -1401,13 +1401,17 @@ def step_schema_and_notebooks(ctx):
     ctx["GENERATE_DEMO_DEST"] = generate_demo_dest
 
 
+DEPLOY_POLL_S = 10
+DEPLOY_WAIT_POLLS = 120  # 20 min: a deployment of a new App routinely takes longer than 5 (REQ-1262)
+
+
 def _deploy_once(api, api_get, app_name, source_folder, app_url):
     resp = api("POST", f"/api/2.0/apps/{app_name}/deployments", {"source_code_path": source_folder})
     if resp.status_code not in (200, 201):
         raise RuntimeError(f"Deploy failed: {_api_message(resp)}")
     deploy_id = resp.json().get("deployment_id", "")
     said = ""
-    for _ in range(30):
+    for _ in range(DEPLOY_WAIT_POLLS):
         data = api_get(f"/api/2.0/apps/{app_name}")
         pending, active = data.get("pending_deployment", {}), data.get("active_deployment", {})
         deployment = (
@@ -1424,8 +1428,8 @@ def _deploy_once(api, api_get, app_name, source_folder, app_url):
             return deploy_id, app_url
         if state in ("FAILED", "CANCELLED"):
             raise RuntimeError(f"Deploy {state}: {deployment.get('status', {}).get('message', '')}")
-        time.sleep(10)
-    raise RuntimeError(f"The App {app_name} was still deploying after 5 minutes. Check Compute → Apps → {app_name}, then run the installer again.")
+        time.sleep(DEPLOY_POLL_S)
+    raise RuntimeError(f"The App {app_name} was still deploying after {DEPLOY_WAIT_POLLS * DEPLOY_POLL_S // 60} minutes. Check Compute → Apps → {app_name}, then run the installer again.")
 
 
 def step_create_app_and_find_sp(ctx):

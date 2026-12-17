@@ -1517,6 +1517,11 @@ class DeployedSettingsTest(unittest.TestCase):
         self.assertIn("The App inspire-ai was still deploying after 5 minutes", error)
         self.assertNotIn("Deployed ✅", said)
 
+    def test_a_deployment_that_succeeds_after_ten_minutes_is_still_deployed(self):
+        _, deployed, said, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], polls_to_succeed=60)
+        self.assertIsNone(error)
+        self.assertEqual(deployed, ["d1"])
+
     def test_a_refused_app_yaml_save_stops_before_any_deploy(self):
         _, deployed, _, error = self.deploy([WANTED_YAML], defaults=[(200, {"envSkipsSetupWizard": True})], imported=(403, "PERMISSION_DENIED"))
         self.assertEqual(deployed, [])
