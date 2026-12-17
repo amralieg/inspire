@@ -12,7 +12,7 @@ Part A: APPROVED 3d0a60bf0 6b06e2c83 (in this order)
 
 ## Part B: REQ-806 (origin/fix/c96_fix806s, head 8de2e927a; merge base 662f97788)
 B1 PASS anchored regex at every site: backend/stripAiDisclaimer.js:21 UNKNOWN_SENTENCE, frontend/src/lib/docgen/docText.js:10 MARKER_RE and :23 SCHEMA_RE all start with (?<=^|[.!?\n]\s*); closing grep for unanchored [^.!?\n]* sentence patterns in app/backend, app/frontend/src, app/shared shows no other site
-B2 PASS fail-old: c806ReviewLoadTime.test.js on old strip = EXIT 1 (24.4 s); pass-new on dev + source: c806ReviewLoadTime + resultsRoutes 13 pass / 0 fail, rc5_stratDoc 4 pass / 0 fail (frontend fail-old run did not finish in my budget; builder claim 155 s not re-proven)
+B2 PASS fail-old: c806ReviewLoadTime.test.js on old strip = EXIT 1 (24.4 s); pass-new on dev + source: c806ReviewLoadTime + resultsRoutes 13 pass / 0 fail, rc5_stratDoc 4 pass / 0 fail ; rc5_stratDoc.test.mjs on old docText = 3 pass / 1 fail (158 s), the REQ-806 long-tail case
 B3 PASS 20 KB tail: old 255 ms -> new 0.1-0.2 ms; 600 strings x 20 KB = 76 ms total, far under 3000 ms; the bar is unchanged
 B4 PASS behaviour on normal docs unchanged: 0 output differences across 39 case x pattern checks (old vs new regex)
 B5 PASS dist matches source: a local rebuild is not byte-reproducible even at the base commit (95 files differ), so I diffed hash-normalised committed dists base vs fix; the only content change is the two docText regexes (now anchored, emitted as new RegExp); the rest is chunk order
@@ -26,4 +26,4 @@ Part B: CHANGES
 3. If fix806r lands first, rebase over it: in c806ReviewLoadTime.test.js keep both appended blocks, then rebuild dist once.
 4. Report the exact new SHAs to cherry-pick in order.
 
-DONE 96bdde04e
+DONE PENDING_SHA
