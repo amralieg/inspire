@@ -17,4 +17,4 @@ Findings (product, Low): the dialog repeats the same 'Discover reads X as the go
 Not proven: no SQL as the App SP itself (not attempted; the 403 on the live run check is the proof). No new backend test (walk-script change only).
 Fixture: neutral table revoke_demo.fruit in a scratch catalog. Installer first-run needed no restart.
 D-33 cleanup verified: App inspire-c97-chk85d (gone), catalogs c97_chk85d_cat and c97_chk85d_fix dropped (0 listed), workspace folders inspire-install-c97-chk85d and walks_c97_chk85d deleted (0 listed), no active chk85d runs or jobs (only finished one-time submit runs). Nothing refused.
-DONE PLACEHOLDER
+DONE 31a495e34
