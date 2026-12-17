@@ -1,5 +1,7 @@
 // REQ-1410: with __inspire_session absent, run-figures and value/answers answer 200 (a missing table is no scope), and the pages that call them open without an error.
-// Usage: --session <numeric id that has no row anywhere> (default 1).
+// Usage: --session <numeric id that has no row anywhere> (default 1). --tables c.s.t1,c.s.t2 (REQ-1410 session start): after the reads, press Start through the wizard (journey.mjs --phase start, no second wizard here); the start call must be 2xx (never 403), so the backend created __inspire_session on first use. Check the table with SQL after the run.
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { checks, main } from './rowwalk.mjs';
 import * as lib from './walklib.mjs';
 
@@ -12,19 +14,32 @@ async function read(page, path) {
   return { status: r.status(), body: (await r.text()).slice(0, 200), db, wh };
 }
 let SESSION = '1';
+// The start of a session is one journey.mjs run for this viewport (journey writes results.json with meta.startCalls and meta.session); its own rows already fail on any console error or 4xx/5xx.
+export function startSession(a, width, run = spawnSync) {
+  const vp = width >= 1440 ? 'desktop' : 'laptop';
+  const out = `${a.out}/start_${vp}`;
+  const r = run(process.execPath, [new URL('./journey.mjs', import.meta.url).pathname, '--phase', 'start', '--tables', String(a.tables), '--vp', vp, '--out', out, '--business', 'REQ-1410 walk'], { encoding: 'utf8', timeout: 1500000 });
+  try {
+    const j = JSON.parse(readFileSync(`${out}/results.json`, 'utf8'));
+    const bad = (j.rows || []).filter((x) => x.rag === 'FAIL' || x.rag === 'BLOCKED').map((x) => `${x.id}:${x.error || x.cause}`);
+    return { calls: (j.meta || {}).startCalls || [], launched: !!(j.meta || {}).launched, session: (j.meta || {}).session, error: bad.length ? bad.join('; ').slice(0, 300) : '' };
+  } catch (e) { return { calls: [], launched: false, error: `journey gave no results (rc=${r.status}): ${String(e.message).slice(0, 120)}` }; }
+}
 export const spec = {
   id: 'REQ-1410', title: 'run-figures and value/answers answer 200 when __inspire_session is absent', needs: [],
   route: (a) => { SESSION = String(a.session || '1'); return `/#/review/${SESSION}`; },
-  async steps(page) {
+  async steps(page, a) {
     for (const p of ['/api/inspire/run-figures', '/api/inspire/value/answers']) {
       const r = await read(page, p);
       console.log(`API ${p} session=${SESSION} status=${r.status} haveDb=${!!r.db} haveWh=${!!r.wh} body=${r.body.replace(/\s+/g, ' ').slice(0, 120)}`);
       (spec.api ||= {})[p] = r;
     }
     await lib.settle(page, 4000);
+    if (a.tables) spec.start = startSession(a, page.viewportSize().width);
   },
   async expect(page) {
     const c = checks();
+    if (spec.start) { const s = spec.start; c.ok(!s.error, `session start: ${s.error}`); c.ok(s.calls.length > 0, 'session start: no POST /api/run seen'); c.ok(s.calls.every((x) => /^POST \/api\/run 2\d\d$/.test(x)), `session start: ${s.calls.join(', ')}, expected 2xx`); c.ok(s.launched, 'session start: the wizard never reached the Monitor'); spec.start = null; }
     for (const [p, r] of Object.entries(spec.api || {})) {
       c.ok(r.db && r.wh, `${p}: defaults gave no inspire_database or warehouse_id`);
       c.ok(r.status === 200, `${p}: HTTP ${r.status}, expected 200 (${r.body})`);
