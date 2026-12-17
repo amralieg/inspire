@@ -31,7 +31,7 @@ export const spec = {
     const box = d.locator('[data-formula-box=volume]');
     await step(page, a, 'volume_box_visible', () => box.waitFor({ timeout: 30000 }));
     a.before = [];
-    await step(page, a, 'read_before_next', async () => { for (let i = 0; i < 8; i++) { a.before.push(await read(box)); await page.waitForTimeout(1500); } });
+    await step(page, a, 'read_before_next', async () => { const t0 = Date.now(); let prev = ''; for (let i = 0; i < 48; i++) { const t = await read(box); if (t !== prev) { console.log(`READ +${Date.now() - t0}ms ${t}`); prev = t; } a.before.push(t); await page.waitForTimeout(250); } });
     const w = (await page.viewportSize()).width;
     await page.screenshot({ path: `${a.out || '.'}/C86-VALUE-RECORDS0_before_${w}.png` });
     await step(page, a, 'wait_next_enabled', () => page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next$/.test(x.textContent.trim())); return b && !b.disabled; }, null, { timeout: 120000 }));
