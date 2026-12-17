@@ -71,3 +71,29 @@ test('REQ-806: the disclaimer strip of long text with no sentence mark is linear
   assert.ok(Date.now() - t < 500, `strip took ${Date.now() - t} ms`);
   assert.equal(out.domains[0].use_cases[0].Note, 'Fine.Done.');
 });
+
+// REQ-806 (fix806r): the two reads travel gzip-compressed, so the bytes on the wire stay far below the stored run, and the body is the same JSON.
+const wire = async (path, encoding) => {
+  const t = Date.now();
+  const resp = await new Promise((resolve, reject) => {
+    http.get(`${inspire.url}/api/inspire/${path}?inspire_database=c.s&warehouse_id=w1&session_id=806000600806`, { headers: { 'accept-encoding': encoding, 'x-forwarded-email': 'person@example.com', 'x-forwarded-access-token': 'person-token' } }, (r) => {
+      const chunks = [];
+      r.on('data', (c) => chunks.push(c));
+      r.on('end', () => resolve({ headers: r.headers, raw: Buffer.concat(chunks) }));
+    }).on('error', reject);
+  });
+  return { ...resp, ms: Date.now() - t };
+};
+const WIRE_MAX_BYTES = 2 * 1024 * 1024;
+
+for (const path of ['results', 'usecases']) {
+  test(`REQ-806: /${path} of 600 use cases goes out gzip-compressed (wire bytes bounded) and decodes to the same JSON`, async () => {
+    const zipped = await wire(path, 'gzip');
+    assert.equal(zipped.headers['content-encoding'], 'gzip');
+    assert.ok(zipped.raw.length < WIRE_MAX_BYTES, `${path} wire bytes ${zipped.raw.length} (max ${WIRE_MAX_BYTES})`);
+    assert.ok(zipped.ms < SERVER_MS, `${path} took ${zipped.ms} ms (bar ${SERVER_MS})`);
+    const plain = await wire(path, 'identity');
+    assert.equal(plain.headers['content-encoding'], undefined, 'a caller that does not accept gzip gets plain JSON');
+    assert.deepEqual(JSON.parse(require('zlib').gunzipSync(zipped.raw)), JSON.parse(plain.raw.toString()));
+  });
+}

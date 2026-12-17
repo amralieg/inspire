@@ -147,6 +147,7 @@ app.all('/run/:id/{*rest}', hostedRun.viewerGate, (req, res, next) => requireTok
 app.get('/run/:id', hostedRun.redirect);
 app.use(showcaseWriteGuard);
 app.use(express.json({ limit: '50mb', reviver: keepLongInteger }));
+app.use(require('./lib/gzipJson').gzipJson);
 
 // SEC-07 (c23): the Inspire database (tracking tables) is the App's own. A request that names another one (query, body or launch params) gets the
 // default instead, unless the caller manages the App. This runs before every route and its policy gate, so no route reads a caller's choice.
