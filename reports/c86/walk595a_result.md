@@ -4,4 +4,5 @@ R03 BLOCKED REQ-595 fixture run not finished: Discover must finish, then Impleme
 Step 1 (Discover launch) PASS: walk run 30164119033740, J01..W09 and M01 all PASS at desktop; Discover session 1797477355222101230 started; its Discover job run 1024716684635815 was RUNNING at the last check.
 Not worked on: R01, R02, Medium or lower issues.
 Created for D-33 cleanup (names held in the builder's local it/CREATED.txt): the App, the installer workspace folder, a temp schema with volume rel (358 MB), the fixture schema and its grants, the walks results folder, the App's Discover job.
-WAITING 1024716684635815 when Discover finishes: start Implement on two use cases of session 1797477355222101230 with a target the build identity cannot write, wait for both builds to fail, then walkc65006 --failedrun <session> plus a sort-by-value click; then D-33 cleanup
+Discover run 1024716684635815 ended SUCCESS (coordinator, 03:23Z). Implement start (create-schema, grant, start on two use cases with an unwritable target) was not begun: under 700s of the 2700s budget were left, too little for two builds (REQ-1088). The App and fixture stay live on purpose so a successor can continue; D-33 cleanup is NOT done and is owed (resources in the list above).
+BLOCKED time budget spent; resume from session 1797477355222101230 on the live App, then walkc65006 --failedrun, then D-33 cleanup
