@@ -6,3 +6,4 @@ REQ-826 ON-DEV 66df94dca + 5ad2e74e7 + 09b49d473 + 6b1083dfb (refusal names Requ
 REQ-827 ON-DEV 715d0552e + a9cf4e0a9 (503 retry for idempotent SQL submit via busyRetry.isBusy + sqlStatements.isIdempotentSql); test app/backend/test/w46Retry503.test.js + metricViewFallback.test.js (21/21 pass). Closing grep: the only statement-submit site is backend/lib/sqlStatements.js:118, which passes idempotent
 OBSERVED, not mine, not edited: app/frontend/test/ui/req825RunCheck403.ui.test.mjs "ISS-C85-02 REQ-406 ... Permission Required" FAILS on origin/dev e098fb28f: dialog innerText is "Permission Required ... Advanced / Request access / Try again" and lacks /GRANT SELECT ON SCHEMA/ (the grant is behind the REQ-658 Advanced button). Belongs to REQ-406/REQ-658; needs a decision on the test or the dialog.
 No code changed, no App/job/alert/dashboard/Genie space created (D-33: none to delete). No live walk (per brief).
+DONE 1b5534aa5
