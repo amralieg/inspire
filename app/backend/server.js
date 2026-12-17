@@ -2734,6 +2734,14 @@ async function scopeRefusal(req, { lost, notChecked }, launch) {
       : `You cannot read ${countText(hidden)} of this scope, so the run did not start. Request Access to them first, or choose other tables you can read.`) });
 }
 
+// REQ-826 / REQ-1454: a launch whose read plan finds only unreadable tables is refused in the words of scopeRefusal (Request Access, or choose other tables),
+// the same as a scope the probe finds lost, on every launch path (POST /api/run, /api/run/check, /api/inspire/plan/start).
+async function launchTablesRefusal(req, reads) {
+  const refusal = reads.refusal;
+  if (!refusal || refusal.kind !== 'tables') return reads;
+  return { ...reads, refusal: await scopeRefusal(req, { lost: refusal.unreadable, notChecked: false }, true) };
+}
+
 async function launcherReadRefusal(req, scope, { emptyScopeRefuses = false, launch = false } = {}) {
   const person = forwardedTokenOf(req);
   const warehouseId = person ? (await requestedInspireDb(req)).warehouseId : '';
@@ -3061,7 +3069,7 @@ async function checkLaunchReads(launchReq, params, preview = false) { // REQ-803
     isManager(req).catch(() => {}); // the App's ACL is read once for the whole check (managerMemo); asking now keeps it off the path to the first probe
     const dropped = await droppedRead;
     if (dropped) return { reads: { refusal: dropped, skipped: [], warnings: [] }, access: { permissions: [], warnings: [] }, model: [] };
-    const reads = await readsRead;
+    const reads = await launchTablesRefusal(req, await readsRead);
     const scope = reads.scope || params['01_uc_metadata'];
     const open = !reads.refusal;
     // RC7W-W1a-07: these checks do not depend on each other, so they run side by side; the first refusal in the old order still wins.

@@ -314,7 +314,7 @@ async function runReadPlan(dbFetch, req, reads) {
   const warnings = plan.unchecked.length ? [uncheckedText(plan.unchecked)] : [];
   if (plan.files.length) return { ...none, refusal: unreadableRefusal(req, runUnreadableText(plan.files), plan.files) };
   if (plan.unreadable.length && !plan.entries.length) {
-    return { ...none, refusal: unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable) };
+    return { ...none, refusal: { ...unreadableRefusal(req, runUnreadableTablesText(plan.unreadable), plan.unreadable), kind: 'tables' } }; // kind: a launch words it as the scope refusal (server.js launchTablesRefusal)
   }
   if (!plan.unreadable.length) return { ...none, unchecked: plan.unchecked, warnings, uncheckedWarnings: warnings };
   return {
