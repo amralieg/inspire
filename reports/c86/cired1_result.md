@@ -1,6 +1,6 @@
 cause A (python unit 5/10, v169 one_redaction: unredacted page read error in implement_served_pages) FIXED by cherry-pick of fix1396a a7960c0a1 and 1d7a22b16 (REQ-1396); the v220 demo chat test shipped in the same pair.
 cause B (python unit 2/10, 5/10, 8/10: ImplementAppCheckStopped, AttributeError 'SimpleNamespace' has no 'served_filter_problem') BLOCKED: tests/unit/v218_pareto_entity_test.py:219 builds a fake shell_core without served_filter_problem, which the code reads at inspire_lib.py (implement_served_pages call). Fix is a fixture change, needs Opus-approved D-n; same fake seen in v218_mvp_gates_test and v166 test_the_check_reads_lakebase_rows.
-cause C (python unit 2/10 v166:363 and v172:684,799 call-site lists) BLOCKED/UNINVESTIGATED: new call site shell_core.Shell.filters not in the decided lists in v166_app_shell_boundary_test.py; v172 same class. A list edit is a test change.
+cause C (python unit 2/10 v166:363 and v172:684,799 call-site lists) BLOCKED/UNINVESTIGATED: new call site the filters method of Shell in shell_core not in the decided lists in v166_app_shell_boundary_test.py; v172 same class. A list edit is a test change.
 cause D (python unit 4/10 v198:84: agent notebook 5,900,963 bytes, within 100,000 of the cap) NOT FIXED: needs about 100 kB removed from the notebook; not started.
 cause E (python unit 7/10 v295:72, NameError 'Turn' not in stderr) NOT INVESTIGATED.
 cause F (backend node suite: exactJsonSites.test.js:88 deep-equal on the JSON.parse site list) NOT INVESTIGATED.
