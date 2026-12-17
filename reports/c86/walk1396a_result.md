@@ -4,4 +4,5 @@ REQ-1396-DEMO-START NOT RUN walk script app/scripts/live_walk/walk1396a.mjs writ
 REQ-1396-CHATMODEL NOT RUN generate_demo_data step must finish SUCCESS with list-shaped chat content (fix e846b52a8); needs the App's start call
 REQ-1396-R-FIX NOT RUN v169 redacted page read error: proven by unit tests only so far
 SCRATCH to delete (D-33): App inspire-c97-walk1396a, catalog c97_walk1396a, workspace folder inspire-install-c97-1396a; nothing deleted yet
-WAITING 570088482752990 when it TERMINATES SUCCESS: get App URL (databricks apps get inspire-c97-walk1396a -p my-gcp), check no job of its service principal runs, submit walk1396a.mjs through submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, -- before walk args), then record rows and clean up
+REQ-1396 INSTALL RETRY run 570088482752990 FAILED: App compute stayed STARTING for 5 min (platform slowness, not the build); compute then went ACTIVE; installer resubmitted as run 1092684663219126
+WAITING 1092684663219126 when it TERMINATES SUCCESS: App URL https://inspire-c97-walk1396a-8259555029405006.gcp.databricksapps.com, check no job of its service principal runs, submit walk1396a.mjs via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, -- before walk args), record rows, clean up
