@@ -6,8 +6,31 @@
 # Needs: INSPIRE_ASSETS_DIR (the agent assets folder with its manifest.json), INSPIRE_WAREHOUSE_ID, INSPIRE_CATALOG.
 # Optional: INSPIRE_APP_NAME (default inspire-ai).
 #
-# Usage: npm run deploy   (alias for deploy:inspire)
+# Usage: npm run deploy -- --tag v1.4.0-rc.1      (or INSPIRE_RELEASE_TAG=v1.4.0-rc.1 npm run deploy)
+#   --tag     the release tag stamped into the installer; it must name the version the build carries (the installer is pinned
+#             to its own tag, never "latest"). Required.
+#
+# Large files: workspace import refuses a file over 50 MB (INSPIRE_IMPORT_LIMIT_BYTES overrides the limit). Such a file (the assets
+#   tar is about 350 MB) is copied to INSPIRE_STAGE_VOLUME, a Unity Catalog volume folder like /Volumes/<catalog>/<schema>/<volume>/<dir>
+#   that you can write, and a short serverless run copies it from there to the installer folder. Required only when a file is large.
+#
+# Package registries: the frontend build runs npm with npm_config_replace_registry_host=always (default here), so a lockfile that
+#   names the public registry host is fetched through the registry npm is configured with. INSPIRE_ASSETS_PYPI (the PyPI JSON base
+#   the asset build reads) defaults to the host of pip's configured index. Set either one to override; no host is built in.
 set -euo pipefail
+
+TAG="${INSPIRE_RELEASE_TAG:-}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --tag) [[ $# -ge 2 ]] || { echo "--tag needs a release tag, for example v1.4.0-rc.1"; exit 2; }; TAG="$2"; shift 2 ;;
+    --tag=*) TAG="${1#--tag=}"; shift ;;
+    *) echo "Unknown argument: $1 (the only one is --tag <release tag>)"; exit 2 ;;
+  esac
+done
+if [[ ! "$TAG" =~ ^v[0-9]\.[0-9]\.[0-9](-rc\.[0-9]+)?$ ]]; then
+  echo "Pass the release tag of this build: --tag v1.4.0-rc.1 (or INSPIRE_RELEASE_TAG). Got: '${TAG}'."
+  exit 2
+fi
 
 APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 INSTALLER_ROOT="$(cd "$APP_ROOT/.." && pwd)"
@@ -39,13 +62,20 @@ fi
 : "${INSPIRE_WAREHOUSE_ID:?Set INSPIRE_WAREHOUSE_ID to the SQL warehouse id the installer uses}"
 : "${INSPIRE_CATALOG:?Set INSPIRE_CATALOG to the catalog that holds the _inspire schema}"
 
+export npm_config_replace_registry_host="${npm_config_replace_registry_host:-always}"
+if [[ -z "${INSPIRE_ASSETS_PYPI:-}" ]]; then
+  PIP_INDEX="$(pip3 config get global.index-url 2>/dev/null || true)"
+  if [[ -n "${PIP_INDEX%/simple*}" ]]; then export INSPIRE_ASSETS_PYPI="${PIP_INDEX%/simple*}"; fi
+fi
+
 RELEASE_DIR="$APP_ROOT/dist/release"
-echo "==> 1) Build the release into $RELEASE_DIR"
+echo "==> 1) Build release $TAG into $RELEASE_DIR"
 rm -rf "$RELEASE_DIR"
-python3 "$APP_ROOT/installer/release.py" build --assets "$INSPIRE_ASSETS_DIR" --out "$RELEASE_DIR"
+python3 "$APP_ROOT/installer/release.py" build --assets "$INSPIRE_ASSETS_DIR" --out "$RELEASE_DIR" --tag "$TAG"
 
 USER_EMAIL="$( "${DB[@]}" current-user me -o json | python3 -c "import json,sys; print(json.load(sys.stdin)['userName'])")"
 FOLDER="/Workspace/Users/${USER_EMAIL}/inspire-install"
+STAGED=()
 SETTINGS="$(mktemp)"
 python3 -c "import json, os, sys; json.dump({k: v for k, v in {'warehouse_id': os.environ['INSPIRE_WAREHOUSE_ID'], 'catalog': os.environ['INSPIRE_CATALOG'], 'app_name': os.environ.get('INSPIRE_APP_NAME', '')}.items() if v != ''}, open(sys.argv[1], 'w'))" "$SETTINGS"
 OFFLINE_INSTALLER="$(mktemp)"
@@ -59,8 +89,33 @@ rm -f "$OFFLINE_INSTALLER"
 "${DB[@]}" workspace import "$FOLDER/inspire_installer_test.json" --file "$SETTINGS" --format RAW --overwrite
 rm -f "$SETTINGS"
 for name in manifest.json inspire-app.zip inspire-assets.tar; do
+  if (( $(wc -c < "$RELEASE_DIR/$name") > ${INSPIRE_IMPORT_LIMIT_BYTES:-52428800} )); then
+    : "${INSPIRE_STAGE_VOLUME:?$name is over the 50 MB workspace import limit: set INSPIRE_STAGE_VOLUME to a volume folder (/Volumes/<catalog>/<schema>/<volume>/<dir>) you can write}"
+    "${DB[@]}" fs cp "$RELEASE_DIR/$name" "dbfs:${INSPIRE_STAGE_VOLUME%/}/$name" --overwrite
+    STAGED+=( "$name" )
+    continue
+  fi
   "${DB[@]}" workspace import "$FOLDER/$name" --file "$RELEASE_DIR/$name" --format RAW --overwrite
 done
+
+if (( ${#STAGED[@]} )); then
+  echo "==> 2b) Copy ${STAGED[*]} from ${INSPIRE_STAGE_VOLUME%/} into $FOLDER (a serverless run; the import API refuses them)"
+  STAGE_NOTEBOOK="$(mktemp)"
+  cat > "$STAGE_NOTEBOOK" <<'PY'
+# Databricks notebook source
+import os, shutil
+source, target = dbutils.widgets.get("source"), dbutils.widgets.get("target")
+for name in dbutils.widgets.get("names").split(","):
+    shutil.copyfile(os.path.join(source, name), os.path.join(target, name))
+    print(name, os.path.getsize(os.path.join(target, name)))
+PY
+  "${DB[@]}" workspace import "$FOLDER/inspire_stage_files" --file "$STAGE_NOTEBOOK" --format SOURCE --language PYTHON --overwrite
+  rm -f "$STAGE_NOTEBOOK"
+  STAGE_JSON="$(mktemp)"
+  python3 -c "import json, sys; json.dump({'run_name': 'inspire-stage-files', 'tasks': [{'task_key': 'stage', 'notebook_task': {'notebook_path': sys.argv[2], 'base_parameters': {'source': sys.argv[3], 'target': sys.argv[4], 'names': sys.argv[5]}}, 'environment_key': 'default', 'max_retries': 0}], 'environments': [{'environment_key': 'default', 'spec': {'client': '2'}}]}, open(sys.argv[1], 'w'))" "$STAGE_JSON" "$FOLDER/inspire_stage_files" "${INSPIRE_STAGE_VOLUME%/}" "$FOLDER" "$(IFS=,; echo "${STAGED[*]}")"
+  "${DB[@]}" jobs submit --json "@${STAGE_JSON}" --timeout 20m
+  rm -f "$STAGE_JSON"
+fi
 
 echo "==> 3) Run the installer once as a serverless job"
 SUBMIT_JSON="$(mktemp)"

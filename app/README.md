@@ -33,7 +33,7 @@ Every build ships as a GitHub Release with the same 4 files: `inspire_installer.
 
 ```bash
 cd app
-python3 installer/release.py build --assets <agent assets folder> --out dist/release
+python3 installer/release.py build --assets <agent assets folder> --out dist/release --tag <release tag>
 python3 installer/release.py check --base https://github.com/amralieg/inspire/releases/latest/download
 ```
 
@@ -43,8 +43,10 @@ python3 installer/release.py check --base https://github.com/amralieg/inspire/re
 
 ```bash
 cd app
-INSPIRE_ASSETS_DIR=<agent assets folder> INSPIRE_WAREHOUSE_ID=<warehouse id> INSPIRE_CATALOG=<catalog> npm run deploy
+INSPIRE_ASSETS_DIR=<agent assets folder> INSPIRE_WAREHOUSE_ID=<warehouse id> INSPIRE_CATALOG=<catalog> npm run deploy -- --tag <release tag, e.g. v1.4.0-rc.1>
 ```
+
+`--tag` (or `INSPIRE_RELEASE_TAG`) is required: the installer is pinned to its own release tag. A file over the 50 MB workspace import limit (the assets tar) is staged through the volume folder in `INSPIRE_STAGE_VOLUME` (`/Volumes/<catalog>/<schema>/<volume>/<dir>`). The script defaults `npm_config_replace_registry_host=always` and takes `INSPIRE_ASSETS_PYPI` from pip's configured index; set either to override.
 
 Builds a release, imports the installer, `manifest.json`, `inspire-app.zip` and `inspire-assets.tar` into `/Workspace/Users/<you>/inspire-install`, and runs the installer there once as a serverless job, offline from those files.
 
