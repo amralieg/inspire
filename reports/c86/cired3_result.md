@@ -23,3 +23,13 @@ Why: the list names each place agent code calls the shell; the two call sites mo
 python NOTE dev CI 49982885302 python shards 2,4,5,7,8 and v218_mvp_gates AttributeError served_filter_problem are cired2 fixes carried here (v218, v295, v172, reports literal); their CI result is in the new run
 CI run 49986067120 on head 6ec21d89d8 (branch scratch/c98_cired3), triggered after the fixes above; per-job result below once complete
 WAITING 49986067120 read per-job result; then fix leak/browser reds named above, Opus approval for the v166 list
+
+## Round 2 (after CI 49986067120: failure)
+v166 list PASS-LOCAL-NOT-RUN D-C98-4 applied: two entries added, nothing else changed (e6e438ded8); python 2/10 was only this test
+leak PARTIAL 15-19 digit numbers now 0 (was 2); still 1 hit in "diff vs origin/main (added lines)": a scrambled line from the dist/embedded text, not yet identified (the scan script is secret)
+REQ-806 timing RED 1150 ms outlier (259,310,350,387,1150,70,391,276) on browser 1/4: code must get faster, bar stays 1000 ms; not started
+REQ-003 scroll RED now at 1280x420 (row y=317.5, body 139.5..283.2), plus ISS-C85-02 REQ-406 grant dialog "lists the grant the payload names" on browser 4/4; not started
+backend node RED run-figures "unknown session" 403 test, Databricks AI notebook run table-check tests (must-exclude); not started. release gate RED: not read
+v166 genie-repair test: fails on dev CI 49982885302 as well (pre-existing); not touched
+CI run 49991031437 on e6e438ded8
+WAITING 49991031437 next: leak hit, REQ-806 speed-up, REQ-003, grant dialog, backend node reds (none started; session past its first budget)
