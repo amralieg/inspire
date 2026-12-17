@@ -7,4 +7,4 @@ REQ-431 NOT-CODE umbrella ask (107-feature live walk on 3 clouds + 4 green suite
 REQ-594 FIXED (a to i built on dev, 20M cap gone, Y1-Y3/CAPEX/OPEX, tick box, marketplace route): node tests r594_valueKinds, valueTotals, r594_plausibility 26/26; c47pin_REQ-594e, c47pin_REQ-594f, r594_valueCap 8/8; r594_valueModel, c47pin_REQ-594b, r594_autoValue 18/18. Live look/animation not walked; the ledger sub-rows 594a..i still say OPEN and can close on these tests.
 REQ-1262 STILL-RED: fix/c84_int6high (0323eba65) is NOT merged into dev; none of its 8 picked fixes are on dev. Dev _deploy_once still gives up after 5 min. Added skip-pending test test_a_deployment_that_succeeds_after_ten_minutes_is_still_deployed in app/installer/test/test_setup.py (fails on dev with the skip removed, confirmed). Fix is under 60 lines but needs the decided literal "after 5 minutes" changed, so not done; needs Opus approval. Merge of the branch into dev is the coordinator's step.
 Created assets (apps/jobs/dashboards): none. Not run: noCompanyNames, bundle cmp (only a test file changed).
-DONE e098fb28f
+DONE 4584e245d
