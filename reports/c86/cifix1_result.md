@@ -7,4 +7,21 @@ NOT done: the 4x4 full launch (out of time budget). The 1/4 shard takes about 21
 D-33: no App/job/alert/dashboard/Genie created.
 
 cifix1-gcp-py-1of4 my-gcp 107110342025550 TERMINATED/FAILED 3907 passed 16 failed v172_message_interpolation_gate_test, v180_kinds_registry_test
-WAITING none-launched next: launch 4 shards on my-uae, my-aws, my-gcp, my-adp with --no-wait using sha 84967f117b9b11ae008e340840cfc0bfd46c4f90
+cifix1-uae-py-1of4 my-uae 579408049995025 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-uae-py-2of4 my-uae 942764566484185 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-uae-py-3of4 my-uae 1089842469407405 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-uae-py-4of4 my-uae 595681373990489 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-aws-py-1of4 my-aws 310828277088031 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-aws-py-2of4 my-aws 420266442918327 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-aws-py-3of4 my-aws 142476887025689 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-aws-py-4of4 my-aws 1089419145174904 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-gcp-py-1of4 my-gcp 825436487895963 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-gcp-py-2of4 my-gcp 299238799574569 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-gcp-py-3of4 my-gcp 887521970960515 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-gcp-py-4of4 my-gcp 64734909489740 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-adp-py-1of4 my-adp 244779425981682 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-adp-py-2of4 my-adp 1080722518982577 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-adp-py-3of4 my-adp 281108065402534 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+cifix1-adp-py-4of4 my-adp 922672616853684 LAUNCHED (sha ea9f61e4c, py shard, --no-wait) counts/failing tests: pending, coordinator reads via run error text
+Extra run 818916701217352 (my-gcp, my own sha 1fd6887b, unpushed duplicate fix) cancelled; duplicate commit dropped in favour of ea9f61e4c.
+WAITING 579408049995025 942764566484185 1089842469407405 595681373990489 310828277088031 420266442918327 142476887025689 1089419145174904 825436487895963 299238799574569 887521970960515 64734909489740 244779425981682 1080722518982577 281108065402534 922672616853684 read each run's task error (carries SUMMARY, FAILING lines, tail); known from the 1/4 proof: v172/v180 failures (v180 = snapshot has no .git)
