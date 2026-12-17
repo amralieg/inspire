@@ -1,0 +1,3 @@
+# walk445s (REQ-445 redo of walk445r on my-adp: W03, Discover, Build MVP, R04 value vs SQL, R05 uninstall), branch scratch/c97_walk445s
+BUILD: origin/dev bdf54958f, release v1.6.2 files reused from walk445r (inspire-app.zip sha256 9accc72a..., assets tar f3f4f128...; manifest sha matches)
+CREATED (D-33 list, my-adp): App inspire-c97-walk445s (SP 58dfe289); schema vibe_dryrun_smoke_v2.c97_walk445s_stage (volume rel); schema vibe_dryrun_smoke_v2.c97_walk445s (5 neutral tables, USE SCHEMA+SELECT to account users); schema amrali_semunity.c97_walk445s_inspire; folder /Workspace/Users/amr.ali@databricks.com/inspire-install-c97walk445s; runs cp 537537903123074 (SUCCESS), installer 1064625811459240
