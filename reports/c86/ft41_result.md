@@ -6,3 +6,4 @@ REQ-539 ON-DEV 722c7b188 (focus spec schema + validator); test_req539_focus_spec
 REQ-540 ON-DEV 7ac103eea, 509ac7967, 77e5c3ecc (focus designer G1-G5); req540_focus_designer_test.py + req542_public_focus_spec_test.py: 13 passed (after installing sqlglot into a venv outside the repo)
 Hygiene: node --test backend/test/noCompanyNames.test.js 11 pass. No source change, so no notebook or bundle diff.
 Not done: no live walk (a later walk builder does that). Ledger status cells still say OPEN/LOCAL; the coordinator owns that edit. Created no Apps, jobs, alerts, dashboards or Genie spaces.
+DONE 9a7138f1c
