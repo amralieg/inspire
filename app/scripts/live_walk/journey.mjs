@@ -160,7 +160,7 @@ async function wizard(ctx, launchRun) {
 }
 
 // every call to /api/inspire/value/* with method and status: W09 (GET value/answers 200 for the launcher) and REQ-608 R03 (PUT 200 on an own session) read these
-const watchValue = (ctx) => { ctx.valueCalls = []; ctx.page.on('response', (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /\/api\/inspire\/value\//.test(u.pathname)) { ctx.valueCalls.push(`${r.request().method()} ${u.pathname} ${r.status()}`); (meta.valueCalls ||= []).push(`${r.request().method()} ${u.pathname} ${r.status()}`); } } catch (e) { /* ignore */ } }); };
+const watchValue = (ctx) => { ctx.valueCalls = []; ctx.page.on('response', (r) => { try { const u = new URL(r.url()); if (u.host === new URL(APP).host && /\/api\/inspire\/value\//.test(u.pathname)) { ctx.valueCalls.push(`${r.request().method()} ${u.pathname} ${r.status()}`); (meta.valueCalls ||= []).push(`${r.request().method()} ${u.pathname} ${r.status()}`); } if (u.host === new URL(APP).host && u.pathname === '/api/run' && r.request().method() === 'POST') (meta.startCalls ||= []).push(`POST ${u.pathname} ${r.status()}`); /* REQ-1410: the Start call, read by walk1410a */ } catch (e) { /* ignore */ } }); };
 const cellLoop = async (fn) => {
   for (const [viewport, theme] of CELLS) {
     const ctx = await openContext(browser, { viewport, theme });

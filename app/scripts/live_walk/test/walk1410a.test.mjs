@@ -27,3 +27,7 @@ test('a start that gave no session id fails the row', async () => {
   spec.start = run({ startCalls: ['POST /api/run 200'], launched: 'x' });
   assert.match((await spec.expect()).join(' '), /no session id/);
 });
+test('journey records the POST /api/run status the walk checks (meta.startCalls)', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8'), /pathname === '\/api\/run'[^;]*startCalls/);
+});
