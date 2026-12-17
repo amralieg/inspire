@@ -213,6 +213,9 @@ function demoPipelineSpec(values, { generateNotebookPath, inspireNotebookPath, c
   return { tasks, inspireParams };
 }
 
+/** REQ-617: the demo generate task sends the description as a job parameter; Databricks refuses a run whose parameters pass 10,000 characters together. */
+const DEMO_DESCRIPTION_MAX = 6000;
+
 async function triggerDemoDataPipeline(
   dbFetch,
   databricksJobRunUrl,
@@ -242,6 +245,7 @@ async function triggerDemoDataPipeline(
     String(sessionId || '').trim() || `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 
   if (!desc) throw new Error('description is required');
+  if (desc.length > DEMO_DESCRIPTION_MAX) throw Object.assign(new Error(`The demo description is ${desc.length.toLocaleString('en-US')} characters; shorten it to ${DEMO_DESCRIPTION_MAX.toLocaleString('en-US')} characters or fewer so the run can start.`), { statusCode: 400 });
   if (!business) throw new Error('business_name is required');
   if (!inspireDb || !inspireDb.includes('.')) {
     throw new Error('inspire_database must be catalog._inspire');
