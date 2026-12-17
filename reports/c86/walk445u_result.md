@@ -6,3 +6,11 @@ R01 PASS 1280x800 laptop, run 50346967324968: Build page Ready, live assets Geni
 R03 BLOCKED 1280x800 no generated App in this MVP (Build page: App "Not in this MVP"); shot R03_laptop_1280x800.png
 R04 FAIL 1280x800 shown 604 vs SQL 92: the row reads the first number on the Review page, which is the headline "Business value at stake per year $604K" (all 18 use cases), while the stored query is the per-use-case KPI count (92). Unlike quantities: no App value defect shown, row definition/harness reads the wrong element. Shot R04_laptop_1280x800.png
 REQ-616 NOT-COVERED: installed build bdf54958f does not contain dev d2ee0b22f (git merge-base --is-ancestor false); not reinstalled per brief.
+R01 PASS 1440x900 run 810464942406421: same as laptop, 0 console errors, 0 4xx/5xx; shot R01_desktop_1440x900.png
+R03 BLOCKED 1440x900 no generated App in this MVP; shot R03_desktop_1440x900.png
+R04 FAIL 1440x900 shown 604 vs SQL 92, same cause as laptop; shot R04_desktop_1440x900.png
+R05 FAIL 1440x900 (uninstall, walk row R02): clicked Uninstall + confirmed on the Build page, no "Uninstalled in v" text within 5 min (REQ-1088 limit); not investigated further, shot R02_desktop_1440x900.png. R05 at 1280x800 not run (one uninstall only, desktop run).
+NOT WORKED ON: R04 per-use-case value panel read, R05 root cause, REQ-616, served-asset hash re-check on this build (hash checked in walk445s: index-ByUItPuY.js).
+CLEANUP D-33: deleted App inspire-c97-walk445s (state "Deleting resources", UNAVAILABLE at last check), schemas vibe_dryrun_smoke_v2.c97_walk445s_stage, vibe_dryrun_smoke_v2.c97_walk445s, amrali_semunity.c97_walk445s_inspire (verified "does not exist"), install folder inspire-install-c97walk445s (verified gone), walks_c98walk445u results folder, MVP job 864919715714847 (Keep Customers Whose Ordering Is Slowing). NOT deleted: other sessions' "Merge Duplicate Customer Records" jobs (not mine); MVP-generated Genie space/notebook and the schema _inspire_live_walk_ai001uc001__3 in amrali_semunity (not listed in walk445t_result; not located, left).
+GRANT made: SELECT on schema c97_walk445s_inspire to the walker (schema now dropped).
+BLOCKED R04 compares the wrong value, R05 uninstall unconfirmed; rows pushed
