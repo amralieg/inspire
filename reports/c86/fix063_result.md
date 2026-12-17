@@ -19,4 +19,4 @@ Pass counts (venv with requirements incl. sqlglot==30.11.0, run from repo root):
 Note for the coordinator: the serverless/CI runner must install app/agent/requirements.txt; the reconciler's 9/10 reflects a runner missing sqlglot.
 Apps, jobs, alerts, dashboards, Genie spaces created: none. Skipped destructive/outward steps: none.
 
-DONE (this commit; sha reported to the coordinator)
+DONE 357a1fb66
