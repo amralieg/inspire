@@ -1,0 +1,4 @@
+# walk189o (REQ-189): live walk R03-R07 on App inspire-c93-walk189m (my-uae, build dev a996f3f15, not reinstalled: the MVP of session 1797400420799757733 lives in this App and a rebuild takes ~52 min, over the time budget)
+R03 PASS (walk189n, both viewports; walk189m fail was Discover still running, walk bug, no product change). Not rerun here.
+R04 PASS (walk189n run 668341733956464, desktop and laptop, docs D01-D05 M01-M02).
+R05 PASS desktop 1440x900 run 585290463358154 and laptop 1280x800 run 121897866924573 (mvp.mjs --no-start, session 1797400420799757733, "Plan Stock for Fast Moving Products"): B01_list_build_mvp, B04_open_mvp (MVP job run 267299269017601 SUCCESS, row reads Open MVP, click opens /build/<session>/AI001UC006), B05_mvp_page_data (1 of 1 MVP ready, 1 Genie Agent, 1 App delivered) all PASS, 0 console errors, 0 4xx/5xx; shots in /Workspace/Users/amr.ali@databricks.com/walks189o/m189o_desktop_20261217T012419Z and m189o_laptop_20261217T012432Z.
