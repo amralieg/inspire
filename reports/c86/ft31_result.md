@@ -6,3 +6,4 @@ REQ-449 ON-DEV sha 1b9f3eaaea (test), 139299bc7 (FX-29). Test: frontend/test/ui/
 REQ-450 ON-DEV sha 6077093e2a (test 07dd3fbe84). Amr's verbatim is "change AFTER I leave it not while I move it", so number, amount and running total commit on release (D-AMR-02). Ledger summary text "update live while dragging" is the opposite of his words. Test: c47Req450NumberOnRelease.ui, 11/11 pass (with resultsNav + c32SliderOnRelease). Note: valueDialogUx U2b (previews on input events without a held pointer) also passes; it does not contradict release-only because the pointer-held gate is not engaged by synthetic input.
 REQ-451 ON-DEV sha 1147b58c81 (units beside every value input). Tests: backend c44Units + startTotals + valueTotals 26/26 pass; frontend valueDialogUx U3 + c44Units.ui pass (9/9).
 Live walk for all five is still owed by a later walk builder; these are code-level verdicts only.
+DONE bc9fb5d64c
