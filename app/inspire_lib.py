@@ -29830,7 +29830,7 @@ def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool
     problems += implement_page_fanout_problems(page, result, many, real, shell_sql.RECORDS_DATASET) if result and many else []
     texts = [str(d.get("sql") or "") for d in page["datasets"]]
     # REQ-250: the result table's companions (and their live, candidate and versioned forms) are the use case's, via implement_use_case_table.
-    # FX-71 (REQ-264): with written_only the contract companions count only once the run wrote them.
+    # FX-71 (REQ-264): with written_only, contract companions count once the run wrote them.
     reads = implement_written_reads(allowed, result) if written_only else implement_use_case_reads(allowed, result)
     unknown = _implement_unknown_tables(texts, reads)
     unwritten = [u for u in unknown if implement_use_case_table(u, implement_app_result_reads(result))] if written_only else []
@@ -34843,7 +34843,7 @@ def implement_app_mark_protected(files: dict, protected: dict, blocked=()) -> di
 
 
 def implement_app_mark_sources(files: dict, read_tables, skip=()) -> dict:
-    # SEC-01 W6: the App settings list every source table the pages read (never the result table), for the viewer-read check.
+    # SEC-01 W6: the App settings list every source table the pages read, for the viewer-read check.
     if IMPLEMENT_APP_SETTINGS_FILE not in files:
         return files
     settings = json.loads(files[IMPLEMENT_APP_SETTINGS_FILE])
@@ -71471,7 +71471,7 @@ class JobLauncher:
         foreign = implement_foreign_page_tables(pages, self._implement_table_owner, self._implement_principal())
         if foreign:
             raise ImplementBlocked(f"the App {name} holds pages whose tables another principal owns ("
-                                   + "; ".join(f"{table} is owned by {owner}" for table, owner in foreign[:5])
+                                   + redact_error("; ".join(f"{table} is owned by {owner}" for table, owner in foreign[:5]))
                                    + "), so this build cannot give the App access to them; build a new App for this use case")
         problems = core.settings_problems(dict(settings, version=core.SETTINGS_VERSION,
                                                jobs=implement_app_kept_jobs(settings, [p.get("id") for p in pages]),
@@ -76075,7 +76075,7 @@ def main():
     except Exception:
         pass
 
-    # B15: fire the launcher gate for ANY interactive run: a widget keeps its last value across kernel restarts, so a prior job run's session id can leak in.
+    # B15: fire the launcher gate for ANY interactive run: a widget keeps its last value across restarts.
     _is_job_context = _detect_is_job_context()
     _should_fire = _should_fire_launcher_gate(_is_job_context, _raw_session_id_from_widget, _child_marker_from_widget)
     _launcher_source = "Inspire App" if _raw_session_id_from_widget else "Inspire Notebook"
