@@ -1,6 +1,7 @@
-REQ-605 BLOCKED not started: clone was rate-limited by GitHub until about 2380s of the 2400s budget
-REQ-606 BLOCKED not started (same reason)
-REQ-607 BLOCKED not started (same reason)
-REQ-608 BLOCKED not started (same reason)
-REQ-609 BLOCKED not started (same reason)
-BLOCKED clone rate-limited, 5 rows not started; rerun ft52 with a fresh budget
+REQ-605 PASS ON-DEV 51c7dad3c + 0659721bf; results.ui.test.mjs (T-605-01 Score/Value centred under headers at 1440 and 1280) ran with implement.ui.test.mjs: 80/80 pass, 0 fail (local, not a serverless run)
+REQ-606 ON-DEV (code) 6-step start wizard and its findings are subsumed by REQ-608; c32Wiz1.test.mjs + c28Dialog.test.mjs 31/31 pass; completeness against the 150 findings is NOT proven here (audit report.html/lanes.md are not in the repo): needs the live probe walk
+REQ-608 ON-DEV (code, partial proof) lanes 1-8 each have tests on dev (req608Lane1..8, req608S1..S7, req608Probe, uiFlowProbe); ran Lane1+Lane3+Lane8 22/22 pass and Lane6 (with req609Kinds, valueDisclaimer) 13/13 pass; NOT run: Lane2/4/5/7, S1-S7; the "0 hiddenChoices/plainChoices/smallTargets/lowContrast, 1 primary" acceptance needs the live probe walk (later walk builder); REQ-608b (lanes 2/4/5/7 recovery) is a separate open row
+REQ-607 PASS ON-DEV 2fd396591 (Follow the job button), 45d208927 (run link on open build page); implement.ui.test.mjs 'REQ-607: a finished build and a failed build still link to their job run' passes (in the 80/80 run)
+REQ-609 PASS ON-DEV edb926ed9 (header, hours editable, shared with Settings), 00aae6db8 (Why? lists only present kinds); req608Lane6 + req609Kinds + valueDisclaimer 13/13 pass
+No code changed; no App, job, alert, dashboard or Genie space created; no live walk run (per brief).
+DONE
