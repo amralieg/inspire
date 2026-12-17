@@ -63,6 +63,10 @@ if (o.phase === 'build') {
         const again = page.getByRole('button', { name: 'Check again' }); if (await again.count()) { await again.first().click(); await page.waitForTimeout(30000); }
         writeFileSync(`${o.out}/permission_after_${k}.txt`, await text()); meta.permission = true;
       }
+      // R03 needs an MVP whose plan has an App: record the App card state on every step and tick it when it is off and enabled
+      const appCard = page.locator('[data-output-card="app"]');
+      if (await appCard.count()) { const on = (await appCard.first().getAttribute('aria-checked')) === 'true'; meta.appOutput = on ? 'on' : (await appCard.first().isEnabled()) ? 'ticked' : 'blocked';
+        if (meta.appOutput === 'ticked') await appCard.first().click(); }
       meta.step = `wizard next ${k}`; writeFileSync(`${o.out}/wizard_${k}.txt`, await text());
       await page.getByRole('button', { name: LABELS.next, exact: true }).first().click(); await page.waitForTimeout(2500);
     }
@@ -107,12 +111,18 @@ if (o.phase === 'build') {
     return { detail: `shown ${shown} (${kpi.label} on the Target KPI card of ${uc}), sql ${want} (${q.state})`, rag: sameValue(shown, want) ? 'PASS' : 'FAIL' };
   });
   if (!o.keep) out.R02 = await row('R02', 'Uninstall the generated App from the Build page', async () => {
+    // the Build page polls /implement/status every 10 s; keep its newest answer for the root cause
+    const lastStatus = { url: '', http: 0, body: '' };
+    page.on('response', async (r) => { if (/\/api\/inspire\/implement\/status\?/.test(r.url())) { lastStatus.url = r.url().replace(APP, ''); lastStatus.http = r.status(); lastStatus.body = (await r.text().catch(() => '')).slice(0, 6000); } });
     await goto(buildHash(o.session, '')); await selectUc(uc);
     await page.getByRole('button', { name: LABELS.uninstall }).first().click(); await settle(page, 2000);
     const id = confirmId(await dlg.innerText()); if (id) await dlg.getByRole('textbox').fill(id); // the confirm button stays disabled until the id is typed
     await dlg.getByRole('button', { name: confirmName(uc) }).or(dlg.getByRole('button', { name: /^Uninstall /, exact: false })).last().click();
     for (let k = 0; k < 20; k++) { await page.waitForTimeout(15000); if (/Uninstalled in v/.test(await text())) break; }
     const t = await text(); const gone = /Uninstalled in v/.test(t);
+    // R05 root cause: keep the status the Build page polls (latest row, uninstall run id, feed) so product (job never ends) and harness (wrong text) are told apart
+    const st = { url: lastStatus.url, http: lastStatus.http, body: lastStatus.body };
+    writeFileSync(`${o.out}/uninstall_status_${o.vp}.json`, JSON.stringify(st, null, 1)); writeFileSync(`${o.out}/uninstall_page_${o.vp}.txt`, t);
     return { detail: gone ? 'Build page says Uninstalled' : 'no Uninstalled text after 5 min', rag: gone ? 'PASS' : 'FAIL' };
   });
 }
