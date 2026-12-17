@@ -1,7 +1,9 @@
-REQ-513 BLOCKED not assessed: git clone of the repo refused by GitHub clone rate limit (dbgit: retry in 7-11 min) for 32 min, 30+ attempts
-REQ-518 BLOCKED not assessed: same
-REQ-520 BLOCKED not assessed: same
-REQ-521 BLOCKED not assessed: same
-REQ-522 BLOCKED not assessed: same
-No code changed, no App/job/alert/dashboard/Genie space created.
-BLOCKED GitHub clone rate limit on amralieg/inspire; re-dispatch ft39 when clones work, or seed from a sibling clone (none exist on inspire-w11)
+# ft39 result (branch scratch/c98_ft39, verified on origin/dev ba73e79be; no code change needed)
+REQ-513 NOT-CODE: owner decision row "non, keep current" (2026-11-24 01:12Z): the current Start page is kept, no build; the BUILDING row is superseded by its DECIDED row. Ledger status only.
+REQ-518 ON-DEV: SEC-01/SEC-02 fixes on dev (acceptance tests c19b37153, lane merge d35bdff40 per ledger). Ran sec02_at1_person_reads + sec02_at2_session_routes + sec02_at3_fail_closed + sec02_at5_identity_scan: 59/59 pass (at1 is also in the 47/47 run below). Not live-walked here (CUJ1-3 with 3 identities is a later walk builder).
+REQ-520 ON-DEV: caps on dev (24ab694dd B2 caps, 6bb5dedd2 P3 AD-07/12/23/25/33). Ran app_shell web req520_p3 + req520_wideLayout in headless Chromium after npm run build: 33/33 pass (1280, 1920, 2560). Live walk at 1920/2560 on an installed App still pending.
+REQ-521 ON-DEV: listing Request Access (0da207719 and earlier) + installer advanced pick (b44f9129d). backend req521_listing_rfa + req522_app_access + sec02_at1_person_reads: 47/47 pass; installer test_req521_installer.py: 14/14 pass.
+REQ-522 ON-DEV: backend/test/req522_app_access.test.js (person AND App SP via behalf_of, one batched RfA, per-principal results, must-keep REQ-521 body) in the 47/47 run above; SHOW SCHEMAS merge e1f7e0122.
+Not done: live walks of REQ-518 CUJ1-3, REQ-520 1920/2560, REQ-521/522 Request Access on an installed App (no App created, nothing to delete under D-33). Env note: this clone needed npm ci in app/backend, app/frontend, app_shell/web plus a venv pytest; fetch from origin is flaky (partial clone), so origin/dev is the local ref ba73e79be.
+Note: GitHub dev has moved 66 commits since ba73e79be; the only file in these rows touched is backend/lib/ucReads.js (a refusal kind field), not re-run here.
+DONE ba73e79be
