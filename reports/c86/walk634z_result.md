@@ -3,4 +3,10 @@ DIAGNOSIS IMPL_submit (walk634y run 1053214998002187): neither selector nor timi
 Setup (z): same build as walk634y (dev bdf54958f, v1.6.2, release files reused, source diff to this branch is only the report), installed through the workspace installer (run 131843268641144 SUCCESS) as App inspire-c97z-walk634z (https://inspire-c97z-walk634z-7405617889454112.12.azure.databricksapps.com). New App, no SP job existed. Inspire schema amrali_semunity.c97z_walk634z_inspire. Fix applied by me: CAN_MANAGE for the App SP on the warehouse.
 Journey start walk (run 668981357849484): J01..W09, M01 all PASS, served assets index-TPI-6sWg.js, index-DW2VG1eW.css (same as walk634y build). Discover session 1797480979905347353, run 3580238295162 launched 04:16:46Z.
 Created (D-33, my-adp): App inspire-c97z-walk634z; schemas amrali_semunity.c97z_walk634z_inspire, vibe_dryrun_smoke_v2.c97z_walk634z_fx and _stage (volume rel); workspace folders inspire-install-c97zwalk634z, c97zwalks; grants (walk SP + App SP USE CATALOG on vibe_dryrun_smoke_v2, USE SCHEMA+SELECT on fx; App SP CAN_MANAGE on the warehouse).
-WAITING 3580238295162 when Discover ends: run walkimplement.mjs --session 1797480979905347353, then R03-R05
+Discover run 3580238295162 TERMINATED SUCCESS (04:27Z).
+IMPL_submit PASS walkimplement.mjs run 394338090284401 (after the warehouse grant): wizard walked to the last step, "Build with these choices" pressed (shot I90_submitted), MVP run 232414232491887 (go/inspire - MVP - AI001UC001 Merge Duplicate Customer Records) RUNNING at 04:30Z.
+R03 BLOCKED not walked yet: waiting for the MVP run
+R04 BLOCKED not walked yet: waiting for the MVP run (Genie space)
+R05 BLOCKED not walked yet: waiting for the MVP run (alert)
+Grant revocation (item 3): the walk634y App SP grant vanished with its deleted App; only the walk SP USE CATALOG on vibe_dryrun_smoke_v2 remains (walk634y and now mine, both the walk SP's), revoked at final cleanup because the walks still need it.
+WAITING 232414232491887 when the MVP run is TERMINATED SUCCESS: start from the stored session 1797480979905347353 on App inspire-c97z-walk634z, walk R03, R04, R05 at 1440x900 and 1280x800, then full cleanup of everything listed under Created
