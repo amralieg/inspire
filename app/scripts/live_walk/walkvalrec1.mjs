@@ -9,7 +9,7 @@ export const spec = {
     await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ timeout: 60000 });
     const label = await page.getByRole('checkbox', { name: /^Select / }).first().getAttribute('aria-label');
     await page.getByText(label.replace(/^Select /, ''), { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.getByRole('button', { name: /^(Calculate value|Edit value|Edit)$/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
     const box = d.locator('[data-formula-box=volume]'); await box.waitFor({ timeout: 20000 });
     a.before = [];
