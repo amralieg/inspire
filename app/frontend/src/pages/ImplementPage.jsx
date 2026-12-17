@@ -103,11 +103,11 @@ const PHONE_ICON_ONLY = '@max-[30rem]:sr-only';
 const OUTLINE_BUTTON = 'inline-flex h-8 items-center justify-center gap-1.5 px-3 rounded-lg whitespace-nowrap text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-bg-subtle disabled:opacity-50';
 const LINK = 'text-sm font-semibold text-db-red-fg inline-flex items-center gap-1 hover:underline';
 const DANGER_BUTTON = `${OUTLINE_BUTTON} border-error/40 text-error-fg`;
-const COLLECT_LOST = `This browser does not keep the vibes you add, so they are lost if you leave this page. Rebuild them in ${VIBE_FEATURES_LABEL} first.`;
+const COLLECT_LOST = `Vibes you add here are lost if you leave this page. Rebuild them in ${VIBE_FEATURES_LABEL} first.`;
 
 const GROUP_LOOK = {
   in_progress: { icon: Loader2, tone: 'red', hint: 'Genie is working on these' },
-  attention: { icon: AlertTriangle, tone: 'error', hint: 'Failed, or held because a vibe was not met' },
+  attention: { icon: AlertTriangle, tone: 'error', hint: 'Failed or on hold' },
   ready: { icon: CheckCircle2, tone: 'success', hint: 'Built and ready to use' },
   not_started: { icon: CircleDashed, tone: 'idle', hint: 'Pick one' },
 };
@@ -158,7 +158,7 @@ function SummaryBanner({ summary, loading = false }) {
     mark = summary.failed || summary.held || summary.unmet ? { icon: AlertTriangle, tone: 'warning' } : { icon: CheckCircle2, tone: 'success' };
     title = `${shown(summary.ready)} of ${plural(summary.mvps, 'MVP')} ready`;
     const open = buildSummaryLines(summary);
-    line = open.length ? open.join(' ') : 'Every MVP of this session has finished building.';
+    line = open.length ? open.join(' ') : 'All MVPs are built.';
   }
   return (
     <section aria-label="Build summary" className={PANEL_CLASS}>
@@ -1354,7 +1354,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </p>
         <p>Subscribers on the job task: {alertAsset.subscribers ?? 'not recorded'}</p>
         <p>Last check: {alertAsset.check_state || 'not checked yet'}</p>
-        <p className="text-text-secondary">It runs after each scheduled or full run of the job and notifies once per run, only when the condition holds. Preview re-runs never send it.</p>
+        <p className="text-text-secondary">It checks after each job run and notifies only when the condition holds. Preview re-runs never send it.</p>
       </>
     );
   };
@@ -1395,7 +1395,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       const data = await apiFetch(`/api/inspire/implement/context?${qBase}&use_case_id=${encodeURIComponent(useCaseId)}`);
       setSourceNow(liveSourceNow(data));
       const now = data.app_unreadable?.text
-        || 'go/inspire checked the sources again: the App can read them. Start the build once more to continue.';
+        || 'The App can read the sources now. Start the build again.';
       setProtectionCopy([before, now].filter(Boolean).join('. '));
     } catch (e) {
       setProtectionCopy([before, `go/inspire could not check the sources again: ${e.message}`].filter(Boolean).join('. '));
@@ -1694,7 +1694,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         </a>
       )}
       <section aria-label="Run and schedule" className={PANEL_CLASS}>
-        <SectionTitle icon={RefreshCw} title="Run and schedule" hint="Schedule and retry build a new version; a preview re-run does not" />
+        <SectionTitle icon={RefreshCw} title="Run and schedule" hint="Schedule and retry build a new version; a preview does not" />
         <div className="p-4 grid gap-5 md:grid-cols-2 text-[12px]">
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.18em] text-text-secondary mb-1">Quick re-run</div>
@@ -1726,7 +1726,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
               </label>
             ))}
             {widgets.length === 0 && <p className="text-xs text-text-secondary">No widgets to change; the re-run uses the job&apos;s values.</p>}
-            <p className="text-xs text-text-secondary">A preview of the notebook only. Blank fields keep the job&apos;s values, and the alert never fires on a preview.</p>
+            <p className="text-xs text-text-secondary">Preview only. Blank fields keep the job&apos;s values; no alert is sent.</p>
             <Button
               type="button"
               disabled={readOnly || rerunBusy || !latest?.job_id}
@@ -1946,7 +1946,7 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
       {edited && (
         <div className="border border-error/30 bg-error-bg rounded-lg px-3 py-2 text-[12px] space-y-2">
           <p className="text-error-fg">
-            {statusReason(latest) || 'The notebook was edited after go/inspire last built it, so this version did not rebuild it.'}
+            {statusReason(latest) || 'The notebook was edited after the last build, so this version did not rebuild it.'}
           </p>
           <Button type="button" disabled={locked} title={lockedReason || undefined} onClick={() => submitNext({ confirm_notebook_overwrite: true })} size="sm">
             {submitBusy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Rebuild and overwrite the edits
@@ -2046,9 +2046,9 @@ function UseCaseDetail({ item, builds = [], sessionId, settings, qBase, apiFetch
         <ConfirmDialog title={`Uninstall everything ${item.name || displayId(useCaseId)} built`} confirmLabel={`Uninstall ${item.name || displayId(useCaseId)}`} useCaseId={useCaseId} busy={submitBusy}
           onCancel={() => setUninstalling(false)} onConfirm={uninstallAll}>
           <p>
-            go/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App&apos;s Lakebase copy and every version kept live, in a new version of this MVP. A build job that is still running stays until its run ends, and go/inspire says so.
+            go/inspire deletes the MVP notebook, its job, the build jobs of every version, the dashboard, the Genie Agent, the App, the alert, the App&apos;s Lakebase copy and every version kept live, in a new version of this MVP. A build job still running stays until its run ends.
           </p>
-          <p>The result tables, the history and any notebook Discover wrote for this use case stay. An App, dashboard or Genie Agent that other use cases share stays for them, and go/inspire takes this use case&apos;s part out of it.</p>
+          <p>The result tables, the history and any notebook Discover wrote for this use case stay. Anything other use cases share stays for them; only this use case&apos;s part comes out.</p>
           {sharingUseCases.length > 0 && (
             <div data-uninstall-shared="" className="space-y-1">
               <p className="font-semibold">Uninstalling this use case also uninstalls the use cases that share its App:</p>
