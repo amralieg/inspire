@@ -1,0 +1,9 @@
+# fixjourney1 (C79-JOURNEY-RED, REQ-1137)
+Cause: 062d1353d is NOT on dev; the two red runs were older builds and older harness. 189835926071166 (adp, v1.6.2): W03 passed, W09 Start left the wizard on /#/start for 3 min (no monitor URL). 920082753692793 (gcp, v1.6.2-rc.9): W03 passed but Next stayed disabled, the harness waited 10 min, then a bare 20 s click timeout failed W04 (no cause named).
+Current dev (84967f117 plus the scratch build workflow) on a fresh install: journey.mjs rc=0 at both viewports; neither failure reproduces. The old W03 passed with a weak check and has since been replaced on dev (d6558496c, 76ac6a9d3).
+Harness fix (25d6a87c2): waitNextEnabled in walkpick.mjs bounds a disabled Next to 5 min (WALK_NEXT_MS) and names step, wait and page hint; used by next() and W07. Tests: test/walkpick.test.mjs 12 pass, incl. a must-fail case (the helper did not exist before) and a must-keep case. noCompanyNames 11 pass; notebook cmp ok; bundle leaves no diff. Closing grep: the only 120x5000 ms Next loops were in journey.mjs next() and W07, both replaced.
+J_ALL PASS journey.mjs rc=0 desktop 1440x900 (run 578552921360193 and, with the fixed harness, 419736934382527), J01-W09 + M01 all PASS, my-adp, App inspire-c98-fixjourney1 (build scratch-c98_fixjourney1-fa09f4929 = dev + build workflow), results walks_c98/fixjourney1_20261217T104609Z and fixjourney1c_20261217T105421Z
+J_ALL PASS journey.mjs rc=0 laptop 1280x800 (run 713213846603747), J01-W09 + M01 PASS, results walks_c98/fixjourney1l_20261217T105130Z
+NOT CHECKED: served asset hash vs build, per-row screenshot review (shots are in the result folders), root cause of the old W09 no-navigation (not reproduced; may be the old build).
+D-33: deleted App, 3 Discover jobs (2 runs cancelled), 3 schemas (install, stage volume, 4 fixture tables), install folder; re-verified 0 left. Build branch origin/scratch-build/c98_fixjourney1 and draft release remain (coordinator may delete).
+DONE f0ced2536
