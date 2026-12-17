@@ -18,6 +18,17 @@ const post = (page, path, body) => page.evaluate(async ({ path, body }) => {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return { status: r.status, text: (await r.text()).slice(0, 400) };
 }, { path, body });
+// C67/C65-RUNLAUNCH: a launch that is still starting answers 202 { state:'starting', launch_id }; GET /api/run/launch/:id then holds the answer the launch would have had.
+const postFollow = async (page, path, body) => {
+  let r = await post(page, path, body);
+  for (let i = 0; i < 90 && r.status === 202; i++) {
+    let id = null; try { id = JSON.parse(r.text).launch_id; } catch { /* not json */ }
+    if (!id) break;
+    await page.waitForTimeout(2000);
+    r = await page.evaluate(async (p) => { const x = await fetch(p); return { status: x.status, text: (await x.text()).slice(0, 400) }; }, `/api/run/launch/${encodeURIComponent(id)}`);
+  }
+  return r;
+};
 const get = (page, path) => page.evaluate(async (p) => { const r = await fetch(p); return { status: r.status, text: (await r.text()).slice(0, 3000) }; }, path);
 const runIdOf = (text) => { try { const j = JSON.parse(text); return j.run_id == null ? null : String(j.run_id); } catch { const m = /"run_id"\s*:\s*"?(\d+)/.exec(text); return m ? m[1] : null; } };
 
@@ -49,7 +60,7 @@ for (const viewport of ['desktop', 'laptop']) {
     let m = await get(page, `/api/inspire/match/result?${q}`);
     let state = (() => { try { return JSON.parse(m.text).state; } catch { return '?'; } })();
     if (state === 'none' && viewport === 'desktop') {
-      const s = await post(page, '/api/inspire/match/start', { ...where, business_name: 'Scratch Wholesale',
+      const s = await postFollow(page, '/api/inspire/match/start', { ...where, business_name: 'Scratch Wholesale',
         use_cases: [{ input_no: 1, name: 'Churn watch', description: 'Spot customers whose orders drop.' }], params: {} });
       console.log('MATCH START', s.status, s.text);
       if (s.status >= 400) fail(`match/start answered ${s.status} ${s.text}`);
@@ -88,20 +99,20 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.screenshot({ path: `${out}/${row.shotUi}` }).catch(() => {});
 
     // 3. API: two POSTs back to back
-    const [p1, p2] = await Promise.all([post(page, '/api/inspire/match/accept', { ...where, params: {} }), post(page, '/api/inspire/match/accept', { ...where, params: {} })]);
+    const [p1, p2] = await Promise.all([postFollow(page, '/api/inspire/match/accept', { ...where, params: {} }), postFollow(page, '/api/inspire/match/accept', { ...where, params: {} })]);
     for (const p of [p1, p2]) mine.push({ via: 'api', viewport, status: p.status, run_id: runIdOf(p.text), text: p.text });
-    const p3 = await post(page, '/api/inspire/match/accept', { ...where, params: {} });
+    const p3 = await postFollow(page, '/api/inspire/match/accept', { ...where, params: {} });
     mine.push({ via: 'api', viewport, status: p3.status, run_id: runIdOf(p3.text), text: p3.text });
   } catch (e) { fail(`step: ${String(e.message).split('\n')[0].slice(0, 200)}`); }
 
   accepts.push(...mine);
   row.accepts = mine;
   const ui = mine.filter((x) => x.via === 'ui'); const api = mine.filter((x) => x.via === 'api');
-  const ids = new Set(accepts.filter((x) => x.run_id).map((x) => x.run_id));
+  const ids = new Set(mine.filter((x) => x.run_id).map((x) => x.run_id));
   if (!ui.length) fail('no UI Accept press reached the server');
   if (ids.size > 1) fail(`more than one run_id across the accept answers: ${[...ids].join(', ')}`);
   for (const x of mine) if (x.status !== 200 && !(x.status === 409 && /running/i.test(x.text) && x.run_id)) fail(`${x.via} accept answered ${x.status} ${x.text}`);
-  if (accepts.filter((x) => x.status === 200).length > 1) fail('more than one accept answered 200 (a second run was started)');
+  if (mine.filter((x) => x.status === 200).length > 1) fail('more than one accept answered 200 (a second run was started)');
   if (api.length === 3 && !api.slice(1).every((x) => x.status === 409 && x.run_id && ids.has(x.run_id))) fail('an API repeat did not answer 409 with the run id');
   if (ui.length > 1 && !(row.alert && /already|running|in progress|run/i.test(row.alert))) fail(`a second UI press was sent but no 409 message is shown (alert: ${row.alert || 'none'})`);
   if (ui.length < 2) row.notes.push(`only ${ui.length} UI accept POST left the page (second press: ${row.secondPress}); the 409 message was therefore checked by API only`);

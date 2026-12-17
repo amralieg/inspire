@@ -3,5 +3,5 @@ BUILD dev 09b0293627 packaged and installed through the workspace installer (off
 H3 C93-INSTALL-NOREADGRANT desktop 1440x900 PASS journey walk run 99449124975153: Data step, Let me choose, schema expanded, 3 fixture tables (granted to the walk SP only) ticked, no "cannot read this yet" row, Discover launched (session 1797472167827238226, run 526551427910506); no console errors, no 4xx/5xx; shot reports/c86/walkhigh3/C93-INSTALL-NOREADGRANT_desktop.png
 H3 C93-INSTALL-NOREADGRANT laptop 1280x800 PASS journey walk run 229238399050028: same clicks, same result; shot reports/c86/walkhigh3/C93-INSTALL-NOREADGRANT_laptop.png
 H2 C93-GENAPP-ROWS0 pending after H1.
-H1 C90-ACCEPT-DOUBLE pending: Discover SUCCESS; accept walk run 16006575248179 (results /Workspace/Users/amr.ali@databricks.com/walks/wacc_20261217T040909Z) still RUNNING.
-WAITING 16006575248179 when TERMINATED: export results, record H1 desktop and laptop, then H2 (walk634.mjs on Implement with generated App), then D-33 cleanup
+H1 C90-ACCEPT-DOUBLE pending: first walk (run 16006575248179) FAILED in the walk script, not the product: match/start answered 202 starting with a launch_id and the script never followed GET /api/run/launch/:id. Script fixed (postFollow); rerun 957203585314817 RUNNING (results /Workspace/Users/amr.ali@databricks.com/walks/wacc2_20261217T043044Z).
+WAITING 957203585314817 when TERMINATED: export results, record H1 desktop and laptop, then H2 (walk634.mjs on Implement with generated App), then D-33 cleanup
