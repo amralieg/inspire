@@ -18,3 +18,5 @@ Dist regen command (on dev after the cherry-pick): cd app/frontend && npm ci && 
    Evidence: 0 of 1705 cases differ from 8de2e927a, the 20 KB whitespace case runs in 0.3 ms and 200 KB in 1.9 ms. Add the two-consecutive-marker-sentences case to c806ReviewLoadTime.test.js (it fails on dc5b9f414).
 2. docText.js MARKER_RE: split it into the ASSUMPTION tag replace followed by the sentence replace with the item 1 lookbehind (no trailing \s*). Evidence: 0 of 1210 cases differ from dev. SCHEMA_AT_RE: prefix it with (?<!\s), giving 0 of 252 cases different, 0.6 ms at 100 KB (it was 3523 ms). In rc5_stratDoc.test.mjs add a test for a tag followed by a marker sentence, plus a 100 KB whitespace run before " x.y schema" under the same 500 ms bar. Both fail on dc5b9f414.
 3. Still land source and tests only, as one commit on dev with no dist and no reports. Then regenerate dist with the command above and confirm that the identifier-normalised diff touches only the docText regexes.
+
+DONE 0b2274fcf
