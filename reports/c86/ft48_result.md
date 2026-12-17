@@ -4,3 +4,4 @@ REQ-587 ON-DEV guided wizard, classify, domains, runs (2 concurrent, all ticked 
 REQ-589 ON-DEV umbrella build ask (REQ-587 UI W1-W8, Runs page, Match; agent G2-G7): delivered by the REQ-587 commits and tests above (c32Wiz1 added 14011d2ce5, a07_run_plan_test added de1133f172); no extra code needed
 REQ-591 ON-DEV streamed use cases: agent g591_stream_use_cases_test.py (2c476189da) + g591_stream_worker_test.py pass (in the 17); board d11LiveBoard.ui.test.mjs (7a2185ae91) T-591-UI-01 = 5 passed 0 failed
 Not done: no live walk (a later walk builder does that); no code changed, no apps/jobs created (D-33 nothing to delete)
+DONE 4e91b5e70e
