@@ -52,6 +52,13 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
     // A saved spec whose App target is gone (another install's App is no longer offered, D-C90-03) blocks Next until the person picks Create a new App.
     const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
     if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => dlg.getByText('Create a new App').first().click()); meta.createdNewApp = true; await page.waitForTimeout(1500); }
+    // REQ-1457 (--alert-email): tick the Alert output and give it a recipient whenever those controls are on the step.
+    if (a['alert-email']) {
+      const box = dlg.getByRole('checkbox', { name: /^Alert\b/ }).first();
+      if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
+      const mail = dlg.getByLabel(/Email recipients/).first();
+      if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
+    }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
