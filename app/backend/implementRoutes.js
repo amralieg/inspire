@@ -2948,10 +2948,10 @@ function registerImplementRoutes(app, deps) {
 
   // FX-101: a reasoning model's thinking counts against max_tokens; the live plan needed 1681 in all, so 1500 cut it mid-JSON (D-aws-05: every JSON call uses FB.JSON_ANSWER_MAX_TOKENS).
   async function modelPlanOf(req, table, columns, groupBy, useCase = null, retry = null, anchor = null, counted = null, currency = 'USD') {
-    const without = (reason) => ({ ...VCP.defaultPlanOf(useCase, columns, groupBy), model_reason: reason });
+    const without = (reason) => ({ ...VCP.defaultPlanOf(useCase, columns, groupBy), facts: { rows: counted ? Number(counted.records) || 0 : 0 }, model_reason: reason });
     const asked = await askChatModel(req, rangeMessages(VCP.planMessages({ table, columns, useCase, rows: counted && Number(counted.records) }), retry, anchor, currency), FB.JSON_ANSWER_MAX_TOKENS);
     if (!asked.got) return without(asked.reason);
-    const plan = VCP.planFrom(asked.got.data, columns, groupBy);
+    const plan = VCP.planFrom(asked.got.data, columns, groupBy, counted ? Number(counted.records) || 0 : null);
     const usable = plan.drivers.some((d) => d.on) || plan.metrics.length || plan.case_filter || plan.case_noun !== 'record';
     return usable ? { ...plan, model: asked.endpoint } : without('The model reply was not a usable plan.');
   }

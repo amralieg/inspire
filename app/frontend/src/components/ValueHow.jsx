@@ -11,7 +11,7 @@ const num = wholeText;
 export function inputText(i, unit) {
   const v = Number(i.value);
   const body = i.kind === 'money' ? moneyText(unit, v) : i.kind === 'pct' ? `${num(v)}%` : i.kind === 'hours' ? `${num(v)} h` : num(v);
-  return `${body} ${i.label || ''}`.trim();
+  return `${body} ${i.label || ''}${i.basis ? ` (${i.basis})` : ''}`.trim();
 }
 
 const CHIP = { data: 'border-success/40 bg-success-bg text-success-fg', estimate: 'border-warning/40 bg-warning-bg text-warning-fg', answer: 'border-border bg-surface text-text-primary' };

@@ -1,0 +1,61 @@
+// REQ-768: the live value path (prompt -> model reply -> plan -> counted groups -> yearly inputs shown) on a neutral table of N rows.
+// Every shown input names the data it was read from, or is marked assumed; no input is a bare generic estimate.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const VCP = require('../lib/valueCasePlan');
+
+const N = 4321;
+const COLUMNS = [{ column_name: 'kind', data_type: 'STRING' }, { column_name: 'amount', data_type: 'DOUBLE' }, { column_name: 'created', data_type: 'DATE' }];
+const reply = (obj) => ({ choices: [{ message: { content: JSON.stringify(obj) } }] });
+const ASKS = (why) => [
+  { id: 'events_per_year', source: 'estimate', default: 1200, why },
+  { id: 'people', source: 'estimate', default: 10, why },
+  { id: 'hours_saved', source: 'estimate', default: 1, why },
+  { id: 'cost_per_hour', source: 'estimate', default: 50, why },
+];
+const planWith = (why) => VCP.planFrom(reply({ case_noun: 'order', drivers: [{ id: 'time_saved', on: true, why: 'x', asks: ASKS(why) }] }), COLUMNS, '', N);
+const yearlyOf = (plan) => VCP.yearlyOf({ ...plan, groups: [{ g: 'All', records_per_year: N, metrics: {} }] }, { currency: 'USD', calculated: true });
+
+test('the prompt tells the model the record count and that event counts come from the data', () => {
+  const user = VCP.planMessages({ table: 't', columns: COLUMNS, rows: N })[1].content;
+  assert.match(user, /Rows: 4,321/);
+  assert.match(user, /Numeric columns: amount/);
+  assert.match(VCP.planMessages({ table: 't', columns: COLUMNS, rows: N })[0].content, /count of events or incidents is source data/);
+});
+
+test('an estimate whose why names no row count or numeric column is marked assumed', () => {
+  const asks = planWith('typical for most teams').drivers.find((d) => d.id === 'time_saved').asks;
+  for (const a of asks) assert.equal(a.assumed, true, a.id);
+  const shown = yearlyOf(planWith('typical for most teams')).yearly.parts[0].inputs;
+  for (const i of shown) assert.equal(i.assumed, true, i.id);
+});
+
+test('an estimate whose why names the row count keeps its basis and is not marked assumed', () => {
+  const asks = planWith('about the 4,321 rows read').drivers.find((d) => d.id === 'time_saved').asks;
+  for (const a of asks) assert.ok(!a.assumed, a.id);
+});
+
+test('a data input shown names the records read; the shown figure is N', () => {
+  const plan = VCP.planFrom(reply({ case_noun: 'order', drivers: [{ id: 'time_saved', on: true, why: 'x', asks: [{ id: 'events_per_year', source: 'data', metric: 'records' }, ...ASKS('typical').slice(1)] }] }), COLUMNS, '', N);
+  const inputs = yearlyOf(plan).yearly.parts[0].inputs;
+  const events = inputs.find((i) => i.id === 'events_per_year');
+  assert.equal(events.source, 'data');
+  assert.equal(events.value, N);
+  assert.match(events.basis, /order count read from the data/);
+  assert.ok(inputs.some((i) => i.source === 'data' && i.value === N), 'at least one shown input is the row count');
+  for (const i of inputs.filter((x) => x.source !== 'data')) assert.equal(i.assumed, true, i.id);
+});
+
+test('a model that gives no usable plan still shows the record count as the event input', () => {
+  const plan = { ...VCP.defaultPlanOf({ use_case: 'cost of manual work' }, COLUMNS), facts: { rows: N } };
+  const inputs = yearlyOf(plan).yearly.parts[0].inputs;
+  assert.equal(inputs.find((i) => i.id === 'events_per_year').value, N);
+  for (const i of inputs.filter((x) => x.source !== 'data')) assert.equal(i.assumed, true, i.id);
+});
+
+test('scaling a plan to a reviewed amount marks the scaled money inputs assumed', () => {
+  const plan = { ...planWith('about the 4,321 rows read'), groups: [{ g: 'All', records_per_year: N, metrics: {} }] };
+  const scaled = VCP.scaleToTarget(plan, 5000);
+  const money = scaled.drivers.find((d) => d.id === 'time_saved').asks.find((a) => a.id === 'cost_per_hour');
+  assert.equal(money.assumed, true);
+});
