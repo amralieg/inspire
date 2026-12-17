@@ -1,3 +1,4 @@
+const { SCOPE_REFUSED } = require('./apiRefusal');
 const { holdsManage, implementOwners } = require('./inspireImplement');
 const { permissionRequired } = require('./permissions');
 const { splitInspireDatabase } = require('./sqlInputs');
@@ -26,7 +27,7 @@ function aclReadOutcome(acl) {
   if (acl && acl.ok) return { readable: true };
   const d = (acl && acl.data) || {};
   const said = oneLine(d.message || d.error || `HTTP ${acl ? acl.status : 0}`);
-  if (/required scopes/i.test(said)) return { readable: false, unreadable: NO_APPS_SCOPE };
+  if (SCOPE_REFUSED.test(said)) return { readable: false, unreadable: NO_APPS_SCOPE };
   if (acl && acl.status === 403 && (d.error_code === 'PERMISSION_DENIED' || /apps\.ruleSets\/get/.test(said))) return { readable: false, notManager: true };
   return { readable: false, unreadable: said };
 }

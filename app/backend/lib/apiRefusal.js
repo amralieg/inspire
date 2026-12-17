@@ -3,7 +3,7 @@ const { redactSecrets } = require('./redact');
 
 const REASON_CAP = 300;
 // RC6-WIZ-01: the workspace's raw scope refusal (with its ReqId) is never shown; the person gets what to do instead.
-const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope/i;
+const SCOPE_REFUSED = /does not have required scopes|missing the required OAuth scope|required scope/i;
 const SCOPE_PLAIN = 'Access to this data is approved by its owner. Copy the SQL below and send it to them';
 // RC11K5-K04-01: the workspace's "service principal ID is missing" is about Inspire's own account, never a thing the person can fix.
 const SP_MISSING = /principal\s+id\s+is\s+missing/i;
@@ -52,4 +52,4 @@ function logApiBody(action, status, body) {
   console.error(`${action} failed (HTTP ${status}): ${String(body || '').slice(0, 1200)}`);
 }
 
-module.exports = { plainScope, apiRefusalText, capabilityText, logApiBody, platformReasonOf };
+module.exports = { SCOPE_REFUSED, plainScope, apiRefusalText, capabilityText, logApiBody, platformReasonOf };
