@@ -7,4 +7,4 @@ REQ-780 ON-DEV 9cc451ca2, 938d3f081, 641956d3c, e4e3cfd54 (ROI box, header card 
 Pre-push: noCompanyNames 11/11 pass; notebook copies identical (cmp); bundle-agent-notebook leaves no diff; no frontend source change so no build needed.
 Assets created: none (no App, job, alert, dashboard or Genie space). No live walk (not requested). Destructive steps skipped: none.
 Code SHA: b5d01d017 (test); result line below.
-DONE b5d01d017
+DONE f3de1ab89
