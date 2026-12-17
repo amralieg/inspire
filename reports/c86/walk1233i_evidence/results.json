@@ -1,0 +1,93 @@
+{
+ "walk": "REQ-1233-genie-short-answer",
+ "genapp": "https://inspire-live-walk-commerc-2435-3642885996758754.14.azure.databricksapps.com",
+ "app": "https://inspire-c93-walk1233e-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-17T02:03:18.290Z",
+ "rows": [
+  {
+   "id": "Q1_desktop",
+   "viewport": "desktop",
+   "question": "How many records need attention, and which is first?",
+   "answer": "same score.\nData runs through 2024-08-22, and the source has no newer rows.\nWhat Genie did\nOpen 145\nHelpful\nNot helpful",
+   "chars": 119,
+   "withinContract": true,
+   "shot": "shots/Q1_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "Q2_desktop",
+   "viewport": "desktop",
+   "question": "How many records are there in total?",
+   "answer": "How many records are there in total?\n\nThe Win-back contact list has 500 records in total, counting current rows only across every priority tier and status.\n\n37 of these 500 are marked Act now or Review.\nThe other 463 current records are in other priority tiers.\nData runs through 2024-08-22, and the source has no newer rows.\n\nGenie counted 500 for current rows only.\n\nCounted over the first-run sample.\n\nTotal records\n\n500\nHow Genie got this\nWhat Genie did\nHelpful\nNot helpful\nOpen in Genie Agent",
+   "chars": 497,
+   "withinContract": false,
+   "shot": "shots/Q2_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "Q3_desktop",
+   "viewport": "desktop",
+   "question": "Which record has the highest score, and what is it?",
+   "answer": "Which record has the highest score, and what is it?\n\nSeveral customers tie for the highest score, a lapse risk of about 99.998%.\n\nCustomer\tPriority\tMain driver\tConfidence\n145\tAct now\tQuantity\tHigh\n166\tAct now\tRecency\tHigh\n187\tHeld back\tUnknown\tHigh\n194\tAct now\tFrequency\tMedium\n245\tAct now\tQuantity\tHigh\nI looked at the 5 highest scores among all 500 current records.\nCustomer 187 has the top score but is Held back.\nData runs through 2024-08-22, and the source has no newer rows.\n\n500 records listed here; the page KPI Customers to contact counts 37 records.\n\nWhat Genie did\nOpen 145\nHelpful\nNot helpful",
+   "chars": 604,
+   "withinContract": false,
+   "shot": "shots/Q3_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "Q1_laptop",
+   "viewport": "laptop",
+   "question": "How many records need attention, and which is first?",
+   "answer": "rce has no newer rows.\nChecked key numbers and the win-back contact list sorted by rank.\nWhat Genie did\nOpen 145\nHelpful\nNot helpful",
+   "chars": 132,
+   "withinContract": true,
+   "shot": "shots/Q1_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "Q2_laptop",
+   "viewport": "laptop",
+   "question": "How many records are there in total?",
+   "answer": "How many records are there in total?\n\nThe win-back contact list has 500 records in total (current rows only), and 37 of them need contact.\n\nPriority tier\tRecords\nMonitor\t458\nReview\t31\nAct now\t6\nHeld back\t5\nAct now plus Review gives 37.\nResults come from a first-run sample of 4,000 orders and 8,000 order…\nData through 2024-08-22. The source has no newer rows.\n\nCounted over the first-run sample.\n\n1\nLook\nMonitor\n500\nReview\n500\nAct now\n500\nHeld back\n500\nBack\nNext\n1 of 5\nShow all steps\nTotal records\n\t\nPriority tier\n\t\nRecords in tier\n\n500\tMonitor\t458\n500\tReview\t31\n500\tAct now\t6\n500\tHeld back\t5\nHow Genie got this\nWhat Genie did\nShow Order activity over time as bars\nHelpful\nNot helpful\nOpen in Genie Agent",
+   "chars": 706,
+   "withinContract": false,
+   "shot": "shots/Q2_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "Q3_laptop",
+   "viewport": "laptop",
+   "question": "Which record has the highest score, and what is it?",
+   "answer": "Which record has the highest score, and what is it?\n\nCustomer 145 has the highest lapse risk, about 99.998%, but customers 166 and 187 have exactly the same score.\n\nCustomer\tLapse risk\tPriority\tMain driver\tConfidence\n145\t99.998%\tAct now\tQuantity\tHigh\n166\t99.998%\tAct now\tRecency\tHigh\n187\t99.998%\tHeld back\tUnknown\tHigh\n145 ranks first on the list.\n187 is Held back, so CRM does not contact it yet.\nThese are all 500 current records, sorted by score.\n\n500 records listed here; the page KPI Customers to contact counts 37 records.\n\nWhat Genie did\nOpen 145\nHelpful\nNot helpful",
+   "chars": 573,
+   "withinContract": false,
+   "shot": "shots/Q3_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  }
+ ],
+ "finished": "2026-12-17T02:39:53.159Z"
+}
