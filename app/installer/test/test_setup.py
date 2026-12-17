@@ -2137,7 +2137,9 @@ class SchemaModeTest(unittest.TestCase):
         self.assertNotIn("asked once for the App's service principal", said)
         self.assertNotIn("schema mode", said.lower())
         touched = [(m, p, b) for m, p, b in api_calls if "/Shared" in p or "/Shared" in str(b) or "SP" in str(b)]
-        self.assertEqual(touched, [], api_calls)
+        # D-C97-6 (REQ-113 amended): schema mode grants the App principal only the warehouse
+        self.assertEqual(touched, [("PATCH", "/api/2.0/permissions/sql/warehouses/wh",
+                                    {"access_control_list": [{"service_principal_name": "SP", "permission_level": "CAN_MANAGE"}]})], api_calls)
         self.assertIn(("POST", "/api/2.0/workspace/mkdirs", {"path": "/Users/someone@example.com/inspire-ai/demos"}), api_calls)
         self.assertIn("Lakebase is not wired", self.ctx["LAKEBASE_SUMMARY"])
         self.assertIn("New Apps can read Build results in `main`", said)
