@@ -1209,6 +1209,28 @@ def _write_agent_sidecars(source_folder, agent):
         print(f"  ⚠️ Could not write the agent notebook copies in {folder} ({_error_words(exc)}): Start may fail with ENOENT until the installer runs again")
 
 
+def _agent_fingerprint(agent):
+    """The App's agentFingerprint (backend/lib/agentPublish.js): sha256 over each agent file name and its bytes, in AGENT_FILES order."""
+    digest = hashlib.sha256()
+    for name in AGENT_FILES:
+        digest.update(name.encode("utf-8"))
+        digest.update(agent[name])
+    return digest.hexdigest()
+
+
+def _write_publish_signature(source_folder, agent):
+    """REQ-1396: the installer just published this build, so it signs it (backend/.notebook_publish_sig); the first launch after an App start
+    then finds the signature current and does not force a publish with the caller's token."""
+    folder = os.path.join(source_folder, "backend")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, ".notebook_publish_sig"), "w", encoding="utf-8") as handle:
+            handle.write(_agent_fingerprint(agent))
+        print("Publish signature for the App: ✅")
+    except OSError as exc:
+        print(f"  ⚠️ Could not write the publish signature in {folder} ({_error_words(exc)}): the first launch after a start may publish again")
+
+
 def step_schema_and_notebooks(ctx):
     w = ctx["w"]
     warehouse_id = ctx["WAREHOUSE_ID"]
@@ -1287,6 +1309,7 @@ def step_schema_and_notebooks(ctx):
             raise RuntimeError(f"❌ Agent publish failed for {dest}: {resp.status_code} {_api_message(resp)}")
         print(f"Published to: ✅ {dest}")
     _write_agent_sidecars(source_folder, agent)
+    _write_publish_signature(source_folder, agent)
     notebook_path = notebook_dest
 
     try:
@@ -2391,6 +2414,18 @@ def _grant_system_model(api, sp, name, service=None):
             "so the App may be covered already.")
 
 
+def _grant_app_warehouse(ctx):
+    """C93-APPSP-WAREHOUSE: the App's own service principal holds CAN_MANAGE on the picked warehouse in every install mode, so Implement can
+    attach it to the Apps it creates and its access check passes. Schema mode used to return before this grant."""
+    sp, warehouse_id = ctx.get("NEW_SP_APP_ID"), ctx.get("WAREHOUSE_ID")
+    if not (sp and warehouse_id):
+        return
+    resp = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
+                      {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]})
+    print("  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
+          f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}")
+
+
 def step_grant_permissions(ctx):
     users = ctx["api"]("PATCH", f"/api/2.0/permissions/sql/warehouses/{ctx['WAREHOUSE_ID']}",
                        {"access_control_list": [{"group_name": "users", "permission_level": "CAN_USE"}]})
@@ -2399,6 +2434,7 @@ def step_grant_permissions(ctx):
     if users.status_code != 200:
         GRANTS_FAILED["Compute → SQL Warehouses → Permissions: give the users group Can use"] = _api_message(users)
     _grant_builder(ctx)
+    _grant_app_warehouse(ctx)  # C93-APPSP-WAREHOUSE: every install mode, schema mode returns below
     if ctx.get("SCHEMA_MODE"):
         return _schema_mode_access(ctx)
     new_sp_app_id = ctx.get("NEW_SP_APP_ID")
@@ -2410,15 +2446,6 @@ def step_grant_permissions(ctx):
 
     if new_sp_app_id and warehouse_id:
         sp = new_sp_app_id
-        resp = api(
-            "PATCH",
-            f"/api/2.0/permissions/sql/warehouses/{warehouse_id}",
-            {"access_control_list": [{"service_principal_name": sp, "permission_level": "CAN_MANAGE"}]},
-        )
-        print(
-            "  CAN_MANAGE on warehouse, so Implement can attach it to the Apps it creates: "
-            f"{'✅' if resp.status_code == 200 else '⚠️ ' + _api_message(resp)}"
-        )
         visible, owners = set(ctx["available_catalogs"]), {}
         try:
             for cat in w.catalogs.list():
