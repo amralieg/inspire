@@ -1,3 +1,4 @@
+import { stripSentences } from '../../../../shared/sentenceStrip.mjs';
 // C24 (RC7-B-12): text stored with a use case can carry machine markers: "[ESTIMATE: depends on `col`]" tags and `backticks` around names.
 // A document is read by business people, so the markers become plain words: the tag turns into "(estimate: depends on col)" and backticks go.
 const TAG_WORDS = { ESTIMATE: 'estimate', BASELINE: 'baseline', TARGET: 'target', WINDOW: 'window', MISSING_DATA: 'missing data' };
@@ -7,7 +8,9 @@ const LABEL_RE = /\((assumption|estimate|missing data|baseline|target|window):\s
 const TAG_RE = /\[\s*([A-Z_]+)\s*(?::\s*([^\[\]]*?))?\s*\]/g;
 
 // W4-06: a model's own markers are not for the reader: "[ASSUMPTION ...]" (with or without a colon) and the sentence "... UNKNOWN FROM METADATA." are dropped.
-const MARKER_RE = /\[\s*ASSUMPTION\b[^\[\]]*\]\s*|(?<=^|[.!?\n])[^.!?\n]*\bUNKNOWN FROM METADATA\b[^.!?\n]*[.!?]?/g;
+// REQ-806: the sentence regexes are sticky and tried only where a sentence can start (shared/sentenceStrip.mjs): linear, same output as /tag|sentence/g.
+const MARKER_TAG = /\[\s*ASSUMPTION\b[^\[\]]*\]\s*/y;
+const MARKER_SENTENCE = /[^.!?\n]*\bUNKNOWN FROM METADATA\b[^.!?\n]*[.!?]?/y;
 
 // C38-C03ar1-02: a KPI name that is a raw aggregate phrase ("sum of totalprice", "count_distinct of product") reads as words ("Total price", "Number of distinct product"). Other names pass through plainBusiness.
 const KPI_AGG = { sum: 'Total', total: 'Total', average: 'Average', avg: 'Average', mean: 'Average', count: 'Number of', 'count distinct': 'Number of distinct', min: 'Lowest', minimum: 'Lowest', max: 'Highest', maximum: 'Highest', median: 'Median' };
@@ -19,8 +22,8 @@ export function kpiWords(name) {
 }
 
 // RC3-W4b-02: an "'a.b' schema" is a data location, not business text: "using the 'a.b' schema" goes as a phrase, and a sentence still naming one goes whole, like a marker.
-const SCHEMA_AT_RE = /\s*\b(?:in|from|using|on|of|across|within)\s+(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
-const SCHEMA_RE = /(?<=^|[.!?\n])[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b[^.!?\n]*[.!?]?/gi;
+const SCHEMA_AT_RE = /(?<!\s)\s*\b(?:in|from|using|on|of|across|within)\s+(?:the\s+)?['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b/gi;
+const SCHEMA_RE = /[^.!?\n]*['"`]?\b\w+\.\w+['"`]?\s+(?:schema|catalog|database)\b[^.!?\n]*[.!?]?/iy; // REQ-806: (?<!\s) above starts a phrase only at the head of a whitespace run (the same leftmost match): linear
 
 // The one strip class for every XML part (docx, pptx, xlsx).
 export const XML_ILLEGAL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
@@ -34,11 +37,8 @@ export function plainDocText(value) {
   return out;
 }
 function plainDocTextOf(value) {
-  return String(value ?? '')
-    .replace(XML_ILLEGAL_RE, '') // SE-2: a control character, U+FFFE/U+FFFF or a lone surrogate is not legal XML, so Office refuses the file
-    .replace(MARKER_RE, '')
-    .replace(SCHEMA_AT_RE, '')
-    .replace(SCHEMA_RE, '')
+  const clean = String(value ?? '').replace(XML_ILLEGAL_RE, ''); // SE-2: a control character, U+FFFE/U+FFFF or a lone surrogate is not legal XML, so Office refuses the file
+  return stripSentences(stripSentences(clean, MARKER_SENTENCE, MARKER_TAG).replace(SCHEMA_AT_RE, ''), SCHEMA_RE)
     .replace(TAG_RE, (all, tag, body) => {
       const word = TAG_WORDS[tag];
       if (!word) return all;

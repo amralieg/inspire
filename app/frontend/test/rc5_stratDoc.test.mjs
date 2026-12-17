@@ -81,3 +81,22 @@ test('REQ-806: a 20 KB whitespace run before a long marker or schema sentence is
   assert.doesNotMatch(a, /UNKNOWN/);
   assert.doesNotMatch(b, /schema/);
 });
+
+test('REQ-806: a marker sentence after an [ASSUMPTION] tag, or after another marker sentence, goes too', async () => {
+  const { plainDocText } = await import('../src/lib/docgen/docText.js');
+  assert.equal(plainDocText('[ASSUMPTION: 5%] Revenue UNKNOWN FROM METADATA. Rest.'), ' Rest.');
+  assert.equal(plainDocText('Col A is UNKNOWN FROM METADATA. Col B is UNKNOWN FROM METADATA. Keep this.'), ' Keep this.');
+});
+
+test('REQ-806: a 100 KB whitespace run before a schema phrase and a 20 KB tail are linear in document text', async () => {
+  const { plainDocText } = await import('../src/lib/docgen/docText.js');
+  const ws = ' '.repeat(100000);
+  const t = Date.now();
+  const a = plainDocText('a.' + ws + 'b x.y schema');
+  const b = plainDocText('Fine' + ws + 'in x.y schema. Next.');
+  const c = plainDocText('Keep. Col is UNKNOWN FROM METADATA ' + 'select 1 '.repeat(2300));
+  assert.ok(Date.now() - t < 500, `docText took ${Date.now() - t} ms`);
+  assert.doesNotMatch(a, /schema/);
+  assert.equal(b, 'Fine. Next.');
+  assert.equal(c, 'Keep.');
+});
