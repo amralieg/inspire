@@ -100,7 +100,7 @@ async function publishOrReuse({ dbFetch, host, token, folder, dir = APP_DIR, exp
     const lib = sha256(readAgent(dir)[AGENT_LIB]);
     const pins = await publishedPins(dbFetch, host, token, folder);
     if (!pins || pins.some((p) => p !== lib)) {
-      throw new Error(`The notebooks in ${folder} are not this build of Inspire, and you do not have the Edit permission on ${folder} to update them. Ask a person with Edit on ${folder} to run the installer or republish the notebook, then try again. (${(err && err.message) || err})`);
+      throw new Error(`The notebooks in ${folder} are not this build of go/inspire, and you do not have the Edit permission on ${folder} to update them. Ask a person with Edit on ${folder} to run the installer or republish the notebook, then try again. (${(err && err.message) || err})`);
     }
     return { path: nb, reused: true };
   }

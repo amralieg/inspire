@@ -226,7 +226,8 @@ def test_a_held_note_never_fails_the_check_and_reaches_the_build_warnings(agent_
     patched = dict(modules, shell_core=types.SimpleNamespace(Shell=Shell, HttpError=core.HttpError, SETTINGS_FILE=core.SETTINGS_FILE,
                                                              PAGES_DIR=core.PAGES_DIR, CHECK_FAILED=core.CHECK_FAILED,
                                                              CHECK_DESIGN=core.CHECK_DESIGN, CHECK_SLOW=core.CHECK_SLOW,
-                                                             CHECK_NOTE=core.CHECK_NOTE))
+                                                             CHECK_NOTE=core.CHECK_NOTE,
+                                                             served_filter_problem=core.served_filter_problem))
     files = {core.SETTINGS_FILE: json.dumps({})}
     assert inst._implement_app_check(str(tmp_path / "a"), files, patched, "wh1") == ["ran", "shown"]
     assert inst._implement_app_notes == ["held"]

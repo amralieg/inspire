@@ -1,6 +1,6 @@
 // c23 security batch: a fake workspace plus the real server process for the Discover launch gate (SEC-02, SEC-03, SEC-06).
 // Options of launch(): route ('/api/run' or '/api/run/check'), tables (what the App lists under the picked schema), personProbe ('ok' | 'denied' | 'warehouse'), deniedTables (names the
-// person cannot read), appDeniedTables (names the App cannot read), noAppToken (the App's token cannot be got), appProbe ('warehouse': the App's probe fails for a reason that is not a denial), browseTables (names the person may list), policied (tables with a row filter), headers, scope.
+// person cannot read), appDeniedTables (names the App cannot read), noAppToken (the App's token cannot be got), appProbe ('warehouse': the App's probe fails for a reason that is not a denial), browseTables (names the person may list), policied (tables with a row filter), headers, scope, body (the whole request body, for a route that is not a plain launch such as /api/inspire/plan/start), unseenTables (names the person's GET of the table refuses).
 const { fakeWorkspace, startInspire } = require('./serverProcess');
 
 const SP_TOKEN = 'sp-token';
@@ -61,6 +61,7 @@ function workspaceFor(opts, live) {
         return rows([]);
       }
       if (/information_schema/.test(sql)) return rows([]);
+      if (/^\s*(CREATE TABLE IF NOT EXISTS|INSERT INTO|DESCRIBE|ALTER TABLE|SELECT 1 AS seen FROM|SELECT [a-z_ ,()]*launched_by FROM)/i.test(sql)) return rows([]); // the plan table of /api/inspire/plan/start and the launch ledger it reads
       if (/__inspire_launch_params/.test(sql)) return rows([]); // REQ-617: a launch past the parameter budget saves its large values in one row
     }
     if (url.pathname === '/api/2.0/workspace/get-status' && url.searchParams.get('path') === '/Shared/inspire/dbx_inspire_ai_agent') {
@@ -98,7 +99,7 @@ async function launch(opts = {}) {
     inspire = await startInspire({ DATABRICKS_HOST: workspace.url, NOTEBOOK_PATH: '/Shared/inspire/dbx_inspire_ai_agent', ...APP_ENV, ...(o.latency ? { DATABRICKS_APP_NAME: 'inspire' } : {}) });
     const sent = Date.now();
     const resp = await fetch(`${inspire.url}${o.route || '/api/run'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...o.headers },
-      body: JSON.stringify({ params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
+      body: JSON.stringify(o.body || { params: { '00_business_name': 'Acme', '02_inspire_database': 'main._inspire', '01_uc_metadata': o.scope } }) });
     const calls = workspace.calls;
     const data = await resp.json();
     return { sent, status: resp.status, ended: Date.now(), data, text: JSON.stringify(data), calls, live,
