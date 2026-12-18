@@ -18,7 +18,9 @@ export const spec = {
     for (let i = 0; i < 12; i++) {
       if (await d.locator('input[type=range]:visible').count()) { this.reached = true; break; }
       const nx = d.getByRole('button', { name: 'Next', exact: true });
-      if (!(await nx.count()) || !(await nx.first().isEnabled())) break;
+      if (!(await nx.count())) break;
+      // Step 1 reads the data first ("Reading your data to plan the value"): Next stays disabled until it finishes, so wait for it.
+      if (!(await nx.first().isEnabled())) { await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog] button')].some((b) => b.textContent.trim() === 'Next' && !b.disabled && b.getAttribute('aria-disabled') !== 'true'), null, { timeout: 120000 }).catch(() => {}); if (!(await nx.first().isEnabled())) break; }
       await nx.first().click(); await page.waitForTimeout(1500);
     }
     if (!this.reached) return;
