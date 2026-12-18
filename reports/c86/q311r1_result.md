@@ -7,3 +7,4 @@ Walk submitted: run 405446421111814 on my-aws (walk311.mjs, both viewports), res
 Not walked: pressing Request access (it files a request to the data owner, a message to another person; skipped on purpose). The dialog was raised by calling raisePermissions from the served entry chunk, not by a natural user flow.
 Pre-push: noCompanyNames 11 pass; notebook cmp ok; bundle-agent-notebook leaves no diff.
 D-33 cleanup done: App inspire-c98-q311 deleted, workspace folder /Workspace/Shared/inspire-ai/apps/inspire-c98-q311 and the walk results folder deleted; no jobs or catalog left (c98_q311_inst does not exist). Local-only leftover ~/c98w/q311/work/v1.6.2-rc.9-dry not removed (rm outside my folder).
+DONE 8c52a69fe
