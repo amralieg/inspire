@@ -18,3 +18,11 @@ test('REQ-575: the run-card walker opens the start page (runs list)', async () =
   const { spec } = await import('../walk575.mjs');
   assert.equal(hashLink(spec.route({ session: '123' }))?.page ?? hashLink(spec.route({ session: '123' }).slice(1))?.page, START_PAGE);
 });
+test('REQ-575: the run-card walker never counts the Demo row as a run card, and does not compare the capped list to the filtered one', async () => {
+  const { RUN_CARD } = await import('../walk575.mjs');
+  const { readFileSync } = await import('node:fs');
+  assert.match(RUN_CARD, /not\(\[data-run="demo"\]\)/);
+  const src = readFileSync(new URL('../walk575.mjs', import.meta.url), 'utf8');
+  assert.ok(!/locator\('\[data-run\]'\)/.test(src), 'a bare [data-run] locator matches the Demo row');
+  assert.ok(!/afterChip <= a\.before/.test(src), 'the unfiltered list is capped at 5; a filter lists all matches');
+});
