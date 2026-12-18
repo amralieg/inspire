@@ -44,3 +44,6 @@ export function mvpStorageStep({ steps = [] }) {
   if (!line) return { rag: 'FAIL', cause: 'no line says which storage Inspire decided' };
   return { rag: 'PASS', decided: line[0] };
 }
+
+// M02: the Monitor job line of a Discover run that ended well ("Finished" is what the Monitor shows; "Succeeded"/"Terminated" are the job states).
+export function discoverEndedWell(jobLine = '') { return /Finished|Succe|Terminated/i.test(jobLine) && !/Fail|Error|Cancel/i.test(jobLine); }

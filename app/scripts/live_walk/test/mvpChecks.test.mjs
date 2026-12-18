@@ -70,3 +70,12 @@ test('B06 cause quotes what the page shows beside each missing asset label (REQ-
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Not published yet / Alert none` }).seen, /Dashboard seen: "Dashboard Not published yet/);
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published` }).seen, /Alert seen: absent/);
 });
+
+import { discoverEndedWell } from '../mvpChecks.mjs';
+test('M02: a finished Discover run passes, a failed or running one does not', () => {
+  assert.equal(discoverEndedWell('Finished'), true);
+  assert.equal(discoverEndedWell('Succeeded'), true);
+  assert.equal(discoverEndedWell('Failed'), false);
+  assert.equal(discoverEndedWell('Running'), false);
+  assert.equal(discoverEndedWell(undefined), false);
+});
