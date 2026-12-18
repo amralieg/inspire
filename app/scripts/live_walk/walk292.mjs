@@ -30,10 +30,11 @@ export const spec = {
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     a.wizard = []; a.plan = []; a.steps = [];
     const final = dlg.getByRole('button', { name: /All Good, Build it Now/ });
+    try {
     for (let k = 0; k < 14; k++) {
       await page.waitForTimeout(2500);
       const adv = dlg.getByRole('button', { name: /Version plan, permission checks and cost hint|checks and plan/i }).first();
-      if (await adv.count()) await adv.click().catch(() => {});
+      if (await adv.count()) await adv.click({ timeout: 10000 }).catch(() => {});
       const text = await dlg.innerText();
       a.steps.push(text.replace(/\n+/g, ' / ').slice(0, 1500));
       const isLast = await final.count();
@@ -42,11 +43,13 @@ export const spec = {
       const n = dlg.getByRole('button', { name: /^Next/ });
       for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       if (!(await n.count())) break;
-      await n.first().click();
+      await n.first().click({ timeout: 10000 });
     }
+    } catch (e) { a.err = String(e.message || e).split('\n').slice(0, 12).join(' | '); }
     const { writeFileSync, mkdirSync } = await import('node:fs'); mkdirSync(`${a.out}/shots`, { recursive: true });
     await page.screenshot({ path: `${a.out}/shots/REQ-292-wizard-last_${page.viewportSize().width}.png` }).catch(() => {});
-    writeFileSync(`${a.out}/req292_${page.viewportSize().width}.json`, JSON.stringify({ chosen: a.chosen, titles, wizard: a.wizard, plan: a.plan, steps: a.steps }, null, 1));
+    writeFileSync(`${a.out}/req292_${page.viewportSize().width}.json`, JSON.stringify({ chosen: a.chosen, titles, wizard: a.wizard, plan: a.plan, steps: a.steps, err: a.err || null }, null, 1));
+    if (a.err) throw new Error(`wizard step failed after ${a.steps.length} steps: ${a.err}`);
   },
   async expect(page, a) {
     const c = checks();
