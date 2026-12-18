@@ -1,2 +1,2 @@
 REQ-1338 DUPLICATE scratch/c98_q1338 0ff89ebb9 Superseded by REQ-1182 (W03 PASS after the grant, both viewports, DONE) and REQ-1365 (REFUSAL R01 PASS both viewports; fix 4129d7a2a, refusal-copy commit 5c8261d21, both ancestors of origin/dev 0ff89ebb9). The row is a status relay of walk593h WAITING (install, grant, rewalk W03 and REFUSAL), not a product defect; no code change applies. Related relays REQ-1328 and REQ-1347 are DONE. No App, job, alert, dashboard or Genie space created, so nothing to delete under D-33. Skipped: live walk (relay row, nothing to walk).
-DONE c36a2c860
+DONE d874a7bfe
