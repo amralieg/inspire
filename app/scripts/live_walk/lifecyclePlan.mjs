@@ -46,11 +46,6 @@ export async function runPlan(steps, handlers, ctx = {}) {
 
 // The notebook reads its widgets by name (00_business_name, 01_uc_metadata, 02_inspire_database, 11_generation_path, 15_operation):
 // a param under any other name reaches it empty and discovery stops with "UC Metadata is required" (REQ-1394 walk run 994120895249712).
-// The App writes the run's files with its own token and needs CAN MANAGE on the results folder (REQ-620 grant; a 403 at L02 otherwise).
-export async function grantResultsFolder(a, grant) {
-  if (!a['app-sp']) return null;
-  return grant({ appSp: a['app-sp'], folder: a['grant-folder'] || a.out });
-}
 export function discoveryParams({ business, db, wh, tables, out }) {
   const p = { '00_business_name': business || 'Lifecycle check', '02_inspire_database': db, warehouse_id: wh, '15_operation': 'Discover Use Cases', '01_uc_metadata': tables.join(',') };
   if (out) p['11_generation_path'] = out;

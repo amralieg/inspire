@@ -4,8 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, postJoined, grantResultsFolder } from './lifecyclePlan.mjs';
-import { grantAppFolder } from './fixture.mjs';
+import { STEPS, runPlan, discoveryParams, postJoined } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -46,7 +45,6 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    try { await grantResultsFolder(a, grantAppFolder); } catch (e) { return fail(String(e.message)); }
     const body = { params: discoveryParams({ business: a.business, db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: a.out }) };
     const l = await postJoined(() => api('POST', '/api/run', body));
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
