@@ -2,4 +2,4 @@ On dev (c0272a693): the 409 for a missing primary table (lib/inspireImplement.js
 REQ-1102 1440x900 NOT-WALKED no screenshot; no App was installed. This is a status code on a submit API, not a UI state. Proof instead: backend/test/implementTableReads.test.js (lines ~132/153/176 assert 403 + unreadable list for an existing unreadable table) 17/17 pass on origin/dev c0272a693; backend/test/inspireImplement.test.js lines 1252/1260 assert the 409 text for a missing table (127/128 pass in that two-file run; the one failure was the missing frontend deps, fixed with npm ci, then 17/17).
 REQ-1102 1280x800 NOT-WALKED same reason and same evidence.
 Live walk879d (existing unreadable table) stays under REQ-1107, blocked on a GRANT to the walk SP (D-34, denied by the auto-mode classifier; not routed around). Created: no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete). No code change, so no new test.
-DONE 5f7f987aa
+DONE af1ba5307
