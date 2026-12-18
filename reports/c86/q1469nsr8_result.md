@@ -61,3 +61,5 @@ Cleanup owed (D-33): App inspire-c98-q1469ns, its jobs, and any schema created i
 - Fix: _JOB_ONLY_PARAM_NAMES in inspire_lib.py, forwarded by the gate loop (closing grep: the gate loop is the only reader of _NOTEBOOK_WIDGET_NAMES in main). Test: req593e_readable_tables_test.py new case (failed before: KeyError _JOB_ONLY_PARAM_NAMES; 4/4 pass after). Also pass: v120_modes_widgets, s01_person_reads (36 passed over the 3 files), noCompanyNames 11/11, notebook cmp ok, bundle leaves no diff. Lines: src +3/-1 (plus regenerated notebooks), tests +13/-0.
 - Not being worked on: UNRESOLVED_COLUMN and TABLE_OR_VIEW_NOT_FOUND classes, class-1 generator fix.
 - Next: build a dry-run release with this fix, reinstall on App inspire-c98-q1469ns, resubmit the walk.
+- Build: dry-run release v1.6.2-rc.8 built from 4b10cdb7b (leak scan 0 hits); installing on App inspire-c98-q1469ns next, then the walk.
+WORKING install of the fixed build on my-aws, then resubmit walk, ETA 15 min
