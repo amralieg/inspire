@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 const seen = {};
 export const spec = {
-  id: 'C104W24', title: 'Run check 403 names permissions; run-figures and value/answers give no 500 before the session table exists', needs: ['unreadable', 'warehouse', 'nodb'],
+  id: 'C104W24', title: 'Run check 403 names permissions; run-figures and value/answers give no 500 before the session table exists', expectedBad: ['403 POST /api/run/check', '403 GET /api/inspire/run-figures', '403 GET /api/inspire/value/answers'], needs: ['unreadable', 'warehouse', 'nodb'],
   route: () => '/#/home',
   async steps(page, a) {
     seen.out = await page.evaluate(async ({ unreadable, warehouse, nodb }) => {
