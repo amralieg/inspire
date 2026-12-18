@@ -127,13 +127,40 @@ async function pass(ctx, vp, kind) {
   return ev;
 }
 
+// REQ-591: press Start on Review, then time (seconds) until the first use case card streams onto the Monitoring board (data-live-use-case) while the run is still working.
+async function launchRun(page, waitS) {
+  const r = { firstCardSeconds: null, cardsMax: 0, runStillRunningAtFirstCard: null, snaps: [] };
+  try {
+    await page.locator('[data-wiz-start]').click();
+    for (let k = 0; k < 60 && !/#\/monitor\/\d+/.test(page.url()); k++) await page.waitForTimeout(3000);
+    const m = /#\/monitor\/(\d+)(?:\/(\d+))?/.exec(page.url());
+    if (!m) throw new Error(`no monitor URL after Start: ${page.url().replace(APP, '')}`);
+    r.session = m[1]; r.run = m[2] || null; note(`LAUNCHED session=${r.session} run=${r.run}`);
+    const t0 = Date.now();
+    for (let k = 0; (Date.now() - t0) / 1000 < waitS; k++) {
+      const n = await page.locator('[data-live-use-case]').count().catch(() => 0);
+      r.cardsMax = Math.max(r.cardsMax, n);
+      if (n > 0 && r.firstCardSeconds === null) {
+        r.firstCardSeconds = (Date.now() - t0) / 1000;
+        const t = await body(page); r.runStillRunningAtFirstCard = !/\b(Completed|Run complete|Finished)\b/i.test(t);
+        await shot(page, 'REQ-591_desktop'); break;
+      }
+      if (k % 20 === 0) r.snaps.push(`${Math.round((Date.now() - t0) / 1000)}s cards=${n} :: ${(await body(page)).replace(/\s+/g, ' ').slice(0, 200)}`);
+      await page.waitForTimeout(3000);
+    }
+    if (r.firstCardSeconds === null) await shot(page, 'REQ-591_nocard');
+  } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  return r;
+}
+
 const browser = await launch();
 const evs = [];
-for (const vp of ['desktop', 'laptop']) {
+for (const vp of a.launch ? ['desktop'] : ['desktop', 'laptop']) {
   const ctx = await openContext(browser, { viewport: vp, theme: 'light' });
   const m = mark(ctx.log);
   let ev;
   try { ev = await pass(ctx, vp, 'choose'); } catch (e) { ev = { vp, kind: 'choose', error: String(e.message).split('\n')[0].slice(0, 300) }; await shot(ctx.page, `FAIL_${vp}`); }
+  if (a.launch && vp === 'desktop' && !ev.error) ev.launch = await launchRun(ctx.page, Number(a['wait-cards'] || 900));
   ev.log = since(ctx.log, m); evs.push(ev); note(`${vp} choose done ${ev.error || ev.steps.join('>')}`);
   writeFileSync(`${out}/evidence.json`, JSON.stringify(evs, (k, v) => (v instanceof Set ? [...v] : v), 1));
   if (vp === 'desktop' && a.find) {
