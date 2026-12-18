@@ -1,10 +1,10 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--mvp-app NAME] [--build ASSET_HASH] [--max-min 90]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, followLaunch, pickUseCaseId, pickWalkSession, mvpAppName, describeBuildStatus } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -23,14 +23,15 @@ async function api(method, path, body) {
 const until = async (what, fn, ms = MAX_MS) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await sleep(15000); } };
 const fail = (...f) => ({ failures: f });
 
-const ctx = { session: a.session || '', uc: a.uc || 'N01-U01', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, version: 0 };
+const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: mvpAppName(a['mvp-app']), version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
 const submit = (spec, more = {}) => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more });
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
-const waitBuilt = (what, minVer) => until(what, async () => { const s = await statusOf(); if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; });
+const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s; return stepBuilt(what, minVer, s); }); } catch (e) { if (/^timed out/.test(e.message)) throw new Error(`${e.message}; last read: ${describeBuildStatus(last)}`); throw e; } };
+const stepBuilt = (what, minVer, s) => { if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; };
 const jobsOk = async () => { const r = await api('GET', `/api/inspire/implement/live?${dbq()}`); const runs = JSON.stringify(r.json.runs || r.json.job_runs || []); return { r, bad: /"result_state":"(FAILED|TIMEDOUT|CANCELED)"/.test(runs) || !r.ok, seen: /"result_state":"SUCCESS"/.test(runs) }; };
 
 const handlers = {
@@ -45,18 +46,19 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await api('POST', '/api/run', { params: { '00_business_name': a.business || 'Lifecycle check', inspire_database: ctx.db, warehouse_id: ctx.wh, operation_mode: 'Discover Use Cases', catalogs: ctx.tables[0].split('.')[0], tables: ctx.tables.join(','), generation_path: a.out } });
+    const l = await followLaunch(await api('POST', '/api/run', { params: discoveryParams({ business: a.business, database: ctx.db, tables: ctx.tables, out: a.out }) }), (p) => api('GET', p));
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
     ctx.runId = l.json.run_id;
     return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
   },
   async 'L03-goals'() {
-    const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.length ? list : null; }, 300000);
-    ctx.session = ctx.session || String((s[0] || {}).session_id || '');
+    if (!ctx.session) ctx.session = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return pickWalkSession(r.json.sessions || [], a.out) || null; }, 300000);
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
-    const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
+    const rows = ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : []);
+    const n = rows.length;
+    ctx.uc = pickUseCaseId(rows, ctx.uc);
     const f = [];
     const se = sess.json.session || {};
     if (!(Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status)))) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);

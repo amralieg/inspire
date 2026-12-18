@@ -1,12 +1,14 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
 # Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
-import argparse, json, os, subprocess, tempfile, time
+import re, argparse, json, os, subprocess, tempfile, time
 
 CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never more than this many workers; a job cluster ends with its run.
 
 
 def job_spec(name, ws, app, script, extra, classic=None):
+    if not re.match(r"^https?://[^/\s]+", app or ""):
+        raise ValueError(f"--app must be the full App URL (https://<host>), got {app!r}")
     # max_retries 0: a red walk must not be run again by the platform (a second run repeats every start the first one made and overwrites walk.log).
     task = {"task_key": "walk", "max_retries": 0, "spark_python_task": {
         "python_file": ws + "/_scripts/walk_job.py", "parameters": [ws + "/_scripts", script, ws, app, *extra]}}

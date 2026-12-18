@@ -42,3 +42,61 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
+test('REQ-1151: the L02 discovery launch sends only notebook widget keys and carries the tables as 01_uc_metadata', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { discoveryParams } = await import('../lifecyclePlan.mjs');
+  const keys = [...readFileSync(new URL('../../../backend/lib/inspireJobParams.js', import.meta.url), 'utf8').match(/INSPIRE_NOTEBOOK_WIDGET_KEYS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const p = discoveryParams({ business: '', database: 'c.s', tables: ['c.s.t1', 'c.s.t2'], out: '/p' });
+  assert.deepEqual(Object.keys(p).filter((k) => !keys.includes(k)), []);
+  assert.equal(p['01_uc_metadata'], 'c.s.t1,c.s.t2');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes('discoveryParams('), 'L02 builds its launch body with discoveryParams');
+  assert.ok(!/params: \{ '00_business_name'/.test(src), 'no hand-written launch body left in lifecycle.mjs');
+});
+test('REQ-1151: a 202 launch-pending start is followed to its run id, not recorded as a failure', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { followLaunch } = await import('../lifecyclePlan.mjs');
+  const seen = [];
+  const get = async (p) => { seen.push(p); return seen.length < 3 ? { status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } } : { status: 200, ok: true, json: { run_id: 42 } }; };
+  const r = await followLaunch({ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1', launch_pending: true } }, get, { sleep: async () => {} });
+  assert.equal(r.json.run_id, 42);
+  assert.deepEqual(seen, ['/api/run/launch/L1', '/api/run/launch/L1', '/api/run/launch/L1']);
+  assert.equal((await followLaunch({ status: 200, ok: true, json: { run_id: 7 } }, get)).json.run_id, 7);
+  assert.ok(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8').includes('followLaunch(await api(\'POST\', \'/api/run\''), 'L02 follows the launch');
+});
+test('REQ-1151: the walk uses the use case id discovery produced, never a hard-coded N01-U01', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { pickUseCaseId } = await import('../lifecyclePlan.mjs');
+  assert.equal(pickUseCaseId([{ id: 'N03-U02' }, { id: 'N01-U01' }]), 'N03-U02');
+  assert.equal(pickUseCaseId([{ use_case_id: 'X1' }]), 'X1');
+  assert.equal(pickUseCaseId([{ id: 'A' }, { id: 'B' }], 'B'), 'B');
+  assert.equal(pickUseCaseId([{ id: 'A' }], 'missing'), 'A');
+  assert.equal(pickUseCaseId([]), '');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(!/uc: a\.uc \|\| 'N/.test(src), 'no hard-coded default use case id');
+  assert.ok(src.includes('ctx.uc = pickUseCaseId('), 'L03 picks the id from the listed use cases');
+});
+test('REQ-1151: --mvp-app reuses a granted App name and a build timeout reports the last status it read', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { mvpAppName, describeBuildStatus } = await import('../lifecyclePlan.mjs');
+  assert.equal(mvpAppName('lifecycle-abc'), 'lifecycle-abc');
+  assert.match(mvpAppName('', 36 * 36), /^lifecycle-100$/);
+  assert.match(describeBuildStatus({ r: { status: 200 }, st: 'failed', ver: 1, body: { latest: { status_message: 'App not published' } } }), /http 200 status "failed" version 1 App not published/);
+  assert.equal(describeBuildStatus(null), 'no status read');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes("mvpAppName(a['mvp-app'])") && !/appName: `lifecycle-\$/.test(src), 'App name comes from mvpAppName');
+  assert.ok(src.includes('last read: ${describeBuildStatus(last)}'), 'timeout reports the last read');
+});
+test('REQ-1151: the walk grades its own discovery session, not the newest session of the shared inspire database', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { pickWalkSession } = await import('../lifecyclePlan.mjs');
+  const out = '/Workspace/x/walks/r12_1';
+  const other = { session_id: '3', generation_path: '/Workspace/y/walks/other', tables_str: 'c.s.t' };
+  const mine = { session_id: '2', generation_path: out, tables_str: 'c.s.t' };
+  assert.equal(pickWalkSession([other, mine, { session_id: '1', generation_path: '' }], out), '2');
+  assert.equal(pickWalkSession([other], out), '', 'a foreign session is never taken, the wait goes on');
+  assert.equal(pickWalkSession([], out), '');
+  assert.equal(pickWalkSession([other, mine], ''), '', 'no results folder means no way to tell, so no guess');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(!/s\[0\]\s*\|\|\s*\{\}\)\.session_id/.test(src), 'L03 no longer takes the first listed session');
+});

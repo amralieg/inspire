@@ -43,3 +43,48 @@ export async function runPlan(steps, handlers, ctx = {}) {
   }
   return rows;
 }
+
+// REQ-1151: /api/run takes the notebook's own widget keys; any other key is dropped, so discovery then fails with "UC Metadata is required".
+export function discoveryParams({ business, database, tables, out }) {
+  return { '15_operation': 'Discover Use Cases', '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '11_generation_path': out };
+}
+
+// REQ-1151: a start that waits on the workspace answers 202 { state:'starting', launch_id }; GET /api/run/launch/:id then answers 202 until it holds the status and body the start would have had.
+// The walk follows it (never records the 202 as a failure). `get(path)` returns { status, ok, json, text }.
+export async function followLaunch(first, get, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), maxMs = 300000, stepMs = 3000 } = {}) {
+  let r = first; const t0 = Date.now();
+  while (r.status === 202 && r.json && (r.json.launch_id || r.json.pending_id)) {
+    if (Date.now() - t0 > maxMs) return r;
+    await sleep(stepMs);
+    r = await get(`/api/run/launch/${r.json.launch_id || r.json.pending_id}`);
+  }
+  return r;
+}
+
+// REQ-1151: a use case id is whatever discovery produced for this session ("N01-U01" exists only by luck), so the walk takes the id of the first listed row unless --uc names one.
+export function pickUseCaseId(rows, wanted = '') {
+  const ids = (Array.isArray(rows) ? rows : []).map((r) => String((r && (r.id || r.use_case_id)) || '')).filter(Boolean);
+  return wanted && ids.includes(wanted) ? wanted : ids[0] || '';
+}
+
+// REQ-1151: each build creates its own App service principal, which needs SELECT on the fixture table before go/inspire can publish the App, so a walk may reuse an App
+// name (--mvp-app) whose principal was granted. Without it the name is fresh per walk.
+export function mvpAppName(wanted = '', now = Date.now()) {
+  return String(wanted || '').trim() || `lifecycle-${now.toString(36)}`;
+}
+
+// REQ-1151: a build wait that times out says what it last saw (HTTP status, build status, spec version, first 200 chars of the status message), so a timeout is never a blank.
+export function describeBuildStatus(r) {
+  if (!r) return 'no status read';
+  const l = (r.body && r.body.latest) || {};
+  return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${String(l.status_message || '').slice(0, 200)}`.trim();
+}
+
+// REQ-1151: the inspire database is shared by every walk on the workspace, so the newest listed session may be another walk's. The session of this walk is the one whose
+// generation_path is this walk's own results folder; no match means discovery has not recorded it yet.
+export function pickWalkSession(sessions, out) {
+  const want = String(out || '').trim();
+  if (!want) return '';
+  const mine = (Array.isArray(sessions) ? sessions : []).find((s) => s && String(s.generation_path || '').trim() === want);
+  return mine ? String(mine.session_id || '') : '';
+}
