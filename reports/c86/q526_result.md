@@ -1,0 +1,3 @@
+REQ-526 CODE-ON-DEV origin/dev 92c9a45ed: all 5 parts (A-E, 4 document designs, native PPTX, brief pages, RTL, cover) already on dev, see git log origin/dev --grep REQ-526 (last: 6d1c16d44). No code change needed. Local node tests need playwright (not installed on worker); proof is the live walk.
+REQ-526 build v1.6.2-rc.9 dry-run from origin/dev 92c9a45ed, installer run 62110564290551 on my-aws, scratch App inspire-c98-q526 (to be deleted after walk per D-33).
+WAITING 62110564290551 my-aws when installer run is TERMINATED/SUCCESS, walk the T-DOC-02..04 acceptance (style choices in wizard, infographic, brief, deck) on inspire-c98-q526 at 1440x900 and 1280x800 via submit_walk.py, then delete App and write PASS/FAIL
