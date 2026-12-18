@@ -1,2 +1,2 @@
 REQ-1175 NOT-WALKABLE scratch/c98_q1175 5a64e1fb6 row is a coordinator operations directive (Governor 06, 2026-12-15: keep 14 sessions live, close idle walk634l, post 14 session ids and one W03 PASS run id). It names no product behaviour, code path or UI check; its acceptance ("Governor sees 14 running; W03 run id posted") is a coordinator/Governor state, not testable in app code. Ledger status BUILDING, owner c80, not in RC2 scope. git log origin/dev --grep REQ-1175 finds no commits (no earlier attempt). No code change, no fail-first test applicable. Nothing created, so nothing to delete (D-33). Suggest the coordinator close the row as process-only (verify with the Governor, not the app).
-DONE 34ffda9c6
+DONE cf122ec48
