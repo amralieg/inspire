@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan } from './lifecyclePlan.mjs';
-import { discoveryRunBody } from './walk479lib.mjs';
+import { discoveryRunBody, followRunLaunch } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -46,7 +46,7 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await api('POST', '/api/run', discoveryRunBody({ business: a.business || 'Lifecycle check', db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: a.out }));
+    const l = await followRunLaunch(await api('POST', '/api/run', discoveryRunBody({ business: a.business || 'Lifecycle check', db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: a.out })), api);
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
     ctx.runId = l.json.run_id;

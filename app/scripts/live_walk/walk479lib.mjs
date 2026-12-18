@@ -24,3 +24,15 @@ export function discoveryRunBody({ business, db, wh, tables, out }) {
     params: { '00_business_name': business, '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out },
   };
 }
+// REQ-479: POST /api/run answers 202 { state: 'starting', launch_id } while the launch is still starting (REQ-C65-RUNLAUNCH); the client asks
+// GET /api/run/launch/:id until it holds the run (200) or the launch's own refusal. `first` is the POST answer, `send(method, path)` one call.
+export async function followRunLaunch(first, send, { pollMs = 3000, maxMs = 300000 } = {}) {
+  const t0 = Date.now();
+  let r = first;
+  while (r && r.json && r.json.state === 'starting' && r.json.launch_id) {
+    if (Date.now() - t0 > maxMs) throw new Error(`launch ${r.json.launch_id} still starting after ${maxMs} ms`);
+    await new Promise((res) => setTimeout(res, pollMs));
+    r = await send('GET', `/api/run/launch/${encodeURIComponent(r.json.launch_id)}`);
+  }
+  return r;
+}

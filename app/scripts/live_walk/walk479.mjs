@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { permissionMessages, namedTwice, discoveryRunBody } from './walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -46,7 +46,7 @@ async function main() {
 
   if (!ctx.session) {
     if (!ctx.db || !ctx.wh || !tables.length) return void row('R479-discovery', ['--database, --warehouse and --tables are required']);
-    const l = await api('POST', '/api/run', discoveryRunBody({ business: 'Access check', db: ctx.db, wh: ctx.wh, tables, out: a.out }));
+    const l = await followRunLaunch(await api('POST', '/api/run', discoveryRunBody({ business: 'Access check', db: ctx.db, wh: ctx.wh, tables, out: a.out })), api);
     if (!l.ok || !l.json.run_id) return void row('R479-discovery', [`/api/run ${l.status} ${l.text}`]);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return ['TERMINATED', 'INTERNAL_ERROR'].includes(s.json.life_cycle_state) ? s.json : null; });
     if (run.result_state !== 'SUCCESS') return void row('R479-discovery', [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`]);
