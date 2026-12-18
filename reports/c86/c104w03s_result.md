@@ -1,0 +1,5 @@
+# c104w03s (REQ-250, REQ-253, REQ-261, REQ-264, REQ-271)
+Build: dry-run v1.6.2-rc.8 of origin/dev d136a950c, 0 leak hits. Install: run 1023707814776898 on my-aws, scratch App inspire-c98-c104w03s, catalog amr_ali_cat (own schema only).
+Suite jobs (serverless, my-aws): py253+fx71 1113372840658141; py271 702811856274588 (first try 627148050700700 failed on missing repo-root files in my job upload, harness gap); node261 725486270005587 (first try 921304245212867 failed on missing frontend deps, harness gap).
+Created for D-33 cleanup: App inspire-c98-c104w03s; leftover App inspire-c98-c104w03 from the previous session; workspace folders c98c104w03s (own) and c98c104w03; schema from install; the jobs above are one-off runs.
+WAITING 1023707814776898,1113372840658141,702811856274588,725486270005587 my-aws when the install and suites end: read installer output and suite results, then walk the App at 1440x900 and 1280x800 (setup wizard skipped, per-row checks), write per-REQ lines, D-33 cleanup
