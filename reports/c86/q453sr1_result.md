@@ -1,0 +1,7 @@
+REQ-453 step1: origin/dev 92c9a45ed already satisfies the row. Pencil next to the name and value-box overlap landed in 35ba5cf95 and 4d8cb820d (FX-38b); fail-first tests ba789f302 and 732e43676 (U5 in valueDialogUx.ui.test.mjs, cardDefects.ui.test.mjs) are on dev. No code change needed. Local UI tests could not run on the worker (backend deps missing); the coordinator's serverless CI is the test proof.
+Install: dry-run v1.6.2-rc.9 built from 92c9a45ed (no code change on this branch), installer run 199975518717721 on my-uae, scratch App inspire-c98-q453, rcset ~/rcset_q453s.json, venv ~/c98w/q453s/venv (python with databricks-sdk).
+Walk (1440x900 and 1280x800, pencil right after the name, value box overlaps nothing, 0 console errors, no 4xx/5xx) not yet done.
+D-33 cleanup owed after the walk: App inspire-c98-q453 and the installer job.
+q453sr1: run 199975518717721 FAILED on my-uae: InspireTrustError, the installer was staged under tag v1.6.2-rc.9-dry, so its test setting release did not match the installer's own release v1.6.2-rc.9. Kit misuse, not a product fault. Rebuilt the dry release under work name v1.6.2-rc.9 (assets tar extracted first), resubmitted once on my-uae: installer run 655621334962248, scratch App inspire-c98-q453, rcset ~/rcset_q453sr1.json.
+Walk (1440x900 and 1280x800) and D-33 cleanup (App inspire-c98-q453, installer job) still owed.
+WAITING 655621334962248 my-uae poll the installer run to SUCCESS, confirm served asset hash, walk REQ-453 at both viewports with one screenshot each, delete App inspire-c98-q453, then DONE
