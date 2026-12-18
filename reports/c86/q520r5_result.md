@@ -33,3 +33,4 @@ REQ-520_GENDATA_wide PASS run 551818421623943 my-aws wide #/generate-data column
 REQ-520_RUN_wide PASS run 551818421623943 my-aws wide #/run column=1440 cap=1440 gaps=560/560 hscroll=False console=0 bad=0 shot=shots/REQ-520_RUN_wide.png
 REQ-520 PASS 15/15 rows (HOME, START, LAUNCH, GENDATA, RUN at 1440x900, 1280x800, 2560x1440), columns at or under cap, centred, no hscroll, 0 console errors, no 4xx/5xx; no product change needed (origin/dev 92c9a45 satisfies the row). Rows commit eb194b96d.
 D-33 cleanup: deleted App inspire-c98-q520 (my-aws, DELETING) and workspace folder c98q520 (walk results, scripts, screenshots). Walk runs were one-time SUBMIT_RUN (no persistent job). Not deleted, listed: the schema the installer created in amr_ali_cat and installer job runs, which cannot be told apart from other builders' schemas and jobs in the shared catalog.
+DONE a48eb335d
