@@ -5,4 +5,4 @@ REQ-269 ON-DEV: req269_genie_sample_scope_test.py 3 pass on dev; red on 05d014a7
 REQ-269 live walk NOT-WALKED: the row is covered by unit tests on dev; no code change in this branch, so no installed build to walk. Not verified: the dated Ask on a live forecast App after the rc.2-f install.
 Assets created (D-33): none. APP: none (no code change).
 
-DONE 3571b0da8
+DONE 30daa03
