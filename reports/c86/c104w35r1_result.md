@@ -1,0 +1,13 @@
+# c104w35 (REQ-437, REQ-440, REQ-446, REQ-452, REQ-455) live walk
+Build: dry-run v1.6.2-rc.9 of origin/dev d136a950c (nothing published). Profile my-gcp, existing catalog (none created), scratch App inspire-c98-c104w35 https://inspire-c98-c104w35-8259555029405006.gcp.databricksapps.com, installer run 905300079880117 TERMINATED SUCCESS. Served assets index-BWby2VSo.js and index-BHxzpTyg.css.
+SETUP-SKIP PASS /api/defaults envSkipsSetupWizard=true agentVersion v1.6.2-rc.9, no wizard text, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, walk run 864950235239975, shots reports/c86/c104w35_shots/SETUP-SKIP_{desktop,laptop}.png
+REQ-437 WAITING needs a finished Discover run to open the Calculate value wizard (Save step: include ticks, inline edit, estimated -> calculated label); not walked yet.
+REQ-440 WAITING needs the same session, then Build MVP Measure step reuse of the value wizard; not walked yet.
+REQ-452 WAITING needs the same session, then close the value dialog and check the refine banner is one short suggestion; not walked yet.
+REQ-446 BLOCKED process rule (start the final live run only after all features and bugs are done): it has no behaviour on an installed build, so no live check exists; coordinator to decide the evidence.
+REQ-455 BLOCKED process rule (open the App for Amr only at the final rc): no behaviour on an installed build, so no live check exists; coordinator to decide the evidence.
+Discover launched by journey walk run 1018368266298795 (W01-W09, M01 all PASS at 1440x900): session 1797627080719144335, Discover job run 688481668571710, tables amrali_semunity.c96_walkgenie4_fx.{customers,orders,shipments} (App SP granted USE_SCHEMA+SELECT on that schema and USE_CATALOG on the catalog).
+Walk kit: copy of the shared walk folder with walk_job.py secret scope set to inspire_walk (the original names a scope that does not exist on my-gcp); SETUP-SKIP script saved in reports/c86/c104w35_walks/.
+D-33 cleanup pending (not done, the App is still needed): App inspire-c98-c104w35, workspace folder /Users/amr.ali@databricks.com/c98c104w35, Discover job run 688481668571710 and its job, walk folders under .../c98c104w35/walks.
+DISCOVER PASS Discover run 688481668571710 TERMINATED SUCCESS on my-gcp; review journey walk run 793060798384483 SUCCESS: R01_list, R02_detail, R03_value (Recalculate -> Accept and save, saved) all PASS at 1440x900, 0 console errors, 0 4xx/5xx; shots reports/c86/c104w35r1_shots/
+WAITING 886171173487721 my-gcp when it ends: export /Workspace/Users/amr.ali@databricks.com/c98c104w35/walks/c104w35v_20261218T210639Z, write REQ-437/440/452 rows (walk valuewiz.mjs), D-33 cleanup, DONE
