@@ -1,0 +1,3 @@
+# q700c27 result
+REQ-700-c27 FIXED scratch/c98_q700c27 d21cbbed3 already on origin/dev since a8da2df4b: the signal-column gate (REQ-413 R6) stores self.signal_column_gaps, _v130_results_keys() emits signal_column_gaps, v130UseCase.signalColumnGaps feeds ResultsInsights.jsx. Fail-first tests on dev: app/agent/tests/unit/req700c27_signal_readout_test.py (2 passed locally), app/frontend/test/req700c27SignalGaps.test.mjs (2 passed). No new code needed.
+WAITING-PREP live proof on my-aws: release build v1.6.2-rc.7 (dry run) in progress; walk needs an installed build plus a discovery run that produces a gap.
