@@ -1,5 +1,5 @@
 // REQ-529 walk: no screen of the installed App says "Genie Code" (any spelling); the AI wording reads "Databricks AI".
-// Usage: --session <discovery session id>. Visits Home, Start, Review list, a use case detail and the Build MVP dialog; the visible text of each is scanned.
+// Usage: --session <discovery session id>. Visits Home, Start, Review list, Results (the Databricks AI instruction filter), a use case detail and the Build MVP dialog; the visible text of each is scanned.
 import { checks, main } from './rowwalk.mjs';
 import { APP } from './walklib.mjs';
 export const OLD = /genie[\s-]*code/i;
@@ -10,7 +10,7 @@ export const spec = {
     spec.texts = {};
     const grab = async (k) => { await page.waitForTimeout(2500); spec.texts[k] = await page.locator('body').innerText(); };
     await grab('home');
-    for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
+    for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`], ['results', `#/results/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
     const uc = page.locator('[role=checkbox]').first();
     await uc.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     const btn = page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
