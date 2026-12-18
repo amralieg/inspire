@@ -7,4 +7,4 @@ D-33 cleanup: App inspire-c98-q1223 deleted (state DELETING at last check); work
 Skipped: none refused. Not worked: the live Monitor/Review walk at 1440x900 and 1280x800 on a current-dev build; other REQ-608 rows.
 
 REQ-1223 FIXED scratch/c98_q1223 c5f8fcc29 fix is on dev; req65005MonitorReview test fails before (2 of 3), passes after (3 of 3); live walk not run this session (see above)
-DONE 2e5e42dd3
+DONE da494a03e
