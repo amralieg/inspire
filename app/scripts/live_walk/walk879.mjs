@@ -20,7 +20,7 @@ export const spec = {
   route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
-    seen = await page.evaluate(async (unreadable, gateSrc) => {
+    seen = await page.evaluate(async ({ unreadable, gateSrc }) => {
       const gate = (status, error) => status === 409 && new RegExp(gateSrc).test(String(error || ''));
       const get = async (p) => { const r = await fetch(p); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
       const d = (await get('/api/defaults')).j || {};
@@ -44,7 +44,7 @@ export const spec = {
         return { session: id, useCase: uc.id, primary: uc.primary_table, status: r.status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
       }
       return { none: true, sessionsStatus: s.status, listed: list.length, gated };
-    }, a.unreadable, GATE.source);
+    }, { unreadable: a.unreadable, gateSrc: GATE.source });
     console.log('submit probe', JSON.stringify(seen).slice(0, 600));
   },
   async expect() { return judge(seen); },

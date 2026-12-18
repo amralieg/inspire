@@ -1,0 +1,9 @@
+q879f: REQ-0879 live walk FAIL (a0wm1a) analysed.
+Root cause: the walk script's premise, not the App. The 403 "ask the owner for SELECT" is the person-side refusal (the App's service principal can read the primary table, the signed-in person cannot). a0wm1a swapped in a table the walk identity could read and the App's service principal could not: that is the App-side denial, a 409 "the build cannot read a source table" by design (REQ-418, backend/test/implementRoutes.test.js). Its reversed attempt hit the unrelated 409 "spec v1 is still filling; your edit applies after the current run" on the first use case.
+Fix (commit 4af3cd8, walk script only, assertions unchanged: status 403 and the wording): walk879.mjs now documents the correct fixture (App SP reads, walk identity does not) and skips a session held by the still-running gate (isRunGate) instead of judging it; every session gated is still a FAIL. Test extended in app/scripts/live_walk/test/walk879.test.mjs: fails before (isRunGate missing), 7/7 pass after. Pre-push checks: noCompanyNames 11/11, notebook cmp same, bundle leaves no diff.
+Closing grep: the only emitters of the person-side text are backend/lib/ucReads.js runUnreadableTablesText callers; no product change needed.
+REQ-0879 1440x900 BLOCKED-UNTIL-WALK: not yet walked
+REQ-0879 1280x800 BLOCKED-UNTIL-WALK: not yet walked
+Build: dry-run v1.6.2-rc.9 of 4af3cd8 on scratch App inspire-c98-q879f (my-aws, catalog amr_ali_cat), installer run 14546757333385.
+WAITING 14546757333385 my-aws when the installer run is SUCCESS: read App SP id and URL, create a scratch schema with one table the App SP can read and the walk SP cannot, run walk879.mjs --unreadable <that table> at both viewports via submit_walk.py (base /Workspace/...), then D-33 cleanup
+REQ-0879 FIRST WALK (run 936873171269179, my-aws): FAIL both viewports, walk script defect: page.evaluate called with 2 args ('Too many arguments'); fixed to one object arg, test added.

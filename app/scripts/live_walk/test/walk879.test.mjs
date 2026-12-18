@@ -15,3 +15,10 @@ test('REQ-879: a session whose newest spec is still running is skipped, not judg
 test('REQ-879: the App-side denial 409 stays a FAIL for this row (the assertion is unchanged)', () => {
   assert.ok(judge({ status: 409, error: 'the build cannot read a source table: go/inspire needs read access to this table' }).length >= 2);
 });
+test('REQ-879: page.evaluate gets ONE argument (Playwright rejects "Too many arguments")', async () => {
+  let args = null;
+  const page = { locator: () => ({ first: () => ({ waitFor: async () => {} }) }), evaluate: async (fn, ...rest) => { args = rest; if (rest.length > 1) throw new Error('Too many arguments'); return { status: 403, error: 'ask the owner for SELECT' }; } };
+  await spec.steps(page, { unreadable: 'c.s.t' });
+  assert.equal(args.length, 1);
+  assert.equal(args[0].unreadable, 'c.s.t');
+});
