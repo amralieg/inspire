@@ -6,13 +6,14 @@ export const spec = {
   id: 'REQ-451', title: 'Value dialog: every number input has a unit beside it', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
-    const d = page.locator('[role=dialog]');
+    // The use case drawer is also a role=dialog (behind the modal): scope to the dialog that holds the wizard, and press its own footer buttons (data-wizard-footer), never a covered drawer button.
+    const d = page.locator('[role=dialog]').filter({ has: page.locator('[data-wizard-page]') }).last();
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
     // The use case drawer is open: its value box opens the wizard with Calculate again (a valued row) or Calculate value; the list row's own buttons sit under the drawer.
     const open = page.locator('[data-value-calculate-again]').or(page.getByRole('button', { name: /^(Calculate again|Calculate value)/ }));
     await open.last().click({ timeout: 30000 });
-    await d.first().waitFor({ timeout: 20000 });
+    await d.waitFor({ timeout: 20000 });
     const params = d.locator('[data-wizard-page="story:params"]');
     // The parameters page sits in the Value story page's collapsed "Every number behind the story" fold; stop paging once that fold exists.
     const fold = d.locator('details[data-story-numbers]');
@@ -25,12 +26,14 @@ export const spec = {
       const at = await marker.getAttribute('data-wizard-page');
       if (await d.locator('[data-wizard-page="story:draft"]').count()) break;
       const { at: cur, story } = await stepIdx();
-      const calc = d.getByRole('button', { name: /^Calculate now$/ });
+      const foot = d.locator('[data-wizard-footer]');
+      const calc = foot.getByRole('button', { name: /^Calculate now$/ });
       if (cur < story && await calc.count() && await calc.first().isEnabled()) await calc.first().click();
-      const nav = d.getByRole('button', { name: cur > story ? /^Back/ : /^Next/ }).first();
+      console.log('PAGE', i, at, 'step', cur, 'story', story);
+      const nav = foot.getByRole('button', { name: cur > story ? /^Back$/ : /^Next$/ }).first();
       await nav.waitFor({ state: 'visible', timeout: 120000 });
       await page.waitForFunction((el) => !el.disabled, await nav.elementHandle(), { timeout: 120000 }).catch(() => {});
-      await nav.click({ timeout: 60000 });
+      await nav.click({ timeout: 30000 }).catch((e) => { console.log('CLICKFAIL', String(e.message).slice(0, 1500)); throw e; });
       await page.waitForFunction((p) => { const e = document.querySelector('[role=dialog] [data-wizard-page]'); return document.querySelector('[role=dialog] [role=alert]') || (e && e.getAttribute('data-wizard-page') !== p); }, at, { timeout: 120000 });
     }
     await fold.first().waitFor({ state: 'attached', timeout: 30000 });
