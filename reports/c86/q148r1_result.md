@@ -1,0 +1,4 @@
+REQ-148 FIXED scratch/c98_q148 3f3ff4b92 already on origin/dev since 1a6a6e12f (rc.1 squash): Genie space is sorted at the send chokepoint (REQ-147); extending test app/agent/tests/unit/rc13_space_order_test.py passes 7/7 locally on this branch. No new code needed, no new commit to dev.
+REQ-148 live walk NOT RUN: the row needs a full Inspire pipeline run on an installed build to build a Genie Agent space (hours); nothing was installed, so no App, job or space was created (D-33: nothing to delete).
+q148r1 progress: clone was GitHub rate-limited ~30 min; install on my-aws not yet started (time budget nearly used).
+BLOCKED time budget exhausted waiting on GitHub clone rate limit; next: install scratch App inspire-c98-q148r1 on my-aws (recipe: reports/c86/wkx1_result.md on origin/scratch/c98_wkx1), submit pipeline, WAITING
