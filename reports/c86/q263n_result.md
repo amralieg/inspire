@@ -1,0 +1,6 @@
+REQ-263 on dev 86ad7a2fa: code half already present. implement_placeholder_default (app/inspire_lib.py:22006) keeps the planned Grouping, returns "all" (Whole data) for Data groups, else the range minimum; never the placeholder. P84 group-column, P73 placeholder-default and REQ-353 first-run-grouping tests exist. Missing: the live N04 rebuild named in the row (agentic Genie build, 40+ min).
+REQ-263 1440x900 BLOCKED not walked: no scratch App installed; the open item is a 40+ min live N04 rebuild, over the REQ-1088 5-min wait rule, not a wizard click. No screenshot exists.
+REQ-263 1280x800 BLOCKED not walked: same reason, no screenshot.
+REQ-263 code-evidence PASS local run of p73_placeholder_default_test, p84_group_column_test, req353_first_run_grouping_test: 17 passed (dev 86ad7a2fa). Closing grep for "a data value" in app/inspire_lib.py: only the INSPIRE_REDACTED_VALUE constant (line 1725) and comments; no widget or run-parameter site. No code change, no new test (nothing missing in code).
+D-33: nothing created (no App, job, alert, dashboard, Genie space).
+BLOCKED live walk of REQ-263 not done: needs an installed scratch build plus an N04 rebuild queued by the coordinator on my-gcp; the code half is verified on dev 86ad7a2fa
