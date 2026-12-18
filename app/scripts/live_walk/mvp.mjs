@@ -12,7 +12,10 @@ const meta = { session };
 const browser = await launch();
 const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
 const { page, log, viewport, theme } = ctx;
-const dlg = page.locator('[role=dialog]');
+// REQ-483: a refused CREATE SCHEMA opens Permission Required on top of the wizard (REQ-131), so [role=dialog] matches two elements: pick the wizard by its name and close the permission dialog before each wizard action.
+const dlg = page.getByRole('dialog', { name: /Start Use Case MVP/ });
+const permDlg = page.locator('[role=dialog]').filter({ has: page.getByText('Permission Required', { exact: true }) });
+async function closePermission() { if (await permDlg.count()) { await permDlg.getByRole('button', { name: /close/i }).first().click({ timeout: 3000 }).catch(() => page.keyboard.press('Escape')); await page.waitForTimeout(800); meta.permissionClosed = (meta.permissionClosed || 0) + 1; } }
 // The wizard's last step shows BUILD_IT_LABEL; "Start Use Case MVP with Genie" is only the dialog title and aria-label, never a button in it.
 const FINAL_BUTTON = /All Good, Build it Now/;
 // A failed or earlier build leaves the row button as "Rebuild MVP"; a fresh row says "Build MVP". The walk starts either one.
@@ -59,15 +62,18 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       const mail = dlg.getByLabel(/Email recipients/).first();
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
+    await closePermission();
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
     await n.first().click(); await page.waitForTimeout(2500);
   }
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
+  await closePermission();
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
+  await closePermission();
   await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
   await page.waitForTimeout(5000);
   meta.afterStart = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 300);

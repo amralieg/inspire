@@ -14,3 +14,9 @@ test('the walk starts a failed row ("Rebuild MVP") and only Open MVP ends the wa
   assert.match('Build MVP', re); assert.match('Rebuild MVP', re); assert.doesNotMatch('Open MVP', re);
   assert.doesNotMatch(src, /if \(\/Open MVP\|Rebuild MVP\/\.test\(label\)\) break;/);
 });
+// REQ-483: Permission Required opens over the wizard after a refused CREATE SCHEMA; the walk must name the wizard dialog and close the permission one (before: two [role=dialog] matches, strict-mode violation).
+test('the walk names the wizard dialog and closes Permission Required before acting', () => {
+  assert.doesNotMatch(src, /const dlg = page\.locator\('\[role=dialog\]'\)/);
+  assert.match(src, /const dlg = page\.getByRole\('dialog', \{ name: \/Start Use Case MVP\/ \}\)/);
+  assert.ok((src.match(/await closePermission\(\);/g) || []).length >= 3);
+});
