@@ -1,3 +1,5 @@
 # q104 REQ-104 (Build next: Build Now / Build custom)
 REQ-104 FIXED-ON-DEV scratch/c98_q104 503414f90 code+tests already on origin/dev: 1a6a6e12f (Build Now / Build custom), f563ab934 + 1d7a75135 (Build Now takes the free App name), 46f1a5f72 (pin tests). test/ui/c47pin_REQ-104.test.mjs: 2 of 2 pass on dev. buildNext.ui.test.mjs needs the UI test deps, which are not installed on this worker; the coordinator CI runs it.
-WAITING-STATE: live walk on my-gcp (inspire-c98-q104) starting; build of release in progress.
+Scratch release v1.6.2-rc.4 (dry-run build of origin/dev 503414f90, 0 leak hits) uploaded; installer job submitted on my-gcp for scratch App inspire-c98-q104 (catalog amrali_cat_02, folder c98q104).
+D-33 to delete at the end: App inspire-c98-q104 and its installer job and workspace folder c98q104; none deleted yet.
+WAITING 884964232935639 my-gcp when the installer run succeeds: confirm the App is ACTIVE and the served asset hash matches the build, then on a built App's Build page walk Build next at 1440x900 and 1280x800: Build Now is highlighted and submits with the App's settings and no wizard; Build custom opens the wizard; 0 console errors, no 4xx/5xx, one screenshot per viewport; then delete what I created and write REQ-104 PASS or FAIL
