@@ -1,0 +1,6 @@
+# wkp2 result (REQ-E2E-01, REQ-UPG-01), my-gcp, dev d81b149f8 (agent v1.6.2)
+Build: release folder built from dev (app zip via package-for-workspace.sh, assets through the approved package proxy, release.py verify 0 failures), staged through a scratch volume, installed by the workspace installer notebook (local files).
+Scratch assets created (D-33, to delete): App inspire-c98-wkp2u; catalogs c98_wkp2_inst, c98_wkp2_data; workspace folder c98wkp2.
+UPG-01 step 1: latest published release v1.6.0 installed on the new App (installer run 1109388240481524 SUCCESS, App RUNNING, no job of the App SP existed before).
+UPG-01 FAIL-so-far: the walk principal cannot open the v1.6.0 App: GET / answers 302 to the OIDC authorize page, screen stays blank (journey runs 411548480153417 and 106502222602283, smoke 253951804275634, each J01/HOME FAIL with 150-219 console messages). Control smoke on the v1.6.2 App inspire-c98-wk8 PASSes (run 713985483515411), so the App and walker are fine and the v1.6.0 App is the difference. No discovery run or value edit could be created on v1.6.0 through the UI.
+E2E-01: chain reused, not repeated: discovery runs 1029573877996614 (wk8) and 385691227966830 (mvp766) both SUCCESS; Build MVP job run 689113664025119 (mvp766 use case) still RUNNING at 1873s of my budget.
