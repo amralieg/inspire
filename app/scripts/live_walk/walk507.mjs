@@ -26,7 +26,11 @@ export const spec = {
       await next.waitFor({ state: 'visible', timeout: 20000 });
       for (let t = 0; t < 120 && await next.isDisabled(); t++) await page.waitForTimeout(1000);
       if (await next.isDisabled()) break;
-      await next.click(); await page.waitForTimeout(1500);
+      const before = await d.innerText();
+      await next.click();
+      // The plan is asked when Data is left: wait until the dialog shows the next page (its text changes), so no page is clicked past unseen.
+      for (let t = 0; t < 120 && (await d.innerText()) === before; t++) await page.waitForTimeout(1000);
+      await page.waitForTimeout(1500);
     }
   },
   async expect(page, a) {
