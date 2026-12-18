@@ -1,0 +1,4 @@
+REQ-669 step 1: origin/dev already satisfies the row. Fix landed 2026-12-03: 2a17eb55f (build copies sample tables itself: copySamples in app/backend/lib/sourceAccess.js, no copy step), cc4fe2722 (test), b3f954480 (UI specs). No new code needed.
+Local proof on branch scratch/c98_q669 (= origin/dev bcadfff59): node --test catalogAccess, appReadsBlocking, preflightParity: 61 pass, 0 fail.
+Live proof: dry-run release v1.6.2-rc.9 built from origin/dev, installer run 1090968193360202 on my-aws, scratch App inspire-c98-q669, catalog amr_ali_cat_02.
+WAITING 1090968193360202 my-aws when the installer run succeeds, open the App inspire-c98-q669, start a build on a samples-catalog table the person can read, check it copies and builds with no copy step (1440x900 and 1280x800, 0 console errors, no 4xx/5xx), then delete the App, jobs and copied tables (D-33)
