@@ -18,3 +18,17 @@ def test_python_shards_provision_the_pre314_runtime_before_the_primary_runtime()
     shard = next(step for step in steps if step.get("name") == "run shard")
     expected = "${{ steps." + compat["id"] + ".outputs.python-path }}"
     assert shard["env"]["INSPIRE_PRE_314_PYTHON"] == expected
+
+
+def test_browser_suite_is_split_so_no_shard_hits_the_job_timeout():
+    """REQ-277: with 4 shards, browser shard 1/4 ran past its 30 minute job timeout on dev and
+    every branch (cancelled mid-suite), so the release gate could never go green."""
+    workflow = Path(__file__).resolve().parents[4] / ".github" / "workflows" / "ci.yml"
+    job = yaml.safe_load(workflow.read_text())["jobs"]["frontend"]
+    shards = job["strategy"]["matrix"]["shard"]
+    run = next(step["run"] for step in job["steps"] if "test/ui/" in str(step.get("run", "")))
+    assert shards == list(range(1, len(shards) + 1))
+    assert f"--test-shard=${{{{ matrix.shard }}}}/{len(shards)} " in run, "every test file must land in a shard"
+    assert job["name"].endswith(f"/{len(shards)}")
+    assert len(shards) >= 6, "4 shards left shard 1 over the 30 minute job timeout"
+    assert job["timeout-minutes"] == 30
