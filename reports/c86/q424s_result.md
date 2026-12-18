@@ -1,3 +1,0 @@
-REQ-424 origin/dev already holds the fix (512886a47 App self-check + installer reads modelAccess; fb12e4f50); no new code. Dev head 92c9a45ed installed as scratch App inspire-c98-q424 on my-uae (dry-run v1.6.2-rc.9); live walk at 1440x900 and 1280x800 pending install.
-Created and to delete before DONE (D-33): App inspire-c98-q424, schema in catalog inspire_walk_uae2, workspace folder /Users/<me>/c98q424.
-WAITING 704626871521565 my-uae when the installer run ends: read the install output (SUCCESS, or red with the admin steps = expected REQ-424 behaviour), then walk the Start page of inspire-c98-q424 at both viewports, record rows, delete the App and schema
