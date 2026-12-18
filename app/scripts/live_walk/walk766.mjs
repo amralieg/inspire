@@ -33,6 +33,9 @@ export const spec = {
     a.dbg = { toggles: await toggle.count(), pressed: await toggle.getAttribute('aria-pressed').catch(() => null), visible: await toggle.isVisible().catch(() => null) };
     if (await toggle.count() && await toggle.getAttribute('aria-pressed') !== 'true') { await toggle.click(); await page.waitForTimeout(2000); a.clickedToggle = true; a.dbg.after = await toggle.getAttribute('aria-pressed').catch(() => null); }
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
+    // Diagnostic: what the work area shows when the wizard is absent (loading note, error, 'Nothing needs you'), and the page's queue rule.
+    a.dbg.area = (await page.locator('.focus-note, [data-focus-summary]').first().innerText().catch(() => 'none')).slice(0, 160);
+    a.dbg.queue = await page.evaluate(async (id) => { const j = await (await fetch('/api/app')).json(); return JSON.stringify(j.pages?.find((p) => p.id === id)?.focus_spec?.queue || null).slice(0, 200); }, pid).catch(() => 'n/a');
     a.first = await count(page);
     if (await btn(page, 'Next').count()) { await btn(page, 'Next').click(); await page.waitForTimeout(800); a.stepAfterNext = await page.locator('[data-focus-step]').getAttribute('data-step-id'); await btn(page, 'Back').click(); await page.waitForTimeout(800); }
     // Press each compare mode the step offers, so the compare request (and its status and body) is captured.
