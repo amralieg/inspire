@@ -860,10 +860,28 @@ def duplicates_rows(head: str, body: list, genie: list) -> bool:
     return False
 
 
+def drop_tab_blocks(text: str, genie=None) -> str:
+    """A raw tab-separated dump (two or more lines with the same number of tabs) after the Genie table repeats its rows unformatted (REQ-330),
+    so it is dropped when the App shows Genie rows; with no Genie rows there is no table to repeat and the text is kept."""
+    if not any(isinstance(g, dict) and g.get("rows") for g in genie or []):
+        return text
+    lines, out, at = str(text or "").replace("\r\n", "\n").split("\n"), [], 0
+    while at < len(lines):
+        end = at + 1
+        while "\t" in lines[at] and end < len(lines) and lines[end].count("\t") == lines[at].count("\t"):
+            end += 1
+        if end - at < 2 or "\t" not in lines[at]:
+            end = at + 1
+            out.append(lines[at])
+        at = end
+    return "\n".join(out)
+
+
 def drop_tables(text: str, genie=None) -> str:
     """The answer's tables that the App would show twice or misaligned. A table whose body rows do not have as many cells as its header is
     never shown. A table that repeats the Genie rows (duplicates_rows) is dropped, because the Genie rows are already its one table. Any
-    other consistent table, such as a pivot the model built from the rows, is kept."""
+    other consistent table, such as a pivot the model built from the rows, is kept. A raw tab-separated dump of the rows is dropped too."""
+    text = drop_tab_blocks(text, genie)
     lines, found = markdown_tables(text)
     out, at = [], 0
     for start, end, head, body in found:
