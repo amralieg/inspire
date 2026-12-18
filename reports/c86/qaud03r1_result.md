@@ -10,4 +10,4 @@ REQ-AUD-03_desktop FAIL 1440x900 (from qaud03r1sr5, run 581288351775592, App ins
 REQ-AUD-03_laptop FAIL 1280x800, same evidence (REQ-AUD-03_laptop.png).
 Likely cause (not fixed here): the walked discovery session never included the locked table, so the Monitor has nothing to name. First file: app/scripts/live_walk/walkaud03.mjs (start a run whose scope includes the unreadable table, or walk the Start-side DataStep.jsx / RequestAccessBar.jsx). Row stays open for a walker fix plus a new walk.
 D-33 on my-adp: this session created nothing. Still present, listed not retried (delete was denied once for the twin): App inspire-c98-qaud03r1 (ACTIVE) and workspace folders inspire-install-c98-qaud03, c98qaud03r1, c98qaud03r1s under /Users/amr.ali@databricks.com. Goes to amr-asks.sh as one delete step.
-DONE 1a20708b1
+DONE 3392b72dd
