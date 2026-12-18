@@ -1,5 +1,7 @@
 # q473 result (REQ-473: value dialog, remove By group, movement options and the old measure question)
 
-REQ-473 FIXED-ON-DEV 3c086d086 origin/dev already satisfies the row: landed in f5910c4cd, c19831781, 7d155e008, ca25d932f, 3f8e42065, 3c086d086 (all ancestors of origin/dev 92c9a45ed). Closing grep over app/frontend/src and app/backend/src for "measure the value of each record", "By group", "movement": 0 UI strings left, only 4 REQ-473 comments. No code change needed.
-REQ-473 TESTS PASS 92c9a45ed valueDialogReq472.ui (6/6), measureParts (6/6), measureSettings (7/7) run locally after npm ci in app/frontend and app/backend.
-WAITING-LIVE: scratch App inspire-c98-q473 on my-aws, build v1.6.2-rc.7 dry-run from 92c9a45ed, walk at 1440x900 and 1280x800 pending.
+REQ-473 FIXED-ON-DEV 92c9a45ed origin/dev already satisfies the row: it landed in f5910c4cd, c19831781, 7d155e008, ca25d932f, 3f8e42065 and 3c086d086, all ancestors of origin/dev 92c9a45ed. Closing grep over app/frontend/src and app/backend/src for "measure the value of each record", "By group" and "movement": 0 UI strings left, only 4 REQ-473 comments. No code change needed.
+REQ-473 TESTS PASS 92c9a45ed valueDialogReq472.ui (6/6), measureParts (6/6) and measureSettings (7/7), run locally after npm ci in app/frontend and app/backend.
+LIVE: build v1.6.2-rc.7 (dry-run release from 92c9a45ed) is installing as scratch App inspire-c98-q473 on my-aws, workspace folder c98q473, catalog amr_ali_cat_02. Settings file ~/rcset_q473.json, work folder ~/c98w/q473/it/work. The 1440x900 and 1280x800 walk of the Calculate value dialog is still to do.
+D-33 cleanup due after the walk: App inspire-c98-q473, schema of this install in amr_ali_cat_02, the installer job.
+WAITING 1009518963918632 my-aws when the installer run is SUCCESS, confirm App inspire-c98-q473 is running, check the served asset hash equals the build, walk the Calculate value dialog at 1440x900 and 1280x800 (no By group, no movement options, no "How does your business measure the value of each record?" step, 0 console errors, no 4xx/5xx, one screenshot per viewport), then delete what the install created and write DONE
