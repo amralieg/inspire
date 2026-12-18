@@ -9,7 +9,15 @@ export const isCalculated = (saved) => Boolean(saved && saved.answers?.shape ===
 
 // REQ-594h: the use cases to queue on their own: every one with no saved value, with or without a table (the defaults need no table).
 export const valueItemOf = (uc) => ({ id: trackingIdOf(uc), name: nameOfUseCase(uc), table: tableOfUseCase(uc) });
-export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => (trackingIdOf(uc) && !saved[trackingIdOf(uc)]?.yearly ? [valueItemOf(uc)] : []));
+// REQ-472: every auto-calculated value carries the LLM review. A use case joins the queue with no saved value, or with an auto value that is stale (its data changed) or never
+// got a model review (the reviewer failed or was skipped). A value a person typed or saved (answers.manual, origin 'person') is their input and is never re-queued.
+export const needsAutoValue = (saved) => {
+  if (!saved?.yearly) return true;
+  const a = saved.answers;
+  if (!a || a.manual || saved.yearly.manual || a.origin === 'person') return false; // a row with no answers record is not known to be auto
+  return Boolean(saved.yearly.stale) || !a.plan?.review?.model;
+};
+export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => (trackingIdOf(uc) && needsAutoValue(saved[trackingIdOf(uc)]) ? [valueItemOf(uc)] : []));
 
 // REQ-784: the ticked use cases split by value: have (a calculated one), none, and how many of the have a person edited (a typed value).
 export const splitByValue = (ucs, saved) => {
@@ -114,7 +122,8 @@ export const valueWorker = ({ apiPostJson, inspireDatabase, warehouseId, session
   // FX-51: the server says a plan's value is outside the range after one retry; it is saved as an estimate (calculated false) and the row says so.
   // REQ-594h: no model planned it: the default assumptions are saved, marked source 'defaults' and not calculated.
   const check = plan.value_check || null;
-  const body = bodyOf(plan, answers, Boolean(plan.model) && !check);
+  // REQ-472: origin 'auto' marks a value no person typed: the queue re-reviews it when its review failed or its data changed (needsAutoValue).
+  const body = bodyOf(plan, { ...answers, origin: 'auto' }, Boolean(plan.model) && !check);
   // RC7W-W3-10: the same save as the card's Calculate: the plan review is stamped with the total it was saved at, so a reload reads it as covered (calculated).
   const total = plan.review ? (await apiPostJson(PREVIEW_ROUTE, body))?.yearly?.total : null;
   const sent = { ...body.answers, ...(plan.model ? {} : { source: 'defaults' }), plan: { ...body.plan, ...(total ? { review: { ...plan.review, accepted_amount: total.amount } } : {}) } };
