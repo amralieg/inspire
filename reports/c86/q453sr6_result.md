@@ -16,4 +16,4 @@ REQ-453_desktop PASS 1440x900, opened App https://inspire-c98-q453-3642885996758
 REQ-453_laptop PASS 1280x800, same checks; 0 console errors, no 4xx/5xx; shot reports/c86/q453sr6_shots/REQ-453_laptop.png; run 667473782820150; build 92c9a45ed
 REQ-453 PASS origin/dev 92c9a45ed already satisfies the row (35ba5cf95, 4d8cb820d; fail-first tests ba789f302, 732e43676); no code change on this branch.
 D-33 cleanup done: App inspire-c98-q453 deleted (get returns does not exist), installer job 165810472122280 deleted. Nothing skipped.
-DONE 3f5db6c30
+DONE 8842b3d04
