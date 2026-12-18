@@ -50,3 +50,4 @@ REQ-UPG-01-settings_desktop PASS 1440x900 run 49118827953838 my-aws, branch scra
 REQ-UPG-01-settings_laptop PASS 1280x800 run 49118827953838 my-aws, same folder, shots/REQ-UPG-01-settings_laptop.png
 REQ-UPG-01 PASS (live settings walk, both viewports; code was already on dev, no new code change).
 D-33 cleanup done: App inspire-c98-qupg01 deleted on my-aws and my-gcp (verified "does not exist or is deleted"); workspace folders c98qupg01, c98qupg01r1, r3-r8 deleted (my-aws and my-gcp, none remaining). Left in place, not created by this chain: GRANTs on the walk session's results schema to the (now deleted) App service principal, which went away with the App.
+DONE 7bd134003
