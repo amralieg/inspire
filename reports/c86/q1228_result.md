@@ -1,0 +1,5 @@
+REQ-1228 (High): GET /api/app answered HTTP 500 on a generated App deployed from a stale shell.
+Check on origin/dev 92c9a45ed: shell_core app_info returns 200 in tests/unit/v141_app_shell_test.py::test_app_info_strips_sql_and_reports_options (passes, run with pytest via uv). The row's own note says the cause was a stale deployed shell; dev already has the fix, so no code change is needed (REQ-1228 FIXED on dev, live proof pending).
+Build: dry-run release v1.6.2-rc.9 from origin/dev 92c9a45ed (scratch build, never published), installed on my-uae into catalog amrali_semunity as scratch App inspire-c98-q1228, workspace folder /Users/amr.ali@databricks.com/c98q1228/v1.6.2-rc.9.
+Next: when the installer run ends SUCCESS, open the App, GET /api/app must answer 200 at 1440x900 and 1280x800 with 0 console errors and no 4xx/5xx, one screenshot per viewport; then delete the scratch App, the installer job and the c98q1228 workspace folder (D-33) and list them here.
+WAITING 410155881683384 my-uae poll the installer run to SUCCESS, then walk GET /api/app on inspire-c98-q1228 at both viewports and clean up
