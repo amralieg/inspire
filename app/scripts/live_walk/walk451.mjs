@@ -1,0 +1,40 @@
+// REQ-451: every number input in the Value dialog shows its unit ($ or currency, hours, count noun, %).
+// Usage: --session <run id> --uc <use case title>. Steps: open the Value dialog on the use case, press Next to the Value story parameters page, open its folds.
+import { checks, main } from './rowwalk.mjs';
+import { UC_SELECT } from './walkpick.mjs';
+export const spec = {
+  id: 'REQ-451', title: 'Value dialog: every number input has a unit beside it', needs: ['session', 'uc'],
+  route: (a) => `/#/review/${a.session}`,
+  async steps(page, a) {
+    const d = page.locator('[role=dialog]');
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    await page.getByText(a.uc, { exact: true }).first().click();
+    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await d.waitFor({ timeout: 20000 });
+    const params = d.locator('[data-wizard-page="story:params"]');
+    for (let i = 0; i < 14 && !(await params.count()); i++) {
+      const calc = d.getByRole('button', { name: /^Calculate now$/ });
+      if (await calc.count() && await calc.first().isEnabled()) await calc.first().click();
+      const next = d.getByRole('button', { name: /^Next/ }).first();
+      await next.waitFor({ state: 'visible', timeout: 120000 });
+      await page.waitForFunction((el) => !el.disabled, await next.elementHandle(), { timeout: 120000 }).catch(() => {});
+      await next.click();
+      await page.waitForTimeout(3000);
+    }
+    await params.waitFor({ timeout: 30000 });
+    for (const fold of await params.locator('[aria-expanded=false]').all()) await fold.click().catch(() => {});
+    await page.waitForTimeout(1000);
+  },
+  async expect(page) {
+    const c = checks(); const d = page.locator('[role=dialog] [data-wizard-page="story:params"]');
+    if (!(await c.visible(d, 'story parameters page not shown'))) return c.failures;
+    const rows = await d.locator('li[data-param]').evaluateAll((lis) => lis.map((li) => ({ id: li.getAttribute('data-param'), inputs: li.querySelectorAll('input[type=number]').length,
+      unit: (li.querySelector('[data-param-unit]')?.textContent || '').trim() })).filter((r) => r.inputs > 0));
+    console.log('UNITS', JSON.stringify(rows));
+    c.ok(rows.length > 0, 'no number inputs on the parameters page');
+    const bare = rows.filter((r) => !r.unit).map((r) => r.id);
+    c.ok(!bare.length, `number inputs without a unit: ${bare.join(', ')}`);
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
