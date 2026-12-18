@@ -11,3 +11,4 @@ REQ-792 PASS step 1 "Your business" holds name, currency and profile marked (opt
 Lines added/removed: src 0 / 0; tests (walk scripts walkWizardFirst.mjs, walkreq787/788/792.mjs) +~80 / 0. Pre-push: noCompanyNames test 11 pass; notebook cmp ok; bundle leaves no diff; no UI change so no frontend build.
 
 D-33 cleanup: deleted scratch App inspire-c98-c104w44 (state DELETING). Walks were one-off serverless runs (no jobs, alerts, dashboards or Genie spaces left). Not deleted: the shared catalog schema _inspire in the existing install catalog (installer-owned, not created by a wipe-able fixture) and the workspace folder with installer files and walk results; listed, not removed.
+DONE e142b1206
