@@ -26,3 +26,4 @@ REQ-590 PASS walk run 39283249173989 (my-gcp), build v1.6.2-rc.7-dry/01c6a9641, 
 REQ-767 PASS ledger-only row (no UI surface): app/docs/requirements/ledger.md line 1081 holds REQ-767 with Amr's verbatim ask and the parked match work (RC7W-W2-01/02/04/05, T-MATCH-100/ACC-01, briefs c33_match3..6, merged c33_match1 a5f2f653b).
 D-33 cleanup: deleted App inspire-c98-c104w48 (state DELETING on my-gcp) and workspace folder /Users/amr.ali@databricks.com/c98c104w48 (all run folders and shots); no installer job remained. NOT dropped: the discovery session rows in the shared amrali_wwi._inspire schema (shared with other apps, not mine to drop; skipped, listed for Amr).
 Lines added/removed: src 0/0, tests 0/0 (walk script walkc104w48.mjs +55/-0 in total across c104w48 to c104w48r2).
+DONE 0425d5be9
