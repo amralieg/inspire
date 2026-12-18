@@ -1,0 +1,2 @@
+REQ-512e FIXED-ON-DEV scratch/c98_q512e 92c9a45ed already satisfied by 0b4f8ad4a (agent: REQ-511 REQ-512 WIP Review A6 rows): UseCaseRow.jsx has no Domain/MVP-status columns, Build MVP over Generate docs; header in ResultsPage.jsx is # / Use case / MVP / Docs / Score / Value; test app/frontend/test/ui/req511Review.ui.test.mjs test 2 asserts no Domain column and the Build MVP / Generate docs columns.
+Live walk on my-uae: pending (install of origin/dev as scratch App inspire-c98-q512e).
