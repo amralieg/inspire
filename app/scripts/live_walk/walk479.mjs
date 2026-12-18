@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from './walk479lib.mjs';
+import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -75,7 +75,15 @@ async function main() {
   const said = permissionMessages(JSON.stringify(sub.json));
   if (said.length) f1.push(`permission message in the submit answer: ${said.join(' | ')}`);
   if ((sub.json.warnings || []).length) f1.push(`warnings: ${JSON.stringify(sub.json.warnings).slice(0, 200)}`);
-  const s = f1.length ? { st: 'skipped', ver: 0, body: {} } : await until('first build', async () => { const x = await statusOf(); if (x.st === 'failed') throw new Error(`build failed: ${JSON.stringify(x.body).slice(0, 300)}`); return built(x.st) ? x : null; });
+  // The wait ends on the first built or failed status and names the last status it saw when it times out (run 832218206477050 only said "timed out").
+  let last = '';
+  const waitTerminal = () => until('first build', async () => { const x = await statusOf(); last = `${x.st || 'no status'} v${x.ver} ${String(x.body.status_message || '').slice(0, 120)}`; return built(x.st) || x.st === 'failed' ? x : null; })
+    .catch((e) => { throw new Error(`${e.message} (last status: ${last})`); });
+  const appGrant = async () => api('POST', `/api/inspire/implement/app-reads?${dbq()}`, { action: 'grant' });
+  const bw = f1.length ? { final: { st: 'skipped', ver: 0, body: {} }, grant: null } : await buildWithAppGrant({ wait: waitTerminal, grantApp: appGrant, resubmit: () => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }) });
+  if (bw.grant) note(`App read grant with the person token: ${bw.grant.status} ${JSON.stringify(bw.grant.json).slice(0, 200)}; rebuilt ${bw.rebuilt}`);
+  const s = bw.final;
+  if (s.st === 'failed') throw new Error(`build failed: ${JSON.stringify(s.body).slice(0, 300)}`);
   const said2 = permissionMessages(JSON.stringify(s.body));
   if (said2.length) f1.push(`permission message in the build status: ${said2.join(' | ')}`);
   const dup = namedTwice(JSON.stringify([sub.json, s.body]));

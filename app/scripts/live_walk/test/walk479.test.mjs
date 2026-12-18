@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -73,4 +73,34 @@ test('REQ-479 must-fail: a Discover run names its own session id so the launch r
   const b = discoveryRunBody({ business: 'x', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o', session: id });
   assert.equal(b.params['14_session_id'], id);
   assert.throws(() => discoveryRunBody({ business: 'x', db: 'c.s', wh: 'w1', tables: ['c.s.a'], out: './o' }), /14_session_id/);
+});
+
+// Run 832218206477050: the Build's own App could not be read by its new service principal (the build job runs as the Inspire App principal, which holds no MANAGE),
+// the build row went to failed, and the walk waited an hour without ever doing the person's Grant click the page offers (app-reads action grant).
+const appUnread = { st: 'failed', ver: 1, body: { status: 'failed', status_message: 'App not published: the App could not be given read access to 1 source table' } };
+const built1 = { st: 'ready', ver: 2, body: { status: 'ready' } };
+test('REQ-479 must-fail: a Build that failed on the App read access is granted by the person once, then built again', async () => {
+  const calls = [];
+  const waits = [appUnread, built1];
+  const got = await buildWithAppGrant({
+    wait: async () => { calls.push('wait'); return waits.shift(); },
+    grantApp: async () => { calls.push('grant'); return { ok: true, json: { state: 'readable' } }; },
+    resubmit: async () => { calls.push('submit'); return { ok: true, status: 200, json: {} }; },
+  });
+  assert.deepEqual(calls, ['wait', 'grant', 'submit', 'wait']);
+  assert.equal(got.final, built1);
+  assert.equal(got.rebuilt, true);
+});
+test('REQ-479 must-keep: a clean build, another failure and a refused grant do not loop or build twice', async () => {
+  const never = async () => { throw new Error('unexpected'); };
+  assert.equal((await buildWithAppGrant({ wait: async () => built1, grantApp: never, resubmit: never })).final, built1);
+  const other = { st: 'failed', ver: 1, body: { status: 'failed', status_message: 'notebook error' } };
+  assert.equal((await buildWithAppGrant({ wait: async () => other, grantApp: never, resubmit: never })).final, other);
+  const refused = await buildWithAppGrant({ wait: async () => appUnread, grantApp: async () => ({ ok: true, json: { state: 'unreadable', failed: ['x'] } }), resubmit: never });
+  assert.equal(refused.final, appUnread);
+  assert.equal(refused.rebuilt, false);
+  let n = 0;
+  const twice = await buildWithAppGrant({ wait: async () => { n += 1; return appUnread; }, grantApp: async () => ({ ok: true, json: { state: 'readable' } }), resubmit: async () => ({ ok: true, json: {} }) });
+  assert.equal(n, 2);
+  assert.equal(twice.final, appUnread);
 });

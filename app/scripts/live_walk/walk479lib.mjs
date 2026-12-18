@@ -65,3 +65,18 @@ export async function submitWithPersonGrant(submit, grant) {
   if (!granted.ok) return { first, granted, final: granted };
   return { first, granted, final: await submit() };
 }
+
+// REQ-479: the Build's own App is created at publish, so its service principal cannot be granted at submit. The build job runs as the Inspire App
+// principal, which may hold no MANAGE; the build then ends failed with "could not be given read access" and the page offers the person's own
+// Grant click (app-reads, action grant). The walk does what the page does: wait for the build to end, on that failure grant once with the person
+// token, build again once, wait again. `wait()` answers the first built or failed status { st, body }; `grantApp()` and `resubmit()` answer { ok, json }.
+export const APP_UNREAD_RE = /could not be given read access/;
+export async function buildWithAppGrant({ wait, grantApp, resubmit }) {
+  const first = await wait();
+  if (first.st !== 'failed' || !APP_UNREAD_RE.test(JSON.stringify(first.body))) return { final: first, grant: null, rebuilt: false };
+  const grant = await grantApp();
+  if (!grant.ok || (grant.json || {}).state !== 'readable') return { final: first, grant, rebuilt: false };
+  const again = await resubmit();
+  if (!again.ok) return { final: first, grant, rebuilt: false, resubmit: again };
+  return { final: await wait(), grant, rebuilt: true };
+}
