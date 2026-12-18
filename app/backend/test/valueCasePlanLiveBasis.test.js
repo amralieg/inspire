@@ -97,3 +97,10 @@ test('a revenue total whose why names the row count keeps its figure and basis',
   assert.equal(a.default, 6100000);
   assert.ok(!a.assumed);
 });
+
+// REQ-768 (q768m): a why with no figures of its own invents no count or price, so the model's total stays, marked assumed, for the value range check to tune.
+test('a revenue total whose why gives no figures keeps the model figure, marked assumed', () => {
+  const a = baseAsk(revPlan('a guess'));
+  assert.equal(a.default, 6100000);
+  assert.equal(a.assumed, true);
+});
