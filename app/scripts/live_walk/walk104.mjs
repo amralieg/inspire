@@ -19,7 +19,7 @@ export const spec = {
     });
     const wizardOpen = () => page.locator('[data-wizard-body],[data-wizard-loading],[data-wizard-load-error]').count();
     a.wizardBefore = await wizardOpen();
-    if (a.mode === 'now') { await now.click(); await page.waitForTimeout(8000); a.wizardAfterNow = await wizardOpen(); return; }
+    if (a.mode === 'now') { const sent = page.waitForResponse((r) => /\/api\/inspire\/implement\/submit/.test(r.url()) && r.request().method() === 'POST', { timeout: 120000 }).catch(() => null); await now.click(); await sent; await page.waitForTimeout(2000); a.wizardAfterNow = await wizardOpen(); return; }
     await custom.click(); await page.locator('[data-wizard-body],[data-wizard-loading],[data-wizard-load-error]').first().waitFor({ timeout: 30000 }).catch(() => {});
     a.wizardAfterCustom = await wizardOpen();
   },
