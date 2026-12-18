@@ -1,0 +1,7 @@
+REQ-791 code: already on origin/dev (22e2b692a). Fix commits 6d37ad151 (Links partner index, 6,000 tables 154 s -> 260 ms) and 336728d06 (browser merge/filter by key, labels read counted); fail-first tests 0544457f4, 55e3bd2f7; earlier result origin/scratch/c98_q791 (28 of 28 tests pass, live walk not run). Missing: the live walk of the Links step with 36 tables at 1440x900 and 1280x800.
+REQ-791 1440x900 BLOCKED not yet walked: scratch build v1.6.2-rc.7-dry (dev 22e2b692a, dry-run release) installing on my-gcp, installer run 207468082025187, App inspire-c98-q791n, catalog c98_wk8_inst.
+REQ-791 1280x800 BLOCKED not yet walked: same install.
+Fixture: schema c98_wk8_data.q791n_fx with 36 tables t00..t35, USE SCHEMA and SELECT granted to account users (scratch).
+Created, to delete before DONE (D-33): App inspire-c98-q791n, installer job and walk jobs on my-gcp, schema c98_wk8_data.q791n_fx, workspace folder c98q791n.
+Next: when run 207468082025187 is SUCCESS, grant the App service principal USE CATALOG, USE SCHEMA, SELECT on the fixture, confirm no job of that service principal runs, then submit_walk.py --profile my-gcp --base /Workspace/Users/<me>/walks journey.mjs q791n -- --phase start --tables <the 36 tables>; check Links step time, asset hash = build, screenshots REQ-791 per viewport, then cleanup.
+WAITING 207468082025187 my-gcp when SUCCESS: grant App SP on c98_wk8_data.q791n_fx, run the journey start walk with the 36 tables, record both viewports, then clean up
