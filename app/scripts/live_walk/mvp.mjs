@@ -72,11 +72,10 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
 if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice, and the wizard says which storage Inspire decided (REQ-528b)', async () => {
-  const v = mvpStorageStep({ steps: stepsSeen }); meta.storage = { steps: stepsSeen.length, radios: stepsSeen.flatMap((s) => s.radios), decided: v.decided };
-  await page.keyboard.press('Escape').catch(() => {});
+  const v = mvpStorageStep({ steps: stepsSeen }); meta.storage = { steps: stepsSeen.length, radios: stepsSeen.flatMap((s) => s.radios), decided: v.decided, stepTexts: stepsSeen.map((s) => s.text.slice(0, 700)) };
   return v;
 });
-if (storageOnly) { res.meta = meta; res.save(); await browser.close(); process.exit(0); }
+if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(0); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
   await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
   await page.waitForTimeout(5000);
