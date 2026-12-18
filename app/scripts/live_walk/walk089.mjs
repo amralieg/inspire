@@ -23,7 +23,8 @@ export const spec = {
     // The two decisions live in the "How the MVP measures it" editor. A measured use case shows it on the page; any other opens it from the
     // Value box's Edit (the value dialog, a collapsed <details> on its data page). Open that, then pick the Edit option card (Keep hides it).
     if (!(await page.locator('[data-measure-settings]:visible').count())) {
-      await page.locator('[data-mvp-value] button:has-text("Edit")').first().click({ timeout: 30000 }).catch(() => {});
+      // A use case with no value yet has no Edit: its Calculate value box opens the same dialog (REQ-457).
+      await page.locator('[data-mvp-value] button:has-text("Edit"), [data-mvp-value] [data-value-calculate]').first().click({ timeout: 30000 }).catch(() => {});
       await page.locator('[data-measure-settings]').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     }
     const settings = page.locator('[data-measure-settings]:visible').first();
