@@ -3,3 +3,4 @@ REQ-118 PASS test app/agent/tests/unit/rc14_key_measure_test.py 3 passed on dev 
 REQ-118 1440x900 BLOCKED-NOT-WALKABLE no UI step makes Discover propose a use case whose key measure matches 0 rows; no screenshot can reproduce or disprove it. Evidence is the passing unit test above.
 REQ-118 1280x800 BLOCKED-NOT-WALKABLE same reason as 1440x900
 No App, job, alert, dashboard or Genie space created; nothing to delete (D-33). Coordinator can mark the row done on the unit-test evidence.
+DONE 3781a0981
