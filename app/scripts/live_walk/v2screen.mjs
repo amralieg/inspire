@@ -10,12 +10,19 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
   try {
     await page.goto(`${APP}/#/ai001uc011`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
     await page.getByRole('button', { name: 'Screen', exact: true }).first().click(); await settle(page, 6000);
+    r.workUrl = page.url();
+    await page.goto(`${APP}/#/ai001uc011/explore`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 8000);
     r.url = page.url();
+    for (let y = 0; y < 8; y++) { await page.mouse.wheel(0, 900); await page.waitForTimeout(700); }
+    await settle(page, 3000);
+    r.headings = await page.locator('h1,h2,h3,h4').allInnerTexts();
+    r.fullBody = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
     r.chart = await page.locator('.recharts-bar, .recharts-surface, svg.recharts-surface, canvas, [role=img]').count();
     r.barRects = await page.locator('.recharts-bar-rectangle, .recharts-rectangle, svg rect').count();
     r.filterControls = await page.locator('select, [role=combobox], [aria-label*=ilter i], input[placeholder*=ilter i]').count();
     r.body = (await page.locator('body').innerText()).replace(/\n+/g, ' / ').slice(0, 900);
     r.filterMentionsPayment = /payment[ _]method/i.test(r.body);
+    r.chartTitle = /Total amount by payment method/i.test(r.fullBody);
     const fails = [];
     if (!r.chart && !r.barRects) fails.push('no chart element on the Screen tab');
     if (!r.filterControls) fails.push('no filter control on the Screen tab');
