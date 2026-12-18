@@ -30,7 +30,8 @@ export const spec = {
     // A large queue defaults to All records (resolveWorkMode auto); the focusBar toggle is how One by one is entered, so press it when it is not already pressed.
     const toggle = page.getByRole('button', { name: 'One by one', exact: true }).first();
     await toggle.waitFor({ timeout: 90000 }).catch(() => {});
-    if (await toggle.count() && await toggle.getAttribute('aria-pressed') !== 'true') { await toggle.click(); await page.waitForTimeout(2000); a.clickedToggle = true; }
+    a.dbg = { toggles: await toggle.count(), pressed: await toggle.getAttribute('aria-pressed').catch(() => null), visible: await toggle.isVisible().catch(() => null) };
+    if (await toggle.count() && await toggle.getAttribute('aria-pressed') !== 'true') { await toggle.click(); await page.waitForTimeout(2000); a.clickedToggle = true; a.dbg.after = await toggle.getAttribute('aria-pressed').catch(() => null); }
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
     a.first = await count(page);
     if (await btn(page, 'Next').count()) { await btn(page, 'Next').click(); await page.waitForTimeout(800); a.stepAfterNext = await page.locator('[data-focus-step]').getAttribute('data-step-id'); await btn(page, 'Back').click(); await page.waitForTimeout(800); }
@@ -45,7 +46,7 @@ export const spec = {
     const c = checks();
     writeFileSync(`${process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : '.'}/net_${page.viewportSize()?.width}.json`, JSON.stringify(a.net || [], null, 1));
     c.ok(a.listStatus === 200, `work-list request: ${a.listStatus}`);
-    c.ok(await wizard(page).count(), `no One by one wizard on the work page (pages: ${a.pages || a.page})`);
+    c.ok(await wizard(page).count(), `no One by one wizard on the work page (pages: ${a.pages || a.page}; ${JSON.stringify({ listStatus: a.listStatus, clickedWorkList: a.clickedWorkList, clickedToggle: a.clickedToggle, dbg: a.dbg, modes: a.compareModes })})`);
     c.ok(/^Item 1 of \d+$/.test(a.first || ''), `count before ${JSON.stringify(a.first)}`);
     c.ok(await page.getByRole('button', { name: 'One by one', exact: true }).getAttribute('aria-pressed').catch(() => null) === 'true', 'One by one is not pressed');
     c.ok(a.stepAfterNext && a.stepAfterNext !== 's1', `Next did not move the step (${a.stepAfterNext})`);
