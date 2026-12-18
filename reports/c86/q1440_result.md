@@ -1,0 +1,2 @@
+REQ-1440 DUPLICATE 92c9a45ed superseded by REQ-1442 (walkdevr3b re-walk: REQ-AUD-03 PASS at 1440x900 and 1280x800, REQ-616 value-panel FAIL fixed on dev by 8e3a0081c and c5fda48ab) and REQ-1466 (DONE: dev 3fbcb85bb, walk616 0 FAIL at both viewports, 0 unclassified failures). The row's two items (13 no-effect clicks, AUD-03 W03 needing 4 tables) are both covered there. No code change, no App or job created, nothing to delete.
+DONE 92c9a45ed
