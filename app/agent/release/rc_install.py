@@ -199,7 +199,6 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     if not (release / "manifest.json").is_file():
         release = work / "release"
     say(f"installing the files in {release}")
-    base = release_base(tag)
     if app_name in PROTECTED_APPS or app_name != SCRATCH_APP:
         raise SystemExit(f"{app_name} is not a scratch App name of this lane")
     try:
@@ -211,6 +210,8 @@ def prep(w, tag, folder, app_name, work, online=False, whole=False, unzip=False,
     text = (release / "inspire_installer.py").read_text(encoding="utf-8")
     if text.count("INTERNET_BLOCKED = False") != 1:
         raise SystemExit("INTERNET_BLOCKED = False is not in the release installer exactly once")
+    stamped = re.search(r'^RELEASE_TAG = "([^"]*)"$', text, re.M)
+    base = release_base(stamped.group(1) if stamped and stamped.group(1) else tag)  # a dry-run key (-dry) names a folder, not the stamped release
     installer = text if online else text.replace("INTERNET_BLOCKED = False", "INTERNET_BLOCKED = True")
     for name, data in (("inspire_installer", installer.encode("utf-8")), ("guard", (HERE / "guard_wrapper.py").read_bytes())):
         retried(w.workspace.import_, f"{folder}/{name}", content=base64.b64encode(data).decode(), format=workspace.ImportFormat.SOURCE,
