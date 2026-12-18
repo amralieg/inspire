@@ -33,3 +33,4 @@ B05 and B06 root cause (fixture, not product, not infrastructure): Build noteboo
 REQ-593d Discover-as-person PASS and Build run-as App SP 57561014 PASS (see earlier lines); B01, B04 PASS; B05, B06 FAIL (fixture, above).
 D-33 cleanup (my-gcp): deleted App inspire-c98-w593d (DELETING), 7 jobs created by the App SP (726860081408643, 16548589919097, 492457345270750, 1071719934351920, 1112770959964827, 156477537364993, 853833682649452), schemas c97_walk593r_x.c98_w593d_data, amrali_cat_02.c98_w593d_data, amrali_cat_02._inspire_w593d_ai016uc001, amrali_cat_02._inspire_w593d_ai019uc001.
 SKIPPED (denied by the permission classifier "Destructive or Unwanted Actions", not retried): delete of App inspire-w593d-customer (built by the Build run), plus the Genie space, dashboard and alert of that build (not listed, so not confirmed to exist). Left for the coordinator or Amr.
+DONE 7b891e729
