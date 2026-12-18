@@ -8,4 +8,4 @@ REQ-264 PASS(suite only) same fx71 evidence as REQ-250; live walk NOT done, same
 REQ-261 PASS node suite run 397376580127478 on my-gcp: node261_result.txt shows rc 0 for all 5 files (buildDiagnostics, implementScopeRows, wizardSourceRefusal, implementControl, useCaseAssets), no assertion failure. The run state INTERNAL_ERROR came from the harness ending with SystemExit 0 under IPython, not from a test. No UI surface; not an installed-App click walk.
 Not worked: live App walks at both viewports for REQ-250/264 (no built segmentation use case), wizard-skipped proof (install output carries no notebook text). Both stay suite-only evidence.
 D-33 cleanup: Apps inspire-c98-c104w03s and inspire-c98-c104w03 on my-aws deleted (state DELETING); workspace folders c98c104w03s, c98c104w03 (my-aws) and c98c104w03sr1 (my-gcp) deleted. Skipped (destructive, not mine to drop): install schema left in place.
-DONE e769db0c1
+DONE aecc852d0414890f6b16f925c0b0706545d2a9e5
