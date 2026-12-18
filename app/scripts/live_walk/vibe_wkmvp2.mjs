@@ -9,9 +9,9 @@ await settle(page, 8000);
 await page.getByRole('button', { name: /Add or change features/ }).first().click(); await settle(page, 3000);
 const box = page.locator('textarea').last();
 await box.fill('Add a bar chart of total amount by payment method on the App screen, and a filter on payment method');
-await page.getByRole('button', { name: 'Add vibe' }).first().click(); await settle(page, 4000);
+const pending = await page.getByText(/Take it out/).count(); if (!pending) { await page.getByRole('button', { name: 'Add vibe' }).first().click(); await settle(page, 4000); }
 const afterAdd = (await page.locator('[role=dialog]').last().innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(0, 1500);
-await page.getByRole('button', { name: 'Rebuild', exact: true }).first().click().catch(() => {}); await settle(page, 6000);
+await page.getByRole('button', { name: /^Rebuild with \d+ vibe/ }).first().click().catch(() => {}); await settle(page, 6000);
 const afterRebuild = (await page.locator('body').innerText()).replace(/\n+/g, ' / ');
 res.meta = { afterAdd, afterRebuild: afterRebuild.slice(0, 1500), buttons: (await page.getByRole('button').allInnerTexts()).map((b) => b.replace(/\n+/g, ' ').slice(0, 40)).slice(-12) };
 await page.screenshot({ path: `${a.out}/shots/vibe_started.png` }).catch(() => {});
