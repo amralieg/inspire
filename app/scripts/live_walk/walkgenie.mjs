@@ -33,7 +33,7 @@ export async function walk(viewport, a, out) {
   const info = {};
   // REQ-1157: a 400 on /api/records/compare can fire before the REQ-030 row starts; keep every reply of the whole viewport walk so the row reports its message.
   const cmp = [];
-  page.on('response', async (resp) => { if (resp.url().includes('/api/records/compare') && resp.status() >= 400) cmp.push(`${resp.status()} ${new URL(resp.url()).search.slice(0, 200)} -> ${(await resp.text().catch(() => '')).slice(0, 200)}`); });
+  context.on('response', (resp) => { if (resp.url().includes('/api/records/compare') && resp.status() >= 400) cmp.push({ status: resp.status(), url: resp.url() }); });
   let m = lib.mark(log);
   const row = async (id, title, fn) => {
     const r = { id: `${id}_${viewport}`, viewport, title, failures: [], notes: [] };
@@ -96,7 +96,7 @@ export async function walk(viewport, a, out) {
       if (!n) { r.failures.push('no next-step chips shown'); return; }
       const before = page.url(); const body0 = (await page.locator('main').first().innerText().catch(() => '')).length;
       await chips.last().click(); await page.waitForTimeout(5000);
-      await page.waitForTimeout(500); for (const c of cmp) r.notes.push(`compare reply ${c}`);
+      await page.waitForTimeout(500); for (const c of cmp) r.notes.push(`compare reply ${c.status} ${new URL(c.url).search.slice(0, 200)} -> ${await page.evaluate((u) => fetch(u, { credentials: 'same-origin' }).then((x) => x.text()), c.url).then((t) => t.slice(0, 300), (e) => `replay failed ${e.message}`)}`);
       const done = await page.locator('[data-next-done], [data-view]').count();
       r.notes.push(`after click: url changed=${page.url() !== before} confirm-text=${done}`);
       if (page.url() === before && !done) r.failures.push('clicking a next-step chip changed neither the page nor showed a done note');
