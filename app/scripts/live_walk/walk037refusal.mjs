@@ -29,8 +29,9 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks(); const dlg = page.locator('[role=dialog]');
-    const text = (await dlg.innerText().catch(() => '')).replace(/\s+/g, ' ');
-    console.log('DIALOG', text.slice(0, 500));
+    // Every open dialog, <details> expanded: a stacked Permission Required dialog made innerText on the whole locator throw (strict mode), which logged an empty DIALOG and hid why the wizard was covered.
+    const text = (await page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => { d.querySelectorAll('details').forEach((x) => { x.open = true; }); return d.innerText; }).join(' || ')).catch(() => '')).replace(/\s+/g, ' ');
+    console.log('DIALOG', text.slice(0, 1200));
     const buildEnabled = async () => { const b = dlg.getByRole('button', { name: BUILD }); return (await b.count()) > 0 && !(await b.first().isDisabled()); };
     if (a.phase === 'cleared') {
       c.ok(await dlg.locator('[data-source-refused]').count() === 0, 'the refusal is still shown after the grant was given back');
