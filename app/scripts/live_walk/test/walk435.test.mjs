@@ -10,3 +10,18 @@ dryRunSuite(test, assert, spec, '<p>box</p>', [
   ['the box is not re-editable after the edit', '<p/>', { state: { ...good, editVisibleAfter: false } }],
 ], { session: '1', uc: 'x', state: good });
 test('REQ-435: problemsOf is empty for a good state', () => assert.deepEqual(problemsOf(good), []));
+// REQ-435 fail-first (q435fr2 live run 1120047901570000): after the detail drawer opens, a page-wide first "Calculate value" button is a covered row
+// button and the click times out; the walk must press its own row's button and never open the drawer first.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(new URL('../../../frontend/package.json', import.meta.url))('playwright');
+test('REQ-435: steps click the chosen use case row button, not the first one on the page', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(2000);
+    await p.setContent(`<div id="r1"><input type="checkbox" aria-label="Select Other"><button disabled>Calculate value</button><button>Build MVP</button></div>
+      <div id="r2"><input type="checkbox" aria-label="Select Mine"><span>Mine</span><button id="c">Calculate value</button><button>Build MVP</button></div>`);
+    await p.evaluate(() => { document.getElementById('c').onclick = () => { window.__clicked = true; throw new Error('stop'); }; });
+    await spec.steps(p, { uc: 'Mine', out: '/tmp' }).catch(() => {});
+    assert.equal(await p.evaluate(() => window.__clicked === true), true);
+  } finally { await b.close(); }
+});

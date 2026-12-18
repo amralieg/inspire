@@ -2,7 +2,7 @@
 // The parts are the wizard's Kinds (one "Include <part>" tick each, REQ-544); the old single-dialog "Value that is not in your data" section no longer exists.
 // Usage: --session <run id> --uc <use case title>. Steps: open Calculate value, read the Kinds, tick Time saved and Cost cut, fill their pages, Accept and save; then Edit value, add a number by hand, save.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const PARTS = ['Time saved', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided'];
 // Pure: every wrong thing in the state a walk collected (kinds = the labels of the Include ticks on the Kinds page).
 export const problemsOf = (s) => {
@@ -21,8 +21,8 @@ export const spec = {
   async steps(page, a) {
     const s = a.state || (a.state = {});
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    const row = rowOfUc(page, a.uc);
+    await row.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
     const recalc = d.getByRole('button', { name: /^Recalculate$/ });
     if (await recalc.count()) await recalc.click();
@@ -47,17 +47,17 @@ export const spec = {
     }
     await d.getByRole('button', { name: /^Accept and save/ }).first().click();
     await page.waitForTimeout(8000);
-    s.boxAfterCalc = await page.locator('[data-value-amount]').first().innerText().catch(() => '');
-    s.editVisible = await page.locator('[data-value-edit]').first().isVisible().catch(() => false);
-    await page.locator('[data-value-edit]').first().click({ timeout: 15000 });
+    s.boxAfterCalc = await row.locator('[data-value-amount]').first().innerText().catch(() => '');
+    s.editVisible = await row.locator('[data-value-edit]').first().isVisible().catch(() => false);
+    await row.locator('[data-value-edit]').first().click({ timeout: 15000 });
     const panel = page.locator('[data-value-edit-panel]'); await panel.waitFor({ timeout: 15000 });
     s.panelButtons = await panel.getByRole('button').allInnerTexts();
     await panel.getByRole('button', { name: 'Let me add manually' }).click();
     await panel.locator('input').first().fill('123456');
     await panel.getByRole('button', { name: 'Save' }).click();
     await page.waitForTimeout(6000);
-    s.boxAfterEdit = await page.locator('[data-value-amount]').first().innerText().catch(() => '');
-    s.editVisibleAfter = await page.locator('[data-value-edit]').first().isVisible().catch(() => false);
+    s.boxAfterEdit = await row.locator('[data-value-amount]').first().innerText().catch(() => '');
+    s.editVisibleAfter = await row.locator('[data-value-edit]').first().isVisible().catch(() => false);
     await page.screenshot({ path: `${a.out}/shots/REQ-435_${page.viewportSize().width}.png` }).catch(() => {});
     console.log(`REQ435 ${JSON.stringify(s)}`);
   },
