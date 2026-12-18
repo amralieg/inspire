@@ -8,3 +8,4 @@ REQ-241 BLOCKED needs two real published builds (v6 live plus v7 side App, hours
 REQ-1441 BLOCKED R03-R06 (dashboard, Genie, alert) need a generated App with a dashboard and Genie space from a full build, and the signed-in browser for the dashboard (REQ-1231); no such App on this install. Not walked.
 No console errors or 4xx/5xx on the only UI row (SETUP-SKIP); no screenshots exist for the REQ rows because none has a UI walk (SETUP-SKIP shots only).
 D-33 cleanup: deleted App inspire-c98-c104w29 (owned_cleanup.py --execute). No job, alert, dashboard or Genie space created (serverless submit runs only). Left in place, not deleted (destructive, skipped): install schema in the existing catalog, workspace folders c98c104w29 (installer files, walks, tests upload) and c104w29walks.
+DONE f7eaf9233
