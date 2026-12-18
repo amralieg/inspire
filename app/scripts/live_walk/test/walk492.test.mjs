@@ -21,3 +21,14 @@ test('REQ-492: steps click the chosen row Edit value, not the first one on the p
     assert.equal(await p.locator('[role=dialog]').count(), 1);
   } finally { await b.close(); }
 });
+// REQ-492 fail-first (q492r3 live run): Edit value opens the REQ-771 panel; the diagram is only in the wizard that Recalculate opens.
+test('REQ-492: steps press Recalculate in the Edit value panel to reach the wizard with the diagram', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(3000);
+    await p.setContent('<div><input type="checkbox" aria-label="Select Mine"><button id="e">Edit value</button><button>Build MVP</button></div>');
+    await p.evaluate(() => { document.getElementById('e').onclick = () => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = '<p>Edit value</p><button>Recalculate</button>'; d.querySelector('button').onclick = () => { d.innerHTML = '<div data-formula-diagram>d</div>'; }; document.body.append(d); }; });
+    await spec.steps(p, { uc: 'Mine' });
+    assert.equal(await p.locator('[role=dialog] [data-formula-diagram]').count(), 1);
+  } finally { await b.close(); }
+});

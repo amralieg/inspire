@@ -10,6 +10,9 @@ export const spec = {
     await rowOfUc(page, a.uc).getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
     const d = page.locator('[role=dialog]');
     await d.waitFor({ timeout: 20000 });
+    // REQ-771: Edit value opens the panel (Keep / Let me add manually / Recalculate) first; the formula diagram is in the wizard Recalculate opens.
+    const rc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click({ timeout: 10000 }); await page.waitForTimeout(3000); }
     for (let i = 0; i < 8; i++) {
       if (await d.locator('[data-formula-diagram]').count()) break;
       await d.getByRole('button', { name: /^Next/ }).first().click({ timeout: 5000 }).catch(() => {});
