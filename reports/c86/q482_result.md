@@ -1,0 +1,2 @@
+REQ-482 FIXED-ON-DEV 92c9a45ed already satisfied by e5aadc0a4 (Calculate value dialog body and footer BusyNote spinner + "Still working. N s so far." after 8 s), 52815e9d9/c2a6a4bd0 (bare #/build); test app/frontend/test/ui/busySweepDialogResults.test.mjs. Live walk on my-aws pending (build in progress).
+WAITING build my-aws finish dry-run build, install via drive_install.py as inspire-c98-q482, walk Calculate value at 1440x900 and 1280x800
