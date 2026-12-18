@@ -47,3 +47,4 @@ REQ-460 FAIL build v1.6.2-rc.9 (dev e5168e3f0) https://inspire-c98-wksec-8259555
 REQ-518 FAIL (unchanged, walker premise, see sr1 line)
 REQ-AUD-03 FAIL (unchanged, walker premise, see sr1 line)
 D-33 DONE on my-gcp: deleted App inspire-c98-wksec (DELETING, confirmed in list), schemas amrali_cat.c98_wksec_stage and amrali_cat.c98_wksec_locked (gone from SHOW), workspace folders walks_wksec and inspire-install-c98-wksec (gone). No MVP App or job was created (build never started). Refused deletes: none.
+DONE e3fd83f57
