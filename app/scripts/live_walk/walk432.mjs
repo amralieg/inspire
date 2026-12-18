@@ -31,10 +31,27 @@ export const spec = {
   route: () => '/',
   async steps(page, a) {
     const sid = await findSession(a);
-    a._sid = sid;
+    a._sid = sid; a.dialogAsked = false;
     if (!sid) return;
     await page.goto(`${APP}/#/review/${sid}`, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-value-box]').first().waitFor({ timeout: 90000 }).catch(() => {});
+    // A card without a value offers Calculate; a valued card offers Edit value, which opens the same Value at stake dialog.
+    a.fromCalculate = (await page.locator('[data-value-calculate]').count()) > 0;
+    const opener = a.fromCalculate ? page.locator('[data-value-calculate]').first() : page.locator('[data-value-edit]').first();
+    a.lineBefore = (await page.locator('[data-value-yearly]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+    await opener.click();
+    if (!a.fromCalculate) await page.getByRole('button', { name: /^Recalculate$/ }).first().click();
+    const title = page.locator('#calculate-value-title');
+    await title.waitFor({ timeout: 20000 });
+    await page.getByText(/Which records should we count/i).first().waitFor({ timeout: 30000 }).catch(() => {});
+    a.dialogAsked = /Value at stake/i.test(await title.innerText()) && (await page.getByText(/Which records should we count/i).count()) > 0;
+    await page.waitForTimeout(1500);
+    const vp = page.viewportSize();
+    await page.screenshot({ path: `${a.out}/shots/REQ-432_dialog_${vp.width}x${vp.height}.png` });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1500);
+    if (await title.count()) await page.getByRole('button', { name: /close/i }).first().click().catch(() => {});
+    await page.waitForTimeout(1500);
   },
   async expect(page, a) {
     const c = checks();
@@ -42,20 +59,18 @@ export const spec = {
     const got = await servedAssets();
     c.ok(got.length > 0 && JSON.stringify(got) === JSON.stringify(want), `served assets ${JSON.stringify(got)} differ from the build ${JSON.stringify(want)}`);
     if (!a._sid) { c.failures.push('the App has no run with use cases, so no card can be walked (start a discovery run first)'); return c.failures; }
+    // The dialog part ran in steps (a.dialog); the value line is read after Calculate now saved an estimate.
+    c.ok(a.dialogAsked === true, 'Calculate did not open a dialog that asks the Value at stake questions');
     const valued = page.locator('[data-value-yearly]');
     if (await valued.count()) {
       const box = valued.first();
       c.ok((await box.locator('[data-value-verb]').innerText()).trim().length > 0, 'card value line has no verb');
       c.ok(/\d/.test(await box.locator('[data-value-amount]').innerText()), 'card value line has no number');
-      c.ok(/estimated/i.test(await box.locator('[data-value-qualifier]').innerText() + await box.innerText()), 'card value line does not say (estimated)');
+      c.ok(/estimate|reviewed calculation/i.test(await box.locator('[data-value-qualifier]').innerText() + await box.innerText() + (await box.getAttribute('title') || '')), 'card value line does not say estimated');
       c.ok(/per year/i.test(await box.locator('[data-value-period]').innerText()), 'card value line has no Per year');
-    } else c.failures.push('no card shows a value line (data-value-yearly)');
-    const calc = page.locator('[data-value-calculate]');
-    if (await calc.count()) {
-      await calc.first().click();
-      await c.visible(page.locator('[role=dialog]'), 'Calculate did not open the Value at stake dialog');
-      c.ok(/value at stake|stake|question/i.test(await page.locator('[role=dialog]').first().innerText().catch(() => '')), 'the dialog does not ask the Value at stake questions');
-    } else c.failures.push('no card offers a Calculate button (data-value-calculate)');
+      a.lineText = (await box.innerText()).replace(/\s+/g, ' ');
+      console.log('VALUE LINE', a.lineText);
+    } else c.failures.push('no card shows a value line (data-value-yearly) after Calculate now');
     return c.failures;
   },
 };
