@@ -4,7 +4,7 @@ import { checks, main } from './rowwalk.mjs';
 const rows = {
   630: {
     id: 'REQ-630', title: 'Runs page: overall band, three aligned iconed boxes per run, Recent/Value sort',
-    route: () => '/#/runs',
+    route: () => '/#/start',
     async steps(page) { await page.waitForTimeout(6000); },
     async expect(page) {
       const c = checks();
@@ -33,7 +33,12 @@ const rows = {
   626: {
     id: 'REQ-626', title: 'Icons on wizard title, pills and choices',
     route: () => '/#/start',
-    async steps(page) { await page.waitForTimeout(3000); },
+    async steps(page) {
+      await page.waitForTimeout(3000);
+      await page.getByRole('button', { name: /Start New Discovery/i }).first().click();
+      await page.waitForSelector('[data-wiz-heading]', { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(1000);
+    },
     async expect(page) {
       const c = checks();
       const body = page.locator('body');
