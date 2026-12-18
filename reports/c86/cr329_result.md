@@ -1,0 +1,3 @@
+REQ-329 ON-DEV PARTIAL: origin/dev 13275e3df carries the REQ-319 helper in the inlined result-history source (commits 8e71393e0, e80ada8d6). Tests app/agent/tests/unit/a10_ports_test.py b1 (one-value Grouping refused in plain words, no NameError), b2 (many-value Grouping keeps its column), b3 (every inspire_* helper called is defined): 6 passed, 0 failed (python 3.13, pytest, one file). Not verified: that b1 to b3 are red on the commit before the helper was inlined (ran out of time), the notebook cmp/bundle checks and noCompanyNames (no code changed), and any live walk (NOT-WALKED).
+No app or agent commit was made.
+BLOCKED out of time budget before the red-before-fix proof; next step: run a10_ports_test.py b1 to b3 on the parent of e80ada8d6, then record ALREADY-ON-DEV.
