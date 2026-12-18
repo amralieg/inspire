@@ -5,7 +5,8 @@ export const spec = {
   id: 'REQ-089', title: 'Review & build: Measure impact is two decisions, one at a time; no separate one on earlier steps', needs: ['session'],
   route: (a) => `/#/build/${a.session}`,
   async steps(page, a) {
-    const btn = page.locator('[data-build-custom]').first();
+    // An unbuilt use case offers "Start Use Case MVP with Genie"; "Build custom" exists only beside a live MVP's next steps. Either opens the wizard.
+    const btn = page.locator('[data-build-custom], button:has-text("Start Use Case MVP with Genie")').first();
     await btn.waitFor({ state: 'visible', timeout: 90000 });
     await btn.click();
     await page.locator('[data-step-go]').first().waitFor({ timeout: 60000 });
