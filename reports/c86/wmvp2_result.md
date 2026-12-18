@@ -3,4 +3,10 @@ Build: origin/dev afa25caf1 (agent v1.6.2), dry-run release v1.6.2-rc.9 installe
 Fixture: neutral schema with customers and orders tables (3000 orders), read granted to the App service principal and to users.
 REQ-099 NOT-WALKED (needs a built MVP App).
 REQ-091 NOT-WALKED (needs two builds, one without an App).
-INSTALLING run 596570336243541 my-gcp
+INSTALL PASS: first installer run 596570336243541 failed only on App compute still STARTING; resubmitted once ACTIVE, run 212683473519389 TERMINATED SUCCESS (App inspire-c98-wmvp2, https://inspire-c98-wmvp2-8259555029405006.gcp.databricksapps.com).
+DISCOVER launched by walk run 830565630608861 (journey.mjs start, desktop, 12 rows J01..M01 PASS), session 1797594923071376133, Discover run 848354755870848, tables c98_data1410g.c98_wmvp2_fx.orders and customers. Walk results folder /Workspace/Users/amr.ali@databricks.com/c98wmvp2/walks/start_20261218T115321Z.
+Next: when Discover ends, build MVP #1 (App, journey mvp.mjs --session 1797594923071376133 --uc <title>) and MVP #2 without the App asset (wizard 'I will build it myself' notebook mode or a build with the App blocked; confirm in the Build page), then walk REQ-099 on the built MVP App (MoneyRule, PlanVersions, ReviewSection, ScenariosMode Save show Saving...) and REQ-091 (tick Apps on the Build page) at 1440x900 and 1280x800.
+Cleanup owed (D-33): App inspire-c98-wmvp2, workspace folder c98wmvp2, generated MVP Apps/jobs/dashboards/Genie spaces, schema c98_data1410g.c98_wmvp2_fx (list in it/created.txt).
+REQ-099 NOT-WALKED (needs a built MVP App).
+REQ-091 NOT-WALKED (needs two builds, one without an App).
+WAITING 848354755870848 my-gcp Discover run; then build MVP #1 and #2 with mvp.mjs as above
