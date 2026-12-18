@@ -899,22 +899,33 @@ def read_sample(genie=None) -> bool:
     return any(reads_sample(g) for g in genie or [])
 
 
-def counted_line(genie: list) -> str:
-    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table."""
-    if not genie:
+COUNT_ASK = re.compile(r"\b(?:how\s+many|how\s+much|count|total|number\s+of)\b", re.I)
+
+
+def sample_line(scope) -> str:
+    scope = scope or {}
+    if scope.get("scope") in (None, "", "all"):
         return ""
+    records = scope.get("records")
+    return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
+            if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
+
+
+def counted_line(genie: list, question: str = "", scope=None) -> str:
+    """One trailing line saying what the latest Genie count covered: the first-run sample it really read (its record count), or the whole table.
+    A count answered from the page context (no Genie call) reads the page's result tables, so it covers the first-run sample too (REQ-269)."""
+    if not genie:
+        return sample_line(scope) if COUNT_ASK.search(str(question or "")) else ""
     last = genie[-1] or {}
     scope = last.get("scope") or {}
     if read_sample([last]) and scope.get("scope") not in (None, "", "all"):
-        records = scope.get("records")
-        return (f"Counted over the first-run sample of {shell_sql.shown_number(int(records))} records."
-                if isinstance(records, int) and records > 0 else "Counted over the first-run sample.")
+        return sample_line(scope)
     named = FROM_TABLE.search(str(last.get("sql") or ""))
     label = plain_name(named.group(1).replace("`", "")) if named else ""
     return f"Counted over the whole {label} table." if label else "Counted over the whole table."
 
 
-def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None) -> str:
+def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: int = 0, listed=None, nouns=None, scope=None) -> str:
     text = drop_tables(text, genie)
     if not read_sample(genie):
         text = SAMPLE_LABEL.sub("", text)
@@ -925,7 +936,7 @@ def finish_text(text, question: str = "", key_numbers=None, genie=None, rows: in
     if not clashes and not notes and listed is not None:
         notes = [n for n in [listing_note(shaped, listed, key_numbers, nouns or DEFAULT_NOUNS)] if n]
     answer = with_scopes(shaped, clashes, notes) if shaped else shaped
-    line = counted_line(genie or []) if answer else ""
+    line = counted_line(genie or [], question, scope) if answer else ""
     return f"{answer}\n\n{line}" if line else answer
 
 
@@ -2009,8 +2020,10 @@ class Agent:
         if rows_as_bullets(content, answer_rows(turn)):
             content = bullets_to_table(content)
         turn.spoken = content
-        final = finish_text(content, job.get("question") or "", job.get("key_numbers"), job.get("genie") or [],
-                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]))
+        question = job.get("question") or ""
+        scope = self.shell.genie_scope(ws, who, job["page"]) if not job.get("genie") and COUNT_ASK.search(question) else None
+        final = finish_text(content, question, job.get("key_numbers"), job.get("genie") or [],
+                            listed=job.get("listed_total"), nouns=unit_nouns(job["page"]), scope=scope)
         print(f"[AGENT-ANSWER-SHAPE FIRED] page={turn.page_id} problems={len(problems)} rewritten={rewritten} "
               f"words={words_of(content)}->{words_of(final)}", flush=True)
         return final
