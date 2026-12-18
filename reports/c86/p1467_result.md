@@ -4,4 +4,5 @@ Created (D-33, to delete before DONE): App inspire-c98-p1467; schemas amrali_cat
 REQ-1467 BLOCKED not run yet: waiting for the install run
 REQ-578 BLOCKED not walked yet: waiting for the install run
 INSTALL PASS install run 907066720202330 (SUCCESS), probe run 37840406414667: App https://inspire-c98-p1467-8259555029405006.gcp.databricksapps.com, served asset index-D7awpZvy.js equals frontend/dist index; /api/defaults 200, agentVersion v1.6.2-rc.9, envSkipsSetupWizard true (autoSetup true). Fixture: schema amrali_cat_02.c98_p1467_fix (accounts, orders, support_tickets), read granted to the walk SP and the App SP.
-WAITING 1040071220586262 journey start walk (wizard to Discover launch) on my-gcp: when it ends, read results, then run --phase review, generation, and the REQ-578 walk
+JOURNEY PASS run 1040071220586262 (SUCCESS): J01, J02, W01..W09, M01 all PASS; discovery session 1797565115355958888 launched, discovery job run 856790492284122 (time to first use case 192 s).
+WAITING 856790492284122 discovery job running: when it ends, run mvp.mjs --session 1797565115355958888 (Build MVP, the generated use-case code), read the build and job runs for InspireOutcomeMissing, then the REQ-578 walk at 1440x900 and 1280x800, then clean up
