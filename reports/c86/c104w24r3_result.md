@@ -12,3 +12,4 @@ REQ-1296 BLOCKED ledger row is a coordination note ("walk620d WAITING run <id>; 
 REQ-1306 PASS (installability only) the row asks for an installable build; v1.6.2-rc.8 was built dry-run, installed through the workspace installer (job run 83974608716123 SUCCESS) and the App reached RUNNING / deployment SUCCEEDED; bundle's largest file inspire_lib.py is 4.7 MB; the ">50 MB" figure of the original block was NOT measured here
 Not worked on: REQ-1296 (no product check exists); the 50 MB size limit of REQ-1306 was not measured.
 D-33 cleanup: deleted App inspire-c98-c104w24 (state DELETING at 21:00Z, accepted), workspace folders c98c104w24, c98c104w24r1walks, c98c104w24r2walks, installed bundle /Workspace/Shared/inspire-ai/apps/inspire-c98-c104w24; no job of this task existed (installer runs are finished runs, no job object); ~/rcset_c104w24.json did not exist on this Arclet; no catalog created; nothing refused.
+DONE 21632cebf
