@@ -1,0 +1,4 @@
+REQ-786 PASS-BY-TEST (already satisfied on origin/dev 92c9a45ed): the ask "if the number of tables is 100+, the unsure are excluded" landed in db605e58f (REQ-785..788), in app/backend/lib/scopeClassify.js (OVER = 100, UNSURE_OUT "unsure, left out (over 100 tables)"; tables the person chose with Let me choose are never dropped; UI text in ClassifyTreeStep.jsx). Tests in app/backend/test/c35Classify.test.js: "REQ-786: with more than 100 tables an unsure table is Excluded" and "with 100 tables or fewer an unsure table is kept"; run on this branch: 6 pass, 0 fail. No code change, so no new fail-first test.
+REQ-786 NOT-WALKABLE whether a node is "unsure" is a model verdict that cannot be forced from the UI, so a live walk cannot reliably produce the case; the passing test is the proof. No install, App, job or other asset was created, so nothing to delete (D-33).
+The ledger row still says BUILDING: the coordinator can move it to DONE.
+DONE 92c9a45ed
