@@ -1,0 +1,7 @@
+c104w54s: REQ-603, REQ-605, REQ-609, REQ-614 are all on dev (code, tests); this branch adds live walks only (journey row REQ-603_classify_links, walk605.mjs, walk609.mjs). Lines: src +0 -0, tests/walks +80 -0.
+REQ-614 PASS dry-run release of dev a02fed1a7 (v1.6.2-rc.7-dry): asset files in the work folder share one inode with the sha cache (link count 2, inode 60345198), no -dry-b folder left; no UI surface.
+c104w54sr1 (carried): installer run 693929229281656 (v1.6.2-rc.7-dry, App inspire-c98-c104w54s, my-gcp) started 22:29Z by the previous session and was still RUNNING at 22:35Z; the earlier "UNKNOWN" state was this run, not a failure. No resubmit.
+c104w54sr2: run 693929229281656 TERMINATED SUCCESS on my-gcp; App inspire-c98-c104w54s ACTIVE.
+SETUP-SKIP PASS installed v1.6.2-rc.7-dry (dev a02fed1a7) on App inspire-c98-c104w54s (my-gcp, run 26520798321996): skip=true, no wizard text, assets index-BWby2VSo.js + index-BHxzpTyg.css, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx; shots SETUP-SKIP_desktop/laptop.png.
+REQ-605 PASS walk605.mjs run 160532452797375 on App inspire-c98-c104w54s (https://inspire-c98-c104w54s-8259555029405006.gcp.databricksapps.com), run 179763200485189534, Score/Value boxes centred under headers (8 px), 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx; shots REQ-605_desktop.png, REQ-605_laptop.png.
+REQ-609 PASS walk609.mjs run 886751667693072 same App and run, header counts row, equal cards, disclaimer + Why?, editable hours, both viewports, 0 console errors, 0 4xx/5xx; shots REQ-609_desktop.png, REQ-609_laptop.png.
