@@ -1,0 +1,2 @@
+REQ-551 DUPLICATE scratch/c98_q551 Superseded by REQ-552..557: REQ-551 is an audit ask (review every recorded chat, find gaps, report findings). The report was delivered (state REPORTED, rc_work/c24_audit/report.md) and every gap it found became its own ledger row, REQ-552, REQ-553, REQ-554, REQ-555, REQ-556, REQ-557 (verified present in app/docs/requirements/ledger.md on origin/dev 4b8715de2). No REQ-551 code exists or is needed; git log origin/dev --grep REQ-551 shows no earlier attempts. Not walkable: no UI behaviour. No apps, jobs or other assets created.
+DONE cc281fe45
