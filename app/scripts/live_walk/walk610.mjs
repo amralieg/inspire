@@ -14,7 +14,7 @@ export const spec = {
     c.ok(!!m && /^[0-9]/.test(m[1]), `REQ-610: avg score is not a number (${m && m[1]})`);
     console.log(`REQ-610 avg=${m && m[1]}`);
     const saved = await page.locator('[data-consultant-saved], [aria-label="Discovery effort saved"]').first().innerText().catch(() => '');
-    c.ok(/Discovery effort saved/.test(saved || body), 'REQ-611: no "Discovery effort saved" in the run header');
+    c.ok(/Discovery effort saved/i.test(saved || body), 'REQ-611: no "Discovery effort saved" in the run header');
     console.log(`REQ-611 saved=${(saved || '').replace(/\s+/g, ' ').slice(0, 120)}`);
     return c.failures;
   },

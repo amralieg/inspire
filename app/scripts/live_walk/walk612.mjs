@@ -28,12 +28,18 @@ export const spec = {
     await page.locator('[data-wiz-step=tree]').waitFor({ state: 'visible', timeout: 60000 }); await page.waitForTimeout(4000);
     await includeExcluded(page, tables); await settle(page, 1500);
     for (let k = 0; k < 8 && (await step(page)) !== 'filters'; k++) await next(`to-filters-${k}`);
-    this.reached = await step(page);
+    this.reached = await step(page); this.out = a.out;
     await page.screenshot({ path: `${a.out}/shots/REQ-612_${a.viewport || page.viewportSize().width}_filters.png` }).catch(() => {});
   },
   async expect(page) {
     const c = checks();
     c.ok(this.reached === 'filters', `the wizard never reached the Filters step (step=${this.reached})`);
+    // The Filters step shows the collapsed "Focus on part of your data" row: open it, then pick the Describe card.
+    const focusRow = page.getByRole('button', { name: /Focus on part of your data/ }).first();
+    if (await focusRow.count() && (await focusRow.getAttribute('aria-expanded')) !== 'true') { await focusRow.click(); await settle(page, 1500); }
+    const describeCard = page.getByText('Describe what to keep', { exact: true }).first();
+    if (await describeCard.count()) { await describeCard.click(); await settle(page, 1500); }
+    await page.screenshot({ path: `${this.out || '.'}/shots/REQ-612_${page.viewportSize().width}_describe.png` }).catch(() => {});
     await c.visible(page.getByText('Describe the rows to keep'), 'REQ-612: Describe focus ("Describe the rows to keep") missing');
     await c.visible(page.getByText('Name the use cases for'), 'REQ-612: Advanced row "Name the use cases for" missing');
     const ta = page.locator('#describe-focus-text');
