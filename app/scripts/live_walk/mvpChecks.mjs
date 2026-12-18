@@ -23,6 +23,24 @@ export function mvpAssetsGreen({ body = '' }) {
   const bad = ASSET_BAD.exec(text);
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}"` };
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
-  if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}` };
+  // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
+  const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
+  if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}`, seen: missing.map((n) => `${n} seen: ${seen(n)}`).join('; ') };
   return { rag: 'PASS' };
+}
+
+// REQ-528b: the person never picks the App's storage. `steps` is what each wizard step showed: its radio/checkbox names and its text.
+// The storage step (APP_STORAGE_LABEL) must offer no storage choice, and some step must say which storage Inspire decided (Lakebase, else Delta, with the reason).
+// The warehouse row sits in the Look step; the decided-storage line is the "App storage" row of the Build step summary (appStorageText).
+const STORAGE_STEP_TITLE = /SQL warehouse for the App|App storage/;
+const STORAGE_CHOICE = /lakebase|delta|stor(?:age|es?)\b|fast pages/i;
+const STORAGE_DECIDED = /Fast pages \(Lakebase\)|Delta, because|Delta tables \(|Inspire decides/;
+export function mvpStorageStep({ steps = [] }) {
+  const step = steps.find((s) => STORAGE_STEP_TITLE.test(s.text));
+  if (!step) return { rag: 'FAIL', cause: 'storage step not reached: no step titled "SQL warehouse for the App" or showing an "App storage" row' };
+  const choice = steps.flatMap((s) => s.radios).filter((n) => STORAGE_CHOICE.test(n));
+  if (choice.length) return { rag: 'FAIL', cause: `storage choice offered: ${choice.join(', ')}` };
+  const line = steps.map((s) => STORAGE_DECIDED.exec(s.text)).find(Boolean);
+  if (!line) return { rag: 'FAIL', cause: 'no line says which storage Inspire decided' };
+  return { rag: 'PASS', decided: line[0] };
 }

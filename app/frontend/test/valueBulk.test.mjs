@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { VALUE_BULK_WORKERS, autoValueItems, failedReasons, isCalculated, runBulk, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
+import { VALUE_BULK_WORKERS, autoValueItems, needsAutoValue, failedReasons, isCalculated, runBulk, splitByValue, runProgress, valueWorker } from '../src/lib/valueBulk.js';
 
 const { useCaseOf } = createRequire(import.meta.url)('../../backend/lib/valueTotals.js');
 
@@ -186,4 +186,30 @@ test('bulk run: each done item is saved with its review stamped, and a reload re
   for (const p of puts) assert.equal(p.answers.plan.review.accepted_amount, 25700, 'the same review stamp the card save sends');
   const reloaded = Object.fromEntries(puts.map((p) => [p.id, { yearly: { total: { unit: 'USD', amount: 25700 }, calculated: true }, answers: p.answers }]));
   assert.deepEqual(splitByValue([{ id: 'A', tracking_id: 'A' }, { id: 'B', tracking_id: 'B' }], reloaded).none, []);
+});
+
+// REQ-472 (fix472): every auto-calculated value carries the LLM review. A provisional estimate whose review failed (no model) and a value whose data changed
+// (stale) join the queue again, so the same case-plan review runs on them; a reviewed value and a value a person typed or saved do not.
+test('REQ-472: a provisional estimate with no model review and a stale value are queued again, a reviewed or person value is not', () => {
+  const row = (answers, yearly = {}) => ({ yearly: { total: { unit: 'USD', amount: 200000 }, ...yearly }, answers: { shape: 2, ...answers } });
+  const saved = {
+    PROV: row({ origin: 'auto', plan: { review: { approved: false, model: null, reason: 'The AI reviewer gave no usable review.' } } }),
+    STALE: row({ origin: 'auto', plan: { review: { approved: true, model: 'm' } } }, { stale: true }),
+    DONE: row({ origin: 'auto', plan: { review: { approved: true, model: 'm' } } }),
+    DENIED: row({ origin: 'auto', plan: { review: { approved: false, model: 'm', reason: 'too high' } } }),
+    TYPED: row({ manual: { amount: 5 } }, { manual: { amount: 5 } }),
+    PERSON: row({ origin: 'person', plan: { review: { approved: false, model: null } } }, { stale: true }),
+  };
+  assert.deepEqual(autoOf(ucs(Object.keys(saved)), saved), ['PROV', 'STALE'], 'the reviewer that said no is a review; a typed or person-saved value is never overwritten');
+  assert.equal(needsAutoValue(saved.PROV), true);
+  assert.equal(needsAutoValue(undefined), true);
+});
+
+test('REQ-472: a bulk save is marked auto, so a later stale or review-less read re-queues it and never a person-saved one', async () => {
+  const puts = [];
+  const post = async (route) => (route.endsWith('/preview') ? { yearly: { total: { unit: 'USD', amount: 25700 } } } : { plan: { model: 'm', drivers: [], review: { approved: false, model: null, reason: 'no usable review' } } });
+  const save = async (id, table, answers) => { puts.push(answers); return { yearly: { total: { unit: 'USD', amount: 25700 } }, answers }; };
+  await runBulk({ items: [{ id: 'A', table: 't' }], worker: valueWorker({ apiPostJson: post, inspireDatabase: 'c.s', warehouseId: 'w', sessionId: 1, save }) });
+  assert.equal(puts[0].origin, 'auto');
+  assert.deepEqual(autoOf(ucs(['A']), { A: { yearly: { total: { amount: 25700 } }, answers: puts[0] } }), ['A'], 'its review has no model: it is reviewed again');
 });
