@@ -1,0 +1,3 @@
+REQ-128 step 1: origin/dev already satisfies the row. Fix 1a6a6e12f (metric views hidden from Data Filters, Launch table picker, Discover scans) with fail-first tests 2bd47993e; app/backend/test/metricViews.test.js passes 4/4 on afa25caf1.
+Live proof: scratch release v1.6.2-rc.1 built (dry run) from origin/dev afa25caf1; installer run 935551407573521 submitted on my-adp for scratch App inspire-c98-q128 (catalog schema in an existing writable catalog). Walk (1440x900, 1280x800) follows after the install.
+WAITING 935551407573521 my-adp when the installer run is SUCCESS: confirm the App inspire-c98-q128 is up and no job of its service principal runs, walk REQ-128 at both viewports, then delete the App and installer artifacts (D-33)
