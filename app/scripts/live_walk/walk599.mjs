@@ -12,8 +12,13 @@ export const spec = {
     const m = /^#\/demo\/([^/]+)/.exec(await page.evaluate(() => location.hash));
     if (!m) throw new Error('demo did not open');
     await page.evaluate((h) => { location.hash = h; }, `#/demo/${m[1]}/review`);
-    await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().waitFor({ state: 'visible', timeout: 60000 });
-    await page.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
+    // The demo run has every MVP built, so rows read Open MVP: tick the first row and open the wizard from the bulk bar ("Build MVP for 1") (ValueBulkBar.jsx).
+    const rowBtn = page.getByRole('button', { name: /^(Re)?build MVP$/i }).first();
+    if (await rowBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)) await rowBtn.click();
+    else {
+      await page.getByRole('checkbox', { name: /^Select /i }).first().check({ timeout: 60000 });
+      await page.getByRole('button', { name: /^Build MVP for \d+/i }).first().click({ timeout: 20000 });
+    }
     const dlg = page.locator('[role=dialog]').first();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
     a.texts = [];
@@ -32,9 +37,9 @@ export const spec = {
     console.log('CHECKED', JSON.stringify(a.checked));
   },
   async expect(page, a) {
-    const c = checks(); const all = a.texts.join(' ');
+    const c = checks(); const texts = a.texts || []; const all = texts.join(' ');
     c.ok(/each person sees only their own rows|each person signs in as themselves|opens as each viewer/i.test(all), 'REQ-599: wizard never shows the per-user (each viewer) access wording');
-    c.ok(!/everyone sees the same rows/i.test(a.texts.filter((t) => /who sees which rows/i.test(t)).map((t) => (t.match(/who sees which rows.{0,80}/i) || [''])[0]).join(' ')), 'REQ-599: access line reads shared rows');
+    c.ok(!/everyone sees the same rows/i.test(texts.filter((t) => /who sees which rows/i.test(t)).map((t) => (t.match(/who sees which rows.{0,80}/i) || [''])[0]).join(' ')), 'REQ-599: access line reads shared rows');
     return c.failures;
   },
 };
