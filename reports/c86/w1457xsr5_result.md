@@ -19,4 +19,4 @@ REQ-1457_desktop FAIL desktop viewport 1440x900, run 116364505484199, same App: 
 Viewports per app/scripts/live_walk/walklib.mjs: desktop 1440x900, laptop 1280x800.
 D-33 cleanup done on my-gcp: App inspire-c98-w1457xs deleted (apps get: does not exist), workspace folder c98w1457xs deleted, walk folders w1457xsr2j_*, w1457xsr3w_*, w1457xsr4w_* deleted (listing shows none left). Nothing refused. Granted CREATE_SCHEMA on the scratch catalog to the walk identity (w1457xsr4) remains; not reverted (a grant, not an asset).
 Not worked: a walker fix for the must-keep leg (walk1457.mjs no-next after the second plan) and a third walk; brief says FAIL, not rerun.
-DONE ea17f0b25
+DONE b5d577895b1ab37fc763b2eedb35674bff77bd60
