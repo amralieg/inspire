@@ -11,4 +11,4 @@ a run skips a chosen table the App cannot read ... (must-exclude) | BLOCKED | th
 Lines: src +4/-2 (hand edits), generated golden +216/-67; tests +0/-0.
 Pre-push: noCompanyNames 11 pass; notebook cmp equal; bundle script leaves no diff.
 Created apps/jobs/dashboards: none.
-BLOCKED must-exclude test is stale against REQ-826 (see row above); other four PASS
+BLOCKED must-exclude test in personReads.test.js is stale against REQ-826 wording; other four fixed at 141b233
