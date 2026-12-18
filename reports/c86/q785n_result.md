@@ -1,0 +1,6 @@
+REQ-785 ON-DEV code already on origin/dev (22e2b692a): merges 441bb3250 and d008f24cb give the "Sorting N items left" pace line, "Stop and let me choose" (Next unlocks, pending tables become "not sorted, left out") and no time lock; earlier result c98_q785 (92c9a45ed) says the same. Missing: the live walk. The earlier c35Classify.ui.test.mjs line-119 flake is a test read one render after the click (stopNow sets answer and resting in one batch; onReady fires in an effect), not a user-visible lock; no code change.
+REQ-785 BUILD dry-run release v1.6.2-rc.7 built from dev 22e2b692a, leak scan 0 hits; installer run 790914729105447 on my-aws, scratch App inspire-c98-q785n, folder c98q785n, catalog amr_ali_cat.
+REQ-785 1440x900 BLOCKED not walked yet: install pending.
+REQ-785 1280x800 BLOCKED not walked yet: install pending.
+Created for cleanup (D-33): App inspire-c98-q785n, workspace folder /Users/amr.ali@databricks.com/c98q785n, a schema inside amr_ali_cat from the installer.
+WAITING 790914729105447 my-aws on SUCCESS: open inspire-c98-q785n, run Discovery then Classify, screenshot REQ-785 at 1440x900 and 1280x800 while "Sorting N items left" shows, click Stop and let me choose, check Next unlocks; then delete the App, folder, schema and write DONE <sha>
