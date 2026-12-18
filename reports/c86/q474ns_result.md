@@ -6,3 +6,4 @@ Caveat: the walker accepts the first AI-named factor (FX-97 replaced the single 
 Correction: q474r8_result.md ends "DONE 8591e8ac4", a SHA that does not exist on the remote (git cat-file fails; ls-remote has no such ref). The real r8 tip is 28d62785f.
 D-33: App, workspace folders and installer bundle folder were deleted by q474r8. Not deleted: the installer's schema in amr_ali_cat (not tied to this App; no deletion by guess). This session created nothing on any workspace.
 Not worked: Medium and below.
+DONE 08f21547b
