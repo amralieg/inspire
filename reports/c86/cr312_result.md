@@ -1,0 +1,5 @@
+REQ-312 ALREADY-ON-DEV e80ada8d6 (origin/dev 89c69dc31): fix landed in the rc.2 squash (message names REQ-312). Tests run locally: app/backend/test/backendPaths.test.js 3 pass / 1 env-fail (Swagger asset test needs backend/node_modules, not installed here; unrelated to REQ-312; the REQ-298/312 guard test "every pinned asset reaches the workspace through the release assets" passes); app/agent/tests/unit/v198_notebook_assets_out_test.py 11 passed (pins include prompts, release build lists every asset, missing installed asset names the installer); app/installer/test/test_c51_agent_files.py 10 passed.
+Why no App change: prompts.json deliberately ships through the release assets tarball (check_notebook_assets in app/installer/release.py fails closed), keeping the App zip under 10 MB; the guard asserts APP_FILES excludes it.
+Live walk: NOT-WALKED (no code change; row needs no walk). Nothing created on Databricks (D-33: none to delete).
+Extra test added: none (existing tests above already cover the behaviour and fail if a pin or asset is dropped).
+DONE 92efd7bdc
