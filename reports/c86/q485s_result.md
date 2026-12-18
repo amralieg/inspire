@@ -3,4 +3,4 @@ Branch scratch/c98_q485s from origin/dev 4b8715de2. No earlier scratch/c98_q485 
 REQ-485 NOT-WALKABLE 4b8715de2 already satisfied on dev: fixes 19faf5906 (display + source), 0535ae7ac (notebook side), 58ff416f9 (Results row), tests d43743ead, 8dfa8772c. Proof is the browser UI test, not a live install: test/ui/fx87CardValueCta.ui.test.mjs PASS at 1280 and 1440 (below-bar card: one value CTA, Calculate box inside the card, plain reason), fx87RenamePencil.ui.test.mjs PASS (2 tests), fx87BelowBarReason.test.mjs PASS (2), c32ResBoxes.test.mjs PASS (6), noCompanyNames PASS (11), notebook cmp OK, bundle-agent-notebook leaves no diff.
 Not done: a live walk on an installed scratch App on my-aws. A below-bar card needs a finished discovery run with a use case that fails the quality bar, which an install plus run does not fit in this budget. The python test fx87_below_bar_text_test.py was not run here (no pytest on this worker); the coordinator's serverless CI covers it.
 No code changed, so no fail-first test was added.
-DONE 4b8715de2
+DONE f062639db
