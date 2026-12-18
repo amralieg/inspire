@@ -1,0 +1,33 @@
+// REQ-570: the overall documents are Excel, PDF and PowerPoint; the infographic is offered per use case only. Opens the first run of #/runs, then Review > Overview > Documents > Generate.
+// Usage: (no args) rows REQ-570_<viewport>, shots/REQ-570_<viewport>.png. Nothing is generated.
+import { checks, main } from './rowwalk.mjs';
+const offered = (page) => page.locator('[data-doc-kind]').evaluateAll((l) => l.map((x) => x.dataset.docKind).sort());
+export const spec = {
+  id: 'REQ-570', title: 'Overall documents are Excel, PDF, PowerPoint; infographic per use case only', needs: [],
+  route: () => '/#/runs',
+  async steps(page, a) {
+    await page.getByRole('button', { name: /^Open$/ }).first().click({ timeout: 30000 });
+    await page.getByRole('tab', { name: /^Overview/ }).first().waitFor({ timeout: 60000 });
+    await page.getByRole('tab', { name: /^Overview/ }).first().click();
+    await page.locator('[data-overview-panel=documents]').click(); await page.waitForTimeout(2000);
+    a.overallCards = await page.locator('[data-overall-doc]').evaluateAll((l) => l.map((x) => x.dataset.overallDoc).sort());
+    await page.locator('[data-overall-doc] button', { hasText: 'Generate' }).first().click();
+    await page.locator('[role=dialog]').first().waitFor({ state: 'visible', timeout: 20000 });
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: `${a.out}/shots/REQ-570_dialog_overall_${page.viewportSize().width}.png` }).catch(() => {});
+    a.overallKinds = await offered(page);
+    const each = page.locator('[data-doc-scope=each]'); a.eachScope = await each.count();
+    if (a.eachScope) { await each.click(); await page.waitForTimeout(800); a.eachKinds = await offered(page); }
+    console.log('REQ570 ' + JSON.stringify({ cards: a.overallCards, overall: a.overallKinds, each: a.eachKinds, url: page.url().replace(/^https?:\/\/[^#]*/, '') }));
+  },
+  async expect(page, a) {
+    const c = checks();
+    c.ok(['pdf', 'pptx', 'xlsx'].every((k) => (a.overallKinds || []).includes(k)), `overall wizard lacks Excel/PDF/PowerPoint: ${a.overallKinds}`);
+    c.ok(!(a.overallKinds || []).includes('infographic'), `overall wizard offers infographic: ${a.overallKinds}`);
+    c.ok(!(a.overallCards || []).includes('infographic'), `overall cards include infographic: ${a.overallCards}`);
+    c.ok(a.eachScope > 0, 'no Each use case scope');
+    c.ok((a.eachKinds || []).includes('infographic'), `Each use case does not offer infographic: ${a.eachKinds}`);
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
