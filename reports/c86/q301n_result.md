@@ -1,5 +1,0 @@
-REQ-301 STEP1 origin/dev 462bccec2 already holds the fix (landed in e80ada8d6): sourceAccess.js owner by identity id, inspireImplement.js audience granted own objects only; backend/test/appReadsOwnerSources.test.js 3/3 pass on scratch/c98_q301n (branch = origin/dev, no code change needed).
-REQ-301 BUILD dry-run release v1.6.2-rc.4 built from origin/dev 462bccec2, leak scan 0 hits; installer run 733893394576108 submitted on my-aws.
-CREATED (D-33, delete before DONE): App inspire-c98-q301n (my-aws), workspace folder /Users/<me>/c98q301n/v1.6.2-rc.4, install schemas the installer creates in catalog amr_ali_cat. Leftover from the earlier attempt on my-uae (not mine): App inspire-c98-q301, run 459989991701861.
-NEXT walk: owner opens the App, build grants, no missing-grant dialog for the owner; 1440x900 and 1280x800; screenshots per viewport; settings ~/rcset_q301n.json.
-WAITING 733893394576108 my-aws wait for installer run SUCCESS, then walk scratch App inspire-c98-q301n at 1440x900 and 1280x800 for REQ-301 (owner sees no missing-grant dialog), delete App and schemas, write the REQ-301 row line, DONE
