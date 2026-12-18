@@ -4,4 +4,4 @@ REQ-148 desktop 1440x900 PASS (evidence from q148r6, not re-walked here): build 
 REQ-148 laptop 1280x800 PASS (evidence from q148r6, not re-walked here): same build and App, B04/B05 PASS run 149915972057387, Genie Agent Live, 0 console errors, no 4xx/5xx.
 Not re-walked: a fresh walk needs a new install plus a multi-hour pipeline and MVP build, and the q148r6 walk already covers both viewports on a build containing the fix. Screenshots named REQ-148 do not exist: q148r6 shots were named B04_open_mvp_* and were deleted with its workspace folder (D-33). Limit: the build job's own task output was empty, so the build log was never read; the proof is the Live Genie Agent asset and the zero-match grep.
 D-33: nothing created by this session (no App, job, alert, dashboard or Genie space). Open from q148r6 for Amr: schemas amr_ali_cat._inspire and amr_ali_cat._inspire_live_walk_ai006uc004 not dropped (destructive, shared). Not worked: Medium and below (B06 expects Dashboard and Alert).
-DONE 3d9ab1fa0
+DONE 19fc361b7
