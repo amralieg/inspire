@@ -7,3 +7,4 @@ REQ-560-DEMO_desktop PASS run 988051566728747 my-aws, build v1.6.2-rc.9 (dry-run
 REQ-560-DEMO_laptop PASS run 988051566728747 my-aws, 1280x800, same checks, console=0 page=0 4xx/5xx=0; shot REQ-560-DEMO_laptop.png
 REQ-560 PASS 2f991045d (walker fix; product unchanged, dev already satisfies the row)
 Deleted (D-33): App inspire-c98-q560 (state DELETING), workspace folders c98q560 and walks_q560. The q560 schema in amr_ali_cat did not exist (nothing to delete). Not committed: screenshots (in the workspace export, now deleted).
+DONE 9f449c14b
