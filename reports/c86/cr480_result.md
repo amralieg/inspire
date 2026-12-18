@@ -6,3 +6,4 @@ REQ-480 NOT-WALKED: no live walk (row is already on dev and covered by tests; th
 No code change, so no notebook regeneration or npm run build was needed.
 Env notes: GitHub rate-limited the clone, so the repo was seeded from a sibling clone; its origin/dev was 13275e3df and a fresh fetch from GitHub failed (unpack-objects), so dev may have moved. The coordinator should rebase before merging if it did.
 APP none
+DONE 5e98aab0e
