@@ -1,0 +1,2 @@
+REQ-593 DUPLICATE scratch/c98_q593 db332793a umbrella row: its 38 todos (req593_todos.md, req593_amr_verbatim.md) are not in the repo and were split into the tracked sub-rows REQ-593a, 593b (superseded by 593d), 593c, 593d, 593e, 593f, 593g, 593g-2 (ledger.md lines 1046-1051, 1071-1072) plus REQ-AUD-04; origin/dev has 201 REQ-593 commits (e.g. e21f599ea REQ-593a unreadable-table fix). No separate deliverable or acceptance check exists on the umbrella; no code change, so no live walk and nothing created to delete (D-33).
+DONE db332793a
