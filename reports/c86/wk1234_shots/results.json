@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-1234",
+ "title": "Next on the table tree step keeps the Discover wizard open",
+ "app": "https://inspire-c98-wk1234-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-18T01:57:19.636Z",
+ "rows": [
+  {
+   "id": "REQ-1234_desktop",
+   "viewport": "desktop",
+   "title": "Next on the table tree step keeps the Discover wizard open",
+   "failures": [],
+   "shot": "shots/REQ-1234_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-1234_laptop",
+   "viewport": "laptop",
+   "title": "Next on the table tree step keeps the Discover wizard open",
+   "failures": [],
+   "shot": "shots/REQ-1234_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-18T01:58:38.138Z"
+}
