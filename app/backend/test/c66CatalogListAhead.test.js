@@ -65,5 +65,6 @@ test('grant reads end at the deadline: read catalogs keep their state, the rest 
   const granted = await spGrantedCatalogs(dbFetch, 'h', 'sp-token', 'sp', listed, Date.now() + 100, null, ahead);
   assert.ok(Date.now() - started < 400, `the answer came at the deadline, not after every read (${Date.now() - started} ms)`);
   assert.equal(granted.truncated, true);
+  assert.equal(granted.late, true, 'a read stopped by the deadline says so, so the picker labels its answer partial (RC11K3-K01-01)');
   assert.ok(granted.names.size > 0 && granted.names.size < TOTAL, `some catalogs read, not all (${granted.names.size})`);
 });

@@ -62,7 +62,8 @@ async function spGrantedCatalogs(dbFetch, host, token, principal, listed = null,
     names.set(key(c.name), { name: c.name, missing, inspireReadable: reads === false && held.has('USE_CATALOG') ? null : reads, schemasDecide: reads === false && held.has('USE_CATALOG') }); // RC3-W2b-04: USE CATALOG only (the install catalog is granted per schema): the schema rows decide
   });
   if (cut && ahead && ahead.stop) ahead.stop();
-  return { names, truncated: Boolean(listed.truncated) || cut };
+  // RC11K3-K01-01: `late` says the reads stopped at the time budget (the listing itself may be whole), so the picker labels the answer partial.
+  return { names, truncated: Boolean(listed.truncated) || cut, late: cut };
 }
 
 // REQ-471: a metastore of hundreds of catalogs is listed a page (about 60) at a time, one page after the other, and the grant reads used to start only

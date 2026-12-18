@@ -1966,7 +1966,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
       const permission = partialPermission(offered, SP_CLIENT_ID, picked.length ? picked : null);
       const browseOnly = unreadableCatalogs.map((c) => inspireStateOf(c, granted));
       return res.json({ catalogs: [...offered, ...browseOnly].sort((a, b) => a.name.localeCompare(b.name)), source, spGrants: true, truncated: truncatedByRest(restCut, byName, countAfterRest),
-        ...(permission ? { permissions: [permission] } : {}) });
+        ...(permission ? { permissions: [permission] } : {}), ...(granted.late ? PICKER_PARTIAL : {}) });
     }
     res.json({
       catalogs: withUnreadable(catalogs).map((c) => ({ ...c, inspire_readable: null })),
