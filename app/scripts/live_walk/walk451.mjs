@@ -18,16 +18,19 @@ export const spec = {
     const fold = d.locator('details[data-story-numbers]');
     // Page by the data-wizard-page marker (as the UI tests' goTo does): settle on a page, stop at the Value story page (story:draft), else press Next and wait for the marker to change. A fixed wait paged past the story page.
     const marker = d.locator('[data-wizard-page]').first();
+    // The dialog reopens where the saved value left off (often Terms and accept, past the story), so steer by the stepper: Back when past Value story, Next when before it.
+    const stepIdx = () => d.locator('ol[aria-label="Steps"] li').evaluateAll((lis) => ({ at: lis.findIndex((l) => l.getAttribute('aria-current') === 'step'), story: lis.findIndex((l) => /Value story/.test(l.textContent || '')) }));
     for (let i = 0; i < 24; i++) {
       await marker.waitFor({ timeout: 120000 });
       const at = await marker.getAttribute('data-wizard-page');
       if (await d.locator('[data-wizard-page="story:draft"]').count()) break;
+      const { at: cur, story } = await stepIdx();
       const calc = d.getByRole('button', { name: /^Calculate now$/ });
-      if (await calc.count() && await calc.first().isEnabled()) await calc.first().click();
-      const next = d.getByRole('button', { name: /^Next/ }).first();
-      await next.waitFor({ state: 'visible', timeout: 120000 });
-      await page.waitForFunction((el) => !el.disabled, await next.elementHandle(), { timeout: 120000 }).catch(() => {});
-      await next.click();
+      if (cur < story && await calc.count() && await calc.first().isEnabled()) await calc.first().click();
+      const nav = d.getByRole('button', { name: cur > story ? /^Back/ : /^Next/ }).first();
+      await nav.waitFor({ state: 'visible', timeout: 120000 });
+      await page.waitForFunction((el) => !el.disabled, await nav.elementHandle(), { timeout: 120000 }).catch(() => {});
+      await nav.click({ timeout: 60000 });
       await page.waitForFunction((p) => { const e = document.querySelector('[role=dialog] [data-wizard-page]'); return document.querySelector('[role=dialog] [role=alert]') || (e && e.getAttribute('data-wizard-page') !== p); }, at, { timeout: 120000 });
     }
     await fold.first().waitFor({ state: 'attached', timeout: 30000 });
