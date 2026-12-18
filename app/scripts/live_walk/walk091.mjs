@@ -1,12 +1,14 @@
 // REQ-091: on the Build page, ticking "Apps" lists only builds that have an App; unticking restores the list.
 // Usage: --session <run id> --with "<title of the build WITH an App>" --without "<title of the build WITHOUT an App>"
 import { checks, main } from './rowwalk.mjs';
+// The top nav reads "04 Build" (number prefix), so the tab name is matched with the optional number.
+export const BUILD_TAB = /^(?:\d+\s*)?Build\b(?! MVP)/;
 export const spec = {
   id: 'REQ-091', title: 'Build page: tick Apps lists only builds with an App', needs: ['session', 'with', 'without'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page) {
     await page.waitForTimeout(4000);
-    const tab = page.getByRole('tab', { name: /^Build/ }).or(page.getByRole('link', { name: /^Build\b/ })).or(page.getByRole('button', { name: /^Build\b(?! MVP)/ }));
+    const tab = page.getByRole('tab', { name: BUILD_TAB }).or(page.getByRole('link', { name: BUILD_TAB })).or(page.getByRole('button', { name: BUILD_TAB }));
     await tab.first().click({ timeout: 30000 });
     await page.waitForTimeout(4000);
   },
