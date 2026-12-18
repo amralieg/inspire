@@ -3,4 +3,4 @@ REQ-528 NOT-WALKABLE the Build wizard App step opens only from a finished discov
 INSTALL PASS v1.6.2-rc.9 dry-run build from db332793a, installer run 538790083494114 SUCCESS on my-adp, scratch App inspire-c98-q528 RUNNING.
 SMOKE PASS walk run 559790611676534 (smoke.mjs): home at desktop 1440x900 and laptop 1280x800, light and dark, status 200, 0 console errors, 0 page errors, no 4xx/5xx; wide and phone also PASS. Screenshots HOME_desktop_light.png, HOME_laptop_light.png (in the run's workspace folder c98-q528-walks).
 D-33 cleanup: deleted App inspire-c98-q528 (owned_cleanup.py). Left in place, not deleted (folders, outside the D-33 list): workspace folders c98-q528-install and c98-q528-walks under the user folder. No job, alert, dashboard or Genie space was created. Local drive_install.py poller may still run; a pkill of it was denied and not retried.
-DONE 48e5a8667
+DONE 8d68d6c04
