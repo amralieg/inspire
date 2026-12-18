@@ -1,15 +1,21 @@
 // REQ-474 walk: the Value dialog shows the AI's likely value on the Kinds page ("Likely value (AI): ...") and, when the AI judges the
 // use case macro-sensitive, an Economic trend factor with an Include box (unticked) on the Factors step; ticking it re-previews.
-// Usage: --session <run id> --uc <use case title whose value the AI can estimate>. Missing line or box is FAIL (a use case with no trend shows
+// Usage: --session <run id> [--uc <use case title; default the first sales-like one> whose value the AI can estimate>. Missing line or box is FAIL (a use case with no trend shows
 // neither, so pick one that is macro-sensitive, e.g. sales).
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 export const LIKELY = /^Likely value \(AI\): .*\d/;
 export const spec = {
-  id: 'REQ-474', title: 'Value dialog: AI likely value and Economic trend factor', needs: ['session', 'uc'],
+  id: 'REQ-474', title: 'Value dialog: AI likely value and Economic trend factor', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    if (!a.uc) { // no --uc: list the titles from the row checkboxes ("Select <title>") and take the first sales-like one, else the first
+      const names = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((es) => es.map((e) => (e.getAttribute('aria-label') || '').replace(/^Select /, '')));
+      console.log('USE CASE TITLES: ' + JSON.stringify(names));
+      a.uc = names.find((n) => /sales|revenue|demand|pric|forecast/i.test(n)) || names[0];
+    }
+    console.log('USE CASE PICKED: ' + a.uc);
     await page.getByText(a.uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
