@@ -1,0 +1,3 @@
+REQ-464 PASS-BY-PRIOR-FIX scratch/c98_q464 92c9a45ed already satisfied on origin/dev: per-card glow landed in 3d5696f0e (ValueBox data-value-calculating, index.css value-calculating-glow with reduced-motion ring, ResultsPage bulkWorking) and pinned by 2de3b1c56 (app/frontend/test/ui/c24BulkGlow.test.mjs); that file run on origin/dev 92c9a45ed: 3 pass, 0 fail. The "top page progress" half of the ask is superseded by REQ-467 (ledger: "supersedes FX-57 top bar ... per-card glow kept"), so no code change.
+REQ-464 NOT-WALKABLE the glow shows only while a bulk value run is calculating real use cases of a completed run; a fresh scratch install has none, so the passing test on origin/dev is the proof. No App, job or other asset created (D-33: nothing to delete).
+DONE 92c9a45ed
