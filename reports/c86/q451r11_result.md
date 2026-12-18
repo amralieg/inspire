@@ -30,4 +30,4 @@ REQ-451_laptop PASS 1280x800, same build/App/run, same clicks and unit list; 0 c
 Not verified: served asset hash vs build (walker does not record it; the App was installed from the build's own release). Cosmetic note: the long unit 'USD per hour' is clipped to 'USD per ho' in the 1440x900 screenshot in a narrow cell; the unit is present, so not a REQ-451 failure.
 D-33 cleanup: App inspire-c98-q451 deleted on my-aws (state DELETING after delete call); workspace folder /Workspace/Users/amr.ali@databricks.com/c98q451 deleted (get-status: does not exist). No jobs/alerts/dashboards/Genie spaces created. Nothing skipped.
 No code changed in this session; pre-push checks not applicable beyond the result file.
-DONE 9a9facae7
+DONE c6aa46337
