@@ -29,6 +29,7 @@ test('B06 must-fail: a stopped or failed asset is caught', () => {
   assert.match(mvpAssetsGreen({ body: 'App Stopped / Genie Agent Live' }).cause, /App/);
   assert.match(mvpAssetsGreen({ body: 'App Running / Genie Agent Cannot read' }).cause, /Cannot read/);
   assert.equal(mvpAssetsGreen({ body: 'App Running' }).rag, 'FAIL');
+  assert.match(mvpAssetsGreen({ body: 'The build finished, but the App x cannot read 2 tables, so its pages show no data' }).cause, /but the App x cannot read 2 tables/); // the cause quotes the text around the match
 });
 test('B06 must-keep: Dashboard Published with an Alert OK, Triggered or Not checked yet passes', () => {
   for (const alert of ['OK', 'Triggered', 'Not checked yet']) assert.equal(mvpAssetsGreen({ body: `App Running / Dashboard Published / Genie Agent Live / Alert ${alert}` }).rag, 'PASS', alert);

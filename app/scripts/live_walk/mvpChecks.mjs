@@ -21,7 +21,7 @@ export function mvpPageData({ summary = '', alerts = [] }) {
 export function mvpAssetsGreen({ body = '' }) {
   const text = body.replace(/\s+/g, ' ');
   const bad = ASSET_BAD.exec(text);
-  if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}"` };
+  if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}" in "${text.slice(Math.max(0, bad.index - 120), bad.index + bad[0].length + 160)}"` };
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
   if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}` };
   return { rag: 'PASS' };
