@@ -402,10 +402,10 @@ async function dbFetch(host, token, apiPath, options = {}) {
 }
 
 /** SQL warehouse fallback when REST catalog list is empty (SP often sees catalogs here first). */
-async function listCatalogNamesSql(host, token, warehouseId) {
+async function listCatalogNamesSql(host, token, warehouseId, signal = null) {
   if (!warehouseId) return [];
   try {
-    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS');
+    const result = await executeSql(host, token, warehouseId, 'SHOW CATALOGS', undefined, signal ? { signal } : undefined);
     const rows = sqlResultToObjects(result);
     const names = [];
     for (const row of rows) {
@@ -424,11 +424,12 @@ async function listCatalogNamesSql(host, token, warehouseId) {
   }
 }
 
-async function listSchemasSql(host, token, warehouseId, catalog) {
+// REQ-0844: `signal` aborts the statement on the warehouse (executeSql cancels it), so a listing the picker stopped waiting for does not keep running.
+async function listSchemasSql(host, token, warehouseId, catalog, signal = null) {
   if (!warehouseId || !catalog) return [];
   try {
     const stmt = `SHOW SCHEMAS IN ${quotedIdent(catalog)}`;
-    const result = await executeSql(host, token, warehouseId, stmt);
+    const result = await executeSql(host, token, warehouseId, stmt, undefined, signal ? { signal } : undefined);
     const rows = sqlResultToObjects(result);
     const out = [];
     for (const row of rows) {
@@ -1937,7 +1938,7 @@ app.get('/api/catalogs', requireToken, async (req, res) => {
     }
     const countAfterRest = byName.size;
     if (warehouseId && (restErr || restCut || !raw.length)) {
-      const sqlNames = await answeredWithin(listCatalogNamesSql(req.dbHost, token, warehouseId), Math.max(deadline - Date.now(), 0), []);
+      const sqlNames = await answeredOrCancelled((signal) => listCatalogNamesSql(req.dbHost, token, warehouseId, signal), Math.max(deadline - Date.now(), 0), []);
       for (const name of sqlNames) {
         if (!byName.has(name) && !String(name).startsWith('__')) {
           byName.set(name, { name, comment: '', owner: '', ...(showUnreadable ? { readable: true } : {}) });
@@ -2012,8 +2013,10 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     }
     const countAfterRest = byKey.size;
     // REQ-387 / C68-DATA-EXPAND-SCHEMAS: SHOW SCHEMAS is always merged when a warehouse is set, but never holds the answer past the picker budget (a cold warehouse takes minutes).
+    // REQ-0843: one budget covers the whole expand (SHOW SCHEMAS, then the state probe), as the catalog list does; REQ-0844: a SHOW SCHEMAS past it is cancelled.
+    const deadline = Date.now() + pickerBudgetMs();
     if (warehouseId) {
-      const sqlRows = await answeredWithin(listSchemasSql(req.dbHost, token, warehouseId, catalog), pickerBudgetMs(), []);
+      const sqlRows = await answeredOrCancelled((signal) => listSchemasSql(req.dbHost, token, warehouseId, catalog, signal), pickerBudgetMs(), []);
       for (const row of sqlRows) {
         const k = row.full_name || `${catalog}.${row.name}`;
         if (!byKey.has(k)) byKey.set(k, showUnreadable ? { ...row, readable: true } : row);
@@ -2027,7 +2030,7 @@ app.get('/api/catalogs/:catalog/schemas', requireToken, async (req, res) => {
     if (raw.length === 0 && schemas.length === 0 && restErr) {
       return PM_ERROR.sendFailure(res, restStatus, restErr);
     }
-    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), pickerBudgetMs(), null);
+    const read = await answeredWithin(schemaInspireStates(dbFetch, req.dbHost, await appOwnToken().catch(() => ''), SP_CLIENT_ID, catalog, schemas, PICKER_PROBE_CAP), Math.max(deadline - Date.now(), 0), null);
     const states = read || new Map();
     const withState = schemas.map((s) => ({ ...s, inspire_readable: states.has(s.full_name) ? states.get(s.full_name) : null }));
     res.json({ schemas: withState, count: withState.length, truncated: restCut && byKey.size === countAfterRest, ...(read ? {} : PICKER_PARTIAL) });
@@ -3121,6 +3124,16 @@ function answeredWithin(work, ms, late) {
   let timer;
   const wait = new Promise((resolve) => { timer = setTimeout(() => resolve(late), ms); });
   return Promise.race([work, wait]).finally(() => clearTimeout(timer));
+}
+
+// REQ-0844: like answeredWithin, but `start(signal)` gets an AbortSignal that fires when the budget ends, so a statement nobody waits for is cancelled on the warehouse.
+async function answeredOrCancelled(start, ms, late) {
+  const stop = new AbortController();
+  const NONE = Symbol('late');
+  const got = await answeredWithin(start(stop.signal), ms, NONE);
+  if (got !== NONE) return got;
+  stop.abort();
+  return late;
 }
 
 // c37 (REQ-582 REQ-583): before a Let Inspire Decides run is submitted, the App labels the scope (dev|prod, then the table role) with the cheapest
