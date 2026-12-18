@@ -19,6 +19,13 @@ export const spec = {
     }
     await page.locator('[data-step-go="summary"]').first().click();
     await page.waitForTimeout(2500);
+    // The two decisions live in the "How the MVP measures it" editor: Edit opens it (Keep hides it).
+    const settings = page.locator('[data-measure-settings]').first();
+    await settings.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    if (!(await page.locator('ol[aria-label="Money decisions"]').count())) {
+      await settings.getByText('Edit', { exact: true }).first().click().catch(() => {});
+      await page.waitForTimeout(1500);
+    }
   },
   async expect(page) {
     const c = checks();
