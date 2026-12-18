@@ -1,0 +1,3 @@
+REQ-1107 FIXED(walk script) pending live proof: dev lacks app/scripts/live_walk/walk879.mjs (only on scratch/c78_walk879d 0ab7abd55); brought it and its 5-test judge file onto this branch (tests pass; no product code changed). Remaining: GRANT on a scratch schema (permitted by the brief) then walk on my-gcp.
+REQ-1107 FIXED(walk script) pending live proof: q1107 install of v1.6.2-rc.7 (from q1107 work folder) submitted, installer run 623947925890339 on my-gcp; walk879 --unreadable not yet run
+WAITING 623947925890339 my-gcp when the installer run succeeds: confirm App inspire-c98-q1107 is up, GRANT SELECT on a scratch table to the walk identity only (not the App SP), run walk879.mjs --unreadable at 1440x900 and 1280x800, then delete App/job/schema (D-33)
