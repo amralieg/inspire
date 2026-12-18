@@ -60,10 +60,13 @@ try {
     });
   } else {
     await row('W03_find', async () => {
-      await page.locator('[data-wiz-kind=find]').click(); await settle(page, 3000);
-      await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
-      await page.getByRole('checkbox', { name: new RegExp(`${CAT}`) }).first().check({ timeout: 20000 }).catch(() => {});
-      await page.getByRole('button', { name: /Find suitable for me/ }).click(); await settle(page, 3000);
+      // find is the default kind (clicking its card un-selects it); scope is whole catalog or Choose catalogs (ScopeStep, REQ-587)
+      if ((await page.locator('[data-wiz-kind=find]').getAttribute('aria-pressed')) !== 'true') { await page.locator('[data-wiz-kind=find]').click(); await settle(page, 2000); }
+      await page.getByRole('radio', { name: /Choose catalogs/ }).or(page.getByRole('button', { name: /Choose catalogs/ })).first().click(); await settle(page, 2000);
+      await page.getByRole('button', { name: 'Clear all' }).click(); await settle(page, 1000);
+      await page.locator(`[data-wiz-scope-catalog="${CAT}"] input`).check(); await settle(page, 1500);
+      evidence.scopeText = (await body()).replace(/\s+/g, ' ').slice(0, 300);
+      await next('data');
       return { detail: `step=${await step()}` };
     });
   }
