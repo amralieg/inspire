@@ -75,12 +75,19 @@ try {
     if (path === 'choose') await next('data');
     await page.locator('[data-wiz-step=tree]').first().waitFor({ state: 'visible', timeout: 60000 });
     // REQ-604: while classifying, a progress bar and no "takes a minute" text; Select all / Deselect all on the page
-    const t0 = Date.now(); let bar = false, minute = false;
+    const t0 = Date.now(); let bar = false, minute = false, pickedSchema = false, classifySeenNote = '';
     while (Date.now() - t0 < 240000) {
       const t = await body();
       bar = bar || (await page.locator('[role=progressbar]:visible').count()) > 0;
       minute = minute || /takes a minute|a minute or/i.test(t);
       if (!(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled())) break;
+      // find path: a catalog over 100 tables is classified "unsure, left out", so include the fixture schema by hand (Classify is meant to be edited)
+      if (path === 'find' && !pickedSchema && (await page.locator('[data-tree-min]').count()) && !(await page.locator('[role=progressbar]:visible').count())) {
+        const ex = page.locator(`[data-tree-expand="${CAT}"]`); if ((await ex.getAttribute('aria-expanded')) !== 'true') await ex.click(); await page.waitForTimeout(1500);
+        await page.getByRole('checkbox', { name: `Select ${CAT}.${SCH}`, exact: true }).check(); await page.waitForTimeout(500);
+        await page.locator('[data-tree-list=out]').getByRole('button', { name: 'Include selected', exact: true }).click(); pickedSchema = true; await page.waitForTimeout(1500);
+        classifySeenNote = `included ${CAT}.${SCH} by hand: ${(await page.locator('[data-tree-totals]').innerText().catch(() => '')).slice(0, 80)}`;
+      }
       await page.waitForTimeout(1500);
     }
     const sel = await page.locator("[data-tree-list=in]").getByRole("button", { name: "Select all", exact: true }).count(); const desel = await page.locator("[data-tree-list=in]").getByRole("button", { name: "Deselect all", exact: true }).count();
@@ -88,7 +95,7 @@ try {
     if (sel && desel) { const cbs = page.locator('[data-wiz-step=tree] input[type=checkbox]'); const count = (n) => cbs.evaluateAll((l) => l.filter((x) => x.checked).length);
       await page.locator("[data-tree-list=in]").getByRole("button", { name: "Deselect all", exact: true }).click(); await page.waitForTimeout(800); const z = await count();
       await page.locator("[data-tree-list=in]").getByRole("button", { name: "Select all", exact: true }).click(); await page.waitForTimeout(800); const all = await count(); toggled = `after Deselect all ${z} ticked, after Select all ${all} ticked`; }
-    Object.assign(classifySeen, { bar, minute, sel, desel, toggled }); evidence.classify = classifySeen;
+    Object.assign(classifySeen, { bar, minute, sel, desel, toggled, note: classifySeenNote }); evidence.classify = classifySeen;
     return { rag: sel && desel && !minute ? 'PASS' : 'FAIL', detail: `progressbar seen while waiting: ${bar}; "takes a minute" text: ${minute}; Select all/Deselect all buttons ${sel}/${desel}; ${toggled}` };
   });
   await row('W05_links', async () => { await next('classify'); await page.locator('[data-wiz-step=links]').first().waitFor({ state: 'visible', timeout: 60000 });
