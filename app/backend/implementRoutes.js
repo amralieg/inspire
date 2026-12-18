@@ -1621,6 +1621,9 @@ function registerImplementRoutes(app, deps) {
     } catch (err) {
       // C47-CUJ-C-F13: who may open the App is unknown to this person (403): a plain 200 answer, never a console error; nothing is granted.
       if (err.audienceUnknown) return res.json({ state: 'unknown', tables: [], ran: [], failed: [], text: err.message });
+      // REQ-089: the page's own check asks `quiet`: a built App that is gone has nothing to grant, a plain 200 and never a console 404.
+      // A caller that does not ask keeps the 404 and its message (RC7W-W8-04).
+      if (err.appGone && req.body && req.body.quiet === true) return res.json({ state: 'unknown', tables: [], ran: [], failed: [], text: err.message });
       sendError(res, err);
     }
   };
