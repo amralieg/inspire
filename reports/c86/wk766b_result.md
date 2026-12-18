@@ -9,6 +9,6 @@ REQ-770 FAIL 1440x900: name Edit (Rename button) 24x24, colour rgb(105,105,115),
 REQ-770 FAIL 1280x800: identical measurements. Shot REQ-770_1280x800.png
 REQ-766 BLOCKED: One by one / Mark done live in the generated MVP App shell (Page.jsx focusBar, shown only when the page has a focus_spec), reached by Build MVP on a use case and opening the built App; a build does not fit the 1800 s budget and REQ-1088 forbids waiting. Next step: journey mvp.mjs --session 1797530608071916951 on a fresh App, then walk the built App.
 
-Cleanup (D-33): see last section of this file after execution. Left for Amr (destructive): the installer-created schema and tables in the scratch catalog.
+Cleanup (D-33) done: App inspire-c98-wk766b deleted (get returns an error), workspace folders walks_wk766b and inspire-install-c98-wk766b deleted, no job of this task left. Left for Amr (destructive): the installer-created schema and tables in the scratch catalog.
 Not worked: REQ-770 fix (Medium, UI), REQ-766.
-BLOCKED REQ-766 not walked (needs an MVP build); REQ-769 PASS; REQ-770 FAIL
+BLOCKED REQ-766 needs an MVP build of a fresh App (not walked, not in 1800 s); REQ-769 PASS; REQ-770 FAIL
