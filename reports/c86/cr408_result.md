@@ -1,0 +1,10 @@
+REQ-408 ON-DEV (RfA half): 8d2a3e097 "REQ-408b schema-level request when most tables are needed"; backend/lib/accessRequest.js widenToSchemas (more than half of a schema's tables -> one SCHEMA request, else table level). Test backend/test/req408b_schema_grants.test.js green: 10 of 12 -> one SCHEMA object, 2 of 12 -> table requests, exactly half -> table requests. Run with permissions.test.js and grantScope.test.js on origin/dev e885ca4e7: 31 tests, 31 pass, 0 fail.
+REQ-408 BLOCKED (Permission Required dialog half): the dialog stays one table-level line per table by decision SEC-01 W3 / REQ-518 (64d31b7a6; backend/lib/permissions.js:3-5 "this reverses REQ-408"; app_shell/server/shell_core.py:542 "REQ-408's collapse to the schema over-granted every other table"). Decided tests pin it, so a schema-level dialog needs their expected values changed, which this brief forbids:
+  - backend/test/permissions.test.js: "SEC-01 (W3): ten tables in one schema stay ten table-level SELECTs, with USE CATALOG and USE SCHEMA once each"
+  - backend/test/permissions.test.js: "SEC-01 (W3): a whole-catalog pick stays table-level too"
+  - backend/test/permissions.test.js: "REQ-408 must-keep: exact keeps the table-level view grant a viewer is given (no schema widening)"
+  - agent/tests/test_sec02_at2_table_level.py (same rule, Python side)
+Also app/docs/audit/W68_rows.md:35 already flags this row: "CONTRADICTION: needs coordinator decision (SEC-01/REQ-518/546 vs REQ-408)".
+Decision needed from the coordinator: either (a) apply the REQ-408b majority rule (more than half of a schema's tables) to the dialog payload at the permissionRequired choke point, which changes the three SEC-01 expected values above, or (b) close REQ-408 as met by REQ-408b plus SEC-01.
+No code changed, so no notebook regeneration, UI build or live walk. Not walked. Local clone seeded from a sibling clone because the GitHub clone was rate-limited; origin/dev is e885ca4e7 from that seed.
+BLOCKED dialog half conflicts with decided SEC-01 tests (permissions.test.js: "SEC-01 (W3): ten tables in one schema stay ten table-level SELECTs...")
