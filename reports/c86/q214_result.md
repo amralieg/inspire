@@ -1,0 +1,8 @@
+# q214 result (REQ-214, Critical)
+
+REQ-214 NOT-WALKABLE scratch/c98_q214 afa25caf1 Step 1: origin/dev already satisfies the row in code and tests. The fix landed in e80ada8d6 (v1.5.3-rc.2 squash; ledger names P45 rounds 1-4, f5b40b87c, which is not in the mirror). app/agent/tests/unit/rc2_vibe_scoreboard_test.py (31 tests, REQ-214 header) covers a chart measure named by its title, the served-meta filter check, and one unmet ask for the missing filter. On the dev checkout these pass with v163_vibe_judge_test.py and c47pin_req046_unmet_published_test.py: 84 passed, 1 skipped, 1 failed (see below).
+REQ-214 NOT-WALKABLE No live walk was run. The acceptance check is a full vibe run ("Add a bar chart of total sales by franchise for the last 30 days, and a filter on franchise") on use case N02-U01. It needs a finished discovery and MVP build on an installed release, then a judge pass over the published App files. That is not a UI click path on a fresh scratch App, so no inspire-c98-q214 App, job or other asset was created (D-33: nothing to delete). The coordinator's full CI on serverless is the remaining proof.
+REQ-214 OPEN-RESIDUAL The ledger row records that tables and empty lists are still judged on the spec and labelled so. This branch does not change that. No code change was made, so no fail-first test was added.
+ISSUE-FOUND (not REQ-214, not fixed here) v163_vibe_judge_test.py::test_the_alert_gate_judges_the_alert_a_person_will_see_and_that_is_the_alert_saved fails on origin/dev afa25caf1 with IndexError: pop from empty list at v140_implement_test.py:1069 (_FileRunner has no result left). Run: python venv with pytest only, no serverless run. Needs its own row and an owner.
+
+DONE <sha>
