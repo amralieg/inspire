@@ -4,3 +4,4 @@ REQ-328 1280x800 NOT-WALKABLE (same).
 REQ-328 frontend PASS wizardOneDecision, wizardWhereLives, implementTower 64/64; implementMvp, implementVibes, implementGreen 23/23; implementCannotGrant, implementWizardStick 4/4; wizardJourney 2/2; implementBuildHeader 7/7. startDeadline run recorded below.
 REQ-328 shell PASS appShellPin, hostedRunShell, implementAppShellUpdate: 8 tests, 7 pass, 0 fail, 1 skipped.
 Not verified here: the full frontend and shell suites (coordinator serverless CI is the proof). No Apps, jobs or assets created (D-33). No code changed.
+DONE 8971af45f
