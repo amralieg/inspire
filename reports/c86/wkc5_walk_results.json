@@ -1,0 +1,310 @@
+{
+ "walk": "wkc5",
+ "app": "https://inspire-c98-wkc2-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-18T03:17:39.792Z",
+ "rows": [
+  {
+   "id": "WKC5",
+   "viewport": "desktop",
+   "servedAssets": [
+    "assets/index-BJZWoJS5.js"
+   ],
+   "hashMatch": true,
+   "whyText": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.The real total is likely lower, because use case values overlap: delivering one can make another unnecessary.Part of this value may already be realised by solutions you already run. go/inspire does not track what you have already implemented. | 2 estimates outside $100K to $100M not counted: check the numbers 13 shared values counted once",
+   "useCases": [
+    {
+     "t": "all",
+     "x": "All 32 use cases Show the top 20 # \u2195 USE CASE \u2195 MVP \u2195 / DOCS \u2195 SCORE \u2195 VALUE A YEAR \u25bc 1 Prioritize High-Value Customers Edit Invest BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar A small share of customers likely drives the majority of revenue recorded in o totalprice, but sales effort is spread evenly, diluting focus on the accounts that matter most. Analytics Technique: Pareto Analysis. Measure and explain \u00b7 Driver breakdown Informational Pareto Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $14M Reviewed calculation Per year Edit \u2713 REVIEWED 2 Prioritize Clerks by Revenue At Risk Edit Plan BELOW YOUR BAR Why it is bel"
+    },
+    {
+     "t": "Prioritize High-Value Customers",
+     "x": "1 Prioritize High-Value Customers Edit Invest BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar A small share of customers likely drives the majority of revenue recorded in o totalprice, but sales effort is spread evenly, diluting focus on the accounts that matter most. Analytics Technique: Pareto Analysis. Measure and explain \u00b7 Driver breakdown Informational Pareto Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $14M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Prioritize Clerks by Revenue At Risk",
+     "x": "2 Prioritize Clerks by Revenue At Risk Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: o_shippriority takes too few distinct values (1), so the plan has nothing to choose between. Orders assigned to o clerk that remain in non-final o orderstatus states represent revenue at risk; without workload-aware assignment, high-value stalled orders may not receive timely attention. Analytics Technique: Optimization. Decide and optimize \u00b7 Allocation Optimization Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 8.0 score AVOID RISK $7.1M Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Group Customers by Market Segment Performance",
+     "x": "3 Group Customers by Market Segment Performance Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers share a c mktsegment label but their actual ordering behaviour measured by o totalprice and o orderdate frequency may diverge significantly within each segment, making segment-level investment decisions unreliable. Analytics Technique: Cohort Analysis. Know customers, products and suppliers \u00b7 Lifetime value Cohort Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.3 score GROW REVENUE $5.5M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Sequence Customer Reorder Timing",
+     "x": "4 Sequence Customer Reorder Timing Edit Investigate BELOW YOUR BAR Why it is below your bar: its tables keep each case's current status, not the steps each case went through The gap between consecutive orders per customer, derivable from o orderdate and o custkey, follows a pattern that, if modelled, enables proactive outreach timed to each customer's natural reorder cycle rather than generic campaigns. Analytics Technique: Sequence Analysis. Predict \u00b7 Next event or sequence Sequence Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $3.6M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Extract Order Comment Signals",
+     "x": "5 Extract Order Comment Signals Edit Explore MEETS YOUR QUALITY BAR Free-text comments in o comment on orders contain signals about disputes, delays, and special instructions that are never systematically read, causing avoidable exceptions and revenue risk. Analytics Technique: Extraction. Text and agents \u00b7 Reason codes from comments Informational Extraction Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.2 score REDUCE COST $2.4M Provisional estimate Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Diagnose Revenue Drop Root Causes",
+     "x": "6 Diagnose Revenue Drop Root Causes Edit Invest BELOW YOUR BAR Why it is below your bar: the data shows no signal: No column rises or falls with the outcome, so a model has nothing to learn from: add a column that does, or pick a table that has one (closest: o_shippriority, link 0.000, needs 0.05). When o totalprice revenue declines in a period, the contributing drivers across o orderpriority, o orderstatus, and c mktsegment are not automatically identified, delaying corrective action. Analytics Technique: Root-Cause Agent. AI native \u00b7 Root-cause agent Root-Cause Agent Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 9.0 score GROW REVENUE $1.9M Provisional estimate Per year Ed"
+    },
+    {
+     "t": "Analyse Customer Order Trends",
+     "x": "7 Analyse Customer Order Trends Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Gradual shifts in individual customer order frequency and spend recorded in o totalprice and o orderdate are not detected until they become significant revenue losses. Analytics Technique: Trend Analysis. Measure and explain \u00b7 Leading indicators Informational Trend Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $1.9M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Map Customer Nation Patterns",
+     "x": "8 Map Customer Nation Patterns Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Order revenue by customer nation (via c nationkey) may show systematic growth or decline patterns that are invisible at the aggregate level, missing regional expansion signals. Analytics Technique: Trend Analysis. Measure and explain \u00b7 Leading indicators Informational Trend Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.3 score GROW REVENUE $1.9M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Route Open Order Exceptions",
+     "x": "9 Route Open Order Exceptions Edit Explore BELOW YOUR BAR Why it is below your bar: the data shows no signal: Too few cases have two or more ordered steps (0); at least 30 are needed to read the paths. Open orders recorded in o orderstatus that remain unresolved beyond expected timelines represent revenue at risk; no automated routing or escalation exists to ensure timely resolution. Analytics Technique: Exception Workflow. AI native \u00b7 Exception workflow agent Exception Workflow Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.4 score AVOID RISK $1.1M Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Detect Unusual Order Patterns",
+     "x": "10 Detect Unusual Order Patterns Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Individual orders with o totalprice values that deviate from a customer's historical pattern may indicate errors or fraud, but no systematic detection exists today. Analytics Technique: Anomaly Detection. Detect and protect \u00b7 Anomaly Anomaly Detection Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.7 score AVOID RISK $908K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Classify Order Priority Accuracy",
+     "x": "11 Classify Order Priority Accuracy Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Orders are assigned a priority in o orderpriority at creation, but the actual revenue value in o totalprice and customer tier may not align with that priority, causing misallocation of fulfilment effort. Analytics Technique: Classification. Predict \u00b7 Risk or propensity Classification Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.3 score AVOID RISK $825K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Catch Orders Misaligned with Customer Credit",
+     "x": "12 Catch Orders Misaligned with Customer Credit Edit Investigate BELOW YOUR BAR Why it is below your bar: it names no measurable outcome it would move Orders with high o totalprice placed by customers with low or negative c acctbal represent credit exposure that is not surfaced by current order processing, creating financial risk. Analytics Technique: Anomaly Detection. Detect and protect \u00b7 Anomaly Anomaly Detection Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.6 score AVOID RISK $419K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Rank Customers by Order Momentum",
+     "x": "13 Rank Customers by Order Momentum Edit Invest MEETS YOUR QUALITY BAR Customers whose o totalprice per order and order frequency derived from o orderdate are declining represent revenue at risk before they fully churn, yet no current signal ranks them by momentum loss. Analytics Technique: Predictive Modeling. Predict \u00b7 Risk or propensity Predictive Modeling Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 9.0 score GROW REVENUE $413K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Benchmark Customer Spend Tiers",
+     "x": "14 Benchmark Customer Spend Tiers Edit Explore BELOW YOUR BAR Why it is below your bar: the data shows no signal: Too few groups hold at least the minimum rows per group (0); at least 2 are needed for a comparison. Customers within the same market segment recorded in c mktsegment spend at very different rates; without peer benchmarking, under-performing accounts are not identified for targeted growth actions. Analytics Technique: Peer Benchmarking. Measure and explain \u00b7 Peer benchmarking Peer Benchmarking Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 6.8 score GROW REVENUE $413K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Simulate Revenue Under Order Mix Shifts",
+     "x": "15 Simulate Revenue Under Order Mix Shifts Edit Investigate BELOW YOUR BAR Why it is below your bar: it names no measurable outcome it would move Changes in the mix of o orderpriority levels or c mktsegment composition directly affect aggregate o totalprice revenue, but planners currently have no way to model the revenue impact of assumed mix shifts before they occur. Analytics Technique: Simulation. Simulate and plan \u00b7 Driver-based scenarios Simulation Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.7 score AVOID RISK $359K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Find Duplicate Customer Records",
+     "x": "16 Find Duplicate Customer Records Edit Explore MEETS YOUR QUALITY BAR Customers may be recorded multiple times in customers under slightly different names or addresses, causing revenue to be misattributed across duplicate accounts and distorting customer-level analytics. Analytics Technique: AI Entity Matching. AI native \u00b7 AI entity matching AI Entity Matching Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 6.9 score REDUCE COST $275K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Segment Customers by Order Behaviour",
+     "x": "17 Segment Customers by Order Behaviour Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers differ widely in order frequency, recency, and spend recorded in o totalprice and o orderdate, but are treated uniformly, leaving high-value segments under-served. Analytics Technique: Segmentation. Know customers, products and suppliers \u00b7 Segmentation Segmentation Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $236K Provisional estimate Per year Edit PROVISIONAL"
+    },
+    {
+     "t": "Score Customer Account Balance Risk",
+     "x": "18 Score Customer Account Balance Risk Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers with low or negative c acctbal who continue to place high-value orders recorded in o totalprice represent a credit exposure that is not currently quantified or monitored. Analytics Technique: Regression Analysis. Measure and explain \u00b7 Driver breakdown Informational Regression Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score AVOID RISK $229K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Identify Order Status Bottlenecks",
+     "x": "19 Identify Order Status Bottlenecks Edit Investigate BELOW YOUR BAR Why it is below your bar: its tables keep each case's current status, not the steps each case went through Orders stall in intermediate statuses recorded in o orderstatus without a systematic view of where delays concentrate, causing customer dissatisfaction and potential revenue loss. Analytics Technique: Process Mining. Run processes \u00b7 Process mining Process Mining Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.4 score REDUCE COST $173K Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Estimate Customer Lifetime Value",
+     "x": "20 Estimate Customer Lifetime Value Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: The daily totals do not follow their own past, so a forecast cannot beat a flat line: use a longer history or another cadence (closest: -0.01, needs 0.2). Without a forward-looking lifetime value estimate, marketing and retention budgets are allocated without regard to the long-term revenue potential recorded in o totalprice and o orderdate. Analytics Technique: Lifetime Value. Know customers, products and suppliers \u00b7 Lifetime value Lifetime Value Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 8.2 score GROW REVENUE $138K Reviewed calculation Per year Edit \u2713 REVIEW"
+    },
+    {
+     "t": "Recommend Next Order Action",
+     "x": "21 Recommend Next Order Action Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: No o_orderkey value holds two different items, so nothing is bought together. Customers who have recently completed orders are not systematically prompted for their next purchase; o orderdate and o totalprice contain the recency and value signals needed to time and size the next outreach. Analytics Technique: Recommendation. Know customers, products and suppliers \u00b7 Recommendation and next best action Recommendation Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 8.2 score REDUCE COST $122K Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Find High-Value Lookalike Customers",
+     "x": "22 Find High-Value Lookalike Customers Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers with the highest o totalprice order history share behavioural patterns that, if matched to similar but lower-spending customers, could unlock targeted growth actions. Analytics Technique: Lookalike Matching. AI native \u00b7 Lookalikes Lookalike Matching Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.5 score GROW REVENUE $110K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Write Period Revenue Commentary",
+     "x": "23 Write Period Revenue Commentary Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Period-end revenue commentary derived from o totalprice and o orderdate is written manually, consuming analyst time and delaying management decisions. Analytics Technique: Written Commentary. AI native \u00b7 Written commentary Informational Written Commentary Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.0 score REDUCE COST $101K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Map Order Comments to Priority Taxonomy",
+     "x": "24 Map Order Comments to Priority Taxonomy Edit Explore MEETS YOUR QUALITY BAR Free-text o comment fields on orders contain routing and priority signals that do not always align with the structured o orderpriority label, causing misrouted orders and fulfilment errors. Analytics Technique: Taxonomy Mapping. AI native \u00b7 Taxonomy mapping Taxonomy Mapping Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.1 score AVOID RISK $91K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Track Order Cohort Revenue Retention",
+     "x": "25 Track Order Cohort Revenue Retention Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers acquired in different periods, identified by their first o orderdate, may retain and grow their o totalprice spend at different rates, but this cohort-level retention signal is not currently tracked. Analytics Technique: Cohort Analysis. Know customers, products and suppliers \u00b7 Lifetime value Cohort Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.5 score GROW REVENUE $86.4K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Recover Dormant Customer Revenue",
+     "x": "26 Recover Dormant Customer Revenue Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: The outcome occurs in 98.4% of cases; above 95% there is nothing left to predict. Customers who have not placed an order for an extended period represent recoverable revenue; o orderdate provides the time-to-inactivity signal needed to model re-engagement probability. Analytics Technique: Survival Analysis. Predict \u00b7 Time to event Survival Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 8.2 score GROW REVENUE $82.5K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Segment Customers by Value",
+     "x": "27 Segment Customers by Value Edit Investigate BELOW YOUR BAR Why it is below your bar: it names no measurable outcome it would move Customers differ widely in o totalprice contribution and order frequency, but all receive identical retention treatment, misallocating effort. Analytics Technique: Segmentation. Know customers, products and suppliers \u00b7 Segmentation Segmentation Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $82.5K Provisional estimate Per year Edit PROVISIONAL Check the numbers \u00b7 not counted"
+    },
+    {
+     "t": "Map Customer Nation Clusters",
+     "x": "28 Map Customer Nation Clusters Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customer orders are distributed across nations identified by c nationkey, but no analysis exists to detect geographic revenue concentration risk or regional growth opportunities. Analytics Technique: Geospatial Analysis. Place and relationships \u00b7 Location intelligence Informational Geospatial Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.3 score GROW REVENUE $82.5K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Predict Customer Churn Risk",
+     "x": "29 Predict Customer Churn Risk Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers who stop ordering are not identified until revenue is already lost; o orderdate and o totalprice contain the recency and spend signals needed to predict disengagement early. Analytics Technique: Predictive Modeling. Predict \u00b7 Risk or propensity Predictive Modeling Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.7 score AVOID RISK $81.9K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Spot Seasonal Revenue Shifts",
+     "x": "30 Spot Seasonal Revenue Shifts Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Revenue recorded in o totalprice may follow seasonal cycles tied to o orderdate that, if undetected, cause under- or over-commitment in planning periods. Analytics Technique: Trend Analysis. Measure and explain \u00b7 Leading indicators Informational Trend Analysis Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.4 score GROW REVENUE $75.6K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Forecast Customer Revenue",
+     "x": "31 Forecast Customer Revenue Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: The daily totals do not follow their own past, so a forecast cannot beat a flat line: use a longer history or another cadence (closest: -0.01, needs 0.2). Customer order revenue recorded in o totalprice across o orderdate shows seasonal and trend patterns that go unplanned, causing reactive decisions. Analytics Technique: Forecasting. Predict \u00b7 Forecast Forecasting Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 8.3 score REDUCE COST $72.5K Provisional estimate Per year Edit PROVISIONAL Check the numbers \u00b7 not counted"
+    },
+    {
+     "t": "Answer Revenue Questions Instantly",
+     "x": "32 Answer Revenue Questions Instantly Edit Explore MEETS YOUR QUALITY BAR Managers need rapid answers to ad-hoc revenue and order questions from orders and customers but depend on analyst queues, slowing decisions. Analytics Technique: AI Data Agent. AI native \u00b7 AI data agent Informational AI Data Agent Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.1 score REDUCE COST $60K Provisional estimate Per year Edit PROVISIONAL Check the numbers \u00b7 not counted"
+    }
+   ],
+   "dialog": "Edit value Current number $14M How did I calculate it Sales team productivity from focused effort: 30 People whose work gets faster (basis: a sales team of about 30 people to cover 200,000 orders and the customers in o_custkey) \u00d7 $120K Cost of one person per year (basis: assumed fully loaded cost of 120000 USD per salesperson per year, sized for a team handling 200,000 orders) \u00d7 10% Time they get back (%) (basis: about 10% of time freed or redirected to high-value accounts, assumed from the row count of 200,000 orders spread across many customers) = $360K Revenue uplift from focusing on top-tier customers: $4.6B Revenue this touches per year (sum of o_totalprice read from the data) \u00d7 1% Expected uplift (%) (basis: a 0.5% lift on the yearly o_totalprice sum across 200,000 orders, assuming focus on the top cohort grows their orders only slightly) = $22.9M 60% Share of this value the use case earns = $14M Keep this number Let me add manually History Recalculate",
+   "allpanel_start": 1,
+   "allText_start": "Business value across all runs ALL RUNS $9.5M 21 reviewed calculations \u00b7 4 provisional estimates Per year",
+   "allpanel_runs": 0,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "WKC5",
+   "viewport": "laptop",
+   "servedAssets": [
+    "assets/index-BJZWoJS5.js"
+   ],
+   "hashMatch": true,
+   "whyText": "Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.The real total is likely lower, because use case values overlap: delivering one can make another unnecessary.Part of this value may already be realised by solutions you already run. go/inspire does not track what you have already implemented. | 2 estimates outside $100K to $100M not counted: check the numbers 13 shared values counted once",
+   "useCases": [
+    {
+     "t": "all",
+     "x": "All 32 use cases Show the top 20 # \u2195 USE CASE \u2195 MVP \u2195 / DOCS \u2195 SCORE \u2195 VALUE A YEAR \u25bc 1 Prioritize High-Value Customers Edit Invest BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar A small share of customers likely drives the majority of revenue recorded in o totalprice, but sales effort is spread evenly, diluting focus on the accounts that matter most. Analytics Technique: Pareto Analysis. Measure and explain \u00b7 Driver breakdown Informational Pareto Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $14M Reviewed calculation Per year Edit \u2713 REVIEWED 2 Prioritize Clerks by Revenue At Risk Edit Plan BELOW YOUR BAR Why it is bel"
+    },
+    {
+     "t": "Prioritize High-Value Customers",
+     "x": "1 Prioritize High-Value Customers Edit Invest BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar A small share of customers likely drives the majority of revenue recorded in o totalprice, but sales effort is spread evenly, diluting focus on the accounts that matter most. Analytics Technique: Pareto Analysis. Measure and explain \u00b7 Driver breakdown Informational Pareto Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $14M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Prioritize Clerks by Revenue At Risk",
+     "x": "2 Prioritize Clerks by Revenue At Risk Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: o_shippriority takes too few distinct values (1), so the plan has nothing to choose between. Orders assigned to o clerk that remain in non-final o orderstatus states represent revenue at risk; without workload-aware assignment, high-value stalled orders may not receive timely attention. Analytics Technique: Optimization. Decide and optimize \u00b7 Allocation Optimization Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 8.0 score AVOID RISK $7.1M Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Group Customers by Market Segment Performance",
+     "x": "3 Group Customers by Market Segment Performance Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers share a c mktsegment label but their actual ordering behaviour measured by o totalprice and o orderdate frequency may diverge significantly within each segment, making segment-level investment decisions unreliable. Analytics Technique: Cohort Analysis. Know customers, products and suppliers \u00b7 Lifetime value Cohort Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.3 score GROW REVENUE $5.5M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Sequence Customer Reorder Timing",
+     "x": "4 Sequence Customer Reorder Timing Edit Investigate BELOW YOUR BAR Why it is below your bar: its tables keep each case's current status, not the steps each case went through The gap between consecutive orders per customer, derivable from o orderdate and o custkey, follows a pattern that, if modelled, enables proactive outreach timed to each customer's natural reorder cycle rather than generic campaigns. Analytics Technique: Sequence Analysis. Predict \u00b7 Next event or sequence Sequence Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $3.6M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Extract Order Comment Signals",
+     "x": "5 Extract Order Comment Signals Edit Explore MEETS YOUR QUALITY BAR Free-text comments in o comment on orders contain signals about disputes, delays, and special instructions that are never systematically read, causing avoidable exceptions and revenue risk. Analytics Technique: Extraction. Text and agents \u00b7 Reason codes from comments Informational Extraction Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.2 score REDUCE COST $2.4M Provisional estimate Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Diagnose Revenue Drop Root Causes",
+     "x": "6 Diagnose Revenue Drop Root Causes Edit Invest BELOW YOUR BAR Why it is below your bar: the data shows no signal: No column rises or falls with the outcome, so a model has nothing to learn from: add a column that does, or pick a table that has one (closest: o_shippriority, link 0.000, needs 0.05). When o totalprice revenue declines in a period, the contributing drivers across o orderpriority, o orderstatus, and c mktsegment are not automatically identified, delaying corrective action. Analytics Technique: Root-Cause Agent. AI native \u00b7 Root-cause agent Root-Cause Agent Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 9.0 score GROW REVENUE $1.9M Provisional estimate Per year Ed"
+    },
+    {
+     "t": "Analyse Customer Order Trends",
+     "x": "7 Analyse Customer Order Trends Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Gradual shifts in individual customer order frequency and spend recorded in o totalprice and o orderdate are not detected until they become significant revenue losses. Analytics Technique: Trend Analysis. Measure and explain \u00b7 Leading indicators Informational Trend Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $1.9M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Map Customer Nation Patterns",
+     "x": "8 Map Customer Nation Patterns Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Order revenue by customer nation (via c nationkey) may show systematic growth or decline patterns that are invisible at the aggregate level, missing regional expansion signals. Analytics Technique: Trend Analysis. Measure and explain \u00b7 Leading indicators Informational Trend Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.3 score GROW REVENUE $1.9M Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Route Open Order Exceptions",
+     "x": "9 Route Open Order Exceptions Edit Explore BELOW YOUR BAR Why it is below your bar: the data shows no signal: Too few cases have two or more ordered steps (0); at least 30 are needed to read the paths. Open orders recorded in o orderstatus that remain unresolved beyond expected timelines represent revenue at risk; no automated routing or escalation exists to ensure timely resolution. Analytics Technique: Exception Workflow. AI native \u00b7 Exception workflow agent Exception Workflow Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.4 score AVOID RISK $1.1M Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Detect Unusual Order Patterns",
+     "x": "10 Detect Unusual Order Patterns Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Individual orders with o totalprice values that deviate from a customer's historical pattern may indicate errors or fraud, but no systematic detection exists today. Analytics Technique: Anomaly Detection. Detect and protect \u00b7 Anomaly Anomaly Detection Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.7 score AVOID RISK $908K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Classify Order Priority Accuracy",
+     "x": "11 Classify Order Priority Accuracy Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Orders are assigned a priority in o orderpriority at creation, but the actual revenue value in o totalprice and customer tier may not align with that priority, causing misallocation of fulfilment effort. Analytics Technique: Classification. Predict \u00b7 Risk or propensity Classification Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.3 score AVOID RISK $825K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Catch Orders Misaligned with Customer Credit",
+     "x": "12 Catch Orders Misaligned with Customer Credit Edit Investigate BELOW YOUR BAR Why it is below your bar: it names no measurable outcome it would move Orders with high o totalprice placed by customers with low or negative c acctbal represent credit exposure that is not surfaced by current order processing, creating financial risk. Analytics Technique: Anomaly Detection. Detect and protect \u00b7 Anomaly Anomaly Detection Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.6 score AVOID RISK $419K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Rank Customers by Order Momentum",
+     "x": "13 Rank Customers by Order Momentum Edit Invest MEETS YOUR QUALITY BAR Customers whose o totalprice per order and order frequency derived from o orderdate are declining represent revenue at risk before they fully churn, yet no current signal ranks them by momentum loss. Analytics Technique: Predictive Modeling. Predict \u00b7 Risk or propensity Predictive Modeling Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 9.0 score GROW REVENUE $413K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Benchmark Customer Spend Tiers",
+     "x": "14 Benchmark Customer Spend Tiers Edit Explore BELOW YOUR BAR Why it is below your bar: the data shows no signal: Too few groups hold at least the minimum rows per group (0); at least 2 are needed for a comparison. Customers within the same market segment recorded in c mktsegment spend at very different rates; without peer benchmarking, under-performing accounts are not identified for targeted growth actions. Analytics Technique: Peer Benchmarking. Measure and explain \u00b7 Peer benchmarking Peer Benchmarking Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 6.8 score GROW REVENUE $413K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Simulate Revenue Under Order Mix Shifts",
+     "x": "15 Simulate Revenue Under Order Mix Shifts Edit Investigate BELOW YOUR BAR Why it is below your bar: it names no measurable outcome it would move Changes in the mix of o orderpriority levels or c mktsegment composition directly affect aggregate o totalprice revenue, but planners currently have no way to model the revenue impact of assumed mix shifts before they occur. Analytics Technique: Simulation. Simulate and plan \u00b7 Driver-based scenarios Simulation Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.7 score AVOID RISK $359K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Find Duplicate Customer Records",
+     "x": "16 Find Duplicate Customer Records Edit Explore MEETS YOUR QUALITY BAR Customers may be recorded multiple times in customers under slightly different names or addresses, causing revenue to be misattributed across duplicate accounts and distorting customer-level analytics. Analytics Technique: AI Entity Matching. AI native \u00b7 AI entity matching AI Entity Matching Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 6.9 score REDUCE COST $275K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Segment Customers by Order Behaviour",
+     "x": "17 Segment Customers by Order Behaviour Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers differ widely in order frequency, recency, and spend recorded in o totalprice and o orderdate, but are treated uniformly, leaving high-value segments under-served. Analytics Technique: Segmentation. Know customers, products and suppliers \u00b7 Segmentation Segmentation Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $236K Provisional estimate Per year Edit PROVISIONAL"
+    },
+    {
+     "t": "Score Customer Account Balance Risk",
+     "x": "18 Score Customer Account Balance Risk Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers with low or negative c acctbal who continue to place high-value orders recorded in o totalprice represent a credit exposure that is not currently quantified or monitored. Analytics Technique: Regression Analysis. Measure and explain \u00b7 Driver breakdown Informational Regression Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score AVOID RISK $229K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Identify Order Status Bottlenecks",
+     "x": "19 Identify Order Status Bottlenecks Edit Investigate BELOW YOUR BAR Why it is below your bar: its tables keep each case's current status, not the steps each case went through Orders stall in intermediate statuses recorded in o orderstatus without a systematic view of where delays concentrate, causing customer dissatisfaction and potential revenue loss. Analytics Technique: Process Mining. Run processes \u00b7 Process mining Process Mining Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.4 score REDUCE COST $173K Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Estimate Customer Lifetime Value",
+     "x": "20 Estimate Customer Lifetime Value Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: The daily totals do not follow their own past, so a forecast cannot beat a flat line: use a longer history or another cadence (closest: -0.01, needs 0.2). Without a forward-looking lifetime value estimate, marketing and retention budgets are allocated without regard to the long-term revenue potential recorded in o totalprice and o orderdate. Analytics Technique: Lifetime Value. Know customers, products and suppliers \u00b7 Lifetime value Lifetime Value Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 8.2 score GROW REVENUE $138K Reviewed calculation Per year Edit \u2713 REVIEW"
+    },
+    {
+     "t": "Recommend Next Order Action",
+     "x": "21 Recommend Next Order Action Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: No o_orderkey value holds two different items, so nothing is bought together. Customers who have recently completed orders are not systematically prompted for their next purchase; o orderdate and o totalprice contain the recency and value signals needed to time and size the next outreach. Analytics Technique: Recommendation. Know customers, products and suppliers \u00b7 Recommendation and next best action Recommendation Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 8.2 score REDUCE COST $122K Reviewed calculation Per year Edit DATA CHANGED"
+    },
+    {
+     "t": "Find High-Value Lookalike Customers",
+     "x": "22 Find High-Value Lookalike Customers Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers with the highest o totalprice order history share behavioural patterns that, if matched to similar but lower-spending customers, could unlock targeted growth actions. Analytics Technique: Lookalike Matching. AI native \u00b7 Lookalikes Lookalike Matching Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.5 score GROW REVENUE $110K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Write Period Revenue Commentary",
+     "x": "23 Write Period Revenue Commentary Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Period-end revenue commentary derived from o totalprice and o orderdate is written manually, consuming analyst time and delaying management decisions. Analytics Technique: Written Commentary. AI native \u00b7 Written commentary Informational Written Commentary Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.0 score REDUCE COST $101K Reviewed calculation Per year Edit \u2713 REVIEWED"
+    },
+    {
+     "t": "Map Order Comments to Priority Taxonomy",
+     "x": "24 Map Order Comments to Priority Taxonomy Edit Explore MEETS YOUR QUALITY BAR Free-text o comment fields on orders contain routing and priority signals that do not always align with the structured o orderpriority label, causing misrouted orders and fulfilment errors. Analytics Technique: Taxonomy Mapping. AI native \u00b7 Taxonomy mapping Taxonomy Mapping Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.1 score AVOID RISK $91K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Track Order Cohort Revenue Retention",
+     "x": "25 Track Order Cohort Revenue Retention Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers acquired in different periods, identified by their first o orderdate, may retain and grow their o totalprice spend at different rates, but this cohort-level retention signal is not currently tracked. Analytics Technique: Cohort Analysis. Know customers, products and suppliers \u00b7 Lifetime value Cohort Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.5 score GROW REVENUE $86.4K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Recover Dormant Customer Revenue",
+     "x": "26 Recover Dormant Customer Revenue Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: The outcome occurs in 98.4% of cases; above 95% there is nothing left to predict. Customers who have not placed an order for an extended period represent recoverable revenue; o orderdate provides the time-to-inactivity signal needed to model re-engagement probability. Analytics Technique: Survival Analysis. Predict \u00b7 Time to event Survival Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 8.2 score GROW REVENUE $82.5K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Segment Customers by Value",
+     "x": "27 Segment Customers by Value Edit Investigate BELOW YOUR BAR Why it is below your bar: it names no measurable outcome it would move Customers differ widely in o totalprice contribution and order frequency, but all receive identical retention treatment, misallocating effort. Analytics Technique: Segmentation. Know customers, products and suppliers \u00b7 Segmentation Segmentation Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.6 score GROW REVENUE $82.5K Provisional estimate Per year Edit PROVISIONAL Check the numbers \u00b7 not counted"
+    },
+    {
+     "t": "Map Customer Nation Clusters",
+     "x": "28 Map Customer Nation Clusters Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customer orders are distributed across nations identified by c nationkey, but no analysis exists to detect geographic revenue concentration risk or regional growth opportunities. Analytics Technique: Geospatial Analysis. Place and relationships \u00b7 Location intelligence Informational Geospatial Analysis Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.3 score GROW REVENUE $82.5K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Predict Customer Churn Risk",
+     "x": "29 Predict Customer Churn Risk Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Customers who stop ordering are not identified until revenue is already lost; o orderdate and o totalprice contain the recency and spend signals needed to predict disengagement early. Analytics Technique: Predictive Modeling. Predict \u00b7 Risk or propensity Predictive Modeling Customer \u00b7 Customer Records Build MVP Generate docs GO/INSPIRE 5.7 score AVOID RISK $81.9K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Spot Seasonal Revenue Shifts",
+     "x": "30 Spot Seasonal Revenue Shifts Edit Investigate BELOW YOUR BAR Why it is below your bar: scored Low, below the Good bar Revenue recorded in o totalprice may follow seasonal cycles tied to o orderdate that, if undetected, cause under- or over-commitment in planning periods. Analytics Technique: Trend Analysis. Measure and explain \u00b7 Leading indicators Informational Trend Analysis Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 5.4 score GROW REVENUE $75.6K Reviewed calculation Per year Edit \u2713 REVIEWED Check the numbers"
+    },
+    {
+     "t": "Forecast Customer Revenue",
+     "x": "31 Forecast Customer Revenue Edit Plan BELOW YOUR BAR Why it is below your bar: the data shows no signal: The daily totals do not follow their own past, so a forecast cannot beat a flat line: use a longer history or another cadence (closest: -0.01, needs 0.2). Customer order revenue recorded in o totalprice across o orderdate shows seasonal and trend patterns that go unplanned, causing reactive decisions. Analytics Technique: Forecasting. Predict \u00b7 Forecast Forecasting Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 8.3 score REDUCE COST $72.5K Provisional estimate Per year Edit PROVISIONAL Check the numbers \u00b7 not counted"
+    },
+    {
+     "t": "Answer Revenue Questions Instantly",
+     "x": "32 Answer Revenue Questions Instantly Edit Explore MEETS YOUR QUALITY BAR Managers need rapid answers to ad-hoc revenue and order questions from orders and customers but depend on analyst queues, slowing decisions. Analytics Technique: AI Data Agent. AI native \u00b7 AI data agent Informational AI Data Agent Customer \u00b7 Order Management Build MVP Generate docs GO/INSPIRE 7.1 score REDUCE COST $60K Provisional estimate Per year Edit PROVISIONAL Check the numbers \u00b7 not counted"
+    }
+   ],
+   "dialog": "Edit value Current number $14M How did I calculate it Sales team productivity from focused effort: 30 People whose work gets faster (basis: a sales team of about 30 people to cover 200,000 orders and the customers in o_custkey) \u00d7 $120K Cost of one person per year (basis: assumed fully loaded cost of 120000 USD per salesperson per year, sized for a team handling 200,000 orders) \u00d7 10% Time they get back (%) (basis: about 10% of time freed or redirected to high-value accounts, assumed from the row count of 200,000 orders spread across many customers) = $360K Revenue uplift from focusing on top-tier customers: $4.6B Revenue this touches per year (sum of o_totalprice read from the data) \u00d7 1% Expected uplift (%) (basis: a 0.5% lift on the yearly o_totalprice sum across 200,000 orders, assuming focus on the top cohort grows their orders only slightly) = $22.9M 60% Share of this value the use case earns = $14M Keep this number Let me add manually History Recalculate",
+   "allpanel_start": 1,
+   "allText_start": "Business value across all runs ALL RUNS $9.5M 21 reviewed calculations \u00b7 4 provisional estimates Per year",
+   "allpanel_runs": 0,
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-18T03:19:46.640Z"
+}
