@@ -109,7 +109,7 @@ async function pass(ctx, vp, kind) {
     c.movedBackIn = fqn; c.inItemsBefore = before; c.inItemsAfter = await inL.locator('[data-tree-item]').count();
     c.nowInIn = (await inL.locator(`[data-tree-item="${fqn}"]`).count()) > 0;
     if (kind === 'choose') await shot(page, `REQ-601_${vp}`);
-    if (c.nowInIn) { await inL.locator(`[data-tree-item="${fqn}"]`).getByRole('checkbox').check(); await inL.getByRole('button', { name: 'Exclude selected', exact: true }).click(); await settle(page, 1000); }
+    if (c.nowInIn && !c.movedOutFirst) { await inL.locator(`[data-tree-item="${fqn}"]`).getByRole('checkbox').check(); await inL.getByRole('button', { name: 'Exclude selected', exact: true }).click(); await settle(page, 1000); }
   } else { c.noExcludedItems = true; if (kind === 'choose') await shot(page, `REQ-601_${vp}`); }
   // continue through the same steps: Links, Filters, Domains, Review
   for (let k = 0; k < 8; k++) {
