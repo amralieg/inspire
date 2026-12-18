@@ -1,0 +1,2 @@
+# q175 result (branch scratch/c98_q175, base origin/dev 2cc83c01e)
+REQ-175 ON-DEV 207090a9a (names are short plain phrases, technique to subtitle; follow-ups 5c2e6aef8, 90e25123d, b7457e7ee); test app/agent/tests/unit/req175_names_test.py (not run locally: no pytest on this worker; serverless run is the proof). No code change needed. Live walk pending: scratch release v1.6.2-rc.7-dry built from 2cc83c01e, installer run 808677981618316 on my-adp, scratch App inspire-c98-q175.
