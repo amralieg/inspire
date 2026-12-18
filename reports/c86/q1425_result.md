@@ -1,0 +1,2 @@
+REQ-1425 NOT-WALKABLE scratch/c98_q1425 92c9a45ed already fixed on origin/dev: fix cfd6e555e (apiClient.js + ChoosePage.jsx), merged by 2af9e751d, ledger REQ-1234 walked DONE. Test app/frontend/test/ui/signInReloadWizard.ui.test.mjs: FAILS on cfd6e555e~1 sources (23.6s, wizard not reopened), PASSES on dev 92c9a45ed (10.2s), run locally on inspire-w10. Not walkable in the UI: the trigger is two 401s from a lapsed sign-in (none seen live), so the passing fail-first test is the proof. No App, job or other asset created, nothing to clean up (D-33).
+DONE b6c966ae0
