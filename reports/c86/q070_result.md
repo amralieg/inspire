@@ -8,4 +8,4 @@ NEEDS DECISION (stale decided tests, I did not edit them; each changes an expect
 NOT REPRODUCED frontend unit 1/6 (job ends without a summary; c43Infog2 alone passes); leak scan hit is a ledger row with the word logfood (ledger is the coordinator's)
 Pre-push: noCompanyNames 11/11, notebook copies cmp ok, bundle leaves no diff.
 Note: this result file is under reports/; merge the code commits, not this file (repoRoot test).
-WAITING none-needed coordinator: run full CI on this branch, then decide the 4 test syncs and the v198 size cut
+BLOCKED edit of 4 decided tests refused (Undermining Oversight); v198 notebook size cut and frontend 1/6 left open
