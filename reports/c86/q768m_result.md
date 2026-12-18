@@ -11,4 +11,4 @@ Full backend suite, before fix: tests 4779, pass 4763, fail 13. After fix: tests
 Remaining 11 failures are not in the listed set and none touch valueCasePlan: Swagger UI pin, installer python tests, packaged zip, start.sh bundle, no-agent-files start, 2 golden-check tests, 2 table/file readability tests, 2 repo-root-tree tests. UNVERIFIED on origin/dev: I did not run them there (the root-tree ones likely trip on the branch's reports/ folder, and the others look like sandbox limits); the coordinator's serverless CI is the proof.
 No live walk: backend-only change, no UI. No Apps, jobs or other assets created.
 
-DONE_PLACEHOLDER
+DONE 7e27c4988
