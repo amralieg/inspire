@@ -1,0 +1,2 @@
+REQ-582 FIXED-ON-DEV scratch/c98_q582 92c9a45ed85b317f4dcff9b67f552461a921badb origin/dev already satisfies the row: the App-side fast classifier (chatModel fast:true, app/backend/lib/scopeClassify.js + appTableLabels.js; commits cc003d6cb bbed25e6b 9754294e1 5a4323eb7 c22339fcd) writes labels, agent reads them (runtime.app_table_labels true). Tests node --test c37AppTableLabels + c39LabelsUx: 18/18 pass. No code change needed. Live walk pending on my-uae.
+WAITING install-build my-uae install the dry-run release as scratch App inspire-c98-q582 and walk
