@@ -1,0 +1,2 @@
+REQ-125 PASS-BY-TEST 503414f90 origin/dev already satisfies the row (earlier fixes: 15352cfd3 Row Groups + no Open to List Tables, 09b700455 pick narrows other columns, 5d007154a label reads Row Groups only; the resizable tree/grid split was removed on purpose, REQ-588). Local tests on 503414f90: backend rowGroups, rc13DataFilters, groupingPreviewScope 29/29 pass; frontend c24PaneSplit.ui 3/3 pass. No code change needed; live walk pending.
+WAITING live-install-build my-aws build and install scratch App inspire-c98-q125, then walk
