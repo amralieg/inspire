@@ -22,3 +22,9 @@ test('REQ-879: page.evaluate gets ONE argument (Playwright rejects "Too many arg
   assert.equal(args.length, 1);
   assert.equal(args[0].unreadable, 'c.s.t');
 });
+test('REQ-879: the result table name is unique per walk (a fixed name collides with an earlier use case result)', async () => {
+  const stamps = [];
+  const page = { locator: () => ({ first: () => ({ waitFor: async () => {} }) }), evaluate: async (fn, arg) => { stamps.push(arg.stamp); assert.ok(/walk879_\$\{stamp\}/.test(String(fn)) && !/walk879_out/.test(String(fn))); return { status: 403, error: 'ask the owner for SELECT' }; } };
+  await spec.steps(page, { unreadable: 'c.s.t' }); await new Promise((r) => setTimeout(r, 5)); await spec.steps(page, { unreadable: 'c.s.t' });
+  assert.ok(stamps[0] && stamps[1] && stamps[0] !== stamps[1]);
+});

@@ -1,6 +1,7 @@
 // REQ-0879: a build whose primary table the person cannot read is refused with "You can't read N source table(s); ask the owner for SELECT" (403), at both screens.
 // Usage: --unreadable <catalog.schema.table>: a table that EXISTS and the App's service principal can read, but the walk identity (the person) cannot.
 // The reverse (the walk identity reads, the App's service principal cannot) is the App-side denial: a 409 "the build cannot read a source table" by design (REQ-418), and a nonexistent table gets the 409 "missing or not readable" answer; neither is this row.
+// The result table is unique per walk and use case: a fixed name collides with a table another use case already holds (403 "already holds the results"), a refusal that comes before the table check.
 // Takes the first run with a use case, swaps its primary table for that table and posts /api/inspire/implement/submit from the page;
 // the refusal comes before any job is created. FAIL when the status is not 403 or the text lacks the wording (a 409 "missing" text is reported as it is).
 import { checks, main } from './rowwalk.mjs';
@@ -20,7 +21,7 @@ export const spec = {
   route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
-    seen = await page.evaluate(async ({ unreadable, gateSrc }) => {
+    seen = await page.evaluate(async ({ unreadable, gateSrc, stamp }) => {
       const gate = (status, error) => status === 409 && new RegExp(gateSrc).test(String(error || ''));
       const get = async (p) => { const r = await fetch(p); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
       const d = (await get('/api/defaults')).j || {};
@@ -36,7 +37,7 @@ export const spec = {
         if (!uc) continue;
         const swap = unreadable;
         const body = { inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, session_id: String(id), spec: {
-          use_case_id: uc.id, use_case_name: uc.use_case || uc.id, config: { warehouse_id: d.warehouseId, result_table: `${d.inspireDatabase}.walk879_out` },
+          use_case_id: uc.id, use_case_name: uc.use_case || uc.id, config: { warehouse_id: d.warehouseId, result_table: `${d.inspireDatabase}.walk879_${stamp}_${String(uc.id).toLowerCase()}` },
           outputs: { dashboard: true }, data: { tables: { [uc.primary_table]: swap } } } };
         const r = await fetch('/api/inspire/implement/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = null; try { j = await r.json(); } catch { /* not json */ }
@@ -44,7 +45,7 @@ export const spec = {
         return { session: id, useCase: uc.id, primary: uc.primary_table, status: r.status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
       }
       return { none: true, sessionsStatus: s.status, listed: list.length, gated };
-    }, { unreadable: a.unreadable, gateSrc: GATE.source });
+    }, { unreadable: a.unreadable, gateSrc: GATE.source, stamp: Date.now().toString(36) });
     console.log('submit probe', JSON.stringify(seen).slice(0, 600));
   },
   async expect() { return judge(seen); },
