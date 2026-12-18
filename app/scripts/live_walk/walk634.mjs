@@ -7,6 +7,24 @@ export const BAD = /(Traceback|Something went wrong|Internal Server Error|Applic
 const HOST = () => (process.env.WALK_HOST || '').replace(/\/$/, '');
 const defaultApi = async (path, init = {}) => { const r = await fetch(HOST() + path, { ...init, headers: { Authorization: `Bearer ${process.env.WALK_TOKEN}`, 'Content-Type': 'application/json' } }); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
 const ERR_TILE = /Error|failed to load|Unable to render|doesn.t exist/i;
+// REQ-1146: a dataset's :keyword parameters take their stored default (an empty or dropped MULTI list is an empty array, a missing RANGE is NULL),
+// the same binding the agent's implement_dashboard_check_sql applies, so the statement API never sees an unbound parameter.
+export function boundSql(dataset) {
+  let sql = Array.isArray(dataset.queryLines) ? dataset.queryLines.join('') : dataset.query || '';
+  for (const p of dataset.parameters || []) {
+    const kw = String(p.keyword || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), chosen = p.defaultSelection || {};
+    if (p.complexType === 'RANGE') {
+      const days = {}; for (const e of ['min', 'max']) days[e] = String(chosen.range?.[e]?.value || '');
+      const all = days.min && days.max, edge = (e) => (all ? `DATE'${days[e]}'` : 'CAST(NULL AS DATE)');
+      for (const e of ['min', 'max']) sql = sql.replace(new RegExp(`:${kw}\\.${e}\\b`, 'g'), () => edge(e));
+      sql = sql.replace(new RegExp(`:${kw}\\b`, 'g'), () => (all ? `named_struct('min', ${edge('min')}, 'max', ${edge('max')})` : 'CAST(NULL AS STRUCT<min: DATE, max: DATE>)'));
+    } else {
+      const values = (chosen.values?.values || []).map((v) => `'${String(v.value).replace(/'/g, "''")}'`).join(', ');
+      sql = sql.replace(new RegExp(`:${kw}\\b`, 'g'), () => `CAST(array(${values}) AS ARRAY<STRING>)`);
+    }
+  }
+  return sql;
+}
 // T-DASH-01: the dashboard's datasets all run and return rows, and the published page shows no error tile. a.api is injectable for the dry run.
 export async function dashFailures(page, a, api = a.api || defaultApi) {
   const f = []; const id = (/dashboards(?:v3)?\/([^/?#]+)/.exec(a.dash) || [])[1] || a.dash;
@@ -14,7 +32,7 @@ export async function dashFailures(page, a, api = a.api || defaultApi) {
   const d = await api(`/api/2.0/lakeview/dashboards/${id}`); const ds = JSON.parse(d.j?.serialized_dashboard || '{}').datasets || [];
   if (d.status !== 200) f.push(`T-DASH-01: dashboard read http ${d.status}`);
   if (d.status === 200 && !ds.length) f.push('T-DASH-01: dashboard has no datasets');
-  if (a.warehouse) for (const s of ds) { const q = Array.isArray(s.queryLines) ? s.queryLines.join('\n') : s.query;
+  if (a.warehouse) for (const s of ds) { const q = boundSql(s);
     const r = await api('/api/2.0/sql/statements', { method: 'POST', body: JSON.stringify({ warehouse_id: a.warehouse, statement: `SELECT * FROM (${q.replace(/;\s*$/, '')}) LIMIT 5`, wait_timeout: '50s' }) });
     const n = (r.j?.result?.data_array || []).length; if (r.j?.status?.state !== 'SUCCEEDED' || !n) f.push(`T-DASH-01: dataset "${s.displayName || s.name}" ${r.j?.status?.state || 'no state'}, ${n} rows ${r.j?.status?.error?.message?.slice(0, 120) || ''}`.trim()); }
   const url = /^https?:/.test(a.dash) ? a.dash : `${HOST()}/dashboardsv3/${id}/published`;
