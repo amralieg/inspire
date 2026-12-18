@@ -18,3 +18,4 @@ W09_launch PASS both viewports: discovery launched (runs 356109766244278 at 1440
 M01_monitor PASS both viewports: 0 console, 0 4xx/5xx
 Served asset hash = build: index-D2IlyBSx.js, index-BHxzpTyg.css, ImplementWizard-DhFHSPka.css served at both viewports and present in app/frontend/dist/assets of this branch. 24/24 rows PASS (12 per viewport), one screenshot per row kept in the workspace results folders (not committed: screenshots can show account identifiers).
 D-33 cleanup on my-adp, verified by get: App inspire-c98-q1181 deleted; jobs 348182464492436 and 1009783882255078 (the two walk-launched discovery runs, cancelled) deleted; workspace folder c98q1181 deleted. Kept: the two walks/ result folders above (evidence). Fixture grants on the scratch fixture catalog left in place (not created assets). Nothing skipped, nothing refused.
+DONE c3b85a916
