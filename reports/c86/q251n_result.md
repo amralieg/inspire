@@ -2,3 +2,4 @@ REQ-251 PASS fix 90f5aec72 on scratch/c98_q251n from origin/dev 86ad7a2fa: widge
 REQ-251 1440x900 NOT-WALKABLE the Genie widget fill is model output inside a discovery run, not a UI click path; no screenshot exists. Evidence instead: the fail-first unit test above.
 REQ-251 1280x800 NOT-WALKABLE same reason as 1440x900.
 No App, job, alert, dashboard or Genie space was created.
+DONE 90f5aec72
