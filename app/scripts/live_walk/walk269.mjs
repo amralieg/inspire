@@ -13,7 +13,7 @@ export const spec = {
     await box.waitFor({ state: 'visible', timeout: 30000 });
     await box.fill(QUESTION); await page.getByRole('button', { name: 'Send' }).click();
     const log = page.getByRole('log', { name: 'Genie conversation' });
-    await page.waitForFunction(() => { const l = document.querySelector('[role=log]'); return l && !l.querySelector('.animate-spin,[aria-busy=true]') && /\d/.test(l.innerText.split(/\n/).slice(-6).join(' ')); }, null, { timeout: 150000 }).catch(() => {});
+    await page.waitForFunction(() => { const l = document.querySelector('[role=log]'); return l && /Reading your question|so far: answers usually/i.test(l.innerText) === false && l.innerText.length > 80; }, null, { timeout: 170000 }).catch(() => {});
     await page.waitForTimeout(8000);
     a.answer = (await log.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
   },
