@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:app/frontend/dist/assets/matchClient-C6ctRFeM.js
 import{ae as e,qE as t}from"./index-D2IlyBSx.js";const r=a=>e({token:a?.token,databricksHost:a?.databricksHost,showcase:a?.showcase||""}),n=(a,s)=>a(`${t.matchResult}?${new URLSearchParams(Object.fromEntries(Object.entries(s).filter(([,c])=>c!=null&&c!=="")))}`,{raise:!1}),i=(a,s)=>a(t.matchDecision,s),h=(a,s)=>a(t.matchAccept,s);export{h as a,r as p,n as r,i as s};
+========
+import{ae as e,qD as t}from"./index-u1TYSDhY.js";const r=a=>e({token:a?.token,databricksHost:a?.databricksHost,showcase:a?.showcase||""}),n=(a,s)=>a(`${t.matchResult}?${new URLSearchParams(Object.fromEntries(Object.entries(s).filter(([,c])=>c!=null&&c!=="")))}`,{raise:!1}),i=(a,s)=>a(t.matchDecision,s),h=(a,s)=>a(t.matchAccept,s);export{h as a,r as p,n as r,i as s};
+>>>>>>>> d5e928fd8 (app: Review of 600 use cases paints faster, the document model is built only on the Overview and the value map places labels on a grid (REQ-806)):app/frontend/dist/assets/matchClient-sg71jzcv.js
