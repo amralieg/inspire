@@ -58,3 +58,5 @@ export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.
 }
 // REQ-175 (q175r2 W03_data): CatalogGrid labels a schema row "Expand <catalog>.<schema>"; an unanchored /Expand .*<schema>$/ also matches "<other>_<schema>" rows (strict mode violation), so the exact full name is used.
 export const schemaExpandName = (catalog, schema) => `Expand ${catalog}.${schema}`;
+// The Monitor labels a completed Discover job "Finished" (q175r4 M02: walker accepted only Succe|Terminated). A failed, cancelled, timed-out or skipped job never passes.
+export const discoverEndedOk = (label = '') => !/Fail|Error|Cancel|Time.?d? ?out|Skipp/i.test(label) && /Finished|Succe|Terminated/i.test(label);
