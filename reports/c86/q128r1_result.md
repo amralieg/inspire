@@ -1,0 +1,8 @@
+REQ-128 step 1: origin/dev already satisfies the row. Fix 1a6a6e12f (metric views hidden from Data Filters, Launch table picker, Discover scans) with fail-first tests 2bd47993e; app/backend/test/metricViews.test.js passes 4/4 on afa25caf1.
+Live proof: scratch release v1.6.2-rc.1 (dry run, built from origin/dev afa25caf1) installed on my-adp as App inspire-c98-q128 by installer run 935551407573521 (SUCCESS); App RUNNING, no run of its service principal active.
+REQ-128 PASS desktop 1440x900 afa25caf1 walk run 134458102293507 (my-adp), build v1.6.2-rc.1: Start New Discovery > Data > Let me choose > expanded catalog and fixture schema; picker lists orders_fx and customers_fx (Accessible) and omits the metric view order_revenue_metrics (no row, no checkbox, name absent from page); 0 console errors, 0 page errors, 0 4xx/5xx; screenshot shots/REQ-128_desktop.png
+REQ-128 PASS laptop 1280x800 same run and clicks, 0 console errors, 0 4xx/5xx; shots/REQ-128_laptop.png
+Scope: the walk covers the Launch table picker only; Data Filters and Discover-scan hiding are proven by metricViews.test.js (4/4) and were not walked (no Discover run was started).
+Walk script: app/scripts/live_walk/walk128.mjs (e150ff102). Served asset hash was not separately compared; the build is identified by the v1.6.2-rc.1 header on the screenshot.
+D-33 cleanup: deleted App inspire-c98-q128, its installer app folder, the fixture schema (DROP SCHEMA CASCADE after a non-force schema delete refused as non-empty; it held 2 tables and 1 metric view), and the walk results folder. Created no job, alert, dashboard or Genie space beyond the two serverless runs.
+DONE e150ff102
