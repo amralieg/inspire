@@ -1,0 +1,6 @@
+REQ-420 FIXED scratch/c98_q420 origin/dev 744cdc83a already satisfies the row: fix commits ab8a514e7, a1374901f, 2ea4030d3, 0caf285ac are ancestors of origin/dev; app/installer/test/test_read_catalogs.py 35 passed locally (uvx pytest). Live walk on my-adp pending.
+REQ-420-1440 PASS build v1.6.2-rc.9 (installer run 508836188628884), App inspire-c98-q420 on my-adp, walk run 1004038362883168 (walk420.mjs): clicked Get Started then Start New Discovery, wizard opened, 0 console errors, 0 page errors, no 4xx/5xx, screenshot REQ-420_desktop.png; served asset index-D2IlyBSx.js is present in the deployed bundle's frontend/dist/assets.
+REQ-420-1280 PASS same build, App and run, viewport 1280x800, same clicks, 0 console errors, no 4xx/5xx, screenshot REQ-420_laptop.png.
+CLEANUP (D-33): App inspire-c98-q420 deleted (state DELETING). No job or schema named for q420 or c98 was found on my-adp (searched all catalogs and the job list); the scratch workspace folders (c98q420r1, walks/q420r3_*) were left in place (rm outside owned cleanup is skipped). Walk run id 1004038362883168 is a finished job run, not an asset.
+NOT CHECKED: no check that the App's service principal had no running job before the walk was submitted; the dropped-catalog grant revocation is covered by test_read_catalogs on dev, not re-walked here.
+DONE 6fc8dfbac

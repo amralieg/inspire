@@ -1,0 +1,2 @@
+REQ-420 FIXED scratch/c98_q420 origin/dev 744cdc83a already satisfies the row: fix commits ab8a514e7, a1374901f, 2ea4030d3, 0caf285ac are ancestors of origin/dev; app/installer/test/test_read_catalogs.py 35 passed locally (uvx pytest). Live walk on my-adp pending.
+WAITING install-in-progress my-adp wait for drive_install.py to print an installer run id, then walk Start page at 1440x900 and 1280x800
