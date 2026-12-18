@@ -12,7 +12,7 @@ const meta = { session };
 const browser = await launch();
 const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
 const { page, log, viewport, theme } = ctx;
-const dlg = page.locator('[role=dialog]');
+const dlg = page.locator('[role=dialog]').filter({ hasText: /Start Use Case MVP with Genie|Build it Now|Next/ }).last();
 // The wizard's last step shows BUILD_IT_LABEL; "Start Use Case MVP with Genie" is only the dialog title and aria-label, never a button in it.
 const FINAL_BUTTON = /All Good, Build it Now/;
 // A failed or earlier build leaves the row button as "Rebuild MVP"; a fresh row says "Build MVP". The walk starts either one.
@@ -67,7 +67,7 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     if (!(await n.count())) break;
     await n.first().click(); await page.waitForTimeout(2500);
   }
-  if (!(await start.count())) throw new Error('never reached the final Build it Now button');
+  if (!(await start.count())) { meta.wizardText = (await dlg.innerText().catch(() => 'no dialog')).replace(/\n+/g, ' / ').slice(0, 1200); meta.stepsSeen = stepsSeen.map((s) => s.text.slice(0, 300)); throw new Error('never reached the final Build it Now button'); }
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
