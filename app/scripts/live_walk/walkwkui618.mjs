@@ -1,5 +1,5 @@
 // wkui (REQ-618): Report issue on a build's page shows the errors collected from the job logs and Genie, with no internal customer information (paths, workspace host names, e-mail addresses, IPs).
-// Usage: --session <run id> --uc <use case id, e.g. N01-U01>. Opens #/implement/<uc>?session=<id>, clicks Report issue, reads the dialog text. One screenshot per viewport: shots/REQ-618_<viewport>.png.
+// Usage: --session <run id> --uc <use case id, e.g. N01-U01>. Opens #/build/<id>/<uc>, clicks Report issue, reads the dialog text. One screenshot per viewport: shots/REQ-618_<viewport>.png.
 import { checks, main } from './rowwalk.mjs';
 const notes = () => (globalThis.__wkui618 ||= {});
 export const LEAKS = [
@@ -13,7 +13,7 @@ export const LEAKS = [
 export function leaksIn(text) { return LEAKS.filter(([re]) => re.test(text)).map(([, why]) => why); }
 export const spec = {
   id: 'REQ-618', title: 'Report issue shows errors collected from the job logs, with no internal customer information', needs: ['session', 'uc'],
-  route: (a) => `/#/implement/${a.uc}?session=${a.session}`,
+  route: (a) => `/#/build/${a.session}/${a.uc}`,
   async steps(page) {
     const n = notes(); Object.keys(n).forEach((k) => delete n[k]);
     const btn = page.locator('[data-diagnostics-report]').first();

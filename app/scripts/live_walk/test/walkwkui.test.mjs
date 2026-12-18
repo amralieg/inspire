@@ -5,6 +5,7 @@ import { leaksIn } from '../walkwkui618.mjs';
 import { colourStats } from '../walkwkui823.mjs';
 import { spec as s546 } from '../walkwkui546.mjs';
 import { spec as s824 } from '../walkwkui824.mjs';
+import { spec as s618 } from '../walkwkui618.mjs';
 
 test('REQ-618 walker flags paths, e-mail, IPs, workspace hosts and tokens, and passes a clean report', () => {
   assert.deepEqual(leaksIn('Errors\n- Genie error: could not read the table; try again'), []);
@@ -24,4 +25,8 @@ test('REQ-823 walker: a page of grey has no colour; tinted top and bottom bands 
 test('REQ-546 and REQ-824 walkers: a missing page element is a failure, never a silent PASS', async () => {
   assert.ok((await s546.expect({})).some((f) => /BLOCKED|no partly readable/.test(f)));
   assert.ok((await s824.expect()).length > 0);
+});
+
+test('REQ-618 walker opens the build page route the app parses (#/build/<session>/<use case>), not the landing page', () => {
+  assert.equal(s618.route({ session: '1797565759268861947', uc: 'AI001UC003' }), '/#/build/1797565759268861947/AI001UC003');
 });
