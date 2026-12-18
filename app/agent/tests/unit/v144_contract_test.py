@@ -221,6 +221,9 @@ class _EngineSpark:
         if setprops:
             self.props.update(re.findall(r"'([^']*)'\s*=\s*'([^']*)'", setprops.group(2)))
             return _Frame([])
+        if text.startswith("DESCRIBE HISTORY "):
+            # Delta-only: the table's commit log. The merge reads only the latest version number to name the restore point
+            return _Frame([{"version": VERSION}])
         clone = re.match(r"CREATE OR REPLACE TABLE (\S+) DEEP CLONE (\S+)$", text)
         if clone:
             return _Frame(self.rows(f"CREATE OR REPLACE TABLE {clone.group(1)} AS SELECT * FROM {clone.group(2)}".replace("`", '"')))
