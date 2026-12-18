@@ -1,0 +1,3 @@
+REQ-232 PASS-BY-TEST 3d0a74a2c origin/dev 2cc83c01e already satisfies the row: 935f434c7 writes Settings as the App (403 plain refusal), and _implement_app_owned_writes grants SELECT+MODIFY on the <result>_assumptions table for per-user and shared Apps (result-table MODIFY stays decisions-only, D-PERUSER). New test test_a_per_user_app_service_principal_gets_read_and_modify_on_its_settings_table_only passes on dev (no fail-first possible, no code change); 3/3 settings-table tests pass.
+REQ-232 NOT-WALKABLE Save lives in the built MVP App shell and needs a freshly built per-user MVP (install, discovery, MVP build); no live walk done in this session, no App/job/alert created (D-33: nothing to delete).
+DONE 3d0a74a2c
