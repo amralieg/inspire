@@ -94,3 +94,18 @@ def test_an_unpublished_app_with_no_warning_is_failed_and_a_published_app_with_n
     """REQ-252: failed needs no warning to trigger (held App alone), and a held App is never reported as ready_with_warnings."""
     assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {"app": "not published"}, 4, []) == "failed"
     assert agent_ns["implement_final_status"](["app"], {"app": {"state": "ready"}}, {}, 4, []) == "ready"
+
+
+@pytest.mark.parametrize("output, status", [
+    ("app", {"app": {"state": "failed"}}),
+    ("app", {}),
+    ("app", {"app": {"state": "building"}}),
+    ("dashboard", {"dashboard": {"state": "failed"}}),
+])
+def test_req252_an_app_or_dashboard_not_recorded_as_published_is_failed_even_with_no_error_text(agent_ns, output, status):
+    assert agent_ns["implement_final_status"]([output], status, {}, 4, []) == "failed"
+
+
+@pytest.mark.parametrize("state, expected", [("ready", "ready"), ("ready_with_warnings", "ready_with_warnings")])
+def test_req252_a_published_app_keeps_its_status_must_keep(agent_ns, state, expected):
+    assert agent_ns["implement_final_status"](["app"], {"app": {"state": state}}, {}, 4, ["Notebook: w"] if state != "ready" else []) == expected

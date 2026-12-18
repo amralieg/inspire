@@ -33887,6 +33887,8 @@ def implement_delivery(asked, asset_status: dict, held: dict, spec_version) -> d
     for name in asked:
         state = asset_status.get(name) if isinstance(asset_status.get(name), dict) else {}
         reason = held.get(name) or (state.get("error") if state.get("state") == "failed" else "")
+        if not reason and IMPLEMENT_UNDELIVERED_WORDS.get(name) == "published" and state.get("state") not in IMPLEMENT_DONE_STATUSES:
+            reason = "it was not recorded as published"  # REQ-252: failed with no error text, still building or never recorded
         if reason:
             missing.append({"output": name, "label": IMPLEMENT_OUTPUT_LABELS[name], "reason": implement_short_reason(reason)})
         else:
