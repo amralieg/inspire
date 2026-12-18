@@ -6,3 +6,4 @@ REQ-1232 BLOCKED not worked: ledger says Issue (Low), "not in RC2 scope"; no rep
 Lines this run (src, tests): +0/-0, +0/-0 (walk shots and this result file only).
 Not worked on: REQ-1232 code; served-asset-hash check.
 D-33 cleanup: deleted App inspire-c98-c104w53 (state DELETING), installer folder /Users/amr.ali@databricks.com/c98c104w53, walk folder under /Workspace/Users/amr.ali@databricks.com/walks. Not deleted: schemas in catalog c98_wk8_inst (shared with other builders, not mine to drop; destructive, listed for the coordinator). The auto mode classifier refused one `pkill -f export-dir` (kill by pattern); not retried.
+DONE ffb8182ba
