@@ -58,3 +58,9 @@ export async function postJoined(post, { tries = 100, sleep = (ms) => new Promis
   for (let i = 0; i < tries && r.status === 202 && r.json && r.json.launch_pending; i++) { await sleep(Number(r.json.retry_after_ms) || 3000); r = await post(); }
   return r;
 }
+
+// The use case the build step implements: the one asked for if the discovery session has it, else the session's first (ids are generated, never N01-U01 by default).
+export function pickUseCaseId(list, asked = '') {
+  const ids = (list || []).map((u) => String((u || {}).id || '')).filter(Boolean);
+  return ids.includes(asked) ? asked : ids[0] || '';
+}

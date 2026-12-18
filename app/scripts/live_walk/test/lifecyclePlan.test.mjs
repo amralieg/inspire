@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan, discoveryParams, postJoined } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, discoveryParams, postJoined, pickUseCaseId } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -57,4 +57,11 @@ test('must fail before the fix: a 202 launch_pending is asked again and the walk
   const r = await postJoined(async () => (++n < 3 ? { status: 202, json: { launch_pending: true, retry_after_ms: 1 } } : { status: 200, ok: true, json: { run_id: 7 } }), { sleep: async () => {} });
   assert.equal(n, 3); assert.equal(r.json.run_id, 7);
   assert.equal((await postJoined(async () => ({ status: 500, json: {} }), { sleep: async () => {} })).status, 500);
+});
+
+test('must fail before the fix: the build step uses a use case id the discovery session really has, never a hard-coded N01-U01', () => {
+  assert.equal(pickUseCaseId([{ id: 'AI1-UC3' }, { id: 'AI1-UC4' }]), 'AI1-UC3');
+  assert.equal(pickUseCaseId([{ id: 'AI1-UC3' }, { id: 'AI1-UC4' }], 'AI1-UC4'), 'AI1-UC4');
+  assert.equal(pickUseCaseId([{ id: 'AI1-UC3' }], 'N01-U01'), 'AI1-UC3');
+  assert.equal(pickUseCaseId([]), '');
 });
