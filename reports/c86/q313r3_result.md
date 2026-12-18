@@ -6,3 +6,4 @@ R313_access_dialog_desktop PASS 1440x900, App inspire-c98-q313 v1.6.2-rc.3 (dry-
 R313_access_dialog_laptop PASS 1280x800, same build and run; same dialog and buttons, console 0, 4xx/5xx 0; shot shots/R313_access_dialog_laptop.png
 REQ-313 PASS afa25caf1 (no code change; origin/dev already satisfies) live walk at both viewports. Note: walk log CATALOG_BOXES 0 (the dialog appeared on opening Start, no catalog ticked).
 D-33 cleanup: deleted App inspire-c98-q313 (confirmed gone). Installer job 144918242399042 already absent. Installer schema: none identifiable (no new schema in the installer catalog from this install; shared _inspire schema pre-dates it and is not mine, left untouched). Not deleted: nothing refused.
+DONE 605522856
