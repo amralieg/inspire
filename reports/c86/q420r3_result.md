@@ -3,3 +3,4 @@ REQ-420-1440 PASS build v1.6.2-rc.9 (installer run 508836188628884), App inspire
 REQ-420-1280 PASS same build, App and run, viewport 1280x800, same clicks, 0 console errors, no 4xx/5xx, screenshot REQ-420_laptop.png.
 CLEANUP (D-33): App inspire-c98-q420 deleted (state DELETING). No job or schema named for q420 or c98 was found on my-adp (searched all catalogs and the job list); the scratch workspace folders (c98q420r1, walks/q420r3_*) were left in place (rm outside owned cleanup is skipped). Walk run id 1004038362883168 is a finished job run, not an asset.
 NOT CHECKED: no check that the App's service principal had no running job before the walk was submitted; the dropped-catalog grant revocation is covered by test_read_catalogs on dev, not re-walked here.
+DONE 6fc8dfbac
