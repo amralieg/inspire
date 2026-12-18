@@ -2,4 +2,4 @@ REQ-593d FIXED scratch/c98_q593d origin/dev@d21cbbed3 already satisfies the row;
 Local tests (node --test, 3 files): req593ReadableTables + accessRequest 22 pass; implementIdentity.test.js could not load (Cannot find module 'express': no npm install on this worker), left to coordinator CI on serverless.
 Live proof: NOT re-walked here. The same discovery code was walked by q593er2 on my-uae (release v1.6.2-rc.8, walk593refusal PASS at 1440x900 and 1280x800, 0 console errors, no 4xx/5xx; unreadable table shows "No access, Request", readable table tickable). The build half (per-build grant of the builder SP on a real build run) was NOT walked: it needs a long build run; this is not a pass for that half.
 D-33: created no App, job, alert, dashboard or Genie space; nothing to delete.
-DONE 3e442d613
+DONE d21cbbed3
