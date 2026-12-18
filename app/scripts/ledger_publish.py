@@ -52,7 +52,11 @@ CUSTOMER = private_names(os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES"))
 # Test workspace names: a scratch App or catalog name must never reach the public ledger.
 SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*")
 SCRATCH_WORKSPACE = re.compile(r"\bmy-(?:uae|adp|gcp|aws)\b")
-SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?amr_ali\b|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+# REQ-277: any catalog, schema or sign-in name built on the owner's handle (amr_ali_cat, amr.ali, amrali_x) and a scratch App's service
+# principal name (app- plus a short id with a digit) are scratch names too; the public repo owner handle (...eg) stays.
+SCRATCH_CATALOG = re.compile(
+    r"\badb_fe_uae_\d+\b|\b(?:home_)?amr[_.]?ali(?!eg\b)\w*|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b|\bapp-(?=[a-z0-9]*\d)[a-z0-9]{5,8}\b"
+)
 PROFANITY = re.compile(r"(?i)\b(shit|fuck|damn|idiot|stupid|bullshit|crap|wtf|retard|moron)\w*")
 
 LEAK_KINDS = (
