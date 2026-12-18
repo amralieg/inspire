@@ -4,4 +4,4 @@ Build: dry-run release v1.6.2-rc.9 from origin/dev 92c9a45ed (scratch build, nev
 REQ-1228 NOT-WALKABLE da227996e on the installed Inspire App: /api/app is a generated-App shell route, the scratch Inspire App (v1.6.2-rc.9 from dev 92c9a45ed, my-uae) answers 404 "no API route GET /api/app" (walk run 709138411010773, desktop and laptop, shots in the run folder; console 404 is that same call). Proof is the passing test app/agent/tests/unit/v141_app_shell_test.py::test_app_info_strips_sql_and_reports_options (1 passed, rerun here); a live row needs a generated App from a full MVP build (lifecycle.mjs), not run here. Row stays OPEN for the coordinator to decide; not claimed PASS.
 Added app/scripts/live_walk/walk1228.mjs (one-row walk for a generated App URL: GET /api/app must be 200 JSON).
 D-33 cleanup done on my-uae: App inspire-c98-q1228, installer job 1006284903631433, workspace folders c98q1228 and c98q1228walk deleted; none refused.
-DONE da227996e
+DONE 4e8ef2ce4
