@@ -9,8 +9,10 @@ export const spec = {
     const d = page.locator('[role=dialog]');
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-    await d.waitFor({ timeout: 20000 });
+    // The use case drawer is open: its value box opens the wizard with Calculate again (a valued row) or Calculate value; the list row's own buttons sit under the drawer.
+    const open = page.locator('[data-value-calculate-again]').or(page.getByRole('button', { name: /^(Calculate again|Calculate value)/ }));
+    await open.last().click({ timeout: 30000 });
+    await d.first().waitFor({ timeout: 20000 });
     const params = d.locator('[data-wizard-page="story:params"]');
     for (let i = 0; i < 14 && !(await params.count()); i++) {
       const calc = d.getByRole('button', { name: /^Calculate now$/ });
