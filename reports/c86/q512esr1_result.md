@@ -1,0 +1,2 @@
+REQ-512e FIXED-ON-DEV scratch/c98_q512es 0b4f8ad4a already on origin/dev: UseCaseRow.jsx has no Domain/MVP-status columns, Build MVP / Generate docs take their place; test app/frontend/test/ui/req511Review.ui.test.mjs test 2 asserts it. Live walk on my-uae pending (build + install of this branch as scratch App inspire-c98-q512es).
+WAITING 494095434459201 my-uae SUCCESS; App inspire-c98-q512es RUNNING; walk512e.mjs written, submitting walk
