@@ -104,9 +104,9 @@ for (const viewport of a.vp ? [a.vp] : ['desktop', 'laptop']) {
     try {
       await page.getByRole('button', { name: 'Screen', exact: true }).first().click(); await settle(page, 9000);
       const t = await bodyText(page); r.bodyHead = t.slice(0, 1500); r.url = page.url();
-      const seen = ['card', 'cash', 'online'].filter((g) => new RegExp(`\\b${g}\\b`, 'i').test(t));
-      r.groupsSeen = seen;
-      if (seen.length < 2) { r.rag = 'FAIL'; r.cause = `the built page shows groups ${seen.join(',') || 'none'}, not the chosen payment_method groups card/cash/online`; }
+      // The Work screen counts the groups as series: 3 payment_method groups (card, cash, online) read "of 3 series"; the swapped global grouping would read 1.
+      const n = /of (\\d+) series/.exec(t); r.seriesCount = n ? Number(n[1]) : null;
+      if (r.seriesCount !== 3) { r.rag = 'FAIL'; r.cause = `the built page counts ${r.seriesCount} series, the chosen payment_method grouping has 3 groups`; }
       if (/\ball (records|rows) \(global\)|global grouping|one group/i.test(t)) { r.rag = 'FAIL'; r.cause = 'page reports the swapped global grouping'; }
     } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
     await finish('331', 'A repair never swaps the chosen grouping (payment_method stays)', m, r);
