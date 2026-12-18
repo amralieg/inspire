@@ -18,4 +18,5 @@ q507r3: walk run 232762696172180 (my-gcp) TERMINATED:SUCCESS, results /Workspace
 REQ-507_desktop PASS run 232762696172180 my-gcp: 1440x900, 8-step Value wizard walked with each page change awaited, 0 console errors, 0 page errors, no 4xx/5xx, screenshot shots/REQ-507_desktop.png, walker 744a4be69
 REQ-507_laptop PASS run 232762696172180 my-gcp: 1280x800, same 8 steps, 0 console errors, 0 page errors, no 4xx/5xx, screenshot shots/REQ-507_laptop.png, walker 744a4be69
 REQ-507 PASS (live walk both viewports)
-WAITING cleanup D-33 in progress
+D-33 cleanup (my-gcp): App inspire-c98-q507 deleted (owned_cleanup.py, then apps get: does not exist); schema c98_wkmvp2_data.c98_q507 deleted (owned_cleanup.py failed: "Schema 'c98_wkmvp2_data.c98_q507' is not empty. The schema has 2 tables(s)", so it was deleted by exact name with schemas delete --force; it held only this walk's orders and customers fixture); workspace folders c98q507 and c98q507walks deleted by exact path (get-status confirms gone, deleted with workspace delete --recursive, not owned_cleanup.py, which has no folder kind). Jobs: walk and installer runs (job ids 376539695026586, 191113361993735, 260271897859863, 672395286217665) are one-time runs; a jobs list on my-gcp shows no job named q507, so no job to delete.
+DONE 0ead0267f
