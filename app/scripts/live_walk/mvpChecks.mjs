@@ -23,7 +23,9 @@ export function mvpAssetsGreen({ body = '' }) {
   const bad = ASSET_BAD.exec(text);
   if (bad) return { rag: 'FAIL', cause: `asset in error state: "${bad[0]}"` };
   const missing = [['App', /App\W{0,6}Running\b/i], ['Dashboard', /Dashboard\W{0,6}Published\b/i], ['Genie Agent', /Genie Agent\W{0,6}Live\b/i], ['Alert', /Alert\W{0,6}(?:OK\b|Triggered\b|Not checked yet)/]].filter(([, re]) => !re.test(text)).map(([n]) => n);
-  if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}` };
+  // Quote what the page shows beside each missing label, so a FAIL says whether the asset is absent or in another state.
+  const seen = (n) => { const i = text.toLowerCase().indexOf(n.toLowerCase()); return i < 0 ? 'absent' : `"${text.slice(i, i + 60)}"`; };
+  if (missing.length) return { rag: 'FAIL', cause: `not green: ${missing.join(', ')}`, seen: missing.map((n) => `${n} seen: ${seen(n)}`).join('; ') };
   return { rag: 'PASS' };
 }
 
