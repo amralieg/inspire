@@ -3,4 +3,4 @@ Proof (targeted tests on origin/dev 4b8715de2, 36/36 pass, 0 fail): app/agent/ag
 Live walk NOT done, reason: the wizard renders only inside an AI-generated MVP App page (app_shell, needs a focus_spec in an agent-built page). Reaching it live needs an installed release plus a full discovery and MVP build (hours), and no installer-level fixture exposes it. Not a UI row of the installer App. The ledger row is stale (status OPEN, "orphan,amber/red" from c27); coordinator may mark it by the tests above.
 Created assets (D-33): none (no App, job, alert, dashboard or Genie space).
 Skipped: nothing destructive.
-DONE 14bbe23d1
+DONE 4996e7581
