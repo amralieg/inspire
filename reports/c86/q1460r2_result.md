@@ -12,3 +12,13 @@ Fix: serverless_ci_runner.PIP_DEPS adds jsonschema==4.26.0. Test test_pip_deps_i
 Resubmitted on my-uae at 0a539e006: 4/4 = 711085826511119, 1/4 = 694059359519769. No SKIPPED line was seen in the my-aws outputs; check it in the new runs.
 D-33: nothing created.
 REQ-1460 FIXED scratch/c98_q1460r1 0a539e006 rc=-6 gone, jsonschema dep added; unresolved: 2/4 and 3/4 Connection-refused/DuckDB failures, 1/4 timeout
+q1460r2 read of the my-uae runs at 0a539e006 (Haiku scout): no rc=-6, no collection error, no ModuleNotFoundError, no SKIPPED line (psycopg imports on my-uae, nothing to skip). 4/4: 17 failed, 4712 passed, 27 skipped in both attempts (INTERNAL_ERROR FAILED). 1/4: attempt 1 1 failed, 3882 passed, 12 skipped; attempt 2 TIMEDOUT.
+Causes and fixes (serverless_ci_runner.py):
+- 5x TypeError SubmitTask(max_retries) in test_split_upload: image has an older databricks-sdk; PIP_DEPS now pins databricks-sdk==0.112.0 and matplotlib==3.10.9 as ci.yml does.
+- 3x git ls-files exit 128 (v180_kinds_registry, reports_catalog_literal): snapshot tarball has no .git; new init_git(root) indexes the tree after extract (one definition, one call in main, re-export in serverless_ci.py).
+Tests (app/agent/tests/test_serverless_ci.py): test_pip_deps_install_every_third_party_module_the_py_suite_imports extended, test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works new; both failed before, 20 pass after. Pre-push: noCompanyNames 11 pass, notebook cmp identical, bundle no diff.
+Not fixed (environment, not product): 9x URLError Connection refused (v220 genie relay live tests), 1x assert None (v220 relay), 2x no python3.13 interpreter (v295_app_shell_build_name_error_test).
+REQ-1460 FIXED scratch/c98_q1460r2 d8ad570fa runner pins sdk/matplotlib and git-indexes snapshot; remaining failures are serverless-environment (network, python3.13)
+Resubmitted on my-gcp at d8ad570fa (timeout 3600): 4/4 = 614437854836564, 1/4 = 444628968959172.
+D-33: nothing created.
+WAITING 614437854836564 my-gcp read RESULT counts of 614437854836564 (4/4) and 444628968959172 (1/4): confirm no rc=-6, no collection error, SubmitTask and git ls-files failures gone, then write DONE
