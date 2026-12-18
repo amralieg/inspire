@@ -3,3 +3,4 @@ Drift check: git diff 92c9a45ed..origin/dev over scopeClassify.js, appTableLabel
 REQ-582 1440x900 PASS evidence carried from scratch/c98_q582r2 (94c285eb2): build v1.6.2-rc.9, installer run 70329799103051 my-uae, served asset index-BWby2VSo.js, walk run 632943224701429, 10/10 rows PASS, 0 console errors, 0 4xx/5xx, W04_classify shows App-side labels (3 in / 0 out).
 REQ-582 1280x800 PASS evidence carried from scratch/c98_q582r2 (94c285eb2): walk run 126913992202177, 10/10 rows PASS, 0 console errors, 0 4xx/5xx.
 Not re-walked in this session: no new install made (code unchanged); screenshots (W04_classify_desktop_*.png) were named in the q582r2 result but were not committed to any branch, so they are not in git. Label rows written at Start were not proven live (covered by c37AppTableLabels). No App, job or schema created here; nothing to clean up under D-33.
+DONE e916c848e
