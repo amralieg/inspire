@@ -1,6 +1,6 @@
 // Build MVP part of the journey (REQ-E2E-01): open Review, click Build MVP on one use case, step the wizard, start it, then watch the row until it reads Open MVP (or Building).
-// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build]. Own file; journey.mjs untouched.
-import { mvpPageData, mvpAssetsGreen } from './mvpChecks.mjs';
+// Usage: --session <id> --vp desktop|laptop [--uc <title>] [--wait-min N] [--no-start: only read B04 of an already built --uc, never start a build] [--storage-only: step the wizard to its last step, record B02s (REQ-528b), close it, never press Build it Now]. Own file; journey.mjs untouched.
+import { mvpPageData, mvpAssetsGreen, mvpStorageStep } from './mvpChecks.mjs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 
 const a = args();
@@ -43,8 +43,10 @@ await row('B01_list_build_mvp', 'Review list shows a Build MVP button', async ()
   if (!uc) uc = await btn.first().evaluate((b) => { let e = b; while (e && !e.querySelector('input[type=checkbox][aria-label^="Select "]')) e = e.parentElement; return e.querySelector('input[type=checkbox][aria-label^="Select "]').getAttribute('aria-label').replace(/^Select /, ''); });
   meta.uc = uc;
 });
-const noStart = !!a['no-start'];
-if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
+const storageOnly = !!a['storage-only'];
+const noStart = !!a['no-start'] || storageOnly;
+const stepsSeen = [];
+if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps through (${uc})`, async () => {
   await rowOf(uc).getByRole('button', { name: START_BUTTON }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   const start = dlg.getByRole('button', { name: FINAL_BUTTON });
@@ -59,14 +61,21 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       const mail = dlg.getByLabel(/Email recipients/).first();
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
+    stepsSeen.push({ radios: await dlg.locator('[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.closest('label')?.innerText || e.parentElement?.innerText || '').map((t) => t.replace(/\s+/g, ' ').trim())), text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
     await n.first().click(); await page.waitForTimeout(2500);
   }
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
+  stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
+if (storageOnly) await row('B02s_storage_step', 'Storage step: no storage choice, and the wizard says which storage Inspire decided (REQ-528b)', async () => {
+  const v = mvpStorageStep({ steps: stepsSeen }); meta.storage = { steps: stepsSeen.length, radios: stepsSeen.flatMap((s) => s.radios), decided: v.decided, stepTexts: stepsSeen.map((s) => s.text.slice(0, 6000)) };
+  return v;
+});
+if (storageOnly) { await page.keyboard.press('Escape').catch(() => {}); res.meta = meta; res.save(); await browser.close(); process.exit(0); }
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
   await dlg.getByRole('button', { name: FINAL_BUTTON }).first().click();
   await page.waitForTimeout(5000);
