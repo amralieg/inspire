@@ -47,3 +47,9 @@ test('REQ-353: the Data groups walker names the technique rule when the step is 
   assert.equal(kinds.technique_records['Anomaly Detection'], 'groups');
   assert.notEqual(kinds.technique_records['Regression Analysis'], 'groups');
 });
+test('REQ-353: the Data groups walker picks the Advanced build on the How step; Standard has no Data groups step', async () => {
+  const { spec } = await import('../walk353.mjs');
+  const src = spec.steps.toString();
+  assert.match(src, /data-build-choice="advanced"/);
+  assert.ok(src.indexOf('data-build-choice="advanced"') < src.indexOf('data-scope-part=grouping'), 'Advanced must be chosen before the step is looked for');
+});

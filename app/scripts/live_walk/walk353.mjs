@@ -10,6 +10,9 @@ export const spec = {
     await open.waitFor({ state: 'visible', timeout: 90000 });
     await open.click();
     await page.locator('[data-step-go]').first().waitFor({ timeout: 60000 });
+    // Standard (the default build) has no Data groups step (ADVANCED_ONLY_STEPS); the How step's Advanced choice keeps every step.
+    await page.locator('[data-build-choice="advanced"]').first().click();
+    await page.waitForTimeout(1000);
     const fs = page.locator('[data-scope-part=grouping]');
     for (let i = 0; i < 14 && !(await fs.count()); i++) {
       const go = page.locator('[data-step-go=grouping]');
