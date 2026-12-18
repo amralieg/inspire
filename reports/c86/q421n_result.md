@@ -1,2 +1,2 @@
 REQ-421 NOT-WALKABLE scratch/c98_q421n on origin/dev 86ad7a2fa: already satisfied on dev, no code change. app/agent/tests/unit/v120_metadata_only_guard_test.py run from app/agent (pytest -q) exits 0 with 36 progress dots and no failures (summary line not captured; the earlier attempt on 4b8715de2 saw 45 dots, count difference not investigated). Earlier results: scratch/c98_q421 (DONE 4b8715de2), ledger REQ-1126 (72 passed on dev 3c3abc2c3). Not a UI behaviour, so no App walk and no 1440x900 / 1280x800 screenshots exist. Created nothing to delete (no App, job, alert, dashboard, Genie space).
-DONE PENDING
+DONE 219052c7b
