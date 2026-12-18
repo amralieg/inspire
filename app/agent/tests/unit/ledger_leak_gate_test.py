@@ -142,3 +142,39 @@ def test_publish_refuses_without_the_private_names_file(tmp_path, monkeypatch):
     monkeypatch.setattr(lp, "CUSTOMER", lp.private_names(names))
     assert lp.main(["--ledger", str(ledger), "--scope", str(scope), "--out", str(out)]) == 0
     assert out.exists()
+
+
+# REQ-0048: the two ledgers. --kinds adds Kind and Severity columns and a totals line; without it the output is unchanged.
+_KIND_LEDGER = (
+    "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check |\n"
+    "|---|---|---|---|---|---|---|\n"
+    "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check |\n"
+    "| REQ-002 | 11-10 | second ask | OPEN | lane b | ev | check |\n"
+    "| REQ-003 | 11-10 | third ask | OPEN | lane c | ev | check |\n"
+    "| REQ-004 | 11-10 | fourth ask | OPEN | lane d | ev | check |\n"
+)
+_KIND_TSV = "REQ-001\tfeature\t-\tclosed\nREQ-002\tissue\tHigh\topen\nREQ-003\tissue\tLow\tclosed\nREQ-900\tissue\tCritical\topen\n"
+
+
+def test_kinds_sidecar_adds_kind_severity_columns_and_totals(tmp_path):
+    tsv = tmp_path / "kinds.tsv"
+    tsv.write_text(_KIND_TSV, encoding="utf-8")
+    md, _ = lp.build(_KIND_LEDGER, {"REQ-001"}, {"REQ-002"}, lp.read_kinds(tsv))
+    assert "| Walk | Kind | Severity |" in md
+    assert "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check | RC2 |  | feature | - |" in md
+    assert "| REQ-002 | 11-10 | second ask | OPEN | lane b | ev | check | HANDOFF |  | issue | High |" in md
+    assert "| REQ-004 | 11-10 | fourth ask | OPEN | lane d | ev | check | not in RC2 scope |  | unlabelled | - |" in md
+    assert ("Ledger totals: features 1/1 done, issues 1/2 done, open issues by severity: "
+            "Critical 0, High 1, Medium 0, Low 0, Very Low 0, unlabelled 1.") in md.split("## Ledger")[0]
+
+
+def test_kinds_sidecar_cells_are_sanitized():
+    md, _ = lp.build(_KIND_LEDGER, set(), set(), {"REQ-001": ("feature someone@example.com", "-", "open")})
+    assert "someone@example.com" not in md and "<email>" in md
+
+
+def test_without_kinds_the_output_is_unchanged():
+    md, _ = lp.build(_KIND_LEDGER, {"REQ-001"}, {"REQ-002"})
+    assert "Kind" not in md and "Ledger totals" not in md
+    assert "| REQ-001 | 11-10 | first ask | DONE (live) | lane a | ev | check | RC2 |  |" in md
+    assert "| Release | Walk |\n|---|---|---|---|---|---|---|---|---|\n" in md

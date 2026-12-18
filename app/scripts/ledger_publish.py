@@ -258,8 +258,47 @@ def read_scope(path):
     return rc2, handoff
 
 
-def build(ledger_text, rc2, handoff):
-    """Return (markdown, counts). Pure function: same input, same output."""
+SEVERITIES = ("Critical", "High", "Medium", "Low", "Very Low")
+UNLABELLED = "unlabelled"
+
+
+def read_kinds(path):
+    """REQ-0048: read the kinds sidecar, lines "<id>\t<feature|issue>\t<severity or ->\t<open|closed>", into {id: (kind, severity, status)}."""
+    kinds = {}
+    for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+        cells = line.split("\t")
+        if len(cells) >= 4 and cells[0].strip():
+            kinds[cells[0].strip()] = (cells[1].strip(), cells[2].strip(), cells[3].strip())
+    return kinds
+
+
+def kind_cells(req, kinds, counts):
+    """Return (Kind, Severity) for a row, both run through sanitize(). Severity only for issues; features and unlabelled rows get "-"."""
+    kind, severity, _ = kinds.get(req, (UNLABELLED, "-", ""))
+    if kind != "issue":
+        severity = "-"
+    cells = []
+    for value in (kind, severity):
+        clean, found = sanitize(value)
+        cells.append(clean)
+        for key, n in found.items():
+            counts[key] = counts.get(key, 0) + n
+    return cells
+
+
+def kinds_totals(rows, kinds):
+    """The Hand-off totals line for the two ledgers: features and issues done/total, open issues per severity, unlabelled count."""
+    feats = [kinds[r[0]] for r in rows if r[0] in kinds and kinds[r[0]][0] == "feature"]
+    issues = [kinds[r[0]] for r in rows if r[0] in kinds and kinds[r[0]][0] == "issue"]
+    unlabelled = sum(1 for r in rows if r[0] not in kinds or kinds[r[0]][0] not in ("feature", "issue"))
+    done = lambda group: sum(1 for k in group if k[2] == "closed")
+    open_by = ", ".join(f"{sev} {sum(1 for k in issues if k[1] == sev and k[2] != 'closed')}" for sev in SEVERITIES)
+    return (f"Ledger totals: features {done(feats)}/{len(feats)} done, issues {done(issues)}/{len(issues)} done, "
+            f"open issues by severity: {open_by}, unlabelled {unlabelled}.\n")
+
+
+def build(ledger_text, rc2, handoff, kinds=None):
+    """Return (markdown, counts). Pure function: same input, same output. With kinds (read_kinds), rows gain Kind and Severity columns."""
     counts, rows = {}, []
     for line in ledger_text.splitlines():
         if not re.match(r"^\| (REQ|D)-", line):
@@ -310,14 +349,18 @@ def build(ledger_text, rc2, handoff):
         out.append("")
     out.append(f"Hand-off totals: {len(handoff_rows)} rows ({sum(1 for r in handoff_rows if r[2] == RELEASE_HANDOFF)} HANDOFF, "
                f"{sum(1 for r in handoff_rows if r[2] == RELEASE_RC2)} RC2 not DONE).\n")
+    if kinds is not None:
+        out.append(kinds_totals(rows, kinds))
 
     out.append("## Ledger\n")
     out.append("Rows from the working copy, in the order they were recorded. The second block is the coordinator's later section, "
                "which records builder and tester findings. In that block the Asked column holds the source and time that were recorded.\n")
-    header = "| REQ | Asked (UTC) | Ask | State | Lane / branch | Evidence | Live acceptance check | Release | Walk |\n|---|---|---|---|---|---|---|---|---|"
+    cols = ["REQ", "Asked (UTC)", "Ask", "State", "Lane / branch", "Evidence", "Live acceptance check", "Release", "Walk"] + (["Kind", "Severity"] if kinds is not None else [])
+    header = "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols)
     out.append(header)
     for req, c, release in rows:
-        out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} | {(walk_of(c[5]) or ('',))[0]} |")
+        extra = "".join(f" {x} |" for x in kind_cells(req, kinds, counts)) if kinds is not None else ""
+        out.append("| " + " | ".join(x.replace("|", "/") for x in c[:7]) + f" | {release} | {(walk_of(c[5]) or ('',))[0]} |{extra}")
     out.append("")
     return "\n".join(out), counts
 
@@ -326,6 +369,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ledger", help="path to the coordinator's working copy of the ledger")
     ap.add_argument("--scope", help="path to the scope file that lists RC2 and HANDOFF ids")
+    ap.add_argument("--kinds", help="optional kinds sidecar (tsv: id, feature|issue, severity or -, open|closed): adds Kind and Severity columns and a totals line")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="scan the published ledger (--out, default app/docs/requirements/ledger.md) and the root CLAUDE.md for leaks and exit 1 on any")
     args = ap.parse_args(argv)
@@ -347,7 +391,7 @@ def main(argv=None):
         ap.error("set INSPIRE_LEDGER_PRIVATE_NAMES to the coordinator's private names file before publishing")
     rc2, handoff = read_scope(args.scope)
     text = pathlib.Path(args.ledger).read_text(encoding="utf-8")
-    markdown, counts = build(text, rc2, handoff)
+    markdown, counts = build(text, rc2, handoff, read_kinds(args.kinds) if args.kinds else None)
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(markdown, encoding="utf-8")
