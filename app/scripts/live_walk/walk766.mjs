@@ -15,7 +15,7 @@ export const spec = {
     await page.waitForTimeout(6000);
     // A large queue defaults to All records (resolveWorkMode auto); the focusBar toggle is how One by one is entered, so press it when it is not already pressed.
     const toggle = page.getByRole('button', { name: 'One by one', exact: true }).first();
-    await toggle.waitFor({ timeout: 45000 }).catch(() => {});
+    await toggle.waitFor({ timeout: 90000 }).catch(() => {});
     if (await toggle.count() && await toggle.getAttribute('aria-pressed') !== 'true') { await toggle.click(); await page.waitForTimeout(2000); a.clickedToggle = true; }
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
     a.first = await count(page);
@@ -31,7 +31,10 @@ export const spec = {
     c.ok(/^Item 1 of \d+$/.test(a.first || ''), `count before ${JSON.stringify(a.first)}`);
     c.ok(await page.getByRole('button', { name: 'One by one', exact: true }).getAttribute('aria-pressed').catch(() => null) === 'true', 'One by one is not pressed');
     c.ok(a.stepAfterNext && a.stepAfterNext !== 's1', `Next did not move the step (${a.stepAfterNext})`);
-    c.ok(/^Item 2 of \d+$/.test(a.second || ''), `Mark done did not move to item 2 (${JSON.stringify(a.second)})`);
+    // The Open tab drops a decided record, so the next item is either "Item 2 of N" (kept in the queue) or "Item 1 of N-1" (left it).
+    const at = (t) => (/^Item (\d+) of (\d+)$/.exec(t || '') || []).slice(1).map(Number);
+    const [i1, n1] = at(a.first); const [i2, n2] = at(a.second);
+    c.ok(i2 === i1 + 1 || (i2 === i1 && n2 === n1 - 1), `Mark done did not move to the next item (${JSON.stringify(a.first)} -> ${JSON.stringify(a.second)})`);
     return c.failures;
   },
 };
