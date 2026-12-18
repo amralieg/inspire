@@ -1,4 +1,0 @@
-REQ-544 FIXED-ON-DEV scratch/c98_q544 (= origin/dev 4b8715de2) five-step value dialog (Data, Kinds, Each kind with big kind title, Value story, Terms and accept) already on dev: 5385189f0 (c23_value_void), cc8d9c39a/9688473d4 (five steps), test frontend/test/ui/req544ValueFiveSteps.test.mjs; no code change needed. Live walk pending.
-Build: dry-run v1.6.2-rc.9 from 4b8715de2 on my-gcp, scratch App inspire-c98-q544, catalog c98_wk8_inst, work folder c98q544; settings ~/rcset_q544.json; installer run 850937310427611 submitted 16:36Z.
-Next: when the run succeeds, walk the dialog at 1440x900 and 1280x800 (submit_walk.py, --base /Workspace/...), one screenshot per viewport, 0 console errors; then delete App inspire-c98-q544 (D-33) and report PASS/FAIL.
-WAITING 850937310427611 my-gcp check installer run result (installer_out.txt in ~/c98w/q544/it/work), then walk REQ-544 value dialog on inspire-c98-q544 at 1440x900 and 1280x800

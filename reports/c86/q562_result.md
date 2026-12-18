@@ -1,2 +1,0 @@
-REQ-562 FIXED 4b8715de2 already on origin/dev: 5911f2fef (row, More menu and bulk bar say "Re-generate docs" once documents exist) with fail-first test f41a827b8 (T-DOC-12, app/frontend/test/ui/c26Regen.ui.test.mjs); merged by 2bd612a16; grep: UseCaseRow.jsx:58 docsLabel, ValueBulkBar.jsx:14 allDocsMade. Live walk on my-gcp pending.
-WAITING build my-gcp build_via_proxy then rc_release dry-run then drive_install inspire-c98-q562

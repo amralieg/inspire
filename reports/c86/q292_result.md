@@ -1,5 +1,0 @@
-REQ-292 not yet decided: origin/dev afa25caf1 holds the P88 fixes (e80ada8d6: shared First-run count rule, whole-group text), the last live check (rc7 1dc9051e1) predates them and was red.
-Static finding: wizard (recordGroupsSaid) and run text (inspire_scope_text) agree on a grouped case with a 25,714-record smallest group; a probe sends run_scope=groups with that one group. No site yet explains the Plan's "First run: 1,000 records"; it appears only when the notebook sees Data groups = all (one_group) or a standalone technique. The live walk on dev decides it.
-Install: dry-run release v1.6.2-rc.9-dry from afa25caf1, installer run 651803630558485 on my-uae, scratch App inspire-c98-q292 (to delete after the walk, D-33).
-Next: when the installer run ends SUCCESS, walk a Forecasting use case with a Data group of more than 1,000 records at 1440x900 and 1280x800; compare the wizard First run line with the Plan/run scope text; fix and add a fail-first test only if they differ.
-WAITING 651803630558485 my-uae when the installer run is SUCCESS, walk the Forecasting First-run check on inspire-c98-q292 at 1440x900 and 1280x800, then delete the App
