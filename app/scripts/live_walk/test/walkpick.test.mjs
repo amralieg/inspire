@@ -64,3 +64,10 @@ test('C79-JOURNEY-RED must-fail: a Next that stays disabled fails in the limit a
 test('C79-JOURNEY-RED must-keep: an enabled Next returns at once', async () => {
   assert.equal(await expectOn(spec(async (p) => { await waitNextEnabled(p, p.getByRole('button', { name: 'Next' }), 'data', 300); return true; }), '<button>Next</button>'), true);
 });
+// REQ-514 (q514r2): the schema expander is "Expand <catalog>.<schema>"; a sibling schema that merely ends with the same text must not make the click ambiguous.
+const sch = `<button aria-label="Expand c.fx">fx</button><button aria-label="Expand c.c98_wmvp2_fx">c98_wmvp2_fx</button>`;
+test('must-fail before / pass after: expandSchemaButton picks only the exact catalog.schema, not a schema that ends with it', async () => {
+  const { expandSchemaButton } = await import('../walkpick.mjs');
+  assert.equal(await expectOn(spec((p) => expandSchemaButton(p, 'c', 'fx').count()), sch), 1);
+  assert.equal(await expectOn(spec((p) => expandSchemaButton(p, 'c', 'fx').getAttribute('aria-label')), sch), 'Expand c.fx');
+});

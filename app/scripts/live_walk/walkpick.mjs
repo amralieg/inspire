@@ -1,5 +1,7 @@
 // Pure page helpers shared by the live walks (no playwright import, so a fixture test can drive them).
 // Use-case row checkboxes are labelled "Select <title>"; the Results header checkbox is "Select all" and is not a use case.
+// REQ-514: the schema expander's name is exactly "Expand <catalog>.<schema>"; a regex ending in the schema also matched a sibling schema with the same suffix (strict-mode violation).
+export const expandSchemaButton = (page, cat, sch) => page.getByRole('button', { name: `Expand ${cat}.${sch}`, exact: true });
 export const UC_SELECT = /^Select (?!all$)/;
 // REQ-C87-W03-PICK: --unreadable names tables the signed-in identity cannot read; the Data step renders no checkbox for them, so a walk lists them but never ticks them.
 export const tablesToTick = (tables, unreadable = '') => {
