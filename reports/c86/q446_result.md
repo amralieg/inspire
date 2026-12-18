@@ -1,2 +1,2 @@
 REQ-446 NOT-WALKABLE scratch/c98_q446 92c9a45ed Row is a process RULE ("start the final live campaign only after all features and bugs are complete: full gate green on final SHA + W15b done + 0 open bugs"). It changes no app behaviour: no code site, no UI, no earlier REQ-446 commits on origin/dev (git log --grep found none), no REQ-446 reference outside ledger.md. Nothing to fix or test; compliance is a coordinator scheduling gate (it is the start condition of REQ-445's campaign). No App, job or asset created, nothing to delete.
-DONE bc674e7ca
+DONE 92c9a45ed
