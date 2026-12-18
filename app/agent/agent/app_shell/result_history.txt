@@ -149,6 +149,8 @@ INSPIRE_VALUE_NAME = rf"[A-Za-z_][A-Za-z0-9_]{{0,{INSPIRE_VALUE_NAME_CHARS - 1}}
 INSPIRE_VALUE_EXPRESSION_EXAMPLE = "greatest(0, margin_lost_week * WEEKS_LEFT_IN_SEASON)"
 INSPIRE_VALUE_BOUNDS_NAME = "VALUE_AT_STAKE_BOUNDS"
 INSPIRE_VALUE_BOUNDS_EXAMPLE = "{'WEEKS_LEFT_IN_SEASON': [1, 52]}"
+# REQ-1427: go/inspire's own examples in a refusal are text the repair needs, never data, so the redactor keeps them.
+INSPIRE_CONTRACT_EXAMPLES = (INSPIRE_VALUE_FORMULA_EXAMPLE, INSPIRE_VALUE_EXPRESSION_EXAMPLE, INSPIRE_VALUE_BOUNDS_EXAMPLE)
 INSPIRE_VALUE_TOLERANCE = (0.01, 0.0001)
 INSPIRE_PREVIEW_SAMPLE_COLUMN = "preview_sample_entities"
 INSPIRE_PREVIEW_SAMPLE_TEXT = "; the model trained on a preview sample of {entities} entities"
