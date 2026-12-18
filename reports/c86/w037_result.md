@@ -1,0 +1,5 @@
+REQ-037 w037 (branch scratch/c98_w037 from origin/dev eeb6091d0, contains fix d21cbbed3)
+Build: dry-run v1.6.2-rc.9 of eeb6091d0 (leak scan 0 hits), installed by ~/inspire_kit on my-adp, scratch App inspire-c98-w037, install catalog amrali_semunity, installer run 843288381007221.
+Fixture (to delete at the end, D-33): schema amrali_semunity.c98_w037 with tables w037_denied and w037_readable (20 rows each); scratch App inspire-c98-w037; workspace folder c98w037; walk output folders.
+Plan: the Build wizard takes its source from a use case, so a discovery session on the table is needed: grant the App SP SELECT, run discovery, REVOKE it, then walk walk037.mjs (new, app/scripts/live_walk) with --expect refused; control = same use case after re-granting SELECT, --expect readable.
+WAITING 843288381007221 my-adp when the run is TERMINATED SUCCESS: read the App URL and defaults endpoint (setup skipped), find the App SP and walk SP (semunity-walk-sp, verify), grant, run journey.mjs --phase start on w037_denied, then the walks above
