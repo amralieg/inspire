@@ -7,3 +7,5 @@ Row walk (wkc3b_rows.mjs on the MVP App, both viewports): run 555289668262859 fa
 REQ-285 BLOCKED not proven: no merge seen after Clear my queue (Merge chip 0), but the Open chip never confirmed the rows closed; build ac83b936b v1.6.2, https://inspire-live-walk-franchise-8259555029405006.gcp.databricksapps.com, 1440x900 and 1280x800, shots in the workspace run folders wkc3brows_20261218T040100Z and T040544Z
 REQ-288 BLOCKED not proven: batch Undo from Recent changes read "Undone" but the row and drawer Unmerge were never reached; same build and URL
 Next for a successor: reset the three rows to open, run wkc3b_rows.mjs once (it now waits out "Saving"); the script is on this branch.
+D-33 deleted on my-gcp: Apps inspire-live-walk-franchise and inspire-c98-wkc3 (both gone), job "go/inspire - MVP - AI001UC001 Detect Duplicate Franchise Records - v1", catalogs c98_wkc3_inst and c98_wkc3_data, workspace folders c98wkc3 and c98wkc3-walks. No delete was refused. The grant to account users on the two scratch catalogs went with the catalogs.
+BLOCKED REQ-285 and REQ-288 not proven (see rows above); the App is deleted, so a successor needs a fresh install and MVP build
