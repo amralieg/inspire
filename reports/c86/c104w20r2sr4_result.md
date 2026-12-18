@@ -1,0 +1,13 @@
+# c104w20r2sr4 result (REQ-118, REQ-1180, REQ-1184, REQ-1189, REQ-1198)
+Continues c104w20r2s. Build: dry-run v1.6.2-rc.9 of origin/dev 01c6a9641. Scratch App inspire-c98-c104w20r2s on my-gcp, installer run 1120091618041211 SUCCESS (App RUNNING, deployment SUCCEEDED).
+Installed (carried from c104w20r2s): App inspire-c98-c104w20r2s, installer schema in c98_wk8_inst. Created by this session: walk folders under the user's walks workspace folder and walk runs (jobs submit, no job objects kept).
+D-1: amrali_wwi holds no source tables (only the App's own _inspire output schemas), so Discover uses the existing fixture schema c98_wk8_data.fixture (customers, orders, order_items); no catalog created, no GRANT run.
+SETUP-SKIP PASS desktop+laptop: run 587111715871965 on my-gcp, envSkipsSetupWizard=true, no Setup Wizard text, assets index-BWby2VSo.js + index-BHxzpTyg.css, 0 console errors, 0 4xx/5xx, shots SETUP-SKIP_desktop.png and SETUP-SKIP_laptop.png.
+Discover start walk submitted: run 782900314548641 (journey.mjs --phase start, 3 tables).
+Discover start walk (run 782900314548641, my-gcp) read: 12 rows PASS at 1440x900 (J01, J02, W01-W09, M01), 0 console errors, 0 4xx/5xx; wizard launched Discover run 504263034075343 on session 1797631531401321860 with 3 fixture tables, assets index-BWby2VSo.js + index-BHxzpTyg.css. Run 504263034075343 was RUNNING at 22:3xZ.
+Rows still to walk after Discover ends (not started): REQ-118, REQ-1180, REQ-1184, REQ-1189, REQ-1198 at 1440x900 and 1280x800. REQ-1180/1189 R03/R04 (dashboard UI) may need a generated dashboard from an MVP build.
+Discover run 504263034075343 on my-gcp: TERMINATED SUCCESS. Review walks submitted via submit_walk.py (journey.mjs --phase review --session 1797631531401321860): desktop 1440x900 run 699228871864674 (folder c104w20r2sr3_rev_desktop_20261218T222013Z), laptop 1280x800 run 354683703365558 (folder c104w20r2sr3_rev_laptop_20261218T222110Z), both under /Workspace/Users/amr.ali@databricks.com/walks.
+Continues c104w20r2sr3 (runs 699228871864674 desktop, 354683703365558 laptop both TERMINATED:SUCCESS on my-gcp).
+R01_list PASS desktop 1440x900 run 699228871864674 my-gcp, 4 use cases listed, 0 console errors, 0 4xx/5xx, shot R01_list_desktop_light.png; laptop 1280x800 run 354683703365558 PASS, same, shot R01_list_laptop_light.png (session 1797631531401321860, App inspire-c98-c104w20r2s)
+R02_detail PASS desktop (Grow Regional Customer Acquisition) and laptop (Prioritize Tier Upgrade Candidates), 0 console errors, 0 4xx/5xx, shots R02_detail_{desktop,laptop}_light.png
+R03_value PASS desktop and laptop: calculate value, accept and save; value calls scope/preview/answers PUT all 200, 0 console errors, 0 4xx/5xx, shots R03_value_{desktop,laptop}_light.png
