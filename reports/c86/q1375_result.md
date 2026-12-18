@@ -1,0 +1,2 @@
+REQ-1375 DUPLICATE scratch/c98_q1375 0ff89ebb9 superseded by REQ-1385 (fixw05links4 DONE: wizard W03-W09 PASS at 1440x900 and 1280x800, build c048bab06, branch scratch/c90_fixw05links4 6ccc75a3d) and REQ-1422 (w05links3 cause was a harness fault: --tables of 2 with 1 --unreadable; Classify guard fixes 02521850d, 22b3898d0 on origin/dev). REQ-1375 itself records only a granted SELECT on fixture tables and a pending rerun, no App code defect; no code change, no live walk needed, nothing created so nothing to delete.
+DONE e7c36e302
