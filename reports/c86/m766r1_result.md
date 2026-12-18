@@ -1,4 +1,6 @@
 REQ-766 READY f1d0fc3b2
 branch scratch/c98_m766 (3 cherry-picks from c98_fix766; generated notebooks regenerated, no diff after embed write + bundle; cmp ok; 5900870 bytes; ast.parse 0 bad); noCompanyNames 11/11 pass; focusJourney 19/19 pass.
 REQ-766-live BLOCKED not started: clone was rate-limited ~35 min, live install/walk on my-uae not run; needs a fresh session.
-REQ-766-live IN PROGRESS: m766r1 building release and installing on my-uae
+REQ-766-build PASS release v1.6.2-rc.8 built from branch scratch/c98_m766r1 (commit 4dbdfcc71: regenerated thin notebooks, whose lib pin was stale after the cherry-picks; gen_notebooks check ok, cmp ok, 5900870 bytes, noCompanyNames 11/11); leak scan 0 hits; files uploaded to the my-uae workspace.
+REQ-766-live PENDING installer run 742908763694062 on my-uae (scratch App inspire-c98-m766r1, catalog c98_m766r1_inst, settings ~/rcset_m766r1.json, work ~/c98w/m766r1/work, python ~/c98w/fix1466/tools/venv/bin/python for rc_install). Still to do: discovery, one MVP build, walk766.mjs at 1440x900 and 1280x800, then D-33 delete of App, jobs and catalog.
+WAITING 742908763694062 my-uae when the installer run is SUCCESS, confirm served asset hash and run discovery plus one MVP build on App inspire-c98-m766r1, then walk766.mjs via submit_walk.py (--base /Workspace/...)
