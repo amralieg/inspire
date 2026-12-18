@@ -1,4 +1,5 @@
 # q484 result (REQ-484)
-Step 1: origin/dev already satisfies the row. Value flow landed in 294c10ddc, e138e854c, 6d6f0da79, 650f86f68, b91339ce0 and 290435696 (saved 1M value reaches the App settings). shell_core.value_counter serves GET /api/value/counter.
-Evidence: app/agent/tests/unit/fx84_value_basis_test.py 19 passed on origin/dev 92c9a45ed. No code change needed, so no fix commit.
-Step 3 (live walk on my-adp, scratch App inspire-c98-q484): wheel build started.
+REQ-484 FIXED-ON-DEV 92c9a45ed already on origin/dev: value flow in 294c10ddc e138e854c 6d6f0da79 650f86f68 b91339ce0 290435696; shell_core.value_counter serves GET /api/value/counter; app/agent/tests/unit/fx84_value_basis_test.py 19 passed on origin/dev. No code change, no fix commit.
+Live walk (my-adp): dry-run build v1.6.2-rc.1 from this branch (dev 92c9a45ed) installed via installer run 261996802846529 as scratch App inspire-c98-q484, catalog amrali_semunity, workspace folder /Users/<me>/c98q484/v1.6.2-rc.1. Walk not yet done.
+Created and still to delete (D-33): App inspire-c98-q484, schema and objects the installer makes in amrali_semunity, workspace folder c98q484, the installer job.
+WAITING 261996802846529 my-adp when the installer run is SUCCESS, confirm the App inspire-c98-q484 serves the build hash, build an MVP from a use case with a calculated 1M value, walk value per case and the per-user counter at 1440x900 and 1280x800 (screenshots, 0 console errors), then delete the App and objects
