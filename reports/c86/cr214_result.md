@@ -1,2 +1,2 @@
 REQ-214 ALREADY-ON-DEV e80ada8d6 (squash carrying f5b40b87c's fix; origin/dev 13275e3df) app/agent/tests/unit/rc2_vibe_scoreboard_test.py: 31 passed, 0 failed (pytest, local, 16s). Covers: chart measure named only in the title is met; split ask (chart met, filter absent from served meta) gives exactly one unmet, the filter; served filter with an error or unread page is not done; column filters judged on the served list; published status names the filter. No code change, no live walk (NOT-WALKED, row needs none).
-DONE 66903efb1
+DONE 9bb1957f1
