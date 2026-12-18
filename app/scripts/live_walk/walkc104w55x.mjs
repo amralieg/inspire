@@ -11,7 +11,8 @@ for (const viewport of ['desktop', 'laptop']) {
   const row = { id: `REQ-623_${viewport}`, viewport, failures: [] };
   try {
     await page.goto(`${APP}/#/start`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 6000);
-    const runs = page.locator('button:has([data-run-boxes])');
+    await page.locator('[data-run] [data-run-boxes]').first().waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
+    const runs = page.locator('[data-run]:has([data-run-boxes]) button');
     row.runRows = await runs.count();
     if (!row.runRows) throw new Error('no run row on the App');
     await runs.first().click(); await settle(page, 5000);
