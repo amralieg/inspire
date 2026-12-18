@@ -58,6 +58,11 @@ async function main() {
     if (!row('R479-discovery', n && ctx.uc ? [] : [`session ${ctx.session} has no use cases`], `run ${l.json.run_id} session ${ctx.session}, ${n} use cases, building on ${ctx.uc}`)) return;
   }
 
+  if (a.session && !a.uc) { // an earlier discovery is reused: build on a use case that session holds
+    ctx.uc = pickUseCaseId((await api('GET', `/api/inspire/usecases?${dbq()}`)).json, '');
+    if (!row('R479-discovery', ctx.uc ? [] : [`session ${ctx.session} has no use cases`], `reused session ${ctx.session}, building on ${ctx.uc}`)) return;
+  }
+
   // Build: the walk principal is the person; the App SP reads the table but does not manage it.
   const sub = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) });
   const f1 = [];
