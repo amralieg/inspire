@@ -3,3 +3,4 @@ REQ-576_desktop PASS build v1.6.2-rc.9 dry-run of c7be77549 (same app code as 7f
 REQ-576_laptop PASS same build and App; 1280x800: disclaimer count 1 (top 511.5) above first value box (top 949), box bg rgba(255,54,33,0.08); 0 console errors, no 4xx/5xx; screenshot reports/c86/q576r3_shots/REQ-576_laptop.png
 NOTE an earlier walk (q576r2_20261218T171712Z) FAILED "disclaimer count 0" because the walker read the Review page before Why? was opened (the disclaimer shows on Why?); the walker now clicks Why? first and asserts none shows before it. Product unchanged.
 CLEANUP (D-33) on my-adp: App inspire-c98-q576r1 (already deleted), workspace folders c98q576r1, c98q576r2walk and /Workspace/Shared/inspire-ai/apps/inspire-c98-q576r1 deleted, no q576 jobs left; the shared schema amrali_semunity._inspire pre-existed and is not dropped (not created by this task). my-gcp App inspire-c98-q576 and folder c98q576 were deleted earlier.
+DONE 9e6f3425f
