@@ -9,8 +9,12 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     console.log('asset', await page.evaluate(() => [...document.scripts].map((s) => s.src).filter((s) => /index-/.test(s)).join(',')));
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    // A use case with no number shows "Calculate value" (opens the wizard); one already valued shows "Edit value" (opens a choice dialog: Recalculate opens the wizard).
+    const fresh = page.getByRole('button', { name: /^Calculate value/ });
+    if (await fresh.count()) await fresh.first().click(); else await page.getByRole('button', { name: /^Edit value/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
+    const recalc = d.getByRole('button', { name: 'Recalculate', exact: true });
+    if (await recalc.count()) await recalc.click();
     const btn = d.getByRole('button', { name: 'Calculate now', exact: true });
     await btn.waitFor({ timeout: 30000 });
     a._firstPageNow = await btn.isEnabled();
