@@ -3,4 +3,4 @@ REQ-200 ON-DEV: implement_unmet_published_text(unmet, version, published) says "
 Checks: noCompanyNames.test.js 11 pass 0 fail; both agent notebooks cmp-identical; bundle-agent-notebook leaves no diff. No code change, so no APP commit.
 Not verified: red-before on the pre-fix commit (partial clone lacks the old blobs). Live walk: NOT-WALKED (offline-covered row).
 Created assets (D-33): none.
-DONE_PLACEHOLDER
+DONE a4089bb90
