@@ -77,10 +77,26 @@ export function firstUseCaseId(json) {
   return String(u.id || u.use_case_id || '');
 }
 
-/** A submit has started its build when it answered ok, or answered the one-build-at-a-time 409 "spec vN is still <active>" for the version this walk just queued
- *  (the session is the walk's own, so the active version can only be its own; the walk then waits for it to be built, as the frontend does). */
-export function buildStarted(r) {
-  if (r && r.ok) return true;
+/** Every use case id the discovered session holds, in order. */
+export function useCaseIds(json) {
+  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
+  return list.map((u) => String((u && (u.id || u.use_case_id)) || '')).filter(Boolean);
+}
+
+/** True when a submit was turned away by the one-build-at-a-time 409 "spec vN is still <active>". This walk sends one first submit per use case, so a use case that answers it
+ *  already holds a version another walker queued on the shared Inspire database (SEC-07: every caller of an App uses the App's own database, so walkers see each other's
+ *  sessions); the walk builds on the session's next use case instead of waiting on a build that is not its own. */
+export function takenByAnotherBuild(r) {
   const msg = String((r && r.json && r.json.error) || (r && r.text) || '');
   return !!r && r.status === 409 && /spec v\d+ is still (queued|filling|previewing|building_outputs|checking)\b/.test(msg);
+}
+
+/** Submit the first build on the first use case no other walker holds. submit(id) returns { status, ok, json, text }; returns { id, r } for the use case built, or { id: '', r } with the last refusal. */
+export async function submitOnFreeUseCase(ids, submit) {
+  let last = { status: 0, ok: false, json: {}, text: 'no use case id' };
+  for (const id of ids) {
+    last = await submit(id);
+    if (last.ok || !takenByAnotherBuild(last)) return { id: last.ok ? id : '', r: last, tried: id };
+  }
+  return { id: '', r: last, tried: '' };
 }

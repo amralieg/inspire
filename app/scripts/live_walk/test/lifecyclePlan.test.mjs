@@ -102,18 +102,29 @@ test('REQ-800: the use case to build is the id the discovered session holds, not
   assert.doesNotMatch(src, /a\.uc \|\| 'N01-U01'/);
 });
 
-test('REQ-800: a submit that answers 409 "spec vN is still <active>" has started its own build, so the walk waits for it instead of failing L04', async () => {
-  const { buildStarted } = await import('../lifecyclePlan.mjs');
-  const queued = { status: 409, ok: false, text: '{"error":"spec v1 is still queued; your edit applies after the current run"}', json: { error: 'spec v1 is still queued; your edit applies after the current run' } };
-  assert.equal(buildStarted(queued), true);
-  assert.equal(buildStarted({ ...queued, json: { error: 'spec v1 is still filling; your edit applies after the current run' } }), true);
-  assert.equal(buildStarted({ status: 200, ok: true, json: {} }), true);
-  assert.equal(buildStarted({ status: 404, ok: false, json: { error: 'No use case X in this session.' } }), false);
-  assert.equal(buildStarted({ status: 409, ok: false, json: { error: 'v2 was built after the version you edited (v1)' } }), false);
+test('REQ-800: a use case another walker already queued (409 "spec vN is still <active>") is skipped; the walk builds on the next use case of its own session', async () => {
+  const { takenByAnotherBuild, submitOnFreeUseCase, useCaseIds } = await import('../lifecyclePlan.mjs');
+  const taken = { status: 409, ok: false, text: '', json: { error: 'spec v1 is still queued; your edit applies after the current run' } };
+  assert.equal(takenByAnotherBuild(taken), true);
+  assert.equal(takenByAnotherBuild({ status: 409, ok: false, json: { error: 'spec v1 is still filling; x' } }), true);
+  assert.equal(takenByAnotherBuild({ status: 404, ok: false, json: { error: 'No use case X in this session.' } }), false);
+  assert.equal(takenByAnotherBuild({ status: 409, ok: false, json: { error: 'v2 was built after the version you edited (v1)' } }), false);
+  assert.deepEqual(useCaseIds({ usecases: [{ id: 'A' }, { use_case_id: 'B' }, {}] }), ['A', 'B']);
+  const sent = [];
+  const got = await submitOnFreeUseCase(['A', 'B', 'C'], async (id) => { sent.push(id); return id === 'A' ? taken : { status: 200, ok: true, json: {} }; });
+  assert.deepEqual(sent, ['A', 'B']);
+  assert.equal(got.id, 'B');
+  const none = await submitOnFreeUseCase(['A'], async () => taken);
+  assert.equal(none.id, '');
+  assert.equal(none.r.status, 409);
+  const other = await submitOnFreeUseCase(['A', 'B'], async () => ({ status: 404, ok: false, json: {} }));
+  assert.equal(other.id, '');
+  assert.equal(other.r.status, 404);
+  assert.equal((await submitOnFreeUseCase([], async () => taken)).id, '');
 });
-test('REQ-800: lifecycle.mjs builds through buildStarted and follows the submit launch', async () => {
+test('REQ-800: lifecycle.mjs builds through submitOnFreeUseCase and follows the submit launch', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
-  assert.match(src, /buildStarted\(r\)/);
+  assert.match(src, /submitOnFreeUseCase\(/);
   assert.match(src, /followLaunch\(await api\('POST', `\/api\/inspire\/implement\/submit/);
 });

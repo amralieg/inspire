@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, buildStarted } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, useCaseIds, submitOnFreeUseCase } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -60,6 +60,7 @@ const handlers = {
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
+    ctx.ucs = useCaseIds(ucs.json);
     ctx.uc = ctx.uc || firstUseCaseId(ucs.json);
     const f = [];
     const se = sess.json.session || {};
@@ -69,8 +70,10 @@ const handlers = {
   },
   async 'L04-build'() {
     if (!ctx.uc) return fail('no use case id: L03 found none and --uc was not given');
-    const r = await submit(specOf({ dashboard: false, genie_space: false }));
-    if (!buildStarted(r)) return fail(`implement/submit ${r.status} ${r.text}`);
+    const pick = await submitOnFreeUseCase(ctx.uc ? [ctx.uc, ...(ctx.ucs || []).filter((x) => x !== ctx.uc)] : [], (id) => { ctx.uc = id; return submit(specOf({ dashboard: false, genie_space: false })); });
+    const r = pick.r;
+    if (!pick.id) return fail(`implement/submit ${r.status} ${r.text}`);
+    ctx.uc = pick.id;
     const s = await waitBuilt('first build', 1); ctx.version = s.ver;
     const j = await jobsOk();
     return { failures: [...(j.bad ? [`a job run failed or live unreadable ${j.r.status}`] : []), ...(j.seen ? [] : ['no job run reports SUCCESS'])], asserted: ['buildBuilt', 'jobsSucceeded'], detail: `version ${s.ver} ${s.st}` };
