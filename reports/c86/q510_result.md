@@ -1,0 +1,3 @@
+REQ-510 FIXED 92c9a45ed already on origin/dev: all six levels (L1 MoreMenu, L2, L3 Launch, L4 Monitor/Build, L5 Review, L6 Build wizard) landed in 48 commits; no new source change needed. Local proof: req510NoFunctionLost + req510L5ReviewDeclutter, 19 of 19 pass on origin/dev 92c9a45ed.
+REQ-510 live: scratch App inspire-c98-q510 on my-aws installed from origin/dev 92c9a45ed (installer run 693964074065993 SUCCESS); smoke walk (1440x900, 1280x800, light and dark) submitted as run 72102021081715; result folder /Workspace/Users/amr.ali@databricks.com/c98q510/q510_20261218T153712Z
+WAITING 72102021081715 my-aws read walk results, record PASS/FAIL per viewport row, delete App inspire-c98-q510 and workspace folder c98q510 (D-33), then DONE
