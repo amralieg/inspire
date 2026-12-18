@@ -2,4 +2,4 @@ REQ-331 FIXED-ALREADY-ON-DEV 744cdc83a (guard landed in e80ada8d6; origin/dev 74
 REQ-331 root cause and sites: a repair round's fill could swap the person's chosen Grouping, scope or measure. implement_choice_pinned / implement_choice_changes / implement_choice_refusal in app/agent/agent/inspire_lib.py pin them; the fill is read in one place. Closing grep: git grep -n "implement_choice_changes(" -- app/agent/agent/inspire_lib.py gives the def (line 20159) and the single call site (line 65763).
 REQ-331 fail-first: implement_choice_changes has 0 occurrences on e80ada8d6^, so the group_by transaction_type -> all refusal test and the f20 restore test cannot pass there; they pass on dev.
 REQ-331 NOT-WALKABLE: the row needs a Genie failure mid-repair, which a scratch App cannot force; the passing tests on dev are the proof. No App, job, alert, dashboard or Genie space created (D-33 nothing to delete).
-DONE 8198e06d2042a89d4eba787794567fc4bd982ab5
+DONE 4b36ce27225d4ee5c4efdef062a5a9df1d1ce506
