@@ -7,3 +7,4 @@ added app/scripts/live_walk/walk594h.mjs (row REQ-594h: no 'Calculate value' lef
 Apps to delete after the walk (D-33): inspire-c98-q594h (my-adp). Workspace folder /Workspace/Shared/c98q594hr2 holds walk output.
 REQ-594h PASS desktop 1440x900 and laptop 1280x800 on build v1.6.2-rc.9 (origin/dev bcadfff59), App inspire-c98-q594h (my-adp), walk run 266613669256469 (Discover run 219197148238105 SUCCESS, session 1797579822614344838): no 'Calculate value' left, 'Edit value' shown, 0 console errors, 0 page errors, no 4xx/5xx; shots /Workspace/Shared/c98q594hr2/q594hr2walk_20261218T080042Z/shots/REQ-594h_desktop.png and REQ-594h_laptop.png. Code half already on dev (45e19a3ef, test r594_autoValue T-594-h-01/02).
 D-33 cleanup: deleted App inspire-c98-q594h (my-adp) via owned_cleanup.py. No jobs, alerts, dashboards or Genie spaces created by this session. Workspace folder /Workspace/Shared/c98q594hr2 left (not deleted: rm outside own folder).
+DONE d2ede5b0d
