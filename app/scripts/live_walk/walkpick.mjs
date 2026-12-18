@@ -1,6 +1,9 @@
 // Pure page helpers shared by the live walks (no playwright import, so a fixture test can drive them).
 // Use-case row checkboxes are labelled "Select <title>"; the Results header checkbox is "Select all" and is not a use case.
 export const UC_SELECT = /^Select (?!all$)/;
+// REQ-492: the smallest element holding both one use case's checkbox and its row buttons. A page-wide button match after opening the use case
+// detail drawer hits a row the drawer covers (click timeout), so a walk that clicks a row button scopes it with this.
+export const rowOfUc = (page, title) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${title}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
 // REQ-C87-W03-PICK: --unreadable names tables the signed-in identity cannot read; the Data step renders no checkbox for them, so a walk lists them but never ticks them.
 export const tablesToTick = (tables, unreadable = '') => {
   const skip = String(unreadable || '').split(',').filter(Boolean);

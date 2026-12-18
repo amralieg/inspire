@@ -1,14 +1,13 @@
 // REQ-492: the value dialog draws each formula as a diagram: one box per input, signs between them, a result box equal to the shown amount.
 // Usage: --session <run id> --uc <use case title>. Read-only: opens the dialog, never saves.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const spec = {
   id: 'REQ-492', title: 'Value dialog formula diagram: input boxes, signs, result box equals shown amount', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await rowOfUc(page, a.uc).getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
     const d = page.locator('[role=dialog]');
     await d.waitFor({ timeout: 20000 });
     for (let i = 0; i < 8; i++) {
