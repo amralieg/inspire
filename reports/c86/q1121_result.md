@@ -1,2 +1,2 @@
 REQ-1121 DUPLICATE scratch/c98_q1121 744cdc83a Superseded by REQ-1123 (walk593e's denied-table failure was the walk fixture revoking access after start; walk593g revokes before start) and REQ-1164 (same cause, walk setup order, not product). The product behaviour (Ask-for-SELECT line on an unreadable table) is on origin/dev: 5c8261d21 (wrap at 1280), 4129d7a2a (REQ-1365: R01 refusal PASS at both viewports), merged in 13eaa77b0. No code change, no App, job or schema created, nothing to delete (D-33).
-DONE 5c6da0ab7
+DONE 744cdc83a
