@@ -1,0 +1,3 @@
+REQ-313 FIXED-ALREADY origin/dev afa25caf1: static sweep finds every data-access denial reaches the one dialog (apiClient responseError raises grants; backend sendFailure answers 403 + payload; accessSweep, w68bAccessSweepLakebase, discoverAppAccess tests cover Build, Data groups, Money, Lakebase, Discover). No code change. Live walk pending.
+Install: dry-run release v1.6.2-rc.3 from afa25caf1, scratch App inspire-c98-q313 on my-adp, catalog amrali_semunity.
+WAITING 1082924527930707 my-adp when the installer run ends SUCCESS, start App inspire-c98-q313, walk the access dialog at 1440x900 and 1280x800, then delete the App and the installer's schema (D-33)
