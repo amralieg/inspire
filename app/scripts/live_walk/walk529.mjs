@@ -12,7 +12,10 @@ export const spec = {
     const attrText = () => [...document.querySelectorAll('[aria-label],[title],option')].map((e) => e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent).join('\n');
     const grab = async (k) => { await page.waitForTimeout(2500); spec.texts[k] = (await page.locator('body').innerText()) + '\n' + ((await page.evaluate(attrText).catch(() => '')) || ''); };
     await grab('home');
-    for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`], ['results', `#/results/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
+    for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
+    // The Databricks AI instruction filter sits behind the Review page's Advanced button (REQ-510 L5); #/results is not a route.
+    const adv = page.locator('button[aria-controls="review-more-filters"]').first();
+    if (await adv.count()) { await adv.click().catch(() => {}); await grab('advanced'); }
     const uc = page.locator('[role=checkbox]').first();
     await uc.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     const btn = page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
