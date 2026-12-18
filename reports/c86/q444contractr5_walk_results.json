@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-444-contract",
+ "title": "Results Change run: every sessions read carries all=1; Runs (N) counts the runs",
+ "app": "https://inspire-c98-q444contract-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-18T16:01:53.517Z",
+ "rows": [
+  {
+   "id": "REQ-444-contract_desktop",
+   "viewport": "desktop",
+   "title": "Results Change run: every sessions read carries all=1; Runs (N) counts the runs",
+   "failures": [],
+   "shot": "shots/REQ-444-contract_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-444-contract_laptop",
+   "viewport": "laptop",
+   "title": "Results Change run: every sessions read carries all=1; Runs (N) counts the runs",
+   "failures": [],
+   "shot": "shots/REQ-444-contract_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-18T16:02:42.822Z"
+}
