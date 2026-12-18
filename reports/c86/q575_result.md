@@ -1,0 +1,2 @@
+REQ-575 FIXED-ON-DEV scratch/c98_q575 7f39d5885 already on origin/dev via 405c30335 (run card value phrases, quality chip, search over every use case), 32a9be328 (c29_runcard: score+value right column, count chips filter, search); tests frontend/test/ui/c29RunCard.ui.test.mjs (REQ-575 a-d) and c29RunCard2.ui.test.mjs (e-g). No code change needed. Live proof on my-aws pending.
+WAITING install-pending my-aws build release from origin/dev, install as inspire-c98-q575, then walk run card
