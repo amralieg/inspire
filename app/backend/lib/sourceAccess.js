@@ -1,5 +1,6 @@
 const I = require('./inspireImplement');
 const P = require('./requestPerson');
+const { readableListing, listingsOf } = require('./ucReads');
 const { parseExactJson } = require('./exactJson');
 const { redactSecrets } = require('./redact');
 const { permissionRequired } = require('./permissions');
@@ -110,9 +111,26 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return done.flat();
   }
 
-  // Whether the table carries a native row filter or column mask, read as the App; an unreadable table info is no filter (the probes report the read).
+  // REQ-418, REQ-803: whether the table carries a native row filter or column mask, read as the App. The schema listing the check already made
+  // (the same per-request cache the scope listing and the read plan share, one listing per schema) carries each table's row_filter and column
+  // masks, so a launch costs no read per table. A table that listing does not carry (no person token, a failed or partial listing) reads its own info.
+  async function listedInfo(req, table) {
+    const token = P.forwardedTokenOf(req);
+    const [catalog, schema, ...rest] = String(table).replace(/`/g, '').split('.');
+    if (!token || !catalog || !schema || !rest.length || typeof req !== 'object') return null;
+    try {
+      const got = await readableListing(listingsOf(req), dbFetch, req.dbHost, token, catalog, schema);
+      const want = `${catalog}.${schema}.${rest.join('.')}`.toLowerCase();
+      return (got.items || []).find((t) => t && `${catalog}.${schema}.${t.name}`.toLowerCase() === want) || null;
+    } catch {
+      return null;
+    }
+  }
+
   async function nativePolicied(req, app, table) {
     try {
+      const info = await listedInfo(req, table);
+      if (info) return tableInfoIsPolicied(info);
       const resp = await dbFetch(req.dbHost, app, `/api/2.1/unity-catalog/tables/${encodeURIComponent(table)}`);
       return resp.ok && tableInfoIsPolicied(parseExactJson((await resp.text()) || '{}'));
     } catch {

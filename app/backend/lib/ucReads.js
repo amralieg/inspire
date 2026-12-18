@@ -642,6 +642,7 @@ module.exports = {
   ucMetadataParts,
   discoverReads,
   listingsOf,
+  readableListing,
   unreadableReads,
   runUnreadableText,
   runUnreadableTablesText,
