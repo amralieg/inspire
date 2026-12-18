@@ -12,6 +12,9 @@ export const spec = {
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
+    // the Discover run already values every row, so Edit value opens the summary; Recalculate there opens the wizard (never Accept and save)
+    const rc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
     for (let i = 0; i < 14 && !(await d.locator('[data-wizard-page="economics:ramp"]').count()); i++) {
       await d.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
       const next = d.getByRole('button', { name: /^Next$/ });
