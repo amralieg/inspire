@@ -39,7 +39,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByRole('checkbox', { name: UC }).first().waitFor({ timeout: 90000 }); await settle(page, 3000);
     // (f) first: the list
     const mf = mark(ctx.log); const f = base('f'); f.servedAssets = served; f.hashMatch = hashMatch;
-    const sel = page.getByLabel('Value', { exact: true }).first();
+    const sel = page.getByRole('combobox', { name: 'Value', exact: true }).first();
     const opts = await sel.locator('option').allInnerTexts().catch(() => []); f.options = opts;
     const n = {};
     for (const v of ['all', 'calculated', 'not_calculated']) {
@@ -68,12 +68,13 @@ for (const viewport of ['desktop', 'laptop']) {
       const pg = await dlg(page).locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => null);
       order.push(pg || '?');
       if (pg === 'kinds') { kinds = true; break; }
+      if (pg === 'scope:choice') await dlg(page).locator('[data-scope-choice=all]').first().click().catch(() => {});
       const next = dlg(page).getByRole('button', { name: /^Next/ }).first();
       for (let w = 0; w < 60 && (await next.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       await next.click(); d.clicks.push('Next'); await page.waitForTimeout(2500);
     }
     d.order = order; d.includeBoxes = await dlg(page).getByRole('checkbox', { name: /^Include / }).count();
-    d.rag = kinds && order.length <= 2 && d.includeBoxes > 0 ? 'PASS' : 'FAIL';
+    d.rag = kinds && order.slice(0, -1).every((x) => /^(data|scope:)/.test(x)) && d.includeBoxes > 0 ? 'PASS' : 'FAIL';
     await fin('d', md);
     // (a) and (b) on the Kinds page and the plan answer
     const ma = ms.a; const likely = await dlg(page).locator('[data-likely-value]').first().innerText().catch(() => '');
