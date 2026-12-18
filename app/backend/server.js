@@ -4601,10 +4601,13 @@ app.get('/api/inspire/sessions', requireToken, async (req, res) => {
     // The business profiles of the listed runs are read in parallel with the starting runs and the visibility checks.
     const profiles = attachSessionProfiles(req, inspire_database, sessions.slice());
     // SEC-01 (W7): sessions the person did not launch and cannot read the scope of are not listed. RC11K-K16-02: the listed runs are checked while the starting runs are read.
+    // REQ-1389: the run currencies of the listed runs are read in the same round as the starting runs and the visibility checks (rows are shared, so a hidden run's field is never sent); only the starting runs are read after.
+    const listedCurrencies = attachRunCurrencies(req, inspire_database, sessions.slice());
     const [starting, listedShown] = await Promise.all([startingSessions(req, inspire_database, warehouse_id, sessions), visibleSessions(req, warehouse_id, parsed, sessions.slice())]);
-    sessions.splice(0, sessions.length, ...await visibleSessions(req, warehouse_id, parsed, starting), ...listedShown);
+    const startingShown = await visibleSessions(req, warehouse_id, parsed, starting);
+    sessions.splice(0, sessions.length, ...startingShown, ...listedShown);
 
-    await attachRunCurrencies(req, inspire_database, sessions);
+    await Promise.all([listedCurrencies, attachRunCurrencies(req, inspire_database, startingShown)]);
     for (const s of sessions) {
       // Reconstruct widget_values from individual columns
       s.widget_values = {
