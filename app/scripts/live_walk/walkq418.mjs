@@ -1,0 +1,76 @@
+// REQ-418: the identity step ("who sees which rows", data-choice=app-access) is hidden when no source has a row filter or column mask, and shown when one has.
+// Usage: --session <session id> --plain <use case id on a table with no policy> --policied <use case id on a table with a row filter> (both in that session).
+// Each row: open the Build tab on the use case, press its Build custom button, go to the "Where it lives" step, read [data-choice=app-access].
+import { checks, SCREENS } from './rowwalk.mjs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+async function stepIds(page) { return page.locator('[data-step-go]').evaluateAll((l) => l.map((e) => e.getAttribute('data-step-go'))); }
+
+async function openWhere(page, a, uc) {
+  await page.goto(`${(await import('./walklib.mjs')).APP}/#/build/${a.session}/${uc}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const lib = await import('./walklib.mjs');
+  await lib.settle(page, 3000);
+  const btn = page.locator(`[data-build-custom="${uc}"]`).first();
+  await btn.waitFor({ state: 'visible', timeout: 60000 });
+  const ctx = page.waitForResponse((r) => /implement\/context/.test(r.url()) && r.status() === 200, { timeout: 60000 }).catch(() => null);
+  await btn.click();
+  const res = await ctx;
+  const body = res ? await res.json().catch(() => null) : null;
+  await page.locator('[data-wizard-body]').first().waitFor({ state: 'visible', timeout: 60000 });
+  await lib.settle(page, 2500);
+  const ids = await stepIds(page);
+  const where = page.locator('[data-step-go="where"]').first();
+  if (await where.count()) { await where.click(); await lib.settle(page, 1500); }
+  return { policyTables: body ? body.app_policy_tables : null, ids };
+}
+
+export const spec = {
+  id: 'REQ-418', title: 'Identity step hidden without a row filter or column mask, shown with one', needs: ['session', 'plain', 'policied'],
+  async run(page, a, which) {
+    const c = checks();
+    const uc = which === 'plain' ? a.plain : a.policied;
+    let info;
+    try { info = await openWhere(page, a, uc); } catch (e) { c.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 200)}`); return { failures: c.failures, info: null }; }
+    const shown = await page.locator('[data-choice="app-access"]').count();
+    const radios = await page.locator('input[name="app-access"]').count();
+    c.ok(info.ids.includes('where'), `no "where" step in the step bar: ${info.ids.join(',')}`);
+    if (which === 'plain') {
+      c.ok(Array.isArray(info.policyTables) && info.policyTables.length === 0, `plain: app_policy_tables should be empty, got ${JSON.stringify(info.policyTables)}`);
+      c.ok(shown === 0, `plain: identity step shown (${shown}) but the source has no row filter or column mask`);
+    } else {
+      c.ok(Array.isArray(info.policyTables) && info.policyTables.length > 0, `policied: app_policy_tables should name the filtered table, got ${JSON.stringify(info.policyTables)}`);
+      c.ok(shown === 1 && radios >= 2, `policied: identity step missing (fieldsets ${shown}, radios ${radios})`);
+    }
+    return { failures: c.failures, info: { ...info, identityFieldsets: shown, radios } };
+  },
+};
+
+async function main() {
+  const lib = await import('./walklib.mjs');
+  const a = lib.args(process.argv.slice(2));
+  for (const k of spec.needs) if (!a[k]) throw new Error(`--${k} required`);
+  const res = lib.results(a.out, { walk: spec.id, title: spec.title });
+  const browser = await lib.launch();
+  let red = 0;
+  for (const which of ['plain', 'policied']) {
+    for (const viewport of SCREENS) {
+      const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
+      const id = `REQ-418_${which}_${viewport}`;
+      const row = { id, viewport, which, title: spec.title };
+      try { const r = await spec.run(page, a, which); row.failures = r.failures; row.info = r.info; } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
+      row.shot = `shots/${id}.png`;
+      await page.screenshot({ path: `${a.out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
+      Object.assign(row, log);
+      row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
+      if (row.rag !== 'PASS') red++;
+      console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} info=${JSON.stringify(row.info)} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')}`);
+      res.rows.push(row);
+      await context.close();
+    }
+  }
+  await browser.close();
+  res.save();
+  process.exit(red ? 1 : 0);
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
