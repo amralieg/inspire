@@ -64,3 +64,15 @@ test('REQ-1151: a 202 launch-pending start is followed to its run id, not record
   assert.equal((await followLaunch({ status: 200, ok: true, json: { run_id: 7 } }, get)).json.run_id, 7);
   assert.ok(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8').includes('followLaunch(await api(\'POST\', \'/api/run\''), 'L02 follows the launch');
 });
+test('REQ-1151: the walk uses the use case id discovery produced, never a hard-coded N01-U01', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { pickUseCaseId } = await import('../lifecyclePlan.mjs');
+  assert.equal(pickUseCaseId([{ id: 'N03-U02' }, { id: 'N01-U01' }]), 'N03-U02');
+  assert.equal(pickUseCaseId([{ use_case_id: 'X1' }]), 'X1');
+  assert.equal(pickUseCaseId([{ id: 'A' }, { id: 'B' }], 'B'), 'B');
+  assert.equal(pickUseCaseId([{ id: 'A' }], 'missing'), 'A');
+  assert.equal(pickUseCaseId([]), '');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(!/uc: a\.uc \|\| 'N/.test(src), 'no hard-coded default use case id');
+  assert.ok(src.includes('ctx.uc = pickUseCaseId('), 'L03 picks the id from the listed use cases');
+});

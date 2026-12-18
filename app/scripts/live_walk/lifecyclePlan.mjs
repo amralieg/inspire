@@ -60,3 +60,9 @@ export async function followLaunch(first, get, { sleep = (ms) => new Promise((r)
   }
   return r;
 }
+
+// REQ-1151: a use case id is whatever discovery produced for this session ("N01-U01" exists only by luck), so the walk takes the id of the first listed row unless --uc names one.
+export function pickUseCaseId(rows, wanted = '') {
+  const ids = (Array.isArray(rows) ? rows : []).map((r) => String((r && (r.id || r.use_case_id)) || '')).filter(Boolean);
+  return wanted && ids.includes(wanted) ? wanted : ids[0] || '';
+}
