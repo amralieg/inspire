@@ -1,0 +1,7 @@
+REQ-593e ON-DEV 1618cf5a1 (only readable tables profiled), 0a4a43a06 test backend/test/req593ReadableTables.test.js + agent/tests/unit/req593e_readable_tables_test.py; backend run of 3 files 93/93 pass (python test not run here)
+REQ-593f ON-DEV tests frontend c34Req593f (7/10 pass; g2/g5/g6 need Playwright chromium, absent on this Arclet: BLOCKED locally, coordinator runs on serverless), c34Req593fPptx 21/21, c65Wk3Docs 6/6; Problem/Opportunity/Solution/Benefits, disclaimer slide, per-UC PPTX details, PDF order all pinned
+REQ-594 ON-DEV a,b,e,f (c47pin_REQ-594b/e/f 8/8), g (r824_valueChartsKinds), h (r594_autoValue), i (r594_valueCap), r594_valueModel+dataShare+c38d02Market 13/13 pass; a formula bar is at TOP per D-C52-28; c brand/economy drivers in valueModel.js, adjustments step StepAdjustments.jsx (no literal "ad campaign" step: not separately verified); d StepMacro Marketplace source; k BUILT-UNWALKED; j NOT-CODE (persona approval, process)
+REQ-595 ON-DEV a-e: req595Count 8/8, backend c47pin_REQ-595e 1/1, implementWizard+reviewFiguresUi 102/102 pass; UI proofs c65Wk2.ui need browser (not run)
+REQ-596 UNVERIFIED capabilityBlocks.test.mjs 8/8 and implementRoutes/inspireSpGrants pass, but I did not confirm the first-wizard-step per-kind check and the "<identity> lacks <grant>" message exist: not ruled ON-DEV
+No code change, no fail-first test added, nothing deployed, no App/job created. Ran out of time budget.
+BLOCKED time budget exhausted before REQ-596 and REQ-594c/594d were fully verified; Playwright chromium missing for UI tests
