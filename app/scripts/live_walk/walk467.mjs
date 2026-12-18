@@ -10,15 +10,15 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     const probe = () => page.evaluate(() => ({
       forAll: [...document.querySelectorAll('button')].map((b) => b.innerText.trim()).filter((t) => /calculate(d)?( value)? (for )?all\b/i.test(t)),
-      progress: document.querySelectorAll('[data-bulk-progress], [role=progressbar][aria-label*="Value calculation" i], [aria-label="Value calculation progress"]').length,
-      perCard: [...document.querySelectorAll('button')].filter((b) => /^(Calculate value|Edit value)(\s+at stake)?$/i.test(b.innerText.trim().replace(/\s+/g, ' '))).length,
+      progress: document.querySelectorAll('[data-bulk-progress], [aria-label="Value calculation progress"]').length,
+      perCard: [...document.querySelectorAll('button')].filter((b) => /^\+?\s*(Calculate value|Edit value)(\s+at stake)?$/i.test(b.innerText.trim().replace(/\s+/g, ' '))).length,
       bulkButtons: [...document.querySelectorAll('button')].map((b) => b.innerText.trim()).filter((t) => /^Calculate value for \d+/.test(t)),
     }));
     seen.untouched = await probe();
     await page.getByRole('checkbox', { name: UC_SELECT }).first().check();
     await page.waitForTimeout(1500);
     seen.ticked = await probe();
-    console.log('probe467', JSON.stringify(seen));
+    seen.runBar = await page.evaluate(() => document.querySelectorAll('[data-value-run-progress]').length); seen.forAllAny = await page.evaluate(() => [...document.querySelectorAll('button,a')].map((b) => b.innerText.trim()).filter((t) => /calculate.*\ball\b/i.test(t) && !/select all/i.test(t))); console.log('probe467', JSON.stringify(seen));
   },
   async expect() {
     const c = checks(); const u = seen.untouched || {}, t = seen.ticked || {};
