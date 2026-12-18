@@ -79,3 +79,8 @@ export async function rowOfferingCalculate(page) {
     return '';
   });
 }
+// REQ-554 walk fix: whether the picked row offers "Calculate value" is a fact about that row, not the page. The banner link of the same name made a page-wide count non-zero when every listed row already showed "Edit value", so the walk looked for a button the row did not have (click timeout).
+export async function pickReviewRow(page, titles) {
+  const label = await rowOfferingCalculate(page);
+  return { uc: label || titles[0], offersCalculate: Boolean(label) };
+}

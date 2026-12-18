@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -73,4 +73,13 @@ test('REQ-669: expansions lists every distinct catalog and schema of --tables, n
 test('REQ-554 walk: the banner Calculate value link does not pick "all"; the row that offers it is picked', async () => {
   const html = '<div><button>Calculate value</button><div><input type="checkbox" aria-label="Select all"><div><input type="checkbox" aria-label="Select Churn model"><button>Edit value</button></div><div><input type="checkbox" aria-label="Select Basket size"><button>Calculate value</button></div></div></div>';
   assert.equal(await expectOn(spec((p) => rowOfferingCalculate(p)), html), 'Basket size');
+});
+
+test('REQ-554 walk: the banner Calculate value link alone does not make the picked row expect a Calculate value button', async () => {
+  const html = '<div><button>Calculate value</button><div><input type="checkbox" aria-label="Select all"><div><input type="checkbox" aria-label="Select Churn model"><button>Edit value</button></div><div><input type="checkbox" aria-label="Select Basket size"><button>Edit value</button></div></div></div>';
+  assert.deepEqual(await expectOn(spec((p) => pickReviewRow(p, ['Churn model', 'Basket size'])), html), { uc: 'Churn model', offersCalculate: false });
+});
+test('REQ-554 walk: a row that offers Calculate value is picked and flagged', async () => {
+  const html = '<div><button>Calculate value</button><div><input type="checkbox" aria-label="Select all"><div><input type="checkbox" aria-label="Select Churn model"><button>Edit value</button></div><div><input type="checkbox" aria-label="Select Basket size"><button>Calculate value</button></div></div></div>';
+  assert.deepEqual(await expectOn(spec((p) => pickReviewRow(p, ['Churn model', 'Basket size'])), html), { uc: 'Basket size', offersCalculate: true });
 });
