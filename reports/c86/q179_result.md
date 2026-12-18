@@ -4,4 +4,4 @@ Evidence: the recovery commit named in the row (rc2/int2 7e621d876) is not an ob
 Evidence: notebook gates on dev pass: cmp app/agent/agent/dbx_inspire_ai_agent.ipynb app/dbx_inspire_ai_agent.ipynb identical; node scripts/bundle-agent-notebook.mjs leaves no diff; noCompanyNames.test.js 11/11 pass.
 Not verified: the row's acceptance ("every in-scope feature survives joint tests and final live walk") is a whole-product claim with no single UI check; no fail-first test is possible, no scratch App was installed, nothing to delete (D-33).
 Coordinator decision needed: close REQ-179 as superseded by later merges to dev (no row id identified as the superseder), or point to a specific lane/feature list to line-presence check.
-DONE
+DONE 854f49dae
