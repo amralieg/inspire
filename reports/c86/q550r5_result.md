@@ -11,4 +11,4 @@ Walk run 674101669877185 (my-aws, SUCCESS, results /Workspace/Users/amr.ali@data
 REQ-550_desktop PASS 1440x900, shots/REQ-550_desktop.png, run 674101669877185, walker fix dab897c6e, origin/dev fix 5385189f0
 REQ-550_laptop PASS 1280x800, shots/REQ-550_laptop.png, run 674101669877185, walker fix dab897c6e, origin/dev fix 5385189f0
 D-33 cleanup done: deleted App inspire-c98-q550 and its two jobs (556215545385741 after cancelling its active run, 710801308825947); get confirms each does not exist. Nothing refused. Local-only: temporary frontend/node_modules symlinks (git-ignored).
-DONE 2bf10d70f
+DONE eac852e30
