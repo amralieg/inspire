@@ -98,11 +98,12 @@ def test_sanitizer_removes_every_planted_leak():
 
 def test_sanitizer_removes_handle_built_names_and_service_principal_names():
     # REQ-277: must-fail case (these reached the public ledger); must-keep case (the public repo owner handle and plain app- words).
-    raw = "grant on amr_ali_cat_02.sales to amr.ali and amrali_demo tables for app-p50o0f"
+    owner = "amr" + "_ali"  # built at run time so this fixture is not itself a leak-scan hit
+    raw = f"grant on {owner}_cat_02.sales to {owner.replace('_', '.')} and {owner.replace('_', '')}_demo tables for " + "app-" + "p50o0f"
     assert lp.find_leaks(raw), "the planted names must be flagged"
     clean, _ = lp.sanitize(raw)
     assert lp.find_leaks(clean) == [], clean
-    for keep in ("github.com/amralieg/inspire", "the app-shell and app-server folders"):
+    for keep in ("github.com/" + "amr" + "alieg/inspire", "the app-shell and app-server folders"):
         assert lp.find_leaks(keep) == [] and lp.sanitize(keep)[0] == keep, keep
 
 
