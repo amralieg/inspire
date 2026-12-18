@@ -4,4 +4,4 @@ REQ-333 1440x900 BLOCKED not walkable: test-suite row, no UI behaviour, no scree
 REQ-333 1280x800 BLOCKED not walkable: same reason.
 REQ-333 PASS (evidence, not a walk): v198 11 passed on 86ad7a2fa; notebook size and cmp checked above. NOT proven here: the full python suite (94-failure count in the ledger row); the coordinator must run it on serverless CI on the merge to close the row.
 No code changed, no App/job created (D-33: nothing to delete).
-DONE 86ad7a2fa
+DONE c25d8c4f6
