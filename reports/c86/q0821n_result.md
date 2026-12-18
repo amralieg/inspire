@@ -1,0 +1,5 @@
+REQ-0821 on dev: code present. Candidate MERGE fix 2571b1399 (merged 08e6c3bdd) and walk selector fix d2d69d9d2 are ancestors of origin/dev f3d5c064c. Missing: nothing in code; only a live TTFUC re-measure, owned by REQ-1423.
+REQ-0821-1440x900 BLOCKED not walkable here: the row is a TTFUC timing (first use case on the Monitoring board after a full discovery run, 180-345 s), not a static screen. A fresh install plus run cannot finish inside the 1800 s budget and the 5-min wait rule; no scratch App was installed. Evidence instead: ancestor checks above; walkTtfucSelector.test.js passes locally (1 test, 0 fail) on f3d5c064c; prior result on scratch/c98_q0821 (4b8715de2) records the same supersession by REQ-1112 and REQ-1423.
+REQ-0821-1280x800 BLOCKED same reason as 1440x900; no screenshots taken.
+No code change, no App, job, alert or dashboard created (D-33: nothing to delete). noCompanyNames.test.js did not finish within 25 s locally; no code changed, so the coordinator's serverless CI covers it.
+BLOCKED live walk of REQ-0821 needs a full installed-App discovery run (>30 min); owned by REQ-1423
