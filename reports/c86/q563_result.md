@@ -4,3 +4,4 @@ Evidence: node --test test/c26DocBeauty.test.mjs test/c28Polish.test.mjs test/c4
 Not done: no live walk and no install on my-aws. The row's acceptance is Amr's own look at the documents ("show me before you ship", ledger row REQ-AUD-11, which is the same gate); an agent run cannot give that verdict and a walk would need a finished discovery run with data.
 REQ-563 NOT-WALKABLE 4b8715de2 code already on dev; tests pass (29/29); acceptance is Amr's visual verdict (gate row REQ-AUD-11); not closed as DONE in the ledger
 Created assets (D-33): none (no App, job, alert, dashboard or Genie space).
+DONE 9053f8d8c
