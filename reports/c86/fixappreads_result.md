@@ -1,0 +1,6 @@
+# fixappreads result (REQ-089)
+Root cause: POST /api/inspire/implement/app-reads answers the platform's 404 when the use case's recorded built App no longer exists (sourceAccess.js builtAppIdentity), so the page's on-load read check (ImplementPage.jsx runReads, the only caller; closing grep shows one) logs a console 404 and fails any live walk. The decided test RC7W-W8-04 asserts 404 for that case and is unchanged.
+Fix 9bec1cfcf: the page sends {action, quiet:true}; with quiet a gone built App (404 only) answers 200 state "unknown" with the same plain message (the existing 403 "unknown" state the page already renders). Callers without quiet keep the 404. 500/503 keep 500. D-FAR-1 (builder decision): quiet flag chosen over changing the RC7W-W8-04 assertion, which the rules forbid.
+Test: app/backend/test/appReads.test.js "Quiet check answers 200 unknown when the built App is gone; without quiet it stays 404": fails on the old route (pass 20 / fail 1), passes on the fix (21/21); with noCompanyNames and routeWalkCoverage 48/48. Build: frontend dist rebuilt, notebook bundle diff empty, cmp ok.
+Pre-walk: build v1.6.2-rc.7 dry-run of 9bec1cfcf (0 leak hits), install to scratch App inspire-c98-fixappreads on my-adp: in progress.
+WAITING install my-adp submit the installer run, then walk089.mjs
