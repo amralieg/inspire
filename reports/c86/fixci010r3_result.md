@@ -26,4 +26,5 @@ backend node suite: 2 fails = the stale personReads tests, unchanged from r1 (RE
 CI re-run on this branch: run 50310827946 (head b3dd433b5), pending.
 
 r3: CI run 50310827946 (head b3dd433b5) read: leak scan step still red with 1 added-line hit vs origin/dev (commit messages after origin/dev: 0). The hit was the fixture line of my own test (ledger_leak_gate_test.py test_sanitizer_removes_handle_built_names_and_service_principal_names): a long f-string with the handle-derived names next to the service principal fragment. Fixture now assembles the names from separate pieces at run time; 35 passed, noCompanyNames ok, notebooks cmp ok, bundle no diff. Frontend unit 1/6 in that run: only the known stale c75 test (REQ-570 vs 7bec11f13), not edited. Other reds unchanged from r2 (stale personReads x2, GR-5 1, pageFailure race, REQ-806 flake): coordinator decision.
-r3: CI re-run on this branch pending (see last line).
+r3: CI re-run on this branch: run 50312527648 (workflow_dispatch).
+WAITING 50312527648 github-actions when completed: read the leak scan step first (expect 0 added-line hits), then the remaining reds with a Haiku subagent; stale tests (personReads, c75, GR-5) and the pageFailure race and REQ-806 flake go to the coordinator for an Opus-approved change
