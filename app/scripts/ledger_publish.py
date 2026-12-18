@@ -52,7 +52,9 @@ CUSTOMER = private_names(os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES"))
 # Test workspace names: a scratch App or catalog name must never reach the public ledger.
 SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*")
 SCRATCH_WORKSPACE = re.compile(r"\bmy-(?:uae|adp|gcp|aws)\b")
-SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?amr_ali\b|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?amr_?ali\w*|\bamr\.ali\b|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
+# A scratch App service principal is named app-<6 characters with a digit>.
+SCRATCH_SP = re.compile(r"\bapp-(?=[a-z0-9]*\d)[a-z0-9]{6}\b")
 PROFANITY = re.compile(r"(?i)\b(shit|fuck|damn|idiot|stupid|bullshit|crap|wtf|retard|moron)\w*")
 
 LEAK_KINDS = (
@@ -66,6 +68,7 @@ LEAK_KINDS = (
     ("scratch App name", SCRATCH_APP),
     ("scratch workspace name", SCRATCH_WORKSPACE),
     ("scratch catalog name", SCRATCH_CATALOG),
+    ("scratch service principal", SCRATCH_SP),
     ("profanity", PROFANITY),
 )
 
@@ -121,6 +124,7 @@ def sanitize(text):
     text = swap(SCRATCH_APP, "the scratch App", "scratch App name", text)
     text = swap(SCRATCH_WORKSPACE, "the scratch workspace", "scratch workspace name", text)
     text = swap(SCRATCH_CATALOG, "the scratch catalog", "scratch catalog name", text)
+    text = swap(SCRATCH_SP, "the scratch service principal", "scratch service principal", text)
     text = swap(EMAIL, "<email>", "email address", text)
     text = _swap_paths(text, counts)
     text = swap(URL, _url_repl, "URL", text)
