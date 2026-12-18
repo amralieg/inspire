@@ -7,3 +7,6 @@ INSTALL PASS: install run 159864287496392 SUCCESS; App https://inspire-c98-wkx4-
 Fixture: amrali_semunity.c98_wkx4_fx.customers (2000 rows), orders (20000), products (25), neutral generated data; USE SCHEMA + SELECT granted to the walk SP and the App SP.
 Discovery start run 314763709673464 submitted (journey --phase start).
 Not worked: every REQ row so far (needs the discovery session and an MVP build).
+Rows REQ-229, REQ-230, REQ-232, REQ-238, REQ-241, REQ-247, REQ-1457: NOT walked yet (BLOCKED on the discovery session: each needs a finished discovery, then Build MVP with Alert ticked, a publish, and for REQ-241 a second keep-previous publish). Not worked: Medium and below.
+Cleanup still owed (D-33): see Created list above; nothing deleted yet.
+WAITING 314763709673464 when TERMINATED: export /Workspace/Users/amr.ali@databricks.com/c98wkx4/walks/wkx4start_20261218T034847Z, read the session id, wait for discovery to finish, then run journey --phase review, mvp.mjs (--alert-email for REQ-1457), walk each row at desktop and laptop, delete everything created
