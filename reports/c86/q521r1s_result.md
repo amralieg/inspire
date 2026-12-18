@@ -1,0 +1,4 @@
+# q521r1s result (REQ-521)
+REQ-521 FIXED-ON-DEV 416744a41 origin/dev 92c9a45ed already carries REQ-521 (747df273e, 6eb575f11 Start picker Show everything + per-object Request Access; c65d2da0f installer advanced data pick "Create new catalog _inspire_ai", app/installer/inspire_setup.py:58); tests backend/test/req521_listing_rfa.test.js and app/installer/test/test_req521_installer.py. No code change needed.
+Live walk: dry-run release built from 416744a41; installer run 766436308121710 submitted on my-aws as inspire-c98-q521r1s.
+WAITING 766436308121710 my-aws installer run for v1.6.2-rc.9-dry (build 416744a41) finished: then confirm App inspire-c98-q521r1s serves the build, walk REQ-521 Start picker (Show everything unticked, Request Access button) and installer advanced catalog pick at 1440x900 and 1280x800, then delete App, schema, jobs (D-33)
