@@ -42,3 +42,14 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
+test('REQ-1151: the L02 discovery launch sends only notebook widget keys and carries the tables as 01_uc_metadata', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { discoveryParams } = await import('../lifecyclePlan.mjs');
+  const keys = [...readFileSync(new URL('../../../backend/lib/inspireJobParams.js', import.meta.url), 'utf8').match(/INSPIRE_NOTEBOOK_WIDGET_KEYS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const p = discoveryParams({ business: '', database: 'c.s', tables: ['c.s.t1', 'c.s.t2'], out: '/p' });
+  assert.deepEqual(Object.keys(p).filter((k) => !keys.includes(k)), []);
+  assert.equal(p['01_uc_metadata'], 'c.s.t1,c.s.t2');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes('discoveryParams('), 'L02 builds its launch body with discoveryParams');
+  assert.ok(!/params: \{ '00_business_name'/.test(src), 'no hand-written launch body left in lifecycle.mjs');
+});

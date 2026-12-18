@@ -43,3 +43,8 @@ export async function runPlan(steps, handlers, ctx = {}) {
   }
   return rows;
 }
+
+// REQ-1151: /api/run takes the notebook's own widget keys; any other key is dropped, so discovery then fails with "UC Metadata is required".
+export function discoveryParams({ business, database, tables, out }) {
+  return { '15_operation': 'Discover Use Cases', '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '11_generation_path': out };
+}
