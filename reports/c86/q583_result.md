@@ -1,0 +1,4 @@
+# q583 result (REQ-583)
+Step 1: origin/dev (4b8715de2) already satisfies REQ-583. Prior fixes on dev: bbed25e6b (App table labels), cdeba3e49 + c22339fcd (dev warning keeps picked catalogs, Find-data leaves out dev-looking schemas, never empty), 26f8b15bf (per-table env judged on its own name). c37AppTableLabels + c39LabelsUx: 18/18 pass on dev.
+REQ-583 FIXED scratch/c98_q583 4b8715de2 already on origin/dev, no new code needed; live walk on my-aws in progress
+WAITING 696388986514460 my-aws installer run for inspire-c98-q583 (v1.6.2-rc.1 dry-run build of 4b8715de2, settings ~/rcset_q583.json, state in ~/c98w/q583/work/state.json); next: when SUCCESS, walk the App at 1440x900 and 1280x800 (dev/prod labels before a Let Inspire Decides run, 0 console errors, no 4xx/5xx, screenshot per viewport), record PASS/FAIL, delete the App and job (D-33), then DONE
