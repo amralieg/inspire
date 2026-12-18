@@ -65,3 +65,17 @@ export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.
     await page.waitForTimeout(Math.min(5000, Math.max(50, ms / 10)));
   }
 }
+
+// REQ-554 walk fix: the use case whose own row offers "Calculate value". The banner link of the same name sits above the table and shares an ancestor with the "Select all" header, so a climb from the first such button returned "all". Climb from each row checkbox instead and stop at the first ancestor that holds a second row checkbox.
+export async function rowOfferingCalculate(page) {
+  return page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((boxes) => {
+    for (const b of boxes) {
+      let e = b.parentElement;
+      while (e && e.querySelectorAll('input[type=checkbox]').length < 2) {
+        if ([...e.querySelectorAll('button')].some((x) => /^Calculate value/.test(x.textContent.trim()))) return b.getAttribute('aria-label').replace(/^Select /, '');
+        e = e.parentElement;
+      }
+    }
+    return '';
+  });
+}
