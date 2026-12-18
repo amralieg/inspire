@@ -1,0 +1,3 @@
+REQ-495 satisfied in code on origin/dev by dd178a754 (ConfidenceMeter on the value wizard review step; test V2b in fx96ValueVisuals.ui.test.mjs). No code change needed; ledger row is open only for lack of a live walk. Live proof on my-aws in progress.
+REQ-495 WAITING installer run 659789528785135 on my-aws (v1.6.2-rc.7 dry-run build of origin/dev, scratch App inspire-c98-q495, catalog amr_ali_cat); walk not yet done
+WAITING 659789528785135 my-aws when the installer run is SUCCESS, walk the value wizard review step (ConfidenceMeter) at 1440x900 and 1280x800 on App inspire-c98-q495 with 0 console errors and no 4xx/5xx, then delete the App, the c98q495 workspace folder and any schema created (D-33)
