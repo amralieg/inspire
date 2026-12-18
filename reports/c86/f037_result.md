@@ -5,3 +5,4 @@ Closing grep (checkCallRefused sites in the wizard): 1094, 1112, 1325 are the re
 Tests: app/frontend/test/ui/buildUnreadableSourceNext.ui.test.mjs: fail before 1 of 2 ("Next did not leave '3. Data & results': Access to table ... was refused"), pass after 2 of 2. Existing buildRefusalNoButton + accessVerdictRoute: 11 pass, 0 fail. noCompanyNames 11 pass; notebook cmp ok; bundle script leaves no diff; npm run build ok (dist rebuilt, committed).
 Lines: src +1 -2 (ImplementWizard.jsx), tests +53 -0 (plus rebuilt frontend/dist).
 Not done: live walk (separate walk on dev), q037 scratch cleanup.
+DONE b535a73eb
