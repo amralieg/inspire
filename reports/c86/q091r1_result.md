@@ -1,0 +1,2 @@
+REQ-091 FIXED-ON-DEV scratch/c98_q091 origin/dev 8764cb719: filter code + c47pin_REQ-091.test.mjs on dev (46f1a5f72); node --test passes 3/3 on this branch. Live walk pending.
+WAITING 678417540922082 my-uae when run SUCCEEDED, walk Build page of scratch App inspire-c98-q091 at 1440x900 and 1280x800 (tick Apps filters list, untick restores; 0 console errors, no 4xx/5xx, one screenshot per viewport), then delete the App (D-33) and write DONE
