@@ -3,7 +3,7 @@
 // Each flow ends with the rows open again so the second viewport starts from the same state. A missing control is a FAIL with the step named.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 const a = args(); const out = a.out;
-const res = results(out, { walk: 'wkc3b-rows', session: '1797560531473897088' });
+const res = results(out, { walk: 'wkc3b-rows', session: '1797574006678134571' });
 const browser = await launch();
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const rows = (page) => page.locator('tr:has(button:has-text("Keep separate")), [role=row]:has(button:has-text("Keep separate"))');
@@ -15,7 +15,7 @@ async function state(page) {
     unmergeText: (t.match(/Unmerge/g) || []).length, closed: (t.match(/\b(Done|Merged)\b/g) || []).length };
 }
 async function openList(page) {
-  await page.goto(`${APP}/#/ai001uc001/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(7000);
+  await page.goto(`${APP}/#/${process.env.WALK_UC || 'ai007uc001'}/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(7000);
   await page.locator('button:text-is("All records")').first().click(); await page.waitForTimeout(3000);
   await page.locator('button:text-is("Accept")').first().waitFor({ state: 'visible', timeout: 30000 });
 }
