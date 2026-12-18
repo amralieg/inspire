@@ -7,4 +7,5 @@ Discovery job run 385691227966830 TERMINATED SUCCESS. Build MVP started by walk 
 REQ-766 NOT-WALKED (needs the built MVP App). REQ-1233 NOT-WALKED (same).
 Not done: REQ-766 and REQ-1233 live rows, cleanup (D-33): App inspire-c98-mvp766 and workspace folders c98mvp766 still exist; delete them after the walks. Grants given to the App SP on the shared fixture schema (read only).
 Next: when the MVP row reads Open MVP, run mvp.mjs --session 1797553890529648258 --uc "Protect Revenue from Order Status Drift" --no-start to read the Open MVP URL, then WALK_APP=<built MVP App URL> walk766.mjs and walkgenie.mjs (both viewports), fix any FAIL with a fail-first test, then delete App and folders.
-WAITING 105226523627207 Build MVP build in progress; walk the built MVP App with walk766.mjs and walkgenie.mjs, then clean up
+Resume 01:50Z: walk run 105226523627207 is finished; the MVP build job run 689113664025119 (my-gcp, App inspire-c98-mvp766) is still RUNNING after about 58 min. REQ-766 and REQ-1233 stay NOT-WALKED until it reads TERMINATED.
+WAITING 689113664025119 when TERMINATED SUCCESS: mvp.mjs --session 1797553890529648258 --uc "Protect Revenue from Order Status Drift" --no-start to read the Open MVP URL, then WALK_APP=<MVP URL> walk766.mjs and walkgenie.mjs at both viewports, fix any FAIL, then delete App inspire-c98-mvp766 and folders c98mvp766 (D-33)
