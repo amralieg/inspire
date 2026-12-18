@@ -1,0 +1,4 @@
+REQ-1151 step 1: origin/dev 5a64e1fb6 already carries the code fix (guard tests a35464e58 and 78a717e21 for the MVP App 500 path, REQ-634/REQ-1229); the row's only open item is live proof on a current-dev build.
+REQ-1151 PENDING scratch/c98_q1151 5a64e1fb6 built v1.6.2-rc.9 dry-run from origin/dev, installed as App inspire-c98-q1151 on my-adp (installer run 368279839652097 SUCCESS); lifecycle walk run 534233099271883 (fixture t_ok, out schema c98_q1151_out) submitted.
+Created, to delete before DONE (D-33): App inspire-c98-q1151, schema amrali_semunity.c98_q1151_out, walk job(s) of run 534233099271883, workspace folders c98q1151 and c98q1151walks.
+WAITING 534233099271883 my-adp when it ends: export results from /Workspace/Users/amr.ali@databricks.com/c98q1151walks/q1151_20261218T130119Z, grade the MVP App rows (1440x900 and 1280x800, console/4xx/5xx), write one PASS/FAIL line each, then clean up
