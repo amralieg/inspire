@@ -8,4 +8,5 @@ REQ-1234-1440x900 BLOCKED not yet walked: installer run 886811171695224 still ru
 REQ-1234-1280x800 BLOCKED not yet walked: installer run 886811171695224 still running
 Cleanup (D-33) pending: App inspire-c98-wk1234, installer folder inspire-install-wk1234, schemas c98_wk1234_inst/_fx/_stage in slim4 and staged volume.
 
-WAITING 886811171695224 when SUCCEEDED: confirm App inspire-c98-wk1234 is ACTIVE and the defaults endpoint reports setup skipped, then submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks walk1234.mjs wk1234 -- --tables slim4.c98_wk1234_fx.customers,slim4.c98_wk1234_fx.orders,slim4.c98_wk1234_fx.products,slim4.c98_wk1234_fx.order_items
+Run 886811171695224 FAILED: App compute still STARTING after the installer 5 min give-up (App is ACTIVE now). Re-submitted the same installer notebook as run 555479614926218 on my-gcp.
+WAITING 555479614926218 when SUCCEEDED: confirm App inspire-c98-wk1234 is ACTIVE and the defaults endpoint reports setup skipped, then submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks walk1234.mjs wk1234 -- --tables slim4.c98_wk1234_fx.customers,slim4.c98_wk1234_fx.orders,slim4.c98_wk1234_fx.products,slim4.c98_wk1234_fx.order_items
