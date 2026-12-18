@@ -13,6 +13,10 @@ export const spec = {
     if (!pid) { const j = await page.evaluate(async () => (await fetch('/api/app')).json()); pid = j.pages?.[0]?.id; a.pid = pid; a.pages = (j.pages || []).map((p) => `${p.id}:${p.focus_spec ? 'focus' : 'nofocus'}`).join(','); }
     await page.goto(`${page.url().split('#')[0]}#/${encodeURIComponent(pid)}/work`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(6000);
+    // A large queue defaults to All records (resolveWorkMode auto); the focusBar toggle is how One by one is entered, so press it when it is not already pressed.
+    const toggle = page.getByRole('button', { name: 'One by one', exact: true }).first();
+    await toggle.waitFor({ timeout: 45000 }).catch(() => {});
+    if (await toggle.count() && await toggle.getAttribute('aria-pressed') !== 'true') { await toggle.click(); await page.waitForTimeout(2000); a.clickedToggle = true; }
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
     a.first = await count(page);
     if (await btn(page, 'Next').count()) { await btn(page, 'Next').click(); await page.waitForTimeout(800); a.stepAfterNext = await page.locator('[data-focus-step]').getAttribute('data-step-id'); await btn(page, 'Back').click(); await page.waitForTimeout(800); }
