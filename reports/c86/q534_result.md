@@ -4,4 +4,4 @@ REQ-534 PASS-ON-DEV 92c9a45ed origin/dev already satisfies the row: explainers.j
 REQ-534 NOT-WALKABLE the chips render only inside a finished use case's records and story views, which a fresh scratch install on my-aws does not have without a full discovery and MVP run; the passing browser-driven tests above (Playwright, real TermChip bundle) are the proof. No App, job, alert, dashboard or Genie space was created, so D-33 has nothing to delete.
 Ledger note for the coordinator: the row still reads BUILDING; it can move to DONE on the strength of the above.
 
-DONE b152ad2e8
+DONE 12af7256d
