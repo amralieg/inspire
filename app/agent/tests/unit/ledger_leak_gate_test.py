@@ -99,7 +99,7 @@ def test_sanitizer_removes_every_planted_leak():
 def test_sanitizer_removes_handle_built_names_and_service_principal_names():
     # REQ-277: must-fail case (names like these reached the public ledger); must-keep case (the public repo owner handle and plain app- words).
     # The handle is the invented "jdoe", supplied through the private names file double above, never a real name in the repo.
-    raw = "grant on jdoe_cat_02.sales to jdoe.user and jdoe_demo tables for app-p50o0f"
+    raw = "grant on jdoe_cat_02.sales to jdoe.user and jdoe_demo tables for app-q7x2k9"
     assert lp.find_leaks(raw), "the planted names must be flagged"
     clean, _ = lp.sanitize(raw)
     assert lp.find_leaks(clean) == [], clean
