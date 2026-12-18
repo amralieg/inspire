@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan } from './lifecyclePlan.mjs';
+import { newWalkSessionId, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -27,7 +28,9 @@ const ctx = { session: a.session || '', uc: a.uc || 'N01-U01', db: a.database, w
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
-const submit = (spec, more = {}) => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more });
+// SEC-01 (W1): a 409 app_unreadable the person can grant is the page's Grant click: grant-access with the person token, then submit again.
+const submit = async (spec, more = {}) => (await submitWithPersonGrant(() => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }),
+  (t) => api('POST', `/api/inspire/implement/grant-access?${dbq()}&kind=source_tables`, { tables: t }))).final;
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = (what, minVer) => until(what, async () => { const s = await statusOf(); if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; });
@@ -45,18 +48,19 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await api('POST', '/api/run', { params: { '00_business_name': a.business || 'Lifecycle check', inspire_database: ctx.db, warehouse_id: ctx.wh, operation_mode: 'Discover Use Cases', catalogs: ctx.tables[0].split('.')[0], tables: ctx.tables.join(','), generation_path: a.out } });
+    ctx.session = ctx.session || newWalkSessionId();
+    const l = await followRunLaunch(await api('POST', '/api/run', discoveryRunBody({ business: a.business || 'Lifecycle check', db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: a.out, session: ctx.session })), api);
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
     ctx.runId = l.json.run_id;
     return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
   },
   async 'L03-goals'() {
-    const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.length ? list : null; }, 300000);
-    ctx.session = ctx.session || String((s[0] || {}).session_id || '');
+    const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.some((x) => String(x.session_id) === ctx.session) ? list : null; }, 300000);
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
-    const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
+    const n = useCaseRows(ucs.json).length;
+    ctx.uc = pickUseCaseId(ucs.json, a.uc);
     const f = [];
     const se = sess.json.session || {};
     if (!(Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status)))) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);
