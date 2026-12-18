@@ -23,3 +23,4 @@ R515_uc_filter_chips_desktop/laptop FAIL (not REQ-1177, walker row): "locator.se
 R515_docs_list_desktop/laptop FAIL (not REQ-1177, fixture): "no document listed", run 374627511994827. First file to look at: walk_o.mjs R515_docs_list step and whether the session produced documents.
 REQ-1177 PASS (fix 58e6dc7f6, ancestor of this branch; live walk above).
 D-33 cleanup done (my-uae): App inspire-c98-q1177 deleted (get returns "does not exist or is deleted"; the Discover session 1797605528950169134 lived in that App and went with it, no separate delete API used); App-SP f72ec81b grants USE_CATALOG, USE_SCHEMA, SELECT, READ_METADATA on inspire_walk_uae2 revoked (statement SUCCEEDED); workspace folders c98q1177 and walks_q1177r1 deleted (listing shows none). Open, not mine to fix here: R515_uc_filter_chips and R515_docs_list walker rows FAIL.
+DONE f650be204
