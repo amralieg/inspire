@@ -22013,6 +22013,7 @@ def implement_placeholder_default(name: str, planned, allowed) -> str:
     low = genie_rule_parts(genie_allowed_rule(allowed))[0]
     return "" if low is None else _genie_number_text(int(low) if float(low).is_integer() else low)
 
+_GENIE_ALLOWED_ALT_RE = re.compile(r"(.+?),? or (?:auto|automatic|empty|none|blank|off)", re.IGNORECASE)
 _GENIE_ALLOWED_BOUND_REF_RE = re.compile(r"((?:whole number, )?)at least ([A-Za-z_][A-Za-z0-9_]*)")
 
 def normalize_genie_fill_widgets(result, core_widgets) -> list:
@@ -22045,6 +22046,13 @@ def normalize_genie_fill_widgets(result, core_widgets) -> list:
             # RC3-03: Inspire's own text choices (group_by, run_scope, scope_*) are not numeric ranges; run_scope takes Inspire's scopes.
             widget["allowed"] = ", ".join(INSPIRE_SCOPES) if name == "run_scope" else ""
         else:
+            # REQ-251: "at least 1 or auto" is a numeric range plus a non-number choice; it is read as the range, or as any value when the
+            # default is that non-number choice, so the repair does not loop on it.
+            alt = _GENIE_ALLOWED_ALT_RE.fullmatch(str(widget.get("allowed") or "").strip())
+            if alt and genie_allowed_rule(alt.group(1)) is not None:
+                kept = alt.group(1) if _GENIE_WIDGET_NUMBER_RE.fullmatch(str(widget.get("default") or "").strip()) else ""
+                print(f"[RANGE-ALT FIRED] widget {name}: '{widget.get('allowed')}' read as '{kept or 'any value'}'", flush=True)
+                widget["allowed"] = kept
             rule = genie_allowed_rule(widget.get("allowed"))
             if rule is None:
                 problems.append(f"widget {name} has an allowed range go/inspire cannot read, which is not one of go/inspire's range forms "
