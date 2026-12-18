@@ -1,0 +1,2 @@
+REQ-381 NOT-WALKABLE scratch/c98_q381 010eae5f7 REQ-381 is a deadline decision (all UI rows REQ-359..366, 369..372, 375..380 DONE, v1.5.4-rc.1 published by 2026-11-17), not a code change. On origin/dev 010eae5f7 every listed row is DONE in app/docs/requirements/ledger.md and tag v1.5.4-rc.1 exists, so the condition is met; no fix, no App installed, nothing to delete. Row stays OPEN in the ledger only as a recorded decision: coordinator may mark it DONE/SUPERSEDED.
+DONE 010eae5f7
