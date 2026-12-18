@@ -76,6 +76,13 @@ for (const vp of viewports) {
     await page.screenshot({ path: `${out}/${row.shot}` });
     if (a.start || (!a.vp && vp === 'desktop')) {
       // Remove the made-up address, then the same wizard must start the build.
+      // The recipients field is on an earlier step than the final button: step Back to it (the refusal leaves the wizard on the last step).
+      for (let k = 0; k < 8 && !(await dlg.getByLabel(/Email recipients/).count()); k++) {
+        const back = dlg.getByRole('button', { name: /Back/ }).first();
+        if (!(await back.count()) || await back.isDisabled().catch(() => true)) break;
+        await back.click(); await page.waitForTimeout(1500);
+      }
+      meta[`${viewport}_recipientsFound`] = Boolean(await dlg.getByLabel(/Email recipients/).count());
       await setRecipients(good);
       const n = await toFinal(good); meta[`${viewport}_reached_after_removal`] = n;
       if (n !== 'final') fails.push(`after removing the address the wizard did not reach the final button (${n}); alerts: ${(await alertsText()).slice(0, 200)}`);
