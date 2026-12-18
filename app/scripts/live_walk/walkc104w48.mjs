@@ -35,16 +35,20 @@ const rows = {
   590: {
     id: 'REQ-590', title: 'step-results reports first_use_case_at once a use case landed', needs: ['session'],
     route: (a) => `/#/monitor/${a.session}`,
-    // the monitor page calls GET /api/inspire/step-results; reload with a listener and keep that response body.
-    async steps(page) {
-      const got = new Promise((resolve) => page.on('response', async (r) => { if (/\/api\/inspire\/step-results/.test(r.url()) && r.status() === 200) resolve(await r.json().catch(() => null)); }));
-      await page.reload();
-      page.__sr = await Promise.race([got, page.waitForTimeout(30000).then(() => null)]);
-      await page.waitForTimeout(2000);
+    // GET /api/inspire/step-results from the App origin with the App's own defaults; keep the body.
+    async steps(page, a) {
+      await page.waitForTimeout(1500);
+      page.__sr = await page.evaluate(async (sid) => {
+        const d = await (await fetch('/api/defaults')).json().catch(() => ({}));
+        const q = new URLSearchParams({ inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, session_id: String(sid) });
+        const r = await fetch('/api/inspire/step-results?' + q); const j = await r.json().catch(() => null);
+        document.body.innerHTML = '<pre style="font-size:13px"></pre>'; document.querySelector('pre').textContent = `GET /api/inspire/step-results -> ${r.status}\nfirst_use_case_at: ${j && j.results && j.results.first_use_case_at}\nuse cases: ${j && j.results && j.results._use_case_count}`;
+        return j && { status: r.status, first_use_case_at: j.results && j.results.first_use_case_at };
+      }, a.session);
     },
     async expect(page) {
       const c = checks(); const j = page.__sr;
-      c.ok(!!j, 'no step-results response seen');
+      c.ok(!!j && j.status === 200, `step-results status ${j && j.status}`);
       c.ok(j && typeof j.first_use_case_at === 'string' && !Number.isNaN(Date.parse(j.first_use_case_at)), `first_use_case_at is ${JSON.stringify(j && j.first_use_case_at)}`);
       return c.failures;
     },
