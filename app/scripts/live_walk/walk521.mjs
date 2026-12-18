@@ -11,8 +11,9 @@ export const spec = {
     await page.route('**/api/catalogs?*', async (route) => {
       const res = await route.fetch(); const body = await res.json().catch(() => null);
       const list = body && Array.isArray(body.catalogs) ? body.catalogs : [];
+      (a.obs.seen = a.obs.seen || []).push(`${route.request().url().split('?')[1] || ''} n=${list.length} keys=${body ? Object.keys(body).join('+') : 'nobody'} unreadable=${list.filter((c) => c.readable === false).length}`);
       if (list.length && !list.some((c) => c.readable === false)) {
-        const pick = [...list].reverse().find((c) => c.name); if (pick) { pick.readable = false; a.obs.injected = pick.name; }
+        const pick = list.find((c) => c.name); if (pick) { pick.readable = false; a.obs.injected = pick.name; } // first listed: the grid shows only the first rows
       }
       await route.fulfill({ response: res, json: body });
     });
@@ -30,10 +31,12 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks(); const o = a.obs || {};
+    const tog = page.locator('[data-grid-locked-toggle]'); // the grid keeps unreadable rows behind "Show N catalogs you cannot read"; open it like a person would
+    if (await tog.count() && (await tog.first().getAttribute('aria-expanded')) !== 'true') { await tog.first().click(); await page.waitForTimeout(800); }
     const rows = page.locator('[data-grid-row]'); const locked = page.locator('[data-grid-row][data-grid-state=person]');
     const nRows = await rows.count(); const nLocked = await locked.count();
     c.ok(nRows > 0, `catalog rows listed: ${nRows}`);
-    c.ok(nLocked > 0, 'no unreadable catalog row (data-grid-state=person) listed');
+    c.ok(nLocked > 0, `no unreadable catalog row (data-grid-state=person) listed [injected=${o.injected} seen=${JSON.stringify(o.seen || [])} states=${JSON.stringify(await rows.evaluateAll((r) => r.map((x) => x.getAttribute('data-grid-state'))))}]`);
     if (nLocked) {
       const row = locked.first();
       c.ok(await row.getByText(/No access/).count() > 0, 'unreadable row is not marked No access');
