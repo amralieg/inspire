@@ -1,0 +1,3 @@
+# qaud03 result (REQ-AUD-03)
+REQ-AUD-03 ALREADY-ON-DEV 641e9a3d6 (table-pick fix), 0289c7e85 (SEC-01 W1-W8). Earlier live walks: REQ-1407 (4 access cells x 2 viewports, 8/8 PASS, branch scratch/c90_walkaud03e) and REQ-1442. The product code needs no change.
+Gap found: the acceptance walker for those cells (walkaud03cells.mjs, Start Data step) was never merged to dev; dev only has walkaud03.mjs (Monitor route), which FAILED in qaud03r1sr5 because the unreadable table was never in the run scope (walker route, not product). Added walkaud03cells.mjs plus test/walkaud03cells.test.mjs (6 tests; before the walker existed the test fails with ERR_MODULE_NOT_FOUND, after it 6 pass) and a README line.
