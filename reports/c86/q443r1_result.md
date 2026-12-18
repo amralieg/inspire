@@ -1,0 +1,8 @@
+# q443 result (REQ-443, Low feature)
+REQ-443 FIXED-ON-DEV 92c9a45ed already satisfied: 51f8dd3c2 (bulk value run in background, progress bar above cards), 000e8f08c (bar reuses BackgroundRunBar: Open, Stop, Dismiss), fail-first test daa3e5bde, all ancestors of origin/dev. valueBulk.test.mjs 16/16 pass locally on dev 92c9a45ed.
+Live proof: scratch release v1.6.2-rc.9 (dry run, dev 92c9a45ed) installing to scratch App inspire-c98-q443 on my-adp, installer run 1071418328501201. Catalog vibe_dryrun_installed_v1, settings ~/rcset_q443.json on inspire-w10.
+Created (to delete before DONE, D-33): App inspire-c98-q443, workspace folder c98q443, installer job runs.
+Installer run 1071418328501201 = SUCCESS (my-adp). App inspire-c98-q443 RUNNING at https://inspire-c98-q443-7405617889454112.12.azure.databricksapps.com ; App SP granted USE CATALOG/USE SCHEMA/SELECT/READ METADATA on the fixture catalog.
+Walk start phase submitted (journey.mjs --phase start, run 724516237115425, results folder /Workspace/Users/amr.ali@databricks.com/walks_q443r1/q443r1_20261218T150552Z, base /Workspace/Users/amr.ali@databricks.com/walks_q443r1, tables amrali_semunity.fw11_walk_data.{customers,orders,products}).
+To delete before DONE (D-33): App inspire-c98-q443, workspace folders c98q443 and walks_q443r1, installer job runs.
+WAITING 724516237115425 my-adp when TERMINATED:SUCCESS: read results.json in the results folder for the new Discover session id; when the session has use cases run submit_walk.py (same --base) journey.mjs q443r1 -- --phase review --session <id> --tables <same> --vp desktop then --vp laptop, then walk the Run-in-background value bar at 1440x900 and 1280x800 (one screenshot per viewport, 0 console errors, no 4xx/5xx), then delete the To-delete list
