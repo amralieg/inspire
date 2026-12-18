@@ -1,0 +1,2 @@
+REQ-421 NOT-WALKABLE scratch/c98_q421 4b8715de2 already satisfied on origin/dev, no code change: app/agent/tests/unit/v120_metadata_only_guard_test.py run from app/agent on 4b8715de2 exits 0 with no failures (45 progress dots, pytest -q; summary line not captured). Earlier attempts: b9958f782, 1b6d2e0aa, 5d4f0e1b9; ledger REQ-1126 records the same no-repro on dev 3c3abc2c3 (72 passed). Guard-still-catches-planted-violations tests are part of that file. Not a UI behaviour, so no App walk. Created nothing to delete (no App, job, alert, dashboard, Genie space).
+DONE 4b8715de2
