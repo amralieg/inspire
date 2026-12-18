@@ -1,0 +1,3 @@
+REQ-317 PASS NOT-WALKABLE (test-only row) origin/dev 0ff89ebb9: all 12 files named in the row run green with the app/agent/requirements.txt dependencies installed (sqlglot 30.11.0, numpy via pandas): v142_scd, v142_merge, v142_look, v130_genie_run_controls, v120_elite_verification, v130_frozen_pool_gate = 229 passed; v109*, v130_reference_notebooks, v161*, v172*, v198*, v207* (35 files) = 757 passed, 1 skipped, 0 failed. The 45 failures in the row came from a venv without numpy and sqlglot, not from code; no code change needed, no fix commit. The full suite on serverless stays the coordinator's run.
+Created and left behind: no App, job, alert, dashboard, Genie space or schema (nothing installed); local venv and clone only.
+DONE 0ff89ebb9
