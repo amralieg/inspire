@@ -64,3 +64,9 @@ test('B02s must-keep: the Build step summary row "App storage" alone is the stor
   assert.equal(mvpStorageStep({ steps: [{ radios: [], text: 'Pages' }, build] }).rag, 'PASS');
   assert.match(mvpStorageStep({ steps: [{ radios: [], text: 'Pages' }, { radios: [], text: 'App storage / not picked' }] }).cause, /decided/);
 });
+
+test('B06 cause quotes what the page shows beside each missing asset label (REQ-1197 diagnosis)', () => {
+  const base = 'App Running / Genie Agent Live';
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Not published yet / Alert none` }).seen, /Dashboard seen: "Dashboard Not published yet/);
+  assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published` }).seen, /Alert seen: absent/);
+});
