@@ -5,4 +5,7 @@ REQ-778 NOT-IN-APP it is the global skill amr-prompt-understanding: added step 2
 REQ-779 ON-DEV 1cf239b8a, c36537276, b5d01d017 (value box = score box); live walk pending (walk779.mjs)
 REQ-780 ON-DEV 9cc451ca2, 938d3f081, 641956d3c, e4e3cfd54 (ROI box removed); live walk pending (walk780.mjs)
 Fixture: schema c98_c104w66_src in the existing catalog (customers 120, products 60, orders 200, events 150 rows, column comments).
-Build: dry-run v1.6.2-rc.9 of this branch; scratch App inspire-c98-c104w66 on my-gcp; install in progress.
+Build: dry-run v1.6.2-rc.9 of this branch; scratch App inspire-c98-c104w66 on my-gcp; installer run 178707940388520 submitted on my-gcp (settings ~/rcset_c104w66.json, work ~/c98w/c104w66/it/work, release in work/v1.6.2-rc.9-dry/release).
+Walk specs on branch: app/scripts/live_walk/walk776.mjs walk777.mjs walk779.mjs walk780.mjs (each takes --session; 776 and 780 are new, not yet run).
+To clean up (D-33): App inspire-c98-c104w66, installer job and walk jobs, schema c98_c104w66_src (drop only that schema), workspace folder c98c104w66.
+WAITING 178707940388520 my-gcp when the installer run ends SUCCESS: confirm the App inspire-c98-c104w66 serves the build with the setup wizard skipped (envSkipsSetupWizard, served asset hash), then run journey.mjs --phase start --tables amrali_wwi.c98_c104w66_src.customers,amrali_wwi.c98_c104w66_src.orders,amrali_wwi.c98_c104w66_src.products,amrali_wwi.c98_c104w66_src.events through submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, '--' before the walk args) to start one Discover run, write WAITING <discover run id> my-gcp, and stop; after it ends run walk776 walk777 walk779 walk780 with --session <id>, then D-33 cleanup
