@@ -48,3 +48,15 @@ export async function runPlan(steps, handlers, ctx = {}) {
 export function discoveryParams({ business, database, tables, out }) {
   return { '15_operation': 'Discover Use Cases', '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': database, '11_generation_path': out };
 }
+
+// REQ-1151: a start that waits on the workspace answers 202 { state:'starting', launch_id }; GET /api/run/launch/:id then answers 202 until it holds the status and body the start would have had.
+// The walk follows it (never records the 202 as a failure). `get(path)` returns { status, ok, json, text }.
+export async function followLaunch(first, get, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), maxMs = 300000, stepMs = 3000 } = {}) {
+  let r = first; const t0 = Date.now();
+  while (r.status === 202 && r.json && (r.json.launch_id || r.json.pending_id)) {
+    if (Date.now() - t0 > maxMs) return r;
+    await sleep(stepMs);
+    r = await get(`/api/run/launch/${r.json.launch_id || r.json.pending_id}`);
+  }
+  return r;
+}

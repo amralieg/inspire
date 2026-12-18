@@ -53,3 +53,14 @@ test('REQ-1151: the L02 discovery launch sends only notebook widget keys and car
   assert.ok(src.includes('discoveryParams('), 'L02 builds its launch body with discoveryParams');
   assert.ok(!/params: \{ '00_business_name'/.test(src), 'no hand-written launch body left in lifecycle.mjs');
 });
+test('REQ-1151: a 202 launch-pending start is followed to its run id, not recorded as a failure', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { followLaunch } = await import('../lifecyclePlan.mjs');
+  const seen = [];
+  const get = async (p) => { seen.push(p); return seen.length < 3 ? { status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } } : { status: 200, ok: true, json: { run_id: 42 } }; };
+  const r = await followLaunch({ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1', launch_pending: true } }, get, { sleep: async () => {} });
+  assert.equal(r.json.run_id, 42);
+  assert.deepEqual(seen, ['/api/run/launch/L1', '/api/run/launch/L1', '/api/run/launch/L1']);
+  assert.equal((await followLaunch({ status: 200, ok: true, json: { run_id: 7 } }, get)).json.run_id, 7);
+  assert.ok(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8').includes('followLaunch(await api(\'POST\', \'/api/run\''), 'L02 follows the launch');
+});
