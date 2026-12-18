@@ -1,0 +1,3 @@
+# c104w35 (REQ-437, REQ-440, REQ-446, REQ-452, REQ-455) live walk
+Build: dry-run v1.6.2-rc.9 of origin/dev d136a950c (nothing published). Profile my-gcp, existing catalog (none created), scratch App inspire-c98-c104w35 https://inspire-c98-c104w35-8259555029405006.gcp.databricksapps.com, installer run 905300079880117 TERMINATED SUCCESS. Served assets index-BWby2VSo.js and index-BHxzpTyg.css.
+SETUP-SKIP PASS /api/defaults envSkipsSetupWizard=true agentVersion v1.6.2-rc.9, no wizard text, 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, walk run 864950235239975, shots reports/c86/c104w35_shots/SETUP-SKIP_{desktop,laptop}.png
