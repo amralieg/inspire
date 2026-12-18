@@ -36,8 +36,12 @@ function focusOf(bind, row, rows) {
 }
 
 // GET records/compare lands later (REQ-531). A 404 means this App does not have it yet: the toggle is hidden.
+// A step's value column is sent as the measure only when it is a column of the record itself; a step that binds no value
+// (or a derived one) sends none, and the server reads by the page's ranking column instead of answering 400 for "undefined".
+const measureOf = (column, row) => (typeof column === 'string' && column && row && column in row ? column : null);
+
 async function getCompare(page, key, mode, measure, cohortColumn, keys) {
-  const q = new URLSearchParams({ page, record_key: key, mode, measure, ...(mode === 'cohort' && cohortColumn ? { cohort_column: cohortColumn } : {}), ...(mode === 'picked' && keys.length ? { keys: keys.join(',') } : {}) });
+  const q = new URLSearchParams({ page, record_key: key, mode, ...(measure ? { measure } : {}), ...(mode === 'cohort' && cohortColumn ? { cohort_column: cohortColumn } : {}), ...(mode === 'picked' && keys.length ? { keys: keys.join(',') } : {}) });
   const response = await fetch(`./api/records/compare?${q}`, { credentials: 'same-origin' });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('The comparison could not load.');
@@ -83,7 +87,7 @@ function Compare({ page, spec, step, row, items, level, onGone }) {
     if (!mode) return undefined;
     let live = true;
     setFailed('');
-    getCompare(page.id, key, mode, step.visual.bind.value, cohort, others)
+    getCompare(page.id, key, mode, measureOf(step.visual.bind?.value, row), cohort, others)
       .then((got) => { if (!live) return; if (got === null) onGone(); else setReply(got); })
       .catch((err) => { if (live) setFailed(err.message); });
     return () => { live = false; };

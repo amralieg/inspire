@@ -162,6 +162,19 @@ test('(e) the compare toggle draws the mocked points for population then cohort,
   assert.equal(cohort.cohort_column, 'category');
   await context.close();
 
+  // REQ-1157 / REQ-030: a compare step whose value column is not a column of the record sends no measure (the server then reads by the
+  // ranking column); it used to send "undefined" or the foreign name, which the server answers with 400.
+  const unbound = structuredClone(ALLOCATION);
+  for (const st of unbound.steps) if (st.visual.compare) st.visual.bind.value = 'not_a_record_column';
+  const foreign = await openFocus({ spec: unbound });
+  await at(foreign.page, 'Item 1 of 3');
+  await button(foreign.page, 'Next').click();
+  await button(foreign.page, 'Population').click();
+  await foreign.page.waitForFunction(() => document.querySelector('[data-focus-compare-chart]')?.getAttribute('data-mode') === 'population');
+  const sent = foreign.seen.compares.find((q) => q.mode === 'population');
+  assert.ok(sent && !('measure' in sent), `no measure for a column the record lacks, sent ${JSON.stringify(sent)}`);
+  await foreign.context.close();
+
   const gone = await openFocus({ routes: { 'records/compare': ({ json }) => json(404, { message: 'not found' }) } });
   await at(gone.page, 'Item 1 of 3');
   await button(gone.page, 'Next').click();
