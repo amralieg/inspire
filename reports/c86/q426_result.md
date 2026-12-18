@@ -1,0 +1,5 @@
+REQ-426 NOT-WALKABLE scratch/c98_q426 0ff89ebb9 Already fixed on origin/dev by 34e38db4c (agent: REQ-426 kind plan updated for the 11 REQ-414 kinds; Reject reason box sets dir=auto), ancestor of origin/dev 0ff89ebb9. No new code needed. Test-only row (App shell suite), no screen to walk.
+Fail-before at parent 34e38db4c^ (src+test of app_shell/web): sections/modes/bidi = 15 tests, 11 pass, 4 FAIL (bidi.test.mjs file, "every one of the 40 kinds maps to exactly one known mode", "kinds per mode match the plan: 25 queue...", sections.test.mjs file).
+Pass-after on origin/dev 0ff89ebb9: same 3 files = 65 tests, 65 pass, 0 fail, 0 skipped (node --test --test-timeout=120000 test/sections.test.mjs test/modes.test.mjs test/bidi.test.mjs, after npm ci + npm run build).
+Caveat: both runs were local on inspire-w10 (3 test files, targeted), not a serverless run; the coordinator's full CI on serverless is the remaining confirmation. Created no Apps, jobs or other assets (nothing to delete).
+DONE 0ff89ebb9
