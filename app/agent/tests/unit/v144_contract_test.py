@@ -216,6 +216,11 @@ class _EngineSpark:
                            for r in found])
         if text.startswith("SHOW TBLPROPERTIES"):
             return _Frame([{"key": k, "value": v} for k, v in self.props.items()])
+        # Delta-only statement: DuckDB cannot parse it, so keep the properties where SHOW TBLPROPERTIES reads them
+        setprops = re.match(r"ALTER TABLE (\S+) SET TBLPROPERTIES \((.*)\)$", text)
+        if setprops:
+            self.props.update(re.findall(r"'([^']*)'\s*=\s*'([^']*)'", setprops.group(2)))
+            return _Frame([])
         clone = re.match(r"CREATE OR REPLACE TABLE (\S+) DEEP CLONE (\S+)$", text)
         if clone:
             return _Frame(self.rows(f"CREATE OR REPLACE TABLE {clone.group(1)} AS SELECT * FROM {clone.group(2)}".replace("`", '"')))
