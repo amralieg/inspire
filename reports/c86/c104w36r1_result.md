@@ -1,0 +1,17 @@
+# c104w36 result (REQ-461, REQ-462, REQ-463, REQ-464, REQ-465)
+
+Build: dry-run release v1.6.2-rc.8-dry of origin/dev d136a950c (assets sha256 dc60687d84b9), built with ~/inspire_kit on inspire-w11.
+Profile my-aws, catalog amr_ali_cat (existing, none created), warehouse 7c313dcbcd3119c1, scratch App inspire-c98-c104w36, workspace folder /Users/amr.ali@databricks.com/c98c104w36/v1.6.2-rc.8-dry.
+Settings: ~/rcset_c104w36.json. Work: ~/c98w/c104w36/it (on inspire-w11; lost if the Arclet stops: rebuild with the same steps).
+Installer run 778387449102179 submitted 20:29:39Z (my-aws).
+
+Created for D-33 cleanup: App inspire-c98-c104w36, installer job run 778387449102179 and its workspace folder, schema(s) the installer makes in amr_ali_cat.
+
+Continuation c104w36r1: installer run 778387449102179 (my-aws) TERMINATED SUCCESS; App inspire-c98-c104w36 state RUNNING (databricks apps get, deployment SUCCEEDED, 1 active instance).
+SETUP-SKIP PASS: walk run 593970148427206 (my-aws), /api/defaults envSkipsSetupWizard=true, home shows no Setup Wizard text, asset index-BWby2VSo.js, 0 console errors, 0 4xx/5xx, both viewports.
+Walk scripts: app/scripts/live_walk/walk461..465.mjs + c104lib.mjs. Walk runs on my-aws, demo Review (kinds-retail) of the installed App; shots in reports/c86/c104w36r1_shots/.
+REQ-461 PASS build v1.6.2-rc.8-dry of origin/dev d136a950c, served asset index-BWby2VSo.js (= build); App https://inspire-c98-c104w36-7474654331476930.aws.databricksapps.com; databricks apps get RUNNING; walk run 789835417730607 at 1440x900 and 1280x800: page shows "Use cases 17" and "VALUE CALCULATED 17 of 17", equals the 17 use case rows counted in the DOM, served asset = /api/defaults frontendBuild.jsBundle; 0 console errors, 0 4xx/5xx; shots REQ-461_desktop.png, REQ-461_laptop.png. Limit: the demo run's numbers are recorded data with no SQL table, so the number-vs-SQL half of the rule was not exercised on this App.
+REQ-462 PASS build v1.6.2-rc.8-dry of origin/dev d136a950c, served asset index-BWby2VSo.js (= build); walk run 254431360620337, both viewports: demo review, row Generate docs, Next to the Excel columns step: 5 groups, 33 column ticks listed (ID, Use case, Domain ... Measures of success); 0 console errors, 0 4xx/5xx; shots REQ-462_desktop.png, REQ-462_laptop.png.
+REQ-463 PASS build v1.6.2-rc.8-dry of origin/dev d136a950c, served asset index-BWby2VSo.js (= build); walk run 419445078979781 (first run 323285976308921 FAIL was a walker selector: clicked the row's checkbox column), both viewports: click the first use case title on demo Review, exactly 1 row opens (data-open) showing title, tags, GO/INSPIRE score 7.7, value box $7.9M provisional, Open MVP and Generate docs; 0 console errors, 0 4xx/5xx; shots REQ-463_desktop.png, REQ-463_laptop.png. Limit: the row's open reader is what the wireframe describes; no separate page URL exists.
+REQ-464 PASS (installed-build check, not an end-to-end bulk run) build v1.6.2-rc.8-dry of origin/dev d136a950c, served asset index-BWby2VSo.js (= build); walk run 634647422756003, both viewports: 17 value boxes on the page; idle box animation none; the same real box with the bulk attribute data-value-calculating=on gets animation value-calculating-glow, infinite, red box-shadow; another idle box stays none; 0 console errors, 0 4xx/5xx; shots REQ-464_desktop.png, REQ-464_laptop.png. Not exercised: a real bulk Calculate run (needs a discovery run with tracking ids).
+WAITING 762669124140365 my-aws read the REQ-465 walk result, write its row, D-33 cleanup, DONE
