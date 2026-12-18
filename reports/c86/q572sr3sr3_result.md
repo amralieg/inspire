@@ -9,4 +9,5 @@ REQ-572 q572sr3s: run 287549605076191 FAILED at once, my own mistake not product
 REQ-572 q572sr3sr1: installer run 1039251650351299 on my-aws ended SUCCESS; starting journey --phase start then walk.
 REQ-572 q572sr3sr2: installer run 1039251650351299 SUCCESS; journey start run 514779162618179 SUCCESS, session 1797619487202397638 on App inspire-c98-q572sr3s (my-aws); Discover run 970048300510750 still RUNNING, walk572 not yet submitted.
 REQ-572 q572sr3sr3: Discover run 970048300510750 TERMINATED:SUCCESS; walk572 submitted as run 641682825036406 on my-aws, results folder /Workspace/Users/amr.ali@databricks.com/walks/q572sr3sr3_20261218T185649Z.
-WAITING 641682825036406 my-aws when TERMINATED: read /Workspace/Users/amr.ali@databricks.com/walks/q572sr3sr3_20261218T185649Z/results.json, record PASS/FAIL per viewport (1440x900, 1280x800); then delete App inspire-c98-q572sr3s, jobs, workspace folder c98q572sr3s, ~/rcset_q572sr3s.json
+REQ-572_desktop PASS 1440x900, walk run 641682825036406 my-aws, App inspire-c98-q572sr3s (build v1.6.2-rc.9 from origin/dev 4b8715de2), session 1797619487202397638, 0 console errors, no 4xx/5xx, shot shots/REQ-572_desktop.png in /Workspace/Users/amr.ali@databricks.com/walks/q572sr3sr3_20261218T185649Z
+REQ-572_laptop PASS 1280x800, same run and App, 0 console errors, no 4xx/5xx, shot shots/REQ-572_laptop.png
