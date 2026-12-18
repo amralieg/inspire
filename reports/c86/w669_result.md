@@ -1,0 +1,5 @@
+REQ-669 live walk (w669), branch scratch/c98_w669 from origin/dev a60e0f6e9, dry-run release v1.6.2-rc.9, installer run 662783422014322 (my-aws) SUCCESS.
+App: https://inspire-c98-w669-7474654331476930.aws.databricksapps.com (scratch App inspire-c98-w669, catalog amr_ali_cat, walk SP granted CAN_USE).
+Walks submitted on my-aws: setup-wizard-skipped check run 109676292866103 (both viewports); journey start --no-launch desktop 1440x900 run 253576983137435; laptop 1280x800 run 417669697192049 (tables samples.nyctaxi.trips, samples.tpch.orders; no Discover run is launched, so no job to cancel).
+Walker fix cherry-picked from the earlier REQ-669 branch (W03 expands every schema); new walk669defaults.mjs.
+WAITING 109676292866103,253576983137435,417669697192049 my-aws when TERMINATED: export-dir the three results folders under /Workspace/Users/amr.ali@databricks.com/walks (w669d_*, w669j_desktop_*, w669j_laptop_*), record REQ-669 PASS|FAIL per viewport with served asset hash, screenshots REQ-669_<vp>.png, then D-33 delete App inspire-c98-w669 and its walk folders, write DONE
