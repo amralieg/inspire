@@ -4,10 +4,16 @@ import { checks, main } from './rowwalk.mjs';
 const rows = {
   635: {
     id: 'REQ-635', title: 'Third-party notices served by the App',
-    route: () => '/THIRD_PARTY_NOTICES.txt',
-    async steps(page) { await page.waitForTimeout(1500); },
+    route: () => '/',
+    // the browser downloads a .txt (page.goto fails with 'Download is starting'): fetch it from the App origin and show the text, so the screenshot shows what the App serves.
+    async steps(page) {
+      await page.waitForTimeout(1500);
+      const r = await page.evaluate(async () => { const x = await fetch('/THIRD_PARTY_NOTICES.txt'); const t = await x.text(); document.body.innerHTML = '<pre style="white-space:pre-wrap;font-size:11px"></pre>'; document.querySelector('pre').textContent = t.slice(0, 6000); return { status: x.status, type: x.headers.get('content-type'), len: t.length, text: t }; });
+      page.__notices = r;
+    },
     async expect(page) {
-      const c = checks(); const t = await page.locator('body').innerText();
+      const c = checks(); const r = page.__notices || {}; const t = r.text || '';
+      c.ok(r.status === 200, `status ${r.status}`);
       c.ok(t.length > 2000, `notices page is ${t.length} chars`);
       c.ok(/exceljs/i.test(t) && /MIT|Apache|BSD/.test(t), 'notices do not list exceljs with a licence');
       c.ok(!/fpdf2/i.test(t), 'fpdf2 still listed');
