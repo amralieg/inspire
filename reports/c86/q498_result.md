@@ -1,0 +1,2 @@
+REQ-498 DUPLICATE 92c9a45ed superseded by Amr's own later instruction in the ledger row (app/docs/requirements/ledger.md line 821, Amr 23 Nov: "ignore this, keep whatever there is now"; status DROPPED, release layout unchanged at 4 assets). No earlier attempt in git log origin/dev --grep REQ-498. No code change, no test change, no install, no App/job created (nothing to delete). Live walk: NOT-WALKABLE, nothing was built.
+DONE da775e1eb
