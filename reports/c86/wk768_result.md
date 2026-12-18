@@ -5,9 +5,10 @@ Proofs: probe run 869492084792707: served asset index-CR1mopSn.js equals the loc
 Journey start run 868664196151698 (W01..W09, M01 all PASS), discovery session 1797531602358824650, discovery job run 825636517971880 (RUNNING at write time).
 Walker: app/scripts/live_walk/walkwk768.mjs (Calculate value, Accept and save, Edit value, reads the formula inputs).
 
-REQ-768 1440x900 BLOCKED not walked yet: discovery still running
-REQ-768 1280x800 BLOCKED not walked yet: discovery still running
 Cleanup pending (D-33): App inspire-c98-wk768, workspace folders inspire-install-c98-wk768 and walks_wk768, schemas amrali_semunity.c98_wk768_stage (volume) and slim4.c98_wk768_fx; installer schema amrali_semunity.c98_wk768_inst needs a destructive step (listed for Amr).
 Not worked: Medium and below.
-WAITING 825636517971880 when SUCCESS submit: python3 submit_walk.py --profile my-adp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks_wk768 walkwk768.mjs wk768w -- --session 1797531602358824650 ; then record rows and clean up
-WAITING 179532784231053 when SUCCESS read results in /Workspace/Users/amr.ali@databricks.com/walks_wk768/wk768w_20261218T015112Z (my-adp), record rows, clean up
+Walk run 179532784231053 (my-adp): task ended FAILED because the walker exit code was 1 (rows FAIL); results.json and both screenshots read; no console errors, no 4xx/5xx, no failed requests.
+Inputs seen (identical both viewports): "1,460 Times the task is done per year (order count read from the data)" | "2 People who work on it each time (A small account team of about 2 Account Executives covers the customer_id base in the 800 rows.)" | "0 h Hours saved each time (About 15 minutes saved per order by not checking the amount against peers by hand.)" | "$60 Cost of one hour of work (... (assumed: please confirm))" | "$2.9M Revenue this touches per year (About 1,460 orders a year (from the 800 rows) at an assumed 2000 USD average of the amount column ...)" | "10% Expected uplift (%) (... in the amount column ...)". No flat 1,000,000.
+WK768_desktop FAIL 1440x900 App https://inspire-c98-wk768-7405617889454112.12.azure.databricksapps.com build 148f51493 asset index-CR1mopSn.js, clicked Calculate value, Accept and save, Edit value: "Hours saved each time" displays "0 h" (0.25 h rounded) and its text states a 15 minute figure that is neither read from data nor labelled assumed. Shot reports/c86/wk768_shots/WK768_desktop.png run 179532784231053
+WK768_laptop FAIL 1280x800 same input, same failure. Shot reports/c86/wk768_shots/WK768_laptop.png run 179532784231053
+Finding for coordinator: fix768 leaves the hours-per-task input unlabelled as assumed and formatted to 0 decimals (0.25 h shows "0 h"); needs a fix and a fail-first test. Not edited here (brief: no test edits, fix is outside this walk).
