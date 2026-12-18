@@ -1,2 +1,2 @@
 REQ-1269 DUPLICATE scratch/c98_q1269 0ff89ebb9 Process row, no code: "re-queue walkdevA2" after walkdevA BLOCKED (needed a generated MVP App). Superseded by REQ-1404 (walkdev98b journey walk, 12 rows PASS at both viewports, domains/propose 502 fixed on dev) and same class as REQ-1217 (MVP walk script need). No walkdevA2 session exists to re-queue; no code change, no live walk, nothing created (D-33: none to delete).
-DONE 0ff89ebb9
+DONE 4a73daa52
