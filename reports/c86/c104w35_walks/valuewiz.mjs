@@ -4,7 +4,7 @@ import { args, launch, openContext, settle, results, mark, since, APP } from './
 import { UC_SELECT } from './walkpick.mjs';
 const a = args(); const out = a.out; const session = a.session;
 const res = results(out, { walk: 'valuewiz', session }); const browser = await launch();
-const dlg = (p) => p.locator('[role=dialog]');
+const dlg = (p) => p.locator('[role=dialog]').last();
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 async function openReview(page) { await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000); await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 }); }
 const rowOf = (page, t) => page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${t}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /Build MVP/ }) }).last();
@@ -24,7 +24,7 @@ for (const viewport of ['desktop', 'laptop']) {
     res.rows.push(r); res.save(); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} con=${r.consoleErrors.length} bad=${r.badResponses.join(',')}`);
   };
   await openReview(page); const uc = await pickUc(page); note(`uc=${uc}`);
-  // REQ-437
+  if (!a.only440) // REQ-437
   await finish('REQ-437', 'Value wizard Save step: tick/edit per value, Estimated -> Calculated after save', async (r) => {
     await openValue(page, uc); const steps = await toSave(page); const s = steps[steps.length - 1];
     r.seen.steps = steps.map((x) => ({ checkboxes: x.checkboxes, inputs: x.inputs, head: x.text.slice(0, 120) })); r.seen.saveStep = s;
@@ -43,7 +43,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await dlg(page).getByRole('button', { name: /^Close$/ }).click(); await settle(page, 3000);
     rows.afterClose = await page.locator('body').innerText();
   });
-  await finish('REQ-452', 'Closing the value dialog leaves one short refine suggestion', async (r) => {
+  if (!a.only440) await finish('REQ-452', 'Closing the value dialog leaves one short refine suggestion', async (r) => {
     const t = rows.afterClose || ''; const worth = t.split('\n').filter((l) => /is worth|worth \d+x|\bworth\b.*\dx/i.test(l));
     const refine = t.split('\n').filter((l) => /refine|suggest/i.test(l));
     r.seen = { worthLines: worth.map((l) => l.slice(0, 200)), refineLines: refine.map((l) => l.slice(0, 200)).slice(0, 8), refineChars: refine.join(' ').length };
@@ -57,7 +57,9 @@ for (const viewport of ['desktop', 'laptop']) {
     await settle(page, 4000); r.seen.url = page.url().replace(APP, '');
     const steps = [];
     for (let k = 0; k < 16; k++) {
-      const body = (await page.locator('[role=dialog]').count()) ? dlg(page) : page.locator('body'); const sn = await snap(body); steps.push(sn.text.slice(0, 160));
+      const perm = page.locator('[role=dialog]').filter({ hasText: 'Permission Required' });
+      if (await perm.count()) { await perm.getByText('Advanced').first().click().catch(() => {}); r.seen.permission = (await perm.first().innerText()).replace(/\n+/g, ' / ').slice(0, 900); await perm.getByRole('button', { name: /^Try again$/ }).click().catch(() => {}); await page.waitForTimeout(3000); if (await perm.count()) await perm.getByRole('button', { name: /close|×/i }).first().click().catch(() => page.keyboard.press('Escape')); }
+      const body = (await page.locator('[role=dialog]').count()) ? page.locator('[role=dialog]').first() : page.locator('body'); const sn = await snap(body); steps.push(sn.text.slice(0, 160));
       const ctl = body.getByRole('button', { name: /^(Calculate now|Keep|Edit value|Calculate value)/ });
       if (await ctl.count()) { r.seen.measureControls = await ctl.allInnerTexts(); r.seen.valueBoxText = (await body.innerText()).split('\n').filter((l) => /value|per year|measure/i.test(l)).slice(0, 8); break; }
       const n = body.getByRole('button', { name: /^Next/ }); if (!(await n.count())) { r.seen.stoppedButtons = sn.buttons; break; }
@@ -67,7 +69,7 @@ for (const viewport of ['desktop', 'laptop']) {
     }
     r.seen.steps = steps;
     if (!r.seen.measureControls) { r.failures.push('Build MVP wizard never showed the use case value box (Calculate now / Keep / Edit value)'); return; }
-    const ctl2 = (await page.locator('[role=dialog]').count()) ? dlg(page) : page.locator('body');
+    const ctl2 = (await page.locator('[role=dialog]').count()) ? page.locator('[role=dialog]').first() : page.locator('body');
     await ctl2.getByRole('button', { name: /^(Calculate now|Edit value|Calculate value)/ }).first().click().catch(() => {}); await settle(page, 3000);
     const d = await snap(dlg(page)); r.seen.afterClick = d.text.slice(0, 300);
     if (!/Calculating Value|Records|Recalculate|Accept and save/i.test(d.text)) r.failures.push('value wizard did not open from the MVP wizard');
