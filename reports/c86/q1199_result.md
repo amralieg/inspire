@@ -1,4 +1,4 @@
 REQ-1199 DUPLICATE scratch/c98_q1199 5a64e1fb6 duplicate of REQ-1231 (same symptom: walk634r/walk634s R03/R04, dashboard workspace UI GET /workspaces and /telemetry 401 with the service principal bearer, then a Google sign-in page). Also the same cause as REQ-1180 and REQ-1189 (no signed-in browser). No earlier fix commit: git log origin/dev --grep REQ-1199 is empty.
 Root cause is the walk harness, not the product: the dashboard host is a separate workspace UI that needs a signed-in person, the product only links out to it, and the dashboard APIs return 200 (REQ-634 R05 PASS via SQL API). Closing grep over app/backend, app/frontend/src, app/agent for the /workspaces and /telemetry endpoints: no product caller (only a leak-scan test fixture string in offlineInstall.test.js). So there is no site to fix and no fail-first test to add.
 Live proof: NOT-WALKABLE (the 401 is the harness limit the row records). No App, job, alert, dashboard or Genie space was created, so D-33 has nothing to delete. No code changed.
-DONE 5687a8300
+DONE c6a7e60a4
