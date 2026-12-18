@@ -53,3 +53,20 @@ test('REQ-1469 must fail before: the discovery run params use the numbered keys 
   assert.equal(p.tables, undefined);
   assert.equal(p.catalogs, undefined);
 });
+
+import { launchRun } from '../lifecyclePlan.mjs';
+test('REQ-1469 must fail before: a launch_pending 202 is asked again with the same body until the run id arrives, never recorded as a failure', async () => {
+  const answers = [
+    { status: 202, ok: true, json: { launch_pending: true, pending_id: 'p1' }, text: '' },
+    { status: 202, ok: true, json: { launch_pending: true, pending_id: 'p1' }, text: '' },
+    { status: 200, ok: true, json: { run_id: 42 }, text: '' },
+  ];
+  let n = 0;
+  const l = await launchRun(async () => answers[n++], { wait: async () => {} });
+  assert.equal(l.json.run_id, 42);
+  assert.equal(n, 3);
+});
+test('REQ-1469: a launch that never leaves launch_pending gives up with the last answer after the bound', async () => {
+  const l = await launchRun(async () => ({ status: 202, ok: true, json: { launch_pending: true }, text: 'p' }), { wait: async () => {}, max: 4 });
+  assert.equal(l.json.run_id, undefined);
+});

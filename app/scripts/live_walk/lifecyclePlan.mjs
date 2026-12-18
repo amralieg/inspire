@@ -51,3 +51,10 @@ export function discoveryParams({ business, db, tables, out }) {
   if (out) params['11_generation_path'] = out;
   return params;
 }
+
+// REQ-1469: POST /api/run answers 202 `launch_pending` while the workspace is slow; the same body asked again joins that launch (no second run). The walker asks again instead of recording a failure.
+export async function launchRun(post, { wait = (ms) => new Promise((r) => setTimeout(r, ms)), max = 60, gapMs = 3000 } = {}) {
+  let l = await post();
+  for (let i = 0; i < max && l.json && l.json.launch_pending && !l.json.run_id; i++) { await wait(gapMs); l = await post(); }
+  return l;
+}
