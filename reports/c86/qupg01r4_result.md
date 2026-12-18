@@ -1,0 +1,23 @@
+# qupg01r3 and earlier (carried over)
+Branch scratch/c98_qupg01 from origin/dev 92c9a45ed. Code already on dev (24 commits name REQ-UPG-01; upgradeV160.test.js 6 tests, valueTotalsMerged.test.js, valueWizardMeasure.ui test 7b); no new code change.
+Open on the row: settings-selection rows (Edit > Data page, "How the MVP measures it") and the desktop Edit gap, both unwalked in reports/c74.
+Live proof: dev 92c9a45ed built as dry-run v1.6.2-rc.9 (my-gcp), installer run 967045631219388 for scratch App inspire-c98-qupg01 (catalog c98_wkmvp2_inst).
+
+## qupg01r1 (continuation)
+Run 967045631219388 (my-gcp) FAILED: infrastructure, installer step_create_app_and_find_sp: App compute still STARTING after 5 min (the App was ACTIVE later). No product failure.
+Resubmitted once on my-aws: dev-based dry-run v1.6.2-rc.9 built from 57ab57e3a, scratch App inspire-c98-qupg01, catalog amr_ali_cat, installer run 941997332892465.
+To delete before DONE (D-33): App inspire-c98-qupg01 on my-gcp (left by the failed run), App inspire-c98-qupg01 on my-aws, workspace folders c98qupg01r1, any walk jobs.
+Run 941997332892465 (my-aws) FAILED: tooling, not product. InspireTrustError: the test setting release URL ends in the staged dir name v1.6.2-rc.9-dry but the installer is baked for v1.6.2-rc.9. Cause: drive_install.py was given the -dry dir name as the tag. Fix: staged the same dry-run files as <work>/v1.6.2-rc.9/release and passed tag v1.6.2-rc.9 (no code change).
+Resubmitted: installer run 259270468583909 (my-aws, App inspire-c98-qupg01, catalog amr_ali_cat, folder c98qupg01r1).
+To delete before DONE (D-33): App inspire-c98-qupg01 on my-gcp and my-aws, workspace folder c98qupg01r1, any walk jobs.
+WAITING 259270468583909 my-aws when the installer run succeeds, seed N01-U01 saved answers, then submit the settings-selection walk (Edit > Data page) at 1440x900 and 1280x800
+
+## qupg01r3 (continuation of qupg01r2)
+Installer run 259270468583909 (my-aws) SUCCEEDED; App inspire-c98-qupg01 RUNNING at https://inspire-c98-qupg01-7474654331476930.aws.databricksapps.com (v1.6.2-rc.9 dry-run from dev 57ab57e3a).
+N01-U01 does not exist in the install catalog; seeded answers instead exist on session 1797472413278638325, use case "Grow Customers on Entry Plans" (AI002UC003, saved value v1: USD, revenue uplift). Used that.
+New walk app/scripts/live_walk/walkupg01.mjs (Value dialog > data page > How the MVP measures it rows, Edit, Keep). Submitted at both viewports: run 1064648033471367 (my-aws).
+
+## qupg01r4 (continuation of qupg01r3)
+Run 1064648033471367 (my-aws) FAILED: walker, not infrastructure and not product. walkupg01.mjs clicked getByRole(button, /^(Calculate value|Edit value|Edit)/).first(); the bare /^Edit/ matched the use case title Edit pencil in the list row behind the open drawer (screenshot shows drawer open), so click timed out at both viewports (0 console errors, 0 bad responses). r3 reruns (folders 145337Z, 145426Z) failed the same way.
+Fix: walkupg01.mjs now matches only Calculate value|Edit value and clicks the one that is the top element at its centre. Resubmitted: run 124400876889445 (my-aws), same App and session 1797472413278638325.
+WAITING 124400876889445 my-aws read results.json in /Workspace/Users/amr.ali@databricks.com/c98qupg01r4/qupg01r4_20261218T145859Z, record PASS/FAIL per viewport, then delete App inspire-c98-qupg01 (my-aws, my-gcp) and workspace folders c98qupg01r1, c98qupg01r3, c98qupg01r4

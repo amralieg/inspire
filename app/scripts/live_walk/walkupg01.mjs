@@ -9,7 +9,15 @@ export const spec = {
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value|Edit)/ }).first().click();
+    // Only the Value box buttons: a bare /^Edit/ also matches the use case title's Edit pencil in the list row, which the open drawer covers (click timeout).
+    const valueBtns = page.getByRole('button', { name: /^(Calculate value|Edit value)/ });
+    await valueBtns.first().waitFor({ timeout: 30000 });
+    let clicked = false; // the list row's own box sits under the drawer: click the one that is the top element at its centre
+    for (let i = 0, n = await valueBtns.count(); i < n && !clicked; i++) {
+      const b = valueBtns.nth(i);
+      if (await b.evaluate((el) => { const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && el.contains(t); }).catch(() => false)) { await b.click({ timeout: 20000 }); clicked = true; }
+    }
+    if (!clicked) await valueBtns.last().click({ timeout: 20000 });
     const dlg = page.locator('[role=dialog]'); await dlg.waitFor({ timeout: 20000 });
     for (let i = 0; i < 6 && !(await dlg.locator('[data-measure-settings]').count()); i++) { await page.getByRole('button', { name: /^Next/ }).first().click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); }
     const s = dlg.locator('[data-measure-settings]').first();
