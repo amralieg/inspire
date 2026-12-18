@@ -1,0 +1,22 @@
+# c104w07s: REQ-616 live walk of origin/dev d136a950c on my-aws
+
+Build: dry-run release v1.6.2-rc.9-dry from dev d136a950c (leak scan 0 hits, nothing published). Scratch App inspire-c98-c104w07s, catalog amr_ali_cat, folder c98c104w07s. No prior c104w07 branch existed on the remote; started from origin/dev.
+Installer run 334192178733959 submitted 20:26Z on my-aws.
+Created (for D-33 cleanup): App inspire-c98-c104w07s, installer job run above, workspace folder /Users/<me>/c98c104w07s, walk folders under /Workspace/Users/<me>/c98c104w07s_walks.
+Next: when the install run ends, prove the wizard is skipped via the defaults endpoint, then walk walk616, walk616m, walk616_archive, walk616_noeffect at 1440x900 and 1280x800 and record one line per row.
+
+c104w07sr1: installer run 334192178733959 TERMINATED SUCCESS on my-aws; App inspire-c98-c104w07s RUNNING at https://inspire-c98-c104w07s-7474654331476930.aws.databricksapps.com.
+Walks submitted 20:36-20:40Z on my-aws, results under /Workspace/Users/<me>/c98c104w07s_walks/<name>_<ts>: probe800 (wizard-skipped + asset hash) 371761171567281; walk616 desktop 543109154917612, laptop 788505931011094; walk616m desktop 84509509712006, laptop 237430299888484; walk616_archive desktop 695418334477861, laptop 294619201588765; walk616_noeffect desktop 222042958521578, laptop 996876410627733.
+Created for D-33 cleanup: App inspire-c98-c104w07s, installer job, workspace folder c98c104w07s, walk folders c98c104w07s_walks.
+
+## Rows (REQ-616, build v1.6.2-rc.9-dry from dev d136a950c, App https://inspire-c98-c104w07s-7474654331476930.aws.databricksapps.com, my-aws)
+Results exported from /Workspace/Users/<me>/c98c104w07s_walks/<run>/results.json and shots/ (screenshots named desktop_*/laptop_* there; 1440x900 = desktop, 1280x800 = laptop).
+REQ-616-wizard PASS probe800 run 371761171567281: /api/inspire/defaults 200, envSkipsSetupWizard=true, autoSetup=true, agentVersion v1.6.2-rc.9.
+REQ-616-assets PASS served index-BWby2VSo.js + index-BHxzpTyg.css (probe800, walk616 both viewports) equal the dist files of the installed build (it/work/v1.6.2-rc.9-dry/src/app/frontend/dist/assets).
+REQ-616-walk-1440x900 PASS run 543109154917612: 157 rows, 0 FAIL, 144 PASS; 14 clicks recorded NO-EFFECT, 7 unclickable (Start New Discovery children, locator timeout 8000ms), 2 external links skipped. Console and 4xx/5xx are not captured per row by walk616.mjs (see REQ-616-errors).
+REQ-616-walk-1280x800 PASS run 788505931011094: 158 rows, 0 FAIL, 145 PASS; 12 NO-EFFECT, 7 unclickable, 2 external links skipped.
+REQ-616-value-across-runs PASS walk616m runs 84509509712006 (1440x900) and 237430299888484 (1280x800): close by toggle, X, Escape, outside click all PASS; keep-open on panel heading PASS; 0 console errors, 0 page errors, 0 bad responses, 0 failed requests.
+REQ-616-errors PASS (scoped) walk616m and walk616_noeffect rows (runs 84509509712006, 237430299888484, 222042958521578, 996876410627733): consoleErrors, pageErrors, badResponses, failedRequests all empty. The main click walk (543109154917612, 788505931011094) does not record these fields, so 0 console errors / 0 4xx-5xx is NOT proven for the 157/158 rows of the full walk.
+REQ-616-archive PASS runs 695418334477861 (1440x900) and 294619201588765 (1280x800): archive POST /api/inspire/runplans/archive returned 200 {"ok":true,"status":"archived"} for rows A1 and A3 at both viewports; row A2 sent no request (textChanged false) at both viewports; 0 console/page errors, 0 bad responses. Plan cards show status text "Failed" (readiness/preview, known REQ-1469, not re-run per Governor 14).
+REQ-616-noeffect-classification FAIL runs 222042958521578 (1440x900), 996876410627733 (1280x800): 28 targeted controls per viewport: 10 EFFECT, 2 NOOP-CURRENT-PAGE (aria-current=page), 16 NOT-FOUND (RUN-Theme, RUN-ReadAgain, VIEWALL-03Review, VIEWALL-Theme, VALUE-01Start/Theme/Heading/Change, WIZ-NoProfile, ABOUT-01Start/Theme/Heading/Change, CHANGE-01Start/Theme/Change). The 14/12 NO-EFFECT clicks of the full walk are therefore not all classified; repro: run walk616_noeffect.mjs on this build, the 16 ids are not found on the routes it opens.
+REQ-616 overall: the full-catalog walk has 0 FAIL at both viewports, but REQ-616 stays OPEN: 16 no-effect clicks unclassified and per-row console/4xx-5xx absent from the main walk. Not worked: fixing walk616_noeffect target ids (no app code edits in this task).
