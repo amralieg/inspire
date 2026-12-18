@@ -2,3 +2,4 @@ REQ-422 ALREADY-ON-DEV 10c5161a0 (Unity Gateway model service enforcement), e485
 REQ-422 fail-first: req422_unity_gateway_names_test.py is red on 10c5161a0^ (7 failed, 3 passed), green on dev; no new test needed
 REQ-422 NOT-WALKED: no live walk (no code change; enforced-workspace walk needs a Unity Gateway workspace, not available on my-gcp)
 No App, job, alert, dashboard or Genie space created.
+DONE e5ce00dab
