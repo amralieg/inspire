@@ -12,7 +12,8 @@ const meta = { session };
 const browser = await launch();
 const ctx = await openContext(browser, { viewport: a.vp || 'desktop', theme: 'light' });
 const { page, log, viewport, theme } = ctx;
-const dlg = page.locator('[role=dialog]');
+// wkx3r4: scope to the topmost visible dialog (a Permission Required dialog can stack on the wizard); locator only, no assertion changed.
+const dlg = page.locator('[role=dialog]:visible').last();
 // The wizard's last step shows BUILD_IT_LABEL; "Start Use Case MVP with Genie" is only the dialog title and aria-label, never a button in it.
 const FINAL_BUTTON = /All Good, Build it Now/;
 // A failed or earlier build leaves the row button as "Rebuild MVP"; a fresh row says "Build MVP". The walk starts either one.
@@ -58,6 +59,20 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       if (await box.count() && !(await box.isChecked().catch(() => true))) { await box.check().catch(() => box.click()); meta.alertTicked = true; await page.waitForTimeout(1000); }
       const mail = dlg.getByLabel(/Email recipients/).first();
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
+    }
+    // wkx3r4 (--pick-schema cat.schema): on the Results step choose "Pick a catalog and schema" and use a schema the persona can already write, so no create-schema call is made.
+    if (a['pick-schema'] && !meta.pickedSchema) {
+      const pick = dlg.getByRole('radio', { name: /Pick a catalog and schema/ }).first();
+      if (await pick.count()) {
+        const [cat, sch] = String(a['pick-schema']).split('.');
+        await pick.check().catch(() => pick.click()); await page.waitForTimeout(1500);
+        const catSel = dlg.getByRole('group', { name: 'Result table catalog and schema' }).locator('select, input[type=text]').first();
+        if ((await catSel.evaluate((e) => e.tagName)) === 'SELECT') await catSel.selectOption(cat); else await catSel.fill(cat);
+        await page.waitForTimeout(2500);
+        const schSel = dlg.getByRole('group', { name: 'Result table catalog and schema' }).locator('select, input[type=text]').nth(1);
+        if ((await schSel.evaluate((e) => e.tagName)) === 'SELECT') await schSel.selectOption(sch); else await schSel.fill(sch);
+        meta.pickedSchema = `${cat}.${sch}`; await page.waitForTimeout(1500);
+      }
     }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);

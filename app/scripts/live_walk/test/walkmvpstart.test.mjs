@@ -14,3 +14,11 @@ test('the walk starts a failed row ("Rebuild MVP") and only Open MVP ends the wa
   assert.match('Build MVP', re); assert.match('Rebuild MVP', re); assert.doesNotMatch('Open MVP', re);
   assert.doesNotMatch(src, /if \(\/Open MVP\|Rebuild MVP\/\.test\(label\)\) break;/);
 });
+test('wkx3r4: the walk dialog locator is the topmost visible dialog, so a stacked Permission Required dialog is not a strict-mode error', () => {
+  assert.match(src, /const dlg = page\.locator\('\[role=dialog\]:visible'\)\.last\(\);/);
+  assert.doesNotMatch(src, /const dlg = page\.locator\('\[role=dialog\]'\);/);
+});
+test('wkx3r4: --pick-schema picks the existing-schema place the wizard offers', () => {
+  assert.match(src, /a\['pick-schema'\]/);
+  assert.match(src, /Pick a catalog and schema/);
+});
