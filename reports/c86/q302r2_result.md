@@ -8,4 +8,4 @@ WAITING 246411292332613 my-gcp when the run is SUCCESS: open inspire-c98-q302, o
 RUN 246411292332613 my-gcp TERMINATED:SUCCESS; App inspire-c98-q302 reached RUNNING (deployment SUCCEEDED, "Traffic switched successfully").
 REQ-302 NOT-WALKABLE ade170fa7 The record drawer (title, goal line, Explain) lives only in the generated-App shell (app/agent/agent/app_shell/web/src/Records.jsx); the installed Inspire App has no record drawer (frontend/src/components/AppSample.jsx is a static mock with an "Explain" chip). A walk needs a built MVP App, which needs a full discovery run plus MVP build on this fresh install: not reachable inside this brief and over the 5 min wait rule (REQ-1088). Proof is the test on dev: node --test app/agent/agent/app_shell/web/test/rc2RecordPanel.test.mjs 7/7 pass (drawer heading and goal line rendered; Explain answers in the drawer), fix 5a1aa683a is an ancestor of origin/dev. No code change on this branch.
 CLEANUP (D-33): App inspire-c98-q302 deleted on my-gcp, workspace folder c98q302 deleted; installer was a one-off run, no job left (jobs list has no q302 job). Nothing skipped.
-DONE 50fc30b44
+DONE ade170fa7
