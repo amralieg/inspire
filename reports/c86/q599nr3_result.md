@@ -13,3 +13,4 @@ REQ-599 1440x900 FAIL not walkable in the demo, no wizard to read (run 777255523
 REQ-599 1280x800 FAIL same cause and evidence as 1440x900 (shot REQ-599_laptop.png, same run).
 Next step for a real walk: walk599.mjs (app/scripts/live_walk/) must run against a non-demo session with an MVP-capable run (needs a discovery run on an installed App); first file to change is walk599.mjs to start from #/results or #/build of a real session instead of the demo.
 Deleted (D-33): App inspire-c98-q599n (confirmed gone), workspace folder /Users/<owner>/c98q599n with all result folders. Left alone: schema c98_wk8_inst._inspire (shared catalog, other builders' schemas live beside it), not created by this session alone.
+DONE 47386ad60
