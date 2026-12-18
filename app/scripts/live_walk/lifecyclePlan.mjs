@@ -59,3 +59,10 @@ export async function launchRun(post, { sleep, tries = 40 } = {}) {
   }
   return r;
 }
+
+// REQ-189: the id of the first use case the discovery wrote (the walk builds that one; an id guessed in the walker does not exist in a fresh session).
+export function firstUseCaseId(json) {
+  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
+  const uc = list[0] || {};
+  return String(uc.id || uc.No || '');
+}

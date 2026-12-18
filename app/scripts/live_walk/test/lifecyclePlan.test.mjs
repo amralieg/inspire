@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, firstUseCaseId } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -69,4 +69,12 @@ test('launchRun: a refusal is returned at once and a launch that never leaves pe
   n = 0;
   const r = await launchRun(async () => { n++; return { status: 202, ok: true, json: { launch_pending: true } }; }, { sleep: async () => {}, tries: 4 });
   assert.equal(n, 4); assert.equal(r.status, 202);
+});
+
+test('must fail: the build step uses the id of a use case the discovery found, never a guessed one (REQ-189)', () => {
+  assert.equal(firstUseCaseId({ usecases: [{ id: 'N03-U02', No: 'N03-U02' }, { id: 'N03-U03' }] }), 'N03-U02');
+  assert.equal(firstUseCaseId({ use_cases: [{ No: 'N07-U01' }] }), 'N07-U01');
+  assert.equal(firstUseCaseId([{ id: 'A1' }]), 'A1');
+  assert.equal(firstUseCaseId({ usecases: [] }), '');
+  assert.equal(firstUseCaseId({}), '');
 });

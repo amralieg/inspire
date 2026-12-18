@@ -1,10 +1,10 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc ID (default: the first use case discovery found)] [--build ASSET_HASH] [--max-min 90]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, launchRun } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, launchRun, firstUseCaseId } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -23,7 +23,7 @@ async function api(method, path, body) {
 const until = async (what, fn, ms = MAX_MS) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await sleep(15000); } };
 const fail = (...f) => ({ failures: f });
 
-const ctx = { session: a.session || '', uc: a.uc || 'N01-U01', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, version: 0 };
+const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
@@ -58,10 +58,12 @@ const handlers = {
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
+    ctx.uc = ctx.uc || firstUseCaseId(ucs.json);
     const f = [];
     const se = sess.json.session || {};
     if (!(Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status)))) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);
     if (!n) f.push(`session ${ctx.session} has no use cases`);
+    if (n && !ctx.uc) f.push(`session ${ctx.session} use cases carry no id`);
     return { failures: f, asserted: ['sessionFinished', 'useCasesFound'], detail: `session ${ctx.session}, ${n} use cases` };
   },
   async 'L04-build'() {
