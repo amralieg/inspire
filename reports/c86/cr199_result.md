@@ -1,2 +1,3 @@
 REQ-199 ALREADY-ON-DEV e80ada8d6 (implement_vibe_grouping + _implement_vibe_grouping_owner in app/agent/agent/inspire_lib.py; test app/agent/tests/unit/rc2_vibe_grouping_status_test.py, 24 passed, 0 failed, run on dev 13275e3df, ancestor of newest dev f312095ec)
 REQ-199 ON-DEV: the test file covers the Global-grouping vibe (text "Use Global grouping: fit one model for all groups" gives ["all"]), keeps a chart's own grouping and unrelated asks on the planned Grouping, and runs the owner path; no new test needed. No agent or UI change, so no notebook regeneration. NOT-WALKED (no live proof needed; no App, job, alert, dashboard or Genie space created).
+DONE fb8c153e5
