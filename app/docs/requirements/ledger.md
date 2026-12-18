@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (165)
+### Other (164)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -75,7 +75,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-089 | RC2 | OPEN | Important
 - REQ-091 | RC2 | BUILDING | Important
 - REQ-092 | HANDOFF | BUILDING | Important
-- REQ-096 | RC2 | BUILDING | Important
 - REQ-099 | RC2 | BUILDING | Important
 - REQ-101 | RC2 | BUILDING | Important
 - REQ-104 | RC2 | BUILDING | Important
@@ -183,9 +182,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | OPEN | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 165 rows (66 HANDOFF, 99 RC2 not DONE).
+Hand-off totals: 164 rows (66 HANDOFF, 98 RC2 not DONE).
 
-Ledger totals: features 169/599 done, issues 361/910 done, open issues by severity: Critical 12, High 158, Medium 271, Low 49, Very Low 59, unlabelled 90.
+Ledger totals: features 170/599 done, issues 361/910 done, open issues by severity: Critical 12, High 158, Medium 271, Low 49, Very Low 59, unlabelled 90.
 
 ## Ledger
 
@@ -289,7 +288,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-093 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 20:4x / Start page: massive left/right margin, reduce it / SUPERSEDED by REQ-303/304 (Amr 14:58 Start page layout) / fix-start / Amr live test of rc.9, screenshot of Value at stake / Start content uses the page width at 1440 and 1280 |  | not in RC2 scope |  | feature | - |
 | REQ-094 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 20:4x / Start page: add See Demo next to No Data Yet / SUPERSEDED by REQ-303/304 (Amr 14:58 Start page layout) / fix-start / Amr live test of rc.9, screenshot of Value at stake / No-data Start shows See Demo beside No Data Yet |  | not in RC2 scope |  | feature | - |
 | REQ-095 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-11 20:4x / Start page: Value Across Runs above the all-runs stats; stats collapsible / DONE [walk q095r1 PASS 1440x900 and 1280x800 on the scratch workspace, v1.6.2-rc.9 of dev 8764cb719 (fix c5fda48ab): Value across runs above all-runs stats, stats collapse/expand, 0 console errors, no 4xx/5xx; shots REQ-095_desktop/laptop] (was DEV c707eb7af (ft21, devgreen3 confirmed) OPEN (was: DEV (co) / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Value banner first; stats collapse and expand; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
-| REQ-096 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-11 20:4x / Each run card shows value at stake, 'Not calculated' by default / DEV [rv3: 9c9dc5967,d4ad9db40 valueRunKinds.ui.test.mjs (ui batch 7/7), valueTotals backend 44/44 batch] (was OPEN (was: DEV (code + tests on origin/d) EVIDENCE [walk q096r1 FAIL on the scratch workspace (rc.9 of 50e3bf94e): 13 cards value, 4 Not calculated, 6 in-progress runs show '-'/running instead of Not calculated; fix096 queued] EVIDENCE [fix merged to dev ac2deaef7; walk PASS desktop only (run <id>), laptop walk pending] / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Run cards show at stake or Not calculated; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
+| REQ-096 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-11 20:4x / Each run card shows value at stake, 'Not calculated' by default / DONE [walked live build v1.6.2-rc.9 (dev 744cdc83a, fix e57b7bba6/ac2deaef7), scratch App on the scratch workspace, installer run <id>, walk run <id>: 1440x900 + 1280x800 PASS, cards show value or Not calculated, none '-'; wizard skipped; asset hash match; result scratch/c98_q096 63dda7785] (was DEV [rv3: 9c9dc5967,d4ad9db40 valueRunKinds.ui.test.mjs (ui ) / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Run cards show at stake or Not calculated; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
 | REQ-097 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 20:4x / Create strategy document is disabled with 'Open the artifacts folder so Inspire can see this session's catalog, then try again.'; the user must never be asked to do that; generate any time / LIVE-PASS f80540dd9 (FW4: strategy document POST 200, PDF rebuilt) / fix-docs / Amr live test of rc.9, screenshot of Value at stake / Create strategy document enabled on any finished run and produces the file |  | RC2 |  | issue | High |
 | REQ-098 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-11 20:4x / No special button for renaming a use case: an edit icon next to the name, rename in place in the same font / DONE (v1.5.3-rc.0 live 00:29: pencil on the Review card, inline edit, Enter saves) / fix-rename / Amr live test of rc.9, screenshot of Value at stake / Click pencil, edit name inline, same font, Enter saves |  | not in RC2 scope |  | feature | - |
 | REQ-099 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-11 20:4x / When I click Save, animate or show a spinner / DEV 87789f8eb (REQ-232; Save already shows busy, test added) EVIDENCE [q099r3 NOT-WALKABLE on Inspire App: Save busy state lives in the built MVP App shell; needs a built MVP walk] / coordinator 27 (was: fix-rename) / Amr live test of rc.9, screenshot of Value at stake / Every Save shows a spinner or busy state until done; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
