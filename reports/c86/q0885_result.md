@@ -1,2 +1,2 @@
 REQ-0885 NOT-WALKABLE scratch/c98_q0885 c433ec946 Row is a one-time coordinator order from 2026-12-13 ("Resume now": lift pause D-G02-6/REQ-0138, 6 Sonnet builders, burn <= $16/h, refresh rc_milestones.json, post an ETA beat within 15 min). It names no product behaviour, UI or code path, and the ledger records it as executed (6 builders dispatched 22:42Z, milestones refreshed 22:43Z) and "not in RC2 scope". git log origin/dev --grep REQ-0885 finds no commit and no earlier branch. No code change, no test, no App installed, nothing to delete. Suggest the coordinator close the row as an operational directive, not a feature or issue.
-DONE dcafa4ac6
+DONE dc8b456
