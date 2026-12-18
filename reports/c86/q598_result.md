@@ -1,0 +1,1 @@
+REQ-598 FIXED-ON-DEV scratch/c98_q598 bcadfff59 fix already on origin/dev: a981dc6f2 (every built asset shared with the workspace users group), test c286ebf36 (acceptance), merged 49a24c900; live walk on my-uae in progress (scratch App inspire-c98-q598, build v1.6.2-rc.9 dry-run of bcadfff59)
