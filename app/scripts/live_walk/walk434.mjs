@@ -34,6 +34,9 @@ export const spec = {
     const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first();
     if (!(await btn.count())) await page.locator('[data-value-calculate], [data-value-edit]').first().click({ timeout: 20000 }).catch(() => {});
     else await btn.click({ timeout: 20000 }).catch(() => {});
+    // An already-calculated value box opens a small edit panel first; its Recalculate button opens the Calculate dialog.
+    const recalc = page.getByRole('button', { name: /^Recalculate/ }).first();
+    if (await recalc.waitFor({ timeout: 5000 }).then(() => true, () => false)) await recalc.click({ timeout: 20000 }).catch(() => {});
     const dlg = page.locator('[role=dialog]').last();
     let seen = 0;
     try {
