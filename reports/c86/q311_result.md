@@ -1,0 +1,6 @@
+REQ-311 PENDING-LIVE origin/dev afa25caf1 already satisfies the row in code: Request access check+send routes (backend/implementRoutes.js /api/access-request/check, /api/access-request), PermissionRequired.jsx dialog with copy-paste fallback, App shell dialog; 32 tests pass locally (backend accessRequest 23, frontend accessRequest 9). No code change needed; live walk on my-aws pending.
+Build: dry-run release v1.6.2-rc.9 from origin/dev afa25caf1 (leak scan 0 hits); profile my-aws, catalog amr_ali_cat, scratch App inspire-c98-q311, workspace folder c98q311.
+Installer run 393008395258724 submitted on my-aws.
+Next: when the run ends SUCCESS, verify App inspire-c98-q311 URL, then walk Permission Required -> Request access at 1440x900 and 1280x800 (write a one-row walk modelled on walk593a.mjs; submit_walk.py --base /Workspace/Users/<me>/walks ... q311 -- args), then delete App, jobs and scratch assets (D-33).
+Leftover not removed (rm refused by safety check): ~/c98w/q311/work/v1.6.2-rc.9-dry (stale failed dry-run folder, local only).
+WAITING 393008395258724 my-aws when SUCCESS: find App URL (databricks apps get inspire-c98-q311 --profile my-aws), write+submit the REQ-311 one-row walk at both viewports, record PASS/FAIL, then D-33 cleanup
