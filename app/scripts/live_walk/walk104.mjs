@@ -8,6 +8,7 @@ export const spec = {
     a.submits = []; a.shape = {}; a.runNo = (a.runNo || 0) + 1; a.mode = a.runNo === 1 ? 'now' : 'custom'; a.wizardAfterNow = undefined; a.wizardAfterCustom = undefined;
     page.on('request', (r) => { if (/\/api\/inspire\/implement\/submit/.test(r.url()) && r.method() === 'POST') a.submits.push({ body: r.postData() || '' }); });
     page.on('response', (r) => { if (/\/api\/inspire\/implement\/submit/.test(r.url()) && a.submits.length) a.submits[a.submits.length - 1].status = r.status(); });
+    a.denied = []; page.on('response', async (r) => { if (r.status() === 403) a.denied.push(`${new URL(r.url()).pathname} ${(await r.text().catch(() => '')).slice(0, 300)}`); });
     await page.locator('[data-build-next-step]').first().waitFor({ timeout: 90000 });
     const now = page.locator('[data-build-now]').first(), custom = page.locator('[data-build-custom]').first();
     await now.waitFor({ timeout: 30000 });
@@ -37,7 +38,7 @@ export const spec = {
       c.ok(a.wizardAfterCustom > 0, 'Build custom did not open the wizard');
       c.ok(a.submits.length === 0, 'Build custom submitted a build');
     }
-    a.evidence = { shape: a.shape, submits: a.submits.map((s) => ({ status: s.status, body: s.body.slice(0, 120) })) };
+    a.evidence = { denied: a.denied, shape: a.shape, submits: a.submits.map((s) => ({ status: s.status, body: s.body.slice(0, 120) })) };
     console.log('EVIDENCE', JSON.stringify(a.evidence));
     return c.failures;
   },
