@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-301",
+ "title": "Owner sees no missing-grant dialog",
+ "app": "https://inspire-c98-q301n-7474654331476930.aws.databricksapps.com",
+ "started": "2026-12-18T17:59:44.231Z",
+ "rows": [
+  {
+   "id": "REQ-301_desktop",
+   "viewport": "desktop",
+   "title": "Owner sees no missing-grant dialog",
+   "failures": [],
+   "shot": "shots/REQ-301_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-301_laptop",
+   "viewport": "laptop",
+   "title": "Owner sees no missing-grant dialog",
+   "failures": [],
+   "shot": "shots/REQ-301_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-18T18:00:26.455Z"
+}
