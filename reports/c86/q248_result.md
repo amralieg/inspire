@@ -1,0 +1,4 @@
+REQ-248 FIXED 362988e65 origin/dev 2cc83c01e failed 1 of the 5 listed tests: exactJsonSites (bare JSON.parse of spec_json at implementRoutes.js unknownAlertRecipients, REQ-1457), now parseExactJson; fail-first = existing exactJsonSites test (failed on dev with that site listed, passes on this branch 3/3).
+REQ-248 launchRecordWrite 4/4 PASS, tabNames 3/3 PASS, Build page "Stopped with the reason" UI test 1/1 PASS on this branch (the first two failed locally only until app/backend and app/frontend deps were installed; they pass on dev code once installed). Pre-push: noCompanyNames 11/11, notebook cmp ok, bundle-agent-notebook leaves no diff.
+REQ-248 NOT-WALKABLE test-suite row, no UI behaviour to walk; the passing tests on this branch are the proof. Full backend/frontend suites are for the coordinator's serverless CI. No App, job or alert created, nothing to delete (D-33).
+DONE 362988e65
