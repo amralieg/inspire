@@ -13,7 +13,7 @@ export function judge(r) {
 }
 export const spec = {
   id: 'REQ-0879', title: 'Unreadable primary table: 403 "ask the owner for SELECT"', needs: ['unreadable'],
-  route: () => '/#/choose',
+  route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
     seen = await page.evaluate(async (unreadable) => {
