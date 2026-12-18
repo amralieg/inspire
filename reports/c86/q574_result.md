@@ -1,0 +1,4 @@
+REQ-574 step 1: origin/dev 7f39d5885 already carries the fixes (infographic per use case, listed by name in Documents, SVG download; commits 7bec11f13, 19c4e288f, ed6ed52b4, 24f95472f, db6c9f867, 77420c0e6). No new code needed; live walk outstanding.
+Install: v1.6.2-rc.9 dry-run build of dev 7f39d5885, scratch App inspire-c98-q574 on my-aws, settings ~/rcset_q574.json (work folder ~/c98w/q574), installer run 188751395924110.
+Created for cleanup (D-33): App inspire-c98-q574, workspace folder /Users/amr.ali@databricks.com/c98q574, schema in catalog amr_ali_cat.
+WAITING 188751395924110 my-aws when the installer run is SUCCESS, walk the infographic acceptance at 1440x900 and 1280x800 on App inspire-c98-q574 (submit_walk.py --base /Workspace/...), write rows, then delete the App, folder and schema
