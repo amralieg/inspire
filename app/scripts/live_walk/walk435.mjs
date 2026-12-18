@@ -4,11 +4,14 @@
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const PARTS = ['Time saved', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided'];
+// REQ-435 (q435fr6): the App tailors a kind's label to the use case (e.g. "Analyst time saved answering routine order questions"), so a part is found by its name inside the label, not by the whole label.
+export const KIND_RE = { 'Time saved': /time saved/i, 'People productivity': /productivity/i, 'Revenue uplift': /revenue uplift/i, 'Cost cut': /cost cut/i, 'Risk avoided': /risk avoided/i };
+export const hasPart = (kinds, p) => (kinds || []).some((k) => KIND_RE[p].test(k));
 // Pure: every wrong thing in the state a walk collected (kinds = the labels of the Include ticks on the Kinds page).
 export const problemsOf = (s) => {
   const out = [];
   if (!(s.kinds || []).length) out.push('the Kinds page of the Calculate value wizard lists no kind to include');
-  for (const p of PARTS) if (!(s.kinds || []).includes(p)) out.push(`value part missing from the Kinds page: ${p}`);
+  for (const p of PARTS) if (!hasPart(s.kinds, p)) out.push(`value part missing from the Kinds page: ${p}`);
   if (!s.editVisible) out.push('no Edit value button on the box after a value exists');
   if (!((s.panelButtons || []).some((t) => /Let me add manually/.test(t)) && (s.panelButtons || []).some((t) => /Recalculate/.test(t)))) out.push(`Edit value panel lacks its choices: ${JSON.stringify(s.panelButtons)}`);
   if (!(/123/.test(s.boxAfterEdit || '') && s.boxAfterEdit !== s.boxAfterCalc)) out.push(`box did not show the hand-typed number: calc=${s.boxAfterCalc} edit=${s.boxAfterEdit}`);
@@ -42,12 +45,14 @@ export const spec = {
     await kindsPage.waitFor({ timeout: 30000 });
     s.kinds = (await kindsPage.locator('input[type=checkbox][aria-label^="Include "]').evaluateAll((es) => es.map((e) => e.getAttribute('aria-label').replace(/^Include /, ''))));
     await page.screenshot({ path: `${a.out}/shots/REQ-435_kinds_${page.viewportSize().width}.png` }).catch(() => {});
-    for (const p of ['Time saved', 'Cost cut']) { const box = kindsPage.getByRole('checkbox', { name: `Include ${p}`, exact: true }); if (await box.count() && !(await box.isChecked())) await box.check(); }
+    for (const p of ['Time saved', 'Cost cut']) { const box = kindsPage.getByRole('checkbox', { name: KIND_RE[p] }).first(); if (await box.count() && !(await box.isChecked())) await box.check(); }
     for (let i = 0; i < 14 && !(await d.getByRole('button', { name: /^Accept and save/ }).count()); i++) {
       await next();
       const page_ = d.locator('[data-wizard-page^="driver:"]');
       if (await page_.count()) { const ins = page_.locator('input[type=number]'); for (let k = 0; k < await ins.count(); k++) await ins.nth(k).fill('10').catch(() => {}); }
     }
+    // Accept and save stays disabled until the terms box is ticked (StepSave data-value-accept).
+    const terms = d.locator('[data-value-accept]').first(); if (await terms.count() && !(await terms.isChecked())) await terms.check();
     await d.getByRole('button', { name: /^Accept and save/ }).first().click();
     await page.waitForTimeout(8000);
     s.boxAfterCalc = await row.locator('[data-value-amount]').first().innerText().catch(() => '');

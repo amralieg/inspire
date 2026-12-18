@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { dryRunSuite } from './dryRun.mjs'; import { spec, PARTS, problemsOf } from '../walk435.mjs';
+import { dryRunSuite } from './dryRun.mjs'; import { spec, PARTS, problemsOf, hasPart } from '../walk435.mjs';
 // REQ-435: the walk reads the Kinds page of the wizard (the old "Value that is not in your data" section is gone), so a state with all five Kinds passes.
 const good = { kinds: [...PARTS, 'Brand perception'], editVisible: true, panelButtons: ['Keep', 'Let me add manually', 'Recalculate'], boxAfterCalc: '$5,000', boxAfterEdit: '$123,456', editVisibleAfter: true };
 dryRunSuite(test, assert, spec, '<p>box</p>', [
@@ -48,5 +48,32 @@ test('REQ-435: steps wait for the Kinds page and never press Next past it', asyn
     await spec.steps(p, a).catch(() => {});
     assert.equal(await p.evaluate(() => window.__over === true), false);
     assert.deepEqual(a.state.kinds, ['Time saved', 'Cost cut']);
+  } finally { await b.close(); }
+});
+// REQ-435 fail-first (q435fr5 live run 532463493962154): the App labels the time-saved kind with the use case ("Analyst time saved answering routine order
+// questions"), so the walk reported "Time saved" missing; and Accept and save is disabled until the terms box is ticked, so its click timed out.
+test('REQ-435: a use-case-tailored kind label still counts as its part', () => {
+  const kinds = ['Analyst time saved answering routine order questions', 'People productivity', 'Revenue uplift', 'Cost cut', 'Risk avoided', 'Brand perception'];
+  assert.equal(hasPart(kinds, 'Time saved'), true);
+  assert.deepEqual(problemsOf({ ...good, kinds }), []);
+  assert.equal(hasPart(['Brand perception'], 'Time saved'), false);
+});
+test('REQ-435: steps tick the terms box before Accept and save', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(2000);
+    await p.setContent(`<div><input type="checkbox" aria-label="Select Mine"><button id="c">Calculate value</button><button>Build MVP</button></div>`);
+    await p.evaluate(() => {
+      document.getElementById('c').onclick = () => {
+        const d = document.createElement('div'); d.setAttribute('role', 'dialog');
+        d.innerHTML = '<ol aria-label="Steps"><li>Data</li></ol><div data-wizard-page="kinds"><input type="checkbox" aria-label="Include Analyst time saved answering orders" checked><input type="checkbox" aria-label="Include Cost cut"></div><label><input type="checkbox" data-value-accept>accept</label><button id="a" disabled>Accept and save</button>';
+        document.body.append(d);
+        const t = d.querySelector('[data-value-accept]'), a = d.querySelector('#a');
+        t.onchange = () => { a.disabled = !t.checked; };
+        a.onclick = () => { window.__saved = true; };
+      };
+    });
+    await spec.steps(p, { uc: 'Mine', out: '/tmp' }).catch(() => {});
+    assert.equal(await p.evaluate(() => window.__saved === true), true);
   } finally { await b.close(); }
 });
