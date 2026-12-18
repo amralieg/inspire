@@ -10,4 +10,4 @@ HOME_phone_light PASS phone viewport light, same checks; run 72102021081715
 HOME_phone_dark PASS phone viewport dark, same checks; run 72102021081715
 LIMIT: the walk is a smoke walk of the home page only (load, no console or HTTP errors, screenshots). It did not click through the L1-L6 declutter levels, and it did not compare the served asset hash to the build. The declutter proof is the 19 passing local tests above. Screenshots: shots/HOME_<viewport>_<theme>.png in the run folder, which D-33 cleanup deleted.
 D-33 cleanup: workspace folder c98q510 deleted on my-aws (confirmed gone). App inspire-c98-q510 delete accepted, state DELETING at last check. No jobs, alerts, dashboards or Genie spaces created.
-DONE 36985a6eb
+DONE a71d0751d
