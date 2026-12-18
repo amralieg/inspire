@@ -21,6 +21,14 @@ class JobSpec(unittest.TestCase):
         self.assertNotIn("environments", spec)
         self.assertEqual(t["max_retries"], 0)
 
+    # REQ-1151: three walks (q1151, q1151r1, q1151r2) died at L01 because --app was a mistyped host or a bare App name; the walker's fetch then
+    # threw "Failed to parse URL". The submit now refuses an --app that is not a full http(s) URL, before any job is created.
+    def test_app_must_be_a_full_url(self):
+        for bad in ("inspire-c98-x", "inspire-c98-x.azure.databricksapps.com", "", "ftp://x"):
+            with self.assertRaises(ValueError):
+                job_spec("n", "/Workspace/x", bad, "s.mjs", [])
+        self.assertEqual(job_spec("n", "/Workspace/x", "https://a.example/", "s.mjs", [])["tasks"][0]["spark_python_task"]["parameters"][3], "https://a.example/")
+
     # must keep: without --classic the walk stays on serverless (environment version 4) with no cluster.
     def test_default_walk_stays_serverless(self):
         spec = job_spec("n", "/Workspace/x", "https://app", "s.mjs", [])
