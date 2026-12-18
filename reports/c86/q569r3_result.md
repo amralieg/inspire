@@ -4,3 +4,4 @@ REQ-569-LIVE-desktop PASS 1440x900 on scratch App inspire-c98-q569r2 (my-gcp, in
 REQ-569-LIVE-laptop PASS 1280x800 same App and checks; shot reports/c86/q569r3_shots/REQ-569_laptop.png
 REQ-569-LIVE-DATA NOT-WALKABLE on a fresh install: the App holds no finished run, so Review/doc/Genie screens with real AIxxxUCyyy ids were not opened (walk569.mjs --session <id> does it once a run exists); id forms are proved by the 32 passing tests above.
 Cleanup D-33: App inspire-c98-q569r2 deleted (owned_cleanup.py, my-gcp); workspace folders c98q569r2 and Shared/inspire-ai/apps/inspire-c98-q569r2 deleted. No schema c98q569r2 found in c98_wkmvp2_inst (the README's schema was not located elsewhere; not searched further).
+DONE 03c560049
