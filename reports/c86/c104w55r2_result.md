@@ -1,4 +1,4 @@
-# c104w55r1 result (continues c104w55) (REQ-615, REQ-623, REQ-626, REQ-630)
+# c104w55r2 result (continues c104w55r1) (REQ-615, REQ-623, REQ-626, REQ-630)
 Branch scratch/c98_c104w55 from origin/dev 01c6a9641.
 
 ## On origin/dev already (no code change)
@@ -19,4 +19,10 @@ Installer run 789523166916951 submitted 21:46Z on my-gcp for App inspire-c98-c10
 
 c104w55r1: run 789523166916951 (my-gcp) failed on infrastructure: App compute still STARTING after 5 min (RuntimeError in step_create_app_and_find_sp). App compute was ACTIVE afterwards, so resubmitted on my-gcp (the profile that holds the App and the data catalog) with a rebuilt dry-run release v1.6.2-rc.9-dry from 9394f51c9 (leak scan 0 hits). Settings ~/rcset_c104w55r1.json.
 
-WAITING 1064996650992899 my-gcp when the installer run ends: confirm App inspire-c98-c104w55 RUNNING and wizard skipped, then walk 630 and 626 (walkc104w55.mjs via submit_walk.py), prove 615 by those serverless walks, check 623 export link, D-33 cleanup, DONE
+
+c104w55r2: installer run 1064996650992899 (my-gcp) SUCCESS. App https://inspire-c98-c104w55-8259555029405006.gcp.databricksapps.com RUNNING, build v1.6.2-rc.9-dry from 9394f51c9, served asset index-BWby2VSo.js.
+SETUP-SKIP PASS wizard skipped (envSkipsSetupWizard=true, no Setup Wizard text), 1440x900 and 1280x800, 0 console/0 4xx-5xx, serverless run 989650302329049 my-gcp.
+Note: the walker c104w55r1 left routed Runs to /#/runs and the wizard check without opening it; the Runs band, boxes and sort live on the Welcome page (/#/start, ChoosePage) so the walker was fixed (walkc104w55.mjs, commit on this branch). First attempts FAILED on the wrong route, not the product.
+REQ-630 PASS overall band with score/value/saved iconed boxes on one row, Recent/Value sort engaged, three aligned boxes on a run row; 1440x900 and 1280x800, 0 console, 0 4xx/5xx; run 448460780010663 my-gcp; shots REQ-630_desktop.png REQ-630_laptop.png in workspace folder c98c104w55walks/c104w55r2u630_20261218T222015Z.
+REQ-626 PASS wizard title, step pills and path choices carry icons after Start New Discovery; both viewports, 0 console, 0 4xx/5xx; run 149821853169744 my-gcp; shots REQ-626_desktop.png REQ-626_laptop.png in c104w55r2u626_20261218T222015Z.
+REQ-615 PASS Python walkers and serverless jobs (submit_walk.py): the setup-skip, 630 and 626 walks above ran as serverless jobs on my-gcp.
