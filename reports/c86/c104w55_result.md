@@ -14,4 +14,6 @@ Settings ~/rcset_c104w55.json; work ~/c98w/c104w55/it/work; walk script app/scri
 ## D-33 cleanup list
 App inspire-c98-c104w55; workspace folder c98c104w55; installer job and runs; walk jobs.
 
-WAITING install my-gcp installer run finishing: confirm App RUNNING and wizard skipped, then walk rows
+Installer run 789523166916951 submitted 21:46Z on my-gcp for App inspire-c98-c104w55 (tag v1.6.2-rc.9-dry from 01c6a9641).
+
+WAITING 789523166916951 my-gcp when the installer run ends: confirm App inspire-c98-c104w55 RUNNING and wizard skipped, then walk 630 and 626 (walkc104w55.mjs via submit_walk.py), prove 615 by those serverless walks, check 623 export link, D-33 cleanup, DONE
