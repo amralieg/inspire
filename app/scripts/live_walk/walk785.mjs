@@ -7,6 +7,11 @@ const res = results(out, { walk: 'walk785' });
 const browser = await launch(); let red = 0;
 for (const VP of ['desktop', 'laptop']) {
   const { context, page, log } = await openContext(browser, { viewport: VP, theme: 'light' });
+  // Diagnostics: every classify response (partial flag, pending count, ms since start) and a DOM observer that flags a flash of the resting line.
+  const t0 = Date.now(); const calls = [];
+  page.on('response', async (r) => { if (!r.url().includes('/api/inspire/scope/classify')) return;
+    try { const j = await r.json(); const pend = JSON.stringify(j).split('"pending":true').length - 1; calls.push(`+${Math.round((Date.now() - t0) / 1000)}s partial=${j.partial} pending=${pend}`); } catch { calls.push(`+${Math.round((Date.now() - t0) / 1000)}s status=${r.status()}`); } });
+  await page.addInitScript(() => { window.__resting = 0; new MutationObserver(() => { if (document.querySelector('[data-tree-resting]')) window.__resting++; }).observe(document, { childList: true, subtree: true }); });
   const row = async (id, desc, fn) => {
     const m = mark(log); let ev = ''; let ok = true;
     try { ev = (await fn()) || ''; } catch (e) { ok = false; ev = `error: ${String(e.message).split('\n')[0].slice(0, 300)}`; }
@@ -41,7 +46,8 @@ for (const VP of ['desktop', 'laptop']) {
     const line = page.locator('[data-tree-resting]');
     try { await line.waitFor({ state: 'visible', timeout: 240000 }); } catch {
       const t = await page.locator('[data-wiz-step=tree]').innerText(); writeFileSync(`${out}/classify_text_${VP}.txt`, t);
-      throw new Error(`no "Sorting N items left" line within 240 s; Classify text saved (finished=${await page.locator('[data-tree-totals]').count() > 0})`);
+      writeFileSync(`${out}/classify_calls_${VP}.txt`, `flash=${await page.evaluate(() => window.__resting)}\n${calls.join('\n')}`);
+      throw new Error(`no "Sorting N items left" line within 240 s (calls: ${calls.join(' | ')}); Classify text saved (finished=${await page.locator('[data-tree-totals]').count() > 0})`);
     }
     sawResting = true;
     const txt = (await line.innerText()).replace(/\s+/g, ' ');
