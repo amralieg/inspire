@@ -36,3 +36,14 @@ export async function followRunLaunch(first, send, { pollMs = 3000, maxMs = 3000
   }
   return r;
 }
+// REQ-479: the use cases GET /api/inspire/usecases answers, whatever the envelope. The id of a discovered use case is not always N01-U01 (the first
+// session on a database numbers its use cases from its own counter), so a walk builds on an id the session holds (run 545953284511719 got a 404 on N01-U01).
+export function useCaseRows(json) {
+  const j = json || {};
+  return j.usecases || j.use_cases || (Array.isArray(j) ? j : []);
+}
+export function pickUseCaseId(json, wanted) {
+  if (wanted) return String(wanted);
+  const first = useCaseRows(json)[0] || {};
+  return String(first.id ?? first.use_case_id ?? first.usecase_id ?? first.No ?? first.no ?? '');
+}

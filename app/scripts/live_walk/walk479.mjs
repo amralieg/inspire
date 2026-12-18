@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch } from './walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -53,8 +53,9 @@ async function main() {
     const list = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return (r.json.sessions || []).length ? r.json.sessions : null; }, 300000);
     ctx.session = String(list[0].session_id || '');
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
-    const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
-    if (!row('R479-discovery', n ? [] : [`session ${ctx.session} has no use cases`], `run ${l.json.run_id} session ${ctx.session}, ${n} use cases`)) return;
+    const n = useCaseRows(ucs.json).length;
+    ctx.uc = pickUseCaseId(ucs.json, a.uc);
+    if (!row('R479-discovery', n && ctx.uc ? [] : [`session ${ctx.session} has no use cases`], `run ${l.json.run_id} session ${ctx.session}, ${n} use cases, building on ${ctx.uc}`)) return;
   }
 
   // Build: the walk principal is the person; the App SP reads the table but does not manage it.

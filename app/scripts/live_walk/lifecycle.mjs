@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan } from './lifecyclePlan.mjs';
-import { discoveryRunBody, followRunLaunch } from './walk479lib.mjs';
+import { discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -57,7 +57,8 @@ const handlers = {
     ctx.session = ctx.session || String((s[0] || {}).session_id || '');
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
-    const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
+    const n = useCaseRows(ucs.json).length;
+    ctx.uc = pickUseCaseId(ucs.json, a.uc);
     const f = [];
     const se = sess.json.session || {};
     if (!(Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status)))) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);

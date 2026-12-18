@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -33,4 +33,13 @@ test('REQ-479 must-keep: a launch that never finishes times out, and a direct 20
   await assert.rejects(followRunLaunch(forever, async () => forever, { pollMs: 1, maxMs: 20 }), /still starting/);
   const direct = { status: 200, ok: true, json: { run_id: 7 } };
   assert.equal(await followRunLaunch(direct, async () => { throw new Error('no poll'); }, { pollMs: 1 }), direct);
+});
+test('REQ-479 must-fail: the walk builds on a use case id the session holds, not a hardcoded N01-U01 (run 545953284511719: 404 "No use case N01-U01 in this session")', () => {
+  const json = { usecases: [{ id: 'N02-U03', No: 'N02-U03' }, { id: 'N02-U04' }] };
+  assert.equal(useCaseRows(json).length, 2);
+  assert.equal(pickUseCaseId(json, ''), 'N02-U03');
+  assert.equal(pickUseCaseId(json, 'N02-U04'), 'N02-U04');
+  assert.equal(pickUseCaseId({ use_cases: [{ use_case_id: 'N01-U05' }] }, ''), 'N01-U05');
+  assert.equal(pickUseCaseId([{ No: 'N03-U01' }], ''), 'N03-U01');
+  assert.equal(pickUseCaseId({ usecases: [] }, ''), '');
 });
