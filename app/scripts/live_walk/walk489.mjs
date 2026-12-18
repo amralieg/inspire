@@ -2,6 +2,8 @@
 // Usage: no args. Start page -> Runs list (Get Started) -> first run's Results page. A run with no value yet shows no label: that is a FAIL (nothing to confirm), never a silent PASS.
 import { checks, main } from './rowwalk.mjs';
 export const LABEL = 'Business value at stake';
+// The label is styled uppercase, so innerText returns it in capitals: match without case.
+const has = (text) => text.toLowerCase().includes(LABEL.toLowerCase());
 export const spec = {
   id: 'REQ-489', title: 'Value label "Business value at stake" and a warning icon before every disclaimer', needs: [],
   route: () => '/',
@@ -43,8 +45,8 @@ export const spec = {
     c.ok(s.assets.some((x) => x.hasLabel) && !s.assets.some((x) => x.hasOld), `served assets: ${JSON.stringify(s.assets)}`);
     c.ok(!/Value of this run/i.test(s.startBody + s.runsBody + (s.results?.body || '')), '"Value of this run" appears in the UI');
     c.ok(s.runs > 0, 'Runs list has no run, so no value label can be shown live');
-    if (s.runs) c.ok(s.runBoxes > 0 && s.runsBody.includes(LABEL), `Runs card shows no "${LABEL}" box (run boxes ${s.runBoxes})`);
-    if (s.results) { c.ok(s.results.header > 0 && s.results.body.includes(LABEL), `Results header lacks "${LABEL}"`); }
+    if (s.runs) c.ok(s.runBoxes > 0 && has(s.runsBody), `Runs card shows no "${LABEL}" box (run boxes ${s.runBoxes})`);
+    if (s.results) { c.ok(s.results.header > 0 && has(s.results.body), `Results header lacks "${LABEL}"`); }
     const all = [...(s.disc || []), ...(s.results?.disc || [])];
     c.ok(all.length > 0, 'no value disclaimer shown');
     c.ok(all.every((d) => d.icon && d.before), `disclaimer without a warning icon before it: ${JSON.stringify(all)}`);
