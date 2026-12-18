@@ -1,2 +1,2 @@
 REQ-468 NOT-WALKABLE scratch/c98_q468 92c9a45ed Ledger row (22 Nov 2026, Not Urgent/Important, feature) is a go-live timeline ask ("tell me when you will be ready with all fixes and features") answered by a dated commitment (pre-release 23:00 UTC 22 Nov, freeze 20:30 UTC). It is a schedule, not a product behaviour: no code site, no UI step, nothing to fix or walk, and that date has passed. grep of origin/dev for REQ-468 finds only the ledger row, no earlier attempt. No App, job or alert created, so nothing to delete. Recommend the coordinator close the row as a delivered commitment (Amr's call: the ledger marks it "not in RC2 scope").
-DONE 92c9a45ed
+DONE 6c551d1f1
