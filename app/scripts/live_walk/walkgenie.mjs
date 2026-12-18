@@ -92,7 +92,10 @@ export async function walk(viewport, a, out) {
       const n = await chips.count(); r.notes.push(`next-step chips: ${n}`);
       if (!n) { r.failures.push('no next-step chips shown'); return; }
       const before = page.url(); const body0 = (await page.locator('main').first().innerText().catch(() => '')).length;
+      const cmp = []; const onResp = async (resp) => { if (resp.url().includes('/api/records/compare') && resp.status() >= 400) cmp.push(`${resp.status()} ${new URL(resp.url()).search.slice(0, 200)} -> ${(await resp.text().catch(() => '')).slice(0, 200)}`); };
+      page.on('response', onResp);
       await chips.last().click(); await page.waitForTimeout(5000);
+      page.off('response', onResp); for (const c of cmp) r.notes.push(`compare reply ${c}`);
       const done = await page.locator('[data-next-done], [data-view]').count();
       r.notes.push(`after click: url changed=${page.url() !== before} confirm-text=${done}`);
       if (page.url() === before && !done) r.failures.push('clicking a next-step chip changed neither the page nor showed a done note');
