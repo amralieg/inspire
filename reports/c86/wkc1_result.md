@@ -11,3 +11,4 @@ REQ-546 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-546_1440x900.png RE
 REQ-618 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-618_1440x900.png REQ-618_1280x800.png | Report issue sits on the build page; needs a build with errors, none exists (0 sessions)
 Created (D-33): App inspire-c98-wkc1; schema amrali_cat.c98_wkc1_inst; workspace folders inspire-install-c98-wkc1, inspire-install-c98-wkc1-mixed, c98-wkc1-walks. No job, dashboard, alert or Genie space was created.
 Cleanup re-verified after delete: App, schema, three workspace folders all gone; no wkc1 job exists.
+DONE fa78218d6
