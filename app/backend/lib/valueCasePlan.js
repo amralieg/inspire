@@ -26,6 +26,7 @@ const DEFAULTS = {
 };
 const ASSUMED = 'assumed: please confirm'; // the text of an input the model did not price from the data
 const NO_BASIS = ['base_revenue_per_year', 'spend_per_year']; // REQ-768 REQ-770: no data and no basis means no number: 0 and a plain "not known", never a flat placeholder
+const ROWS_ONLY = ['hours_saved']; // REQ-768: the time a task takes is in no column; a why that merely mentions a numeric column ("checking the amount") is no basis for it
 const assumedWhy = (id) => (NO_BASIS.includes(id) ? `not known: set it, ${ASSUMED}` : ASSUMED);
 const DATA_BY_DEFAULT = ['incidents_per_year', 'events_per_year'];
 const MAX_YEARLY_USD = VP.MAX_YEARLY_USD; // REQ-654: the most one use case can be worth in a year; no business case is larger
@@ -167,7 +168,7 @@ function planFrom(data, columns, groupBy = '', rows = null) {
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
         // REQ-768: with the facts read (rows), a proposed number is a basis only when its why names the row count or a numeric column; any other is marked assumed.
         const why = text(a.why, 160);
-        const based = why && (rows === null || namesFact(why, columns, rows));
+        const based = why && (rows === null || namesFact(why, ROWS_ONLY.includes(input.id) ? [] : columns, rows));
         asked.set(input.id, askOf(def, input, { source: 'estimate', default: Number(a.default), why: based ? why : (why ? `${why} (${assumedWhy(input.id)})` : assumedWhy(input.id)), ...(based ? {} : { assumed: true }) }));
       }
     }

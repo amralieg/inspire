@@ -7,10 +7,14 @@ import { adjustmentText, adjustmentScope } from '../lib/valueStory.js';
 // REQ-438: "How we got this number": each part of the value as its inputs joined by ×, green for data and amber for an estimate.
 const stop = (e) => e.stopPropagation();
 const num = wholeText;
+// REQ-768: a figure above 0 never reads "0": under 1 it keeps up to 2 decimals (0.25 h, 0.4%); hours keep their fraction (1.5 h, not 2 h).
+const fine = (v) => String(Number(v.toFixed(2)));
+export const plainText = (v) => (v !== 0 && Math.round(Math.abs(v)) === 0 ? fine(v) : num(v));
+export const hoursText = (v) => (Number.isInteger(v) ? num(v) : fine(v));
 
 export function inputText(i, unit) {
   const v = Number(i.value);
-  const body = i.kind === 'money' ? moneyText(unit, v) : i.kind === 'pct' ? `${num(v)}%` : i.kind === 'hours' ? `${num(v)} h` : num(v);
+  const body = i.kind === 'money' ? moneyText(unit, v) : i.kind === 'pct' ? `${plainText(v)}%` : i.kind === 'hours' ? `${hoursText(v)} h` : plainText(v);
   return `${body} ${i.label || ''}${i.basis ? ` (${i.basis})` : ''}`.trim();
 }
 
