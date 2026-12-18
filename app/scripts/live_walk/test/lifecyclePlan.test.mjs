@@ -80,3 +80,12 @@ test('snapshotLogLines keeps only the metadata snapshot warnings, newest last', 
   assert.deepEqual(snapshotLogLines(text, 1), ['metadata snapshot: two']);
   assert.deepEqual(snapshotLogLines(''), []);
 });
+
+test('REQ-800: the discovery launch body carries warehouse_id like the frontend, and lifecycle.mjs uses it', async () => {
+  const { launchBody } = await import('../lifecyclePlan.mjs');
+  const b = launchBody({ db: 'c.s', tables: ['a.b.c'], out: '/o', warehouse: 'W1' });
+  assert.equal(b.warehouse_id, 'W1');
+  assert.equal(b.params['02_inspire_database'], 'c.s');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /launchBody\(/);
+});

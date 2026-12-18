@@ -45,6 +45,11 @@ export async function runPlan(steps, handlers, ctx = {}) {
 }
 
 /** The /api/run params of the discovery launch, keyed by the agent's own widget names (01_uc_metadata is required; an unknown key is dropped by the agent). */
+/** The POST /api/run body, as the frontend sends it: params plus warehouse_id (without it the App reads the metadata snapshot on its default warehouse, which the person may not be able to use). */
+export function launchBody({ warehouse, ...rest }) {
+  return { params: discoveryParams(rest), warehouse_id: warehouse };
+}
+
 export function discoveryParams({ business, db, tables, out }) {
   return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out };
 }

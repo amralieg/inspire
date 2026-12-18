@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, followLaunch, snapshotLogLines } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,7 +45,7 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await followLaunch(await api('POST', '/api/run', { params: discoveryParams({ business: a.business, db: ctx.db, tables: ctx.tables, out: a.out }) }), (p) => api('GET', p));
+    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: a.business, db: ctx.db, tables: ctx.tables, out: a.out, warehouse: ctx.wh })), (p) => api('GET', p));
     if (!l.ok || !l.json.run_id) {
       const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${TOKEN}` } }).then((r) => r.text()).catch(() => '');
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));
