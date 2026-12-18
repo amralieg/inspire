@@ -2,4 +2,4 @@ REQ-0048 ON-DEV: ledger_publish.py --kinds <tsv> adds Kind and Severity columns 
 APP fef373087
 Not run: no live walk (script-only change, no UI); no assets created. ledger.md not regenerated.
 Coordinator command: INSPIRE_LEDGER_PRIVATE_NAMES=<private-names-file> python3 app/scripts/ledger_publish.py --ledger <working-copy> --scope <scope-file> --kinds <kinds.tsv>
-DONE 5eb766da1
+DONE fef373087
