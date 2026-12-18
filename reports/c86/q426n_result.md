@@ -1,4 +1,4 @@
 REQ-426 NOT-WALKABLE scratch/c98_q426n 86ad7a2fa Test-only row (App shell suite: sections, modes, bidi), no screen to walk, so no 1440x900 / 1280x800 screenshot exists; evidence is the suite itself. Already on dev: 34e38db4c (kind plan for the 11 REQ-414 kinds; Reject reason box dir=auto), ancestor of origin/dev 86ad7a2fa. Missing: nothing in code.
 Earlier result: reports/c86/q426_result.md on scratch/c98_q426 (fail-before at 34e38db4c^: 4 of 15 red; pass-after 65/65).
 Re-verified on current dev 86ad7a2fa: node --test sections.test.mjs modes.test.mjs bidi.test.mjs in app/agent/agent/app_shell/web after npm ci + npm run build = 65 tests, 65 pass, 0 fail, 0 skipped. Includes the 1280 and 1440 layout proofs in those files. Caveat: local run on inspire-w11, not serverless; coordinator full CI is the remaining confirmation. No Apps, jobs or other assets created (nothing to delete).
-DONE 86ad7a2fa
+DONE bd145b85b
