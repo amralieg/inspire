@@ -1,9 +1,10 @@
 // REQ-104: Build next: a highlighted "Build Now" that submits with the current App's settings (no wizard) and an outline "Build custom" that opens the wizard.
-// Usage: --session <run id> --uc <live use case id>. Desktop (1440x900) clicks Build Now and lets the submit through; laptop (1280x800) clicks Build custom.
+// Usage: --session <run id> [--uc <live use case id>]. Desktop (1440x900) clicks Build Now and lets the submit through; laptop (1280x800) clicks Build custom.
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
-  id: 'REQ-104', title: 'Build next: Build Now highlighted and submits, Build custom opens the wizard', needs: ['session', 'uc'],
-  route: (a) => `/#/build/${a.session}/${a.uc}`,
+  id: 'REQ-104', title: 'Build next: Build Now highlighted and submits, Build custom opens the wizard', needs: ['session'],
+  // --uc is optional: a use case id that no longer matches a row (the session's rows change after a build) leaves the detail pane empty, so without it the page opens on the session's first row, the live MVP.
+  route: (a) => (a.uc ? `/#/build/${a.session}/${a.uc}` : `/#/build/${a.session}`),
   async steps(page, a) {
     a.submits = []; a.shape = {}; a.runNo = (a.runNo || 0) + 1; a.mode = a.runNo === 1 ? 'now' : 'custom'; a.wizardAfterNow = undefined; a.wizardAfterCustom = undefined;
     page.on('request', (r) => { if (/\/api\/inspire\/implement\/submit/.test(r.url()) && r.method() === 'POST') a.submits.push({ body: r.postData() || '' }); });
