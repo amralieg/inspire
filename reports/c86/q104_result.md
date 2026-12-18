@@ -1,0 +1,7 @@
+# w104x / q104 REQ-104 (Build next: Build Now / Build custom)
+REQ-104 PASS-INDIRECT scratch/c98_q104 0ff89ebb9 (origin/dev head): already satisfied on dev by 1a6a6e12f (Build Now / Build custom), f563ab934 + 1d7a75135 (Build Now takes the free App name), 46f1a5f72 (pin tests). No code change on this branch.
+Evidence this session: test/ui/c47pin_REQ-104.test.mjs 2 of 2 pass on origin/dev 0ff89ebb9. Files of the feature (app/frontend/src/components/BuildNext.jsx, app/frontend/src/lib/implementWizard.js) are unchanged between build 503414f90 (the build walked live earlier) and 0ff89ebb9; the 6 files that differ are unrelated (implementRoutes.js, RunMetrics.jsx, 4 backend tests).
+Live proof is inherited from branch scratch/c98_q104r7 (my-gcp, App inspire-c98-q104, build 503414f90): laptop 1280x800 PASS (Build custom opens the wizard, 0 submits, 0 console errors); desktop 1440x900 PASS only INDIRECTLY (Build Now click made one build job from the App's settings, job 618526961212257; red Build Now vs outline Build custom seen in walk 5 and 6 screenshots; walker's own desktop PASS row was overwritten by a retry). Not re-walked here: the fixture session has no unbuilt sibling left, and a fresh walk needs a new multi-use-case built App; not done in this session.
+Open gap: no walker-recorded desktop PASS row exists. Not worked on: a fresh fixture and re-walk.
+D-33: created nothing in this session (no App, job, alert, dashboard or Genie space); q104r7 listed its own cleanup.
+DONE 0ff89ebb9
