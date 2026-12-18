@@ -488,13 +488,19 @@ const charWidthOf = (ch) => {
 const CHAR_WIDTHS = new Map(); // Perf (W86): the height model asks for the same few hundred characters millions of times on a 600 use case catalog
 const charWidth = (ch) => { let w = CHAR_WIDTHS.get(ch); if (w === undefined) { w = charWidthOf(ch); CHAR_WIDTHS.set(ch, w); } return w; };
 const SAFETY = 1.06;
+const WORD_WIDTHS = new Map();
 const ZOOM_MAX = 1.06;
 // Lines one text takes in a box of `width` px at `size` px (bold and capitals are wider; letter spacing adds per character).
 export function linesOf(text, size, width, { bold = false, upper = false, spacing = 0 } = {}) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (!s) return 0;
   const scale = size * (bold ? 1.08 : 1) * SAFETY;
-  const wordWidth = (w) => [...(upper ? w.toUpperCase() : w)].reduce((a, ch) => a + charWidth(ch) * scale + spacing, 0);
+  // Perf (REQ-806): a word's width is summed once per scale, spacing and case (the same sum, in the same order), as a catalog repeats its words.
+  const key = `${scale},${spacing},${upper}`;
+  let known = WORD_WIDTHS.get(key);
+  if (!known) { if (WORD_WIDTHS.size > 64) WORD_WIDTHS.clear(); known = new Map(); WORD_WIDTHS.set(key, known); }
+  if (known.size > 100000) known.clear();
+  const wordWidth = (w) => { let v = known.get(w); if (v === undefined) { v = [...(upper ? w.toUpperCase() : w)].reduce((a, ch) => a + charWidth(ch) * scale + spacing, 0); known.set(w, v); } return v; };
   const space = charWidth(' ') * scale + spacing;
   let lines = 1; let x = 0;
   for (const word of s.split(' ')) {
@@ -1097,6 +1103,7 @@ function vectorPdfSink() {
 }
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
+const LAYOUT_PASS = 16; // pages laid out in one browser pass (measured: 16 a pass is about a fifth faster than one)
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
   const pdf = layout ? vectorPdfSink() : null; // started first: it loads while the pages are cut
   await new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -1115,12 +1122,15 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
 
     await pdf.started;
     try {
-      for (const svg of svgs) {
-        const page = await layout(svg);
-        // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
-        page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
-        pdf.add(page); pages.push(page);
-        if (pages.length % 64 === 0) await pdf.flush();
+      // Perf (REQ-806): the browser lays out LAYOUT_PASS pages in one pass (pdfLayout many); a layout without it reads one page at a time.
+      const many = layout.many ?? (async (list) => { const got = []; for (const svg of list) got.push(await layout(svg)); return got; });
+      for (let at = 0; at < svgs.length; at += LAYOUT_PASS) {
+        for (const page of await many(svgs.slice(at, at + LAYOUT_PASS))) {
+          // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
+          page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
+          pdf.add(page); pages.push(page);
+          if (pages.length % 64 === 0) await pdf.flush();
+        }
       }
     } catch (e) { pdf.close(); throw e; } finally { layout.done?.(); }
     vector = await pdf.done(pages);

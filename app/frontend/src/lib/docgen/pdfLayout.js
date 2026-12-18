@@ -51,7 +51,7 @@ export function domLayout(doc = globalThis.document) {
   // Perf (W86): one hidden frame for every page of a build (a frame per page cost a document, a window and a style engine each); layout.done() removes it.
   let frame = null; let frameStyle = null; let frameCss = '';
   let ctx = null; let curFont = ''; let fontMetrics = null; let widths = null; // Perf (W86): one canvas for the frame's text widths, not one per page
-  async function layout(svg) {
+  const open = () => {
     if (!frame || !frame.isConnected) {
       frame = doc.createElement('iframe');
       frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${PAGE_W}px;height:${PAGE_H}px;border:0`;
@@ -61,22 +61,23 @@ export function domLayout(doc = globalThis.document) {
       frameStyle = d0.createElement('style'); d0.head.appendChild(frameStyle); frameCss = '';
       ctx = d0.createElement('canvas').getContext('2d'); curFont = ''; fontMetrics = new Map(); widths = new Map();
     }
-    try {
-      const fd = frame.contentDocument;
-      fd.body.replaceChildren();
+  };
+  // One page parsed into the frame's document (not yet in its body): its root, its charts and the style sheet it carries (null when it has none).
+  const mount = (svg, fd) => {
       const { text, css, charts } = cutPage(svg);
       const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
       const root = fd.adoptNode(parsed.getElementsByTagName('foreignObject')[0].firstElementChild);
       const chartOf = new Map([...root.getElementsByTagNameNS(SVG_NS, 'svg')].map((el, i) => [el, charts[i]]));
       // Perf (W86): every page carries the same style sheet; it is parsed once into the frame's head, and the page keeps an empty <style> so its child positions stay the same.
       const sheet = root.firstElementChild?.localName === 'style' ? root.firstElementChild : null;
-      if (sheet) {
-        const pageCss = css ?? sheet.textContent;
-        if (pageCss !== frameCss) { frameCss = pageCss; frameStyle.textContent = frameCss; }
-        sheet.textContent = '';
-      }
+      let pageCss = null;
+      if (sheet) { pageCss = css ?? sheet.textContent; sheet.textContent = ''; }
       root.style.cssText += `;position:absolute;left:0;top:0;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden`;
-      fd.body.appendChild(root);
+      return { root, chartOf, pageCss };
+  };
+  // The drawing operations of one page in the frame's body.
+  function read(root, chartOf) {
+      const fd = frame.contentDocument;
       const win = frame.contentWindow;
       const origin = root.getBoundingClientRect();
       const ops = [];
@@ -230,11 +231,32 @@ export function domLayout(doc = globalThis.document) {
       // REQ-623: each link's boxes (one per line it wraps over), for the PDF's link annotations.
       const links = [...root.querySelectorAll('a[href]')].flatMap((a) => [...a.getClientRects()].map((r) => ({ ...rel(r), url: a.getAttribute('href') })));
       return { w: PAGE_W, h: PAGE_H, ops, links };
+  }
+  // Perf (REQ-806): pages are laid out together: every page of a call is in the frame at once, each alone in its own wrapper (so it is still a first
+  // and only child) and all at the same place, so the browser lays them out in one pass, not one pass per page. A page whose style sheet differs from
+  // the frame's starts a new pass with its sheet.
+  async function many(svgs) {
+    open();
+    try {
+      const fd = frame.contentDocument;
+      const out = []; let held = [];
+      const pass = () => { for (const p of held) out.push(read(p.root, p.chartOf)); held = []; };
+      for (const svg of svgs) {
+        const p = mount(svg, fd);
+        if (p.pageCss !== null && p.pageCss !== frameCss) { pass(); frameCss = p.pageCss; frameStyle.textContent = frameCss; }
+        if (held.length === 0) fd.body.replaceChildren();
+        const wrap = fd.createElement('pdf-page'); wrap.appendChild(p.root); fd.body.appendChild(wrap);
+        held.push(p);
+      }
+      pass();
+      return out;
     } catch (e) {
       layout.done();
       throw e;
     }
   }
+  async function layout(svg) { return (await many([svg]))[0]; }
+  layout.many = many;
   layout.done = () => { frame?.remove(); frame = null; };
   return layout;
 }
