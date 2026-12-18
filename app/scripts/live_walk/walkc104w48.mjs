@@ -32,6 +32,23 @@ const rows = {
       return c.failures;
     },
   },
+  590: {
+    id: 'REQ-590', title: 'step-results reports first_use_case_at once a use case landed', needs: ['session'],
+    route: (a) => `/#/monitor/${a.session}`,
+    // the monitor page calls GET /api/inspire/step-results; reload with a listener and keep that response body.
+    async steps(page) {
+      const got = new Promise((resolve) => page.on('response', async (r) => { if (/\/api\/inspire\/step-results/.test(r.url()) && r.status() === 200) resolve(await r.json().catch(() => null)); }));
+      await page.reload();
+      page.__sr = await Promise.race([got, page.waitForTimeout(30000).then(() => null)]);
+      await page.waitForTimeout(2000);
+    },
+    async expect(page) {
+      const c = checks(); const j = page.__sr;
+      c.ok(!!j, 'no step-results response seen');
+      c.ok(j && typeof j.first_use_case_at === 'string' && !Number.isNaN(Date.parse(j.first_use_case_at)), `first_use_case_at is ${JSON.stringify(j && j.first_use_case_at)}`);
+      return c.failures;
+    },
+  },
 };
 const spec = rows[process.argv[process.argv.indexOf('--row') + 1]];
 main(spec, import.meta.url);
