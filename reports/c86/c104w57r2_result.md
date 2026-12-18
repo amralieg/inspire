@@ -10,3 +10,9 @@ c104w57r2: installer run 782747880378908 TERMINATED:SUCCESS on my-uae; App inspi
 Setup wizard skipped PASS: smoke walk run 764858571861961 (walks/c104w57r2smoke_20261218T221245Z), home page loads directly at 1440x900 and 1280x800 (light, dark), 8 cells PASS, 0 console errors, 0 4xx/5xx. Served asset index-BWby2VSo.js equals the built dist asset of the release.
 Grants on amrali_wwi (scratch catalog): App SP USE CATALOG, USE SCHEMA, SELECT, READ METADATA; walk identity USE CATALOG, BROWSE, USE SCHEMA, SELECT, READ VOLUME.
 Journey start walk (4 tables of amrali_wwi.sales, launches Discover) submitted: run 952394185437915 (walks/c104w57r2j_20261218T221427Z).
+Journey start walk run 952394185437915 TERMINATED:SUCCESS: J01, J02, W01-W09, M01 PASS at 1440x900, 0 console errors, 0 4xx/5xx; served asset index-BWby2VSo.js; value/totals and value/answers 200. Discover launched: session 1797632216208220473, run 196586617881225 (my-uae, 22:17Z).
+REQ-1170 WAITING needs finished Discover run 196586617881225 before mvp.mjs B01-B06
+REQ-1177 WAITING needs finished Discover run 196586617881225 before walk_o.mjs R515_value_totals
+REQ-1197 WAITING needs finished Discover run 196586617881225 before the Build MVP walk for REQ-004 and REQ-022
+D-33 pending: delete App inspire-c98-c104w57r1 (my-uae), App inspire-c98-c104w57 (my-gcp), installer jobs and MVP build jobs after the walks.
+WAITING 196586617881225 my-uae when TERMINATED:SUCCESS: with App https://inspire-c98-c104w57r1-3642885996758754.14.azure.databricksapps.com and session 1797632216208220473, submit via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks, '--' before walk args) at --vp desktop and laptop: mvp.mjs (B01-B06, --session), walk_o.mjs (--session, R515_value_totals, --vps desktop,laptop); REQ-004 and REQ-022 need a Measure editor and MVP scope row after B05 in mvp.mjs (none exists); then D-33 cleanup
