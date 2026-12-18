@@ -1837,6 +1837,25 @@ function registerImplementRoutes(app, deps) {
     return Boolean(page && typeof page.set_aside === 'string' && page.set_aside);
   }
 
+  // REQ-1457: an alert emails only workspace users, and the agent refuses any other recipient only after the rest of the MVP is built.
+  // Ask the workspace now. A lookup that fails stays silent (the agent still checks); a recipient the live alert already has is kept.
+  async function unknownAlertRecipients(req, spec, history) {
+    const asked = [...new Set((spec.outputs?.alert ? spec.outputs.alert_recipients || [] : []).map((e) => String(e).trim()).filter(Boolean))];
+    if (!asked.length || !req.dbToken) return [];
+    let kept = [];
+    try { kept = (JSON.parse(I.previousBuilt(history)?.spec_json || '{}').outputs?.alert_recipients || []).map((e) => String(e).toLowerCase()); } catch { /* none kept */ }
+    const unknown = [];
+    await Promise.all(asked.filter((e) => !kept.includes(e.toLowerCase())).map(async (email) => {
+      try {
+        const got = await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/preview/scim/v2/Users?filter=${encodeURIComponent(`userName eq "${email.replace(/["\\]/g, '')}"`)}&attributes=userName,active`);
+        if (!got.ok) return;
+        const found = (got.data.Resources || []).some((r) => r.active !== false && String(r.userName || '').toLowerCase() === email.toLowerCase());
+        if (!found) unknown.push(email);
+      } catch { /* the agent checks again */ }
+    }));
+    return asked.filter((e) => unknown.includes(e));
+  }
+
   async function prepareSubmission(req) {
     const { sid, warehouseId, inspire_database, catalog, schema, raw, history, legacyAccess, asked } = await askedSpec(req);
     const scopeIssues = I.firstRunScopeIssues(history, asked);
@@ -1862,6 +1881,8 @@ function registerImplementRoutes(app, deps) {
     if (policyIssues.length) throw I.badRequest(policyIssues.join(' '));
     const kpiIssues = I.implementKpiTargetProblems(raw, I.implementKpiOptions(useCase, history), history);
     if (kpiIssues.length) throw I.badRequest(kpiIssues.join('; '));
+    const unknownRecipients = await unknownAlertRecipients(req, spec, history);
+    if (unknownRecipients.length) throw I.badRequest(I.alertRecipientsRefusal(unknownRecipients));
     const keyRef = I.resultKeyRef(spec, useCase);
     if (keyRef) {
       const read = req.dbToken
