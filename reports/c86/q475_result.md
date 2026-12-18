@@ -1,0 +1,2 @@
+REQ-475 on origin/dev 0fe260dd3: already satisfied by prior fixes 72dbe6b75 (App model calls fall back to Unity Gateway system.ai models), 792f917be (formula line per driver, no stale amount, help shown) with tests 69cc48893 (appModelsGateway G1-G6) and 792f917be; both test files pass locally on this checkout (6/6 and 6/6). Live walk on my-adp: pending install.
+WAITING install my-adp build and install scratch App inspire-c98-q475, then walk
