@@ -5,6 +5,8 @@ export const spec = {
   id: 'REQ-512e', title: 'Review list: no Domain or MVP-status column; Build MVP and Generate docs columns', needs: [],
   route: () => '/',
   async steps(page) {
+    const start = page.getByRole('button', { name: 'Get Started' }).first();
+    if (await start.isVisible().catch(() => false)) await start.click({ timeout: 30000 });
     await page.getByRole('button', { name: /Open the demo/ }).first().click({ timeout: 60000 });
     await page.locator('[data-use-case-row]').first().waitFor({ timeout: 90000 });
     this.assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[href*="assets"]')].map((e) => e.getAttribute('src') || e.getAttribute('href')));
