@@ -1,0 +1,98 @@
+{
+ "walk": "journey-mvp",
+ "session": "1797629658131858106",
+ "app": "https://inspire-c98-c104w40s-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-18T21:56:33.441Z",
+ "rows": [
+  {
+   "id": "B01_list_build_mvp",
+   "title": "Review list shows a Build MVP button",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B01_list_build_mvp_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "seconds": 15
+  },
+  {
+   "id": "B02_wizard",
+   "title": "Build MVP wizard opens and steps through (Identify Signup Weeks with Abnormal Churn)",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B02_wizard_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "seconds": 33
+  },
+  {
+   "id": "B03_start",
+   "title": "Start Use Case MVP with Genie",
+   "viewport": "desktop",
+   "theme": "light",
+   "shot": "shots/B03_start_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS",
+   "seconds": 7
+  },
+  {
+   "id": "B04_open_mvp",
+   "title": "MVP builds and the row offers Open MVP",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "MVP cell ended as \"Rebuild MVP\"",
+   "shot": "shots/B04_open_mvp_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "seconds": 2457
+  },
+  {
+   "id": "B05_mvp_page_data",
+   "title": "The Open MVP page renders the built use case data, not an empty shell",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B05_mvp_page_data_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "seconds": 2
+  },
+  {
+   "id": "B06_mvp_assets_green",
+   "title": "The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state",
+   "viewport": "desktop",
+   "theme": "light",
+   "rag": "FAIL",
+   "cause": "Open MVP did not reach a build page: undefined",
+   "shot": "shots/B06_mvp_assets_green_desktop_light.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "seconds": 2
+  }
+ ],
+ "meta": {
+  "session": "1797629658131858106",
+  "buildButtons": 4,
+  "uc": "Identify Signup Weeks with Abnormal Churn",
+  "wizardText": "START USE CASE MVP WITH GENIE / Identify Signup Weeks with Abnormal Churn / Details / Domain Customer / Subdomain Customer Profiles / Technique Anomaly Detection / 1. How to build / 2. What / 3. Look / 4. Build / Step 4 of 4 / Step 4 of 4 / go/inspire found 500 rows to work with in vibe_dryrun_smoke_v2.c104w40sr1_fx.customers. / The MVP: Genie Agent, App, the result table and the notebook that fil",
+  "afterStart": "go/inspire / v1.6.2-rc.9 / 01 / Start / 02 / Monitor / 03 / Review / 04 / Build / 05 / Run / Live walk / inspire_test_nonadmin / AI: ready / Review / THIS RUN / Live walk Use Cases Catalog / Live walk / · Completed Dec 18, 2026 21:47 / Latest Run / · / Refresh / Download / AVG GO/INSPIRE SCORE / 6.6",
+  "mvpCell": "Rebuild MVP"
+ },
+ "finished": "2026-12-18T22:38:28.757Z"
+}
