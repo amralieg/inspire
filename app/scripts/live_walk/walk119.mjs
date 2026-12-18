@@ -14,7 +14,8 @@ export const spec = {
     // pick the tables through the catalog browser
     const browse = page.getByRole('button', { name: /Browse catalogs|Hide catalog browser/ }).first();
     if (/Browse catalogs/.test(await browse.innerText())) await browse.click();
-    const pick = async (label) => { const l = page.locator('[data-picker-list] label', { hasText: new RegExp(`^\\s*${label}\\s*$`) }).first(); await l.waitFor({ state: 'visible', timeout: 60000 }); await l.locator('input[type=checkbox]').check({ timeout: 8000 }); await page.waitForTimeout(1500); };
+    // the picker rows are buttons (title = name), not labels with a checkbox
+    const pick = async (label) => { const b = page.locator('[data-picker-list] button[title]').filter({ hasText: new RegExp(`^\\s*(?:[\\w-]+\\.)*${label}\\s*$`) }).first(); await b.waitFor({ state: 'visible', timeout: 60000 }); await b.click({ timeout: 8000 }); await page.waitForTimeout(1500); };
     await pick(a.catalog); await pick(a.schema);
     for (const t of String(a.tables).split(',').filter(Boolean)) await pick(t);
   },
