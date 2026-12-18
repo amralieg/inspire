@@ -1,0 +1,2 @@
+REQ-1467 BLOCKED-PROOF root cause fixed in 3fe2e814c: runs 340758707681659 passed not_applicable=["fdr_alpha"] (a test setting), 1016490778899073 formula named value_at_stake; prompt rules now name the allowed widgets and forbid the self-reference; test v148_record_ai_fields_test fails on dev, passes after
+WAITING none generation run submitted yet: next step is install on scratch App and run one use case on my-gcp
