@@ -1,2 +1,0 @@
-REQ-1389 PARTIAL scratch/c98_q1389: GET /api/inspire/sessions read the run currencies after the visibility checks (one extra serial warehouse round); now read in the same round (fail-first test startingSessions.test.js "REQ-1389": fails on dev 5f408c3c5, passes on branch). Cold-load time NOT yet measured live; run-figures and value/case-plan not yet profiled. Bar 3000 ms unproven.
-WAITING install my-adp build inspire-c98-q1389 then measure R01/R03 cold load
