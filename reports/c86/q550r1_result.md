@@ -1,0 +1,5 @@
+REQ-550 step 1: origin/dev already satisfies the row. Fix 5385189f0 (c23_value_void 98e8ad4a9, REQ-544 five-step audit) is an ancestor of origin/dev 4b8715de2; pin test a8300ba4f is on dev too.
+Pin test app/frontend/test/ui/req546_547_550_pins.ui.test.mjs run locally on origin/dev 4b8715de2: REQ-550 test (ramp page no void, footer in view, steps Data/Kinds/Each kind/Value story/Terms and accept) PASS (3/3 pass, 0 fail).
+Live walk on my-aws: building scratch release v1.6.2-rc.5 (dry run) for App inspire-c98-q550; in progress.
+REQ-550 PASS-PENDING: origin/dev satisfies the row (fix 5385189f0, pin test passes); scratch release v1.6.2-rc.5 dry build leak scan 0 hits, installer run 817908794680393 submitted on my-aws for App inspire-c98-q550 (rcset ~/rcset_q550r1.json, work ~/c98w/q550r1/it)
+WAITING 817908794680393 my-aws when the installer run succeeds: confirm App inspire-c98-q550 is up, then walk the Ramp and cost page at 1440x900 and 1280x800 (screenshots, 0 console errors), then delete the App and installer assets (D-33)
