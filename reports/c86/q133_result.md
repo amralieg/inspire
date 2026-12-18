@@ -1,3 +1,3 @@
 REQ-133 FIXED scratch/c98_q133 afa25caf1 already satisfied on origin/dev: fix landed in 44e1a77bc (shell_sql.fit_text_limits, called at inspire_lib.py:71075 before publish) with regression test b8612ba06 (c52_i43_untested_bugs_test.py::test_req_133_...). Re-run at afa25caf1: c52_i43_untested_bugs_test.py + v232_text_limit_fit_test.py = 26 passed (needs pytest + sqlglot). No code change needed.
 REQ-133 NOT-WALKABLE the trigger is a model-generated page question over 240 characters in an MVP build's last Genie round; the UI cannot force it, so the passing fail-first tests (incl. v232 last-round publish test with a 300-char question) are the proof. Ledger also says walked live in rc.10. No Apps, jobs or other assets created, nothing to delete (D-33).
-DONE 16986bd8e
+DONE c85a83ecc
