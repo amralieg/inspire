@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -63,4 +63,9 @@ test('C79-JOURNEY-RED must-fail: a Next that stays disabled fails in the limit a
 });
 test('C79-JOURNEY-RED must-keep: an enabled Next returns at once', async () => {
   assert.equal(await expectOn(spec(async (p) => { await waitNextEnabled(p, p.getByRole('button', { name: 'Next' }), 'data', 300); return true; }), '<button>Next</button>'), true);
+});
+
+test('REQ-669: expansions lists every distinct catalog and schema of --tables, not only the first table', () => {
+  assert.deepEqual(expansions(['samples.nyctaxi.trips', 'samples.tpch.orders']), { cats: ['samples'], schemas: ['samples.nyctaxi', 'samples.tpch'] });
+  assert.deepEqual(expansions(['a.s.t1', 'a.s.t2']), { cats: ['a'], schemas: ['a.s'] });
 });
