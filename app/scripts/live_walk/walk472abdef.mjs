@@ -39,6 +39,9 @@ for (const viewport of ['desktop', 'laptop']) {
     await page.getByRole('checkbox', { name: UC }).first().waitFor({ timeout: 90000 }); await settle(page, 3000);
     // (f) first: the list
     const mf = mark(ctx.log); const f = base('f'); f.servedAssets = served; f.hashMatch = hashMatch;
+    // REQ-510 L5: the Value filter sits behind the Advanced (More filters) button
+    const adv = page.getByRole('button', { name: /^Advanced/ }).first();
+    if ((await adv.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await adv.click(); await settle(page, 800); f.clicks.push('Advanced'); }
     const sel = page.getByRole('combobox', { name: 'Value', exact: true }).first();
     const opts = await sel.locator('option').allInnerTexts().catch(() => []); f.options = opts;
     const n = {};
