@@ -1,0 +1,8 @@
+step1 origin/dev already satisfies the code half of REQ-594h: merge 45e19a3ef (0dd4b29d8) autoValueItems queues every use case with no value, table or not; test/r594_autoValue.test.mjs T-594-h-01 and h-02 PASS on origin/dev bcadfff59 (6/6).
+step3 live proof on my-adp: starting build and install of scratch App inspire-c98-q594h.
+note q594h's install died after upload (no run id, no App). q594hr1 resubmitted from the staged dry-run release v1.6.2-rc.9 (origin/dev bcadfff59) on my-adp: installer run 183699955195564, scratch App inspire-c98-q594h. Delete the App after the walk (D-33).
+step3 installer run 183699955195564 SUCCESS on my-adp: scratch App inspire-c98-q594h RUNNING (build v1.6.2-rc.9 from origin/dev bcadfff59).
+J01-M01 PASS journey start phase (run 1114872883699655, my-adp): 12 rows PASS, 0 console errors, no 4xx/5xx, tables samples.tpch.orders and samples.tpch.customer; Discover launched, session 1797579822614344838, run 219197148238105.
+added app/scripts/live_walk/walk594h.mjs (row REQ-594h: no 'Calculate value' left, 'Edit value' shown) and its dry-run test walk594h.test.mjs (dry run needs playwright from app/frontend, absent on this worker: node --check only; coordinator CI runs it).
+Apps to delete after the walk (D-33): inspire-c98-q594h (my-adp). Workspace folder /Workspace/Shared/c98q594hr2 holds walk output.
+WAITING 219197148238105 my-adp when the Discover run is TERMINATED, submit_walk.py --profile my-adp --app https://inspire-c98-q594h-7405617889454112.12.azure.databricksapps.com --base /Workspace/Shared/c98q594hr2 walk594h.mjs q594hr2walk -- --session 1797579822614344838 (1440x900 and 1280x800, shots per viewport), record REQ-594h PASS|FAIL, delete the App with owned_cleanup.py, report DONE
