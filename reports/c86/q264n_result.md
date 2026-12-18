@@ -1,0 +1,8 @@
+# q264n result (REQ-264, continuation of q264s and q264sr1)
+
+- Step 1: ledger row REQ-264 on origin/dev 86ad7a2fa is OPEN / HANDOFF (High). Already on dev: the fix (63622dc3d test, 4ad5700d2 agent, 79e5f634c bundle): page, dashboard and alert checks read one companion list (implement_written_reads, 5 sites in the notebook); an unwritten companion is named. Missing: nothing in code; only a live walk of the N06-U01 segment page.
+- Step 2: no code change (the code is on dev; a new fix would have no failing test).
+- Tests on this branch (dev 86ad7a2fa): fx71_segment_companions_test.py + rc2_fix_segment_companion_test.py + rc2_fix_cards_projection_test.py = 21 passed (needs sqlglot; without it 5 fx71 tests fail on ModuleNotFoundError, an environment gap, not a regression). noCompanyNames test exit 0; notebook copies cmp equal; bundle script leaves no diff.
+- Step 3: REQ-264 1440x900 NOT-WALKED (not a PASS). REQ-264 1280x800 NOT-WALKED (not a PASS). Why: N06-U01 is produced only by a full discovery plus MVP build (hours, no guaranteed id); a fresh install has no use case to open. I did not repeat the install: q264sr1 already installed this logic (run 614408246754653, my-uae) and found the same. Evidence instead: the 21 tests above, and q264sr1's install-level smoke walk (run 7128947091283, PASS at 1440x900 and 1280x800, 0 console errors; that was a different build, 0ff89ebb9, not dev head). No App, job or dashboard was created by this session, so there is nothing to delete (D-33).
+- Not done: no screenshot named REQ-264; no live proof on a segmentation run. To close it live, run a segmentation use case end to end on a scratch App and open its segment page.
+DONE 4b4c276b0
