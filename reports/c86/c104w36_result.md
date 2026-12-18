@@ -7,10 +7,5 @@ Installer run 778387449102179 submitted 20:29:39Z (my-aws).
 
 Created for D-33 cleanup: App inspire-c98-c104w36, installer job run 778387449102179 and its workspace folder, schema(s) the installer makes in amr_ali_cat.
 
-REQ-461 BLOCKED not yet walked (install running)
-REQ-462 BLOCKED not yet walked (install running)
-REQ-463 BLOCKED not yet walked (install running)
-REQ-464 BLOCKED not yet walked (install running)
-REQ-465 BLOCKED not yet walked (install running)
 
 WAITING 778387449102179 my-aws when it ends: check the run result and that the setup wizard is skipped on App inspire-c98-c104w36, then walk the five rows at 1440x900 and 1280x800, write each row's line, D-33 cleanup, DONE
