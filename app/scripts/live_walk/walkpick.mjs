@@ -6,6 +6,12 @@ export const tablesToTick = (tables, unreadable = '') => {
   const skip = String(unreadable || '').split(',').filter(Boolean);
   return tables.filter((t) => !skip.some((u) => t === u || t.split('.').pop() === u));
 };
+// REQ-669: the Data step lists each schema collapsed, so every distinct catalog and catalog.schema among --tables must be expanded, not only the first table's (a second schema's tables were never listed).
+export const expansions = (tables) => {
+  const cats = [...new Set(tables.map((t) => t.split('.')[0]))];
+  const schemas = [...new Set(tables.map((t) => t.split('.').slice(0, 2).join('.')))];
+  return { cats, schemas };
+};
 // C93-W03-PICK-TIMEOUT: the grid renders a checkbox only for a row both the walk identity and the App can read, so a missing checkbox is
 // named by its row state (data-grid-state: person = the walk identity cannot read it, app = the App cannot) instead of a bare 20 s timeout.
 const PICK_MS = () => Number(process.env.WALK_PICK_MS || process.env.WALK_VISIBLE_MS) || 60000; // schema children load after Expand
