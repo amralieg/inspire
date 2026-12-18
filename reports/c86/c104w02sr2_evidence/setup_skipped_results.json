@@ -1,0 +1,33 @@
+{
+ "walk": "SETUP-SKIP",
+ "title": "Installed App skips the Setup Wizard",
+ "app": "https://inspire-c98-c104w02s-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-18T20:23:39.552Z",
+ "rows": [
+  {
+   "id": "SETUP-SKIP_desktop",
+   "viewport": "desktop",
+   "title": "Installed App skips the Setup Wizard",
+   "failures": [],
+   "shot": "shots/SETUP-SKIP_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "SETUP-SKIP_laptop",
+   "viewport": "laptop",
+   "title": "Installed App skips the Setup Wizard",
+   "failures": [],
+   "shot": "shots/SETUP-SKIP_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-18T20:23:53.451Z"
+}
