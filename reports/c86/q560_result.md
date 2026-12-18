@@ -1,0 +1,2 @@
+REQ-560 PARTIAL 4b8715de2 origin/dev already carries the refresh work (demos re-recorded 91511c793/e394b6014, brotli bundles 9b92f2a8d, kinds-retail re-record c244b49d4, demo bar shows recorded build 4f9e78da4, open-the-demo 404 probe 3fbcb85bb); live acceptance walk on my-aws pending.
+WAITING install my-aws scratch App inspire-c98-q560 (release v1.6.2-rc.9 dry-run build of 4b8715de2 assembling) then walk Open the demo at 1440x900 and 1280x800
