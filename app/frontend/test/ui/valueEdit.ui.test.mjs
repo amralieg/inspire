@@ -96,3 +96,18 @@ test('B9: the box fits a 1280x800 window with no sideways scroll, and no new com
     for (const m of text.matchAll(/(?:w|min-w)-\[(\d+)px\]/g)) assert.ok(Number(m[1]) <= 1200, `${file} has ${m[0]}`);
   }
 });
+
+// REQ-770: the value box Edit looks exactly like the use case name Edit (same size, colour and icon-only face); the Edit button keeps its name and opens the box.
+test('REQ-770: the value Edit is the same control as the name Edit (size, colour, no text) and still opens the value box', async () => {
+  const { ui, card, page } = await openCard(mountWith());
+  try {
+    const row = page.locator('[data-use-case-row]').filter({ hasText: 'Predict churn' });
+    const face = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), color: getComputedStyle(el).color, text: el.innerText.trim(), icon: el.querySelectorAll('svg').length }; });
+    const value = await face(row.locator('[data-value-edit]'));
+    const name = await face(row.getByRole('button', { name: /^Rename / }));
+    assert.deepEqual(value, name, 'value Edit equals name Edit');
+    assert.equal(value.text, '', 'icon only, no "Edit" word');
+    await card.getByRole('button', { name: 'Edit value' }).click(); // must-keep: still named and working
+    await page.getByRole('button', { name: 'Recalculate' }).waitFor();
+  } finally { await ui.close(); }
+});
