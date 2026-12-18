@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan, discoveryParams, postJoined } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, discoveryParams, postJoined, grantResultsFolder } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -57,4 +57,12 @@ test('must fail before the fix: a 202 launch_pending is asked again and the walk
   const r = await postJoined(async () => (++n < 3 ? { status: 202, json: { launch_pending: true, retry_after_ms: 1 } } : { status: 200, ok: true, json: { run_id: 7 } }), { sleep: async () => {} });
   assert.equal(n, 3); assert.equal(r.json.run_id, 7);
   assert.equal((await postJoined(async () => ({ status: 500, json: {} }), { sleep: async () => {} })).status, 500);
+});
+
+test('must fail before the fix: the results folder is granted to the App SP before discovery (403 otherwise); no --app-sp means no grant', async () => {
+  const calls = [];
+  await grantResultsFolder({ 'app-sp': 'sp1', out: '/Workspace/r' }, async (x) => calls.push(x));
+  await grantResultsFolder({ 'app-sp': 'sp1', out: '/Workspace/r', 'grant-folder': '/Workspace/g' }, async (x) => calls.push(x));
+  assert.equal(await grantResultsFolder({ out: '/Workspace/r' }, async () => assert.fail('no grant without --app-sp')), null);
+  assert.deepEqual(calls, [{ appSp: 'sp1', folder: '/Workspace/r' }, { appSp: 'sp1', folder: '/Workspace/g' }]);
 });

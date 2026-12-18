@@ -1,10 +1,11 @@
 // REQ-800: the scripted live lifecycle lane. Runs the plan in lifecyclePlan.mjs against an installed App, as the walk SP, in one serverless job:
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
-// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
+// Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90] [--app-sp <App SP client id>: CAN MANAGE on the results folder first]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, postJoined } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, postJoined, grantResultsFolder } from './lifecyclePlan.mjs';
+import { grantAppFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,6 +46,7 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
+    try { await grantResultsFolder(a, grantAppFolder); } catch (e) { return fail(String(e.message)); }
     const body = { params: discoveryParams({ business: a.business, db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: a.out }) };
     const l = await postJoined(() => api('POST', '/api/run', body));
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
