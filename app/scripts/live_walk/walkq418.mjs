@@ -23,6 +23,14 @@ async function openWhere(page, a, uc) {
   const body = res ? await res.json().catch(() => null) : null;
   await page.locator('[data-wizard-body]').first().waitFor({ state: 'visible', timeout: 60000 });
   await lib.settle(page, 2500);
+  // The wizard opens on "How should I build the App?"; the step bar stays on "Loading the steps..." until a choice is made and Next is pressed.
+  const adv = page.locator('[data-build-choice="advanced"] input').first();
+  if (await adv.count()) {
+    await adv.check();
+    await page.getByRole('button', { name: /^Next/ }).first().click();
+    await page.locator('ol[aria-label="Steps"]').first().waitFor({ state: 'visible', timeout: 60000 });
+    await lib.settle(page, 2500);
+  }
   const ids = await stepIds(page);
   const where = page.locator('[data-step-go="where"]').first();
   if (await where.count()) { await where.click(); await lib.settle(page, 1500); }
