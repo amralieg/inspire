@@ -19,11 +19,12 @@ export const spec = {
     const dlg = page.locator('[role=dialog]');
     await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).first().waitFor({ timeout: 60000 });
     const rows = page.locator('div, li, article').filter({ has: page.getByRole('button', { name: /^(Re)?build MVP/i }) });
+    if (!a.uc) { const q = page.getByPlaceholder(/Search use cases/); await q.fill(a.q || 'forecast'); await page.waitForTimeout(3000); }
     const titles = await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).evaluateAll((es) => es.map((e) => e.getAttribute('aria-label').replace(/^Select /, '')));
     a.titles = titles;
-    const uc = a.uc || titles.find((t) => /forecast/i.test(t));
+    const uc = a.uc || titles[0];
     a.chosen = uc || '';
-    if (!uc) throw new Error(`no Forecasting use case among: ${titles.join(' | ')}`);
+    if (!uc) throw new Error(`no use case matches the search among: ${titles.join(' | ')}`);
     const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${uc}`, exact: true }) }).filter({ has: page.getByRole('button', { name: /^(Re)?build MVP/i }) }).last();
     await row.getByRole('button', { name: /^(Re)?build MVP/i }).first().click();
     await dlg.waitFor({ state: 'visible', timeout: 30000 });
