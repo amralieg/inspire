@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, expandSchema, tablesToTick, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -63,4 +63,13 @@ test('C79-JOURNEY-RED must-fail: a Next that stays disabled fails in the limit a
 });
 test('C79-JOURNEY-RED must-keep: an enabled Next returns at once', async () => {
   assert.equal(await expectOn(spec(async (p) => { await waitNextEnabled(p, p.getByRole('button', { name: 'Next' }), 'data', 300); return true; }), '<button>Next</button>'), true);
+});
+// REQ-1170: two schemas end in "fx" (fx and c98_wmvp2_fx); the Expand button must match the named schema only.
+const schemaGrid = '<button aria-label="Expand cat.c98_wmvp2_fx">a</button><button aria-label="Expand cat.fx">b</button><button aria-label="Expand cat.fx_old">c</button>';
+test('REQ-1170 must-fail: the old suffix pattern resolves to 2 buttons (strict mode violation)', async () => {
+  assert.equal(await expectOn(spec((p) => p.getByRole('button', { name: /Expand .*fx$/ }).count()), schemaGrid), 2);
+});
+test('REQ-1170 must-keep: expandSchemaName picks exactly the named schema', async () => {
+  assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').count()), schemaGrid), 1);
+  assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').getAttribute('aria-label')), schemaGrid), 'Expand cat.fx');
 });

@@ -3,7 +3,7 @@
 // Args: --session <id> (finished Discover run for monitor/review) [--cells desktop_light,phone_dark,...] (default all 6). Labels copied from journey.mjs.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
-import { UC_SELECT } from './walkpick.mjs';
+import { UC_SELECT, expandSchemaName } from './walkpick.mjs';
 
 const a = args();
 const out = a.out;
@@ -90,7 +90,7 @@ async function screens(ctx) {
   await row(ctx, 'w03_data', 'Wizard: Data step, pick the 3 scratch tables', async () => {
     await next(); await page.locator('[data-wiz-kind=choose]').click(); await settle(page, 3000);
     await page.getByRole('button', { name: `Expand ${TABLES[0].split('.')[0]}`, exact: true }).click({ timeout: 90000 }); await settle(page, 3000);
-    await page.getByRole('button', { name: new RegExp(`Expand .*${TABLES[0].split('.')[1]}$`) }).click({ timeout: 120000 }); await settle(page, 3000);
+    await page.getByRole('button', { name: expandSchemaName(TABLES[0].split('.')[1]) }).click({ timeout: 120000 }); await settle(page, 3000);
     for (const t of TABLES) await page.getByRole('checkbox', { name: t, exact: true }).check();
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
