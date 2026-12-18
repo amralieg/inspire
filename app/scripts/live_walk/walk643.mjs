@@ -10,6 +10,9 @@ export const spec = {
     const dialog = () => page.getByRole('dialog').first();
     const next = () => dialog().getByRole('button', { name: 'Next', exact: true });
     const until = async (fn, what, ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn().catch(() => false)) return; await page.waitForTimeout(500); } throw new Error(`timeout: ${what}`); };
+    // /#/home is the landing page: Get Started opens Runs (Choose), where Start New Discovery opens the wizard.
+    const getStarted = page.getByRole('button', { name: 'Get Started' }).first();
+    if (await getStarted.isVisible().catch(() => false)) await getStarted.click({ timeout: 20000 });
     await page.locator('[data-start-new]').first().click({ timeout: 30000 });
     await dialog().waitFor({ timeout: 20000 });
     const data = () => dialog().locator('[data-wiz-step="data"]');
