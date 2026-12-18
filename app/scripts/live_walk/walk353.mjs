@@ -5,6 +5,11 @@ export const spec = {
   id: 'REQ-353', title: 'Data groups step: no one-value column offered as a Grouping choice', needs: ['session', 'uc', 'onevalue'],
   route: (a) => `/#/build/${a.session}/${a.uc}`,
   async steps(page) {
+    // The Build page only lists the use case; the Data groups step lives in the wizard that "Start Use Case MVP with Genie" (or Build custom) opens.
+    const open = page.locator('[data-build-custom], button:has-text("Start Use Case MVP with Genie")').first();
+    await open.waitFor({ state: 'visible', timeout: 90000 });
+    await open.click();
+    await page.locator('[data-step-go]').first().waitFor({ timeout: 60000 });
     const fs = page.locator('[data-scope-part=grouping]');
     for (let i = 0; i < 14 && !(await fs.count()); i++) {
       const go = page.locator('[data-step-go=grouping]');

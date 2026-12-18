@@ -34,3 +34,9 @@ test('REQ-353: the Data groups walker opens the Build page of the use case (#/bu
   assert.equal(link.sessionId, '123');
   assert.equal(link.useCaseId, 'AI001UC001');
 });
+test('REQ-353: the Data groups walker opens the wizard from the Build page before looking for the step', async () => {
+  const { spec } = await import('../walk353.mjs');
+  const src = spec.steps.toString();
+  assert.match(src, /Start Use Case MVP with Genie/);
+  assert.ok(src.indexOf('Start Use Case MVP with Genie') < src.indexOf('data-scope-part=grouping'), 'the wizard must be opened first');
+});
