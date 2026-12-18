@@ -39,4 +39,4 @@ Continuation q292r1sr13: run 296726546124951 ended INTERNAL_ERROR only because t
 REQ-292 PASS ddc2c962c wizard First run line 'First run covers 88,382 records in 1 whole group' (step 5) equals Review/Plan scope text 'First run: 88,382 records in 1 whole group' at 1440x900 and 1280x800; build v1.6.2-rc.9-dry from afa25caf1, App https://inspire-c98-q292-3642885996758754.14.azure.databricksapps.com, walk run 296726546124951 on my-uae, shots/REQ-292-FIRSTRUN_desktop.png and _laptop.png in the results folder.
 Caveat: both rows still logged 18-20 console errors, all GET /api/inspire/value/totals 500 (kpi_baseline missing in a summary table). That is REQ-138, already fixed on origin/dev (92b9bc568, merged 9539817a0) after this build; the build predates it. No code change here; origin/dev has no change to any 'First run' text since afa25caf1 (git diff -S 'First run' empty).
 D-33: App inspire-c98-q292 deleted on my-uae (state DELETING at 17:0xZ). Scratch grants/schemas made by earlier continuations on the scratch source catalog were not dropped (not owned by this session; listed for the coordinator).
-DONE 1de9ce882
+DONE 1ab613140
