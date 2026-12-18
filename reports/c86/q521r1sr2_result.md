@@ -7,4 +7,4 @@ REQ-521-start-picker FAIL build 416744a41 (served asset index-BWby2VSo.js = rele
 REQ-521-installer-advanced-pick NOT-WALKABLE the pick is a notebook widget (99_advanced_data_catalogs_inspire_may_read, 'Create new catalog _inspire_ai') in the installer job, not a browser page; the release inspire_installer.py of 416744a41 contains it, install run 918861815468316 SUCCESS on my-aws; test app/installer/test/test_req521_installer.py not run here (no pytest on worker), coordinator CI runs it.
 Cleanup D-33: deleted App inspire-c98-q521r1s and my workspace folder c98q521r1sr2; created no jobs or schemas of my own (installer used the existing shared _inspire schema, left alone).
 Files added: app/scripts/live_walk/walk521.mjs (new row walk; no dry-run test, no product code change).
-DONE e65389363
+DONE 0e4b4c01d
