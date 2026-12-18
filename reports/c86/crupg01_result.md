@@ -1,0 +1,8 @@
+# crupg01 result (REQ-UPG-01, Critical)
+Branch scratch/c98_crupg01 from origin/dev 6f5923feb. No code change: dev already carries the fixes (24 commits name REQ-UPG-01), so no app commit.
+REQ-UPG-01 ALREADY-ON-DEV 6f5923feb backend/test/upgradeV160.test.js (6 tests: manager sees unknown-launcher/empty-scope v1.6.0 runs, fail-closed for non-managers, Run again refused on failed v1.6.0 run, build rows keep the saved use case id both ways), backend/test/valueTotalsMerged.test.js, frontend/test/ui/valueWizardMeasure.ui.test.mjs (test 7b, provisional value offers Edit). Local runs: upgradeV160 + valueTotalsMerged + noCompanyNames 19/19 pass; valueWizardMeasure.ui 12/12 pass. Dependencies installed with npm ci in app/backend and app/frontend.
+Fail-first: existing tests were written red-before-fix by the fixing commits (5edf95c26, 19010754a, 634c234e2); not re-proved red on the pre-fix commits here.
+REQ-UPG-01-live-walk NOT-WALKED: no new walk this run. Last walk (reports/c74, App on my-gcp, build 634c234e2): upgrade PASS, create-schema PASS, provisional-edit FIXED; settings-selection rows (How the MVP measures it) FAIL/BLOCKED, never reached via Edit > Data page; desktop Edit absent on that build.
+Still open on the row: v1.6.0 and rc.6 -> rc.7 install-over walk of Discover+Value+Docs+MVP job+generated App, and the settings-selection rows. Not worked here (needs a walk on my-gcp, over the time this lane's brief allows).
+Checks not run: cmp of notebooks and bundle regeneration (no agent or UI change). Permission-denied: none. Created Apps/jobs/alerts/dashboards/Genie spaces: none.
+BLOCKED REQ-UPG-01 not closable from code: dev already fixes the covered cases; settings-selection and rc.6 -> rc.7 upgrade rows need a live walk
