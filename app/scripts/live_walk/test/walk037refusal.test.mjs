@@ -5,6 +5,7 @@ const good = dlg('<p data-source-refused>The App cannot read its sources yet, so
 dryRunSuite(test, assert, spec, good, [
   ['the refusal sentence is missing', dlg('<button>Let go/inspire read these tables</button>')],
   ['the grant action is missing', dlg('<p data-source-refused>The App cannot read its sources yet, so the build cannot start. Grant access first, then build.</p>')],
+  ['the refusal sentence and action are only in a stacked Permission Required dialog, not in the wizard', dlg('<h2>Permission Required</h2><p data-source-refused>The App cannot read its sources yet, so the build cannot start.</p><button>Let go/inspire read these tables</button>') + dlg('<p>Step 4 of 4</p>')],
   ['an enabled build button is offered', good.replace('</div>', '<button>All Good, Build it Now</button></div>')],
 ], { session: '1' });
 test('cleared phase: refusal gone and build offered passes; refusal still shown fails', async () => {

@@ -4,6 +4,15 @@ import { checks, main } from './rowwalk.mjs';
 const REFUSED = /The App cannot read its sources yet, so the build cannot start/;
 const GRANT = /Let go\/inspire read these tables/;
 const BUILD = /All Good, Build it Now/;
+// The App-level Permission Required dialog (REQ-313) stacks over the wizard when the App cannot read a source; it is a different dialog from the wizard, so the walk dismisses it and judges the wizard alone.
+const wizardOf = (page) => page.locator('[role=dialog]').filter({ hasNotText: 'Permission Required' });
+const dismissPermission = async (page) => {
+  const p = page.locator('[role=dialog]').filter({ hasText: 'Permission Required' });
+  if (!(await p.count())) return;
+  const x = p.first().locator('button[aria-label*=lose i]');
+  if (await x.count()) await x.first().click().catch(() => {}); else await page.keyboard.press('Escape');
+  await page.waitForTimeout(800);
+};
 export const spec = {
   id: 'R037_refusal', title: 'Last wizard step: unreadable source is refused in words, build is not offered', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -15,8 +24,9 @@ export const spec = {
       ? page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${a.uc}`, exact: true }) }).getByRole('button', { name: /^(Re)?build MVP/i }).first()
       : page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
     await btn.click();
-    const dlg = page.locator('[role=dialog]'); await dlg.waitFor({ state: 'visible', timeout: 30000 });
+    const dlg = wizardOf(page); await dlg.first().waitFor({ state: 'visible', timeout: 30000 });
     for (let k = 0; k < 14; k++) {
+      await dismissPermission(page);
       if (await dlg.locator('[data-source-refused]').count() || await dlg.getByRole('button', { name: BUILD }).count()) break;
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {}); await settle(1500); }
@@ -26,9 +36,10 @@ export const spec = {
       await n.first().click(); await settle(2500);
     }
     await settle(5000); // the access preflight settles
+    await dismissPermission(page);
   },
   async expect(page, a) {
-    const c = checks(); const dlg = page.locator('[role=dialog]');
+    const c = checks(); const dlg = wizardOf(page);
     // Every open dialog, <details> expanded: a stacked Permission Required dialog made innerText on the whole locator throw (strict mode), which logged an empty DIALOG and hid why the wizard was covered.
     const text = (await page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => { d.querySelectorAll('details').forEach((x) => { x.open = true; }); return d.innerText; }).join(' || ')).catch(() => '')).replace(/\s+/g, ' ');
     console.log('DIALOG', text.slice(0, 1200));
