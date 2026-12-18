@@ -33,6 +33,8 @@ export const spec = {
     try {
     for (let k = 0; k < 14; k++) {
       await page.waitForTimeout(2500);
+      const advRadio = dlg.getByRole('radio', { name: /Advanced MVP build settings/i }); // REQ-292: only the Advanced path shows the First run step
+      if (await advRadio.count()) await advRadio.first().click({ timeout: 10000 }).catch(() => {});
       const adv = dlg.getByRole('button', { name: /Version plan, permission checks and cost hint|checks and plan/i }).first();
       if (await adv.count()) await adv.click({ timeout: 10000 }).catch(() => {});
       const text = await dlg.innerText();
