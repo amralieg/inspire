@@ -10,3 +10,4 @@ REQ-768 1280x800 BLOCKED not walked yet: discovery still running
 Cleanup pending (D-33): App inspire-c98-wk768, workspace folders inspire-install-c98-wk768 and walks_wk768, schemas amrali_semunity.c98_wk768_stage (volume) and slim4.c98_wk768_fx; installer schema amrali_semunity.c98_wk768_inst needs a destructive step (listed for Amr).
 Not worked: Medium and below.
 WAITING 825636517971880 when SUCCESS submit: python3 submit_walk.py --profile my-adp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks_wk768 walkwk768.mjs wk768w -- --session 1797531602358824650 ; then record rows and clean up
+WAITING 179532784231053 when SUCCESS read results in /Workspace/Users/amr.ali@databricks.com/walks_wk768/wk768w_20261218T015112Z (my-adp), record rows, clean up
