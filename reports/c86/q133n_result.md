@@ -2,3 +2,4 @@ REQ-133 PASS code on origin/dev 86ad7a2fa: shell_sql.fit_text_limits (app/agent/
 REQ-133 1440x900 NOT-WALKABLE the trigger is a model-generated page question over 240 characters in an MVP build's last Genie round; the UI cannot force it, so no App screenshot exists. Proof instead: the fail-first tests above (incl. the v232 last-round publish test with a 300-char question) plus the ledger note "walked live in rc.10".
 REQ-133 1280x800 NOT-WALKABLE same reason as 1440x900.
 No Apps, jobs, alerts, dashboards or Genie spaces created; nothing to delete (D-33).
+DONE 2a6b14a0a
