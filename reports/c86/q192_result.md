@@ -1,0 +1,3 @@
+REQ-192 DUPLICATE e5168e3f0 superseded by REQ-290 (P87): the flat zero-valued ranking chart no longer blocks the as-is rebuild. Fix is on origin/dev in e80ada8d6 (shell_core.py "ranks nothing" check is zero-state aware); fail-first tests p87_zero_exception_chart_test.py (e80ada8d6) and rc2_zero_chart_test.py (266a80226) both on dev; run here at e5168e3f0: 24 passed (pytest, app/agent/tests/unit). No code change needed.
+Live as-is N01-U01 rebuild on my-uae: NOT run (budget spent before a scratch App install); no App, job or other asset created, nothing to delete (D-33). The ledger row stays "live as-is rerun pending": a coordinator walk of N01-U01 "Rebuild the MVP as is" is still the only live proof.
+DONE e5168e3f0
