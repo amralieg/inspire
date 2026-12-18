@@ -1,0 +1,3 @@
+REQ-595b FIXED-ON-DEV scratch/c98_q595b 92c9a45ed already satisfied by 8ff8bfcd2 (app: run rows count only built MVPs, name stopped builds; reviewFigures.js:267 "N builds stopped"), plus tests 32f370b41 and 8d62c3902. origin/dev=92c9a45ed contains 8ff8bfcd2. No new code needed.
+REQ-595b NOT-WALKABLE The figure needs a run whose portfolio holds failed MVP builds; a scratch App cannot reproduce that without a full discovery and MVP build with forced failures. Proof is the passing tests on origin/dev: node --test backend/test/reviewFiguresUi.test.js (8/8 pass, includes two failed builds never read as 2 MVPs) and frontend/test/req595Count.test.mjs (8/8 pass). No App, job or other asset created, so nothing to delete (D-33).
+DONE 92c9a45ed
