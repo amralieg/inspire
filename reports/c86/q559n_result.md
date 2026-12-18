@@ -1,0 +1,5 @@
+REQ-559 DEV-ONLY (not live-walked) on dev 86ad7a2fa: dev already has agentModel, agent PDF plus value (d74c8525f), View/Download/Go to asset (4bc7fb374), agent PPTX plus value (6c9c72fda), value rank fix (3e3248e45). Missing: only a live walk; no code is missing. Earlier result: scratch/c98_q559 (92c9a45ed) also found no code missing.
+REQ-559 viewport 1440x900 LOCAL-HARNESS PASS: c25AgentPdf, c25AgentPptx, ui/c25DocActions (G1 view in place, download with name, go to document) 23/23 pass on 86ad7a2fa; noCompanyNames 11/11. Fixture backend, not an installed App; no screenshot.
+REQ-559 viewport 1280x800 NOT-RUN: the existing test sets only 1440x900, and no installed App exists.
+REQ-559 live walk BLOCKED: Generate docs needs a completed discovery run with use cases on an installed scratch App (hours-long); a fixture test is not a walk under CLAUDE.md section 3. The ledger row stays BUILDING until a walk on an App with a finished run. No App, job or asset created, nothing to delete.
+BLOCKED no completed discovery run on an installed scratch App to walk Generate docs at 1440x900 and 1280x800; local tests pass
