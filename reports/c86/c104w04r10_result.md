@@ -72,4 +72,5 @@ D-33 owed: App inspire-c98-c104w04, App inspire-live-walk-customer-3 (built by t
 
 c104w04r10 (my-aws, App inspire-live-walk-customer-3, MVP walk run 947230206482201 SUCCESS, walker mvpwalk285.mjs, build c104w04r9 branch 338d5bad3):
 REQ-285 PASS desktop 1440x900 and laptop 1280x800: selected 2 rows, bulk Resolve + confirm; Merge tab stayed 0, Open fell 349->347 (desktop) and 347->345 (laptop) after reload; 0 console errors, 0 4xx/5xx; shots REQ285_desktop.png, REQ285_laptop.png (run 947230206482201).
-REQ-288 batch FAIL(walker defect, not product): walker reloaded the page (counts()) after opening Recent changes, closing the dialog, so the Undo click timed out; Recent changes itself listed 11-12 batches with Undo buttons. Fix walker: read counts before opening the dialog.
+REQ-288 batch PASS desktop and laptop (run 115676664781524 my-aws, mvpwalk288.mjs): bulk Resolve of 2 rows, Recent changes (13-15 batches) > Undo on the newest; Open 343->345, Merge 0->0 after reload; 0 console errors, 0 4xx/5xx; shots REQ288_batch_desktop.png, REQ288_batch_laptop.png. (r8 FAIL was a walker defect: reload closed the dialog.)
+REQ-288 row/drawer Unmerge NOT yet proven: run 115676664781524 found 0 row Merge buttons (selector data-row-choice=merge); DOM dump run 598145552972508 reads the real row/panel controls.
