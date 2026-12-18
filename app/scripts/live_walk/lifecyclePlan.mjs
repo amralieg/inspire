@@ -79,3 +79,12 @@ export function describeBuildStatus(r) {
   const l = (r.body && r.body.latest) || {};
   return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${String(l.status_message || '').slice(0, 200)}`.trim();
 }
+
+// REQ-1151: the inspire database is shared by every walk on the workspace, so the newest listed session may be another walk's. The session of this walk is the one whose
+// generation_path is this walk's own results folder; no match means discovery has not recorded it yet.
+export function pickWalkSession(sessions, out) {
+  const want = String(out || '').trim();
+  if (!want) return '';
+  const mine = (Array.isArray(sessions) ? sessions : []).find((s) => s && String(s.generation_path || '').trim() === want);
+  return mine ? String(mine.session_id || '') : '';
+}

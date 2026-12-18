@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, discoveryParams, followLaunch, pickUseCaseId, mvpAppName, describeBuildStatus } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, discoveryParams, followLaunch, pickUseCaseId, pickWalkSession, mvpAppName, describeBuildStatus } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -53,8 +53,7 @@ const handlers = {
     return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
   },
   async 'L03-goals'() {
-    const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.length ? list : null; }, 300000);
-    ctx.session = ctx.session || String((s[0] || {}).session_id || '');
+    if (!ctx.session) ctx.session = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return pickWalkSession(r.json.sessions || [], a.out) || null; }, 300000);
     const sess = await api('GET', `/api/inspire/session?${dbq()}`);
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const rows = ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : []);

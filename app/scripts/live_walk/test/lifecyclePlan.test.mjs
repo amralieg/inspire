@@ -87,3 +87,16 @@ test('REQ-1151: --mvp-app reuses a granted App name and a build timeout reports 
   assert.ok(src.includes("mvpAppName(a['mvp-app'])") && !/appName: `lifecycle-\$/.test(src), 'App name comes from mvpAppName');
   assert.ok(src.includes('last read: ${describeBuildStatus(last)}'), 'timeout reports the last read');
 });
+test('REQ-1151: the walk grades its own discovery session, not the newest session of the shared inspire database', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { pickWalkSession } = await import('../lifecyclePlan.mjs');
+  const out = '/Workspace/x/walks/r12_1';
+  const other = { session_id: '3', generation_path: '/Workspace/y/walks/other', tables_str: 'c.s.t' };
+  const mine = { session_id: '2', generation_path: out, tables_str: 'c.s.t' };
+  assert.equal(pickWalkSession([other, mine, { session_id: '1', generation_path: '' }], out), '2');
+  assert.equal(pickWalkSession([other], out), '', 'a foreign session is never taken, the wait goes on');
+  assert.equal(pickWalkSession([], out), '');
+  assert.equal(pickWalkSession([other, mine], ''), '', 'no results folder means no way to tell, so no guess');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(!/s\[0\]\s*\|\|\s*\{\}\)\.session_id/.test(src), 'L03 no longer takes the first listed session');
+});
