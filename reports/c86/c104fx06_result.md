@@ -3,3 +3,7 @@ Root cause: a run the person may not open (a table of its scope is unreadable to
 Files: app/frontend/src/pages/MonitorPage.jsx (src +25/-15), app/frontend/test/ui/monitorSession.ui.test.mjs (tests +40/-0). Backend unchanged (the 403 is the SEC-01 contract).
 Tests (fail before, pass after): "a run the person may not open names the unreadable table with Request Access and reads no other route of the run"; "a run that finished with an unreadable table names it and offers Request Access". monitorSession.ui.test.mjs 21/21 pass after.
 Closing grep: session-scoped reads on Monitor now gated on the session being open (run-figures, useCalculatedValues, sessionRead, MatchMonitorBoxes).
+REQ-1392 PARTIAL fix pushed d3fbdb872 (Monitor names the unreadable table with Request Access; 2 new UI tests fail before, pass after; monitorSession.ui.test.mjs 21/21; noCompanyNames 11/11; notebook copies identical; frontend build ok). Live walk NOT done yet.
+REQ-1400 PARTIAL same fix; live walk NOT done yet.
+Not done: dry-run release, install on inspire-c98-c104fx06 (my-gcp), walkaud03 at 1440x900 and 1280x800, D-33 cleanup (no App created yet). Assets tar built at /home/amr.ali/c98w/c104fx06/it/out; settings ~/rcset_c104fx06.json. Next: rc_release.py --dry-run, drive_install.py, submit_walk.py walkaud03.
+WORKING dry-run release then install and walk, ETA about 50 min
