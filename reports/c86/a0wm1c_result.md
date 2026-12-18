@@ -1,0 +1,6 @@
+# a0wm1c result (REQ-471, REQ-1260)
+Build: dry-run release v1.6.2-rc.9 of origin/dev 4b8715de2 (rc_release.py --dry-run, wheels via pypi-proxy), installed ONCE on my-gcp via drive_install.py, installer run 924631897436475 TERMINATED:SUCCESS; scratch App inspire-c98-a0wm1c RUNNING at https://inspire-c98-a0wm1c-8259555029405006.gcp.databricksapps.com
+Created for D-33 cleanup: App inspire-c98-a0wm1c, workspace folders c98a0wm1c (in /Users/amr.ali@databricks.com and walk results), installer objects in catalog c98_inst1410g (schema objects not dropped), later any walk jobs/runs.
+REQ-471 PENDING walk471.mjs (defaults skip wizard + catalog list, 1440x900 and 1280x800) submitted as run 411898475566599 on my-gcp, results /Workspace/Users/amr.ali@databricks.com/c98a0wm1c/a0wm1c_20261218T165519Z
+REQ-1260 PENDING needs a finished discovery session with use cases on this App: next launch journey.mjs --phase start with fixture tables (not in the install catalog; grant App SP via scripts/grant_walk_identity.py), then walk1260.mjs with --session/--uc/--uc2/--db/--warehouse/--result-table
+WAITING 411898475566599 my-gcp fetch walk471 results (workspace export-dir), record REQ-471 desktop/laptop rows with screenshots and served asset hash, then launch discovery for REQ-1260, then D-33 cleanup of inspire-c98-a0wm1c
