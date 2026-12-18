@@ -20,6 +20,8 @@ for (const viewport of ['desktop', 'laptop']) {
       await page.waitForTimeout(2500);
       all += `\n=== page ${k}\n` + (await dlg(page).first().innerText().catch(() => '')).slice(0, 6000);
       const n = page.getByRole('button', { name: /^Next/ });
+      // wkx2r8: Next stays disabled while the data check runs; wait for it (up to 90 s) instead of ending the walk on that page.
+      for (let w = 0; w < 36 && (await n.count()) && await n.first().isDisabled().catch(() => true); w++) await page.waitForTimeout(2500);
       if (!(await n.count()) || await n.first().isDisabled().catch(() => true)) break;
       await n.first().click();
     }
