@@ -31,7 +31,7 @@ export const spec = {
     a.wizard = []; a.plan = []; a.steps = [];
     const final = dlg.getByRole('button', { name: /All Good, Build it Now/ });
     try {
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < 30; k++) {
       await page.waitForTimeout(2500);
       const advRadio = dlg.getByRole('radio', { name: /Advanced MVP build settings/i }); // REQ-292: only the Advanced path shows the First run step
       if (await advRadio.count()) await advRadio.first().click({ timeout: 10000 }).catch(() => {});
