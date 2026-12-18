@@ -8,6 +8,13 @@ import { resolve } from 'node:path';
 export const slug = (s) => String(s || 'input').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
 // REQ-476: one hours_saved input; no "before/after hours" pair and no "starting figure" wording may come back.
 export const HOURS_BAD = /hours before|hours after|starting figure/i;
+// REQ-476: the story page keeps its numbers in a closed <details>; its inputs exist but are hidden, so fill times out. Open every closed fold in the dialog before reading inputs.
+export const CLOSED_FOLD = 'details:not([open]) > summary';
+export async function openFolds(dlg) {
+  const closed = dlg.locator(CLOSED_FOLD); let n = await closed.count();
+  for (let i = 0; i < n && i < 10; i++) await closed.first().click().catch(() => {});
+  return n;
+}
 export const isHoursSaved = (label) => /hours saved/i.test(label);
 // REQ-476: what Playwright checks before fill (visible, enabled, editable, stable, not covered), as one log line.
 export const actionLine = (f) => `actionability: visible=${f.visible} enabled=${f.enabled} editable=${f.editable} readOnly=${f.readOnly} box=${f.box ? `${Math.round(f.box.width)}x${Math.round(f.box.height)}@${Math.round(f.box.x)},${Math.round(f.box.y)}` : 'none'} covered_by=${f.coveredBy || 'nothing'}`;
@@ -45,6 +52,7 @@ async function run() {
     if (open.rag !== 'PASS') { await ctx.context.close(); continue; }
     for (let step = 0; step < 14; step++) {
       await page.waitForTimeout(1500);
+      await openFolds(dlg);
       const inputs = dlg.locator('input[type=number]');
       const n = await inputs.count();
       for (let i = 0; i < n; i++) {
