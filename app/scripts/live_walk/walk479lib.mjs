@@ -15,3 +15,12 @@ export function namedTwice(text) {
   }
   return [...new Set(out)];
 }
+// REQ-479: the body of POST /api/run for a Discover run. The notebook reads its widgets by name ("01_uc_metadata" holds the tables, "02_inspire_database"
+// the database); the database and warehouse are read from the body's top level, not from params. Legacy keys (catalogs, tables) leave UC Metadata empty.
+export function discoveryRunBody({ business, db, wh, tables, out }) {
+  return {
+    inspire_database: db,
+    warehouse_id: wh,
+    params: { '00_business_name': business, '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out },
+  };
+}
