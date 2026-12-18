@@ -30,15 +30,24 @@ for (const viewport of a.viewport ? [a.viewport] : ['desktop', 'laptop']) {
     await settle(page, 3000);
     const open = await page.locator('[data-wiz-step]').first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
     if (!open) failures.push(`the wizard is not open after the reload; url ${page.url().replace(/^https?:\/\/[^/]+/, '')}`);
-    else { const v = await page.getByLabel('Business Name', { exact: true }).inputValue().catch(() => null); if (v !== NAME) failures.push(`the draft is not kept: Business Name = ${JSON.stringify(v)}`); }
-    log.note = `loads ${before}->${loads}, injected 401 GETs ${injected}`;
+    else {
+      // the wizard resumes on the step the person was on (Next moved it past the name step): step Back to the name field, then read what the person sees
+      const field = page.getByLabel('Business Name', { exact: true }); let backs = 0;
+      while (!(await field.isVisible().catch(() => false)) && backs < 4) { const back = page.getByRole('button', { name: 'Back', exact: true }); if (!(await back.isVisible().catch(() => false))) break; await back.click().catch(() => {}); backs++; await settle(page, 800); }
+      const v = await field.inputValue({ timeout: 5000 }).catch(() => null);
+      const kept = await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('inspire_wizard_start:')).map((k) => { try { return JSON.parse(sessionStorage.getItem(k)).spec?.businessName; } catch { return null; } })).catch(() => []);
+      log.note = `backs ${backs}, stored draft names ${JSON.stringify(kept)}`;
+      if (v !== NAME) failures.push(`the draft is not kept: Business Name = ${JSON.stringify(v)}, ${log.note}`);
+    }
+    log.note = `loads ${before}->${loads}, injected 401 GETs ${injected}, ${log.note || ''}`;
   } catch (e) { failures.push(`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`); }
   const shot = `shots/${id}.png`; await page.screenshot({ path: `${out}/${shot}` }).catch(() => {});
   const bad = log.badResponses.filter((b) => !/^401 GET /.test(b)); // the injected 401s are the fault under test
-  const rag = !failures.length && !log.consoleErrors.length && !log.pageErrors.length && !bad.length ? 'PASS' : 'FAIL';
+  const consoleErrors = log.consoleErrors.filter((c) => !/status of 401/.test(c)); // the injected 401s are the fault under test; any other console error counts
+  const rag = !failures.length && !consoleErrors.length && !log.pageErrors.length && !bad.length ? 'PASS' : 'FAIL';
   if (rag !== 'PASS') red++;
-  console.log(`${rag} ${id} failures=${failures.join(' | ')} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${bad.join(',')} ${log.note || ''}`);
-  res.rows.push({ id, viewport, rag, failures, shot, note: log.note, consoleErrors: log.consoleErrors, pageErrors: log.pageErrors, badResponses: bad });
+  console.log(`${rag} ${id} failures=${failures.join(' | ')} console=${consoleErrors.length} page=${log.pageErrors.length} bad=${bad.join(',')} ${log.note || ''}`);
+  res.rows.push({ id, viewport, rag, failures, shot, note: log.note, consoleErrors, pageErrors: log.pageErrors, badResponses: bad });
   await context.close();
 }
 await browser.close(); res.save(); process.exit(red ? 1 : 0);
