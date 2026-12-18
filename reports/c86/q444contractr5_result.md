@@ -11,4 +11,4 @@ q444contractr5 walk run 402767304765518 (my-uae) SUCCESS; results exported from 
 REQ-444-contract_desktop PASS 1440x900, build v1.6.2-rc.9 (code = origin/dev), App https://inspire-c98-q444contract-3642885996758754.14.azure.databricksapps.com, Results > Change run on a finished run: heading "RUNS (15)" = 15 api rows, sessions reads asked all=1 twice, 0 console errors, 0 page errors, 0 4xx/5xx, shot REQ-444-contract_desktop.png, walk run 402767304765518.
 REQ-444-contract_laptop PASS 1280x800, same build/App/clicks: "RUNS (15)" = 15 rows, all=1 on both reads, 0 console errors, 0 4xx/5xx, shot REQ-444-contract_laptop.png. Not verified: served asset hash vs build (the walker does not check it).
 D-33: deleted App inspire-c98-q444contract (my-uae, state DELETING, verified via apps get). No schema dropped: the install created no q444-named schema; inspire_walk_uae2 schemas are shared with other walks and not mine to drop. No jobs/alerts/dashboards/Genie spaces created by me.
-DONE f446a3835
+DONE 1eb31aa14
