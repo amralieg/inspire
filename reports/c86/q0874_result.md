@@ -1,0 +1,2 @@
+REQ-0874 FIXED scratch/c98_q0874 744cdc83a fix f1dfda14e (REQ-0872, schema mode now calls _grant_data_catalogs) is an ancestor of origin/dev; call sites inspire_setup.py:2328 (_schema_mode_access) and :2581; fail-first test SchemaModeTest.test_schema_mode_grants_read_on_a_source_catalog_that_is_the_install_catalog_but_normal_mode_skips_it passes on origin/dev (run locally, 1 test OK). Live proof (schema reinstall on my-gcp + one Discover) NOT run in this session. Related open row REQ-0966 (_grant_data_catalogs grant sites) is separate.
+DONE 744cdc83a
