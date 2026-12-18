@@ -23,3 +23,4 @@ laptop_S04_path_choices PASS run 777532263655286 1280x800 build dev 4b8715de2, A
 laptop_S05_data_step PASS run 777532263655286 1280x800 build dev 4b8715de2, App https://inspire-c98-q577-7474654331476930.aws.databricksapps.com, my-aws, 0 console errors, no 4xx/5xx; clicked through to Data step: find-suitable-data and choose-yourself options plus production-catalog advice (REQ-587 labels); screenshot reports/c86/q577r3_shots/laptop_S05_data_step.png; results /Workspace/Users/<owner>/walks/q577_20261218T170538Z
 REQ-577 PASS dev 4b8715de2 already carries the feature, no code change; all 10 walk rows PASS on both viewports
 D-33 cleanup: App inspire-c98-q577 deleted on my-aws (state DELETING at 17:13Z); no jobs named q577 remain; walk result folders in the workspace are left (not created assets of kind App/job/alert/dashboard/Genie)
+DONE 62dd39589
