@@ -28,3 +28,20 @@ test('REQ-879: the result table name is unique per walk (a fixed name collides w
   await spec.steps(page, { unreadable: 'c.s.t' }); await new Promise((r) => setTimeout(r, 5)); await spec.steps(page, { unreadable: 'c.s.t' });
   assert.ok(stamps[0] && stamps[1] && stamps[0] !== stamps[1]);
 });
+test('REQ-879: a 202 "starting" launch is followed to its settled 403 (the 202 itself is not the answer)', async () => {
+  const calls = []; const real = globalThis.fetch;
+  const json = (status, j) => ({ status, json: async () => j });
+  globalThis.fetch = async (p, o) => {
+    calls.push(`${o?.method || 'GET'} ${p}`);
+    if (p === '/api/defaults') return json(200, { inspireDatabase: 'c.s', warehouseId: 'w' });
+    if (p.startsWith('/api/inspire/sessions')) return json(200, [{ session_id: 1 }]);
+    if (p.startsWith('/api/inspire/usecases')) return json(200, [{ id: 'U1', primary_table: 'a.b.c' }]);
+    if (p === '/api/inspire/implement/submit') return json(202, { state: 'starting', launch_id: 'L1' });
+    if (p === '/api/run/launch/L1') return calls.filter((x) => x.includes('launch/L1')).length < 3 ? json(202, { state: 'starting', launch_id: 'L1' }) : json(403, { error: "You can't read 1 source table; ask the owner for SELECT" });
+    throw new Error(`unexpected ${p}`);
+  };
+  const page = { locator: () => ({ first: () => ({ waitFor: async () => {} }) }), evaluate: (fn, arg) => fn({ ...arg, followMs: 1 }) };
+  try { await spec.steps(page, { unreadable: 'c.s.t' }); } finally { globalThis.fetch = real; }
+  assert.equal(calls.filter((x) => x.includes('launch/L1')).length, 3);
+  assert.deepEqual(await spec.expect(), []);
+});

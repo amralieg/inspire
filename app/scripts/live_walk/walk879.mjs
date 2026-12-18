@@ -3,9 +3,10 @@
 // The reverse (the walk identity reads, the App's service principal cannot) is the App-side denial: a 409 "the build cannot read a source table" by design (REQ-418), and a nonexistent table gets the 409 "missing or not readable" answer; neither is this row.
 // The result table is unique per walk and use case: a fixed name collides with a table another use case already holds (403 "already holds the results"), a refusal that comes before the table check.
 // Takes the first run with a use case, swaps its primary table for that table and posts /api/inspire/implement/submit from the page;
-// the refusal comes before any job is created. FAIL when the status is not 403 or the text lacks the wording (a 409 "missing" text is reported as it is).
+// a 202 'starting' is followed to its settled answer (GET /api/run/launch/:id); the refusal comes before any job is created. FAIL when the status is not 403 or the text lacks the wording (a 409 "missing" text is reported as it is).
 import { checks, main } from './rowwalk.mjs';
 let seen = {};
+const FOLLOW_MS = 3000; // 60 follows: the launch check ends within 50 s (launchDeadline.js)
 // A session whose newest spec is still running answers 409 "spec vN is still filling; your edit applies after the current run" before any table is read: it says nothing about the table, so the walk tries the next session.
 const GATE = /spec v\d+ is still \w+; your edit applies after the current run/;
 export function isRunGate(status, error) { return status === 409 && GATE.test(String(error || '')); }
@@ -21,7 +22,7 @@ export const spec = {
   route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
-    seen = await page.evaluate(async ({ unreadable, gateSrc, stamp }) => {
+    seen = await page.evaluate(async ({ unreadable, gateSrc, stamp, followMs }) => {
       const gate = (status, error) => status === 409 && new RegExp(gateSrc).test(String(error || ''));
       const get = async (p) => { const r = await fetch(p); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
       const d = (await get('/api/defaults')).j || {};
@@ -41,11 +42,17 @@ export const spec = {
           outputs: { dashboard: true }, data: { tables: { [uc.primary_table]: swap } } } };
         const r = await fetch('/api/inspire/implement/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = null; try { j = await r.json(); } catch { /* not json */ }
-        if (gate(r.status, j?.error || j?.message)) { gated += 1; continue; }
-        return { session: id, useCase: uc.id, primary: uc.primary_table, status: r.status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
+        // REQ-C65-RUNLAUNCH: a launch whose check takes over 8 s answers 202 {state:'starting', launch_id}; the answer is what GET /api/run/launch/:id gives once it settles.
+        let status = r.status;
+        for (let k = 0; status === 202 && j && j.launch_id && k < 60; k++) {
+          await new Promise((res) => setTimeout(res, followMs));
+          const f = await fetch(`/api/run/launch/${j.launch_id}`); status = f.status; j = null; try { j = await f.json(); } catch { /* not json */ }
+        }
+        if (gate(status, j?.error || j?.message)) { gated += 1; continue; }
+        return { session: id, useCase: uc.id, primary: uc.primary_table, status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
       }
       return { none: true, sessionsStatus: s.status, listed: list.length, gated };
-    }, { unreadable: a.unreadable, gateSrc: GATE.source, stamp: Date.now().toString(36) });
+    }, { unreadable: a.unreadable, gateSrc: GATE.source, stamp: Date.now().toString(36), followMs: FOLLOW_MS });
     console.log('submit probe', JSON.stringify(seen).slice(0, 600));
   },
   async expect() { return judge(seen); },
