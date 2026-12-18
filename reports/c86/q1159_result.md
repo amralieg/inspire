@@ -1,0 +1,2 @@
+REQ-1159 DUPLICATE scratch/c98_q1159 0ff89ebb9 Row is a walk445j report: R03 FAIL is C80-MVPAPP-500, the MVP App 500, already tracked as REQ-634 (guard test 78a717e21, on dev) and REQ-1229 (C82-MVPAPP-500 test, merge a35464e58, on dev; its 403 variant is the same row). R04 BLOCKED "needs --value-sql": no --value-sql flag exists in the repo (grep over app, scripts, kit returns only this ledger row), so it is a walk-input gap, not a product defect; the value-vs-SQL check belongs to REQ-445 L3. No code change; no App, job or dashboard created.
+DONE 0ff89ebb9
