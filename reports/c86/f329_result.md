@@ -3,3 +3,4 @@ Root cause: implement_grouping_problems only required that inspire_group_records
 Test: app/agent/tests/unit/v329_grouping_wins_test.py, 5 of 8 cases fail before and all pass after; v169 and r43 grouping tests pass (62 passed); noCompanyNames 11/11; notebook copies cmp identical; bundle leaves no further diff. Not live-walked (coordinator runs serverless proof).
 Lines: +38 -1 src, +27 tests.
 REQ-329 ON-DEV-READY c667b06f3 v329_grouping_wins_test.py
+DONE f68cc1e0c
