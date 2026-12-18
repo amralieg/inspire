@@ -4,3 +4,4 @@ Fail-first: rc2_choice_guard_test.py::test_a_group_by_change_is_refused_and_name
 Closing grep: git grep -n "implement_choice_changes(" -- app/agent/agent/inspire_lib.py gives one call site, line 65705, the only place a fill is read.
 No code changed, so no notebook regen, no UI build, no live walk (NOT-WALKED: the row needs a Genie failure mid-repair that a scratch App cannot force). No Apps, jobs, alerts, dashboards or Genie spaces created.
 Not done: no new test added (existing tests cover it); the ledger row text in app/docs/requirements/ledger.md is left to the coordinator.
+DONE cc9a14c33aacf41023c7a6c92295c3c5484a902b
