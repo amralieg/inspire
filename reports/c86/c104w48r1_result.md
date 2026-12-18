@@ -20,3 +20,8 @@ Lines added/removed: src 0/0, tests 0/0 (walk script +37/0).
 ## c104w48r1 rows
 Installer run 18293458096947 TERMINATED:SUCCESS on my-gcp; App inspire-c98-c104w48 RUNNING (deployment SUCCEEDED), build v1.6.2-rc.7-dry from 01c6a9641, URL https://inspire-c98-c104w48-8259555029405006.gcp.databricksapps.com
 REQ-635 PASS walk run 323408075807727 (my-gcp), build v1.6.2-rc.7-dry/01c6a9641, App URL above; fetched /THIRD_PARTY_NOTICES.txt from the App origin (status 200, >2000 chars, lists exceljs with licence, no fpdf2), 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx, shots REQ-635_desktop.png and REQ-635_laptop.png. (First run 16491067453748 was a harness FAIL: page.goto on a .txt starts a download; walk now fetches in-page.)
+REQ-592 PENDING needs a session: journey start run 45463719559271 (my-gcp) launches discovery on amrali_cat_02.pricing (condition, condition_item, price_agreement); results folder /Workspace/Users/amr.ali@databricks.com/c98c104w48/c104w48r1_20261218T215123Z (meta.session in results.json).
+REQ-590 PENDING same session: step-results first_use_case_at.
+REQ-767 PENDING ledger row check (no UI surface).
+D-33 cleanup list: App inspire-c98-c104w48, workspace folder /Users/amr.ali@databricks.com/c98c104w48 (all c104w48r1_* run folders), installer job, discovery session tables inside amrali_wwi._inspire created by the App.
+WAITING 45463719559271 my-gcp when it ends: export results.json, read meta.session; wait for the discovery run to produce use cases; run walkc104w48.mjs --row 592 -- --session <id> (submit_walk, base /Workspace/Users/amr.ali@databricks.com/c98c104w48); add a 590 row (GET step-results shows first_use_case_at); check 767 ledger row; D-33 cleanup; DONE
