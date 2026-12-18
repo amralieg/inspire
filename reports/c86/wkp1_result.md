@@ -10,3 +10,4 @@ REQ-770 PASS d81b149f8 App use cases page of session 1797559583956457241 (name E
 REQ-1233 DONE by mvp766 (coordinator 101); not walked here.
 D-33 cleanup done and re-verified on my-gcp: deleted App inspire-c98-wkp1 (apps list shows none), job 386542021154968 (created by the App for the discovery run; get returns does not exist), schema amrali_cat_02.c98_wkp1_fix with its 3 tables (SHOW SCHEMAS LIKE returns none), workspace folders c98wkp1, c98wkp1-walks and /Workspace/Shared/inspire-ai/apps/inspire-c98-wkp1 (list shows none). Walk runs were one-time submits (no job objects). Installer schema in amrali_cat: none identified (no schema created today by this install; the three created today belong to other sessions and were left alone). Other dbx_inspire_ai_* jobs belong to other sessions and were not touched.
 Rows: REQ-300 PASS, REQ-408 FAIL (finding above), REQ-770 PASS, REQ-1233 DONE elsewhere.
+DONE 7f42ab20e
