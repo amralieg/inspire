@@ -1,3 +1,3 @@
 REQ-1111 NOT-WALKABLE scratch/c98_q1111 744cdc83a No code defect: REQ-1111 (ledger line 1432) is a dispatch note ("walk506d BLOCKED ... re-dispatch as walk506e"), not a product bug; git log origin/dev --grep REQ-1111 shows no earlier attempt; git grep walk506 finds only ledger rows (REQ-1094, D-29, REQ-1105, REQ-1108, REQ-1111), no code site, so no fix or fail-first test applies.
 REQ-1111 NOT-WALKABLE the walk it asks for covers rows I01 and REQ-506. REQ-506 is OPEN, "not in RC2 scope", and waits on Amr picking a wireframe design (ledger line 837), so there is no finished build to walk. I01 has no definition in app/docs/requirements/ledger.md on origin/dev. I created no App, job or run (D-33: nothing to delete). Re-dispatch as walk506e once REQ-506 has a chosen design and I01 is defined.
-DONE 744cdc83a
+DONE 2cb75122f
