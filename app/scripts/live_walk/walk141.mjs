@@ -21,7 +21,15 @@ export const spec = {
     if (!(await page.locator('[data-money-part]').count())) {
       await dlg.locator('[data-mvp-value]').getByRole('button', { name: /Calculate value|^Edit/ }).first().click();
       await page.waitForTimeout(2500);
-      // The Calculate value dialog opens on step 1 (Data); the money decisions render from step 3 (Each kind). Step its own Next.
+      // The Calculate value dialog opens on step 1 (Data). The money decisions are the editor of "How the MVP measures it" (MeasureSettings) on that step: open the box, pick Edit.
+      const top = page.locator('[role=dialog]').last();
+      const box = top.locator('[data-measure-settings]').first();
+      if (await box.waitFor({ state: 'attached', timeout: 15000 }).then(() => true, () => false)) {
+        await box.evaluate((d) => { d.open = true; }); // role queries skip the content of a closed <details>, so open it first
+        await box.getByRole('radiogroup', { name: 'Keep or edit the measure settings' }).getByRole('radio', { name: 'Edit' }).first().click();
+        await page.waitForTimeout(2500);
+      }
+      // Fallback for a build that puts the decisions on a later step: step the dialog's own Next.
       for (let k = 0; k < 6 && !(await page.locator('[data-money-part]').count()); k++) {
         const nx = page.locator('[role=dialog]').last().getByRole('button', { name: /^Next/ }).first();
         if (!(await nx.count())) break;

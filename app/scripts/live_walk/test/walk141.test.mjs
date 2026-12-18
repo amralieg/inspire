@@ -33,3 +33,13 @@ test('REQ-141: steps() clicks Next inside the Value at stake dialog until the mo
   await page.goto('http://fixture.test/');
   try { await spec.steps(page, { session: '1' }); assert.equal(await page.locator('[data-money-part]').count(), 1); } finally { await page.close(); }
 });
+
+test('REQ-141: steps() opens "How the MVP measures it" and picks Edit: the money decisions live there on the dialog\'s Data step, behind Keep/Edit', async () => {
+  const page = await (await (await launch()).newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  page.setDefaultTimeout(1500);
+  const html = '<button>Build MVP</button><input type="checkbox" aria-label="Select A"><div role="dialog"><section data-mvp-value><button>Edit</button></section></div><div id="o"></div>'
+    + `<script>document.querySelector('[data-mvp-value] button').onclick=()=>{document.getElementById('o').innerHTML='<div role="dialog"><p>Step 1 of 8 Data</p><details data-measure-settings><summary>How the MVP measures it</summary><div role="radiogroup" aria-label="Keep or edit the measure settings"><button role="radio" aria-checked="true">Keep</button><button role="radio" aria-checked="false" id="ed">Edit</button></div><div id="ed-box"></div></details><button>Next</button></div>';document.getElementById('ed').onclick=()=>{document.getElementById('ed-box').innerHTML='<div data-measure-editor><div data-money-part="rule">x</div></div>'}}</script>`;
+  await page.route('http://fixture.test/**', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><body>${html}</body>` }));
+  await page.goto('http://fixture.test/');
+  try { await spec.steps(page, { session: '1' }); assert.equal(await page.locator('[data-money-part]').count(), 1); } finally { await page.close(); }
+});
