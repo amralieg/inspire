@@ -4,4 +4,4 @@ REQ-250 PASS-BY-TEST (dev 86ad7a2fa): fx71_segment_companions_test, c46_left_out
 REQ-250 viewport 1440x900 NOT-WALKED: no screenshot. The acceptance "N06-U01 App publishes" needs a scratch install plus a full discovery and MVP build of that use case; no walk script in app/scripts/live_walk covers it (lifecycle.mjs is the nearest). Not proven live; the row stays HANDOFF for a coordinator-scheduled N06-U01 publish run.
 REQ-250 viewport 1280x800 NOT-WALKED: same reason.
 D-33: nothing created on any workspace (no App, job, alert, dashboard, Genie space).
-DONE 34e9a3b01860a1b6a7a932e0c1b7414574707cb6
+DONE 1cb8757abd5bc9a3c212d4687e8aa6e26bd5880c
