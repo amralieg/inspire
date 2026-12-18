@@ -23,3 +23,13 @@ for (const [label, btn] of [['empty state "+ Calculate value at stake"', '<butto
     try { await spec.steps(page, { session: '1' }); assert.equal(await page.locator('[data-money-part]').count(), 1); } finally { await page.close(); }
   });
 }
+
+test('REQ-141: steps() clicks Next inside the Value at stake dialog until the money decisions show (they start on step 3, not step 1)', async () => {
+  const page = await (await (await launch()).newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  page.setDefaultTimeout(1500);
+  const html = '<button>Build MVP</button><input type="checkbox" aria-label="Select A"><div role="dialog"><section data-mvp-value><button>Edit</button></section></div><div id="o"></div>'
+    + `<script>document.querySelector('[data-mvp-value] button').onclick=()=>{let n=1;const o=document.getElementById('o');const draw=()=>{o.innerHTML='<div role="dialog"><p>Step '+n+'</p>'+(n>=3?'<div data-money-part="rule">x</div>':'')+'<button id="nx">Next</button></div>';document.getElementById('nx').onclick=()=>{n++;draw()}};draw()}</script>`;
+  await page.route('http://fixture.test/**', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><body>${html}</body>` }));
+  await page.goto('http://fixture.test/');
+  try { await spec.steps(page, { session: '1' }); assert.equal(await page.locator('[data-money-part]').count(), 1); } finally { await page.close(); }
+});

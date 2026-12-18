@@ -21,6 +21,13 @@ export const spec = {
     if (!(await page.locator('[data-money-part]').count())) {
       await dlg.locator('[data-mvp-value]').getByRole('button', { name: /Calculate value|^Edit/ }).first().click();
       await page.waitForTimeout(2500);
+      // The Calculate value dialog opens on step 1 (Data); the money decisions render from step 3 (Each kind). Step its own Next.
+      for (let k = 0; k < 6 && !(await page.locator('[data-money-part]').count()); k++) {
+        const nx = page.locator('[role=dialog]').last().getByRole('button', { name: /^Next/ }).first();
+        if (!(await nx.count())) break;
+        for (let w = 0; w < 40 && (await nx.isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
+        await nx.click(); await page.waitForTimeout(2500);
+      }
     }
     await page.locator(STAKE).last().locator('[data-money-part]').first().waitFor({ timeout: 30000 });
     await page.waitForTimeout(6000); // the table profile pre-fills the rule
