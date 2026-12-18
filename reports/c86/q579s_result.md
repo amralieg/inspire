@@ -1,2 +1,4 @@
-REQ-579 FIXED-ON-DEV 4b8715de2 origin/dev already carries the feature (Match is a run kind; per-use-case Monitor boxes; per-piece review in run results; Accept carries session business name). Local proof on the prior session: 16 pass, 0 fail (c33WizC, c35Accept, c46MatchAccepted).
-BUILDING scratch release v1.6.2-rc.9 (dry-run) on my-gcp for App inspire-c98-q579 (continuation session q579s)
+REQ-579 FIXED-ON-DEV 4b8715de2 origin/dev already carries the feature (Match is a run kind; per-use-case Monitor boxes; per-piece review in run results; Accept carries session business name). Prior-session local proof: c33WizC, c35Accept, c46MatchAccepted = 16 pass, 0 fail.
+Scratch build v1.6.2-rc.9 (dry-run, from branch scratch/c98_q579s) uploaded on my-gcp; installer job run 699692061919465 submitted for App inspire-c98-q579 (catalog c98_wk8_inst, folder c98q579s, settings ~/rcset_q579s.json, work ~/c98w/q579s on Arclet inspire-w12).
+Next: when the run is SUCCESS, walk the Match run Monitor boxes at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, one screenshot per viewport), then delete App inspire-c98-q579 and the schema/folder it created (D-33).
+WAITING 699692061919465 my-gcp poll the installer run; on SUCCESS walk REQ-579 on App inspire-c98-q579 at both viewports, record the row, delete the App (D-33)
