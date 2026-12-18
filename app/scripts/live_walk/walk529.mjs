@@ -1,0 +1,27 @@
+// REQ-529 walk: no screen of the installed App says "Genie Code" (any spelling); the AI wording reads "Databricks AI".
+// Usage: --session <discovery session id>. Visits Home, Start, Review list, a use case detail and the Build MVP dialog; the visible text of each is scanned.
+import { checks, main } from './rowwalk.mjs';
+import { APP } from './walklib.mjs';
+export const OLD = /genie[\s-]*code/i;
+export const spec = {
+  id: 'REQ-529', title: 'No screen says Genie Code; AI wording reads Databricks AI', needs: ['session'],
+  route: () => '/#/home',
+  async steps(page, a) {
+    spec.texts = {};
+    const grab = async (k) => { await page.waitForTimeout(2500); spec.texts[k] = await page.locator('body').innerText(); };
+    await grab('home');
+    for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
+    const uc = page.locator('[role=checkbox]').first();
+    await uc.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    const btn = page.getByRole('button', { name: /^(Re)?build MVP/i }).first();
+    if (await btn.count()) { await btn.click().catch(() => {}); await page.waitForTimeout(3000); spec.texts.mvpDialog = await page.locator('[role=dialog]').first().innerText().catch(() => ''); await page.keyboard.press('Escape').catch(() => {}); }
+  },
+  async expect() {
+    const c = checks();
+    for (const [k, t] of Object.entries(spec.texts || {})) c.ok(!OLD.test(t), `REQ-529: "${(t.match(OLD) || [''])[0]}" visible on ${k}`);
+    c.ok((spec.texts.mvpDialog || '').length > 0, 'REQ-529: Build MVP dialog did not open (nothing scanned there)');
+    c.ok(/Databricks AI/.test(Object.values(spec.texts).join('\n')), 'REQ-529: no screen says Databricks AI');
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
