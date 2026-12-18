@@ -156,3 +156,13 @@ def test_population_mode_matches_records_population_for_the_same_record():
     assert out["band"] == pop["band"] and out["this"]["x"] == pop["x"]
     assert [p["x"] for p in out["points"]] == [p["x"] for p in pop["points"]]
     assert out["points"][1]["x"] == pop["mean"] and out["measure"] == "rank"
+
+
+def test_population_mode_ignores_a_step_measure_that_is_not_the_ranking_column():
+    """REQ-1157 / REQ-030: the Focus step sends its own value column as measure; population always reads by the ranking column,
+    so that is never a 400 (it was, and the next-step chip logged a console error)."""
+    s, _ = make()
+    out = compare(s, mode="population", measure=MEASURE)
+    assert out["mode"] == "population" and out["measure"] == "rank"
+    out = compare(s, mode="population", measure="nope_col")
+    assert out["measure"] == "rank"
