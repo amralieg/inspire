@@ -10,3 +10,4 @@ Tests run:
 - agent notebook cmp: identical; bundle script left no diff
 
 REQ-248 PASS merged onto dev, no conflict, tests above
+DONE bffce71f7
