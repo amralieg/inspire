@@ -14,3 +14,4 @@ R584_05_remove PASS 1440x900 and 1280x800: clicked Remove link on a suggested jo
 R584_06_restore PASS 1440x900 and 1280x800: clicked restore, kept 1 to 2; wizard cancelled, nothing launched; 0 console errors, 0 4xx/5xx; shot R584_06_restore_*.png; run 398858083619123
 REQ-584 PASS 1ce2f0a8a on origin/dev the delivery was already present (FIXED-ON-DEV 4b8715de2); 12 of 12 walk rows PASS across both viewports, no code change needed on this branch
 D-33 cleanup on my-gcp: App inspire-c98-q584 not found (already deleted); schema c98_inst1410g.q584_fx not found (already deleted); no c98q584 folder under /Workspace/Users/amr.ali@databricks.com or /Workspace/Shared (already gone). Left in place, listed: walk output folder /Workspace/Users/amr.ali@databricks.com/walks/q584r2_20261218T172007Z (results copied into this branch; delete skipped, not an App/job/alert/dashboard/Genie space). No job, alert, dashboard or Genie space was created.
+DONE e75f83998
