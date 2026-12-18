@@ -1,4 +1,4 @@
 REQ-1285 DEV-PROVEN scratch/c98_q1285 92c9a45ed: fix is already on origin/dev as 6b2cc3647 (read-plan refusal carries request+permissions, so /api/run/check 403 opens Permission Required), plus person-scope matrix 84967f117; no code change needed. Ledger row is still OPEN and can be closed by the coordinator.
 REQ-1285 fail-before/pass-after (LOCAL node, not serverless): backend/test/c33Fail1ReviewLaunch.test.js with implementRoutes.js+ucReads.js at 5195b9377 = 2 pass / 1 FAIL (REQ-406 permissions list); at dev = 3/3 pass; with c98PersonScope403.test.js 29/29 pass; frontend/test/ui/req825RunCheck403.ui.test.mjs (real browser, 403 run check opens dialog listing GRANT, Next stays blocked) 2/2 pass.
 REQ-1285 NOT-WALKABLE the live row needs a non-admin person token; my-adp signs in as workspace admin, so no live non-admin walk is possible. The UI test above is the proof. No App, job or other asset created (nothing to delete under D-33). No serverless run was submitted: the proof above ran locally, so the coordinator's serverless CI is still the run of record.
-DONE 49405c164
+DONE 0342c3a55
