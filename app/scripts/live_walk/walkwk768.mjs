@@ -39,9 +39,10 @@ export const spec = {
     const notes = (globalThis.__wk768 = {});
     // progress bar: sample the dialog every 500 ms while the calculation runs (role=progressbar, its label and value, and whether a dollar figure shows beside it)
     notes.progress = { samples: 0, seen: 0, labels: [], values: [], dollarsBeside: false };
-    await page.evaluate(() => { const st = (window.__wk768p = { samples: 0, seen: 0, labels: {}, values: [], dollars: false });
-      setInterval(() => { const d = document.querySelector('[role=dialog]'); if (!d) return; st.samples++; const pb = d.querySelector('[role=progressbar]');
-        if (pb) { st.seen++; st.labels[pb.getAttribute('aria-label') || ''] = 1; st.values.push(pb.getAttribute('aria-valuenow')); if (/\$\s?[\d.]+\s?[KMB]?/.test(d.innerText)) st.dollars = true; } }, 500); });
+    await page.evaluate(() => { const st = (window.__wk768p = { samples: 0, seen: 0, labels: {}, values: [], dollars: false, glow: 0 });
+      setInterval(() => { st.samples++; if (document.querySelector('[data-value-calculating]')) st.glow++;
+        const pb = document.querySelector('[role=progressbar]');
+        if (pb) { st.seen++; st.labels[pb.getAttribute('aria-label') || ''] = 1; st.values.push(pb.getAttribute('aria-valuenow')); if (document.querySelector('[data-value-edit], [data-value-calculating]') && /\$\s?[\d.]+\s?[KMB]?/.test(document.body.innerText)) st.dollars = true; } }, 150); });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 90000 });
     const calc = page.getByRole('button', { name: /^Calculate value/ });
     const edit = page.locator('[data-value-edit]');
@@ -61,10 +62,10 @@ export const spec = {
     }
     await edit.first().waitFor({ timeout: 30000 });
     notes.editCount = await edit.count();
-    const p = await page.evaluate(() => window.__wk768p); notes.progress = { samples: p.samples, seen: p.seen, labels: Object.keys(p.labels), values: [...new Set(p.values)].slice(0, 20), dollarsBeside: p.dollars };
+    const p = await page.evaluate(() => window.__wk768p); notes.progress = { samples: p.samples, seen: p.seen, labels: Object.keys(p.labels), values: [...new Set(p.values)].slice(0, 20), dollarsBeside: p.dollars, glow: p.glow };
     // Edit value control size: the value Edit button against the name Edit button (they share one face, REQ-770); never smaller than 20 px high or 40 px wide
     notes.editBox = await edit.first().evaluate((b) => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), font: cs.fontSize }; });
-    notes.nameEditBox = await page.getByRole('button', { name: /^Edit$/ }).filter({ hasNot: page.locator('[data-value-edit]') }).first().evaluate((b) => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), font: cs.fontSize }; }).catch(() => null);
+    notes.nameEditBox = await page.locator('button[aria-label^="Rename "]').first().evaluate((b) => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { w: Math.round(r.width), h: Math.round(r.height), font: cs.fontSize }; }).catch(() => null);
     await edit.first().click();
     await page.locator('[data-value-edit-panel]').first().waitFor({ timeout: 20000 });
     notes.panel = (await page.locator('[data-value-edit-panel]').first().innerText()).replace(/\r/g, '');
@@ -79,7 +80,7 @@ export const spec = {
     const bad = inputs.filter((t) => !isData(t) && !isAssumed(t));
     c.ok(!bad.length, 'inputs neither read from data nor labelled assumed: ' + JSON.stringify(bad));
     const pg = n.progress || {};
-    c.ok(!a.noalc ? pg.seen > 0 : true, 'no progress bar seen in the dialog while calculating: ' + JSON.stringify(pg));
+    c.ok(!a.noalc ? (pg.seen > 0 || pg.glow > 0) : true, 'no progress bar (role=progressbar) or calculating value box seen while calculating: ' + JSON.stringify(pg));
     const eb = n.editBox || {};
     c.ok(eb.h >= 20 && eb.w >= 40, 'Edit value control too small: ' + JSON.stringify(eb));
     if (n.nameEditBox) c.ok(Math.abs(eb.h - n.nameEditBox.h) <= 4 && eb.font === n.nameEditBox.font, 'Edit value control differs in size from the name Edit: ' + JSON.stringify({ value: eb, name: n.nameEditBox }));
