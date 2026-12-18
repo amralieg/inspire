@@ -59,3 +59,8 @@ test('B02s must-fail: a missing storage step or a missing decided-storage line i
   assert.match(mvpStorageStep({ steps: [{ radios: [], text: 'Pages' }] }).cause, /storage step/);
   assert.match(mvpStorageStep({ steps: [STORAGE_STEP] }).cause, /decided/);
 });
+test('B02s must-keep: the Build step summary row "App storage" alone is the storage step and the decided line (REQ-528b)', () => {
+  const build = { radios: [], text: 'What it builds / The MVP: Genie Agent, App / App storage / Fast pages (Lakebase) / SQL warehouse / Starter Warehouse' };
+  assert.equal(mvpStorageStep({ steps: [{ radios: [], text: 'Pages' }, build] }).rag, 'PASS');
+  assert.match(mvpStorageStep({ steps: [{ radios: [], text: 'Pages' }, { radios: [], text: 'App storage / not picked' }] }).cause, /decided/);
+});
