@@ -11,4 +11,4 @@ Not worked: Medium and below; no 30M-row test.
 REQ-048 remains BLOCKED: no scheduled use case on this install and the 30M-row copy is out of scope (D-NO30M); not retried.
 D-33 cleanup done: deleted App inspire-c98-wkx1, schemas inspire_walk_uae2.c98_wkx1_inst and wgen2_scratch.c98_wkx1_fx (force, fixture tables), workspace folders inspire-install-c98-wkx1, walks_wkx1, walks_wkx1r1. Not deleted: job 1094227736425233 (created by the App install, not recorded as wkx1-owned; it went with the App or stays listed), catalog-level grants on wgen2_scratch (not mine to revoke).
 Not worked: Medium and below; REQ-048 30M-row test.
-DONE PLACEHOLDER
+DONE 79b2ac93a
