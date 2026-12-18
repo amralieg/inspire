@@ -7,12 +7,12 @@ export const spec = {
   async steps(page) {
     const start = page.getByRole('button', { name: 'Get Started', exact: true }).first();
     if (await start.isVisible({ timeout: 15000 }).catch(() => false)) await start.click();
-    await page.locator('[data-run]').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    await page.locator('[data-run]:not([data-run="demo"])').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(4000);
   },
   async expect(page) {
     const c = checks();
-    const runs = page.locator('[data-run]');
+    const runs = page.locator('[data-run]:not([data-run="demo"])');
     const n = await runs.count();
     if (!c.ok(n > 0, 'no run listed on the Runs page')) return c.failures;
     let boxes = 0;
