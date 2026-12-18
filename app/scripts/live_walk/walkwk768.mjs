@@ -47,9 +47,11 @@ export const spec = {
     const calc = page.getByRole('button', { name: /^Calculate value/ });
     const edit = page.locator('[data-value-edit]');
     // bulk run: tick the first row, Calculate value for 1 in the toolbar; watch the page-level progress bar and the value box while it runs
-    await page.getByRole('checkbox', { name: UC_SELECT }).nth(1).check().catch(() => page.getByRole('checkbox', { name: UC_SELECT }).first().check());
+    await page.getByRole('checkbox', { name: /^Select (?!all)/ }).first().check();
     const bulk = page.locator('[data-value-bulk-bar]').getByRole('button', { name: /^Calculate value/ });
-    if (await bulk.count()) { await bulk.first().click(); await page.waitForTimeout(20000); }
+    if (await bulk.count()) { await bulk.first().click(); await dlg(page).first().waitFor({ timeout: 20000 });
+      await dlg(page).getByRole('radio', { name: /^All \d+, from the defaults/ }).check();
+      await dlg(page).getByRole('button', { name: /^Calculate \d+$/ }).click(); await page.waitForTimeout(25000); }
     await page.locator('[data-value-bulk-bar]').getByRole('button', { name: /^Clear$/ }).click().catch(() => {});
     if (!a.noalc) {
       // Calculate value on the first row that offers it; else open Edit value and Recalculate
