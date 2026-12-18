@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, discoveryParams, postJoined } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -41,4 +41,20 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
+});
+
+test('must fail before the fix: discovery params use the notebook widget names, never catalogs/tables/operation_mode', () => {
+  const p = discoveryParams({ business: 'B', db: 'c.s', wh: 'w1', tables: ['c.s.t1', 'c.s.t2'], out: '/x' });
+  assert.equal(p['01_uc_metadata'], 'c.s.t1,c.s.t2');
+  assert.equal(p['15_operation'], 'Discover Use Cases');
+  assert.equal(p['02_inspire_database'], 'c.s');
+  assert.equal(p['00_business_name'], 'B');
+  for (const k of ['catalogs', 'tables', 'operation_mode', 'inspire_database', 'generation_path']) assert.ok(!(k in p), k);
+});
+
+test('must fail before the fix: a 202 launch_pending is asked again and the walk takes the run id of the joined launch', async () => {
+  let n = 0;
+  const r = await postJoined(async () => (++n < 3 ? { status: 202, json: { launch_pending: true, retry_after_ms: 1 } } : { status: 200, ok: true, json: { run_id: 7 } }), { sleep: async () => {} });
+  assert.equal(n, 3); assert.equal(r.json.run_id, 7);
+  assert.equal((await postJoined(async () => ({ status: 500, json: {} }), { sleep: async () => {} })).status, 500);
 });
