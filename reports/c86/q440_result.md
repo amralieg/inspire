@@ -1,0 +1,3 @@
+REQ-440 PASS(test) landed on origin/dev 92c9a45ed: commits 03c2f3700 (measured money in value totals), f537cec45 (value box in MVP Measure step: Keep/Edit or Calculate now/Skip, measured state), 5ca8e0e13 (reads send Inspire Database + warehouse), tests ce26ae129 41b66ff5f 44fba67de 98e535c28 9fa97b159. No new code needed (step 1).
+REQ-440 NOT-WALKABLE a fresh scratch install has no use case with a finished MVP run, so the Measure step cannot be reached without a full discovery plus MVP build; no App installed, nothing to delete. Proof: frontend/test/ui/mvpMeasureValue.ui.test.mjs 6/6 pass (calculated, edit, none, measured, no_data, fits 1280x800) and backend/test/valueTotalsMeasured.test.js 7/7 pass, both run on origin/dev 92c9a45ed.
+DONE 92c9a45ed
