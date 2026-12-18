@@ -7,3 +7,4 @@ REQ-617 desktop (1440x900) PASS evidence: scratch/c98_q617r1 a143ec2a9, run 4034
 REQ-617 laptop (1280x800) PASS evidence: scratch/c98_q617r3 87eed33f1, run 44265272486917 (prior walk, not re-run here)
 Screenshots: the ones from those walks; none new from this session.
 D-33: this session created no App, job, alert, dashboard or Genie space.
+DONE 47c8d07f7
