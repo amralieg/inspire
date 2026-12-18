@@ -488,13 +488,19 @@ const charWidthOf = (ch) => {
 const CHAR_WIDTHS = new Map(); // Perf (W86): the height model asks for the same few hundred characters millions of times on a 600 use case catalog
 const charWidth = (ch) => { let w = CHAR_WIDTHS.get(ch); if (w === undefined) { w = charWidthOf(ch); CHAR_WIDTHS.set(ch, w); } return w; };
 const SAFETY = 1.06;
+const WORD_WIDTHS = new Map();
 const ZOOM_MAX = 1.06;
 // Lines one text takes in a box of `width` px at `size` px (bold and capitals are wider; letter spacing adds per character).
 export function linesOf(text, size, width, { bold = false, upper = false, spacing = 0 } = {}) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (!s) return 0;
   const scale = size * (bold ? 1.08 : 1) * SAFETY;
-  const wordWidth = (w) => [...(upper ? w.toUpperCase() : w)].reduce((a, ch) => a + charWidth(ch) * scale + spacing, 0);
+  // Perf (REQ-806): a word's width is summed once per scale, spacing and case (the same sum, in the same order), as a catalog repeats its words.
+  const key = `${scale},${spacing},${upper}`;
+  let known = WORD_WIDTHS.get(key);
+  if (!known) { if (WORD_WIDTHS.size > 64) WORD_WIDTHS.clear(); known = new Map(); WORD_WIDTHS.set(key, known); }
+  if (known.size > 100000) known.clear();
+  const wordWidth = (w) => { let v = known.get(w); if (v === undefined) { v = [...(upper ? w.toUpperCase() : w)].reduce((a, ch) => a + charWidth(ch) * scale + spacing, 0); known.set(w, v); } return v; };
   const space = charWidth(' ') * scale + spacing;
   let lines = 1; let x = 0;
   for (const word of s.split(' ')) {
@@ -1097,6 +1103,12 @@ function vectorPdfSink() {
 }
 export const PDF_MAX_BYTES = 8 * 1024 * 1024;
 const VECTOR_IMAGE_SCALE = 2;
+export const LAYOUT_PASS = 16; // pages laid out in one browser pass (measured: 16 a pass is about a fifth faster than one)
+// Perf (REQ-806): the pages of svgs laid out LAYOUT_PASS at a time when the layout can lay out many in one pass (pdfLayout), else one at a time.
+async function* layoutPasses(layout, svgs) {
+  const many = layout.many ?? (async (list) => { const got = []; for (const svg of list) got.push(await layout(svg)); return got; });
+  for (let at = 0; at < svgs.length; at += LAYOUT_PASS) yield* await many(svgs.slice(at, at + LAYOUT_PASS));
+}
 export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES, layout = typeof document === 'undefined' ? null : domLayout(document) } = {}) {
   const pdf = layout ? vectorPdfSink() : null; // started first: it loads while the pages are cut
   await new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -1104,7 +1116,10 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   const svgs = pagesOf(m).map((p) => p.svg);
   const { pdfFromImages, winAnsi } = await import('./pdfDoc.js');
   const lines = svgs.map(pageTextLines);
-  const drawable = !lines.some((ls) => ls.some((l) => [...l].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost)));
+  // Perf (REQ-806): each distinct character is checked once (a 600 use case catalog has about a million characters and under two hundred distinct ones).
+  const chars = new Set();
+  for (const ls of lines) for (const l of ls) for (const c of l) chars.add(c);
+  const drawable = ![...chars].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost);
   let vector = null; let raster = null;
   if (layout && !m.rtl && drawable) {
     const pages = [];
@@ -1112,8 +1127,7 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
 
     await pdf.started;
     try {
-      for (const svg of svgs) {
-        const page = await layout(svg);
+      for await (const page of layoutPasses(layout, svgs)) {
         // REQ-666: a chart is drawn as shapes and text (in the worker); one holding a bitmap is drawn here, as only this thread can rasterize it.
         page.ops = await Promise.all(page.ops.map((op) => (op.t === 'image' && op.svg.includes('<image') ? svgPageOps(op.svg, rasterize, imageScale, op).then((p) => ({ t: 'ops', ops: p.ops })) : op)));
         pdf.add(page); pages.push(page);
@@ -1127,8 +1141,9 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
     // REQ-666: the raster PDF is only for an RTL language, no layout (outside a browser), or a script the standard fonts have no letters for (CJK, Indic, Cyrillic: C47-CUJ-B-BUG-14); its text layer is Unicode.
     const images = [];
     for (const svg of svgs) images.push(await rasterPage(rasterize, svg, PDF_RASTER.scale, PDF_RASTER));
-    const links = [];
-    try { for (const svg of svgs) links.push(layout && svg.includes('<a href=') ? (await layout(svg)).links : []); } finally { layout?.done?.(); }
+    const links = svgs.map(() => []);
+    const linked = layout ? svgs.flatMap((svg, i) => (svg.includes('<a href=') ? [i] : [])) : [];
+    try { let k = 0; if (linked.length) for await (const page of layoutPasses(layout, linked.map((i) => svgs[i]))) { links[linked[k]] = page.links; k += 1; } } finally { layout?.done?.(); }
     raster = await pdfFromImages(images, PDF_RASTER.scale, lines, links, m.rtl);
     if (raster.length <= maxBytes) return raster;
   }
