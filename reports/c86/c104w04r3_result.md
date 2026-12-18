@@ -1,0 +1,40 @@
+# c104w04r2 (continues c104w04r1) (REQ-277, REQ-285, REQ-288, REQ-290, REQ-298), live walk on my-aws
+
+Build: dry-run release v1.6.2-rc.9 (tag dir v1.6.2-rc.9-dry) of origin/dev c0272a693, built with rc_release.py --dry-run (leak scan 0 hits, nothing published); assets tar sha256 dc60687d84b9a1a44cfa39343a10b038aa379e9657dea9dbfc7af7a38447eefd; app zip sha256 15eb52176ee3...
+Install: workspace installer run 713302822564436 on my-aws, scratch App inspire-c98-c104w04, catalog amr_ali_cat_02 (existing, no catalog created), warehouse 7c313dcbcd3119c1, workspace folder c98c104w04 (release files uploaded there under the installer user's /Users folder).
+Settings used (file is outside git): profile my-aws, scratch_app inspire-c98-c104w04, protected_apps [inspire-live-walk-sales], leak_scan dry-run rules, assets_cache kit cache.
+
+Created so far (D-33 cleanup owed): App inspire-c98-c104w04 (once the installer creates it), installer job run 713302822564436, workspace folder c98c104w04.
+
+Rows (none walked yet):
+REQ-277 BLOCKED not walked yet: no UI surface; check on the installed build = the installed notebook is under 6,000,000 bytes and the Python suite is 0 failures on serverless.
+REQ-285 BLOCKED not walked yet: needs a built entity-matching MVP; check = bulk "Mark done" changes status only, merge count unchanged.
+REQ-288 BLOCKED not walked yet: check = Unmerge works from row and drawer; batch undo from Recent changes.
+REQ-290 BLOCKED not walked yet: check = as-is rebuild of a published MVP publishes; all-zero chart gets a note.
+
+Next step for the successor: when run 713302822564436 ends SUCCESS, run walkSetupSkipped.mjs (envSkipsSetupWizard true) and smoke.mjs at 1440x900 and 1280x800 via submit_walk.py --profile my-aws --base /Workspace/Users/<user>/walks, then build a use case MVP (journey.mjs start/review, mvp.mjs) for REQ-285/288/290.
+
+
+c104w04r1 progress (my-aws, App https://inspire-c98-c104w04-7474654331476930.aws.databricksapps.com, state RUNNING, build asset hash index-BWby2VSo.js / index-BHxzpTyg.css, dry-run v1.6.2-rc.9 of origin/dev c0272a693):
+SETUP-SKIP PASS walkSetupSkipped run 743867341090410: /api/defaults skip=true, no Setup Wizard text, 0 console errors, shots SETUP-SKIP_desktop.png and SETUP-SKIP_laptop.png in /Workspace/Users/amr.ali@databricks.com/walks/c104w04r1_20261218T193439Z.
+SMOKE PASS smoke.mjs run 909041869501832: 8/8 rows PASS, 0 console errors, all status 200, home at desktop/laptop/wide/phone x light/dark (folder ..._20261218T193505Z).
+Fixture (own objects): schema amr_ali_cat_02.c98_c104w04_fx (customers with near-duplicate names/emails, orders); App SP granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA on that schema only.
+Discovery: journey.mjs --phase start run 960301619541072 (results folder /Workspace/Users/amr.ali@databricks.com/walks/c104w04r1_20261218T194223Z).
+D-33 owed: App inspire-c98-c104w04, schema amr_ali_cat_02.c98_c104w04_fx, workspace folder c98c104w04, walk folders under walks/c104w04r1_*.
+REQ-277 BLOCKED not walked yet (needs installed notebook size + serverless Python suite).
+REQ-285 BLOCKED not walked yet (needs built entity-matching MVP).
+REQ-288 BLOCKED not walked yet (needs built MVP).
+REQ-290 BLOCKED not walked yet (needs built MVP).
+
+c104w04r2 progress: discovery run 960301619541072 SUCCESS (12/12 journey start rows PASS, session 1797623127312856908). Review phase submitted: run 876121916134487 my-aws, folder /Workspace/Users/amr.ali@databricks.com/walks/c104w04r2_20261218T195335Z.
+REQ-298 PASS no UI surface; installed build v1.6.2-rc.9-dry of origin/dev c0272a693 on App inspire-c98-c104w04 (https://inspire-c98-c104w04-7474654331476930.aws.databricksapps.com): installed inspire_lib.py = 4,723,589 B (cap 6,000,000), installed thin notebooks inspire_discover 1,484 B and inspire_generate 1,471 B (cap 200,000), source notebook app/dbx_inspire_ai_agent.ipynb at c0272a693 = 5,869,782 B = 130,218 B under the 6,000,000 cap (margin >= 100,000 budget guard); measured by exporting the installed bundle from the workspace.
+REQ-277 BLOCKED partial: size half PASS (same measurement as REQ-298); the full Python suite 0-failures half is pending a serverless run (coordinator runs full CI).
+
+c104w04r3 progress: review run 876121916134487 SUCCESS (journey review rows R01_list, R02_detail, R03_value PASS desktop, 0 console errors, 0 bad responses, session 1797623127312856908, use case "Deduplicate Customer Records", value saved). Results exported with export-dir.
+MVP build walks submitted on my-aws (mvp.mjs, rows B01-B06): desktop run 777028949600660 (folder /Workspace/Users/amr.ali@databricks.com/walks/c104w04r3_20261218T200905Z), laptop run 741062802796899 (folder .../walks/c104w04r3_20261218T200928Z).
+Note for successor: mvp.mjs checks only that the MVP builds and opens (B04-B06); it has no rows for REQ-285 (bulk Mark done keeps merge count), REQ-288 (Unmerge from row and drawer, batch undo in Recent changes) or REQ-290 (as-is rebuild publishes, all-zero chart note). After the build, those need a walk on the built MVP at 1440x900 and 1280x800 (rowwalk.mjs or a new walk), then D-33 cleanup (App inspire-c98-c104w04, schema amr_ali_cat_02.c98_c104w04_fx, workspace folder c98c104w04, walks/c104w04r* folders).
+REQ-277 BLOCKED partial: size half PASS; Python suite 0-failures half pending serverless CI.
+REQ-285 BLOCKED not walked yet: needs built MVP (build runs 777028949600660 and 741062802796899 in flight).
+REQ-288 BLOCKED not walked yet: same.
+REQ-290 BLOCKED not walked yet: same.
+WAITING 777028949600660,741062802796899 my-aws when TERMINATED: export-dir both folders, confirm B04-B06 PASS (Open MVP offered), then walk REQ-285/288/290 on the built MVP at desktop and laptop, then D-33 cleanup
