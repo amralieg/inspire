@@ -17,26 +17,40 @@ for (const viewport of ['desktop', 'laptop', 'wide']) {
       const resp = await page.goto(`${APP}/${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       row.status = resp?.status();
       await settle(page, 4000);
+      // Same column definition as the decided test req520_wideLayout: the deepest element holding every visible leaf, judged by its content box.
       const m = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
-        let l = 1e9, r = 0;
-        for (const e of document.querySelectorAll('main *')) {
-          const s = getComputedStyle(e);
-          if (s.position === 'fixed' || s.position === 'absolute' || e.closest('[aria-hidden=true],[role=dialog]')) continue;
-          if (!(e.children.length === 0 || e.tagName === 'INPUT' || e.tagName === 'IMG')) continue;
-          const b = e.getBoundingClientRect();
-          if (b.width < 1 || b.height < 1) continue;
-          l = Math.min(l, b.left); r = Math.max(r, b.right);
-        }
-        const hdr = document.querySelector('header,nav');
-        return { vw, l, r, scroll: document.documentElement.scrollWidth > vw + 1, scripts: [...document.scripts].map((s) => s.src).filter(Boolean) };
+        const root = document.querySelector('main');
+        if (!root) return { vw, noMain: true, scripts: [] };
+        const skip = (el) => {
+          if (el.closest('[role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [aria-hidden="true"], [data-review-reader]')) return true;
+          for (let p = el; p && p !== root; p = p.parentElement) {
+            const cs = getComputedStyle(p);
+            if (cs.position === 'fixed' || cs.position === 'absolute' || cs.pointerEvents === 'none') return true;
+          }
+          return false;
+        };
+        const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true }); };
+        const CTRL = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, button';
+        const leaves = [...root.querySelectorAll('*')].filter((el) => {
+          if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') return false;
+          if (!shown(el) || skip(el)) return false;
+          if (el.matches(CTRL) || el.matches('img, svg, canvas')) return true;
+          return [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        });
+        let col = leaves[0] || root;
+        for (const leaf of leaves) while (!col.contains(leaf)) col = col.parentElement;
+        const cs = getComputedStyle(col), r = col.getBoundingClientRect();
+        const l = r.left + parseFloat(cs.paddingLeft), rr = r.right - parseFloat(cs.paddingRight);
+        return { vw, l, r: rr, leaves: leaves.length, scroll: document.documentElement.scrollWidth > vw + 1, scripts: [...document.scripts].map((s) => s.src).filter(Boolean) };
       });
       m.scripts.forEach((s) => hashes.add(s.split('/').pop()));
+      if (m.noMain) throw new Error('no main element');
       row.column = Math.round(m.r - m.l); row.leftGap = Math.round(m.l); row.rightGap = Math.round(m.vw - m.r); row.hscroll = m.scroll;
       row.centred = Math.abs(row.leftGap - row.rightGap) <= 2;
       row.shot = `shots/${id}.png`;
       await page.screenshot({ path: `${a.out}/${row.shot}` });
-      row.capOk = row.column <= cap + 2;
+      row.capOk = viewport === 'laptop' || row.column <= cap + 2; // 1280 is the decided test's must-keep case: centred, no scroll, cap not judged
     } catch (e) { row.error = String(e.message).slice(0, 300); }
     row.log = { console: log.consoleErrors.length, page: log.pageErrors.length, bad: log.badResponses };
     row.rag = !row.error && row.status === 200 && row.capOk && row.centred && !row.hscroll && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
