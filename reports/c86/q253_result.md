@@ -1,0 +1,3 @@
+REQ-253 FIXED scratch/c98_q253 c19d0fe56 the recorded suite SHAs are not in the repo; on origin/dev 2cc83c01e the row's files were run locally: v142_merge, v161_preview_sample, v169_one_redaction (1 FAIL: shell_redact.py differed from notebook REDACT_SOURCE by the INSPIRE_CONTRACT_EXAMPLES clause), then after the fix v169_one_redaction + v168_overview_done_today + v142_edits = 131 passed; closing check: python diff of REDACT_SOURCE vs shell_redact.py is empty. Not run locally: the other ~40 v142/v161/v168/v169 files (coordinator's serverless full suite is the proof). noCompanyNames 11/11 pass, notebook cmp ok.
+REQ-253 NOT-WALKABLE test-suite row, no UI check; the passing test on the branch is the proof. No App, job or asset created (D-33 n/a).
+DONE c19d0fe56
