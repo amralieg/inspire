@@ -1,0 +1,37 @@
+{
+ "walk": "REQ-091",
+ "title": "Build page: Apps filter lists only builds with an App; untick restores",
+ "app": "https://inspire-c98-q091-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-18T10:56:09.155Z",
+ "rows": [
+  {
+   "id": "REQ-091_desktop",
+   "viewport": "desktop",
+   "title": "Build page: Apps filter lists only builds with an App; untick restores",
+   "failures": [
+    "no filter narrowed the list on showcase kinds-retail (all 17 builds hold every asset): the filter is not proven"
+   ],
+   "shot": "shots/REQ-091_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-091_laptop",
+   "viewport": "laptop",
+   "title": "Build page: Apps filter lists only builds with an App; untick restores",
+   "failures": [
+    "no filter narrowed the list on showcase kinds-retail (all 17 builds hold every asset): the filter is not proven"
+   ],
+   "shot": "shots/REQ-091_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  }
+ ],
+ "finished": "2026-12-18T10:56:50.457Z"
+}
