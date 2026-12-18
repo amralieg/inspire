@@ -122,6 +122,19 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def ensure_node_with_npm(root):
+    """REQ-350: the serverless image can ship `node` without `npm`; install the pip node bundle and put its bin first on PATH."""
+    if shutil.which("node") and shutil.which("npm"):
+        return True
+    code, out = run([sys.executable, "-m", "pip", "install", "-q", "nodejs-wheel-binaries"], root)
+    if code:
+        print("node bundle install failed: " + out[-500:])
+        return False
+    import nodejs_wheel
+    os.environ["PATH"] = os.path.join(os.path.dirname(nodejs_wheel.__file__), "bin") + os.pathsep + os.environ["PATH"]
+    return bool(shutil.which("npm"))
+
+
 def init_git(root):
     """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
@@ -175,6 +188,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
         if use != "backend":
+            ensure_node_with_npm(root)
             code, out = run(["npm", "ci", "--no-audit", "--no-fund"], cwd)
             print("npm ci rc=%d" % code)
         rel = [os.path.relpath(os.path.join(root, f), cwd) for f in mine]
