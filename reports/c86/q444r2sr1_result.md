@@ -11,3 +11,4 @@ REQ-444 PASS 1440x900 live walk run 699970820653222 (my-uae) of App inspire-c98-
 REQ-444 PASS 1280x800 same run and clicks; console 0, page errors 0, 4xx/5xx 0; shot reports/c86/q444r2sr1_shots/REQ-444_laptop.png.
 Note: served asset hash was not compared separately; the build is identified by the v1.6.2-rc.9 stamp in the App header (seen in the screenshot).
 Cleanup (D-33): deleted Apps inspire-c98-q444r2s (my-uae), inspire-c98-q444r1 (my-gcp) and inspire-c98-q444 (my-aws, never deployed), their workspace folders (c98q444r2s, c98q444r1, c98q444 and the matching /Workspace/Shared/inspire-c98-* folders) and the walk output folder; the two named Apps were confirmed gone by `apps get`. Created no jobs, alerts, dashboards or Genie spaces. Local folder c98w/q444r2s no longer exists (earlier Arclet).
+DONE 0da00c6c1
