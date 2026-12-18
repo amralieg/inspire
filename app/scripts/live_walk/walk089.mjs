@@ -19,11 +19,16 @@ export const spec = {
     }
     await page.locator('[data-step-go="summary"]').first().click();
     await page.waitForTimeout(2500);
-    // The two decisions live in the "How the MVP measures it" editor: Edit opens it (Keep hides it).
-    const settings = page.locator('[data-measure-settings]').first();
-    await settings.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    // The two decisions live in the "How the MVP measures it" editor. A measured use case shows it on the page; any other opens it from the
+    // Value box's Edit (the value dialog, a collapsed <details> on its data page). Open that, then pick the Edit option card (Keep hides it).
+    if (!(await page.locator('[data-measure-settings]:visible').count())) {
+      await page.locator('[data-mvp-value] button:has-text("Edit")').first().click({ timeout: 30000 }).catch(() => {});
+      await page.locator('[data-measure-settings]').first().waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
+    }
+    const settings = page.locator('[data-measure-settings]:visible').first();
     if (!(await page.locator('ol[aria-label="Money decisions"]').count())) {
-      await settings.getByText('Edit', { exact: true }).first().click().catch(() => {});
+      if (await settings.evaluate((el) => el.tagName === 'DETAILS' && !el.open).catch(() => false)) await settings.locator('summary').click().catch(() => {});
+      await settings.locator('[data-option-card="edit"]').first().click().catch(() => {});
       await page.waitForTimeout(1500);
     }
   },
