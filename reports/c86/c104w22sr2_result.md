@@ -1,0 +1,11 @@
+# c104w22sr2 result (continues c104w22sr1 -> c104w22s)
+Build: v1.6.2-rc.9 dry-run of origin/dev 640e9be91 (earlier session), installer run 842786571821861 SUCCESS on my-adp; App inspire-c98-c104w22 https://inspire-c98-c104w22-7405617889454112.12.azure.databricksapps.com RUNNING.
+Rows (REQ-1209 journey start, REQ-1212 wizard skip, REQ-1213 Discover+MVP, REQ-1217 C67 timing, REQ-1222 wizard journey) are duplicates of other REQs; walks submitted, no verdicts yet:
+REQ-1212 PASS installed App v1.6.2-rc.9 skips the Setup Wizard: probe skip=true, wizardText=false, asset index-BWby2VSo.js + index-BHxzpTyg.css, 0 console, 0 page errors, 0 4xx/5xx at 1440x900 and 1280x800; shots SETUP-SKIP_desktop.png, SETUP-SKIP_laptop.png; walk run 1023121867550191 my-adp
+REQ-1209 PASS (1440x900 only; 1280x800 pending) journey start 12/12 rows PASS (J01,J02,W01-W09,M01), 0 console, 0 4xx/5xx, served asset index-BWby2VSo.js; Discover launched session 1797626874641128730 run 585474135898801; walk run 744102870555436 my-adp
+REQ-1222 PARTIAL wizard journey W01-W09 PASS at 1440x900 (W08 merges to 1 run; W09 launch, time to first use case card 282 s); 1280x800 and review items 2-10 pending Discover finish
+REQ-1217 BLOCKED (pending) journey start does not time runplans/launch, run/check, domains/propose; the row check is the one-row walk walkstartsync (C67-START-SYNC-ROUTES, REQ-1110) at both viewports, still to run
+REQ-1213 BLOCKED (pending) needs a finished Discover session from the journey run, then Build MVP
+Created, to delete before DONE (D-33): App inspire-c98-c104w22; schema amrali_semunity.c104w22_fixture (3 tables, grants to walk SP and App SP); installer and walk job runs; Discover session launched by the journey run.
+Discover run 585474135898801 TERMINATED:SUCCESS (my-adp). Submitted c104w22sr2: walkstartsync both viewports run 1069097161767262; journey start laptop (no --ttfuc) run 366454273718093; results under /Workspace/Users/amr.ali@databricks.com/c98c104w22s/c104w22sr2sync_20261218T210949Z and c104w22sr2jl_20261218T211017Z.
+WAITING 1069097161767262,366454273718093 my-adp export both result folders (databricks workspace export-dir), record REQ-1217 (sync both vp) and REQ-1209/1222 laptop rows, then review phase on session 1797626874641128730 (REQ-1222), Build MVP (REQ-1213), D-33 cleanup
