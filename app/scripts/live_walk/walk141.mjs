@@ -19,7 +19,7 @@ export const spec = {
     }
     // The wizard's last step shows the Value of this use case box; its Calculate value / Edit button opens the Value at stake dialog (MvpValuePanel -> CalculateValueDialog).
     if (!(await page.locator('[data-money-part]').count())) {
-      await dlg.locator('[data-mvp-value]').getByRole('button', { name: /^(Calculate value|Edit)/ }).first().click();
+      await dlg.locator('[data-mvp-value]').getByRole('button', { name: /Calculate value|^Edit/ }).first().click();
       await page.waitForTimeout(2500);
     }
     await page.locator(STAKE).last().locator('[data-money-part]').first().waitFor({ timeout: 30000 });

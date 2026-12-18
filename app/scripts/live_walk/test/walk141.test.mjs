@@ -10,3 +10,16 @@ dryRunSuite(test, assert, spec, wizard + stake(body), [
   ['the details panel is empty', wizard + stake(body.replace('Currency USD. The amount is the claim total.', ''))],
   ['there is no description box', wizard + stake(body.replace(/<textarea.*<\/textarea>/, ''))],
 ], { session: '1' });
+
+import { launch } from './dryRun.mjs';
+for (const [label, btn] of [['empty state "+ Calculate value at stake"', '<button data-value-calculate><span>+</span><span>Calculate value</span><span>at stake</span></button>'], ['saved value "Edit"', '<button>Edit</button>']]) {
+  test(`REQ-141: steps() opens the Value at stake dialog from the ${label} button`, async () => {
+    const page = await (await (await launch()).newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    page.setDefaultTimeout(1500);
+    const html = `<button>Build MVP</button><input type="checkbox" aria-label="Select A"><div role="dialog"><section data-mvp-value>${btn}</section></div><div id="o"></div>`
+      + `<script>document.querySelector('[data-mvp-value] button').onclick=()=>{document.getElementById('o').innerHTML='<div role="dialog"><div data-money-part="rule">x</div></div>'}</script>`;
+    await page.route('http://fixture.test/**', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><body>${html}</body>` }));
+    await page.goto('http://fixture.test/');
+    try { await spec.steps(page, { session: '1' }); assert.equal(await page.locator('[data-money-part]').count(), 1); } finally { await page.close(); }
+  });
+}
