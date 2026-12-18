@@ -1,3 +1,0 @@
-REQ-768 FIX-ON-BRANCH fc67d31ff: revenue or spend total with no data basis is 0 and "not known: set it" (valueCasePlan.js, test valueCasePlanLiveBasis +2 cases, 21/21 pass locally; cmp ok; bundle no diff). Hours rounding and hours-assumed fix already on dev 5d61d783c. Live walk not yet run.
-WAITING build-install my-gcp build the scratch release and install per ~/inspire_kit/README.txt, then walk at both viewports
-WAITING 177510848569967 my-gcp installer run of v1.6.2-rc.9 (fix f6cf4be1e) on inspire-c98-fix768csr1 in flight; when SUCCESS run journey.mjs --phase start, then walk both viewports when discovery ends
