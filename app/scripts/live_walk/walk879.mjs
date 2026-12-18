@@ -1,27 +1,33 @@
 // REQ-0879: a build whose primary table the person cannot read is refused with "You can't read N source table(s); ask the owner for SELECT" (403), at both screens.
-// Usage: --unreadable <catalog.schema.table>: a table that EXISTS and the walk identity can read, but the App's service principal cannot (a nonexistent table gets the separate 409 "missing or not readable" answer).
+// Usage: --unreadable <catalog.schema.table>: a table that EXISTS and the App's service principal can read, but the walk identity (the person) cannot.
+// The reverse (the walk identity reads, the App's service principal cannot) is the App-side denial: a 409 "the build cannot read a source table" by design (REQ-418), and a nonexistent table gets the 409 "missing or not readable" answer; neither is this row.
 // Takes the first run with a use case, swaps its primary table for that table and posts /api/inspire/implement/submit from the page;
 // the refusal comes before any job is created. FAIL when the status is not 403 or the text lacks the wording (a 409 "missing" text is reported as it is).
 import { checks, main } from './rowwalk.mjs';
 let seen = {};
+// A session whose newest spec is still running answers 409 "spec vN is still filling; your edit applies after the current run" before any table is read: it says nothing about the table, so the walk tries the next session.
+const GATE = /spec v\d+ is still \w+; your edit applies after the current run/;
+export function isRunGate(status, error) { return status === 409 && GATE.test(String(error || '')); }
 export function judge(r) {
   const c = checks();
-  if (r.none) { c.ok(false, `no run with a use case to refuse (sessions ${r.sessionsStatus}, listed ${r.listed})`); return c.failures; }
+  if (r.none) { c.ok(false, `no run with a use case to refuse (sessions ${r.sessionsStatus}, listed ${r.listed}, skipped by the still-running gate ${r.gated || 0})`); return c.failures; }
   c.ok(r.status === 403, `submit status ${r.status}, expected 403 (text: ${String(r.error).slice(0, 160)})`);
   c.ok(/ask the owner for SELECT/.test(r.error), `wording missing: "${String(r.error).slice(0, 160)}"`);
   return c.failures;
 }
 export const spec = {
-  id: 'REQ-0879', title: 'Unreadable primary table: 403 "ask the owner for SELECT"', needs: ['unreadable'],
+  id: 'REQ-0879', title: 'Unreadable primary table (person cannot read, App can): 403 "ask the owner for SELECT"', needs: ['unreadable'],
   route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
-    seen = await page.evaluate(async (unreadable) => {
+    seen = await page.evaluate(async (unreadable, gateSrc) => {
+      const gate = (status, error) => status === 409 && new RegExp(gateSrc).test(String(error || ''));
       const get = async (p) => { const r = await fetch(p); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
       const d = (await get('/api/defaults')).j || {};
       const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`;
       const s = await get(`/api/inspire/sessions?${q}`);
       const list = Array.isArray(s.j) ? s.j : s.j?.sessions || [];
+      let gated = 0;
       for (const ses of list.slice(0, 15)) {
         const id = ses.session_id ?? ses.id;
         const u = await get(`/api/inspire/usecases?${q}&session_id=${id}`);
@@ -34,10 +40,11 @@ export const spec = {
           outputs: { dashboard: true }, data: { tables: { [uc.primary_table]: swap } } } };
         const r = await fetch('/api/inspire/implement/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = null; try { j = await r.json(); } catch { /* not json */ }
+        if (gate(r.status, j?.error || j?.message)) { gated += 1; continue; }
         return { session: id, useCase: uc.id, primary: uc.primary_table, status: r.status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
       }
-      return { none: true, sessionsStatus: s.status, listed: list.length };
-    }, a.unreadable);
+      return { none: true, sessionsStatus: s.status, listed: list.length, gated };
+    }, a.unreadable, GATE.source);
     console.log('submit probe', JSON.stringify(seen).slice(0, 600));
   },
   async expect() { return judge(seen); },
