@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-353', title: 'Data groups step: no one-value column offered as a Grouping choice', needs: ['session', 'uc', 'onevalue'],
-  route: (a) => `/#/implement/${a.uc}?session=${a.session}`,
+  route: (a) => `/#/build/${a.session}/${a.uc}`,
   async steps(page) {
     const fs = page.locator('[data-scope-part=grouping]');
     for (let i = 0; i < 14 && !(await fs.count()); i++) {

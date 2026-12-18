@@ -26,3 +26,11 @@ test('REQ-575: the run-card walker never counts the Demo row as a run card, and 
   assert.ok(!/locator\('\[data-run\]'\)/.test(src), 'a bare [data-run] locator matches the Demo row');
   assert.ok(!/afterChip <= a\.before/.test(src), 'the unfiltered list is capped at 5; a filter lists all matches');
 });
+test('REQ-353: the Data groups walker opens the Build page of the use case (#/build/<session>/<uc>); #/implement is no app route and lands on #/home', async () => {
+  const { spec } = await import('../walk353.mjs');
+  const route = spec.route({ session: '123', uc: 'AI001UC001' });
+  const link = hashLink(route.slice(route.indexOf('#')));
+  assert.ok(link, `route ${route} is not a hash the app resolves`);
+  assert.equal(link.sessionId, '123');
+  assert.equal(link.useCaseId, 'AI001UC001');
+});
