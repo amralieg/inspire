@@ -9,4 +9,4 @@ REQ-150 PASS 1440x900 (q150r8 run 472543198985162, build rc.9, dev c9bb11549, Bu
 REQ-150 PASS 1280x800 (q150r8 run 12938324410940, same build and checks)
 Caveat: the SP grant on the source tables could not be read by CLI (READ METADATA denied); the verdict is the product's own 0 waiting_for_access plus the page text. The row's DONE needs the coordinator to accept this earlier walk as the live proof.
 No App, job, alert, dashboard or Genie space was created by this session (D-33).
-DONE PENDING_SHA
+DONE 335f0f207
