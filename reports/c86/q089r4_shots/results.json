@@ -1,0 +1,41 @@
+{
+ "walk": "REQ-089",
+ "title": "Review & build: Measure impact is two decisions, one at a time; no separate one on earlier steps",
+ "app": "https://inspire-c98-q089-7405617889454112.12.azure.databricksapps.com",
+ "started": "2026-12-18T10:57:19.939Z",
+ "rows": [
+  {
+   "id": "REQ-089_desktop",
+   "viewport": "desktop",
+   "title": "Review & build: Measure impact is two decisions, one at a time; no separate one on earlier steps",
+   "failures": [],
+   "shot": "shots/REQ-089_desktop.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "404 POST /api/inspire/implement/app-reads"
+   ],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-089_laptop",
+   "viewport": "laptop",
+   "title": "Review & build: Measure impact is two decisions, one at a time; no separate one on earlier steps",
+   "failures": [],
+   "shot": "shots/REQ-089_laptop.png",
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "pageErrors": [],
+   "badResponses": [
+    "404 POST /api/inspire/implement/app-reads"
+   ],
+   "failedRequests": [],
+   "rag": "FAIL"
+  }
+ ],
+ "finished": "2026-12-18T10:58:23.711Z"
+}
