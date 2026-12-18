@@ -21,3 +21,4 @@ REQ-620_R04 PASS Overall, Next x9, click "Generate 3 files": "3 files ready" (Li
 REQ-620_R05 NOT-RUN opt-in row (walk620 --each-generate), not requested; REQ-503 acceptance rows R01-R04 cover select-N, Generate docs button and dialog doc kinds.
 q503r8: walk run 465323175739047 TERMINATED:SUCCESS, 8 rows (R01-R04 x 2 viewports) PASS. No code change on this branch.
 D-33 cleanup done and verified (404 / empty list): App inspire-c98-q503 deleted, jobs 813514927358259 (run 8654203024213 was still generating at 17:13Z, cancelled with the delete), 279345620617252, 508237681012707, 360965540793818 deleted, fixture schema amr_ali_cat_02.c98_q503r1_fx deleted. The installer job (App SP job 72081008310782) was already gone. No other q503 install schema exists in amr_ali_cat_02 or amr_ali_cat. Walk folders under /Workspace/Users/amr.ali@databricks.com/walks/q503* kept as evidence (own folder, not deleted).
+DONE 106a43d55
