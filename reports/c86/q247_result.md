@@ -1,0 +1,3 @@
+REQ-247 NOT-WALKABLE scratch/c98_q247 2cc83c01e origin/dev already satisfies the row: scope_genie_space (app/agent/agent/inspire_lib.py) rewrites both the left and right identifier of every join spec to its scope view (landed in e80ada8d6, kept by 4c02f88a1; fail-first tests in df87fddfe). rc2_fix_join_scope_test.py: 4 passed on origin/dev 2cc83c01e. No code change on this branch.
+Live proof not run: the acceptance is the output of a full Genie build (install plus discovery plus MVP build, hours), not a UI step; the passing test is the proof. This NOT-WALKABLE call is the builder's judgment, so the coordinator may order a live build instead. No App, job or Genie space created, nothing to delete (D-33).
+DONE 2cc83c01e
