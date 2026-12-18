@@ -32149,7 +32149,7 @@ def implement_status_error(message) -> str:
 def implement_short_reason(text) -> str:
     said = " ".join(str(text or "").split())
     said = IMPLEMENT_REASON_ID.sub("an id", IMPLEMENT_REASON_PATH.sub("a system file", IMPLEMENT_REASON_PRINCIPAL.sub(r"\1", said)))
-    said = re.split(r"(?<=[^\d\s][.;])\s", said, maxsplit=1)[0].rstrip(".;: ")
+    said = re.split(r"(?<=[^\d\s][.;])\s(?!pages? " + _PAGE_ID + r":)", said, maxsplit=1)[0].rstrip(".;: ")  # REQ-1408: the page problem after "no page is left to show" stays
     if len(said) <= IMPLEMENT_SHORT_REASON_CHARS:
         return said or "no reason was given"
     return said[:IMPLEMENT_SHORT_REASON_CHARS].rsplit(" ", 1)[0].rstrip(",;: ") + " ..."
