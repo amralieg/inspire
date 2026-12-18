@@ -1,1 +1,2 @@
 REQ-1128 DUPLICATE scratch/c98_q1128 010eae5f7 Superseded by REQ-1171 (same walkmvp4 chain: walkmvp4 WAITING, REQ-045/046/047 blocked until an MVP is built; REQ-1171 carries it to walkmvp4b/walkmvp4c). The row is a coordinator status note on a run (walkmvp4, 2026-12-15), not a product defect: no code site, no earlier REQ-1128 commits on origin/dev (git log --grep REQ-1128 is empty), nothing to fix or walk. No App, job or asset created.
+DONE fcc71fe99
