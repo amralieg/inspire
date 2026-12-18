@@ -22,4 +22,4 @@ w092r9: probe092 (walk run 612835533969369 my-adp, built MVP App inspire-live-wa
 REQ-092_desktop FAIL (built MVP App from dev before the fix; status line absent for the root cause above; re-walk needs a fresh build of this branch)
 REQ-092_laptop FAIL (same)
 Cleanup (D-33) done: Apps inspire-c98-w092 (my-adp), inspire-live-walk-customer-6 (my-adp, the built MVP App), inspire-c98-w092 (my-gcp leftover); MVP build job 581554871706754; fixture schema sapdecode_semunity.c98_w092_fx (2 tables, deleted with --force after owned_cleanup refused a non-empty schema). Not done: live re-walk of the fix (needs a fresh rc build, install, Discover and MVP build of this branch, over the time budget); coordinator to schedule. Fix commit 75fda30ef.
-DONE 75fda30ef
+DONE bb75775a8
