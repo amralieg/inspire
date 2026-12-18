@@ -42,3 +42,14 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
+
+import { discoveryParams } from '../lifecyclePlan.mjs';
+test('REQ-1469 must fail before: the discovery run params use the numbered keys the App reads, so the UC metadata is never empty', () => {
+  const p = discoveryParams({ db: 'c.s', tables: ['c.f.t1', 'c.f.t2'], out: '/Workspace/x' });
+  assert.equal(p['01_uc_metadata'], 'c.f.t1,c.f.t2');
+  assert.equal(p['02_inspire_database'], 'c.s');
+  assert.equal(p['15_operation'], 'Discover Use Cases');
+  assert.equal(p['11_generation_path'], '/Workspace/x');
+  assert.equal(p.tables, undefined);
+  assert.equal(p.catalogs, undefined);
+});

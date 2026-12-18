@@ -43,3 +43,11 @@ export async function runPlan(steps, handlers, ctx = {}) {
   }
   return rows;
 }
+
+// REQ-1469: the run parameters the App's /api/run reads are the numbered keys (01_uc_metadata, 02_inspire_database, 15_operation ...). The walker sent plain names
+// (tables, catalogs), the App saw no UC metadata and the discovery run failed with "UC Metadata is required", which blocked every later row.
+export function discoveryParams({ business, db, tables, out }) {
+  const params = { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases' };
+  if (out) params['11_generation_path'] = out;
+  return params;
+}
