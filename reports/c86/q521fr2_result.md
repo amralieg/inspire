@@ -10,3 +10,4 @@ REQ-521_desktop PASS 1440x900, run 418608658835987 log line "PASS REQ-521_deskto
 REQ-521_laptop PASS 1280x800, run 418608658835987 log line "PASS REQ-521_laptop failures= console=0 page=0 bad=", same build and clicks. Screenshot NOT archived (see note).
 NOTE: when q521fr2 started, workspace folder c98q521f (holding the walk shots) and App inspire-c98-q521f were already gone (databricks workspace list and apps get both say not found; no .Trash entry), so the shots could not be fetched. The two PNGs committed earlier under reports/c86/q521f_shots were pushed at 18:26:51Z, before the passing walk started, so they came from the failed earlier walk; I removed them rather than present them as evidence. To get shots, re-install and re-walk.
 D-33 cleanup: App inspire-c98-q521f and folder c98q521f verified absent; no jobs, alerts, dashboards or Genie spaces left by this session.
+DONE 19195e26c
