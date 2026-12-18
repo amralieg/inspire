@@ -7,3 +7,4 @@ No App, job, alert, dashboard or Genie space created, so nothing to delete (D-33
 
 REQ-468 1440x900 BLOCKED not walkable: a dated schedule commitment, no UI behaviour, no screenshot possible; evidence: ledger.md:775 on origin/dev 86ad7a2fa, no code reference
 REQ-468 1280x800 BLOCKED not walkable: same reason as 1440x900; evidence: ledger.md:775 on origin/dev 86ad7a2fa, no code reference
+DONE 10fb2e141
