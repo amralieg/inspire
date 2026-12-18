@@ -28,7 +28,9 @@ export const spec = {
       const { at: cur, story } = await stepIdx();
       const foot = d.locator('[data-wizard-footer]');
       const calc = foot.getByRole('button', { name: /^Calculate now$/ });
-      if (cur < story && await calc.count() && await calc.first().isEnabled()) await calc.first().click();
+      // Calculate now saves and jumps to Terms (CalculateValueDialog save()): press it only when Next is not usable yet, never when Next works (that looped Terms/economics).
+      const nextBtn = foot.getByRole('button', { name: /^Next$/ }).first();
+      if (cur < story && await nextBtn.count() && !(await nextBtn.isEnabled()) && await calc.count() && await calc.first().isEnabled()) await calc.first().click();
       console.log('PAGE', i, at, 'step', cur, 'story', story);
       // Past the story (the dialog reopens on Terms): Back lands on Kinds, whose Next stays disabled until the plan loads and the dialog then jumps back to Terms. Jump with the formula bar's Edit on "Over 3 years" (economics step), whose Next is the Value story page.
       const eco = d.locator('[data-formula-edit][data-edit-step="economics"]');
