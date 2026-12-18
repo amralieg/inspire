@@ -100,3 +100,20 @@ test('REQ-1151: the walk grades its own discovery session, not the newest sessio
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   assert.ok(!/s\[0\]\s*\|\|\s*\{\}\)\.session_id/.test(src), 'L03 no longer takes the first listed session');
 });
+test('REQ-1151: the walk token is re-read on every call, so a 90 min wait outlives the 1 h OAuth token', async () => {
+  const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  const { currentToken } = await import('../lifecyclePlan.mjs');
+  const f = join(mkdtempSync(join(tmpdir(), 'tok')), 't'); writeFileSync(f, 'old\n');
+  const env = { WALK_TOKEN: 'minted-at-start', WALK_TOKEN_FILE: f };
+  assert.equal(currentToken(env), 'old');
+  writeFileSync(f, 'fresh\n');
+  assert.equal(currentToken(env), 'fresh', 'a refreshed file wins over the token minted at job start');
+  assert.equal(currentToken({ WALK_TOKEN: 'only-env' }), 'only-env');
+  assert.equal(currentToken({ WALK_TOKEN: 'e', WALK_TOKEN_FILE: '/nonexistent/x' }), 'e', 'an unreadable file falls back to the env token');
+  for (const n of ['lifecycle.mjs', 'walklib.mjs']) {
+    const src = readFileSync(new URL('../' + n, import.meta.url), 'utf8');
+    assert.ok(!/Bearer \$\{TOKEN\}/.test(src), `${n} sends a fresh token, not the one captured at start`);
+  }
+  assert.ok(readFileSync(new URL('../walk_job.py', import.meta.url), 'utf8').includes('WALK_TOKEN_FILE'), 'walk_job.py refreshes the token file');
+});

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // REQ-800: the scripted live lifecycle lane, as data. One ordered plan of steps; each step names what it asserts. Pure (no browser, no network),
 // so a node test can prove a plan with a missing step is caught and the runner records the first red step with the rest BLOCKED.
 export const STEPS = [
@@ -87,4 +88,11 @@ export function pickWalkSession(sessions, out) {
   if (!want) return '';
   const mine = (Array.isArray(sessions) ? sessions : []).find((s) => s && String(s.generation_path || '').trim() === want);
   return mine ? String(mine.session_id || '') : '';
+}
+
+// REQ-1151: the walk SP token is an OAuth token that lapses after about an hour, while a build wait lasts up to 90 min (run 670454642293786 read 401 for the last half hour).
+// walk_job.py re-mints it into WALK_TOKEN_FILE; every request reads the current value, falling back to the token minted at job start.
+export function currentToken(env = process.env) {
+  if (env.WALK_TOKEN_FILE) { try { const t = readFileSync(env.WALK_TOKEN_FILE, 'utf8').trim(); if (t) return t; } catch { /* file not there: use the start token */ } }
+  return env.WALK_TOKEN || '';
 }
