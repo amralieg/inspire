@@ -4,7 +4,8 @@ import { checks, main } from './rowwalk.mjs';
 import { BAD } from './walk634.mjs';
 export const MAX_STOPS = 5;
 export const QUESTION_COUNT = 3;
-const withOnboard = (u) => `${u.replace(/[#?].*$/, '').replace(/\/$/, '')}/?onboard=1`;
+// An automated browser is never asked or toured by itself (onboardDue, tourDue): ?onboard=1 asks the questions, ?tour=auto lets the tour open after them.
+export const withOnboard = (u) => `${u.replace(/[#?].*$/, '').replace(/\/$/, '')}/?onboard=1&tour=auto`;
 export const spec = {
   id: 'REQ-527-543', title: 'Generated App design, Make it yours questions, tour of 5 stops or fewer', needs: ['genapp'],
   route: () => '/#/home',
