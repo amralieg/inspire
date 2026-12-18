@@ -48,3 +48,14 @@ export async function runPlan(steps, handlers, ctx = {}) {
 export function discoveryParams({ business, db, tables, out }) {
   return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '04_table_election': 'All Tables', '11_generation_path': out, '15_operation': 'Discover Use Cases' };
 }
+
+// REQ-189: a start route answers 202 { launch_pending } while the workspace is slow; asking again with the same body joins that launch (no second run). Returns the first answer that is not pending.
+export async function launchRun(post, { sleep, tries = 40 } = {}) {
+  let r;
+  for (let i = 0; i < tries; i++) {
+    r = await post();
+    if (!(r.status === 202 && r.json && r.json.launch_pending)) return r;
+    if (i < tries - 1) await sleep(Number(r.json.retry_after_ms) || 3000);
+  }
+  return r;
+}

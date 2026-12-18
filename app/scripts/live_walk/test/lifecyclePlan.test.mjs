@@ -54,3 +54,19 @@ test('must fail: the discovery launch sends the notebook widget keys, never plai
   assert.equal(p['11_generation_path'], '/Workspace/x');
   for (const k of ['tables', 'catalogs', 'inspire_database', 'operation_mode', 'generation_path', 'warehouse_id']) assert.equal(k in p, false, `plain key ${k} is not a widget`);
 });
+
+// REQ-189: /api/run answers 202 { launch_pending } while the workspace is slow; the wizard asks again with the same body (joins the launch). A walker that took 202 as the answer failed L02 with no run.
+import { launchRun } from '../lifecyclePlan.mjs';
+test('must fail: a pending launch (202 launch_pending) is asked again until the run id arrives, never taken as the answer', async () => {
+  const seq = [{ status: 202, ok: true, json: { state: 'starting', launch_pending: true, retry_after_ms: 3000 } }, { status: 202, ok: true, json: { launch_pending: true } }, { status: 200, ok: true, json: { run_id: 42 } }];
+  let n = 0; const waits = [];
+  const r = await launchRun(async () => seq[n++], { sleep: async (ms) => waits.push(ms) });
+  assert.equal(r.json.run_id, 42); assert.equal(n, 3); assert.deepEqual(waits, [3000, 3000]);
+});
+test('launchRun: a refusal is returned at once and a launch that never leaves pending gives up with the last answer', async () => {
+  let n = 0;
+  assert.equal((await launchRun(async () => { n++; return { status: 500, ok: false, json: {} }; }, { sleep: async () => {} })).status, 500); assert.equal(n, 1);
+  n = 0;
+  const r = await launchRun(async () => { n++; return { status: 202, ok: true, json: { launch_pending: true } }; }, { sleep: async () => {}, tries: 4 });
+  assert.equal(n, 4); assert.equal(r.status, 202);
+});
