@@ -31,4 +31,4 @@ B06_mvp_assets_green FAIL desktop and laptop (walker defect, not a product defec
 REQ-004 BLOCKED no walk row opens the Measure editor on the built MVP; the walker has no such row (first file: app/scripts/live_walk/mvp.mjs, add a row after B05)
 REQ-022 BLOCKED no walk row reads the MVP scope (selected columns and rows) on the built MVP (same file, same gap)
 D-33 cleanup on my-aws: MVP jobs 162898695454388 and 520427353726657 deleted (both now return "does not exist"); App inspire-c98-q1197 delete accepted, state DELETING (compute "Deleting resources associated with app") at 15:10Z. No dashboards, alerts or Genie spaces were created by this session.
-DONE c83d02308
+DONE 06ad78ea8
