@@ -32,4 +32,4 @@ REQ-472f PASS desktop+laptop: clicked Advanced, then Value filter all / calculat
 REQ-472b BLOCKED desktop+laptop (final, from w472r8, re-confirmed by run 596204114105869): cap not exercised, business revenue estimate null (unnamed business), generic ceiling applied; needs a new discovery run on a named business, not available in this budget. Cap logic: capOf in app/backend/lib/valueReview.js:30, covered by valueCasePlan.test.js. Not shown as a product failure.
 D-33 cleanup done on my-aws: deleted App inspire-c98-w472, schema amr_ali_cat_02.c98_w472_fx (with its 2 tables), workspace folders c98w472 and walks_w472; re-listed: 0 matches for w472 in apps, schemas and the user folder. Installer schemas: none named w472 exist; the installer's generic _inspire* schemas in the shared catalog are not identifiable as mine, so left untouched (not deleted).
 Summary: a PASS, d PASS, e PASS, f PASS; b BLOCKED (cap not exercised, needs a named-business discovery run; the App is now deleted).
-DONE 7d94bd809
+DONE 976f4ed
