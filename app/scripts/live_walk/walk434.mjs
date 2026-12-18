@@ -35,7 +35,7 @@ export const spec = {
     const inDrawer = scope.locator('[data-value-edit], [data-value-calculate], button[aria-label="Edit value"], button:has-text("Calculate value")').first();
     await inDrawer.click({ timeout: 20000 }).catch((e) => fail('REQ-434-DIALOG', `no Edit or Calculate button inside the drawer: ${String(e.message).split('\n')[0]}`));
     // An already-calculated value box opens a small edit panel first; its Recalculate button opens the Calculate dialog.
-    const recalc = scope.getByRole('button', { name: /^Recalculate/ }).first();
+    const recalc = page.locator('[role=dialog]:visible').getByRole('button', { name: /^Recalculate/ }).first(); // the edit panel is its own dialog, outside the drawer (q434nr5)
     if (await recalc.waitFor({ timeout: 5000 }).then(() => true, () => false)) await recalc.click({ timeout: 20000 }).catch(() => {});
     const dlg = page.locator('[role=dialog]').last();
     let seen = 0;
