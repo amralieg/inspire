@@ -15,4 +15,4 @@ REQ-1208 BLOCKED click-through walk616 on the installed build v1.6.2-rc.8 reache
 REQ-1199 BLOCKED dashboard 401 on /workspaces and /telemetry needs a signed-in browser on the dashboard host and a generated MVP App with a dashboard; the scratch App had no generated MVP and a Build MVP run exceeds this session's budget; ledger marks it a duplicate of REQ-1231; not proven, no text grep substituted
 REQ-1205 BLOCKED Build MVP to Genie to vibe harness needs a generated MVP and Genie space; none existed on this install and a build run exceeds this session's budget; ledger marks it a duplicate of REQ-102/REQ-189; not proven
 D-33 cleanup DONE on my-aws: deleted App inspire-c98-c104w21 (get returns does-not-exist), schema amr_ali_cat_02.c98_c104w21r1_fx (get returns does-not-exist), workspace folders c98c104w21 and c98c104w21r1 (no longer listed); no jobs named c104w21 remain; no refused deletes
-DONE_PLACEHOLDER
+DONE 104c73a30
