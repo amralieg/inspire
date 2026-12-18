@@ -1,0 +1,37 @@
+{
+ "walk": "REQ-1260",
+ "title": "G21 Build MVP preflight cold under the 3000 ms bar",
+ "app": "https://inspire-c98-a0wm1c-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-18T17:34:41.512Z",
+ "rows": [
+  {
+   "id": "REQ-1260_desktop",
+   "viewport": "desktop",
+   "title": "G21 Build MVP preflight cold under the 3000 ms bar",
+   "failures": [
+    "cold preflight 6592 ms is not under 3000 ms (AI009UC001)"
+   ],
+   "shot": "shots/REQ-1260_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  },
+  {
+   "id": "REQ-1260_laptop",
+   "viewport": "laptop",
+   "title": "G21 Build MVP preflight cold under the 3000 ms bar",
+   "failures": [
+    "cold preflight 7628 ms is not under 3000 ms (AI009UC002)"
+   ],
+   "shot": "shots/REQ-1260_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "FAIL"
+  }
+ ],
+ "finished": "2026-12-18T17:36:08.086Z"
+}
