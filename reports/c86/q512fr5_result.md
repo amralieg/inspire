@@ -17,4 +17,4 @@ REQ-512f_desktop FAIL walk run 699323409138331 (my-adp), App inspire-c98-q512fr1
 REQ-512f_laptop FAIL same run, 1280x800, shots/REQ-512f_laptop.png: same precondition (rows=3, made=3), 0 console errors, 0 4xx/5xx.
 Repro/next: first file app/scripts/live_walk/journey_docs.mjs (D02_overall generates docs for every use case); the walk needs a session where docs exist for only some use cases (skip D02_overall, generate per-use-case docs for one row only). REQ-512f code is already on origin/dev (see first row); sort order on the live App is unproven.
 D-33 cleanup (my-adp): deleted App inspire-c98-q512fr1, discovery job 326768855074555, workspace folders c98q512fr1 and c98q512fr2walks (walk results/screenshots went with it). Not deleted: empty folder c98q512f (earlier builder's, not verified mine); the installer's catalog schema in amrali_semunity (no schema with a q512 name found; not located).
-DONE PLACEHOLDER
+DONE 4e13ec91b
