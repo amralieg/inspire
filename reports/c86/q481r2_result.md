@@ -13,3 +13,4 @@ REQ-481 FAIL monitor 1440x900 and 1280x800: "Discovery effort saved $340K" (1360
 REQ-481 NOT-RUN run page: no $ on it (nothing to prove).
 Walker fix: app/scripts/live_walk/walk481.mjs wrote shots to an unset env var; now a.out, per-page shots and the matched value text.
 D-33 cleanup: deleted App inspire-c98-q481, walk jobs 754648870501854 and 297193471864694, workspace folders c98q481 and c98q481w on my-aws. Not deleted (id unknown, never listed by prefix): the installer job of run 72030739100563.
+DONE 756c24f8b
