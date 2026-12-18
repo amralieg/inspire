@@ -7,3 +7,4 @@ REQ-484 V02_user_counter PASS 1440x900 and 1280x800: per-user value-saved chip r
 GAP: the calculated value was $89.5K, not the 1M of the ask; no 1M override was walked. The chip showing $0 means no case was resolved by a user in the walk, so a non-zero counter was not walked.
 This branch: carries the walker files into dev, plus journey.mjs M02 now accepts "Finished" (a Discover run that finished with a warning failed M02 before). mvpValueChecks.test.mjs 2 pass; noCompanyNames 11 pass; notebook cmp and bundle clean. The journey.mjs line has no unit test (as noted in q484r3).
 D-33: nothing created by this session.
+DONE f72600ca1
