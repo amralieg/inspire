@@ -14,3 +14,4 @@ REQ-531 BLOCKED not walked: needs a built App whose shell answers a population q
 REQ-076 BLOCKED not walked: needs a document job with Create Excel workbook enabled and the .xlsx opened; no run exists. Live proof still owed.
 D-33 cleanup: deleted App inspire-c98-c104w32r1 (my-adp, DELETING) and App inspire-c98-c104w32 (my-gcp, DELETING); deleted the walk results folder c104w32r2_20261218T204758Z. Not deleted: workspace folder /Workspace/Shared/inspire-ai/apps/inspire-c98-c104w32r1 and the installer schemas in amrali_semunity and c98_wk8_inst (shared, not attributable as mine; left, listed). No catalog created, no app code changed.
 No row is PASS except SETUP-SKIP; the five REQ rows stay open with the live walk owed.
+DONE 36bff12fd
