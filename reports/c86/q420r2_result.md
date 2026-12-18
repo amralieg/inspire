@@ -1,0 +1,2 @@
+REQ-420 FIXED scratch/c98_q420 origin/dev 744cdc83a already satisfies the row: fix commits ab8a514e7, a1374901f, 2ea4030d3, 0caf285ac are ancestors of origin/dev; app/installer/test/test_read_catalogs.py 35 passed locally (uvx pytest). Live walk on my-adp pending.
+WAITING 508836188628884 my-adp installer run for v1.6.2-rc.9 (scratch App inspire-c98-q420) is RUNNING; when SUCCESS, walk the Start page at 1440x900 and 1280x800 (check asset hash, 0 console errors, no 4xx/5xx, screenshots REQ-420-1440 and REQ-420-1280), then delete the App, job and schema (D-33)
