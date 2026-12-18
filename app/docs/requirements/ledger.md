@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (163)
+### Other (162)
 
 - REQ-001 | RC2 | OPEN | Important
 - REQ-002 | RC2 | OPEN | Important
@@ -72,7 +72,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-083 | RC2 | OPEN | Important
 - REQ-085 | RC2 | BUILDING | Important
 - REQ-086 | RC2 | BUILDING | Important
-- REQ-089 | RC2 | OPEN | Important
 - REQ-091 | RC2 | BUILDING | Important
 - REQ-092 | HANDOFF | BUILDING | Important
 - REQ-099 | RC2 | BUILDING | Important
@@ -181,9 +180,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | OPEN | Important
 - REQ-396 | HANDOFF | DONE | Important
 
-Hand-off totals: 163 rows (66 HANDOFF, 97 RC2 not DONE).
+Hand-off totals: 162 rows (66 HANDOFF, 96 RC2 not DONE).
 
-Ledger totals: features 171/599 done, issues 362/910 done, open issues by severity: Critical 12, High 157, Medium 271, Low 49, Very Low 59, unlabelled 90.
+Ledger totals: features 172/599 done, issues 362/910 done, open issues by severity: Critical 12, High 157, Medium 271, Low 49, Very Low 59, unlabelled 90.
 
 ## Ledger
 
@@ -280,7 +279,7 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-086 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-11 12:55 (fix-kinds) / Plan page shows the same to-do count twice (What to do now, Layouts.jsx:97, and the plan card, Layouts.jsx:265, both '6 of 6 waiting'): duplicate noise on the MVP page (REQ-017 simplify) / DEV (dev 87546a08; was LOCAL (rc7/fix-todo 924ef1cb)) / coordinator 27 (was: fix-todo) / fix-kinds 796a7901 report ; rc.8 walk 20:15 (W4): NOT-RUN. Needs a published MVP App; MVP-C built but incomplete, MVP-D not built (see REQ-022, REQ-038). ; rc.9 walk 20:43: NOT VERIFIED. MVP-B host App not reached from Review (lookup errored); no Plan page read. / Plan page shows one to-do count; reopened c27 20261202T2301Z orphan |  | RC2 |  | issue | Low |
 | REQ-087 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 13:38 / "employ more agents without crashing the mac, You must give me the rc7 ready to test on time" / OUT (slow-lane triage 11-18 stale: rc7 delivered and walked (1dc9051e1 on int3)) / coordinator / R, AUDIT, K lanes dispatched 13:46; new target ready-to-test ~17:00 / rc.7 opened for Amr with every REQ walked |  | RC2 |  | feature | - |
 | REQ-088 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 16:2x / "I am done with the meeting, it went well, people are excited to see the rc7 and they cannot wait, please make sure all is perfect, you tested all features and scenarios, and covered everything and no missed features, and no bugs" / OUT (slow-lane triage 11-18 stale: meeting of 11-13 has passed) / coordinator + K / rc.7b landed dev 6574868e; full live walk of every REQ on rc.7b before opening / Every REQ row walked live on rc.7b with evidence; 0 open FAIL |  | RC2 |  | feature | - |
-| REQ-089 | Not Urgent | Important | OPEN |  | State as recorded: Not; Not Done / 11-11 20:4x / Value at stake UI is not good (radios jammed on one line, inputs not visible); merge 'Measure impact' from the Run step into Measure for value at stake / INT2 (C1: met, wizardMeasureParts UI) live pending EVIDENCE [walk q089r4 feature checks PASS both viewports (run <id>) but 1 console error 404 POST /api/inspire/implement/app-reads; fixappreads queued; not DONE] EVIDENCE [fix 9bec1cfcf walked PASS 1440x900+1280x800 run <id> (the scratch workspace, scratch App build v1.6.2-rc.7); merge to dev queued (mrg089)] / coordinator 27 (was: fix-wizux) / Amr live test of rc.9, screenshot of Value at stake / Measure step: money rule laid out cleanly, one decision at a time; Run step has no separate Measure impact; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
+| REQ-089 | Not Urgent | Important | DONE |  | State as recorded: Done; Done / 11-11 20:4x / Value at stake UI is not good (radios jammed on one line, inputs not visible); merge 'Measure impact' from the Run step into Measure for value at stake / DONE [merged to dev 5f408c3c5 (fix 9bec1cfcf via 5365c79a4); walked live PASS run <id> at 1440x900 and 1280x800] (was INT2 (C1: met, wizardMeasureParts UI) live pending EVIDENCE ) / coordinator 27 (was: fix-wizux) / Amr live test of rc.9, screenshot of Value at stake / Measure step: money rule laid out cleanly, one decision at a time; Run step has no separate Measure impact; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
 | REQ-090 | Not Urgent | Important | DONE |  | State as recorded: Not; Not Done / 11-11 20:4x / 'Keep it fresh' moves into Data & Results / OUT (superseded by REQ-142, 11-13 01:06: schedule lives in First run; rc.1 walk 13:55 shows Keep it fresh in "3. First run") / fix-wizux / Amr live test of rc.9, screenshot of Value at stake / Keep it fresh shows inside Data & Results, not as its own step |  | not in RC2 scope |  | issue | Low |
 | REQ-091 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-11 20:4x / Build page side panel: filter for Apps, Dashboards, Genie, Alerts; ticking one filters the list / DEV (code + tests on origin/dev 1a6a6e12f per sizing_1313.md 12:55; was BUILDING; needs live walk) EVIDENCE [walk q091r4 FAIL proof: 0 errors both viewports, but demo data has no build without an App; needs a fixture with one; test c47pin_REQ-091 on dev] / coordinator 27 (was: fix-buildpanel) / Amr live test of rc.9, screenshot of Value at stake / Tick Apps: only App builds listed; untick restores; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
 | REQ-092 | Not Urgent | Important | BUILDING |  | State as recorded: In; In Progress / 11-11 20:4x / When the MVP App launches, open the Genie side panel by default to show the user progress / DEV [rv4: ca7d8ccfd 9e191b115 a55f59a8e c1954085e app_shell/web/test/genieFirstLoad.test.mjs 8/8 (shared run); ledger says OPEN: stale] (was OPEN (was: LOCAL (relb/onto-rc1 87b49125) EVIDENCE [walk q092r2 FAIL walker: walked the installer App, not a built MVP App; expectation stale after REQ-506 (Genie behind Screen/Genie switch); w092 re-walk queued] / coordinator 27 (was: fix-appgenie) / Amr live test of rc.9, screenshot of Value at stake / Open a built App: Genie panel open on first load, shows progress; reopened c27 20261202T2301Z orphan,amber/red |  | HANDOFF |  | feature | - |
