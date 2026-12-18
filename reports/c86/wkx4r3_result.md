@@ -24,4 +24,4 @@ REQ-229, REQ-230, REQ-232, REQ-238, REQ-241, REQ-247: BLOCKED, no row text in th
 Cause of the missing Dashboard and Alert: unknown. The job run 213183963359593 ended SUCCESS and its notebook export has no dashboard or alert error line; the product shows "MVP INCOMPLETE" with Dashboard 0, Alert 0. Needs a product investigation; I did not retry (same run, same state).
 D-33 cleanup done on my-adp: App inspire-c98-wkx4 deleted (get now errors), schemas c98_wkx4_inst, c98_wkx4_stage, c98_wkx4_fx deleted (list shows none), workspace folders c98wkx4 and walks deleted (this removed the walk result folders cited above, so the results.json and screenshots are gone; the numbers above are the record). No job, alert, dashboard or Genie space of mine was found by name; the MVP build's own job was created by the App SP and went with the App if owned by it (not separately verified).
 Not worked: Medium and below; REQ-229/230/232/238/241/247 publish rows (blocked by the incomplete MVP).
-DONE_PLACEHOLDER
+DONE ccdf8b851
