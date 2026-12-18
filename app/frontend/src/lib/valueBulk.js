@@ -10,11 +10,13 @@ export const isCalculated = (saved) => Boolean(saved && saved.answers?.shape ===
 // REQ-594h: the use cases to queue on their own: every one with no saved value, with or without a table (the defaults need no table).
 export const valueItemOf = (uc) => ({ id: trackingIdOf(uc), name: nameOfUseCase(uc), table: tableOfUseCase(uc) });
 // REQ-472: every auto-calculated value carries the LLM review. A use case joins the queue with no saved value, or with an auto value that is stale (its data changed) or never
-// got a model review (the reviewer failed or was skipped). A value a person typed or saved (answers.manual, origin 'person') is their input and is never re-queued.
+// got a model review (the reviewer failed or was skipped). Only a row marked origin 'auto' (the queue) or 'discover' (a Discover run) can join: a value a person typed or saved (answers.manual,
+// origin 'person') is their input, and a row with no origin (saved before REQ-472) is not known to be auto, so neither is ever re-queued (REQ-449: no PUT on a dialog open or close).
+const AUTO_ORIGINS = ['auto', 'discover'];
 export const needsAutoValue = (saved) => {
   if (!saved?.yearly) return true;
   const a = saved.answers;
-  if (!a || a.manual || saved.yearly.manual || a.origin === 'person') return false; // a row with no answers record is not known to be auto
+  if (!a || a.manual || saved.yearly.manual || !AUTO_ORIGINS.includes(a.origin)) return false; // no answers record or no auto mark: not known to be auto
   return Boolean(saved.yearly.stale) || !a.plan?.review?.model;
 };
 export const autoValueItems = (ucs, saved) => ucs.flatMap((uc) => (trackingIdOf(uc) && needsAutoValue(saved[trackingIdOf(uc)]) ? [valueItemOf(uc)] : []));
