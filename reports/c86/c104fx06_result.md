@@ -1,0 +1,5 @@
+# c104fx06 result (REQ-1392, REQ-1400)
+Root cause: a run the person may not open (a table of its scope is unreadable to them) answers 403 request 'person' with the table list on the session read. Monitor treated that as a generic poll failure, so the page kept "Waiting ... no progress saved" and never named the table; meanwhile run-figures, value/answers, prompt-cache and match reads were sent for the id anyway and each answered 403 (console errors). A finished run with data_access.tables_unreadable named the tables only in the warning state.
+Files: app/frontend/src/pages/MonitorPage.jsx (src +25/-15), app/frontend/test/ui/monitorSession.ui.test.mjs (tests +40/-0). Backend unchanged (the 403 is the SEC-01 contract).
+Tests (fail before, pass after): "a run the person may not open names the unreadable table with Request Access and reads no other route of the run"; "a run that finished with an unreadable table names it and offers Request Access". monitorSession.ui.test.mjs 21/21 pass after.
+Closing grep: session-scoped reads on Monitor now gated on the session being open (run-figures, useCalculatedValues, sessionRead, MatchMonitorBoxes).
