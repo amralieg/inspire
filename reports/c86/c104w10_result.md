@@ -1,0 +1,4 @@
+# c104w10 result (live walk REQ-549, 556, 558, 559, 582) on my-adp
+Build: origin/dev c0272a6931ab9f523f31833ae3517b33f040ab49, dry-run release v1.6.2-rc.8 (assets via internal pypi-proxy), installer run 422821751892317 TERMINATED:SUCCESS, scratch App inspire-c98-c104w10 https://inspire-c98-c104w10-7405617889454112.12.azure.databricksapps.com (RUNNING, no prior job of its SP). Served asset index-BWby2VSo.js equals the built frontend/dist index.
+SETUP-SKIP PASS walk run 397483799659098: /api/defaults envSkipsSetupWizard true, no Setup Wizard text on home, 1440x900 and 1280x800, 0 console errors, 0 page errors, 0 4xx/5xx; shots reports/c86/c104w10_shots/SETUP-SKIP_{desktop,laptop}.png.
+REQ-556 PASS (no UI surface) installed App inspire-c98-c104w10 permissions read with databricks apps get-permissions: users group CAN_USE only; CAN_MANAGE only on the installing owner and the workspace admins group (workspace defaults), no Inspire-granted app manager.
