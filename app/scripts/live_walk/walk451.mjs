@@ -14,7 +14,9 @@ export const spec = {
     await open.last().click({ timeout: 30000 });
     await d.first().waitFor({ timeout: 20000 });
     const params = d.locator('[data-wizard-page="story:params"]');
-    for (let i = 0; i < 14 && !(await params.count()); i++) {
+    // The parameters page sits in the Value story page's collapsed "Every number behind the story" fold; stop paging once that fold exists.
+    const fold = d.locator('details[data-story-numbers]');
+    for (let i = 0; i < 14 && !(await fold.count()); i++) {
       const calc = d.getByRole('button', { name: /^Calculate now$/ });
       if (await calc.count() && await calc.first().isEnabled()) await calc.first().click();
       const next = d.getByRole('button', { name: /^Next/ }).first();
@@ -23,8 +25,10 @@ export const spec = {
       await next.click();
       await page.waitForTimeout(3000);
     }
+    await fold.first().waitFor({ state: 'attached', timeout: 30000 });
+    await fold.first().evaluate((el) => { el.open = true; });
     await params.waitFor({ timeout: 30000 });
-    for (const fold of await params.locator('[aria-expanded=false]').all()) await fold.click().catch(() => {});
+    for (const f of await params.locator('[aria-expanded=false]').all()) await f.click().catch(() => {});
     await page.waitForTimeout(1000);
   },
   async expect(page) {
