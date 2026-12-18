@@ -62,6 +62,8 @@ export const spec = {
     s.panelButtons = await panel.getByRole('button').allInnerTexts();
     await panel.getByRole('button', { name: 'Let me add manually' }).click();
     await panel.locator('input').first().fill('123456');
+    // Save stays disabled until By whom and Reason are filled (ValueEditPanel ok).
+    await panel.getByLabel('By whom').fill('walker'); await panel.getByLabel('Reason').fill('live walk of REQ-435');
     await panel.getByRole('button', { name: 'Save' }).click();
     await page.waitForTimeout(6000);
     s.boxAfterEdit = await row.locator('[data-value-amount]').first().innerText().catch(() => '');

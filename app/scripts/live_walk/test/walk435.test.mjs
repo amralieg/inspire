@@ -77,3 +77,34 @@ test('REQ-435: steps tick the terms box before Accept and save', async () => {
     assert.equal(await p.evaluate(() => window.__saved === true), true);
   } finally { await b.close(); }
 });
+// REQ-435 fail-first (q435fr6 live run 1022642980583102): the Edit value panel keeps Save disabled until By whom and Reason are filled, so the walk's Save click timed out.
+test('REQ-435: steps fill By whom and Reason before Save in the Edit value panel', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(2000);
+    await p.setContent(`<div id="row"><input type="checkbox" aria-label="Select Mine"><span data-value-amount>$5</span><button id="c">Calculate value</button><button>Build MVP</button></div>`);
+    await p.evaluate(() => {
+      document.getElementById('c').onclick = () => {
+        const w = document.createElement('div'); w.setAttribute('role', 'dialog');
+        w.innerHTML = '<ol aria-label="Steps"><li>Data</li></ol><div data-wizard-page="kinds"><input type="checkbox" aria-label="Include Time saved" checked><input type="checkbox" aria-label="Include Cost cut"></div><button id="a">Accept and save</button>';
+        document.body.append(w);
+        w.querySelector('#a').onclick = () => {
+          w.remove();
+          const e = document.createElement('button'); e.setAttribute('data-value-edit', ''); e.textContent = 'Edit value'; document.getElementById('row').append(e);
+          e.onclick = () => {
+            const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.setAttribute('data-value-edit-panel', '');
+            d.innerHTML = '<button id="m">Let me add manually</button>'; document.body.append(d);
+            d.querySelector('#m').onclick = () => {
+              d.innerHTML = '<label>Number<input type="number"></label><label>By whom<input type="text"></label><label>Reason<input type="text"></label><button id="s" disabled>Save</button>';
+              const ins = [...d.querySelectorAll('input')], sv = d.querySelector('#s');
+              ins.forEach((i) => { i.oninput = () => { sv.disabled = !ins.every((x) => x.value.trim()); }; });
+              sv.onclick = () => { window.__saved = true; };
+            };
+          };
+        };
+      };
+    });
+    await spec.steps(p, { uc: 'Mine', out: '/tmp' }).catch(() => {});
+    assert.equal(await p.evaluate(() => window.__saved === true), true);
+  } finally { await b.close(); }
+});
