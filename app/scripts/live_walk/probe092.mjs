@@ -6,6 +6,7 @@ export const spec = {
   async steps(page) {
     this.seen = [];
     page.on('response', async (r) => { if (/freshness/.test(r.url())) this.seen.push(`${r.status()} ${r.url().split('/').slice(-1)[0].slice(0, 80)} ${(await r.text().catch(() => '')).slice(0, 700)}`); });
+    await page.reload(); // the listener is attached after the first load: reload so the freshness call is seen
     await page.locator('[data-ready], .fatal').first().waitFor({ state: 'attached', timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(6000);
   },
