@@ -19,11 +19,13 @@ export function axisTicks(plot, width, gap = 40) {
 }
 
 /** circles: [{ no, t, cx, cy, r }]; returns [{ no, t, x, y, line }] with line = [x1, y1, x2, y2] when the label is off the bubble, else null. */
-export function placeTags(circles, W, H, { leaders = false } = {}) {
+// REQ-1123: `measure(text)` is the label's width in the font it is drawn in (canvas measureText); without it the width is a 7.5 px per character estimate.
+export const estimateWidth = (t) => t.length * 7.5;
+export function placeTags(circles, W, H, { leaders = false, measure = estimateWidth } = {}) {
   const bubbles = circles.map((o) => [o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r]);
   const taken = [];
   return circles.map((c) => {
-    const w = c.t.length * 7.5 + 4;
+    const w = measure(c.t) + 4;
     const box = (cx, cy) => [cx - w / 2, cy - HEIGHT / 2, cx + w / 2, cy + HEIGHT / 2];
     const near = [[c.cx, c.cy - c.r - 9], [c.cx, c.cy + c.r + 9], [c.cx + c.r + 2 + w / 2, c.cy], [c.cx - c.r - 2 - w / 2, c.cy]].map((p) => ({ b: box(p[0], p[1]), far: false }));
     const far = [];
