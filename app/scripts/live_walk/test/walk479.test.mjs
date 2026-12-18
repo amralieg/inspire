@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -42,4 +42,28 @@ test('REQ-479 must-fail: the walk builds on a use case id the session holds, not
   assert.equal(pickUseCaseId({ use_cases: [{ use_case_id: 'N01-U05' }] }, ''), 'N01-U05');
   assert.equal(pickUseCaseId([{ No: 'N03-U01' }], ''), 'N03-U01');
   assert.equal(pickUseCaseId({ usecases: [] }, ''), '');
+});
+test('REQ-479 must-fail: a 409 app_unreadable the person can grant is granted with the person token and submitted again (run 1008787537883366 recorded the 409 as FAIL)', async () => {
+  const seen = [];
+  const offer = { status: 409, ok: false, json: { app_unreadable: { can_grant: true, tables: ['c.s.t'] } } };
+  const answers = [offer, { status: 200, ok: true, json: { status: 'queued' } }];
+  const submit = async () => { seen.push('submit'); return answers.shift(); };
+  const grant = async (tables) => { seen.push(`grant ${tables.join(',')}`); return { status: 200, ok: true, json: { granted: 1 } }; };
+  const got = await submitWithPersonGrant(submit, grant);
+  assert.deepEqual(seen, ['submit', 'grant c.s.t', 'submit']);
+  assert.equal(got.final.status, 200);
+  assert.equal(got.first, offer);
+});
+test('REQ-479 must-keep: nobody-can-grant, a failed grant and a clean 200 are returned without a second submit', async () => {
+  const none = { status: 409, ok: false, json: { app_unreadable: { can_grant: false, tables: ['c.s.t'] } } };
+  const noGrant = async () => { throw new Error('no grant'); };
+  assert.equal((await submitWithPersonGrant(async () => none, noGrant)).final, none);
+  const ok = { status: 200, ok: true, json: {} };
+  assert.equal((await submitWithPersonGrant(async () => ok, noGrant)).final, ok);
+  const denied = { status: 403, ok: false, json: {} };
+  const offer = { status: 409, ok: false, json: { app_unreadable: { can_grant: true, tables: ['c.s.t'] } } };
+  let n = 0;
+  const got = await submitWithPersonGrant(async () => { n += 1; return offer; }, async () => denied);
+  assert.equal(n, 1);
+  assert.equal(got.final, denied);
 });

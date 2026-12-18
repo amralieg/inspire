@@ -47,3 +47,15 @@ export function pickUseCaseId(json, wanted) {
   const first = useCaseRows(json)[0] || {};
   return String(first.id ?? first.use_case_id ?? first.usecase_id ?? first.No ?? first.no ?? '');
 }
+// REQ-479, SEC-01 (W1): a Build never grants for the person silently. Submit answers 409 { app_unreadable: { can_grant: true, tables } } and the page
+// offers the person's own Grant click (grant-access, run with the person token), then builds again. The walk does what the page does:
+// submit, on that offer call grant-access once, submit again. Any other answer (200, another 409, can_grant false) is returned as it is.
+// `submit()` and `grant(tables)` each answer { status, ok, json }; the result keeps all three answers for the checks.
+export async function submitWithPersonGrant(submit, grant) {
+  const first = await submit();
+  const offer = first && first.status === 409 && first.json && first.json.app_unreadable;
+  if (!offer || offer.can_grant !== true || !(offer.tables || []).length) return { first, granted: null, final: first };
+  const granted = await grant(offer.tables);
+  if (!granted.ok) return { first, granted, final: granted };
+  return { first, granted, final: await submit() };
+}

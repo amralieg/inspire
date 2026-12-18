@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan } from './lifecyclePlan.mjs';
-import { discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId } from './walk479lib.mjs';
+import { discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -28,7 +28,9 @@ const ctx = { session: a.session || '', uc: a.uc || 'N01-U01', db: a.database, w
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
-const submit = (spec, more = {}) => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more });
+// SEC-01 (W1): a 409 app_unreadable the person can grant is the page's Grant click: grant-access with the person token, then submit again.
+const submit = async (spec, more = {}) => (await submitWithPersonGrant(() => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }),
+  (t) => api('POST', `/api/inspire/implement/grant-access?${dbq()}&kind=source_tables`, { tables: t }))).final;
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = (what, minVer) => until(what, async () => { const s = await statusOf(); if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; });

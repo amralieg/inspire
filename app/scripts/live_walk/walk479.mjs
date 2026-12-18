@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId } from './walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -64,8 +64,12 @@ async function main() {
   }
 
   // Build: the walk principal is the person; the App SP reads the table but does not manage it.
-  const sub = await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) });
+  // SEC-01 (W1): the page offers the person's own Grant click on a 409 app_unreadable (can_grant true); the walk clicks it with the person token and submits again.
+  const built1 = await submitWithPersonGrant(() => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }),
+    (t) => api('POST', `/api/inspire/implement/grant-access?${dbq()}&kind=source_tables`, { tables: t }));
+  const sub = built1.final;
   const f1 = [];
+  if (built1.granted) note(`grant offer ${built1.first.status} on ${(built1.first.json.app_unreadable.tables || []).join(',')}; grant-access ${built1.granted.status} ${JSON.stringify(built1.granted.json).slice(0, 200)}`);
   if (!sub.ok) f1.push(`implement/submit ${sub.status} ${sub.text}`);
   if (sub.json.waiting_for_access === true) f1.push(`Build answered waiting_for_access: ${JSON.stringify(sub.json.tables || []).slice(0, 200)}`);
   const said = permissionMessages(JSON.stringify(sub.json));
