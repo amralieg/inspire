@@ -1,0 +1,2 @@
+REQ-1437 NOT-WALKABLE scratch/c98_q1437 92c9a45ed already satisfied on origin/dev by fix 9afe45a15 (server.js: a missing __inspire_session table reads as an empty scope). Test app/backend/test/c92MissingTable500.test.js: 7/7 pass on dev (92c9a45ed); with server.js reverted to 9afe45a15^ it fails (5 of 7 fail). Row is an API-level 500 (44 GET routes, none 500), not a UI flow, so the passing test is the proof. No code change on this branch. Created nothing to delete (no App, job, alert, dashboard or Genie space).
+DONE 92c9a45ed
