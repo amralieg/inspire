@@ -149,6 +149,8 @@ INSPIRE_VALUE_NAME = rf"[A-Za-z_][A-Za-z0-9_]{{0,{INSPIRE_VALUE_NAME_CHARS - 1}}
 INSPIRE_VALUE_EXPRESSION_EXAMPLE = "greatest(0, margin_lost_week * WEEKS_LEFT_IN_SEASON)"
 INSPIRE_VALUE_BOUNDS_NAME = "VALUE_AT_STAKE_BOUNDS"
 INSPIRE_VALUE_BOUNDS_EXAMPLE = "{'WEEKS_LEFT_IN_SEASON': [1, 52]}"
+# REQ-1427: go/inspire's own examples in a refusal are text the repair needs, never data, so the redactor keeps them.
+INSPIRE_CONTRACT_EXAMPLES = (INSPIRE_VALUE_FORMULA_EXAMPLE, INSPIRE_VALUE_EXPRESSION_EXAMPLE, INSPIRE_VALUE_BOUNDS_EXAMPLE)
 INSPIRE_VALUE_TOLERANCE = (0.01, 0.0001)
 INSPIRE_PREVIEW_SAMPLE_COLUMN = "preview_sample_entities"
 INSPIRE_PREVIEW_SAMPLE_TEXT = "; the model trained on a preview sample of {entities} entities"
@@ -2686,6 +2688,10 @@ def inspire_apply_setting(row, setting, scope, out=print, into=None):
     if problem:
         out(f"Settings: the App holds a value for {name} outside what the run accepts ({problem}), so this run keeps the notebook's value")
         return None
+    if name in INSPIRE_DENOMINATOR_RULES and name not in held_in:
+        scope.setdefault("INSPIRE_SETTINGS_APPLIED", {})[name] = text
+        out(f"Settings: {name} is {text} for this run, as {row.get('changed_by') or 'someone'} set it in the App; inspire_accepted reads it")
+        return None
     if name not in held_in or isinstance(held_in.get(name), bool):
         out(f"Settings: the App holds {text} for {name}, but this notebook does not read the {name} widget into a variable of that "
             f"name, so this run keeps the widget's value; {inspire_rebuild_action()} so the App's settings apply")
@@ -2798,6 +2804,9 @@ def inspire_read_names(scope):
     while todo:
         code = todo.pop()
         seen.update(code.co_names)
+        if "inspire_accepted" in code.co_names:
+            seen.update(name for item in code.co_consts for name in ((item,) if isinstance(item, str) else item if isinstance(item, tuple) else ())
+                        if isinstance(name, str) and name in INSPIRE_DENOMINATOR_RULES)
         todo.extend(item for item in code.co_consts if hasattr(item, "co_names"))
     return seen
 
@@ -3680,7 +3689,7 @@ INSPIRE_THRESHOLD_LABELS = {}
 
 
 def inspire_missed_text(missed, accepted):
-    if missed is None:
+    if missed is None or (accepted is not False and isinstance(missed, (list, dict, tuple)) and not missed):
         return ""
     if accepted is not False:
         raise ValueError("inspire_write_result takes missed= only with accepted=False: the thresholds no model passed")
