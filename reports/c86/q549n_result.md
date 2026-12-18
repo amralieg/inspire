@@ -1,0 +1,6 @@
+Step 1: origin/dev (86ad7a2fa) already contains the fix: 8a386a189 (UC PDF page keeps value box above footer, T-DOC-09/14) and 9de1a2f6f (test parses real PDF and PPTX bytes: every use case with name, problem, solution, value; one real-text page per svg page, none empty). Earlier result scratch/c98_q549 (q549_result.md) reached the same finding. Nothing is missing in code; no code change.
+REQ-549 PASS (byte level) node --test frontend/test/c65Wk3Docs.test.mjs on origin/dev 86ad7a2fa: 6 pass, 0 fail, incl. "REQ-549: the PDF bytes are a full catalog..." and "REQ-549: the PPTX bytes carry one use case slide per use case...". Also pre-push checks: noCompanyNames 11 pass, notebook cmp ok, bundle script no diff.
+REQ-549 1440x900 NOT-WALKABLE no screenshot: the row is a generated PDF/PPTX document, not a screen. It exists only after a completed discovery run on an installed build; a document has no viewport. Byte-level test above is the evidence. Ledger row has no live acceptance check.
+REQ-549 1280x800 NOT-WALKABLE same reason as 1440x900.
+Created no Apps, jobs, alerts, dashboards or Genie spaces (D-33: nothing to delete). Amr should still compare one generated document with his original complaint.
+DONE 86ad7a2fa
