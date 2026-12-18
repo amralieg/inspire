@@ -69,3 +69,10 @@ export async function followLaunch(first, send, { pollMs = 2000, maxMs = 600000 
 export function snapshotLogLines(text, max = 5) {
   return String(text || '').split('\n').filter((l) => /metadata snapshot:/.test(l)).slice(-max).map((l) => l.trim().slice(0, 300));
 }
+
+/** The id of the first use case the discovered session holds (GET /api/inspire/usecases rows carry it as `id`); '' when there is none. Ids are not always N01-U01, so a build step must use the session's own. */
+export function firstUseCaseId(json) {
+  const list = Array.isArray(json) ? json : (json && (json.usecases || json.use_cases)) || [];
+  const u = list[0] || {};
+  return String(u.id || u.use_case_id || '');
+}

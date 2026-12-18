@@ -89,3 +89,15 @@ test('REQ-800: the discovery launch body carries warehouse_id like the frontend,
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /launchBody\(/);
 });
+
+test('REQ-800: the use case to build is the id the discovered session holds, not a guessed N01-U01', async () => {
+  const { firstUseCaseId } = await import('../lifecyclePlan.mjs');
+  assert.equal(firstUseCaseId({ usecases: [{ id: 'N03-U02' }, { id: 'N01-U05' }] }), 'N03-U02');
+  assert.equal(firstUseCaseId({ use_cases: [{ use_case_id: 'X1' }] }), 'X1');
+  assert.equal(firstUseCaseId([{ id: 'A-1' }]), 'A-1');
+  assert.equal(firstUseCaseId({ usecases: [] }), '');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /firstUseCaseId\(/);
+  assert.doesNotMatch(src, /a\.uc \|\| 'N01-U01'/);
+});
