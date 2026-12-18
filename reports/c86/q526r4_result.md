@@ -6,3 +6,4 @@ T-DOC-03 PASS same run: infographic step offers 12 styles with 12 preview thumbs
 T-DOC-04 FAIL (q526r3 run 731845508438587, superseded below): 403 on docs/save, App SP lacked folder grant (walk fixture gap)
 T-DOC-04 PASS build v1.6.2-rc.9 (dev 92c9a45ed), App inspire-c98-q526, run 193274283862586 my-aws (folder granted to App SP, walk526.mjs --grant-folder): both viewports (1440x900, 1280x800) clicked Generate 2 files (executive, pptx+pdf) -> "2 files ready" (Q1197_walk_deck_20_selected.pptx, Q1197_walk_catalog_20_selected.pdf); 0 console/page errors, no 4xx/5xx; shots/T-DOC-04_{desktop,laptop}_light.png in the run export. Re-walk of T-DOC-02 and T-DOC-03 in the same run: PASS on both viewports.
 D-33: App inspire-c98-q526 deleted on my-aws (verified "does not exist or is deleted"); no jobs, alerts, dashboards or Genie spaces created by this builder.
+DONE e74bc10c6
