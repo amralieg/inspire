@@ -42,3 +42,13 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
+test('REQ-800: the discovery launch uses the agent widget names (01_uc_metadata carries the tables; no invented keys)', async () => {
+  const { discoveryParams } = await import('../lifecyclePlan.mjs');
+  const p = discoveryParams({ business: 'Lifecycle check', db: 'main.lc', tables: ['main.s.a', 'main.s.b'], out: '/Workspace/x' });
+  assert.equal(p['01_uc_metadata'], 'main.s.a,main.s.b');
+  assert.equal(p['02_inspire_database'], 'main.lc');
+  assert.equal(p['15_operation'], 'Discover Use Cases');
+  assert.equal(p['00_business_name'], 'Lifecycle check');
+  assert.equal(p['11_generation_path'], '/Workspace/x');
+  for (const k of Object.keys(p)) assert.match(k, /^\d\d_/, `${k} is not an agent widget name`);
+});

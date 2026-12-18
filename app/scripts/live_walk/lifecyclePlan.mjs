@@ -43,3 +43,8 @@ export async function runPlan(steps, handlers, ctx = {}) {
   }
   return rows;
 }
+
+/** The /api/run params of the discovery launch, keyed by the agent's own widget names (01_uc_metadata is required; an unknown key is dropped by the agent). */
+export function discoveryParams({ business, db, tables, out }) {
+  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out };
+}
