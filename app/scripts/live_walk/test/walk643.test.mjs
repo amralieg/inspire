@@ -8,3 +8,4 @@ test('REQ-643 walker: waits only for steps and hooks the wizard renders', () => 
   assert.match(walk, /data-wiz-scope-catalog/); assert.match(ui('ScopeStep.jsx'), /data-wiz-scope-catalog=/);
   assert.match(ui('DataStep.jsx'), /ScopeStep embedded/);
 });
+test('REQ-643 walker: a failing POST is recorded with its response body, so a 403 names its reason', () => { assert.match(walk, /status\(\) >= 400 \? ' ' \+ \(await r\.text\(\)/); });

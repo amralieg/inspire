@@ -6,7 +6,7 @@ export const spec = {
   route: () => '/#/home',
   async steps(page, a) {
     a.reached = []; a.posts = [];
-    page.on('response', (r) => { const q = r.request(); const p = new URL(r.url()).pathname; if (q.method() === 'POST' && p.startsWith('/api')) a.posts.push(`${r.status()} ${p}`); });
+    page.on('response', async (r) => { const q = r.request(); const p = new URL(r.url()).pathname; if (q.method() === 'POST' && p.startsWith('/api')) a.posts.push(`${r.status()} ${p}${r.status() >= 400 ? ' ' + (await r.text().catch(() => '')).slice(0, 300) : ''}`); });
     const dialog = () => page.getByRole('dialog').first();
     const next = () => dialog().getByRole('button', { name: 'Next', exact: true });
     const until = async (fn, what, ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn().catch(() => false)) return; await page.waitForTimeout(500); } throw new Error(`timeout: ${what}`); };
