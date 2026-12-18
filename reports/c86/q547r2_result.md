@@ -8,3 +8,4 @@ REQ-547_desktop PASS build v1.6.2-rc.7 (dry-run, code = origin/dev@4b8715de2) Ap
 REQ-547_laptop PASS same build and App, 1280x800, same clicks and checks, 0 errors; screenshot REQ-547_laptop.png viewed (sales_transactions ticked, no cannot-measure panel)
 REQ-547 FIXED+PASS origin/dev@4b8715de2 (prior fix 01d07f5fd); this branch adds only walk547.mjs. Not done: served-asset-hash comparison (the walk did not record it; the App banner shows v1.6.2-rc.7); noCompanyNames test not run locally (no node_modules on this host); the walk stops before Start run, so no run was sent.
 D-33 cleanup: App inspire-c98-q547 deleted (state DELETING on my-aws); no q547 schema or job found on my-aws; the walk was a one-time serverless run, no job left. Walk results folder /Workspace/Users/amr.ali@databricks.com/c98walks/q547r2_20261218T165350Z kept as evidence.
+DONE 9b61d0787
