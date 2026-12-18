@@ -300,7 +300,7 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 
 Hand-off totals: 280 rows (66 HANDOFF, 214 RC2 not DONE).
 
-Ledger totals: features 143/599 done, issues 346/910 done, open issues by severity: Critical 21, High 164, Medium 271, Low 49, Very Low 59, unlabelled 90.
+Ledger totals: features 144/599 done, issues 346/910 done, open issues by severity: Critical 21, High 164, Medium 271, Low 49, Very Low 59, unlabelled 90.
 
 ## Ledger
 
