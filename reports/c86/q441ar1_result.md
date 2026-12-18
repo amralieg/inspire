@@ -1,0 +1,2 @@
+REQ-441a FIXED scratch/c98_q441a@92c9a45ed already on origin/dev: bulk value run uses 4 workers (VALUE_BULK_WORKERS=4), built e7219e651; pins 99f31ed03 (c47pin_REQ-441a.test.mjs) and ce7e4f23e (ui/c65wk1_REQ-441a-443.ui.test.mjs); c47pin_REQ-441a.test.mjs passes locally on this branch. Live walk on my-gcp: pending (build in progress).
+WAITING build my-gcp restart build in q441ar1 (prior folder lost)
