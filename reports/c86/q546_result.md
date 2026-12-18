@@ -1,7 +1,3 @@
 # q546 result
-
-Setup done: repo cloned from the local mirror, branch scratch/c98_q546 created from origin/dev (4b8715de2), gc.auto 0, maintenance.auto false, noreply git email set.
-
-Brief ~/c98briefs/q546.txt defines no rows and no Databricks profile (it has setup, rules and the result format only; "the profile your brief names" is absent). The only repo hit for q546 is the REQ-546 ledger row (permission dialog, state BUILDING, not in RC2 scope); nothing says it is this task. No walk, install or run was started, so there is no PASS/FAIL row.
-
-BLOCKED brief q546.txt lists no rows or profile to walk; coordinator must resend it with row ids and a my-* profile
+REQ-546 NOT-WALKABLE origin/dev@4b8715de2 already satisfied by 5385189f0 (ancestor of dev; PermissionRequired.jsx data-request-links/data-request-box: requests merged under parent catalogs, scrollable bordered box max-h-64, copy-tables route removed). Pin test app/frontend/test/ui/req546_547_550_pins.ui.test.mjs (a8300ba4f), REQ-546 case run here against dev: 1 pass, 0 fail (30 links in 2 catalogs -> 2 parent rows, overflow-y auto, max-height 256px, 0 copy-tables buttons). noCompanyNames: 11 pass, 0 fail. No code change. Not walked live: the dialog only shows when the app principal lacks grants on a catalog, which a clean scratch install does not reproduce; the mocked-backend pin test is the proof. SEC-01..18 beyond this dialog were not re-audited. Nothing created on any workspace (no App, job or run), so nothing to delete under D-33. This replaces the earlier BLOCKED line, which was written before the brief named the task.
+DONE 4b8715de2
