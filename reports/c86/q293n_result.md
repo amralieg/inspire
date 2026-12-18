@@ -1,0 +1,5 @@
+REQ-293 CODE-ON-DEV PASS origin/dev 86ad7a2fa: implement_keep_grouping (app/agent/agent/inspire_lib.py), entity-key refusal (backend/lib/groupingRule.js, groupingProfile.js), money_label_problems (shell_sql.py); closing grep finds no missing site; app/agent/tests/unit/p89_money_peers_test.py 19 passed (pytest in venv, local, not serverless). No code missing, so no code change.
+REQ-293 1440x900 NOT-RUN: acceptance is a money vibe rebuild of an already published peer-comparison MVP-C use case on an installed scratch App; no such published use case exists on any my-* profile I hold, and creating one needs install + discovery + MVP build (hours; last rc.8 walk failed to build the App on an unrelated step). Wheels and assets tar built via proxy (my-gcp, 358 MB) but release not assembled or installed; no screenshot, no App URL.
+REQ-293 1280x800 NOT-RUN: same reason.
+D-33: nothing created on any workspace (no App, job, alert, dashboard, Genie space); nothing to delete.
+BLOCKED live walk not done: no published peer-comparison MVP-C use case to rebuild; needs a session with a built use case. Row stays open (not DONE).
