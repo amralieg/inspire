@@ -1,0 +1,12 @@
+# q1376r1 result (REQ-1376), continues q1376
+Branch scratch/c98_q1376 from origin/dev 0ff89ebb9.
+Step 1: the row (B04 desktop FAIL: page lists a table owned by another install, name collision in shared catalog) was fixed by 6d08c898f "merge targets skip Apps another install created; build refuses page tables another principal owns (REQ-E2E-01, D-C90-03)", an ancestor of origin/dev. Closing grep: implement_foreign_page_tables is defined at app/inspire_lib.py:30871 and called at :69556 (build refuses up front, table named).
+Tests on current dev: app/agent/tests/test_d_c90_03_foreign_page_tables.py 2 PASS; node --test backend/test/implementGreenHub.test.js 9 pass 0 fail. No code change needed.
+REQ-1376 FIXED 6d08c898f in origin/dev; live B04 walk on my-adp not yet run (install in progress).
+Install: dry-run release v1.6.2-rc.9 built from branch HEAD (leak scan 0 hits), installer job submitted on my-adp for scratch App inspire-c98-q1376 (catalog amrali_semunity, workspace folder c98q1376, rcset ~/rcset_q1376.json, venv ~/c98w/q1376/it/venv, release in ~/c98w/q1376/it/work/v1.6.2-rc.9/release).
+Not yet done: installer outcome, B04 walk (Open MVP) at 1440x900 and 1280x800, D-33 cleanup of App inspire-c98-q1376 and the install schema. Not worked on: any code change (none needed).
+r1: installer run 363953282699603 TERMINATED:SUCCESS on my-adp; App inspire-c98-q1376 RUNNING (state RUNNING, compute ACTIVE). Walk B04 next.
+r2s: discovery run 1083974202390919 TERMINATED:SUCCESS on my-adp (session 1797603273988494113, table samples.tpcds_sf1.customer). Earlier session's local WAITING line was never pushed; recovered from the run parameters.
+r2s: App inspire-c98-q1376 RUNNING on my-adp (url https://inspire-c98-q1376-7405617889454112.12.azure.databricksapps.com). B04 desktop walk submitted: mvp.mjs --session 1797603273988494113 --vp desktop, run 580625680078904, results folder walks_q1376r2s/q1376r2s_20261218T151814Z under the my-adp user's workspace home (read it with databricks workspace export; submit base = /Workspace/Users/<my-adp user name>/walks_q1376r2s).
+Not yet done: B04 desktop result, B04 laptop walk (1280x800), D-33 cleanup (App inspire-c98-q1376, install schema in the scratch catalog, walk folders). Not worked on: code (REQ-1376 already fixed by 6d08c898f in dev).
+WAITING 580625680078904 my-adp read results.json of the desktop walk, then submit mvp.mjs --vp laptop (same session, add --no-start if the MVP is already built), then D-33 cleanup
