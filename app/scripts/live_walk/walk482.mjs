@@ -11,15 +11,15 @@ export const spec = {
     await page.route('**/api/inspire/value/case-plan', async (route) => { await new Promise((r) => setTimeout(r, 12000)); await route.continue().catch(() => {}); });
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[data-value-calculate-again]').or(page.getByRole('button', { name: /^Calculate value/ })).first().click();
     const d = page.locator('[role=dialog]');
     await d.waitFor({ timeout: 20000 });
     const body = d.locator('[data-wizard-loading]');
-    for (let i = 0; i < 5 && !(await body.count()); i += 1) {
-      await body.or(d.locator('[data-wizard-page]')).first().waitFor({ timeout: 15000 });
-      if (await body.count()) break;
-      await d.getByRole('button', { name: /^Next/ }).first().click();
-    }
+    // The Data step shows the same loading body while it reads the facts (no footer money yet); wait for that step's page, then Next asks the plan (held 12 s).
+    await d.locator('[data-wizard-page]').first().waitFor({ timeout: 60000 });
+    const next = d.getByRole('button', { name: /^Next/ }).first();
+    await page.waitForFunction(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^Next/.test(x.textContent || '')); return b && !b.disabled; }, null, { timeout: 30000 });
+    await next.click();
     const t0 = Date.now();
     await body.waitFor({ timeout: 5000 });
     this.msToBody = Date.now() - t0;
