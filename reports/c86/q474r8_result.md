@@ -25,3 +25,7 @@ Continuation q474r8: run 103011964488771 read (SUCCESS, rc=0): walk.log and resu
 REQ-474_desktop PASS 1440x900 build v1.6.2-rc.9 (dry-run, branch c978dc016 + walker fix, branch HEAD 3da209867) App https://inspire-c98-q474r2-7474654331476930.aws.databricksapps.com: "Likely value (AI)" line on Kinds page, Value dialog opened via Calculate again, factor step shows AI factors with tick boxes; 0 console errors, 0 page errors, 0 4xx/5xx; run 103011964488771; shot shots/REQ-474_desktop.png
 REQ-474_laptop PASS 1280x800 same build, App and run; 0 console errors, 0 page errors, 0 4xx/5xx; shot shots/REQ-474_laptop.png (viewed: dialog step 4 of 8, five factor cards, first ticked)
 Not worked: Medium and below.
+D-33 cleanup on my-aws: deleted App inspire-c98-q474r2 (confirmed "does not exist"), workspace folders c98q474r2, r3, r5, r6, r7 (r4 was never present), and the installer bundle folder /Workspace/Shared/inspire-ai/apps/inspire-c98-q474r2. Not deleted: the installer's schema in amr_ali_cat; no schema in the catalog could be tied to this App (the rc settings file was on worker inspire-w11 and is gone), and I do not delete schemas by guess. Granted earlier: App SP USE SCHEMA and SELECT on amr_ali_cat.c98_q046r2_fx (that schema belongs to another builder; the App no longer exists).
+Local clean-up: nothing running; no jobs or terminals left.
+REQ-474 PASS (live, both viewports) branch scratch/c98_q474r8
+DONE 8591e8ac4
