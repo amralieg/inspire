@@ -1,0 +1,146 @@
+{
+ "walk": "walk067",
+ "app": "https://inspire-c98-wkc2-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-18T04:44:59.018Z",
+ "rows": [
+  {
+   "id": "R067_START",
+   "viewport": "desktop",
+   "route": "/#/start",
+   "api": [
+    {
+     "path": "/api/inspire/value/totals?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24",
+     "status": 200,
+     "body": "{\"runs\":[{\"session_id\":\"179756561317775532\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:48:25.000Z\",\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"},\"run_value\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}}},{\"session_id\":\"1797564485177178506\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:29:33.000Z\""
+    }
+   ],
+   "text": "go/inspire\nv1.6.2-rc.0\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\ninspire_test_nonadmin\nAI: ready\nWelcome back\n\nOpen a run or start a new one.\n\nView all runs\nValue across all runs\n3 completed\nStart New Discovery\n\nEstimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\n\nOVERALL SCORE\n6.5\nacross 42 use cases in 3 runs\nOVERALL VALUE\n$4.9M\n0 not calculated\nOVERALL SAVED\n$63K\n252 h \u00d7 $250/h Change\nTOTALS IN THIS GO/INSPIRE DATABASE\n\nUSE CASES FOUND\n\nBusinesses\n1\nRuns\n3\nUse cases\n53\nDomains\n2\nBest of Best\n0\nNo run has picked a Best of Best use case yet.\n\nMVPS BUILT\n\nMVPs started\n0\nNo MVP has been started yet.\nMVPs live\n0\nNo MVP is live yet.\nApps\n0\nNo MVP has an App yet.\nDashboards\n0\nNo MVP has a dashboard yet.\nGenie Agents\n0\nNo MVP has a Genie Agent yet.\nAlerts\n0\nNo MVP has an alert yet.\nPREVIOUS RUNS\nRecent\nValue\nDemo\nRetail and supply chain\nOpen the demo\n\nLive walk\nLatest for Live walk\n\nslim4\n\n48m ago\nDiscover Use Cases\nFinished\n\n6 use cases\n\u00b7\n0 MVPs built\n\u00b7\n0 documents\n\u00b7\n1 domain\n\nDetect Abnormal Order Spikes by Currency \u00b7 Recover Revenue from Cancelled Orders \u00b7 Forecast Order Revenue by Currency \u00b7 Rebalance Order Mix Across Currencies \u00b7 +2 more\n\nAVERAGE SCORE\n7.0\naverage go/inspire score\nBUSINESS VALUE AT STAKE\n$4.9M\nprovisional estimate\n\u00b7 3 calculated + 3 estimates\nfrom 2 MVPs\nDISCOVERY EFFORT SAVED\n$9K",
+   "shot": "shots/R067_START_desktop.png",
+   "assets": [
+    "index-DwVOsBOH.js"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "clean": true
+  },
+  {
+   "id": "R067_REVIEW",
+   "viewport": "desktop",
+   "route": "/#/review/179756561317775532",
+   "api": [
+    {
+     "path": "/api/inspire/value/totals?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24",
+     "status": 200,
+     "body": "{\"runs\":[{\"session_id\":\"179756561317775532\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:48:25.000Z\",\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"},\"run_value\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}}},{\"session_id\":\"1797564485177178506\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:29:33.000Z\""
+    },
+    {
+     "path": "/api/inspire/value?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"use_cases\":{\"AI003UC003\":{\"at_stake\":[{\"kind\":\"money\",\"unit\":\"USD\",\"amount\":377553970.33}],\"saved\":[],\"measured\":true},\"AI003UC004\":{\"at_stake\":[{\"kind\":\"money\",\"unit\":\"EUR\",\"amount\":377400103.73}],\"saved\":[],\"measured\":true}},\"run\":{\"at_stake\":[{\"kind\":\"money\",\"unit\":\"EUR\",\"amount\":377400103.73},{\"kind\":\"money\",\"unit\":\"USD\",\"amount\":377553970.33}],\"saved\":[],\"mvps_measured\":2},\"disclaimer\":\"Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\"}"
+    },
+    {
+     "path": "/api/inspire/value/totals?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"run\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"by_verb\":[{\"currency\":\"USD\",\"verb\":\"AVOID RISK\",\"amount\":4356504.35},{\"currency\":\"USD\",\"verb\":\"GROW REVENUE\",\"amount\":549742.12}],\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}},\"use_cases\":{\"AI003UC001\":{\"status\":\"calculated\",\"verb\":\"AVOID RISK\",\"amount\":266240.52,\"currency\":\"USD\",\"scale\":0.8000000150240091,\"overlap\":{\"counted\":true,\"shared_with\":[\"AI003UC002\",\"AI003UC003\",\"AI003UC004\"]},\"counted_amount\":212992.42},\"AI003UC002\":{\"status\":\"estimated\",\"verb\":\"AVOID RISK\",\"amount\":24105072.87,\"currency\":\"USD\",\"scale\":0.5000000002074252,\"counted_amount\":8160},\"AI003UC003\":{\"status\":\"calculated\",\"verb\":\"AVOID RISK\",\"amount\":80964.43,\"currency\":\"USD\",\"check\":{\"outside\":\"low\",\"usd\":80964.43,\"band\":{\"min\":100000,\"max\":100000000,\"currency\":\"U"
+    },
+    {
+     "path": "/api/inspire/value/estimates?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"use_cases\":{\"AI003UC001\":{\"status\":\"set_rule\"},\"AI003UC002\":{\"status\":\"set_rule\"},\"AI003UC003\":null,\"AI003UC004\":null,\"AI003UC005\":{\"status\":\"set_rule\"},\"AI003UC006\":{\"status\":\"set_rule\"}},\"totals\":{\"estimated\":{}},\"run_value\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}},\"disclaimer\":\"Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\"}"
+    },
+    {
+     "path": "/api/inspire/value/answers?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"answers\":{\"AI003UC001\":{\"version\":1,\"answers\":{\"shape\":2,\"currency\":\"USD\",\"attribution_pct\":60,\"grouping\":\"currency_code\",\"excluded_groups\":[],\"drivers\":{\"time_saved\":{\"on\":true,\"inputs\":{\"people\":1,\"hours_saved\":1,\"cost_per_hour\":60}},\"productivity\":{\"on\":false,\"inputs\":{\"headcount\":2,\"cost_per_person_year\":90000,\"gain_pct\":5}},\"revenue_uplift\":{\"on\":false,\"inputs\":{\"uplift_pct\":0.5}},\"cost_cut\":{\"on\":false,\"inputs\":{\"spend_per_year\":50000,\"cut_pct\":5}},\"risk_avoided\":{\"on\":true,\"inputs\":{\"cost_per_incident\":2100,\"reduction_pct\":25}},\"brand_perception\":{\"on\":false,\"inputs\":{\"customers_reached\":500,\"value_per_customer\":200,\"retention_uplift_pct\":1}},\"external_factor\":{\"on\":false,\"inputs\":{\"uplift_pct\":0.5,\"months_active\":6}}},\"economic_factors\":{\"consumer_confidence_index\":{\"on\":false,\"pct\":0},\"fx_rate_volatility\":{\"on\":false,\"pct\":5},\"market_demand\":{\"on\":false,\"pct\":0},\"customer_satisfaction_score\":{\"on\":false,\"pct\":0},\"average_selling_prices\":{\"on\":false,\"pct\":2},\"online_fraud_rate\":{\"on\":false,\"pct\":3}},\"economics\":{\"ramp_pct\":[40,80,100]},\"calculated\":true,\"origin\":\"auto\",\"plan\":{\"case_noun\":\"order record\",\"case_filter\":null,\"groupings\":[{\"column\":\"currency_code\",\"label\":\"By"
+    },
+    {
+     "path": "/api/inspire/value/yearly?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"use_cases\":{},\"disclaimer\":\"Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\"}"
+    }
+   ],
+   "text": "go/inspire\nv1.6.2-rc.0\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLive walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLive walk Use Cases Catalog\n\nLive walk\n\u00b7 Completed Dec 18, 2026 03:56\nLatest Run\n\u00b7\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n7.0\nVALUE CALCULATED\n6 of 6\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE \u00b7 PER YEAR\n$4.9M\n3 reviewed calculations \u00b7 3 provisional estimates\nfrom 2 MVPs\n\n2 shared values counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED \u00b7 THIS RUN\n$9K\n36 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n6\nOverview\nDomains\n\n1 domain\n\nAll Domains\nOrder\n6 use cases\n4 high pri\nStrategy\n\n6 tied to a goal \u00b7 0 not tied\n\nAll use cases\n6\nReduce Cost\n1 use case\nMitigate Risk\n3 use cases\nEnable Data-Driven Decisions\n4 use cases\nIncrease Revenue\n3 use cases\nBoost Productivity\n1 use case\nBeneficiaries\n\n4 roles \u00b7 who benefits\n\nSponsors\n\n3 sponsors \u00b7 executive / owner\n\nAll sponsors\n6\nChief Financial Officer\n2 use cases\nChief Operating Officer\n3 use cases\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nImprovement\nProblem\nInvest\n1\nPlan\n4\nExplore\n0\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# \u2195\nUSE CASE \u2195\nMVP\n\u2195\n/\nDOCS\n\u2195\nSCORE \u2195\nVALUE A YEAR \u25bc\n1\nRecover Revenue from Cancelled Orders\nEdit\nInvest\nMEETS YOUR QUALITY BAR\n\nOrders with a cancelled status represent committed revenue that was not collected; without tracking the trend of cancellations by currency code over time, the business cannot distinguish a",
+   "shot": "shots/R067_REVIEW_desktop.png",
+   "assets": [
+    "index-DwVOsBOH.js"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "clean": true
+  },
+  {
+   "id": "R067_START",
+   "viewport": "laptop",
+   "route": "/#/start",
+   "api": [
+    {
+     "path": "/api/inspire/value/totals?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24",
+     "status": 200,
+     "body": "{\"runs\":[{\"session_id\":\"179756561317775532\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:48:25.000Z\",\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"},\"run_value\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}}},{\"session_id\":\"1797564485177178506\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:29:33.000Z\""
+    }
+   ],
+   "text": "go/inspire\nv1.6.2-rc.0\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\ninspire_test_nonadmin\nAI: ready\nWelcome back\n\nOpen a run or start a new one.\n\nView all runs\nValue across all runs\n3 completed\nStart New Discovery\n\nEstimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\n\nOVERALL SCORE\n6.5\nacross 42 use cases in 3 runs\nOVERALL VALUE\n$4.9M\n0 not calculated\nOVERALL SAVED\n$63K\n252 h \u00d7 $250/h Change\nTOTALS IN THIS GO/INSPIRE DATABASE\n\nUSE CASES FOUND\n\nBusinesses\n1\nRuns\n3\nUse cases\n53\nDomains\n2\nBest of Best\n0\nNo run has picked a Best of Best use case yet.\n\nMVPS BUILT\n\nMVPs started\n0\nNo MVP has been started yet.\nMVPs live\n0\nNo MVP is live yet.\nApps\n0\nNo MVP has an App yet.\nDashboards\n0\nNo MVP has a dashboard yet.\nGenie Agents\n0\nNo MVP has a Genie Agent yet.\nAlerts\n0\nNo MVP has an alert yet.\nPREVIOUS RUNS\nRecent\nValue\nDemo\nRetail and supply chain\nOpen the demo\n\nLive walk\nLatest for Live walk\n\nslim4\n\n48m ago\nDiscover Use Cases\nFinished\n\n6 use cases\n\u00b7\n0 MVPs built\n\u00b7\n0 documents\n\u00b7\n1 domain\n\nDetect Abnormal Order Spikes by Currency \u00b7 Recover Revenue from Cancelled Orders \u00b7 Forecast Order Revenue by Currency \u00b7 Rebalance Order Mix Across Currencies \u00b7 +2 more\n\nAVERAGE SCORE\n7.0\naverage go/inspire score\nBUSINESS VALUE AT STAKE\n$4.9M\nprovisional estimate\n\u00b7 3 calculated + 3 estimates\nfrom 2 MVPs\nDISCOVERY EFFORT SAVED\n$9K",
+   "shot": "shots/R067_START_laptop.png",
+   "assets": [
+    "index-DwVOsBOH.js"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "clean": true
+  },
+  {
+   "id": "R067_REVIEW",
+   "viewport": "laptop",
+   "route": "/#/review/179756561317775532",
+   "api": [
+    {
+     "path": "/api/inspire/value?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"use_cases\":{\"AI003UC003\":{\"at_stake\":[{\"kind\":\"money\",\"unit\":\"USD\",\"amount\":377553970.33}],\"saved\":[],\"measured\":true},\"AI003UC004\":{\"at_stake\":[{\"kind\":\"money\",\"unit\":\"EUR\",\"amount\":377400103.73}],\"saved\":[],\"measured\":true}},\"run\":{\"at_stake\":[{\"kind\":\"money\",\"unit\":\"EUR\",\"amount\":377400103.73},{\"kind\":\"money\",\"unit\":\"USD\",\"amount\":377553970.33}],\"saved\":[],\"mvps_measured\":2},\"disclaimer\":\"Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\"}"
+    },
+    {
+     "path": "/api/inspire/value/totals?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24",
+     "status": 200,
+     "body": "{\"runs\":[{\"session_id\":\"179756561317775532\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:48:25.000Z\",\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"},\"run_value\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}}},{\"session_id\":\"1797564485177178506\",\"name\":\"Live walk\",\"created_at\":\"2026-12-18T03:29:33.000Z\""
+    },
+    {
+     "path": "/api/inspire/value/totals?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"run\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"by_verb\":[{\"currency\":\"USD\",\"verb\":\"AVOID RISK\",\"amount\":4356504.35},{\"currency\":\"USD\",\"verb\":\"GROW REVENUE\",\"amount\":549742.12}],\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}},\"use_cases\":{\"AI003UC001\":{\"status\":\"calculated\",\"verb\":\"AVOID RISK\",\"amount\":266240.52,\"currency\":\"USD\",\"scale\":0.8000000150240091,\"overlap\":{\"counted\":true,\"shared_with\":[\"AI003UC002\",\"AI003UC003\",\"AI003UC004\"]},\"counted_amount\":212992.42},\"AI003UC002\":{\"status\":\"estimated\",\"verb\":\"AVOID RISK\",\"amount\":24105072.87,\"currency\":\"USD\",\"scale\":0.5000000002074252,\"counted_amount\":8160},\"AI003UC003\":{\"status\":\"calculated\",\"verb\":\"AVOID RISK\",\"amount\":80964.43,\"currency\":\"USD\",\"check\":{\"outside\":\"low\",\"usd\":80964.43,\"band\":{\"min\":100000,\"max\":100000000,\"currency\":\"U"
+    },
+    {
+     "path": "/api/inspire/value/estimates?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"use_cases\":{\"AI003UC001\":{\"status\":\"set_rule\"},\"AI003UC002\":{\"status\":\"set_rule\"},\"AI003UC003\":null,\"AI003UC004\":null,\"AI003UC005\":{\"status\":\"set_rule\"},\"AI003UC006\":{\"status\":\"set_rule\"}},\"totals\":{\"estimated\":{}},\"run_value\":{\"totals\":[{\"currency\":\"USD\",\"amount\":4906246.47,\"calculated\":212992.42,\"estimated\":4693254.05}],\"n\":6,\"n_calculated\":3,\"n_estimated\":3,\"n_measured\":0,\"n_none\":0,\"n_shared\":2,\"excluded\":[],\"saved\":[],\"kinds\":[],\"n_mvps\":2,\"review\":{\"ai_checked\":true,\"reason\":\"Recovering cancelled orders and prioritizing stalled orders draw on the same pool of at-risk order revenue, so both are cut, and the large cancelled-order figure is halved, while the currency-based cases overlap each other a little.\"}},\"disclaimer\":\"Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\"}"
+    },
+    {
+     "path": "/api/inspire/value/yearly?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"use_cases\":{},\"disclaimer\":\"Estimated or calculated value, not a promised value. Databricks does not promise or guarantee this number. Specialist business value teams in your organization must validate every number before it is shared or used in a decision.\"}"
+    },
+    {
+     "path": "/api/inspire/value/answers?inspire_database=slim4.c98_wkc2_inst&warehouse_id=2023d0a3a188bd24&session_id=179756561317775532",
+     "status": 200,
+     "body": "{\"answers\":{\"AI003UC001\":{\"version\":1,\"answers\":{\"shape\":2,\"currency\":\"USD\",\"attribution_pct\":60,\"grouping\":\"currency_code\",\"excluded_groups\":[],\"drivers\":{\"time_saved\":{\"on\":true,\"inputs\":{\"people\":1,\"hours_saved\":1,\"cost_per_hour\":60}},\"productivity\":{\"on\":false,\"inputs\":{\"headcount\":2,\"cost_per_person_year\":90000,\"gain_pct\":5}},\"revenue_uplift\":{\"on\":false,\"inputs\":{\"uplift_pct\":0.5}},\"cost_cut\":{\"on\":false,\"inputs\":{\"spend_per_year\":50000,\"cut_pct\":5}},\"risk_avoided\":{\"on\":true,\"inputs\":{\"cost_per_incident\":2100,\"reduction_pct\":25}},\"brand_perception\":{\"on\":false,\"inputs\":{\"customers_reached\":500,\"value_per_customer\":200,\"retention_uplift_pct\":1}},\"external_factor\":{\"on\":false,\"inputs\":{\"uplift_pct\":0.5,\"months_active\":6}}},\"economic_factors\":{\"consumer_confidence_index\":{\"on\":false,\"pct\":0},\"fx_rate_volatility\":{\"on\":false,\"pct\":5},\"market_demand\":{\"on\":false,\"pct\":0},\"customer_satisfaction_score\":{\"on\":false,\"pct\":0},\"average_selling_prices\":{\"on\":false,\"pct\":2},\"online_fraud_rate\":{\"on\":false,\"pct\":3}},\"economics\":{\"ramp_pct\":[40,80,100]},\"calculated\":true,\"origin\":\"auto\",\"plan\":{\"case_noun\":\"order record\",\"case_filter\":null,\"groupings\":[{\"column\":\"currency_code\",\"label\":\"By"
+    }
+   ],
+   "text": "go/inspire\nv1.6.2-rc.0\n01\nStart\n02\nMonitor\n03\nReview\n04\nBuild\n05\nRun\nLive walk\ninspire_test_nonadmin\nAI: ready\nReview\n\nTHIS RUN\n\nLive walk Use Cases Catalog\n\nLive walk\n\u00b7 Completed Dec 18, 2026 03:56\nLatest Run\n\u00b7\nRefresh\n\nDownload\nAVG GO/INSPIRE SCORE\n7.0\nVALUE CALCULATED\n6 of 6\nMVPS LIVE\n0\nBUSINESS VALUE AT STAKE \u00b7 PER YEAR\n$4.9M\n3 reviewed calculations \u00b7 3 provisional estimates\nfrom 2 MVPs\n\n2 shared values counted once\n\nAn estimate, not a promise. Why?\nDISCOVERY EFFORT SAVED \u00b7 THIS RUN\n$9K\n36 hours at $250 an hour\nTypical rates. See the hours to change them.\nUse cases\n6\nOverview\nDomains\n\n1 domain\n\nAll Domains\nOrder\n6 use cases\n4 high pri\nStrategy\n\n6 tied to a goal \u00b7 0 not tied\n\nAll use cases\n6\nReduce Cost\n1 use case\nMitigate Risk\n3 use cases\nEnable Data-Driven Decisions\n4 use cases\nIncrease Revenue\n3 use cases\nBoost Productivity\n1 use case\nBeneficiaries\n\n4 roles \u00b7 who benefits\n\nSponsors\n\n3 sponsors \u00b7 executive / owner\n\nAll sponsors\n6\nChief Financial Officer\n2 use cases\nChief Operating Officer\n3 use cases\nChief Revenue Officer\n1 use case\nAll Types\nRisk\nOpportunity\nImprovement\nProblem\nInvest\n1\nPlan\n4\nExplore\n0\nInvestigate\n1\nActive\nArchived\n0\nHelp me choose\nAdvanced\n# \u2195\nUSE CASE \u2195\nMVP\n\u2195\n/\nDOCS\n\u2195\nSCORE \u2195\nVALUE A YEAR \u25bc\n1\nRecover Revenue from Cancelled Orders\nEdit\nInvest\nMEETS YOUR QUALITY BAR\n\nOrders with a cancelled status represent committed revenue that was not collected; without tracking the trend of cancellations by currency code over time, the business cannot distinguish a",
+   "shot": "shots/R067_REVIEW_laptop.png",
+   "assets": [
+    "index-DwVOsBOH.js"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "clean": true
+  }
+ ],
+ "finished": "2026-12-18T04:45:43.491Z"
+}
