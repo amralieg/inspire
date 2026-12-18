@@ -1,0 +1,2 @@
+REQ-539 NOT-WALKABLE scratch/c98_q539 7f39d5885 already satisfied on origin/dev by 722c7b188 (schema + validator), 9bcc079b1 (fail-first test), c4633e942 (gate fixes); W-1 is a schema and validator with no UI of its own, so no live walk applies. Proof: python test_req539_focus_spec.py 7/7 functions pass, node --test web/test/focusSpec.test.mjs 5/5 pass, both on origin/dev 7f39d5885. Call sites: focus.js, Records.jsx, embed.py. No App, job or asset created, nothing to delete (D-33).
+DONE 7f39d5885
