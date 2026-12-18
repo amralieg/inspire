@@ -4,12 +4,15 @@ Created (D-33, delete before DONE): App inspire-c98-wkc2; schemas c98_wkc2_inst 
 SETUP PASS build ac83b936b App inspire-c98-wkc2 /#/home desktop 1440x900 + laptop 1280x800 shots SETUP_desktop, SETUP_laptop: /api/defaults 200 with envSkipsSetupWizard true and autoSetup true, landing page (not the wizard) shown, served asset index-BJZWoJS5.js is in the installed build, 0 console errors, 0 4xx/5xx (setup run 363218419317805)
 DISCOVERY launched through the wizard on 3 neutral sample tables (customers, orders, parts) with generation instruction 'only customers and their orders; no parts or suppliers' typed in More settings, Goals: all 12 journey rows PASS (walk run 152511997606345), session 1797560675718173930, discovery run 55593205023347
 DISCOVERY run 55593205023347 TERMINATED SUCCESS; review-phase walk submitted as serverless run 965771598012096 (results folder /Workspace/Users/amr.ali@databricks.com/c98-wkc2-walks/wkc2review_20261218T024934Z)
-REQ-448 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-REQ-454 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-REQ-472 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-REQ-480 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-REQ-768 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-REQ-067 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-REQ-613 BLOCKED not walked: time budget reached before the review walk ended; no PASS or FAIL claimed
-Not done: the seven row verdicts, per-row screenshots, D-33 cleanup (App inspire-c98-wkc2, schemas c98_wkc2_inst, c98_wkc2_stage, c98_wkc2_fx in slim4, install and walk folders in the workspace, any dbx_inspire_ai_* jobs)
-WAITING 965771598012096 when it ends: read its results.json, walk the seven rows against the ledger text (value figures, overlap, review dedupe, all-runs total, currency split, instruction followed), then D-33 cleanup
+REVIEW walk 965771598012096 on build ac83b936b, /#/review, desktop 1440x900 only (1280x800 not walked): R01_list PASS (20 use cases), R02_detail PASS, R03_value PASS, 0 console errors, 0 4xx/5xx; shots in reports/c86/wkc2_shots
+OBSERVED in R03_value (not a verdict): Value so far $44.8M, 32 of 32 calculated, per-use-case values $413K to $825K (inside 100K-100M) each with a REVIEWED badge (REQ-448, REQ-472 partial evidence)
+FINDING for REQ-613 (candidate, unconfirmed): the typed generation instruction (one text, commas and a full stop) appears in the Review goals list split into 4 chips ('Focus exclusively on customers and their orders - revenue analysis', 'ordering behaviour patterns', 'and customer segmentation. No use cases about parts or suppliers.', ...) i.e. the instruction was parsed, while the row says never parse it. First file to look at: app/frontend/src/pages/LaunchPage.jsx (params 08_generation_instructions, goals split)
+REQ-448 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+REQ-454 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+REQ-472 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+REQ-480 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+REQ-768 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+REQ-067 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+REQ-613 BLOCKED ac83b936b /#/review desktop only: no PASS or FAIL, row checks not walked before the time budget ended (see observations above)
+NOT DONE: the seven row verdicts, 1280x800 shots, overlap/dedupe/all-runs/currency checks, D-33 cleanup (App inspire-c98-wkc2, schemas c98_wkc2_inst, c98_wkc2_stage, c98_wkc2_fx in slim4, workspace folders inspire-install-c98-wkc2 and c98-wkc2-walks, any dbx_inspire_ai_* jobs); left in place because the walk data is the evidence
+BLOCKED time budget 3600s reached; resume from session 1797560675718173930 on the live App
