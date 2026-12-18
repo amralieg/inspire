@@ -8,4 +8,5 @@ REQ-250 BLOCKED-PENDING live walk: needs installed build, then a finished segmen
 REQ-264 BLOCKED-PENDING live walk: same.
 D-33 cleanup owed at the end: App inspire-c98-c104w72, schema amrali_wwi.c98_c104w72_src, workspace folder c98c104w72, any jobs.
 Next: when run 1084903703772199 succeeds, check wizard skipped, start Discover on c98_c104w72_src via journey.mjs --phase start, write WAITING for the Discover run.
-WAITING 1084903703772199 my-gcp when the installer run succeeds: confirm App inspire-c98-c104w72 is up and the setup wizard is skipped, then journey.mjs --phase start --tables amrali_wwi.c98_c104w72_src.customers,orders,products,events and WAIT on that Discover run
+First installer run 1084903703772199 FAILED: App compute stayed STARTING for 5 min (platform start delay, not the build). Compute was ACTIVE afterwards; re-ran the install once more (same release): run 877849229961835.
+WAITING 877849229961835 my-gcp when it succeeds: confirm App inspire-c98-c104w72 is up and the setup wizard is skipped, then journey.mjs --phase start --tables amrali_wwi.c98_c104w72_src.customers,orders,products,events and WAIT on that Discover run
