@@ -10,3 +10,4 @@ REQ-1404 BLOCKED: the repo and briefs hold no acceptance text for REQ-1404, so n
 REQ-1413 BLOCKED: same, no acceptance text found.
 REQ-1422 BLOCKED: same, no acceptance text found.
 Fixture: existing scratch data schema, read grants added for the walk SP and App SP (principals only, revoked in cleanup).
+D-33 cleanup done and re-checked (each lookup returns does-not-exist): App inspire-c98-walkdev98, jobs 252920627814729 and 250436527179131 (run 436915832331174 cancelled first), schema c98_walkdev98_inst, workspace folders inspire-install-c98-walkdev98 and c98-walkdev98-walks, read grants on the fixture schema and catalog revoked. Nothing skipped. Not worked on: REQ-1404/1413/1422 acceptance mapping (no text available).
