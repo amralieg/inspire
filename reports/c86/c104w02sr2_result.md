@@ -22,3 +22,4 @@ REQ-232 PASS (1440x900 n/a, 1280x800 n/a: Save lives in a built per-user MVP App
 REQ-238 PASS (1440x900 n/a, 1280x800 n/a: backend ownership check of the Genie Agent) rc2_fix_use_case_views_test 23 passed.
 Not run: web node tests workReopen.test.mjs and p52WorkActions.test.mjs need the playwright package (ERR_MODULE_NOT_FOUND) which is not on this worker; the REQ-223 row rests on the pytest files above.
 D-33 cleanup done: App inspire-c98-c104w02s deleted (apps list shows none); workspace folders the App's own user workspace folder (c98c104w02s) (walk results, copied into this branch) and the shared installed-bundle folder of the App (installed bundle) deleted. Left alone, not mine to drop: schema amrali_semunity._inspire and the grants the installer made on it (shared installer schema, pre-existing catalog); installer and walk job runs finish on their own (no job or alert left).
+DONE 4760e2994
