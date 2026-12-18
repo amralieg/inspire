@@ -23,8 +23,8 @@ export const spec = {
     await row.locator('[data-row-name]').click();
     const reader = page.locator('[data-review-reader]');
     await reader.waitFor({ timeout: 20000 });
-    const how = reader.getByRole('button', { name: /How we got this number/ });
-    if (await how.count()) { await how.first().click(); a.seen.howText = (await reader.locator('[data-value-how]').first().innerText({ timeout: 10000 }).catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 400); a.seen.parts = await reader.locator('[data-how-part]').count(); }
+    const howBtn = reader.getByRole('button', { name: /How we got this number/ });
+    if (await howBtn.count()) { await howBtn.first().click(); const howFull = (await reader.locator('[data-value-how]').first().innerText({ timeout: 10000 }).catch(() => '')).replace(/\s+/g, ' ').trim(); a.seen.howText = howFull.slice(0, 400); a.seen.howEquals = /=/.test(howFull); a.seen.parts = await reader.locator('[data-how-part]').count(); }
     await page.screenshot({ path: `${a.out}/shots/REQ-439_card_${a.viewport || 'vp'}.png` }).catch(() => {});
     await reader.getByRole('button', { name: 'Close' }).first().click().catch(() => {});
     await page.goto(page.url().split('#')[0], { waitUntil: 'domcontentloaded' });
@@ -43,7 +43,7 @@ export const spec = {
     c.ok(AMOUNT.test(s.run || ''), `run total not an amount: "${s.run}" (${s.runText})`);
     c.ok(/calculation|estimate/i.test(s.runText || ''), `run panel has no reviewed/provisional split: ${s.runText}`);
     c.ok(AMOUNT.test(s.all || ''), `all-runs total not an amount: "${s.all}" (${s.allText})`);
-    c.ok(s.parts > 0 && /×/.test(s.howText || '') && /=/.test(s.howText || ''), `How we got this number has no parts x inputs = amount: ${s.howText}`);
+    c.ok(s.parts > 0 && /×/.test(s.howText || '') && s.howEquals, `How we got this number has no parts x inputs = amount: ${s.howText}`);
     return c.failures;
   },
 };
