@@ -1,2 +1,2 @@
 REQ-1103 DUPLICATE scratch/c98_q1103 origin/dev c433ec946: the row is a walk-tracking note (walk593b/593c, walk634h/634i, walk616g/616h status), not a product defect. It has no ask, no failing behaviour and no live acceptance check; the Kind=issue/High label does not match its content. Its content is superseded by REQ-593, REQ-634 and REQ-616, which own those walks (walk scripts: app/scripts/live_walk/walk593a.mjs; walk634 and walk616 rows). git log origin/dev --grep REQ-1103 returns no commits (no earlier attempt). No code change, no install, no App/job created (D-33: nothing to delete). Recommend the coordinator close REQ-1103 as superseded by REQ-593/634/616.
-DONE f011f5f3f
+DONE a33e81c9d
