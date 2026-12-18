@@ -2,4 +2,5 @@ REQ-481 PASS-PENDING db332793a origin/dev already satisfies the row in code: val
 Install: dry-run release v1.6.2-rc.9-dry built from db332793a (0 leak hits), scratch App inspire-c98-q481 on my-aws, catalog amr_ali_cat_02, settings ~/rcset_q481.json, workspace folder /Users/amr.ali@databricks.com/c98q481/v1.6.2-rc.9-dry.
 Walk plan: after install, open the App, check ALL RUNS / RUN VALUE disclaimer text and the footer on every page showing a value at 1440x900 and 1280x800, 0 console errors, no 4xx/5xx, one screenshot per viewport.
 D-33 cleanup owed: App inspire-c98-q481, workspace folder c98q481, installer job.
-WAITING 41881119521321 my-aws when the installer run is SUCCESS, confirm App inspire-c98-q481 is ACTIVE, walk the disclaimer at both viewports, record PASS/FAIL rows, delete the App and folder, then DONE
+Install attempt 1 (run 41881119521321) FAILED: InspireTrustError, the tag v1.6.2-rc.9-dry does not match the installer's release v1.6.2-rc.9; retried with the folder tag v1.6.2-rc.9.
+WAITING 72030739100563 my-aws when the installer run is SUCCESS, confirm App inspire-c98-q481 is ACTIVE, walk the disclaimer at both viewports, record PASS/FAIL rows, delete the App and folder, then DONE
