@@ -161,6 +161,11 @@ const IMPLEMENT_VARIANT_COLUMNS = IMPLEMENT_COLUMNS.filter(([, t]) => t === 'VAR
 const IMPLEMENT_NOT_AVAILABLE =
   'Start Use Case MVP with Genie needs the Inspire Database: set it in Settings, then try again.';
 
+// REQ-1457: the one sentence for an alert recipient who is not a workspace user; the agent refuses with the same words.
+function alertRecipientsRefusal(emails) {
+  return `${emails.join(', ')} ${emails.length === 1 ? 'is not a user' : 'are not users'} of this workspace, and an alert emails only workspace users; change the alert recipients`;
+}
+
 function badRequest(message, statusCode = 400) {
   const err = new Error(message);
   err.statusCode = statusCode;
@@ -4249,6 +4254,7 @@ module.exports = {
   implementNotebookImpact,
   implementHasBuiltNotebook,
   IMPLEMENT_ALERT_TIER_SETS,
+  alertRecipientsRefusal,
   IMPLEMENT_ALERT_OPERATORS,
   IMPLEMENT_ALERT_THRESHOLD_BASES,
   IMPLEMENT_ALERT_BASELINE_DIRECTIONS,
