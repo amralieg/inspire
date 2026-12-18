@@ -1,0 +1,38 @@
+// REQ-474 walk: the Value dialog shows the AI's likely value on the Kinds page ("Likely value (AI): ...") and, when the AI judges the
+// use case macro-sensitive, an Economic trend factor with an Include box (unticked) on the Factors step; ticking it re-previews.
+// Usage: --session <run id> --uc <use case title whose value the AI can estimate>. Missing line or box is FAIL (a use case with no trend shows
+// neither, so pick one that is macro-sensitive, e.g. sales).
+import { checks, main } from './rowwalk.mjs';
+import { UC_SELECT } from './walkpick.mjs';
+export const LIKELY = /^Likely value \(AI\): .*\d/;
+export const spec = {
+  id: 'REQ-474', title: 'Value dialog: AI likely value and Economic trend factor', needs: ['session', 'uc'],
+  route: (a) => `/#/review/${a.session}`,
+  async steps(page, a) {
+    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
+    await page.getByText(a.uc, { exact: true }).first().click();
+    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
+    const d = page.locator('[role=dialog]');
+    for (let i = 0; i < 8 && !(await d.locator('[data-wizard-page=kinds]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
+    a._likely = (await d.locator('[data-likely-value]').first().innerText({ timeout: 20000 }).catch(() => '')).trim();
+    for (let i = 0; i < 8 && !(await d.locator('[data-factor]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
+    const f = d.locator('[data-factor]').filter({ hasText: /Economic trend/ }).first();
+    a._trend = await f.count();
+    if (a._trend) {
+      const box = f.getByRole('checkbox', { name: /Include/ });
+      a._unticked = !(await box.isChecked());
+      await box.check();
+      a._ticked = await box.isChecked();
+      await d.locator('[data-preview-state="ready"]').waitFor({ timeout: 30000 }).catch(() => {});
+    }
+  },
+  async expect(page, a) {
+    const c = checks();
+    c.ok(LIKELY.test(a._likely || ''), `no "Likely value (AI): <amount>" line on the Kinds page (saw "${a._likely || ''}")`);
+    c.ok(a._trend > 0, 'no Economic trend factor on the Factors step');
+    if (a._trend) { c.ok(a._unticked, 'Economic trend started ticked (must start unticked)'); c.ok(a._ticked, 'Include box did not tick'); }
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
