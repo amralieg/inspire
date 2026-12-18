@@ -1,0 +1,2 @@
+REQ-506 step 1: origin/dev (92c9a45ed) already holds the Mission Control overhaul (lanes 1-4: 78804977a shell, 7b83345f6 pages, 6304b53af agentic Genie, ef10f6aa7 value chip and leaderboard; test rewrites approved by Amr; phone header fixes cb33a5f5b, fa4295386). Ledger row 834 still reads OPEN: stale. Live proof on my-aws in progress.
+WAITING build-v1.6.2-rc.9 my-aws release build then drive_install.py into inspire-c98-q506
