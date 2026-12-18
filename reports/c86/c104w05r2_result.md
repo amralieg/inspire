@@ -1,0 +1,30 @@
+# c104w05 result (REQ-317, REQ-320, REQ-321, REQ-330, REQ-331)
+
+Build: dry-run release v1.6.2-rc.8 of origin/dev c0272a693, installed once on scratch App inspire-c98-c104w05 (profile my-adp), installer run 782474451481803 SUCCESS.
+App URL: https://inspire-c98-c104w05-7405617889454112.12.azure.databricksapps.com  App SP: 5c195456-9e05-43da-ae1d-118a4665cc4b
+Served asset hash: assets/index-BWby2VSo.js, assets/index-BHxzpTyg.css
+Fixture: amrali_semunity.c79_walkfix (customers, orders, products); App SP granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA.
+
+SETUP-SKIP PASS wizard skipped: /api/defaults envSkipsSetupWizard=true, no Setup Wizard text; 1440x900 and 1280x800; 0 console errors, 0 page errors, 0 4xx/5xx; walk run 747825887587270 (my-adp); shots SETUP-SKIP_desktop.png, SETUP-SKIP_laptop.png
+REQ-320 PENDING journey walk run 882617080738760 (journey.mjs --phase start) submitted; Discover -> use case -> build Agentic App -> open -> agent answers still to walk
+REQ-330 PENDING needs a built App answering a Genie question (headers match columns, one table, no "Asked Genie:" text); after the journey run
+REQ-331 PENDING needs a build with a chosen Grouping surviving a repair; after the journey run
+REQ-317 PENDING no UI surface (Python suite); serverless run of the suites not started yet
+REQ-321 PENDING no UI surface (4 suites incl. repo-root layout); serverless run not started yet
+
+Created for D-33 cleanup (not yet deleted, the continuation still needs them): App inspire-c98-c104w05; workspace folder /Users/<me>/c98c104w05; walk jobs/runs 747825887587270, 882617080738760; installer run 782474451481803.
+
+
+c104w05r1 progress: session from walk 882617080738760 = 1797622526731388136 (Discover run 301228279338954, launched 19:35Z). First review submit failed on my typo in the App URL (run 1099451665485823, ERR_NAME_NOT_RESOLVED), resubmitted with the right URL.
+Review walks (journey.mjs --phase review --wait): desktop 1440x900 run 363906290579389, laptop 1280x800 run 91099457338863 (both my-adp, still RUNNING at 1300s; results folders /Workspace/Users/<me>/c98c104w05/walks/c104w05r1_20261218T194347Z and c104w05r1l_20261218T194439Z).
+Suites (REQ-317 python app/agent/tests, REQ-321 backend node suite) run 934836288043042 FAILED in my runner (venv missing, shared /tmp dir); fixed runner it/suite_job.py (not in repo), resubmitted as run 1049481083222953 (my-adp), logs /Workspace/Users/<me>/c98c104w05/suites/out_python and out_backend. Frontend and app_shell suites not planned in this slot.
+Open work: no journey walk exists for REQ-330 (Genie answer in the built App) or REQ-331 (grouping survives repair); after review, run mvp.mjs to build an Agentic App, then write and run a short Ask walk (new file under app/scripts/live_walk only).
+Created for D-33 (still needed): App inspire-c98-c104w05; folder /Users/<me>/c98c104w05 (incl. suites/); walk runs 747825887587270, 882617080738760, 1099451665485823, 363906290579389, 91099457338863; suite runs 934836288043042, 1049481083222953; installer run 782474451481803.
+
+
+c104w05r2 progress: runs 363906290579389, 91099457338863, 1049481083222953 all failed, none by product defect.
+Walks 363906290579389 / 91099457338863 (journey.mjs --phase review --wait): the Discover run 301228279338954 had already ended SUCCESS, but the walker held one WALK_TOKEN bearer for a 90 min Monitor poll ("job=?" every beat); the final page was the workspace login redirect and the row M02_monitor_done FAILED on the token, not on the App. Infrastructure/walker: resubmitted once without --wait, fresh token: desktop run 577532542611624, laptop run 227910893546847 (my-adp).
+Suites run 1049481083222953: python task rc=4 because my runner (it/suite_job.py, not in repo) passed the dependency list as ONE quoted argument (pip: Invalid requirement) so pytest plugins were missing; backend node suite hit its 3000 s limit with ~30 tests hung at 90 s each and no summary printed. Runner fixed (deps unquoted, --test-timeout=30000 --test-concurrency=4, 2300 s cap), resubmitted as run 347193050418219 (my-adp), logs suites/out_python2 and suites/out_backend2.
+Created for D-33 (still needed): App inspire-c98-c104w05; folder /Users/<me>/c98c104w05 (incl. suites/, walks/); walk runs 747825887587270, 882617080738760, 1099451665485823, 363906290579389, 91099457338863, 577532542611624, 227910893546847; suite runs 934836288043042, 1049481083222953, 347193050418219; installer run 782474451481803.
+
+WAITING 577532542611624,227910893546847,347193050418219 my-adp when they end: export walks/c104w05r2desktop_* and c104w05r2laptop_* and read results.json for R01-R03 per viewport (REQ-320 rows), read suites/out_python2 and out_backend2 for REQ-317/321 rows, then mvp.mjs build and an Ask walk for REQ-330/331, then D-33 cleanup and DONE
