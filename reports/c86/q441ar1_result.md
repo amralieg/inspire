@@ -1,2 +1,2 @@
 REQ-441a FIXED scratch/c98_q441a@92c9a45ed already on origin/dev: bulk value run uses 4 workers (VALUE_BULK_WORKERS=4), built e7219e651; pins 99f31ed03 (c47pin_REQ-441a.test.mjs) and ce7e4f23e (ui/c65wk1_REQ-441a-443.ui.test.mjs); c47pin_REQ-441a.test.mjs passes locally on this branch. Live walk on my-gcp: pending (build in progress).
-WAITING build my-gcp restart build in q441ar1 (prior folder lost)
+WAITING 1123103168852031 my-gcp installer run for inspire-c98-q441ar1 (build v1.6.2-rc.1 dry-run of branch HEAD, catalog amrali_cat_02): when SUCCESS, walk bulk value run at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, one screenshot each), then delete App inspire-c98-q441ar1, job and schema (D-33)
