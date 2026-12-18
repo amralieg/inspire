@@ -8,7 +8,9 @@ export const spec = {
   route: () => '/#/home',
   async steps(page, a) {
     spec.texts = {};
-    const grab = async (k) => { await page.waitForTimeout(2500); spec.texts[k] = await page.locator('body').innerText(); };
+    // innerText omits <select> options, aria-labels and titles, where the Results filter says Databricks AI: read them from the DOM too.
+    const attrText = () => [...document.querySelectorAll('[aria-label],[title],option')].map((e) => e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent).join('\n');
+    const grab = async (k) => { await page.waitForTimeout(2500); spec.texts[k] = (await page.locator('body').innerText()) + '\n' + ((await page.evaluate(attrText).catch(() => '')) || ''); };
     await grab('home');
     for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`], ['results', `#/results/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
     const uc = page.locator('[role=checkbox]').first();
