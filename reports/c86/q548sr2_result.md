@@ -21,3 +21,4 @@ q548sr2 notes:
 REQ-548 PASS HOME_desktop_dark 1440x900 html class dark, 200, 0 console/page errors, 0 4xx/5xx, screenshot HOME_desktop_dark.png: surfaces mid-grey (lighter than #1c1c1e), text readable; run 733922153455870, build rc.8 from 4b8715de2 code
 REQ-548 PASS HOME_laptop_dark 1280x800 html class dark, 200, 0 console/page errors, 0 4xx/5xx, screenshot HOME_laptop_dark.png (not viewed; row clean); run 733922153455870
 
+DONE d135b69ca
