@@ -44,3 +44,20 @@ test('C78-AUD03-W05-TECHTABLE: includeExcluded ticks the Excluded table (else it
   assert.deepEqual(checks, moved);
   assert.deepEqual(clicks, ['Include selected']);
 });
+
+test('REQ-764: reachStep waits for the last step before pressing Next (must-fail on the base walk: it clicked a Next that is gone and timed out)', async () => {
+  const { reachStep, watchSession } = await import('../../scripts/live_walk/nextGate.mjs');
+  let clicks = 0; let shown = false;
+  const page = { locator: () => ({ waitFor: async () => { if (!shown) throw new Error('timeout'); } }) };
+  const lateStep = { locator: () => ({ waitFor: async () => { if (clicks < 1) { clicks += 0; } } }) };
+  // step already on screen after a slow render: no Next is pressed
+  let pressed = 0;
+  await reachStep(lateStep, '[x]', async () => { pressed += 1; });
+  assert.equal(pressed, 0);
+  // step appears only after one Next
+  await reachStep(page, '[x]', async () => { pressed += 1; shown = true; });
+  assert.equal(pressed, 1);
+  // the laptop viewport watches the launched session, not an empty one
+  assert.equal(watchSession({}, { session: '77' }), '77');
+  assert.equal(watchSession({ session: '5' }, { session: '77' }), '5');
+});

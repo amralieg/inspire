@@ -34,3 +34,15 @@ export async function includeExcluded(page, tables) {
   if (moved.length) await list.getByRole('button', { name: 'Include selected', exact: true }).click();
   return moved;
 }
+
+// REQ-764: press Next until the wizard shows the step `sel`. The last step has no Next (Start replaces it), so wait for the step first and never click a Next that is gone.
+export async function reachStep(page, sel, next, { tries = 8, waitMs = 8000 } = {}) {
+  for (let k = 0; k < tries; k++) {
+    if (await page.locator(sel).waitFor({ timeout: waitMs }).then(() => true, () => false)) return;
+    await next();
+  }
+  await page.locator(sel).waitFor({ timeout: waitMs });
+}
+
+// REQ-764: the session the second viewport watches is the one the first viewport launched (a.session is only set in the review phase).
+export const watchSession = (a, meta) => a.session || meta.session || '';

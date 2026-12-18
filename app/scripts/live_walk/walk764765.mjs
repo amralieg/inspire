@@ -6,6 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
 import { tickTables } from './walkpick.mjs';
+import { reachStep, watchSession } from './nextGate.mjs';
 
 const a = args();
 const phase = a.phase || 'start';
@@ -66,8 +67,7 @@ async function startRun(ctx) {
     await page.getByRole('button', { name: `Expand ${c}`, exact: true }).click(); await settle(page, 3000);
     await page.getByRole('button', { name: new RegExp(`Expand .*${s}$`) }).click(); await settle(page, 3000);
     await tickTables(page, TABLES, a.unreadable); await settle(page, 2000);
-    for (let k = 0; k < 8 && !(await page.locator('[data-wiz-step=matchReview]').count()); k++) await next();
-    await page.locator('[data-wiz-step=matchReview]').waitFor({ timeout: 20000 });
+    await reachStep(page, '[data-wiz-step=matchReview]', next);
     const t = await text(page);
     if (!CASES.every((u) => t.includes(u.split(':')[0]))) throw new Error('Review and start does not list all 5 typed use cases');
   });
@@ -126,7 +126,7 @@ for (const viewport of cells) {
   try {
     if (phase === 'start') {
       if (viewport === cells[0]) { await startRun(ctx); if (meta.session) await watchTiles(ctx, Number(a.watch || 900)); }
-      else { await ctx.page.goto(`${APP}/#/monitor/${a.session}`, { waitUntil: 'domcontentloaded' }); await settle(ctx.page, 5000); await watchTiles(ctx, 60); }
+      else { await ctx.page.goto(`${APP}/#/monitor/${watchSession(a, meta)}`, { waitUntil: 'domcontentloaded' }); await settle(ctx.page, 5000); await watchTiles(ctx, 60); }
     } else await review(ctx);
   } catch (e) { note(`cell ${viewport} crashed ${e.message.slice(0, 200)}`); }
   await ctx.context.close();
