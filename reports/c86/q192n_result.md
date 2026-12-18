@@ -3,3 +3,4 @@ REQ-192 PASS (tests) on dev 86ad7a2fa: 24 passed (pytest, app/agent/tests/unit, 
 REQ-192 1440x900 NOT-WALKABLE no screenshot. The row is an as-is rebuild of an already published N01-U01 MVP (full discovery and build, hours). A fresh scratch App has no published MVP to rebuild, and REQ-1088 caps waits at 5 min. Evidence is the fail-first tests above. The ledger's "live as-is rerun pending" stays for a coordinator walk.
 REQ-192 1280x800 NOT-WALKABLE same reason as 1440x900.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No code change.
+DONE 17239a649
