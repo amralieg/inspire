@@ -10,4 +10,4 @@ Merge: ledger.md conflict resolved by keeping dev's version unchanged. noCompany
 Name classes now masked: scratch catalog (owner-prefixed, any suffix), owner sign-in handle (dotted/separated), scratch App (inspire-* and app-<id>), plus existing workspace/uae catalogs.
 NOT-WALKABLE: publisher/CI row, no App installed, nothing to delete (D-33).
 REQ-071 PASS publisher fix commit 30033b397 (ledger republish by coordinator pending)
-DONE 30033b397
+DONE ed9066b8d
