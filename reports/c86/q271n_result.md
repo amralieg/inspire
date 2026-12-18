@@ -1,4 +1,4 @@
 REQ-271 NOT-WALKABLE (full Python suite row, no UI; no App installed, so no viewport screenshots exist at 1440x900 or 1280x800) scratch/c98_q271n 86ad7a2fa. Already on dev: the fixes for the 8 named failures (replace_session x5, v163 App re-point + title, v190 progress, v195 step rows); the earlier result on scratch/c98_q271 reached the same finding at afa25caf1. Missing: nothing in code; only the criterion "full Python suite 0 failures on the final head", which needs the coordinator's serverless full CI (local runs are capped at 3 files). No code change, so no new test.
 Evidence on current dev head 86ad7a2fa (486 commits after afa25caf1), local pytest 9.2.0: v163_no_legacy_tracking + v190_progress_and_recovery + v195_live_round2 = 36 passed; v163_hold_gate + v163_app_settings + v163_admin_link = 68 passed. A first run of the second batch showed 3 skips only because sqlglot and psycopg were missing in my venv; after installing them it ran 68 passed.
 Created: no Apps, jobs, alerts, dashboards or Genie spaces; nothing to delete. Local only: a venv under the work folder.
-DONE 15a79281a
+DONE 86ad7a2fa
