@@ -49,7 +49,7 @@ def test_legacy_words_map_to_one_token_and_are_kept():  # must-keep
 def test_kinds_drive_the_token():
     rows = ["| REQ-1 | 11-10 | a | Urgent |  | ev | c |", "| REQ-2 | 11-10 | a | OUT |  | ev | c |",
             "| REQ-3 | 11-10 | a | Not Urgent |  | ev | c |", "| REQ-4 | 11-10 | a | BLOCKED |  | ev | c |",
-            "| REQ-5 | 11-10 | a | SUPERSEDED |  | ev | c |"]
+            "| REQ-5 | 11-10 | a | SUPERSEDED |  | ev | c |", "| REQ-6 | 11-10 | a | Done |  | ev | c |"]
     kinds = {"REQ-1": ("issue", "High", "closed"), "REQ-2": ("issue", "Low", "closed"), "REQ-3": ("feature", "-", "open"),
-             "REQ-4": ("issue", "High", "open"), "REQ-5": ("issue", "Low", "closed")}
-    assert [state_of(r) for r in build_rows(rows, kinds)] == ["DONE", "OUT", "OPEN", "BLOCKED", "SUPERSEDED"]
+             "REQ-4": ("issue", "High", "open"), "REQ-5": ("issue", "Low", "closed"), "REQ-6": ("issue", "High", "open")}
+    assert [state_of(r) for r in build_rows(rows, kinds)] == ["DONE", "OUT", "OPEN", "BLOCKED", "SUPERSEDED", "OPEN"]

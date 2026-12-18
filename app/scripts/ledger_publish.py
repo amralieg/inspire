@@ -268,7 +268,8 @@ def normalize_state(parts, status=None):
     if status == "closed":
         token = own if own in ("OUT", "SUPERSEDED") else "DONE"
     else:
-        token = own or "OPEN"
+        # an open --kinds row never publishes DONE from legacy words; the kinds file is the source of truth
+        token = "OPEN" if status == "open" and own == "DONE" else (own or "OPEN")
     if state_tokens(state) == [token]:
         return list(parts)
     if state.strip():
