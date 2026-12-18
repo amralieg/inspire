@@ -1,0 +1,6 @@
+REQ-542 NOT-WALKABLE scratch/c98_q542 4b8715de2 already satisfied on origin/dev: One-by-One wizard landed in f7aaf17c2 (+ 68886f927/648100b42 tests, e4c7fb708 public_page ships focus_spec, later fixes 75716e6a0, 3f4084574, bbd008061). No code change needed; branch carries only this file.
+Proof (targeted tests on origin/dev 4b8715de2, 36/36 pass, 0 fail): app/agent/agent/app_shell/web/test/focusJourney.test.mjs (a-k: wizard opens at Item 1 of N, Next/Back/Skip, decide actions, 409 message, compare toggle, Ask Genie in place, All records switch, finish summary, paging of 131 records, no-spec page has no toggle, reduced motion), focus.test.mjs, focusSpec.test.mjs. Run on a worker with playwright 1.62 chromium after npm ci via the internal npm proxy; log not committed.
+Live walk NOT done, reason: the wizard renders only inside an AI-generated MVP App page (app_shell, needs a focus_spec in an agent-built page). Reaching it live needs an installed release plus a full discovery and MVP build (hours), and no installer-level fixture exposes it. Not a UI row of the installer App. The ledger row is stale (status OPEN, "orphan,amber/red" from c27); coordinator may mark it by the tests above.
+Created assets (D-33): none (no App, job, alert, dashboard or Genie space).
+Skipped: nothing destructive.
+DONE 14bbe23d1
