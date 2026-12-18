@@ -21,6 +21,8 @@ for (const vp of ['desktop', 'laptop']) {
   const id = `${prefix}_${vp}`;
   const r = { id, viewport: vp, expect: a.expect || 'refused', failures: [], steps: [] };
   const m = mark(log);
+  r.unreadBodies = [];
+  page.on('response', async (resp) => { try { const t = await resp.text(); if (resp.url().includes('/api/') && t.includes('app_unreadable') && !t.includes('"app_unreadable":null')) r.unreadBodies.push(`${resp.status()} ${resp.url().split('?')[0].split('/').slice(-3).join('/')} ${t.slice(t.indexOf('app_unreadable'), t.indexOf('app_unreadable') + 500)}`); } catch (e) { /* body gone */ } });
   try {
     await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
     r.assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
