@@ -1,0 +1,9 @@
+# c104w59 (REQ-250, REQ-264 live walk)
+Code: both rows are already on origin/dev: 63622dc3d (test, fx71 companion-reads list) and 4ad5700d2 (agent, one companion list for page, dashboard and alert checks), bundle regenerated in 79e5f634c. No code change needed or made (lines added/removed: src 0/0, tests 0/0). Prior suite proof: origin/scratch/c98_c104w03sr2 (1195 passed).
+Build: dry-run v1.6.2-rc.9 of origin/dev a02fed1a7 (leak scan 0 hits), installed on my-gcp as scratch App inspire-c98-c104w59. First installer run 257154049589070 failed (App compute still STARTING after 5 min, installer's own message); re-run 265985717485357 TERMINATED SUCCESS, App RUNNING, deployment SUCCEEDED, URL answered 200 to an authenticated request. Wizard-skipped proof: not recorded (install output carries no notebook text; no UI walk reached).
+Live walk blocker: catalog amrali_wwi holds no business source tables. Its schemas are _inspire and _inspire_live_walk_ai001uc005 (Inspire's own outputs), default, q0874n_inst and semunity_ci (empty). Discover has nothing to build a segmentation use case from, and the brief forbids fixture schemas, new catalogs and GRANTs, so no step of mine can create one.
+REQ-250 BLOCKED live walk of a segmentation page at 1440x900 and 1280x800 not done: no segmentation use case can be built from amrali_wwi (suite proof only, as in c104w03sr2); no screenshots
+REQ-264 BLOCKED same reason and same suite-only evidence
+Not worked: any walk, screenshots, console or 4xx/5xx checks.
+D-33 cleanup: App inspire-c98-c104w59 deleted on my-gcp; workspace folder c98c104w59 deleted; no jobs, alerts, dashboards or Genie spaces left. Not dropped (not mine to drop): any install schema the installer created in c98_wk8_inst.
+BLOCKED amrali_wwi has no source tables, so Discover cannot yield a segmentation use case; needs Amr to name a catalog with source data (or approve a fixture schema)
