@@ -2,3 +2,4 @@ REQ-178 ON-DEV: origin/dev 89c69dc31 already carries the fix tests 68f3b044d (ba
 REQ-178 NOT-VERIFIED: the tests were not shown red on the commit before the fix (out of time budget); live walk NOT-WALKED; built-App SP distinct from host SP not walked.
 No app code changed, no notebook regeneration needed.
 BLOCKED out of time budget (2400s) before the fail-first check and noCompanyNames run; coordinator to decide.
+BLOCKED time budget exhausted; REQ-178 on dev (89c69dc31), fail-first check not done, tip f4dc2b06b
