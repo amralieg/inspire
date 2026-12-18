@@ -11,7 +11,7 @@ export const spec = {
       const q = `inspire_database=${encodeURIComponent(d.inspireDatabase || '')}&warehouse_id=${encodeURIComponent(d.warehouseId || '')}`;
       const r = await fetch(`/api/inspire/usecases?${q}&session_id=${id}`); const j = await r.json().catch(() => ({}));
       const l = Array.isArray(j) ? j : j.use_cases || j.usecases || [];
-      return { status: r.status, n: l.length, ucs: l.slice(0, 12).map((x) => ({ id: x.id, t: x.primary_table, name: x.use_case })) };
+      return { status: r.status, n: l.length, ucs: l.slice(0, 12).map((x) => ({ id: x.id, t: x.primary_table, name: x.use_case, tech: x.analytics_technique, kind: x.use_case_kind })) };
     }, a.session);
     console.log('PROBE', JSON.stringify(seen));
   },

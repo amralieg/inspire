@@ -1,6 +1,6 @@
 // REQ-575: a walker route must be a hash the app resolves; /#/choose is not one (the page's hash is #/start) and lands on the landing page.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hashLink, START_PAGE } from '../../../frontend/src/lib/runPages.js';
 const dir = fileURLToPath(new URL('..', import.meta.url));
@@ -39,4 +39,11 @@ test('REQ-353: the Data groups walker opens the wizard from the Build page befor
   const src = spec.steps.toString();
   assert.match(src, /Start Use Case MVP with Genie/);
   assert.ok(src.indexOf('Start Use Case MVP with Genie') < src.indexOf('data-scope-part=grouping'), 'the wizard must be opened first');
+});
+test('REQ-353: the Data groups walker names the technique rule when the step is hidden, and the walked technique is a groups technique', async () => {
+  const src = readFileSync(new URL('../walk353.mjs', import.meta.url), 'utf8');
+  assert.match(src, /technique_records "groups"/);
+  const kinds = JSON.parse(readFileSync(new URL('../../../agent/agent/app_shell/kinds.json', import.meta.url), 'utf8'));
+  assert.equal(kinds.technique_records['Anomaly Detection'], 'groups');
+  assert.notEqual(kinds.technique_records['Regression Analysis'], 'groups');
 });

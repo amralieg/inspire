@@ -21,7 +21,7 @@ export const spec = {
   },
   async expect(page, a) {
     const c = checks();
-    if (!(await c.visible(page.locator('[data-scope-part=grouping]'), 'Data groups step [data-scope-part=grouping] not shown', 30000))) return c.failures;
+    if (!(await c.visible(page.locator('[data-scope-part=grouping]'), 'Data groups step [data-scope-part=grouping] not shown (the step exists only for a use case whose technique works in groups, kinds.json technique_records "groups": pick e.g. Anomaly Detection or Forecasting, not Regression Analysis)', 30000))) return c.failures;
     const offered = await page.locator('[data-scope-part=grouping] [data-grouping-choice], [data-scope-part=grouping] [data-grouping-combine-column]')
       .evaluateAll((l) => l.map((e) => (e.getAttribute('data-grouping-choice') || e.getAttribute('data-grouping-combine-column') || '').toLowerCase()));
     const text = (await page.locator('[data-scope-part=grouping]').innerText()).toLowerCase();
