@@ -87,13 +87,13 @@ export async function walk(viewport, a, out) {
       if (!card) r.failures.push('clicking an option showed no Confirm card');
     });
     await row('REQ-030', 'Next-step chips change the page', async (r) => {
+      const cmp = []; const onResp = async (resp) => { if (resp.url().includes('/api/records/compare') && resp.status() >= 400) cmp.push(`${resp.status()} ${new URL(resp.url()).search.slice(0, 200)} -> ${(await resp.text().catch(() => '')).slice(0, 200)}`); };
+      page.on('response', onResp);
       let chips = page.locator('[data-next-step]');
       if (!(await chips.count())) { const y = await ask(page, 'Show me the records with the highest value at stake on the page'); r.notes.push(`asked: ${y.text.slice(0, 120)}`); chips = page.locator('[data-next-step]'); }
       const n = await chips.count(); r.notes.push(`next-step chips: ${n}`);
       if (!n) { r.failures.push('no next-step chips shown'); return; }
       const before = page.url(); const body0 = (await page.locator('main').first().innerText().catch(() => '')).length;
-      const cmp = []; const onResp = async (resp) => { if (resp.url().includes('/api/records/compare') && resp.status() >= 400) cmp.push(`${resp.status()} ${new URL(resp.url()).search.slice(0, 200)} -> ${(await resp.text().catch(() => '')).slice(0, 200)}`); };
-      page.on('response', onResp);
       await chips.last().click(); await page.waitForTimeout(5000);
       page.off('response', onResp); for (const c of cmp) r.notes.push(`compare reply ${c}`);
       const done = await page.locator('[data-next-done], [data-view]').count();
