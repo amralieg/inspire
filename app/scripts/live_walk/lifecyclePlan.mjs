@@ -59,3 +59,8 @@ export async function followLaunch(first, send, { pollMs = 2000, maxMs = 600000 
   }
   return r;
 }
+
+/** The App log lines that name why a launch could not write its metadata snapshot (the 502 hides the cause): the last few "metadata snapshot:" warnings. */
+export function snapshotLogLines(text, max = 5) {
+  return String(text || '').split('\n').filter((l) => /metadata snapshot:/.test(l)).slice(-max).map((l) => l.trim().slice(0, 300));
+}

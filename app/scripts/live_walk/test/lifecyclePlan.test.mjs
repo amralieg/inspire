@@ -73,3 +73,10 @@ test('REQ-800: lifecycle.mjs launches the discovery run through followLaunch', a
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /followLaunch\(/);
 });
+
+test('snapshotLogLines keeps only the metadata snapshot warnings, newest last', async () => {
+  const { snapshotLogLines } = await import('../lifecyclePlan.mjs');
+  const text = 'a\nmetadata snapshot: one\nb\nmetadata snapshot: two\n';
+  assert.deepEqual(snapshotLogLines(text, 1), ['metadata snapshot: two']);
+  assert.deepEqual(snapshotLogLines(''), []);
+});
