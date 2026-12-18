@@ -27,7 +27,14 @@ if ((a.phase || 'start') === 'start') {
     else {
       await rowOf(uc).getByRole('button', { name: /Open MVP/ }).first().click(); await settle(page, 5000);
       r.buildButtons = await page.getByRole('button').allInnerTexts();
-      await page.getByRole('button', { name: /Change choices|Rebuild MVP|Rebuild/ }).first().click();
+      // A published MVP has no Change choices button: its wizard opens from Add or change features > "Need more than words? ..." (VibeFeatures footer).
+      const change = page.getByRole('button', { name: /Change choices|Rebuild MVP/ }).first();
+      if (await change.count()) await change.click();
+      else {
+        await page.getByRole('button', { name: /Add or change features/ }).first().click(); await page.waitForTimeout(1500);
+        r.steps.push('opened Add or change features');
+        await page.getByRole('button', { name: /Need more than words/ }).first().click();
+      }
     }
     await dlg.waitFor({ state: 'visible', timeout: 30000 }); r.steps.push('opened the Start Use Case MVP wizard on the built use case');
     const asIs = dlg.locator('[data-rebuild-as-is]');
