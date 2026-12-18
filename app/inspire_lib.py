@@ -2015,7 +2015,7 @@ def _redact_code_value(value: str) -> bool:
     if not _REDACT_VALUE_CHAR_RE.search(value) or value in inspire_redact_secrets.__defaults__[-1]:
         return True
     _redact_code_words()
-    return value in _REDACT_CODE_WORDS["quoted"]
+    return value in _REDACT_CODE_WORDS["quoted"] or value in globals().get("INSPIRE_CONTRACT_EXAMPLES", ())
 
 
 INSPIRE_ISO_TIME_RE = _redact_re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?"
@@ -13336,7 +13336,7 @@ def inspire_notebook_asset(name: str) -> str:
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "6c250a21440d2c346757fd12569b698cc384e9d60f6cd22a90a96759705c0ebd", "size": 2051360}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "9ff2184b456e9876b63c847fab3cac2a97f9fa34e70d2e21cfaafb6015f5e90b", "size": 303933}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "6c250a21440d2c346757fd12569b698cc384e9d60f6cd22a90a96759705c0ebd", "size": 2051360}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "4eab51e84ee17fbb511ac35ff16a2dd58a53b081b5691d664df017605d36a83a", "size": 299040}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "727bdc713603bf4cdd82ad30d9ad9461d36ebd6989334ace09a188e7c9d3b7b1", "size": 304175}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -33465,8 +33465,14 @@ IMPLEMENT_UNSURE_RETRY = ("go/inspire runs this step once more, which helps only
                           "same way again, go/inspire stops and names it: {cause}")
 
 
+IMPLEMENT_FRAME_CLAUSE = re.compile(r"\s*\(at \w+ line \d+:.*$", re.S)
+IMPLEMENT_ROW_COUNT = re.compile(r"\b\d+ (rows?|records?)\b")
+
+
 def implement_repeat_key(text) -> str:
-    return " ".join(IMPLEMENT_REASON_ID.sub("an id", str(text or "")).split())
+    """REQ-1427: the frame line and the row count move on every rebuild, so they are not part of whether a refusal repeated."""
+    text = IMPLEMENT_ROW_COUNT.sub(r"N \1", IMPLEMENT_FRAME_CLAUSE.sub("", str(text or "")))
+    return " ".join(IMPLEMENT_REASON_ID.sub("an id", text).split())
 
 
 def implement_repeated_rebuild(history: list, message: str) -> bool:
