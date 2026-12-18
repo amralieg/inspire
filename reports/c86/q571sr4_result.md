@@ -10,3 +10,5 @@ Continuation q571sr4: walk run 933252092756129 TERMINATED SUCCESS on my-aws (wal
 REQ-571_R01 PASS desktop 1440x900 + laptop 1280x800: select all, "Generate docs for 5", Documents for Each use case, untick pptx/pdf/xlsx, Next; Landscape preselected, Portrait offered, 13 style options, 12 thumbnails; 0 console/page errors, no 4xx/5xx; shots reports/c86/q571sr4_shots/REQ-571_R01_{desktop,laptop}_light.png; branch base 3fee1dd41, App https://inspire-c98-q571s-7474654331476930.aws.databricksapps.com
 REQ-571_R02 PASS desktop + laptop: click Portrait selects it and thumbnails redraw (thumbsChanged true), first style selectable; 0 errors; shots REQ-571_R02_{desktop,laptop}_light.png
 REQ-571_R03 PASS desktop + laptop: Next x4 reaches review, button "Generate 5 files" lists infographic files; 0 errors; shots REQ-571_R03_{desktop,laptop}_light.png
+D-33 cleanup done on my-aws: App inspire-c98-q571s deleted (state DELETING), schema amr_ali_cat_02.c98_q571sr1_fx deleted, workspace folder c98q571s deleted, job runs 209375087701584 65461166261100 634865230774027 933252092756129 deleted. Not deleted (kept as evidence): walk result folders walks_q571sr1..3.
+DONE d1ed9cd86
