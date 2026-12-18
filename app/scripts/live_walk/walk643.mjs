@@ -23,13 +23,17 @@ export const spec = {
       await next().click();
     }
     a.reached.push('data');
-    await dialog().locator('[data-wiz-kind="find"]').click();
-    const find = dialog().locator('[data-wiz-step="find"]');
-    await find.waitFor({ timeout: 20000 });
-    const box = find.getByRole('checkbox', { name: a.catalog, exact: true });
-    await until(async () => (await box.count()) > 0, `catalog ${a.catalog} listed`);
-    await box.check(); a.reached.push('catalog ticked');
-    await find.getByRole('button', { name: /Find suitable for me/ }).click();
+    // The Data step holds the find/choose cards (find is pressed by default: clicking it again would unselect it) and the embedded scope:
+    // "Choose catalogs" lists one checkbox per catalog under [data-wiz-scope-catalog].
+    const kind = dialog().locator('[data-wiz-kind="find"]');
+    if ((await kind.getAttribute('aria-pressed')) !== 'true') await kind.click();
+    await dialog().getByRole('radio', { name: /Choose catalogs/ }).or(dialog().getByText('Choose catalogs', { exact: true })).first().click();
+    const row = dialog().locator(`[data-wiz-scope-catalog="${a.catalog}"]`);
+    await until(async () => (await row.count()) > 0, `catalog ${a.catalog} listed`);
+    await dialog().getByRole('button', { name: 'Clear all' }).click();
+    await row.locator('input[type=checkbox]').check(); a.reached.push('catalog ticked');
+    await until(async () => !(await next().isDisabled()), 'Data reports ready');
+    await next().click();
     // Each step: wait for its section, let it settle, record, press Next (Review shows Start instead).
     const startBtn = dialog().locator('[data-wiz-start]');
     for (let i = 0; i < 8 && !(await startBtn.isVisible()); i++) {
