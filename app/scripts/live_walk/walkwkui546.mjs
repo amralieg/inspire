@@ -6,7 +6,7 @@ const notes = () => (globalThis.__wkui546 ||= {});
 export const spec = {
   id: 'REQ-546', title: 'Access request dialog: similar items merged under a parent, scrollable', needs: [],
   route: () => '/#/home',
-  async steps(page) {
+  async steps(page, a) {
     const n = notes();
     await page.getByRole('button', { name: 'Get Started' }).first().click(); await page.waitForTimeout(2500);
     await page.getByRole('button', { name: 'Start New Discovery' }).first().click(); await page.waitForTimeout(2000);
@@ -21,9 +21,19 @@ export const spec = {
     await page.locator('[data-wiz-kind=choose]').click(); await page.waitForTimeout(3000);
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 300000 }).catch(() => {});
     n.partial = await page.locator('[data-catalog-partial]').evaluateAll((es) => es.map((e) => e.getAttribute('data-catalog-partial')));
-    if (!n.partial.length) return;
-    await page.locator('[data-catalog-partial] button').first().click();
+    if (n.partial.length) await page.locator('[data-catalog-partial] button').first().click();
+    else { // the App reads only part of the picked catalog: tick it (a.catalog, default amrali_cat) and press Next, which raises the permission dialog
+      const cat = a.catalog || 'amrali_cat';
+      await page.locator('[data-grid-row]').first().waitFor({ timeout: 60000 }).catch(() => {});
+      const row = page.locator(`[data-grid-row="${cat}"]`).first();
+      n.ticked = await row.count();
+      if (n.ticked) { await row.getByRole('checkbox').first().check({ force: true }).catch(() => {}); await page.waitForTimeout(2500); }
+      n.rowText = (await row.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+      await page.getByRole('button', { name: 'Next', exact: true }).click({ timeout: 10000 }).catch(() => {});
+      await page.locator('[data-permission-dialog]').first().waitFor({ timeout: 30000 }).catch(() => {});
+    }
     await page.locator('[data-request-links]').first().waitFor({ timeout: 30000 }).catch(() => {});
+    n.permDialog = await page.locator('[data-permission-dialog]').count();
     n.dialog = await page.locator('[role=dialog]').count();
     if (await page.locator('[data-request-links]').count()) {
       n.links = await page.locator('[data-request-links]').first().evaluate((el) => ({
@@ -39,8 +49,8 @@ export const spec = {
   },
   async expect(page) {
     const c = checks(); const n = notes();
-    c.ok(n.partial && n.partial.length, 'BLOCKED: no partly readable catalog on the Data step, so the request dialog cannot open (data-catalog-partial absent)');
-    if (!n.partial?.length) return c.failures;
+    c.ok((n.partial && n.partial.length) || n.permDialog, 'BLOCKED: no partly readable catalog and no permission dialog after ticking the catalog (row: ' + (n.rowText || 'none') + ')');
+    if (!(n.partial?.length || n.permDialog)) return c.failures;
     c.ok(n.links, 'the missing-grant control opened no [data-request-links] list: ' + (n.dlgText || ''));
     if (!n.links) return c.failures;
     c.ok(n.links.rows >= 1, 'no [data-request-row] parent rows');
