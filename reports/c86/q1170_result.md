@@ -1,0 +1,3 @@
+REQ-1170 is an evidence row (walk072 needs an installed build publishing one MVP App per layout); no code defect, no code fix. origin/dev 5a64e1fb6 has no earlier REQ-1170 commit.
+Scratch release v1.6.2-rc.9 built dry-run from origin/dev 5a64e1fb6; installer run 1072574142447381 on my-gcp (scratch App inspire-c98-q1170, catalog c98_inst1410g).
+WAITING 1072574142447381 my-gcp when the installer run succeeds: Discover, build the 5 MVP Apps (explore, ask, scenarios, plan, re-solve), walk each at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, one screenshot per viewport), then delete the App, jobs and schema (D-33)
