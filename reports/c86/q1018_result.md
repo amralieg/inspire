@@ -1,0 +1,2 @@
+REQ-1018 NOT-WALKABLE scratch/c98_q1018 35fbb0195 Row is a coordinator process directive dated 2026-12-14 ("opus800 pushes per-row evidence and reports DONE or BLOCKED with rows left by 17:30Z"). It names a past session deadline, not product behaviour: no code site, no UI check, no test to extend. origin/dev (c433ec946) has no REQ-1018 commit and none is needed. Related rows: REQ-1005 (run opus800 gate), REQ-1044 (merge opus800 ad377d236), REQ-1057 (sweep; opus800m CI). Nothing created, so no D-33 cleanup. No install, no App, no run.
+DONE 35fbb0195
