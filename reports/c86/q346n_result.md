@@ -1,0 +1,7 @@
+# q346n: REQ-346 (High)
+On dev: the guard (implement_choice_pinned / implement_choice_changes, app/agent/agent/inspire_lib.py) compares only the pinned grouping, scope, measure and stated-threshold widget values, never change text; call site inspire_lib.py:63734 raises ImplementBlocked only on a real pinned-value change. Missing: a live MVP build walk (earlier result q346 on scratch/c98_q346 was NOT-WALKABLE, 744cdc83a).
+REQ-346 viewport 1440x900 BLOCKED not walkable live: the failure needs a Genie repair that changes only the method during an MVP build; that is nondeterministic and cannot be forced on an installed App, and no screenshot can show it. Not installed or walked here; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+REQ-346 viewport 1280x800 BLOCKED same reason.
+REQ-346 evidence PASS (substitute proof, origin/dev 86ad7a2fa): app/agent/tests/unit/rc2_choice_guard_test.py 9 passed (python venv, pytest, run 2026-12-18). It replays the recorded repair ("Per-cell bootstrap with FDR correction" -> "Pooled price-volume-mix decomposition without inference", text naming "measure") and passes it; a group-by, scope or measure change is still refused naming the grouping; a method+grouping change names the grouping not the method. No code change needed, so no new test.
+Ledger note: REQ-346 stays BUILDING for the live walk only; if Amr wants it DONE on test evidence, that is a ledger decision for the coordinator.
+BLOCKED live walk not possible: method-only Genie repair cannot be forced on an installed App
