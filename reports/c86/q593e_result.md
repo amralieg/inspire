@@ -1,0 +1,3 @@
+REQ-593e FIXED scratch/c98_q593e db332793a origin/dev already satisfies the row: 9ecb99a66 (job SP data-read check behind the person check, Request Access on unreadable tables), 1618cf5a1 (only readable tables are profiled), 0a4a43a06 (re-applied after squash); refusal copy 55b456185, 93b964d54; walk593refusal PASS both viewports on 4129d7a2a (ledger REQ-1365, on dev). Local tests: node --test backend/test/req593ReadableTables.test.js 2 pass 0 fail (pytest not on this worker; req593e_readable_tables_test.py left to coordinator CI).
+Live proof on my-uae: install of origin/dev as inspire-c98-q593e in progress.
+WAITING install my-uae build release from origin/dev db332793a via ~/inspire_kit README, then walk593a at 1440x900 and 1280x800
