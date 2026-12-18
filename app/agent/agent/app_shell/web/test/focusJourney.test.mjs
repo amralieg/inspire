@@ -72,6 +72,24 @@ for (const [kind, spec, block] of [['allocation', ALLOCATION, 'before_after'], [
   });
 }
 
+test('(a2) REQ-766: the wizard asks for the same open work as the Work list (window all), so held back records are never queued', async () => {
+  // A held back record is kept off the to fix list and records/act answers 409 for it; the server leaves it out of every windowed list.
+  const asked = [];
+  const { page, context } = await openFocus({ routes: { records: ({ route, json, seen }) => {
+    const body = route.request().postDataJSON();
+    asked.push(body);
+    seen.records.push(body);
+    return json(200, { rows: THREE.slice(body.offset, body.offset + body.limit), total: 3, offset: body.offset, limit: body.limit, actions: true, changes: true,
+      summary: SUMMARY, errors: {}, window: body.window ? { window: body.window, limit: null, shown: 3, more: 0, today: '2026-10-27' } : null });
+  } } });
+  await wizard(page).waitFor();
+  await at(page, 'Item 1 of 3');
+  const wizardAsks = asked.filter((b) => !b.limit || b.limit > 1);
+  assert.ok(wizardAsks.length > 0, 'the wizard loaded its records');
+  for (const body of wizardAsks) assert.equal(body.window, 'all', `the wizard list is the windowed Work list: ${JSON.stringify(body)}`);
+  await context.close();
+});
+
 test('(b) Next and Back move between steps, and Skip item goes to item 2', async () => {
   const { page, context } = await openFocus();
   await at(page, 'Item 1 of 3');

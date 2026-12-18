@@ -9,6 +9,7 @@ import { GenieMark } from './icons.jsx';
 import { actionValues, choicesOf, fillAnswer, FOCUS_MODE, NOTE_FIELDS, queueOf, stepsOf, summaryOf } from './focus.js';
 import { useMyView } from './MyView.jsx';
 import { motionOf } from './onboarding.js';
+import { windowParams } from './prefs.js';
 import { prefersReduced } from './viz/motion.js';
 import { actError, recordKeyOf } from './records.js';
 import TermChip from './TermChip.jsx';
@@ -221,7 +222,7 @@ export default function Focus({ app, page, spec, filters, prefs, start, onSwitch
   useEffect(() => {
     let live = true;
     const pages = async (rows = []) => {
-      const data = await getRecords({ page: page.id, filters, offset: rows.length, limit: LOAD });
+      const data = await getRecords({ page: page.id, filters, ...windowParams({ window: 'all' }), offset: rows.length, limit: LOAD });
       const got = data?.rows || [];
       rows = rows.concat(got);
       return got.length < LOAD || rows.length >= (data?.total ?? 0) ? rows : pages(rows);
