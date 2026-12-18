@@ -8,3 +8,4 @@ REQ-418_policied_desktop PASS 1440x900 AI904UC002 identity step shown (1 fieldse
 REQ-418_policied_laptop PASS 1280x800 AI904UC002 identity step shown; run 233740326263843
 Created by this session: nothing (no App, job, alert, dashboard or Genie space).
 Not worked: REQ-599 default for the hidden step stays 'user' (newer than REQ-418, pinned by decided tests).
+DONE 91de93e9f
