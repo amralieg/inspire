@@ -56,3 +56,5 @@ export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.
     await page.waitForTimeout(Math.min(5000, Math.max(50, ms / 10)));
   }
 }
+// REQ-175 (q175r2 W03_data): CatalogGrid labels a schema row "Expand <catalog>.<schema>"; an unanchored /Expand .*<schema>$/ also matches "<other>_<schema>" rows (strict mode violation), so the exact full name is used.
+export const schemaExpandName = (catalog, schema) => `Expand ${catalog}.${schema}`;
