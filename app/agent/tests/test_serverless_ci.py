@@ -163,6 +163,14 @@ def test_importable_native_module_drops_nothing(tmp_path):
     assert kept == ["test_a.py"] and dropped == []
 
 
+def test_a_pytest_signal_death_drops_the_files_that_mention_the_module_even_when_the_probe_passed(tmp_path):
+    """REQ-1460: the psycopg abort is intermittent (run 590062201736328 died rc=-6 with no SKIPPED line); the runner's fallback picks the files by name."""
+    (tmp_path / "test_pg.py").write_text("import psycopg\n")
+    (tmp_path / "test_other.py").write_text("import os\n")
+    kept, dropped = ci.drop_mentioning(str(tmp_path), ["test_pg.py", "test_other.py"], "psycopg")
+    assert kept == ["test_other.py"] and dropped == ["test_pg.py"]
+
+
 def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
     # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
     names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}

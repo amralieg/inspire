@@ -28,12 +28,8 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
             "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
 
 
-def drop_unimportable(root, files, module, python=None):
-    """REQ-1460: a native import that aborts the interpreter (psycopg[binary] on the serverless image, rc=-6) kills the whole shard.
-    Probe the import in a child process; when it fails, drop the test files that mention the module. Returns (kept, dropped)."""
-    code, _ = run([python or sys.executable, "-c", "import " + module], root)
-    if code == 0:
-        return list(files), []
+def drop_mentioning(root, files, module):
+    """Split files into (kept, dropped): dropped are the test files that mention the module."""
     dropped = []
     for f in files:
         try:
@@ -43,6 +39,15 @@ def drop_unimportable(root, files, module, python=None):
         except OSError:
             pass
     return [f for f in files if f not in dropped], dropped
+
+
+def drop_unimportable(root, files, module, python=None):
+    """REQ-1460: a native import that aborts the interpreter (psycopg[binary] on the serverless image, rc=-6) kills the whole shard.
+    Probe the import in a child process; when it fails, drop the test files that mention the module. Returns (kept, dropped)."""
+    code, _ = run([python or sys.executable, "-c", "import " + module], root)
+    if code == 0:
+        return list(files), []
+    return drop_mentioning(root, files, module)
 
 
 def parse_shard(text):
@@ -156,8 +161,16 @@ def main(sha, suite, shard, files_globs, snapshot):
             raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
         env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
-        code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",
-                         "--junitxml=" + junit] + mine, root, env)
+        for attempt in (1, 2):
+            code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",
+                             "--junitxml=" + junit] + mine, root, env)
+            # the abort is intermittent (a child probe can import psycopg fine while the pytest process aborts): on a signal death, drop the psycopg files once
+            if code >= 0 or attempt == 2 or dropped:
+                break
+            mine, dropped = drop_mentioning(root, mine, "psycopg")
+            if not dropped or not mine:
+                break
+            print("SKIPPED %d files: pytest died on a signal (rc=%d) importing psycopg: %s" % (len(dropped), code, ", ".join(dropped)))
     else:
         cwd = {"backend": "app", "shell": "app/agent/agent/app_shell/web", "frontend": "app/frontend"}[use]
         cwd = os.path.join(root, cwd)
