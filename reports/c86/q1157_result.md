@@ -1,0 +1,4 @@
+REQ-1157 IN-PROGRESS scratch/c98_q1157 origin/dev 5a64e1fb6: no earlier fix on dev (git log --grep REQ-1157 is empty); the row is a walk request (six Genie rows REQ-028/029/030/043/044/053), not a code defect, so no code change is planned.
+Build: v1.6.2-rc.9 dry-run release from 5a64e1fb6, leak scan 0 hits; installer run 424863258436637 on my-gcp (scratch App inspire-c98-q1157, catalog amrali_semunity, warehouse 2023d0a3a188bd24, settings ~/rcset_q1157.json).
+Created (D-33, to delete before DONE): App inspire-c98-q1157, workspace folder /Users/amr.ali@databricks.com/c98q1157, schema(s) the installer makes in amrali_semunity.
+WAITING 424863258436637 my-gcp when the run is SUCCESS: confirm App inspire-c98-q1157 is RUNNING and no job of its service principal is active, grant its SP SELECT on the source tables, run walks (mvp.mjs Build MVP, then the six Genie rows) at 1440x900 and 1280x800 via submit_walk.py with --base /Workspace/..., commit one line per row.
