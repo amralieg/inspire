@@ -28,7 +28,24 @@ async function row(id, title, fn) {
   const dirty = r.consoleErrors.length || r.pageErrors.length || r.badResponses.length;
   r.rag = r.error || dirty ? 'FAIL' : (r.rag || 'PASS');
   r.seconds = Math.round((Date.now() - t0) / 1000);
-  res.rows.push(r); res.meta = meta; res.save();
+  res.rows.push(r); // REQ-484 (--read-app): open the built App from the MVP page and read the value per case resolved and the per-user value-saved counter.
+if (a['read-app']) await row('B07_app_value_counter', 'The built App shows value per case resolved and a per-user value-saved counter', async () => {
+  if (!mvpPage) return { rag: 'FAIL', cause: 'no build page' };
+  const btn = page.getByRole('button', { name: /Open App/ }).first();
+  const link = page.getByRole('link', { name: /Open App/ }).first();
+  const pop = ctx.context ? ctx.context.waitForEvent('page', { timeout: 20000 }).catch(() => null) : Promise.resolve(null);
+  await ((await link.count()) ? link : btn).click();
+  const app = (await pop) || page;
+  await app.waitForLoadState('domcontentloaded').catch(() => {}); await app.waitForTimeout(15000);
+  const text = (await app.locator('body').innerText().catch(() => '')).replace(/\n+/g, ' / ');
+  meta.appText = text.slice(0, 1500); meta.appHost = (app.url() || '').replace(/^https?:\/\/[^/]+/, '<host>');
+  if (app !== page) await app.screenshot({ path: `${out}/shots/B07_app_${viewport}.png` }).catch(() => {});
+  const perCase = /(value|cost|saving)s?\W{0,12}(per|each|of each)\W{0,6}case|per case|case resolved/i.test(text);
+  const counter = /saved by you|value saved|you(?:'|’)ve saved|your (?:value|saving)/i.test(text);
+  meta.perCase = perCase; meta.counter = counter;
+  return perCase && counter ? { rag: 'PASS' } : { rag: 'FAIL', cause: `perCase=${perCase} counter=${counter}` };
+});
+res.meta = meta; res.save();
   note(`${r.rag} ${id} ${viewport} err=${r.error || ''} bad=${r.badResponses.join(',')} con=${r.consoleErrors.length}`);
   return r;
 }
