@@ -62,4 +62,5 @@ Cleanup owed (D-33): App inspire-c98-q1469ns, its jobs, and any schema created i
 - Not being worked on: UNRESOLVED_COLUMN and TABLE_OR_VIEW_NOT_FOUND classes, class-1 generator fix.
 - Next: build a dry-run release with this fix, reinstall on App inspire-c98-q1469ns, resubmit the walk.
 - Build: dry-run release v1.6.2-rc.8 built from 4b10cdb7b (leak scan 0 hits); installing on App inspire-c98-q1469ns next, then the walk.
-WORKING install of the fixed build on my-aws, then resubmit walk, ETA 15 min
+- Install of the fixed build (v1.6.2-rc.8 dry, from 4b10cdb7b) submitted: installer run 590460041882564 (my-aws). Next on SUCCESS: confirm no job of App SP 308d90a8 runs, resubmit walk: python3 app/scripts/live_walk/submit_walk.py --profile my-aws --app https://inspire-c98-q1469ns-7474654331476930.aws.databricksapps.com --base /Workspace/Users/amr.ali@databricks.com/walks/q1469ns_base lifecycle.mjs q1469nsr8 -- --tables amr_ali_cat_02.c98_c104w04_fx.customers,amr_ali_cat_02.c98_c104w04_fx.orders --database amr_ali_cat.c98q1469ns --warehouse 7c313dcbcd3119c1 --build <served asset hash>; then L03 must show use cases; list readiness/preview runs of SP 308d90a8, fix, clean up (D-33).
+WAITING 590460041882564 my-aws when the installer run is SUCCESS resubmit the lifecycle walk (command in the line above), read results.json and walk.log
