@@ -76,3 +76,14 @@ test('REQ-1151: the walk uses the use case id discovery produced, never a hard-c
   assert.ok(!/uc: a\.uc \|\| 'N/.test(src), 'no hard-coded default use case id');
   assert.ok(src.includes('ctx.uc = pickUseCaseId('), 'L03 picks the id from the listed use cases');
 });
+test('REQ-1151: --mvp-app reuses a granted App name and a build timeout reports the last status it read', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { mvpAppName, describeBuildStatus } = await import('../lifecyclePlan.mjs');
+  assert.equal(mvpAppName('lifecycle-abc'), 'lifecycle-abc');
+  assert.match(mvpAppName('', 36 * 36), /^lifecycle-100$/);
+  assert.match(describeBuildStatus({ r: { status: 200 }, st: 'failed', ver: 1, body: { latest: { status_message: 'App not published' } } }), /http 200 status "failed" version 1 App not published/);
+  assert.equal(describeBuildStatus(null), 'no status read');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes("mvpAppName(a['mvp-app'])") && !/appName: `lifecycle-\$/.test(src), 'App name comes from mvpAppName');
+  assert.ok(src.includes('last read: ${describeBuildStatus(last)}'), 'timeout reports the last read');
+});

@@ -66,3 +66,16 @@ export function pickUseCaseId(rows, wanted = '') {
   const ids = (Array.isArray(rows) ? rows : []).map((r) => String((r && (r.id || r.use_case_id)) || '')).filter(Boolean);
   return wanted && ids.includes(wanted) ? wanted : ids[0] || '';
 }
+
+// REQ-1151: each build creates its own App service principal, which needs SELECT on the fixture table before go/inspire can publish the App, so a walk may reuse an App
+// name (--mvp-app) whose principal was granted. Without it the name is fresh per walk.
+export function mvpAppName(wanted = '', now = Date.now()) {
+  return String(wanted || '').trim() || `lifecycle-${now.toString(36)}`;
+}
+
+// REQ-1151: a build wait that times out says what it last saw (HTTP status, build status, spec version, first 200 chars of the status message), so a timeout is never a blank.
+export function describeBuildStatus(r) {
+  if (!r) return 'no status read';
+  const l = (r.body && r.body.latest) || {};
+  return `http ${r.r ? r.r.status : '?'} status "${r.st || ''}" version ${r.ver || 0} ${String(l.status_message || '').slice(0, 200)}`.trim();
+}
