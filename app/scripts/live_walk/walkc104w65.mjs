@@ -1,5 +1,5 @@
 // REQ-771..774 live walk (c104w65): value box Edit panel, value wizard steps, formula bar on every step, Public data / Marketplace on the market step.
-// Usage: --session <run id with value use cases> [--uc <use case title>]. Read only: never presses Accept and save. One screenshot per row and viewport: <REQ>_<vp>.png.
+// Usage: --session <run id with value use cases> [--uc <use case title>] [--nth <k>: k-th Calculate/Edit value button; the market step shows only when the plan has economic factors]. Read only: never presses Accept and save. One screenshot per row and viewport: <REQ>_<vp>.png.
 import { UC_SELECT } from './walkpick.mjs';
 const lib = await import('./walklib.mjs');
 const a = lib.args(process.argv.slice(2));
@@ -18,7 +18,7 @@ for (const viewport of ['desktop', 'laptop']) {
     await lib.settle(page, 3000);
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 20000 });
+    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).nth(Number(a.nth || 0)).click({ timeout: 20000 });
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
     // REQ-771: Edit value offers Keep / Let me add manually / Recalculate.
     const edit = (await d.getByRole('button', { name: /^Keep/ }).count()) > 0;
