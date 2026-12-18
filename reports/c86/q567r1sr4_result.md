@@ -14,3 +14,4 @@ REQ-620_R02 PASS laptop (1280x800) walk run 844506425627330 my-aws, App inspire-
 REQ-620_R03 PASS laptop (1280x800) walk run 844506425627330 my-aws, App inspire-c98-q567 (https://inspire-c98-q567-7474654331476930.aws.databricksapps.com), session 1797613941533898532, clicks: Documents for: Each use case; Next; Next, 0 console errors, no 4xx/5xx, screenshot shots/REQ-620_R03_laptop_light.png, served asset index-BWby2VSo.js (same as installed dry-run build)
 REQ-567 PASS Generate docs dialog (R01-R03, both viewports) on branch scratch/c98_q567r1sr4; note: served hash taken from walk/installer run, not re-hashed against a local build.
 CLEANUP D-33: deleted App inspire-c98-q567 and workspace folders c98q567r1s, c98q567r1sr1, c98q567r1sr2walks, c98q567r1sr4walks (c98q567r1sr3walks did not exist); schema scan of all my-aws catalogs found no q567 schema (nothing to drop).
+DONE 027d0e883
