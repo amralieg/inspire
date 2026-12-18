@@ -4,6 +4,8 @@ import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT } from './walkpick.mjs';
 export const STALE = /No chat model endpoint is ready/;
 export const NO_MODEL = /No AI model planned this value \(No chat model is ready in this workspace, as a serving endpoint or through the AI Gateway\.\)/;
+// The value box's button names are "+ Calculate value at stake" (a leading +) or an icon-labelled Edit, so a ^Calculate name regex never matches: use the data attributes ValueBox renders.
+export const VALUE_OPEN = '[data-value-calculate], [data-value-edit]';
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 export const spec = {
   id: 'REQ-475-FORMULA', title: 'Value dialog: formula line per driver, no-chat-model wording', needs: ['session'],
@@ -12,8 +14,13 @@ export const spec = {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
     const uc = a.uc ? page.getByText(a.uc, { exact: true }).first() : page.getByRole('checkbox', { name: UC_SELECT }).first().locator('xpath=ancestor::*[self::tr or @role="row" or self::li][1]');
     await uc.click({ timeout: 20000 }).catch(() => {});
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    const row = page.getByRole('checkbox', { name: UC_SELECT }).first().locator('xpath=ancestor::*[self::tr or @role="row" or self::li or self::article][1]');
+    const open = (await row.locator(VALUE_OPEN).count()) ? row.locator(VALUE_OPEN) : page.locator(VALUE_OPEN);
+    await open.first().click({ timeout: 20000 });
     await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
+    // a valued row offers Edit, whose panel opens first; Recalculate there opens the wizard
+    const rc = page.locator('[role=dialog]').getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click(); await page.waitForTimeout(2000); }
     const d = page.locator('[role=dialog]');
     a.seen = { pages: [], lines: {}, notice: '' };
     for (let i = 0; i < 14; i += 1) {
