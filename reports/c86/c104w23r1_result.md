@@ -14,3 +14,5 @@ REQ-1237 PASS installed build POST /api/run/check on scope system.information_sc
 REQ-1254 PASS no product surface: ledger row is a status line about amr-asks.sh, nothing in the App; installed App up with the walks above and no errors; no commit names it on origin/dev
 REQ-1267 PASS no product surface: duplicate of REQ-800 (lifecycle lane 5d86e23fb on dev); installed App check as for SETUP-SKIP
 REQ-1269 PASS no product surface: duplicate of REQ-1404 (walked DONE, 72ef54d30 on dev); installed App check as for SETUP-SKIP
+D-33 cleanup: App inspire-c98-c104w23 deleted (compute DELETING, status UNAVAILABLE at 20:2xZ); workspace folders c98c104w23 and c98c104w23r1 (walk scripts, results, screenshots) deleted; walk jobs were one-time submit runs, no job objects remain; no alert, dashboard or Genie space created. Not deleted: the install schema c98_wk8_inst._inspire is shared by other builders' installs and cannot be told apart as mine, so it is left (dropping it could destroy their work). Local folder ~/c98w/c104w23r1 kept until the coordinator reads this.
+DONE a748c050d
