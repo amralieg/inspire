@@ -2122,6 +2122,70 @@ def _leave_out_unmanaged_catalogs(ctx, sp):
     return left
 
 
+WRITE_PRIVILEGES = ("MODIFY", "MANAGE", "ALL PRIVILEGES")
+
+
+def _write_privilege_sql(catalog, sp):
+    """REQ-1468: every direct write privilege the App holds on one catalog, at catalog, schema and table level, as one read of its information_schema."""
+    who, names = str(sp).replace("'", "''"), ", ".join(f"'{p}'" for p in WRITE_PRIVILEGES)
+    base = f"`{catalog}`.information_schema"
+    return (f"SELECT 'CATALOG' AS kind, '' AS schema_name, '' AS table_name, privilege_type FROM {base}.catalog_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names}) "
+            f"UNION ALL SELECT 'SCHEMA', schema_name, '', privilege_type FROM {base}.schema_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names}) "
+            f"UNION ALL SELECT 'TABLE', table_schema, table_name, privilege_type FROM {base}.table_privileges "
+            f"WHERE grantee = '{who}' AND privilege_type IN ({names})")
+
+
+def _stale_write_revokes(ctx, sp, catalog):
+    """The REVOKE statements for the write privileges the App still holds on a source catalog. The install schema of the install catalog is the
+    App's own (schema mode) and is left alone."""
+    rows = _statement_rows(ctx["w"], ctx["WAREHOUSE_ID"], _write_privilege_sql(catalog, sp))
+    own = catalog == ctx["CATALOG"] and str(ctx.get("SCHEMA") or "").lower()
+    held = {}
+    for row in rows:
+        kind, schema, table = row["kind"], row.get("schema_name") or "", row.get("table_name") or ""
+        if own and kind != "CATALOG" and schema.lower() == own:
+            continue
+        name = ".".join(f"`{part}`" for part in (catalog, schema, table) if part)
+        held.setdefault((kind, name), []).append(str(row["privilege_type"]).replace("_", " "))
+    return [f"REVOKE {', '.join(sorted(set(privileges)))} ON {kind} {name} FROM `{sp}`" for (kind, name), privileges in held.items()]
+
+
+def _revoke_stale_writes(ctx, sp, targets):
+    """REQ-1468: the App only ever reads source data. An App an older build installed kept the MANAGE, MODIFY or ALL PRIVILEGES that build gave it on
+    the data catalogs (SEC-01 stopped granting them but never took them back), and /api/run/check refuses a run while any is held. Every install
+    revokes them on the picked catalogs; a refusal is printed for the catalog owner and never stops the install."""
+    revokes, unread = [], []
+
+    def check(catalog):
+        try:
+            return _stale_write_revokes(ctx, sp, catalog), None
+        except Exception as exc:
+            return [], (catalog, _error_words(exc, 120))
+
+    with ThreadPoolExecutor(max_workers=SCAN_GRANT_WORKERS) as pool:
+        for found, error in pool.map(check, list(targets)):
+            revokes += found
+            if error:
+                unread.append(error)
+    if unread:
+        print(f"  ⚠️ Could not check whether the App holds a write privilege on {_plural(len(unread), 'catalog', 'catalogs')} "
+              f"({_plain_list(c for c, _ in unread)}): {unread[0][1]}")
+    if not revokes:
+        return []
+    print(f"Inspire's App only reads your data, so the installer takes back the write privileges an earlier install gave it: {len(revokes):,} REVOKE")
+    failed = _run_scan_grants(ctx["w"], ctx["WAREHOUSE_ID"], revokes)
+    if failed:
+        print(f"  ⚠️ Could not revoke {len(failed):,} of {len(revokes):,}: {next(iter(failed.values()))}")
+        print("Permission Required: ask your admin to run these, so the App holds no write privilege on your data:")
+        for sql in list(failed)[:SCAN_SHOWN]:
+            print(sql)
+    ctx["WRITE_REVOKED"] = [sql for sql in revokes if sql not in failed]
+    ctx["WRITE_REVOKE_REFUSED"] = list(failed)
+    return list(failed)
+
+
 def _grant_data_catalogs(ctx, sp):
     """The third setting (REQ-132): the consent line, one read GRANT per picked catalog, and a Permission Required block for refusals.
 
@@ -2142,6 +2206,7 @@ def _grant_data_catalogs(ctx, sp):
     ctx["READ_GRANTED"] = [cat for cat in targets if _scan_grant(sp, cat) not in failed]  # a refused CREATE SCHEMA stays in READ_REFUSED below
     ctx["READ_REFUSED"] = [sql for sql in grants if sql in failed]
     _revoke_dropped_catalogs(ctx, sp, targets)
+    _revoke_stale_writes(ctx, sp, targets)
     if failed:
         print(f"  Refused on {_plural(len(failed), 'catalog', 'catalogs')}, first reason: {next(iter(failed.values()))}")
         print("Permission Required: ask your admin to grant this permission:")
