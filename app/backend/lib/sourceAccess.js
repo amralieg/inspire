@@ -110,9 +110,26 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return done.flat();
   }
 
+  // REQ-803: the schema listing the launch already made (one read per schema, kept on the request) carries each table's row filter and column masks,
+  // so a native filter is read from it, not with one more workspace call per table. null: the schema was not listed this request.
+  async function listedInfo(req, table) {
+    const [catalog, schema, name] = String(table).split('.');
+    const suffix = `|${catalog}.${schema}`;
+    for (const [key, listing] of (req && req.tableListings) || []) {
+      if (!key.endsWith(suffix)) continue;
+      try {
+        const hit = ((await listing).items || []).find((t) => t && (t.full_name === table || t.name === name));
+        if (hit) return hit;
+      } catch { /* a failed listing is no answer: the next one, then the table's own read */ }
+    }
+    return null;
+  }
+
   // Whether the table carries a native row filter or column mask, read as the App; an unreadable table info is no filter (the probes report the read).
   async function nativePolicied(req, app, table) {
     try {
+      const listed = await listedInfo(req, table);
+      if (listed) return tableInfoIsPolicied(listed);
       const resp = await dbFetch(req.dbHost, app, `/api/2.1/unity-catalog/tables/${encodeURIComponent(table)}`);
       return resp.ok && tableInfoIsPolicied(parseExactJson((await resp.text()) || '{}'));
     } catch {

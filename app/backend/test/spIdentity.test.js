@@ -106,3 +106,17 @@ test('a build job is created and started with the App token: no run-as flag, no 
   assert.equal(Object.prototype.hasOwnProperty.call(params, 'inspire_run_as_person'), false);
   assert.equal(params.inspire_app_client_id, 'client-1');
 });
+
+test('REQ-803, REQ-1170: a native row filter or mask is read from the schema listing the launch already made, with no per-table info read (fail before: one extra call per table)', async () => {
+  const { dbFetch, calls } = workspace({ policy: {} });
+  const SA = createSourceAccess({ executeSql: async () => [], sqlResultToObjects: (rows) => rows, dbFetch, appToken: async () => SP, logger: { warn: () => {} } });
+  const listing = (items) => Promise.resolve({ items });
+  const policiedBy = async (items) => {
+    const req = { dbHost: 'https://ws.example', dbToken: SP, dbTokenKind: 'app', headers: {}, tableListings: new Map([[`${PERSON}|main.sales`, listing(items)]]) };
+    return (await SA.sourceAccess(req, 'wh1', [TABLE])).policied;
+  };
+  const before = calls.length;
+  assert.deepEqual(await policiedBy([{ name: 'orders', full_name: TABLE, row_filter: { function_name: 'main.sales.rf' } }]), [TABLE]);
+  assert.deepEqual(await policiedBy([{ name: 'orders', full_name: TABLE, columns: [{ name: 'a' }] }]), []);
+  assert.equal(calls.slice(before).filter((c) => c.path.includes('/unity-catalog/tables/')).length, 0);
+});
