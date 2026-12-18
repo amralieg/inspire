@@ -14,4 +14,4 @@ REQ-579_desktop PASS 1440x900 build v1.6.2-rc.9 (dry-run) App https://inspire-c9
 REQ-579_laptop PASS 1280x800 same App and run; shot shots/REQ-579_laptop.png
 D-33 cleanup: Match run 188516910189518 was already terminal (INTERNAL_ERROR on its own, not ours to cancel further); earlier failed-walk Match runs: none active. One active Match run 52007779514519 belongs to another identity (started 22:53Z), left untouched. Deleted App inspire-c98-q579 (my-aws, confirmed gone), walks folders q579sr2_20261218T175524Z and q579sr3_20261218T180930Z (confirmed gone). Schema c98q579sr1 in amr_ali_cat does not exist (nothing to delete).
 Not done: the Match run's own INTERNAL_ERROR was not investigated (outside REQ-579's Monitor-box acceptance).
-DONE PENDING
+DONE c8d1d0d53
