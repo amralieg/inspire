@@ -25,7 +25,7 @@ for (const viewport of ['desktop', 'laptop']) {
     }
     // wkx2r7: the money editor (REQ-103) opens from the summary row "Target KPI > Change" (kpi decision); "Previous decision" walks back to the currency decision.
     await page.waitForTimeout(2500);
-    const kpiRow = dlg(page).getByText('Target KPI', { exact: true }).first().locator('xpath=ancestor::*[.//button[normalize-space()="Change"]][1]').getByRole('button', { name: /^Change$/ }).first();
+    const kpiRow = dlg(page).getByRole('button', { name: 'Change Target KPI', exact: true });  // aria-label of the summary row button (ImplementWizard.jsx data-picked-change)
     await kpiRow.click({ timeout: 15000 }).catch((e) => r.failures.push('Target KPI Change: ' + String(e.message).split('\n')[0]));
     for (let k = 0; k < 6 && !(await page.locator('[data-money-convert]').count()); k++) {
       await page.waitForTimeout(2000);
