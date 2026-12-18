@@ -238,3 +238,12 @@ def test_genie_is_told_to_define_the_formula_and_the_app_columns_stay_free_text(
     for name in NEW_COLUMNS + ("value_at_stake_formula",):
         assert agent_ns["implement_genie_column_flags"](name, "string") == (False, False), name
     assert "ai_next_action, ai_expected_result, ai_other_option, ai_headline, ai_what, ai_why, ai_do, ai_evidence, ai_facts_hash" in agent_ns["GENIE_EXPLANATION_FACTS_RULE"]
+
+
+def test_genie_is_told_which_widgets_not_applicable_takes_and_that_the_formula_never_names_value_at_stake(agent_ns):
+    rule = agent_ns["genie_value_at_stake_rule"]("predicted")
+    assert "never names `value_at_stake` itself" in rule and "the user's explicit input" in rule
+    na = agent_ns["GENIE_NOT_APPLICABLE_RULE"]
+    for name in agent_ns["INSPIRE_NOT_APPLICABLE_NOTES"]:
+        assert name in na, name
+    assert "fdr_alpha" in na and "never goes in not_applicable" in na
