@@ -23,3 +23,4 @@ REQ-784 BLOCKED same cause: Results has no finished run, so the bulk "Calculate 
 Lines added/removed: src 0/0, tests 0/0 (walk script scripts/live_walk/walkc104w45.mjs +60/-0 from c104w45).
 
 D-33 cleanup on my-gcp: deleted App inspire-c98-c104w45 (state DELETING), jobs 977426481399081 (walk), 951658349435946 and 152162280508745 (installer proofs), workspace folders inspire-install-c98-c104w45 and /Workspace/Shared/inspire-ai/apps/inspire-c98-c104w45. No refused deletes. Left alone: other builders' jobs on the same workspace.
+BLOCKED no finished run on any scratch App for REQ-790 and REQ-784 (needs a discovery run over source tables; brief bars grants and fixtures); REQ-789 PASS
