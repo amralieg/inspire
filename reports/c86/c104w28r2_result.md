@@ -1,0 +1,14 @@
+c104w28 result (REQ-1425, REQ-1431, REQ-1432, REQ-1437, REQ-1440)
+Build v1.6.2-rc.9 dry-run of origin/dev d136a950c; install run 206325421245908 on my-adp, App inspire-c98-c104w28
+Fixture schema vibe_scope_v514_live.c98_c104w28_fx (5 tables); walk identity and App SP granted (USE CATALOG, USE SCHEMA, SELECT, READ METADATA); install run 206325421245908 SUCCESS.
+Walk runs on my-adp (App inspire-c98-c104w28): SETUP-SKIP 647130082840673, REQ-1425 1063473072968691, REQ-1437 43959194868909, REQ-1431 146782128986095, REQ-1432 935547815276017, REQ-1440 REQ-616 desktop 475246822932895 and laptop 294796624733670. Results folders under /Workspace/Users/amr.ali@databricks.com/c98c104w28/walks/.
+D-33 to delete at the end: App inspire-c98-c104w28, schema vibe_scope_v514_live.c98_c104w28_fx, folder c98c104w28, walk jobs.
+c104w28r2 continues c104w28r1; walk results read from /Workspace/Users/amr.ali@databricks.com/c98c104w28/walks/*/results.json (my-adp).
+Served assets on the App: assets/index-BWby2VSo.js and assets/index-BHxzpTyg.css (same in every walk).
+SETUP-SKIP PASS wizard skipped on the installed App at 1440x900 and 1280x800, skip probe true, wizardText false, 0 console, 0 4xx/5xx; run 647130082840673, shots SETUP-SKIP_desktop.png and SETUP-SKIP_laptop.png
+REQ-1431 PASS Start routes complete with progress shown and no proxy timeout, C67-START-SYNC-ROUTES at 1440x900 and 1280x800, 0 console, 0 4xx/5xx; run 146782128986095, shots C67-START-SYNC-ROUTES_desktop.png and _laptop.png
+REQ-1432 (1440x900) PASS Discover wizard journey J01-W09 and Monitor M01, 12 of 12 rows PASS, 0 console, 0 4xx/5xx, W03 picks 4 tables, W09 launched session 1797626212671544968; run 935547815276017
+REQ-1440 REQ-616 PASS click walk at 1440x900 (run 475246822932895): 121 rows, 110 clicks PASS, 0 FAIL, 0 unclickable, 2 external links skipped, 0 console, 0 4xx/5xx. 11 NO-EFFECT clicks are all controls that act in place on the page already shown (the active wizard step tab, in-page Change/Recent toggles, landing-page section anchors Analyze and How it works, the Run page refresh): classified, not defects.
+REQ-1440 REQ-616 PASS click walk at 1280x800 (run 294796624733670): 120 rows, 109 clicks PASS, 0 FAIL, 0 unclickable, 2 external links skipped, 0 console, 0 4xx/5xx, 10 NO-EFFECT in-place controls as above.
+REQ-1437 FAIL (walker, not product) runs 43959194868909 and the first: walk1437.mjs died with ENOENT on routes1437.txt before any request; root cause walk_task.sh copied only *.mjs; fixed in 8d57c2367 with test_walk_task_copies_every_data_file_a_walker_reads (fails before, passes after); resubmitted below.
+REQ-1425 FAIL (first run 1063473072968691, walker): wizard was open after the sign-in reload but the walk read Business Name on a later step (the wizard resumes where Next left it) and counted the injected 401s as console errors; walk1425.mjs now steps Back to the name field and filters only the injected 401s; resubmitted below.
