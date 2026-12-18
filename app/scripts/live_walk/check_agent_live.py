@@ -1,17 +1,17 @@
 # Live check of REQ-414 and REQ-415 on the INSTALLED agent notebook, on serverless (real Spark, real workspace). No LLM call, no table write.
-# usage: check_agent_live.py <installed notebook workspace path>
+# usage: check_agent_live.py <installed inspire_lib.py workspace path> (the installed agent code, sha-pinned by the installed notebooks)
 import json, logging, sys, re, io
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.workspace import ExportFormat
 from databricks.sdk.runtime import spark, dbutils
 
 path = sys.argv[1]
-out = {"notebook": path, "rows": {}}
+out = {"lib": path, "rows": {}}
 w = WorkspaceClient()
-import base64
-nb = json.loads(base64.b64decode(w.workspace.export(path, format=ExportFormat.JUPYTER).content))
-src = "".join(nb["cells"][1]["source"])
-src = "\n".join(l for l in src.split("\n") if not re.match(r"^\s*(%|!)", l))
+import base64, hashlib
+raw = base64.b64decode(w.workspace.export(path, format=ExportFormat.AUTO).content)
+out["lib_sha256"] = hashlib.sha256(raw).hexdigest()
+src = raw.decode("utf-8")
 ns = {"__name__": "inspire_live_check", "spark": spark, "dbutils": dbutils}
 exec(compile(src, "installed_agent_cell1", "exec"), ns)
 print("notebook cell loaded:", len(src), "chars")
