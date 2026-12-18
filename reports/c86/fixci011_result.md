@@ -10,3 +10,4 @@ frontend browser suite 4/4 other tests (C47-B12 fixed in fixci010, REQ-806 timin
 release gate: red only because of the jobs above.
 
 Lines added/removed (vs dev, src and tests, generated files excluded): src 8/2 (ucReads.js 4/2, ledger_publish.py 4/0 incl. 2 comment lines, ValueTotalsPanel.jsx 2/2 from fixci010), tests 10/1 (ledger_leak_gate_test.py).
+WAITING pending-ci github-actions push then trigger and poll CI
