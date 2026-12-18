@@ -1,5 +1,10 @@
 # wkc4r1 result (continues wkc4, branch scratch/c98_wkc4r1, profile my-gcp)
-REQ-178 BLOCKED not walked: install waits on other lanes' active runs
-REQ-518 BLOCKED not walked: install waits on other lanes' active runs
-REQ-593a BLOCKED not walked: install waits on other lanes' active runs
-INSTALL PASS build v1.6.2-rc.9 (dev 72ef54d30) on my-gcp scratch App inspire-c98-wkc4, installer run 607250083393123 SUCCESS, envSkipsSetupWizard true, deployed server equals build, 0 watched runs active before install
+INSTALL PASS build v1.6.2-rc.9 (dev 72ef54d30) on my-gcp scratch App inspire-c98-wkc4 (https://inspire-c98-wkc4-8259555029405006.gcp.databricksapps.com), installer run 607250083393123 SUCCESS, envSkipsSetupWizard true, deployed server sha256 equals build, landing assets match build, 0 watched-SP runs active before install. Earlier wkc4 block (watched SP runs) is gone; the wkc4 settings listed 3 deleted Apps (stale), so a filtered copy was used.
+REQ-178 BLOCKED not walked: no fixture yet (see below); build rc.9 installed
+REQ-518 BLOCKED not walked: needs 3 identities and a fixture; only the walk service principal (secret scope inspire_walk) is a second identity, no third
+REQ-593a BLOCKED not walked: walk593a.mjs needs --session --readable --unreadable for the walk SP as non-owner; none exists
+Why no fixture: the scratch catalog grants SELECT on the whole catalog to ~40 walk/App service principals (walk SP likely among them), so no existing session has a table the walk SP cannot read. A fixture needs a new schema in a catalog with no catalog-wide grant to the walk SP, one table readable and one not, plus a discovery session over them (a session row in the shared _inspire schema, or a new discovery run). Not built: the 2400s budget left too little for fixture plus a serverless walk (about 10 min).
+Second user: the workspace has no human second sign-in; the walk SP is the only less-privileged identity.
+Created (D-33, NOT yet deleted, kept for the continuation): App inspire-c98-wkc4; workspace folder /Users/<me>/c98-wkc4-install; /Workspace/Shared/inspire-ai/apps/inspire-c98-wkc4; assets /Workspace/Shared/inspire-ai/assets/v1.6.2 (209 files, shared, pre-existing 0 copied). No jobs, schemas or grants created by this lane. Cleanup owed: owned_cleanup.py with --record inspire-c98-wkc4, or reuse the App.
+Next step for a continuation: build the fixture above, then python3 submit_walk.py --profile my-gcp --app <URL> --base /Workspace/Users/<me>/walks walk593a.mjs wkc4r1 -- --session <id> --readable <t> --unreadable <t>; same for walk of REQ-178/518 audience-grant rows (no walk script exists for them: first file app/backend audience grant code, tests req178).
+BLOCKED no second-user fixture for the three security rows; build installed and verified, App kept for the continuation
