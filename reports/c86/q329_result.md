@@ -1,2 +1,1 @@
-No rows to walk: q329 brief defines no REQ ids, no feature or fix, and no my-* profile. Only generic rules are present; nothing in origin/dev, scratch/c98_* branches or ~/c98briefs references q329 beyond the brief itself.
-BLOCKED q329 brief has no task: no REQ rows, no profile, no goal (only SETUP/RULES text); resend the brief with its task section
+REQ-329 FIXED-ON-DEV 4ee8199e4 fix 84bc0c25b (group_by variable holds only the widget value; test app/agent/tests/unit/v329_grouping_wins_test.py, fail-pre/pass-post per its commit) is an ancestor of origin/dev; live walk was the open item. Scratch release v1.6.2-rc.9 (dry-run, from this branch) installing as inspire-c98-q329 on my-aws, schema amr_ali_cat.c98_q329.
