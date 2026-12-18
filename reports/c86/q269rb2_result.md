@@ -6,3 +6,4 @@ Ported: the count answered from the page context (no Genie call) now ends with t
 - Notebook checks PASS: both copies identical (cmp), 5,869,782 bytes each (under 6,000,000), every code cell parses with ast.parse; bundle leaves no diff; embed check passes; noCompanyNames 11 passed.
 - Lines: src +23 -10, tests +15 -0 (generated files excluded).
 - Not done: no live walk (not requested by this task).
+DONE ca5dd29f4
