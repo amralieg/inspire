@@ -1,6 +1,7 @@
 // REQ-418: the identity step ("who sees which rows", data-choice=app-access) is hidden when no source has a row filter or column mask, and shown when one has.
-// Usage: --session <session id> --plain <use case id on a table with no policy> --policied <use case id on a table with a row filter> (both in that session).
-// Each row: open the Build tab on the use case, press its Build custom button, go to the "Where it lives" step, read [data-choice=app-access].
+// Usage: --session <session id> --focus <a built (live) use case id> --plain <use case id on tables with no policy> --policied <use case id on a table with a row filter> (all in that session).
+// Build custom exists only in the Build next list of a live MVP, for the use cases that share its tables, so each row: open the Build tab on the live use case,
+// press the row's Build custom button, go to the "Where it lives" step, read [data-choice=app-access].
 import { checks, SCREENS } from './rowwalk.mjs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -8,11 +9,14 @@ import { resolve } from 'node:path';
 async function stepIds(page) { return page.locator('[data-step-go]').evaluateAll((l) => l.map((e) => e.getAttribute('data-step-go'))); }
 
 async function openWhere(page, a, uc) {
-  await page.goto(`${(await import('./walklib.mjs')).APP}/#/build/${a.session}/${uc}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${(await import('./walklib.mjs')).APP}/#/build/${a.session}/${a.focus}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   const lib = await import('./walklib.mjs');
   await lib.settle(page, 3000);
   const btn = page.locator(`[data-build-custom="${uc}"]`).first();
-  await btn.waitFor({ state: 'visible', timeout: 60000 });
+  try { await btn.waitFor({ state: 'visible', timeout: 45000 }); } catch (e) {
+    const seen = await page.evaluate(() => ({ hash: location.hash, next: [...document.querySelectorAll('[data-next-step-row]')].map((n) => n.getAttribute('data-next-step-row')), custom: [...document.querySelectorAll('[data-build-custom]')].map((n) => n.getAttribute('data-build-custom')), text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
+    throw new Error(`no Build custom button for ${uc} on ${a.focus}: ${JSON.stringify(seen)}`);
+  }
   const ctx = page.waitForResponse((r) => /implement\/context/.test(r.url()) && r.status() === 200, { timeout: 60000 }).catch(() => null);
   await btn.click();
   const res = await ctx;
@@ -26,12 +30,12 @@ async function openWhere(page, a, uc) {
 }
 
 export const spec = {
-  id: 'REQ-418', title: 'Identity step hidden without a row filter or column mask, shown with one', needs: ['session', 'plain', 'policied'],
+  id: 'REQ-418', title: 'Identity step hidden without a row filter or column mask, shown with one', needs: ['session', 'focus', 'plain', 'policied'],
   async run(page, a, which) {
     const c = checks();
     const uc = which === 'plain' ? a.plain : a.policied;
     let info;
-    try { info = await openWhere(page, a, uc); } catch (e) { c.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 200)}`); return { failures: c.failures, info: null }; }
+    try { info = await openWhere(page, a, uc); } catch (e) { c.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 600)}`); return { failures: c.failures, info: null }; }
     const shown = await page.locator('[data-choice="app-access"]').count();
     const radios = await page.locator('input[name="app-access"]').count();
     c.ok(info.ids.includes('where'), `no "where" step in the step bar: ${info.ids.join(',')}`);
