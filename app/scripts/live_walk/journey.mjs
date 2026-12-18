@@ -138,6 +138,19 @@ async function wizard(ctx, launchRun) {
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
   }, { settle: 2000 });
+  if (a['groups-absent']) { // REQ-353: the Data groups step never offers a column that holds one value (--groups-absent product) and still offers the others (--groups-present paymentMethod,region)
+    await row(ctx, 'G353_groups', 'Data groups: a one-value column is not offered as Grouping', async () => {
+      const part = page.locator('[data-scope-part=grouping]'); await visible(part, 60000);
+      const more = page.locator('[data-grouping-more] summary'); if (await more.count()) await more.first().click().catch(() => {});
+      await page.waitForTimeout(1000);
+      const txt = await part.first().innerText(); writeFileSync(`${out}/groups_step_text.txt`, txt);
+      const has = (n) => new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_]|$)`, 'i').test(txt);
+      const absent = String(a['groups-absent']).split(',').filter(Boolean), present = String(a['groups-present'] || '').split(',').filter(Boolean);
+      const bad = [...absent.filter(has).map((n) => `${n} is offered`), ...present.filter((n) => !has(n)).map((n) => `${n} is not offered`)];
+      if (bad.length) throw new Error(`Data groups step: ${bad.join('; ')} :: ${txt.replace(/\n+/g, ' / ').slice(0, 300)}`);
+      return { offered: txt.replace(/\n+/g, ' / ').slice(0, 300), rag: 'PASS' };
+    });
+  }
   if (!launchRun) { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W09_launch', 'Wizard: Start launches the Discover run', async () => {
     await page.locator('[data-wiz-start]').click(); // label: Run all N selected
