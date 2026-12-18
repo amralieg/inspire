@@ -322,7 +322,12 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
   // never the Inspire host's identity: grants on a built App's data go to the App that reads them.
   async function builtAppIdentity(req, token, appName) {
     const resp = await dbFetch(req.dbHost, token, `/api/2.0/apps/${encodeURIComponent(appName)}`);
-    if (!resp.ok) throw I.badRequest(`go/inspire could not read the App ${appName} (HTTP ${resp.status}), so it cannot tell what reads its data. Try again in a minute.`, resp.status < 500 ? resp.status : 500);
+    if (!resp.ok) {
+      const err = I.badRequest(`go/inspire could not read the App ${appName} (HTTP ${resp.status}), so it cannot tell what reads its data. Try again in a minute.`, resp.status < 500 ? resp.status : 500);
+      // REQ-089: the built App no longer exists (404): nothing to grant. A caller that asks for a quiet answer gets a plain 200.
+      err.appGone = resp.status === 404;
+      throw err;
+    }
     const app = parseExactJson((await resp.text()) || '{}');
     const id = String(app.service_principal_client_id || '').trim();
     if (!id) throw I.badRequest(`The App ${appName} is not ready yet, so go/inspire has not given it access. Try again in a minute.`, 409);
