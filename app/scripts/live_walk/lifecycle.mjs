@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, buildStarted } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -27,7 +27,7 @@ const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.wa
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
-const submit = (spec, more = {}) => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more });
+const submit = async (spec, more = {}) => followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p));
 const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
 const waitBuilt = (what, minVer) => until(what, async () => { const s = await statusOf(); if (s.st === 'failed') throw new Error(`${what} failed: ${JSON.stringify(s.body).slice(0, 300)}`); return built(s.st) && s.ver >= minVer ? s : null; });
@@ -70,7 +70,7 @@ const handlers = {
   async 'L04-build'() {
     if (!ctx.uc) return fail('no use case id: L03 found none and --uc was not given');
     const r = await submit(specOf({ dashboard: false, genie_space: false }));
-    if (!r.ok) return fail(`implement/submit ${r.status} ${r.text}`);
+    if (!buildStarted(r)) return fail(`implement/submit ${r.status} ${r.text}`);
     const s = await waitBuilt('first build', 1); ctx.version = s.ver;
     const j = await jobsOk();
     return { failures: [...(j.bad ? [`a job run failed or live unreadable ${j.r.status}`] : []), ...(j.seen ? [] : ['no job run reports SUCCESS'])], asserted: ['buildBuilt', 'jobsSucceeded'], detail: `version ${s.ver} ${s.st}` };

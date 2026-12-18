@@ -76,3 +76,11 @@ export function firstUseCaseId(json) {
   const u = list[0] || {};
   return String(u.id || u.use_case_id || '');
 }
+
+/** A submit has started its build when it answered ok, or answered the one-build-at-a-time 409 "spec vN is still <active>" for the version this walk just queued
+ *  (the session is the walk's own, so the active version can only be its own; the walk then waits for it to be built, as the frontend does). */
+export function buildStarted(r) {
+  if (r && r.ok) return true;
+  const msg = String((r && r.json && r.json.error) || (r && r.text) || '');
+  return !!r && r.status === 409 && /spec v\d+ is still (queued|filling|previewing|building_outputs|checking)\b/.test(msg);
+}

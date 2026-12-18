@@ -101,3 +101,19 @@ test('REQ-800: the use case to build is the id the discovered session holds, not
   assert.match(src, /firstUseCaseId\(/);
   assert.doesNotMatch(src, /a\.uc \|\| 'N01-U01'/);
 });
+
+test('REQ-800: a submit that answers 409 "spec vN is still <active>" has started its own build, so the walk waits for it instead of failing L04', async () => {
+  const { buildStarted } = await import('../lifecyclePlan.mjs');
+  const queued = { status: 409, ok: false, text: '{"error":"spec v1 is still queued; your edit applies after the current run"}', json: { error: 'spec v1 is still queued; your edit applies after the current run' } };
+  assert.equal(buildStarted(queued), true);
+  assert.equal(buildStarted({ ...queued, json: { error: 'spec v1 is still filling; your edit applies after the current run' } }), true);
+  assert.equal(buildStarted({ status: 200, ok: true, json: {} }), true);
+  assert.equal(buildStarted({ status: 404, ok: false, json: { error: 'No use case X in this session.' } }), false);
+  assert.equal(buildStarted({ status: 409, ok: false, json: { error: 'v2 was built after the version you edited (v1)' } }), false);
+});
+test('REQ-800: lifecycle.mjs builds through buildStarted and follows the submit launch', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /buildStarted\(r\)/);
+  assert.match(src, /followLaunch\(await api\('POST', `\/api\/inspire\/implement\/submit/);
+});
