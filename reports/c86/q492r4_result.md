@@ -11,4 +11,4 @@ q492r3 run 532726693321117 (my-aws) SUCCESS rc=0, walker commit d7ec4db7a on scr
 REQ-492_desktop PASS 1440x900: formula diagram inputs=2 ops=2 result box=$496K equals shown amount; shot shots/REQ-492_desktop.png; run 532726693321117; code on origin/dev 92c9a45ed
 REQ-492_laptop PASS 1280x800: formula diagram inputs=2 ops=2 result box=$496K equals shown amount; shot shots/REQ-492_laptop.png; run 532726693321117; code on origin/dev 92c9a45ed
 D-33 cleanup done on my-aws: App inspire-c98-q492 deleted (apps get: does not exist); schema c98q492 not present in catalog amr_ali_cat_02 (nothing to drop); installer runs 1070242213241824 and 532726693321117 were one-off submit runs, no persistent job left. No dashboards, alerts or Genie spaces created.
-DONE 13864bad8
+DONE 21b682023
