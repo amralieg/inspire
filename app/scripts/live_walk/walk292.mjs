@@ -3,7 +3,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const FIRST_RUN_LINE = /First run[^\n]*/gi;
 // The Review step lays a summary row out as label, newline, value ("First run\n88,382 records ..."); a line regex stops at the label.
-export const reviewFirstRun = (text) => [...String(text).matchAll(/^First run[ \t]*\n[ \t]*([^\n]+)/gim)].map((m) => `First run: ${m[1].trim()}`);
+export const reviewFirstRun = (text) => [...String(text).matchAll(/^First run[ \t]*\n+[ \t]*([^\n]+)/gim)].map((m) => `First run: ${m[1].trim()}`);
 export const countsOf = (s) => (String(s).match(/\d[\d,]*(?=\s+(?:records?|rows?))/gi) || []).map((n) => Number(n.replace(/,/g, '')));
 // Pure: lines per step -> failures. wizard = lines from the First run step/fold, plan = lines from the Version plan / scope text.
 export function compare(wizard, plan) {
@@ -39,7 +39,7 @@ export const spec = {
       if (await advRadio.count()) await advRadio.first().click({ timeout: 10000 }).catch(() => {});
       const adv = dlg.getByRole('button', { name: /Version plan, permission checks and cost hint|checks and plan/i }).first();
       if (await adv.count()) await adv.click({ timeout: 10000 }).catch(() => {});
-      const text = await dlg.innerText();
+      const text = await dlg.innerText(); a.lastText = text;
       a.steps.push(text.replace(/\n+/g, ' / ').slice(0, 1500));
       const isLast = await final.count();
       for (const m of text.match(FIRST_RUN_LINE) || []) (/Version|plan|Builds|Changes/i.test(text.split(m)[0].slice(-200)) && isLast ? a.plan : a.wizard).push(m);
@@ -49,6 +49,7 @@ export const spec = {
       if (!(await n.count())) break;
       await n.first().click({ timeout: 10000 });
     }
+    if (!a.plan.length && a.lastText) a.plan.push(...reviewFirstRun(a.lastText)); // the Review step is the last one even when its button label differs
     } catch (e) { a.err = String(e.message || e).split('\n').slice(0, 12).join(' | '); }
     const { writeFileSync, mkdirSync } = await import('node:fs'); mkdirSync(`${a.out}/shots`, { recursive: true });
     await page.screenshot({ path: `${a.out}/shots/REQ-292-wizard-last_${page.viewportSize().width}.png` }).catch(() => {});

@@ -10,3 +10,6 @@ test('Review row with the value on the next line is read as a Plan line', () => 
   assert.deepEqual(plan, ['First run: 88,382 records in 1 whole group']);
   assert.deepEqual(compare(['First run covers 88,382 records in 1 whole group.'], plan), []);
 });
+test('Review row separated from its value by a blank line is read as a Plan line', () => {
+  assert.deepEqual(reviewFirstRun('Change\n\nFirst run\n\n88,382 records in 1 whole group\n\nChange'), ['First run: 88,382 records in 1 whole group']);
+});
