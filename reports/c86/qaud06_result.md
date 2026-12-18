@@ -1,0 +1,6 @@
+# qaud06: REQ-AUD-06 (A installs and runs; A installs, B runs; B builds, C runs)
+
+REQ-AUD-06 NOT-WALKABLE scratch/c98_qaud06 0fe260dd3 A prior fix is already on origin/dev: commit 2e2943027 added app/backend/test/req_aud06_three_person_cuj.test.js, which chains A builds, B runs then builds, C runs, asserts each step answers 200, that every call carries only the acting person's token, and that no GRANT or GRANT MANAGE runs with another person's token. I ran it on this branch (no code change, branch equals origin/dev 0fe260dd3) after npm ci in app/backend and app/frontend: 1 test, pass 1, fail 0. It lives in backend/test, so the normal backend CI run includes it every time. No code defect found, so no fix and no new test.
+REQ-AUD-06 NOT-WALKABLE reason: the live walk needs three distinct people with three separate sign-ins. The my-uae profile has one identity, so a three-person walk cannot be done in the UI. The passing test is the proof. Not walked: no scratch App installed, so no assets were created and there is nothing to delete (D-33).
+Not done: the ledger's "always-run in test_catalog" wording refers to the coordinator-side catalog, which is not in this repo; the coordinator may list the test file there.
+DONE 0fe260dd3
