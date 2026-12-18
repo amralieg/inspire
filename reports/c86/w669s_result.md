@@ -1,4 +1,0 @@
-REQ-669 BLOCKED-so-far: not yet walked. Branch scratch/c98_w669s = origin/dev c433ec946 + walker fix 87dda0412 (W03 expands every schema).
-Build: dry-run v1.6.2-rc.8 from that branch (my-aws, leak scan 0 hits, nothing published). Installer run 656227044797006 (my-aws), scratch App inspire-c98-w669s, catalog amr_ali_cat, workspace folder c98w669s.
-Created (D-33 to clean): App inspire-c98-w669s, workspace folder /Users/amr.ali@databricks.com/c98w669s, schema(s) in amr_ali_cat made by the install, walk folders, any job the walk's Start launches.
-WAITING 656227044797006 my-aws when SUCCESS: get the App URL, check no job of the App's service principal runs, submit journey.mjs --phase start --tables samples.nyctaxi.trips,samples.tpch.orders at --vp desktop (1440x900) and --vp laptop (1280x800) via submit_walk.py (--base /Workspace/Users/amr.ali@databricks.com/walks), then record rows and D-33 cleanup
