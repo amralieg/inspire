@@ -2,7 +2,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-553', title: 'Header AI status is visible', needs: [],
-  route: () => '/#/choose',
+  route: () => '/#/start',
   async steps(page) { await page.waitForTimeout(3000); const go = page.getByRole('button', { name: /Get Started/i }); if (await go.count()) await go.first().click(); await page.waitForTimeout(4000); },
   async expect(page) {
     const c = checks();
