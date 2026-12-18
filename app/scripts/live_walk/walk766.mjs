@@ -20,7 +20,9 @@ export const spec = {
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
     a.first = await count(page);
     if (await btn(page, 'Next').count()) { await btn(page, 'Next').click(); await page.waitForTimeout(800); a.stepAfterNext = await page.locator('[data-focus-step]').getAttribute('data-step-id'); await btn(page, 'Back').click(); await page.waitForTimeout(800); }
-    const done = btn(page, 'Mark done');
+    // A focus spec may name its own decide choices (the page then shows no 'Mark done'); the first choice of the decide group is the same step then.
+    let done = btn(page, 'Mark done');
+    if (!await done.count()) { done = page.locator('[data-focus-decide] button').first(); a.decideLabel = (await done.innerText().catch(() => '')).split('\n')[0].trim(); }
     if (await done.count()) { await done.click(); await page.waitForTimeout(4000); a.second = await count(page); }
   },
   async expect(page, a) {
