@@ -1,0 +1,4 @@
+REQ-076 already satisfied on origin/dev 8764cb719: fix landed in ba5883d46 (an ancestor of dev): strategy_level_names / _strategy_level_columns give every declared strategy level a column, even a level no use case reaches. Tests extended there (rc14_documents_test, v211_strategy_directives_test).
+Re-run on origin/dev 8764cb719 (local, pytest): rc14_documents_test + v211_strategy_directives_test 21 passed.
+REQ-076 NOT-WALKABLE scratch/c98_q076 8764cb719 A live proof needs a finished use-case run plus a document job on an installed App (hours; earlier walks rc.7/rc.8 were blocked for lack of any Excel). Per brief step 3 the passing tests on dev are the proof. Caveat: the rc14 test docstring says the Excel workbook is now made by the App (FX-116), so the per-level column check in the notebook covers the catalog/CSV path; the Excel file itself was not opened. No App, job or other asset created (D-33 nothing to delete). No code change on this branch.
+DONE 8764cb719
