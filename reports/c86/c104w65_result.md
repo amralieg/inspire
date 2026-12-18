@@ -9,4 +9,9 @@ REQ-775 NOT-CODE (process ask; enforcement is global rule section 1 and ledger R
 
 Live walk: dry-run release v1.6.2-rc.9 built from a02fed1a7, installing on scratch App inspire-c98-c104w65 (my-gcp, catalog amrali_wwi).
 
-BUILDING install
+BUILD dry-run v1.6.2-rc.9 of a02fed1a7 (leak scan 0 hits), staged in the workspace folder c98c104w65/v1.6.2-rc.9; settings ~/rcset_c104w65.json on inspire-w10 (copy of the sibling c104w62 settings, App inspire-c98-c104w65, catalog amrali_wwi).
+INSTALL submitted: installer run 910997515330442 on my-gcp, App inspire-c98-c104w65.
+WALK SCRIPT pushed: app/scripts/live_walk/walkc104w65.mjs (rows REQ-771..774, both viewports, shots named <REQ>_<vp>.png). It needs --session <run id with a value use case>; the shared _inspire tables are not readable by this identity, so list sessions through the installed App (/api/runs from a walk page) after the install ends. Submit with submit_walk.py --profile my-gcp --app <App URL> --base /Workspace/Users/amr.ali@databricks.com/walks walkc104w65.mjs c104w65 -- --session <id>.
+REQ-775: no UI surface (process ask); record NOT-CODE verdict, no walk.
+D-33 to do at the end: delete App inspire-c98-c104w65 and the installer/walk jobs it created (names recorded here). Nothing deleted yet.
+WAITING 910997515330442 my-gcp when it ends SUCCESS: check /api/health 200 and the defaults endpoint (wizard skipped), served asset hash; find a session with a value use case via the App; submit walkc104w65.mjs; record per-row PASS/FAIL and push; then D-33 cleanup and DONE
