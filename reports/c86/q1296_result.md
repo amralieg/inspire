@@ -1,0 +1,2 @@
+REQ-1296 DUPLICATE scratch/c98_q1296 92c9a45ed Row is a progress note for walk620d (REQ-620 R01-R04, run 691403145633627), not a product defect; superseded by REQ-620, whose walks continued after it (walk620e R01-R02 PASS 0b8b9a58c, walk620h 1a8d010cb, fixture grant 88c4452d1, walk620l 006272fda, all on origin/dev). No code change; this session created no App, job or folder, so no D-33 deletes of mine. App inspire-w620c and the c84/c86 walk folders belong to the earlier walk and are left alone.
+DONE 92c9a45ed
