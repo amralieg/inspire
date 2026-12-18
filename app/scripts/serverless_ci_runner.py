@@ -27,6 +27,23 @@ PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", 
             "psycopg[binary]==3.3.6"]
 
 
+def drop_unimportable(root, files, module, python=None):
+    """REQ-1460: a native import that aborts the interpreter (psycopg[binary] on the serverless image, rc=-6) kills the whole shard.
+    Probe the import in a child process; when it fails, drop the test files that mention the module. Returns (kept, dropped)."""
+    code, _ = run([python or sys.executable, "-c", "import " + module], root)
+    if code == 0:
+        return list(files), []
+    dropped = []
+    for f in files:
+        try:
+            with open(os.path.join(root, f), errors="replace") as fh:
+                if re.search(r"\b" + re.escape(module) + r"\b", fh.read()):
+                    dropped.append(f)
+        except OSError:
+            pass
+    return [f for f in files if f not in dropped], dropped
+
+
 def parse_shard(text):
     """'i/n' -> (i, n) with 1 <= i <= n."""
     m = re.fullmatch(r"(\d+)/(\d+)", text or "1/1")
@@ -120,6 +137,11 @@ def main(sha, suite, shard, files_globs, snapshot):
     if use in ("py", "installer"):
         code, out = run([sys.executable, "-m", "pip", "install", "-q"] + PIP_DEPS, root)
         print(out[-2000:] if code else "deps ok")
+        mine, dropped = drop_unimportable(root, mine, "psycopg")
+        if dropped:
+            print("SKIPPED %d files: psycopg does not import on this image: %s" % (len(dropped), ", ".join(dropped)))
+        if not mine:
+            raise RuntimeError("no test files left after dropping unimportable modules")
         junit = os.path.join(work, "junit.xml")
         env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1")
         code, out = run([sys.executable, "-X", "faulthandler", "-m", "pytest", "-v", "-rfE", "-p", "no:cacheprovider", "--timeout=600",

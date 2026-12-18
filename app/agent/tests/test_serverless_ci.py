@@ -141,3 +141,23 @@ def test_run_report_returns_the_task_error_text():
                 return {"error": "RuntimeError: suite py shard 1/4 failed (rc=-6)\nFAILING a::b"}
             return {"tasks": [{"run_id": 7, "state": {"result_state": "FAILED"}}]}
     assert "FAILING a::b" in ci.run_report(Api(), 1)
+
+
+def test_modules_needing_a_native_import_that_aborts_are_dropped_not_run(tmp_path):
+    """REQ-1460: psycopg[binary] aborts the interpreter (rc=-6) on the serverless image; the shard must skip those files, name them, and keep the rest."""
+    import sys
+    (tmp_path / "abortmod.py").write_text("import os\nos.abort()\n")
+    bad = tmp_path / "test_bad.py"
+    bad.write_text("import abortmod\ndef test_x():\n    pass\n")
+    good = tmp_path / "test_good.py"
+    good.write_text("def test_y():\n    pass\n")
+    kept, dropped = ci.drop_unimportable(str(tmp_path), ["test_bad.py", "test_good.py"], "abortmod", sys.executable)
+    assert kept == ["test_good.py"] and dropped == ["test_bad.py"]
+
+
+def test_importable_native_module_drops_nothing(tmp_path):
+    import sys
+    (tmp_path / "okmod.py").write_text("X = 1\n")
+    (tmp_path / "test_a.py").write_text("import okmod\n")
+    kept, dropped = ci.drop_unimportable(str(tmp_path), ["test_a.py"], "okmod", sys.executable)
+    assert kept == ["test_a.py"] and dropped == []
