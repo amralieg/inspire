@@ -12,3 +12,4 @@ REQ-527 FAIL laptop 1280x800: run 1014441091496227, same single failure, 0 conso
 REQ-543 FAIL laptop 1280x800: run 1014441091496227, 'REQ-543: the guided tour does not start after Make it yours'. Walk not repeated (same error both viewports); candidate defect: tour never starts after Done on a generated App v1.6.2-rc.9 (REQ-1202 stays open).
 D-33 cleanup: deleted Apps inspire-c98-q1202 and inspire-live-walk-finance (now DELETING), workspace folders c98q1202, apps/inspire-c98-q1202, walks_q1202r1, r3, r5 (r2/r4 never existed). Not deleted: MVP Genie space and notebooks of the generated App (ids not recorded), fixture schema grants (schema not mine to drop; grants left in place).
 Code: app/scripts/live_walk/mvp.mjs +1 line (openAppHref); no test change.
+DONE 6da2f6f26
