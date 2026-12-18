@@ -7,9 +7,14 @@ export const spec = {
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
+    // scope to the use case's own row (a title click opens the detail drawer, which hides the row's value button)
+    const row = page.locator('div, li, article').filter({ has: page.getByRole('checkbox', { name: `Select ${a.uc}`, exact: true }) })
+      .filter({ has: page.getByRole('button', { name: /^(Calculate value|Edit value)/ }) }).last();
+    await row.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
+    // a valued row opens the value summary; Recalculate there opens the wizard (never Accept and save)
+    const rc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
     for (let i = 0; i < 12; i++) {
       if (await d.locator('[data-confidence-visual]').count()) break;
       const next = d.getByRole('button', { name: /^Next/ }).first();
