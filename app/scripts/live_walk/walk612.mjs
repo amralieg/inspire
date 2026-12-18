@@ -29,6 +29,8 @@ export const spec = {
     await includeExcluded(page, tables); await settle(page, 1500);
     for (let k = 0; k < 8 && (await step(page)) !== 'filters'; k++) await next(`to-filters-${k}`);
     this.reached = await step(page);
+    // The Describe focus text box mounts only after the "Describe what to keep" card is chosen (DataManagement mode).
+    await page.getByText('Describe what to keep', { exact: true }).first().click().catch(() => {}); await settle(page, 1500);
     await page.screenshot({ path: `${a.out}/shots/REQ-612_${a.viewport || page.viewportSize().width}_filters.png` }).catch(() => {});
   },
   async expect(page) {
