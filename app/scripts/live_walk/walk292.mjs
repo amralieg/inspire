@@ -16,7 +16,7 @@ export const spec = {
   id: 'REQ-292-FIRSTRUN', title: 'Forecasting First run line equals the Plan scope text', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
-    const dlg = page.locator('[role=dialog]');
+    const dlg = page.locator('[role=dialog]').filter({ has: page.getByRole('button', { name: /^Next|All Good, Build it Now|checks and plan/i }) }).last();
     await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).first().waitFor({ timeout: 60000 });
     const rows = page.locator('div, li, article').filter({ has: page.getByRole('button', { name: /^(Re)?build MVP/i }) });
     if (!a.uc) { const q = page.getByPlaceholder(/Search use cases/); await q.fill(a.q || 'forecast'); await page.waitForTimeout(3000); }
