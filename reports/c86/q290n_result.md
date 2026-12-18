@@ -3,3 +3,4 @@ REQ-290 PASS (tests) origin/dev 86ad7a2fa: pytest p87_zero_exception_chart_test.
 REQ-290 1440x900 BLOCKED-NOT-WALKABLE no published N01-U01 MVP exists on a fresh scratch App; an as-is rebuild needs a full discovery plus build, beyond REQ-1088's 5 min wait rule. No screenshot taken.
 REQ-290 1280x800 BLOCKED-NOT-WALKABLE same reason. Evidence in place of the walk: the passing tests above.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No code change.
+DONE c814362b4
