@@ -1,0 +1,4 @@
+REQ-645 FIXED c433ec946 already on origin/dev: commits c9198e1b7, adc4bd9cc, 9bd4ed6c5, ca5b2bc47, 84aa20cdf. Request access goes with the App token and names the person by behalf_of; no-destination fallback is neutral (no blame sentence). Closing grep for "cannot ask for access on your behalf" finds no src file (only the ledger and two tests that assert its absence). Ran backend/test/req645_rfa_wording.test.js, req522_app_access.test.js, accessRequest.test.js on dev: 35 tests, 35 pass, 0 fail. No new fix needed, no code change.
+REQ-645 live walk on my-adp (1440x900, 1280x800) NOT RUN: no scratch App installed, so no live proof. The row's ledger status is still OPEN and is not changed here.
+Created nothing on any workspace (no App, job, alert, dashboard or Genie space), so D-33 has nothing to delete.
+DONE c433ec946
