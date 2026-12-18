@@ -23,6 +23,17 @@ export async function checkSpec(page, spec, a = {}) {
   return { failures };
 }
 
+// A row may declare the refusals it provokes on purpose (spec.expectedBad: ['403 POST /api/x']). Each declared response is removed once from badResponses, with the one browser console line it causes ("... status of 403"); every other 4xx/5xx and console error still fails the row.
+export function applyExpected(log, expected = []) {
+  const bad = [...log.badResponses]; const con = [...log.consoleErrors];
+  for (const e of expected) {
+    const i = bad.indexOf(e); if (i < 0) continue;
+    bad.splice(i, 1);
+    const j = con.findIndex((c) => c.includes(`status of ${e.split(' ')[0]}`)); if (j >= 0) con.splice(j, 1);
+  }
+  return { ...log, badResponses: bad, consoleErrors: con };
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
@@ -43,10 +54,11 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
-    Object.assign(row, log);
-    row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
+    const seen = applyExpected(log, spec.expectedBad);
+    Object.assign(row, seen);
+    row.rag = !row.failures.length && !seen.consoleErrors.length && !seen.pageErrors.length && !seen.badResponses.length ? 'PASS' : 'FAIL';
     if (row.rag !== 'PASS') red++;
-    console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')}`);
+    console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${seen.consoleErrors.length} page=${seen.pageErrors.length} bad=${seen.badResponses.join(',')}`);
     res.rows.push(row);
     await context.close();
   }

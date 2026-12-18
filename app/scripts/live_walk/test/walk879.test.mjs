@@ -66,3 +66,13 @@ test('REQ-879: --route profile asks the person-identity route (POST /api/groupin
   assert.equal(profile.body.session_id, '1');
   assert.deepEqual(await spec.expect(), []);
 });
+import { applyExpected } from '../rowwalk.mjs';
+test('REQ-879: the provoked 403 is not a bad response, any other 4xx/5xx or console error still is', () => {
+  assert.deepEqual(spec.expectedBad, ['403 POST /api/grouping/profile']);
+  const log = { badResponses: ['403 POST /api/grouping/profile'], consoleErrors: ['Failed to load resource: the server responded with a status of 403 ()'], pageErrors: [] };
+  const r = applyExpected(log, spec.expectedBad);
+  assert.deepEqual([r.badResponses, r.consoleErrors], [[], []]);
+  const other = applyExpected({ ...log, badResponses: [...log.badResponses, '500 GET /api/x'], consoleErrors: [...log.consoleErrors, 'boom'] }, spec.expectedBad);
+  assert.deepEqual([other.badResponses, other.consoleErrors], [['500 GET /api/x'], ['boom']]);
+  assert.equal(applyExpected({ ...log, badResponses: [] }, spec.expectedBad).consoleErrors.length, 1, 'no declared response seen: nothing removed');
+});

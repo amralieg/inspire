@@ -20,6 +20,7 @@ export function judge(r) {
 }
 export const spec = {
   id: 'REQ-0879', title: 'Unreadable primary table (person cannot read, App can): 403 "ask the owner for SELECT"', needs: ['unreadable'],
+  expectedBad: ['403 POST /api/grouping/profile'], // the refusal this row provokes; the 403 assertion in judge() is unchanged, any other 4xx/5xx still fails
   route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
