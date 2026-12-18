@@ -38,3 +38,4 @@ REQ-623 PASS Excel export lists every use-case ID as a hyperlink to the App: dow
 Rows: REQ-615 PASS, REQ-626 PASS, REQ-630 PASS, REQ-623 PASS (above).
 Lines added/removed: src 0/0, tests 0/0 (no product change).
 D-33 cleanup: App inspire-c98-c104w55 deleted (DELETING), workspace folders c98c104w55 and c98c104w55walks deleted, no jobs left (walks were one-time runs). Not touched: catalog and the grant on a folder owned by another principal (grant removed with the App's service principal).
+DONE 4c0168196
