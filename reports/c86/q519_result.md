@@ -1,1 +1,2 @@
 REQ-519 DUPLICATE 92c9a45ed Superseded by row REQ-519-fix (ledger.md line 855): Amr said the 00:06Z "Mackintosh 90s ... LIST ME EVERY SINGLE REQUIREMENT OF UI ISSUE" ask was meant for the Semunity UI agent, not Inspire; REQ-519 is Semunity-owned and not in RC2 scope. No earlier REQ-519 commits on origin/dev (git log --grep empty). No code change, no App or job created, nothing to delete.
+DONE 452a19ba8
