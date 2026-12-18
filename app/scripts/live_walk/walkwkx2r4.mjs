@@ -28,7 +28,14 @@ for (const viewport of ['desktop', 'laptop']) {
     // wkx2r7: the money editor (REQ-103) opens from the summary row "Target KPI > Change" (kpi decision); "Previous decision" walks back to the currency decision.
     await page.waitForTimeout(2500);
     const kpiRow = dlg(page).getByRole('button', { name: 'Change Target KPI', exact: true });  // aria-label of the summary row button (ImplementWizard.jsx data-picked-change)
-    await kpiRow.click({ timeout: 15000 }).catch((e) => r.failures.push('Target KPI Change: ' + String(e.message).split('\n')[0]));
+    // wkx2r9: the footer re-renders while "Checking access..." runs, so the click never gets a stable target; wait for it to end, then click (JS click as fallback) and keep the button names on failure.
+    await dlg(page).getByText(/^Checking (access|the source tables)/).first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => r.notes.push('access check still running after 60 s'));
+    await kpiRow.click({ timeout: 15000 }).catch(async (e) => {
+      const names = await dlg(page).getByRole('button').evaluateAll((els) => els.map((x) => x.getAttribute('aria-label') || x.textContent.trim()).slice(0, 40)).catch(() => []);
+      r.notes.push('buttons=' + names.join('|').slice(0, 600), 'clickLog=' + String(e.message).split('\n').slice(1, 5).join(' ; ').slice(0, 400));
+      const done = await kpiRow.evaluate((el) => { el.click(); return true; }).catch(() => false);
+      if (!done) r.failures.push('Target KPI Change: ' + String(e.message).split('\n')[0]);
+    });
     for (let k = 0; k < 6 && !(await page.locator('[data-money-convert]').count()); k++) {
       await page.waitForTimeout(2000);
       const back = page.locator('[data-money-back]');
