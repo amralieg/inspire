@@ -70,6 +70,8 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
     await n.first().click(); await page.waitForTimeout(2500);
   }
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
+  // REQ-091/REQ-514: the App card is locked on (always built), so --no-app can never untick it; say so instead of building a second build WITH an App.
+  if (a['no-app'] && !meta.appUnticked) throw new Error('--no-app: the wizard offers no App checkbox (REQ-514: an MVP always builds its App); this build will have an App');
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
 });
 if (!noStart) await row('B03_start', 'Start Use Case MVP with Genie', async () => {
