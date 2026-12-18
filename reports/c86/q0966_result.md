@@ -1,2 +1,2 @@
 REQ-0966 DUPLICATE scratch/c98_q0966 744cdc83a Row is a governor process action ("close hung devwalkA") plus "fix _grant_data_catalogs"; the only defect ever found in that function (schema mode never called it, REQ-0874/REQ-0872) is fixed by f1dfda14e, an ancestor of origin/dev. Every call site grepped: inspire_setup.py:2328 (schema mode) and :2581 (normal mode). Each statement is capped at 120s (_wait_statement), so the function has no hang path. test_read_catalogs + test_gateway_models_grants: 40 tests OK on origin/dev 744cdc83a. No new defect found, no code change. Closing the hung devwalkA session is a coordinator action, not mine. Not walkable (no UI change). No App, job or dashboard created, nothing to delete (D-33).
-DONE 744cdc83a
+DONE 932dcbfca
