@@ -2,25 +2,26 @@
 // "How the MVP measures it" with one read-only row per setting, and Edit shows the editor, Keep hides it again.
 // Usage: --session <run id with a saved value> --uc <use case title with saved answers>.
 import { checks, main } from './rowwalk.mjs';
-import { UC_SELECT } from './walkpick.mjs';
 export const spec = {
   id: 'REQ-UPG-01-settings', title: 'Value dialog data page: How the MVP measures it lists the saved settings; Edit and Keep work', needs: ['session', 'uc'],
-  route: (a) => `/#/review/${a.session}`,
+  // The "How the MVP measures it" section is given to the Value dialog only by the build wizard (ImplementWizard passes `measure`), so the walk
+  // opens /#/build and the Review & build step; the review drawer's Value dialog has no such section.
+  route: (a) => `/#/build/${a.session}`,
   async steps(page, a) {
-    await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
-    // Only the Value box buttons: a bare /^Edit/ also matches the use case title's Edit pencil in the list row, which the open drawer covers (click timeout).
-    const valueBtns = page.getByRole('button', { name: /^(Calculate value|Edit value)/ });
-    await valueBtns.first().waitFor({ timeout: 30000 });
-    let clicked = false; // the list row's own box sits under the drawer: click the one that is the top element at its centre
-    for (let i = 0, n = await valueBtns.count(); i < n && !clicked; i++) {
-      const b = valueBtns.nth(i);
-      if (await b.evaluate((el) => { const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && el.contains(t); }).catch(() => false)) { await b.click({ timeout: 20000 }); clicked = true; }
+    const uc = page.getByText(a.uc, { exact: true }).first();
+    if (await uc.count()) await uc.click().catch(() => {});
+    const btn = page.locator('[data-build-custom], button:has-text("Start Use Case MVP with Genie")').first();
+    await btn.waitFor({ state: 'visible', timeout: 90000 });
+    await btn.click();
+    await page.locator('[data-step-go]').first().waitFor({ timeout: 60000 });
+    await page.locator('[data-step-go="summary"]').first().click();
+    await page.waitForTimeout(2500);
+    // A measured use case shows the section on the page; any other opens it from the Value box (Edit value / Calculate value), a dialog data page.
+    if (!(await page.locator('[data-measure-settings]:visible').count())) {
+      await page.locator('[data-mvp-value] button:has-text("Edit"), [data-mvp-value] [data-value-calculate]').first().click({ timeout: 30000 }).catch(() => {});
     }
-    if (!clicked) await valueBtns.last().click({ timeout: 20000 });
-    const dlg = page.locator('[role=dialog]'); await dlg.waitFor({ timeout: 20000 });
-    for (let i = 0; i < 6 && !(await dlg.locator('[data-measure-settings]').count()); i++) { await page.getByRole('button', { name: /^Next/ }).first().click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); }
-    const s = dlg.locator('[data-measure-settings]').first();
+    for (let i = 0; i < 6 && !(await page.locator('[data-measure-settings]').count()); i++) { await page.getByRole('button', { name: /^Next/ }).first().click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); }
+    const s = page.locator('[data-measure-settings]').first();
     await s.waitFor({ state: 'attached', timeout: 30000 }).catch(() => {});
     this.found = await s.count();
     if (!this.found) return;
