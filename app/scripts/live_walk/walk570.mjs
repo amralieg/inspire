@@ -6,8 +6,20 @@ export const spec = {
   id: 'REQ-570', title: 'Overall documents are Excel, PDF, PowerPoint; infographic per use case only', needs: [],
   route: () => '/#/runs',
   async steps(page, a) {
-    await page.getByRole('button', { name: /^Open$/ }).first().click({ timeout: 30000 });
-    await page.getByRole('tab', { name: /^Overview/ }).first().waitFor({ timeout: 60000 });
+    // The first run may be one still starting (Monitor, no Review tabs) or one this identity cannot read (403): filter to Finished and open runs until one shows the Overview tab.
+    const overview = page.getByRole('tab', { name: /^Overview/ }).first();
+    let opened = false;
+    for (let i = 0; i < 6 && !opened; i++) {
+      await page.goto(page.url().replace(/#.*$/, '') + '#/runs'); await page.waitForTimeout(3000);
+      await page.getByText(/^Finished \(\d+\)/).first().click({ timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(1500);
+      const open = page.getByRole('button', { name: /^Open$/ });
+      if (i >= await open.count()) break;
+      await open.nth(i).click({ timeout: 30000 });
+      opened = await overview.waitFor({ timeout: 15000 }).then(() => true, () => false);
+    }
+    a.openedRun = page.url().replace(/^https?:\/\/[^#]*/, '');
+    await overview.waitFor({ timeout: 5000 });
     await page.getByRole('tab', { name: /^Overview/ }).first().click();
     await page.locator('[data-overview-panel=documents]').click(); await page.waitForTimeout(2000);
     a.overallCards = await page.locator('[data-overall-doc]').evaluateAll((l) => l.map((x) => x.dataset.overallDoc).sort());
