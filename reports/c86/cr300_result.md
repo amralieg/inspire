@@ -1,3 +1,4 @@
 REQ-300 ON-DEV: fixed by 0e0e70ed5 (agent: reasons say only why, one instruction line) and 48fb98449 (test), bundle c6a2bc3af, dist b44c80296; all ancestors of origin/dev e885ca4e7. Row asks covered by existing tests: Copy = GRANT only (permissionCopy.test.mjs "copy payload is the GRANT statements only"), one line "Copy the text below and pass it on to your Databricks admin" (permissionDialogLine.test.mjs), bounded scrollable box (max-h-56 overflow-y-auto in PermissionRequired.jsx; modal scrolls body), no per-reason "Ask your admin ... then click Try again" (req300_permission_reason_test.py, red before 0e0e70ed5).
 REQ-300 ALREADY-ON-DEV e885ca4e7: frontend test/permissionCopy.test.mjs + permissionDialogLine.test.mjs + optionalPermission.test.mjs 15 pass / 0 fail; agent tests/unit/req300_permission_reason_test.py 2 passed / 0 failed.
 Live walk: NOT-WALKED (no code change; coverage by tests above). No App, job, alert, dashboard or Genie space created.
+DONE 2724e9ba8
