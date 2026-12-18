@@ -4,4 +4,4 @@ REQ-473_desktop PASS 1440x900, build v1.6.2-rc.7 (dry-run release of 92c9a45ed),
 REQ-473_laptop PASS 1280x800, same build/App/run; same clicks and checks, 0 console errors, no 4xx/5xx; shot REQ-473_laptop.png
 D-33 cleanup (my-aws): deleted App inspire-c98-q473, workspace folders /Workspace/Users/amr.ali@databricks.com/c98q473, /Workspace/Shared/inspire-ai/apps/inspire-c98-q473 and the walk folder walks/q473r1walk_20261218T154710Z; installer job 1100898895114666 already gone; no schema of this install found in amr_ali_cat_02 (none matching q473). Verified: apps list shows no q473 App.
 Screenshots are in the walk run output (deleted with the walk folder); the two rows' evidence is the run ids above.
-DONE 5cdb92051
+DONE 74befba92
