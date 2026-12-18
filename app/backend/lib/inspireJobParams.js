@@ -187,6 +187,17 @@ function withChosenTableScope(params, dataSpec) {
   return next;
 }
 
+/** REQ-171: one planned run of a wizard launch reads only its own tables. The launch carries the whole Table Scope; the run keeps the scope
+ * entries of the tables its picks read (and the use case label), so a filter on another run's table never refuses this run. */
+function narrowTableScopeToPicks(params, picks = params['01_uc_metadata']) {
+  const { scopes, label } = parseTableScopeText(params['17_table_scope']);
+  const own = Object.fromEntries(Object.entries(scopes).filter(([table]) => tableIsPicked(table, picks)));
+  const text = serializeTableScopes(own, Object.keys(own), label || '');
+  if (text) params['17_table_scope'] = text;
+  else delete params['17_table_scope'];
+  return params;
+}
+
 /** REQ-593d/593e: the tables the signed-in person can read (listed and probed with their token at launch), handed to the job so the App's
  * principal profiles only those. The launch refuses a scope with an unreadable table, so this is the whole scope; the App never sets it from
  * the client. A long list spills with the other large params (spillLargeParams). */
@@ -676,6 +687,7 @@ module.exports = {
   validateStrategicContextParams,
   validateBestOfBestCountParams,
   validateTableScopeParams,
+  narrowTableScopeToPicks,
   withChosenTableScope,
   withReadableTables,
   withMetadataSnapshot,
