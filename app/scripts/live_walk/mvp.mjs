@@ -59,6 +59,11 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       const mail = dlg.getByLabel(/Email recipients/).first();
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
+    // REQ-091 (--no-app): untick the App output card so this build has no App asset.
+    if (a['no-app']) {
+      const card = dlg.locator('[data-output-card="app"]').first();
+      if (await card.count() && (await card.getAttribute('aria-checked')) === 'true') { await card.click(); meta.appUnticked = true; await page.waitForTimeout(1500); }
+    }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
