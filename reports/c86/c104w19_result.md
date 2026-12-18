@@ -1,0 +1,2 @@
+# c104w19 result (build v1.6.2-rc.9 dry-run from origin/dev 640e9be91, install run 557161196813792 SUCCESS on my-adp, App https://inspire-c98-c104w19-7405617889454112.12.azure.databricksapps.com)
+SETUP-SKIP PASS served assets index-BWby2VSo.js/index-BHxzpTyg.css; /api/defaults envSkipsSetupWizard=true, no Setup Wizard text, 1440x900 and 1280x800, 0 console, 0 page errors, 0 4xx/5xx; walk run 491547445198196 (smoke walk run 926788888110893 also PASS home x8 viewport/theme)
