@@ -40,3 +40,8 @@ test('C93-INSTALL-NOREADGRANT review4: only the walk\'s own CAT.SCH and TABLES r
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.match(src, /scopedGridText\(await gridRows\(pg\), CAT, SCH, TABLES\)/);
 });
+test('REQ-387: a fixture in an _inspire_* schema is refused before the 20 s schema-row click timeout (c104w19r1)', () => {
+  assert.match(tablesProblem(['c._inspire_fixture_x.a', 'c._inspire_fixture_x.b']), /schema named _inspire_\*/);
+  assert.equal(tablesProblem(['c._inspire.a', 'c._inspire.b']), '');
+  assert.equal(tablesProblem(['c.plain.a', 'c.plain.b']), '');
+});
