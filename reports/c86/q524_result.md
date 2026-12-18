@@ -6,4 +6,4 @@ Evidence: value box fill rgba(255,54,33,0.08), score box rgba(59,130,246,0.1) (d
 D-33 cleanup: App inspire-c98-q524 deleted (status unavailable afterwards), workspace folder c98q524 deleted, no jobs left matching q524. Not deleted: installer schema in the amr_ali_cat catalog (not located, listed here).
 REQ-524 PASS-1440x900 92c9a45ed walk run 175148923485013
 REQ-524 PASS-1280x800 92c9a45ed walk run 175148923485013
-DONE acfb616f4
+DONE a025d2fe8
