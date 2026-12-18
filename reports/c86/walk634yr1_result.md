@@ -7,3 +7,4 @@ R05 PASS (partial) alert 4191140501482169 read via API: lifecycle ACTIVE, schedu
 NOTE walk634.mjs was run with --genapp set to the Inspire App itself because the MVP's generated App deploy never succeeded (walk634x); its 1 red row is only the Genie page check. Console errors 459 are all from the Genie workspace page.
 CLEANUP (D-33): NOT DONE yet; waits for the two MVP page runs. To delete: App inspire-c96-walk634w, schemas <catalog>.c96_walk634w_stage and <catalog2>.c96_walk634w_fx, dashboard 01f1f9bfd5f31dc3ac9029ca72eab5c9, alert 4191140501482169, Genie space 01f1f9bf47a910a78c9d993bda1714bc, walk folders under /Workspace/Users/<me>/walks/walk634y*.
 WAITING 108221680820577,781872853484930 my-gcp export both result folders (/Workspace/Users/<me>/walks/walk634y_mvp_{desktop,laptop}_20261218T204017Z), record R05 from B05/B06 rows, then D-33 cleanup, then DONE
+DONE 3f70fff45
