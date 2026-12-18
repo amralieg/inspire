@@ -1,2 +1,2 @@
 REQ-1431 DUPLICATE scratch/c98_q1431 92c9a45ed superseded by REQ-1434 (DONE in ledger): the "generate-genie loop ~55-60 s after submit" was the platform re-running the walk task after the first run failed on the repeat 409 'still queued', not an App loop. Fix 130fb7294 (on origin/dev, verified by merge-base) sets max_retries 0 on the walk task (submit_walk.py:11; test_submit_walk.py test_walk_task_never_retries asserts it); 987405cd1 makes walk start rows count a repeat 409 as running. REQ-1364 R07 genie and R08 implement PASS 1440x900+1280x800 per REQ-1434. No code change, no App, job, dashboard or Genie space created (D-33: nothing to clean). R08 and cleanup owed by walkstartsync6 were covered by walkstartsync7 (REQ-1434).
-DONE 69060db66
+DONE 94406f26a
