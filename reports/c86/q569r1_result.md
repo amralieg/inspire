@@ -1,0 +1,2 @@
+REQ-569 FIXED-ALREADY-ON-DEV 7f39d5885 origin/dev already satisfies the row: id forms live in app/shared/useCaseId.mjs (displayId, displayText, storedForms; landed 77ff9abfd, 54e30cc81, b6d14b14d, later extended by REQ-811 to AIxxxUCyyy). Local proof (q569r1, deps installed in app/backend and app/frontend): node --test backend/test/c28Ids.test.js c29IdLookup.test.js c30IdCompare.test.js = 32/32 pass on 7f39d5885. Live walk on my-gcp pending.
+WAITING build my-gcp scratch release build (it/rel.log in q569r1 work folder), then install as inspire-c98-q569 and walk
