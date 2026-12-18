@@ -2,7 +2,7 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-575', title: 'Run card: score+value on the right, count chips filter, search', needs: [],
-  route: () => '/#/choose',
+  route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 60000 });
     a.before = await page.locator('[data-run]').count();
