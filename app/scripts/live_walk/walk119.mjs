@@ -59,7 +59,8 @@ export const spec = {
       if ((await lh.getAttribute('aria-expanded')) === 'false') await lh.click();
       const inp = page.locator('[data-use-case-label-text]');
       const v = await inp.inputValue().catch(() => '');
-      c.ok(v.includes(val), `A5: label not prefilled from the filter (${JSON.stringify(v)})`);
+      // REQ-125: only Row Groups prefill the label, never a typed row filter, so the field starts empty here.
+      c.ok(v === '', `A5: a row filter must not prefill the label (${JSON.stringify(v)})`);
       await inp.fill(`Improve ${val} customer experience`);
       c.ok((await inp.inputValue()) === `Improve ${val} customer experience`, 'A5: label text not editable');
       c.ok((await lab.innerText()).includes(`Improve ${val}`), 'A5: label summary does not show the typed text');
