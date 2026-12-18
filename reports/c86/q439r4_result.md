@@ -17,3 +17,4 @@ REQ-439_laptop PASS 1280x800, same build, App and run 738551645413514, same clic
 REQ-439 PASS dev already satisfies the row (last code c2647382d); live proof above. Ledger row can close.
 D-33 cleanup (my-uae): deleted job 819137272081013 (Discovery), App inspire-c98-q439 (state DELETING), schema inspire_walk_uae2.c98_q439r1_fx, workspace folders walks_q439r1, walks_q439r2, walks_q439r3, walks_q439r4, inspire-install-c98-q439. Kept: I granted SELECT on inspire_walk_uae2._inspire.__inspire_value_answers to the walk user to read the saved row (a grant on a shared scratch table, not removed). Skipped: nothing refused.
 Not worked: anything below Medium.
+DONE 10e0ab965
