@@ -5,4 +5,4 @@ REQ-214 NOT-WALKABLE No live walk was run. The acceptance check is a full vibe r
 REQ-214 OPEN-RESIDUAL The ledger row records that tables and empty lists are still judged on the spec and labelled so. This branch does not change that. No code change was made, so no fail-first test was added.
 ISSUE-FOUND (not REQ-214, not fixed here) v163_vibe_judge_test.py::test_the_alert_gate_judges_the_alert_a_person_will_see_and_that_is_the_alert_saved fails on origin/dev afa25caf1 with IndexError: pop from empty list at v140_implement_test.py:1069 (_FileRunner has no result left). Run: python venv with pytest only, no serverless run. Needs its own row and an owner.
 
-DONE <sha>
+DONE 827306281
