@@ -17,6 +17,9 @@ export const spec = {
     await page.evaluate((h) => { location.hash = h; }, `#/demo/${m[1]}/review`);
     await page.waitForSelector('[data-value-box]', { timeout: 60000 });
     await page.waitForTimeout(2000);
+    a.discBefore = await page.locator('[data-value-disclaimer]').count();
+    await page.getByRole('button', { name: 'Why?' }).first().click({ timeout: 20000 });
+    await page.waitForTimeout(1000);
     a.info = await page.evaluate(() => {
       const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
       const boxes = [...document.querySelectorAll('[data-value-box]')].filter((b) => b.getBoundingClientRect().width > 0);
@@ -29,10 +32,12 @@ export const spec = {
         bg: cs && rgb(cs.backgroundColor), amount: first?.querySelector('[data-value-amount]') && rgb(getComputedStyle(first.querySelector('[data-value-amount]')).color),
       };
     });
+    console.log(`BEFORE_WHY ${a.discBefore}`);
     console.log(`INFO ${JSON.stringify(a.info)}`);
   },
   async expect(page, a) {
     const c = checks(); const i = a.info || {};
+    c.ok(a.discBefore === 0, `disclaimer shown before Why? is opened: ${a.discBefore}`);
     c.ok(i.boxes > 0, 'no visible value box');
     c.ok(i.discs === 1, `disclaimer count ${i.discs}, want 1`);
     c.ok(i.discTop !== undefined && i.boxTop !== undefined && i.discTop < i.boxTop, `disclaimer (${i.discTop}) not above first value box (${i.boxTop})`);
