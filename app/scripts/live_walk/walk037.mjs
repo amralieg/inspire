@@ -35,6 +35,9 @@ for (const vp of ['desktop', 'laptop']) {
       if (/Review & build/.test(here)) break;
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {}); await page.waitForTimeout(1500); }
+      // the App-level Permission Required dialog opens once per grant list (permissionBus); a person closes it before pressing Next, so the walk does too and records it.
+      const perm = page.locator('[data-permission-dialog]');
+      if (await perm.count()) { r.permissionDialog = (r.permissionDialog || 0) + 1; await perm.first().getByRole('button', { name: /^(Close|×)$/ }).first().click().catch(() => page.keyboard.press('Escape')); await page.waitForTimeout(800); }
       const n = dlg.getByRole('button', { name: /^Next/ }).first();
       for (let w = 0; w < 60 && (await n.isDisabled().catch(() => false)); w++) await page.waitForTimeout(2000);
       await n.click(); await page.waitForTimeout(3000);
