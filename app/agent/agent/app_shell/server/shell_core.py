@@ -5310,6 +5310,8 @@ class Shell:
         names = {f["name"] for f in fields}
         records = page.get("records") or {}
         measure = str(query.get("measure") or records.get("rank") or "rank")
+        if mode == "population":  # the whole list is always read by its ranking column; a step's own value column is not a refusal
+            measure = records.get("rank") or "rank"
         cohort = str(query.get("cohort_column") or "")
         for label, column in (("measure", measure), ("cohort_column", cohort if mode == "cohort" else "")):
             if column and column not in names:
@@ -5324,8 +5326,6 @@ class Shell:
             if any(len(k) > RECORD_KEY_CHARS for k in keys):
                 raise HttpError(400, "a picked key is too long")
         if mode == "population":
-            if measure != (records.get("rank") or "rank"):
-                raise HttpError(400, f"population compares by the page's ranking column {records.get('rank') or 'rank'!r}, not {measure!r}")
             return self.compare_population(ws, page, record_key, measure)
         direction = rank_direction(records, measure)
         if mode == "history":
