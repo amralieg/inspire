@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
 import { STEPS, runPlan, discoveryParams, postJoined } from './lifecyclePlan.mjs';
+import { ownRunFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
@@ -45,7 +46,8 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const body = { params: discoveryParams({ business: a.business, db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: a.out }) };
+    ctx.outFolder = ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) });
+    const body = { params: discoveryParams({ business: a.business, db: ctx.db, wh: ctx.wh, tables: ctx.tables, out: ctx.outFolder }) };
     const l = await postJoined(() => api('POST', '/api/run', body));
     if (!l.ok || !l.json.run_id) return fail(`/api/run ${l.status} ${l.text}`);
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
