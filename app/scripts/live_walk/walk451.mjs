@@ -16,14 +16,19 @@ export const spec = {
     const params = d.locator('[data-wizard-page="story:params"]');
     // The parameters page sits in the Value story page's collapsed "Every number behind the story" fold; stop paging once that fold exists.
     const fold = d.locator('details[data-story-numbers]');
-    for (let i = 0; i < 14 && !(await fold.count()); i++) {
+    // Page by the data-wizard-page marker (as the UI tests' goTo does): settle on a page, stop at the Value story page (story:draft), else press Next and wait for the marker to change. A fixed wait paged past the story page.
+    const marker = d.locator('[data-wizard-page]').first();
+    for (let i = 0; i < 24; i++) {
+      await marker.waitFor({ timeout: 120000 });
+      const at = await marker.getAttribute('data-wizard-page');
+      if (await d.locator('[data-wizard-page="story:draft"]').count()) break;
       const calc = d.getByRole('button', { name: /^Calculate now$/ });
       if (await calc.count() && await calc.first().isEnabled()) await calc.first().click();
       const next = d.getByRole('button', { name: /^Next/ }).first();
       await next.waitFor({ state: 'visible', timeout: 120000 });
       await page.waitForFunction((el) => !el.disabled, await next.elementHandle(), { timeout: 120000 }).catch(() => {});
       await next.click();
-      await page.waitForTimeout(3000);
+      await page.waitForFunction((p) => { const e = document.querySelector('[role=dialog] [data-wizard-page]'); return document.querySelector('[role=dialog] [role=alert]') || (e && e.getAttribute('data-wizard-page') !== p); }, at, { timeout: 120000 });
     }
     await fold.first().waitFor({ state: 'attached', timeout: 30000 });
     await fold.first().evaluate((el) => { el.open = true; });
