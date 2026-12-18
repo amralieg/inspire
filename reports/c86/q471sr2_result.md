@@ -11,3 +11,4 @@ REQ-471_desktop PASS scratch/c98_q471sr2 build v1.6.2-rc.8 (header in screenshot
 REQ-471_laptop PASS scratch/c98_q471sr2 build v1.6.2-rc.8, same App, 1280x800: same clicks, 74 catalogs, 0 console errors, no 4xx/5xx; shot shots/REQ-471_laptop.png; walk run 90959777811355
 Note: walk471.mjs does not assert the served asset hash; build identity is the v1.6.2-rc.8 version in the page header (matches the installer's dry-run release). Hash not independently checked.
 D-33 cleanup done on my-adp: App inspire-c98-q471s deleted (state DELETING), workspace folder /Users/amr.ali@databricks.com/c98q471s deleted (walk results exported before deletion), installer bundle folder for the App deleted. Catalog schema objects the installer made in the scratch catalog were not removed (not an App, job, alert, dashboard or Genie space; dropping them is skipped as a destructive step).
+DONE 0eb64262c
