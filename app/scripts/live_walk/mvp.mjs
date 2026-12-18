@@ -59,6 +59,16 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
       const mail = dlg.getByLabel(/Email recipients/).first();
       if (await mail.count() && !(await mail.inputValue().catch(() => 'x'))) { await mail.fill(String(a['alert-email'])); await mail.press('Enter').catch(() => {}); meta.alertEmail = true; }
     }
+    // REQ-329 (--grouping): on the Data groups step pick a Grouping other than the recommended one (a single column, never the whole data) and record it.
+    if (a.grouping) {
+      const g = dlg.locator('[data-grouping-choice]');
+      if (await g.count() && !meta.groupingPicked) {
+        const ids = await g.evaluateAll((rows) => rows.map((r) => ({ id: r.dataset.groupingChoice, rec: r.hasAttribute('data-recommended') || !!r.querySelector('[data-recommended]') })));
+        const other = ids.find((x) => x.id !== 'all' && !x.rec && !x.id.includes(',')) || ids.find((x) => x.id !== 'all' && !x.rec);
+        meta.groupingChoices = ids.map((x) => x.id + (x.rec ? '*' : '')).join('|');
+        if (other) { await dlg.locator(`[data-grouping-choice="${other.id}"] input`).first().check(); meta.groupingPicked = other.id; await page.waitForTimeout(1000); }
+      }
+    }
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
