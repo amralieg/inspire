@@ -23,3 +23,4 @@ NEW #/start>Open the demo Move this row to Archived no visible change Low
 NEW #/launch Privacy details / How go/inspire keeps your data private no navigation (may open a popover the walker does not detect) Very Low
 UNCLICKABLE 5 (same at both viewports): all on "#/start > Start New Discovery" (8s click timeout on go/inspire, 01 Start, theme toggle, Start New Discovery, Open the demo); expected as that page is mid-transition/overlay; not a FAIL, not triaged further.
 CREATED/DELETED (D-33, fix1466r1): deleted scratch App inspire-c98-fix1466 (DELETING, finishing), catalog c98_fix1466_inst (confirmed gone), workspace folder c98fix1466, walk folders walks/fix1466desktop_20261218T032852Z and walks/fix1466laptop_20261218T032917Z. No jobs, alerts, dashboards, Genie spaces created by me. Local it/ and repo are scratch.
+DONE 693d5c988
