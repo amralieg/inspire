@@ -11,4 +11,4 @@ REQ-571_R01 PASS desktop 1440x900 + laptop 1280x800: select all, "Generate docs 
 REQ-571_R02 PASS desktop + laptop: click Portrait selects it and thumbnails redraw (thumbsChanged true), first style selectable; 0 errors; shots REQ-571_R02_{desktop,laptop}_light.png
 REQ-571_R03 PASS desktop + laptop: Next x4 reaches review, button "Generate 5 files" lists infographic files; 0 errors; shots REQ-571_R03_{desktop,laptop}_light.png
 D-33 cleanup done on my-aws: App inspire-c98-q571s deleted (state DELETING), schema amr_ali_cat_02.c98_q571sr1_fx deleted, workspace folder c98q571s deleted, job runs 209375087701584 65461166261100 634865230774027 933252092756129 deleted. Not deleted (kept as evidence): walk result folders walks_q571sr1..3.
-DONE d1ed9cd86
+DONE 962a22001
