@@ -1,0 +1,2 @@
+REQ-1147 DUPLICATE scratch/c98_q1147 010eae5f7 Row is a status relay of a walk builder's WAITING report (REQ-038 PASS, six rows blocked on one Discover run), not a product defect: no code site, nothing to fix or test. Superseded by REQ-1153 (walkwiz5 continuation of the same blocked walk), then REQ-1181, REQ-1200 and REQ-1201 (the actual blocker: wizard step 2 ABAC read gate, needs READ METADATA), and REQ-1212 (install and grants confirmed). grep "walkwiz" over the tree finds only ledger.md. No App, job or alert created, so nothing to delete (D-33).
+DONE 010eae5f7
