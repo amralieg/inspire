@@ -9,4 +9,4 @@ REQ-441a PASS (desktop 1440x900) walk run 567147590975508 (my-aws), App inspire-
 REQ-441a PASS (laptop 1280x800) same run 567147590975508, same checks; shot reports/c86/q441ar6_shots/REQ-441a_laptop.png
 D-33 DONE: App inspire-c98-q441ar2 (my-aws) deleted via owned_cleanup.py --execute and confirmed 'does not exist'; it had no job of its own left (jobs list on my-aws has no q441/c98 job). Created and deleted: App inspire-c98-q441ar2.
 D-33 PENDING (refused, not retried): App inspire-c98-q441ar1 (my-gcp, never deployed) - an earlier builder's delete was denied by the auto-mode classifier; per D-33 a refused delete is listed, not retried. Needs a human: databricks apps delete inspire-c98-q441ar1 --profile my-gcp.
-DONE c04d3b517
+DONE 48199d993
