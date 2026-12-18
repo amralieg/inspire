@@ -103,6 +103,8 @@ for (const viewport of ['desktop', 'laptop']) {
   });
   await row(ctx, 'T-DOC-04', 'Generate the PDF brief and the PowerPoint deck in the chosen style: both files save', async () => {
     await close(page); await openDialog(ctx);
+    let saveFolder = '';
+    page.on('request', (rq) => { if (rq.method() === 'POST' && rq.url().includes('/api/inspire/docs/save')) { try { saveFolder = JSON.parse(rq.postData() || '{}').folder || saveFolder; } catch { /* body is not JSON */ } } });
     await setKinds(ctx, ['pptx', 'pdf']);
     if (await nextUntil(ctx, '[data-doc-style]') && meta.pickedStyle) await click(ctx, page.locator(`[data-doc-style=${meta.pickedStyle}]`), `pick style ${meta.pickedStyle}`);
     let fin = null;
@@ -123,7 +125,7 @@ for (const viewport of ['desktop', 'laptop']) {
     const problems = bad.map((s) => `not saved: ${s}`);
     if (!names.some((n) => /\.pptx$/i.test(n))) problems.push('no .pptx file');
     if (!names.some((n) => /\.pdf$/i.test(n))) problems.push('no .pdf file');
-    return { label, summary, files: names, rag: problems.length ? 'FAIL' : 'PASS', error: problems.join('; ') || undefined };
+    return { label, summary, files: names, saveFolder, rag: problems.length ? 'FAIL' : 'PASS', error: problems.join('; ') || undefined };
   });
   await ctx.context?.close().catch(() => {});
 }
