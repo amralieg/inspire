@@ -1,0 +1,4 @@
+REQ-1123 FIXED scratch/c98_q1123 (sha in last line) fix812d was never on origin/dev (placeTags sized every tag at 7.5 px per character); now placeTags takes measure(text), ValueMap measures with canvas in the page's 12px bold font. Fail-first: test/c66Wave812Labels.test.mjs "labels stay clear ... measured wider than the estimate" failed before (UC001 overlaps UC006), 7/7 pass after. Closing grep: the only 7.5-per-char site left is estimateWidth, the fallback. noCompanyNames 11/11, notebook cmp ok, bundle-agent-notebook no diff, frontend build done.
+Walk of the 593 unreadable-table half belongs to REQ-593a / REQ-1443 (rebase593), not this row.
+LIVE-WALK pending: not run in this session; value map walk is on a built App (see WAITING).
+WAITING none my-gcp building scratch App inspire-c98-q1123r1 from f9962d431 to walk the value map (continuation q1123r1; prior my-gcp run state UNKNOWN, no run id existed)
