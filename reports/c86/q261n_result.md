@@ -2,3 +2,4 @@ REQ-261 on dev: already satisfied (the 6 recorded failures no longer reproduce);
 REQ-261 PASS (suites) origin/dev 86ad7a2fa, run locally after npm ci in app/backend and app/frontend: buildDiagnostics + implementScopeRows + wizardSourceRefusal 36/36; implementControl + implementAssetVibes + noCompanyNames 67/67; 0 failures. Agent notebook cmp ok, bundle script leaves no diff.
 REQ-261 1440x900 N/A and 1280x800 N/A: the row is a test-suite status row with no user-facing screen, so there is no App, build asset hash or screenshot to record. The proof is the named suites above plus the coordinator's full serverless CI on origin/dev.
 Not done: the full 2453-test backend suite (3-file local limit). Nothing created, so nothing to delete under D-33. The first local run of the frontend-importing suites failed with ERR_MODULE_NOT_FOUND 'react' until npm ci was run in app/frontend (environment, not code).
+DONE 3dade33b2
