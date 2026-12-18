@@ -18,4 +18,5 @@ REQ-319 BLOCKED not walked yet: install done, rows need discovery then MVP build
 REQ-329 BLOCKED not walked yet: install done, rows need discovery then MVP build (not yet built)
 REQ-330 BLOCKED not walked yet: install done, rows need discovery then MVP build (not yet built)
 REQ-331 BLOCKED not walked yet: install done, rows need discovery then MVP build (not yet built)
-WAITING 979306989780725 when TERMINATED SUCCESS: mvp.mjs --no-start to read the Open MVP URL, walk REQ-285/288 on it at both viewports; then launch a second build of a forecast-style use case with Grouping transaction_type for REQ-199/319/329/331/214/269/330; then D-33 cleanup
+MVP build job run 979306989780725 TERMINATED SUCCESS (reported by the coordinator); the Open MVP URL is not read and REQ-285 and REQ-288 are not walked, because the time budget (3600s) ran out before this wake-up. No row has a PASS or FAIL.
+BLOCKED time budget exhausted: next session runs mvp.mjs --no-start --session 1797560531473897088 --uc 'Detect Duplicate Franchise Records' for the Open MVP URL, walks REQ-285/288 at 1440x900 and 1280x800, builds a forecast-style use case with Grouping transaction_type for the other eight rows, then deletes the D-33 list (kept alive on purpose, nothing deleted yet)
