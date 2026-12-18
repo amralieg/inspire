@@ -1,0 +1,2 @@
+REQ-528 FIXED-ON-DEV db332793a origin/dev already satisfies the row: App storage is decided by Inspire (Lakebase, else Delta), no user choice. Fix commits 413215b0f (merge 615644a07), 749c68ab2 (REQ-528b, merge b61ff0c39), fe985a594, tests 638432461. node --test implementWizardApp.test.js recommended.test.js: 22 pass, 0 fail on origin/dev. Live walk on my-adp pending (install of scratch App inspire-c98-q528 running).
+WAITING install my-adp walk the Build wizard App step once the install finishes
