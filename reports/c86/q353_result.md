@@ -1,0 +1,3 @@
+REQ-353 FAIL scratch/c98_q353 origin/dev prior fixes 87369dc73 (agent) and 660c9418f (test) landed 2026-11-22 for part (1): the 'a data value' placeholder inside a column call (Window.partitionBy). Not verified in this session: the ledger row was reopened 2026-12-02 and is still Not Done; part (2) (wizard shows 3 groups for a column, preview run sees one value, build runs 40+ min before refusing) has no fix or test found in the git log; no code change, no live walk, no App installed (nothing to delete).
+Open: confirm part (2) root cause (preview sample or scope loses groups; wizard Grouping offer for one-value columns), add a fail-first test, then walk on my-gcp.
+BLOCKED over the 3600s time budget before any fix; a fresh session should continue from this file
