@@ -10,6 +10,9 @@ export const spec = {
     const row = a.uc ? page.locator('tr,li,div').filter({ hasText: a.uc }).last() : page;
     await row.getByRole('button', { name: /^(Re)?build MVP/i }).first().click({ timeout: 20000 });
     await page.locator('[role=dialog]').waitFor({ state: 'visible', timeout: 30000 });
+    // The step list renders only once the wizard is ready (stepsReady), so wait for both before reading (q457r3 read them too early).
+    await page.getByRole('heading', { name: 'How should I build the App?', exact: true }).waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
+    await page.locator('[data-wizard-header] ol li').first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
     a.heading = await page.getByRole('heading', { name: 'How should I build the App?', exact: true }).count();
     a.std = await page.locator('[data-build-choice="standard"] input').isChecked().catch(() => null);
     a.adv = await page.locator('[data-build-choice="advanced"] input').isChecked().catch(() => null);
