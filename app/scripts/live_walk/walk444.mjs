@@ -1,4 +1,4 @@
-// REQ-444: Results page redesign. Lands on Use cases (Domains tree folds under it), Overview holds summary/figures, Overview > Documents lists files, the view lives in the URL.
+// REQ-444: Review page redesign. Lands on Use cases (Domains tree folds under it), Overview holds summary/figures, Overview > Documents lists files, the view lives in the URL.
 // Usage: [--session <finished run id>]; without it the walk opens the Results run list and takes the first run. A run list with no run is a FAIL (nothing to walk).
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
