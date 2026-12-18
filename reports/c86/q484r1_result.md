@@ -1,0 +1,8 @@
+# q484 result (REQ-484)
+REQ-484 FIXED-ON-DEV 92c9a45ed already on origin/dev: value flow in 294c10ddc e138e854c 6d6f0da79 650f86f68 b91339ce0 290435696; shell_core.value_counter serves GET /api/value/counter; app/agent/tests/unit/fx84_value_basis_test.py 19 passed on origin/dev. No code change, no fix commit.
+Live walk (my-adp): dry-run build v1.6.2-rc.1 from this branch (dev 92c9a45ed) installed via installer run 261996802846529 as scratch App inspire-c98-q484, catalog amrali_semunity, workspace folder /Users/<me>/c98q484/v1.6.2-rc.1. Walk not yet done.
+Created and still to delete (D-33): App inspire-c98-q484, schema and objects the installer makes in amrali_semunity, workspace folder c98q484, the installer job.
+q484r1: installer run 261996802846529 SUCCESS on my-adp; App inspire-c98-q484 RUNNING (deployment 01f1faecde0f112a934040d58f488df5). Served asset hash not yet compared (walk checks it).
+q484r1: fixture schema vibe_dryrun_smoke_v2.c98_q484_fix (tables orders, customers) created by me; App SP granted USE CATALOG, USE SCHEMA, SELECT, READ METADATA. Walk run 913027797251489 (journey.mjs --phase start) results /Workspace/Users/amr.ali@databricks.com/walks/q484r1_20261218T141914Z.
+Created, still to delete (D-33): App inspire-c98-q484, installer schema in amrali_semunity, workspace folder c98q484, installer job, fixture schema vibe_dryrun_smoke_v2.c98_q484_fix, walk folder walks/q484r1_*.
+WAITING 913027797251489 my-adp when SUCCESS fetch results, then run journey --phase review --session <id> --wait, calculate value (1M), build MVP, walk value per case and the per-user counter at 1440x900 and 1280x800, then delete everything listed above
