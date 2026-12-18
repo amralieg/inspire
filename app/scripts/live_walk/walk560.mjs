@@ -15,6 +15,9 @@ export const spec = {
     await demo.first().click();
     await page.getByRole('region', { name: 'Demo' }).waitFor({ timeout: 60000 });
     await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => null);
+    // the lazy page shows "Opening the page..." until its chunk loads: wait for it to go, then for content to settle
+    await page.getByText('Opening the page', { exact: false }).waitFor({ state: 'hidden', timeout: 60000 }).catch(() => null);
+    await page.waitForTimeout(3000);
   },
   async expect(page) {
     const c = checks();
