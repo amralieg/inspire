@@ -2,4 +2,4 @@ REQ-770 ON-DEV: gr1StatBox+valueEdit+c26Sw3bValueScreens 23/0; req511Review+card
 Face: EDIT_BTN (bg-surface, !text-text-primary, text-xs semibold, items-center) + EDIT_ICON + visible "Edit"; accessible names "Rename ..." and "Edit value" kept; name-Edit overlap reserve widened pe-7/-ms-6 to pe-14/-ms-14. gr1StatBox case 5 unchanged and green.
 Not done: no live walk (not asked in task); no App/job created.
 APP f312095ec877a8f674ba57d6cfcac54679f1dd55
-DONE 26064b81bcc05ac8dc18cd6be09406cc230ee2b2
+DONE 059c1db614d74e67a0371c470d55525639087f8a
