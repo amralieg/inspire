@@ -8,6 +8,8 @@ const browser = await launch();
 const tab = (page, name) => page.getByRole('tab', { name: new RegExp(`^${name}\\b`) }).first();
 const counts0 = async (page) => Object.fromEntries((await page.getByRole('tab').allInnerTexts()).map((t) => { const [k, n] = t.split('\n'); return [k, Number(n)]; }));
 const fresh = async (page) => { await page.goto(`${APP}/#/ai015uc001/work`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 6000); await page.locator('tbody tr').first().waitFor({ timeout: 60000 }).catch(() => {}); return counts0(page); };
+// Tab counts lag a refresh behind a write: re-read until the predicate holds (up to ~100 s), returning the last read.
+const until = async (page, pred) => { let c = await fresh(page); for (let i = 0; i < 5 && !pred(c); i++) { await page.waitForTimeout(15000); c = await fresh(page); } return c; };
 for (const vp of ['desktop', 'laptop']) {
   const { page, log, context } = await openContext(browser, { viewport: vp, theme: 'light' });
   const row = (id, fn) => async () => {
@@ -18,22 +20,25 @@ for (const vp of ['desktop', 'laptop']) {
     r.log = since(log, m); r.rag = r.pass && !r.log.consoleErrors.length && !r.log.badResponses.length ? 'PASS' : 'FAIL'; res.rows.push(r); res.save();
   };
   const mergeFirst = async (r) => {
-    const btn = page.locator('tbody [data-row-choice="merge"]').first();
-    r.mergeButtons = await page.locator('tbody [data-row-choice="merge"]').count();
-    await btn.click(); await settle(page, 5000);
+    // No row is suggested as Merge in this data, so the row has no Merge button: merge from the record panel's More menu (data-choice=merge).
+    await page.locator('tbody tr').first().locator('td').nth(2).click(); await settle(page, 3000);
+    await page.locator('[data-act="more"]').first().click(); await settle(page, 800);
+    r.mergeItems = await page.locator('[data-choice="merge"]').count();
+    await page.locator('[data-choice="merge"]').first().click(); await settle(page, 5000);
+    await page.keyboard.press('Escape').catch(() => {});
   };
   const confirm = async (scope) => { await scope.locator('button.btn--pri').last().click(); await settle(page, 5000); };
   await fresh(page);
   // Row Unmerge: merge one row, find it on the Merge tab, Unmerge it from the row, expect Merge -1 and Open +1.
   await row('REQ288_row', async (r) => {
-    await mergeFirst(r); r.steps.push(`clicked row Merge (${r.mergeButtons} Merge buttons on the page)`);
-    const c0 = await fresh(page); r.c0 = c0;
+    await mergeFirst(r); r.steps.push(`clicked row Merge from the record panel More menu`);
+    const c0 = await until(page, (c) => c.Merge >= 1); r.c0 = c0;
     await tab(page, 'Merge').click(); await settle(page, 4000);
     const undo = page.locator('tbody [data-row-undo]').first(); r.unmergeButtons = await page.locator('tbody [data-row-undo]').count();
     r.unmergeWord = await undo.innerText();
     await undo.click(); await settle(page, 1500); r.steps.push(`Merge tab: clicked row ${r.unmergeWord}`);
     await confirm(page.locator('tbody .row-ask').first()); r.steps.push('confirmed in the row');
-    const c1 = await fresh(page); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
+    const c1 = await until(page, (c) => c.Merge === c0.Merge - 1); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
     r.pass = c0.Merge >= 1 && c1.Merge === c0.Merge - 1 && c1.Open === c0.Open + 1 && r.unmergeWord === 'Unmerge';
   })();
   // Drawer Unmerge: merge one row, open its record panel from the Merge tab, Unmerge there.
@@ -41,7 +46,7 @@ for (const vp of ['desktop', 'laptop']) {
     await mergeFirst(r); r.steps.push('clicked row Merge');
     const c0 = await fresh(page); r.c0 = c0;
     await tab(page, 'Merge').click(); await settle(page, 4000);
-    await page.locator('tbody tr').first().locator('td').nth(1).click(); await settle(page, 3000); r.steps.push('opened the record panel from the Merge tab');
+    await page.locator('tbody tr').first().locator('td').nth(2).click(); await settle(page, 3000); r.steps.push('opened the record panel from the Merge tab');
     const btn = page.locator('[data-undo-close]').first(); r.drawerButtons = await page.locator('[data-undo-close]').count();
     r.drawerWord = await btn.innerText();
     await btn.click(); await settle(page, 1500);
@@ -55,14 +60,14 @@ for (const vp of ['desktop', 'laptop']) {
     for (let i = 0; i < 2; i++) await boxes.nth(i).check();
     await page.locator('[data-bulk="done"]').first().click(); await settle(page, 800);
     await page.locator('.bulk-pop button[type=submit]').first().click(); r.steps.push('bulk Resolve of 2 rows confirmed'); await settle(page, 6000);
-    const c0 = await fresh(page); r.c0 = c0;
+    const c0 = await until(page, (c) => c.Open <= 343); r.c0 = c0;
     await page.getByRole('button', { name: 'Recent changes' }).first().click(); await settle(page, 2500);
     const dlg = page.getByRole('dialog', { name: 'Recent changes' });
     r.items = await dlg.locator('[data-batch]').count(); r.top = (await dlg.innerText()).slice(0, 300);
     await dlg.getByRole('button', { name: /^Undo/ }).first().click(); r.steps.push(`Recent changes (${r.items} batches): clicked Undo on the newest`); await settle(page, 4000);
     r.after = (await dlg.innerText().catch(() => '')).slice(0, 300);
     await dlg.getByRole('button', { name: 'Done' }).click().catch(() => {});
-    const c1 = await fresh(page); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
+    const c1 = await until(page, (c) => c.Open === c0.Open + 2); r.c1 = c1; r.steps.push(`counts before ${JSON.stringify(c0)} after ${JSON.stringify(c1)}`);
     r.pass = c1.Open === c0.Open + 2 && c1.Merge === c0.Merge;
   })();
   await context.close();
