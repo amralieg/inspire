@@ -11,7 +11,8 @@ export const spec = {
     const uc = page.getByText(a.uc, { exact: true }).first();
     if (await uc.count()) await uc.click().catch(() => {});
     const btn = page.locator('[data-build-custom], button:has-text("Start Use Case MVP with Genie")').first();
-    await btn.waitFor({ state: 'visible', timeout: 90000 });
+    // A refused session (403) or an unreadable source shows its text instead of the button: say what the page showed.
+    await btn.waitFor({ state: 'visible', timeout: 90000 }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} page said: ${(await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`); });
     await btn.click();
     await page.locator('[data-step-go]').first().waitFor({ timeout: 60000 });
     await page.locator('[data-step-go="summary"]').first().click();
