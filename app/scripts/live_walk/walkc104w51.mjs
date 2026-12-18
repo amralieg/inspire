@@ -94,6 +94,12 @@ async function pass(ctx, vp, kind) {
   c.outHeading = await outL.locator('h3').first().innerText().catch(() => '');
   c.inHeading = await inL.locator('h3').first().innerText().catch(() => '');
   // bring one Excluded item back In (a user move), then move it out again so the later steps keep the picked tables
+  // nothing was left out (every table looked like business data): move the first Included node Out first, so the way back In is exercised
+  if (!(await outL.locator('[data-tree-item]').count()) && (await inL.locator('[data-tree-item]').count())) {
+    await inL.locator('[data-tree-item]').first().getByRole('checkbox').check();
+    await inL.getByRole('button', { name: 'Exclude selected', exact: true }).click(); await settle(page, 1500);
+    c.movedOutFirst = true; c.outItemsAfterExclude = await outL.locator('[data-tree-item]').count();
+  }
   const outItem = outL.locator('[data-tree-item]').first();
   if (await outItem.count()) {
     const fqn = await outItem.getAttribute('data-tree-item');
@@ -131,10 +137,12 @@ for (const vp of ['desktop', 'laptop']) {
   ev.log = since(ctx.log, m); evs.push(ev); note(`${vp} choose done ${ev.error || ev.steps.join('>')}`);
   writeFileSync(`${out}/evidence.json`, JSON.stringify(evs, (k, v) => (v instanceof Set ? [...v] : v), 1));
   if (vp === 'desktop' && a.find) {
-    const m2 = mark(ctx.log);
+    // fresh browser context: the first pass leaves a saved wizard draft that would reopen mid-wizard
+    const ctx2 = await openContext(browser, { viewport: vp, theme: 'light' });
+    const m2 = mark(ctx2.log);
     let e2;
-    try { e2 = await pass(ctx, vp, 'find'); } catch (e) { e2 = { vp, kind: 'find', error: String(e.message).split('\n')[0].slice(0, 300) }; await shot(ctx.page, 'FAIL_find'); }
-    e2.log = since(ctx.log, m2); evs.push(e2); note(`${vp} find done ${e2.error || e2.steps.join('>')}`);
+    try { e2 = await pass(ctx2, vp, 'find'); } catch (e) { e2 = { vp, kind: 'find', error: String(e.message).split('\n')[0].slice(0, 300) }; await shot(ctx2.page, 'FAIL_find'); }
+    e2.log = since(ctx2.log, m2); await ctx2.context.close(); evs.push(e2); note(`${vp} find done ${e2.error || e2.steps.join('>')}`);
     writeFileSync(`${out}/evidence.json`, JSON.stringify(evs, (k, v) => (v instanceof Set ? [...v] : v), 1));
   }
   await ctx.context.close();
