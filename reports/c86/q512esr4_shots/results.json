@@ -1,0 +1,33 @@
+{
+ "walk": "REQ-512e",
+ "title": "Review list: no Domain or MVP-status column; Build MVP and Generate docs columns",
+ "app": "https://inspire-c98-q512es-3642885996758754.14.azure.databricksapps.com",
+ "started": "2026-12-18T16:34:56.006Z",
+ "rows": [
+  {
+   "id": "REQ-512e_desktop",
+   "viewport": "desktop",
+   "title": "Review list: no Domain or MVP-status column; Build MVP and Generate docs columns",
+   "failures": [],
+   "shot": "shots/REQ-512e_desktop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  },
+  {
+   "id": "REQ-512e_laptop",
+   "viewport": "laptop",
+   "title": "Review list: no Domain or MVP-status column; Build MVP and Generate docs columns",
+   "failures": [],
+   "shot": "shots/REQ-512e_laptop.png",
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": [],
+   "rag": "PASS"
+  }
+ ],
+ "finished": "2026-12-18T16:35:15.025Z"
+}
