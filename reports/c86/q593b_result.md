@@ -1,0 +1,2 @@
+REQ-593b DUPLICATE scratch/c98_q593b origin/dev@db332793a superseded by REQ-593d: its ledger row says "Supersedes REQ-593b" (same 2026-11-29 Amr decision, refined: discovery reads as the user, one builder SP at install); REQ-593d work is on dev (e.g. 246f1e650, bb6452e44, 76700f898). No fix, no App, no run created, nothing to delete (D-33). Not walked: duplicate rows are not walked; REQ-593d carries the acceptance.
+DONE db332793a
