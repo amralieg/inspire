@@ -21,10 +21,6 @@ import logging
 # ==============================================================================
 # Each prompt is mapped to a model_type + model_size. At runtime, the system
 # resolves (type, size) to an ordered list of enabled models (sorted by "order").
-# The lowest-order enabled model is tried first; on failure, the next one is used.
-# To change which model bucket a prompt uses, modify "model_type"/"model_size" below.
-# To add/remove/reorder models, modify the "models" section.
-# ==============================================================================
 DEFAULT_MODEL_SIZE_BY_TYPE = {
     "worker": "large",
     "thinker": "large",
@@ -1467,7 +1463,6 @@ def log_print(message: str, level: str = "INFO", flush: bool = True):
 # PHASE A / N / H / I SCAFFOLDS (foundation substrate)
 # Industry-agnostic, import-free, module-level singletons that later phases
 # extend. Kept minimal so they do not affect pipeline behavior today.
-# =============================================================================
 
 def _utc_iso8601():
     """Phase N1 / Gap 16: UTC ISO-8601 with millisecond precision and Z suffix."""
@@ -1539,8 +1534,6 @@ NEXT_ACTIONS = _NextActionsCollector()
 # Phase F: UseCaseBundle + Visitor + Validator Registry
 # ============================================================
 # Structured representation of a single use-case for validator/visitor pipelines.
-# Lives alongside the dict-based UC representation used across the codebase. Adapters
-# (from_dict / to_dict) keep it interop-safe with existing callers.
 
 from dataclasses import dataclass, field, asdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -1631,7 +1624,6 @@ VALIDATOR_REGISTRY: Dict[str, Callable[[UseCaseBundle], Tuple[bool, str]]] = {}
 # PHASE C — METADATA-ONLY CONTRACT GUARD
 # C1 (stub): inspire_sql wrapper with allowlist. Call sites not yet migrated —
 # use as a standalone utility + run C3 banned-phrase scan at load.
-# =============================================================================
 
 _INSPIRE_SQL_ALLOWLIST = [
     r"^\s*SELECT\b.*\bFROM\s+[`\w.]+\.information_schema\.",
@@ -2243,8 +2235,6 @@ def calculate_adaptive_parallelism(
     # LLM OPERATIONS - Adaptive based on workload severity
     # =========================================================================
     # Each factor contributes an independent severity score (0.0 = no concern, 1.0 = max concern).
-    # We combine the top-2 scores (weighted 70/30) into a single reduction applied ONCE to base.
-    # This avoids cascading multiplication that previously drove any input to 0.
 
     factors = []
     severity_scores = []
@@ -2933,9 +2923,6 @@ def create_widgets():
 
 # ---
 # Run this cell to create widgets.
-# Fill in the widget values at the TOP of the notebook.
-# Then, proceed to run the 'main()' cell below.
-# ---
 
 _DEFERRED_WIDGETS = create_widgets()
 
@@ -3110,9 +3097,6 @@ MAX_CONTEXT_CHARS = min(MAX_CONTEXT_TOKENS * TOKEN_TO_CHAR_RATIO_ENGLISH, int(MA
 # IDENTIFIER NORMALIZATION UTILITIES
 # ==============================================================================
 # These functions handle SQL identifier parsing and quoting consistently.
-# All user input should be normalized (backticks stripped) on input,
-# and backticks should be added when constructing SQL queries.
-# ==============================================================================
 
 def inspire_uc_display_name(uc) -> str:
     user_named = " ".join(str(uc.get("user_use_case_name") or "").split())
@@ -3359,9 +3343,6 @@ def build_fqn(catalog: str, schema: str, table: str = None) -> str:
 
 # --- LLM Model Resolution ---
 # Model resolution is now handled dynamically via model_type + model_size cascade.
-# Each prompt bucket is resolved at runtime to an ordered list of enabled models.
-# On failure, the next enabled model in the same bucket is tried automatically.
-# See: get_model_cascade_for_prompt(), _call_ai_query()
 
 # DBTITLE 1,Prompts
 # --- 1. Main Prompt Templates Dictionary ---
@@ -4043,8 +4024,6 @@ def setup_logging(output_dir):
     except OSError:
         pass
     # B18 (v1.0.7): belt-and-suspenders probe open — try open('w') BEFORE FileHandler runs.
-    # Narrow catch (PermissionError only) preserves IsADirectoryError propagation for
-    # programmer bugs (v1.0.5 B14 test_C invariant); falls back to tempfile.mkdtemp() on EACCES.
     try:
         _b18_probe = open(log_file_path, 'w')
         _b18_probe.close()
@@ -11771,30 +11750,6 @@ class DataLoader:
 # Chart Type Reference Guide:
 # The generator maps SQL columns to chart fields in two ways:
 # 1. By Prefix: Looks for columns starting with a specific prefix (e.g., `category_`, `value_`).
-# 2. By Position: If no prefixes are found, it uses the column order from the SELECT statement.
-#
-# Supported formats (optional columns in brackets `[]`):
-# --------------------------------------------------------------------------------
-# Bar Chart:      category_col, value_col, [group_col]
-# Pie Chart:      category_col, value_col
-# Line Chart:     x_axis_col, y_axis_col, [group_col]
-# Area Chart:     x_axis_col, y_axis_col, [group_col]
-# Scatter Plot:   x_axis_col, y_axis_col, [group_col]
-# Heatmap:        x_axis_col, y_axis_col, color_col
-# Combo Chart:    x_axis_col, bar_value_col, line_value_col
-#
-# Counter:        value_col
-# Histogram:      value_col
-# Funnel Chart:   stage_col, value_col
-#
-# Box Plot:       category_col, min_col, q1_col, median_col, q3_col, max_col
-# Sankey Chart:   source_col, destination_col, value_col
-# Pivot Table:    row_col, column_col, cell_value_col
-# Choropleth Map: location_col, value_col
-# Symbol Map:     lat_col, lon_col, [size_col], [group_col]
-#
-# Table:          col_1, col_2, ... (all columns are displayed)
-# --------------------------------------------------------------------------------
 
 # (Chart Type Reference Guide... unchanged)
 
@@ -13059,7 +13014,6 @@ def inspire_assets_path_setting() -> str:
 
 
 # C66-AGENT-NAMEERR: InspireAssets.gone() runs while this file loads (the result_history asset read), so this helper is bound before it.
-# REQ-469: defined before InspireAssets, whose refused-read message is built while the library is still loading.
 _IMPLEMENT_PERMISSION_DENIED_RE = re.compile(r"\bPERMISSION_DENIED\b|does not have (\w+ )?permissions?\b", re.IGNORECASE)
 
 
@@ -18834,7 +18788,6 @@ class TranslationService:
 # ==============================================================================
 
 # NOTE: Global dependency checks have been removed per user request.
-# Dependencies will be checked and installed on-demand.
 
 # ==============================================================================
 # MEMORY-EFFICIENT STORAGE MANAGER
@@ -20123,8 +20076,6 @@ def implement_choice_text(value) -> str:
 
 def implement_choice_pinned(core_widgets, first_run=None, thresholds=None, grouping=None) -> dict:
     # The choices the spec pins, by widget name. A value the spec leaves empty is for Genie to fill, so it is not a choice.
-    # REQ-396: the thresholds the person set (thresholds, from implement_user_thresholds) are pinned like the grouping. A family default
-    # is not pinned: a repair that lowers it is named as a warning by implement_genie_change_notes instead.
     pinned = {str(w.get("name") or ""): w.get("default") for w in core_widgets or [] if isinstance(w, dict)}
     pinned.update({str(name): value for name, value in (thresholds or {}).items()})
     if grouping and grouping.get("chosen_by") != "person":
@@ -29914,7 +29865,6 @@ def implement_app_page_problems(page: dict, shell_sql, allowed, event_date: bool
     problems += implement_page_fanout_problems(page, result, many, real, shell_sql.RECORDS_DATASET) if result and many else []
     texts = [str(d.get("sql") or "") for d in page["datasets"]]
     # REQ-250: the result table's companions (and their live, candidate and versioned forms) are the use case's, via implement_use_case_table.
-    # FX-71 (REQ-264): with written_only, contract companions count once the run wrote them.
     reads = implement_written_reads(allowed, result) if written_only else implement_use_case_reads(allowed, result)
     unknown = _implement_unknown_tables(texts, reads)
     unwritten = [u for u in unknown if implement_use_case_table(u, implement_app_result_reads(result))] if written_only else []
@@ -34406,7 +34356,6 @@ def implement_app_mark_unread(files: dict, unread: dict) -> dict:
 
 def implement_app_audience(current) -> list:
     # The people and groups that may open an App (CAN_USE or higher). Its service principal is never one of them.
-    # Unity Catalog holds no grant for the workspace-local groups: users is every account user, and admins is dropped (RC11K3-K13-01).
     rank = {name: index for index, name in enumerate(IMPLEMENT_PERMISSION_RANK)}
     named = lambda item: IMPLEMENT_ALL_USERS if item["type"] == "group" and item["name"].lower() == "users" else item["name"]
     return [{"type": item["type"], "name": named(item)} for item in implement_acl_levels(current).values()
@@ -39735,11 +39684,6 @@ class DatabricksInspire:
             resolved_generation_path = resolve_generation_path(resolved_generation_path)
 
         # Folder name = sanitized business_name (the user-supplied widget value).
-        # Per CLAUDE.md §3c (User Vibes Are Supreme Authority), business_name is
-        # the primary user-supplied identity for the run; the generation path
-        # root MUST reflect it. Falls back to a sanitized form of the UC metadata
-        # string only when business_name is empty (validation should have caught
-        # this earlier, but keep a safe net).
         _folder_name = self.sanitized_customer_name
         if not _folder_name:
             _schema_src = (self.schemas_str or self.catalogs_str or "").strip()
@@ -48153,8 +48097,6 @@ Start your response with the CSV header line: use_case_id,domain
 
                     # Early FK inference (pre-UC-gen): populate foreign_key_graph with
                     # column-name-inferred FKs BEFORE UC batches run their declared-FK lookup.
-                    # Without this, the per-batch fk_relationships_text is always "None" when
-                    # UC has no explicit FKs, and LLM misses multi-table UC opportunities.
                     try:
                         if self.data_loader and all_batch_columns:
                             _pre_inferred = self.data_loader.merge_inferred_foreign_keys(all_batch_columns)
@@ -53989,13 +53931,6 @@ Only include entries for subdomains that need renaming. Start your response with
             _check("L18_multi_table_ratio", True, "INFO",
                    f"multi-table check skipped: {redact_error(_mt_err)}", "")
         # L19 production_readiness: aggregate Genie-runnable UC check.
-        # J1 — Solution has >=2 column citations
-        # J2 — Primary Table in known schema (covered by L14)
-        # J3 — All backticked cols resolve to known schema cols (not SQL keywords)
-        # J4 — Analytics Technique is specific (not umbrella — Rule 12 whitelist)
-        # J5 — Result artifact named (result_table OR Solution names output)
-        # J7 — Inspire Score set and >0
-        # J8 — Beneficiary non-empty and not generic
         import re as _rL
         _generic_bene = {"", "none", "n/a", "team", "everyone", "all", "business"}
         _prod_ready = 0
@@ -56466,8 +56401,6 @@ Only include entries for subdomains that need renaming. Start your response with
 
             # Save to workspace
             # v0.7.2 bug fix: multi-language must NOT share the same filename.
-            # Single-language run → readme.md (preserves "only-md-in-folder" convention).
-            # Multi-language run → readme_{lang_abbr}.md per language.
             _output_langs = getattr(self, "output_languages", ["English"]) or ["English"]
             if len(_output_langs) > 1:
                 md_file_name = f"readme_{lang_abbr}.md"
@@ -65756,7 +65689,6 @@ class JobLauncher:
                                                  spec_nb.get("grouping"))
                 # REQ-349: Inspire's cells are put back first, then the planned choices (Grouping, scope, measure) are written back into
                 # the notebook, and only then the guard reads the fill: a default Genie wrote away from the plan is restored, not refused.
-                # The guard refuses only a pinned choice that could not be put back, and says why.
                 restored = self._implement_restore_owned_cells(notebook_path)
                 reply = normalize_genie_fill_widgets(fill, core_widgets)
                 self._implement_repair_widget_defaults(uc_id, notebook_path, fill, core_widgets, pinned)
@@ -71466,7 +71398,6 @@ class JobLauncher:
             if answers:
                 page = dict(page, orchestrator_answers=answers)
             # 9A: every page of the App (retained and merged pages included) reads its directly read sources through App-owned views.
-            # A user-authorization App keeps no raw source after the rewrite; if one remains, the build stops with the reason.
             skip = (context["result_table"], context.get("summary_table"), context.get("run_log"), context.get("reasons_view"))
             user_app = implement_app_access_of(spec["outputs"], host) == "user"
             if user_app:
@@ -73266,8 +73197,6 @@ class JobLauncher:
     def _implement_restore_live_views(self, context: dict, name: str) -> list:
         # A build that does not publish its App leaves the App's live views as they were. Each attempt before publish rewrote the
         # App-owned scope views with the candidate's definitions; create_scope_views saved every definition first, in context["live_views"].
-        # Put the saved definitions back, then grant the App's readers again: CREATE OR REPLACE VIEW can drop grants. Once the App is
-        # written in this build its new views are the live ones, so nothing is put back. Returns the notes for the build.
         drops = self._implement_drop_candidates(context) + self._implement_drop_versioned(context, name)
         restored = {view: text for view, text in (context.get("live_views") or {}).items() if text}
         if not restored or context.get("app_written"):
@@ -73299,7 +73228,6 @@ class JobLauncher:
 
     def _implement_siblings_view(self) -> list:
         # The App lists its sibling use cases from this view (done rows, three columns), granted like the App's other views.
-        # An App built before this view existed gets the grant on its next build.
         siblings_view = implement_siblings_view(getattr(self, "inspire_database", "") or "")
         if not siblings_view:
             return []
@@ -73315,8 +73243,6 @@ class JobLauncher:
         # App, and each person or group that may open a user-authorization App. Every statement comes from
         # implement_scope_grant_needs. Returns the exact commands that failed, which the caller lists as Permission
         # Required with their SQL. USE statements may already be held through account users, so their refusal is logged only.
-        # A SELECT that runs is recorded in ran (the service principal's hand-back) when the caller passes it; a USE is not, because
-        # it may have been held before the build.
         denied = []
         for item in list(views) + ([reasons_view] if reasons_view else []):
             for need in implement_scope_grant_needs(item, principal):
@@ -73342,7 +73268,6 @@ class JobLauncher:
 
     def _implement_person_ids(self, name: str) -> list:
         # AUTO-3: the account user id of a person, read once per person: Unity Catalog reports an owner by that id, not by the email.
-        # A failed read keeps the email alone, so the owner check still matches by name.
         known = self.__dict__.setdefault("_implement_person_ids_known", {})
         if name not in known:
             try:
@@ -75115,10 +75040,6 @@ class JobLauncher:
                 business_scores[table_name] = 0
 
         # Split db_details into business, technical, and reference buckets.
-        # REFERENCE rows are captured so downstream validators (Q1 grounding,
-        # Combined-Scoring hallucination checker) can see the full discovered
-        # schema universe — per north-star rule classified-out tables must
-        # remain joinable and present in available_tables_listing.
         business_details = []
         technical_details = []
         reference_details = []
@@ -75926,7 +75847,6 @@ class JobLauncher:
             self.logger.info(f"✅ Successfully loaded JSON Catalog")
 
             # The name typed for this run (the widget) names the documents, so a rebuild after a rename uses the new name.
-            # The saved catalog's own name is used only when no name was typed.
             json_business_name = catalog_json.get("business_name", None)
             if json_business_name and not self.business_name:
                 self.business_name = json_business_name
@@ -76709,7 +76629,6 @@ def main():
 
 
 # The technique registry is checked at import, once the asset loader and the pins exist: its prompt is read from the pinned prompts asset.
-# REQ-414: AI-native guidance comes from kinds.json technique_guidance.
 TECHNIQUE_IMPLEMENTATION_GUIDANCE.update(_inspire_kinds()["technique_guidance"])
 
 _validate_technique_registry()

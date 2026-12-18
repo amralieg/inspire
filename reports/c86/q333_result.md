@@ -1,0 +1,7 @@
+# q333 result (REQ-333, branch scratch/c98_q333 from origin/dev 744cdc83a)
+Finding: the ledger row's 94-failure count is stale. On current dev the python suite has one red: v198 notebook size headroom (agent notebook 5,905,069 bytes, within the 100,000 D-SIZE margin of the 6,000,000 cap). CI run 50289014329 (2cc83c01e) shows only python 4/10 red among python shards; the earlier redaction-mirror reds (v169, v220, v234) were already green there.
+Root cause: comment blocks in app/agent/agent/inspire_lib.py grew the notebook past the margin; same class as a6befd189 (REQ-1396).
+Fix: 28 comment blocks in inspire_lib.py cut to their first sentence (comment trailing spaces stripped), no code line touched; notebooks, split notebooks and the App copies regenerated (gen_notebooks.py write, bundle-agent-notebook.mjs). Notebook now 5,898,221 bytes (1,779 under the margin line).
+Test: existing v198_notebook_assets_out_test.py (decided, unedited) fails before (1 failed, 10 passed: "agent notebook is 5,905,069 bytes, within 100,000 of the cap") and passes after (11 passed). Also green locally: a06_thin_notebooks, v120_genie_notebooks, noCompanyNames (11 pass), gen_notebooks check, cmp of both copies, ast.parse of every code cell.
+REQ-333 FIXED scratch/c98_q333 (sha in the DONE line); full python suite on CI is the proof the row needs, the coordinator runs it on the merge.
+Not done: live walk (NOT-WALKABLE: a test-suite row, no UI behaviour). Other CI reds on dev (backend node, frontend unit 1/6, leak) are not REQ-333 python rows and were not worked.
