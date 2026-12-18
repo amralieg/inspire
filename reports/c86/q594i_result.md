@@ -1,0 +1,3 @@
+# q594i result
+REQ-594i NOT-WALKABLE scratch/c98_q594i@bcadfff59 Already satisfied on origin/dev: 21fca53fa removed VALUE_DISPLAY_CAP (valueLedger.js) and CASE_CEILING (valueReview.js); run bound is 10% of revenue; 9c2efa04a and d4ad9db40 completed the plumbing. Closing grep over app/backend, app/frontend/src, app/agent finds neither name except the assertion `assert.equal(VR.CASE_CEILING, undefined)` in backend/test/r594_plausibility.test.js. Tests r594_plausibility, valueRunReview, valueTotals: 27 pass, 0 fail. Not walkable: showing a total over 20M needs a run whose real value sum exceeds 20M, which no scratch App can produce on demand, so the passing tests on dev are the proof. No code change, no App or job created, nothing to delete.
+DONE 65bc67fd9
