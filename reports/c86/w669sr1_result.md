@@ -1,0 +1,4 @@
+REQ-669 BLOCKED-so-far: not yet walked. Branch scratch/c98_w669s = origin/dev c433ec946 + walker fix 87dda0412 (W03 expands every schema).
+Build: dry-run v1.6.2-rc.8 from that branch (my-aws, leak scan 0 hits, nothing published). Installer run 656227044797006 (my-aws), scratch App inspire-c98-w669s, catalog amr_ali_cat, workspace folder c98w669s.
+Created (D-33 to clean): App inspire-c98-w669s, workspace folder /Users/amr.ali@databricks.com/c98w669s, schema(s) in amr_ali_cat made by the install, walk folders, any job the walk's Start launches.
+WAITING 858478959712217,251166087727746 my-aws when both TERMINATED: read results at /Workspace/Users/amr.ali@databricks.com/walks/w669sr1desktop_20261218T133448Z and w669sr1laptop_20261218T133501Z (walk.log, screenshots), record REQ-669 rows (desktop, laptop), then D-33 cleanup of App inspire-c98-w669s, folder c98w669s, walk folders and any job it launched
