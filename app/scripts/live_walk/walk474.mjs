@@ -24,7 +24,11 @@ export const spec = {
     for (let i = 0; i < 8 && !(await d.locator('[data-wizard-page=kinds]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
     a._likely = (await d.locator('[data-likely-value]').first().innerText({ timeout: 20000 }).catch(() => '')).trim();
     for (let i = 0; i < 8 && !(await d.locator('[data-factor]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
-    const f = d.locator('[data-factor]').filter({ hasText: /Economic trend/ }).first();
+    // FX-97: the AI names its own market and customer factors (the old single "Economic trend" is one of them only for an old stored plan), so take the first factor, whatever its label
+    a._page = await d.locator('[data-wizard-page]').first().getAttribute('data-wizard-page').catch(() => '');
+    a._labels = await d.locator('[data-factor]').evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')));
+    console.log('FACTORS ON PAGE ' + a._page + ': ' + JSON.stringify(a._labels));
+    const f = d.locator('[data-factor]').first();
     a._trend = await f.count();
     if (a._trend) {
       const box = f.getByRole('checkbox', { name: /Include/ });
@@ -37,8 +41,8 @@ export const spec = {
   async expect(page, a) {
     const c = checks();
     c.ok(LIKELY.test(a._likely || ''), `no "Likely value (AI): <amount>" line on the Kinds page (saw "${a._likely || ''}")`);
-    c.ok(a._trend > 0, 'no Economic trend factor on the Factors step');
-    if (a._trend) { c.ok(a._unticked, 'Economic trend started ticked (must start unticked)'); c.ok(a._ticked, 'Include box did not tick'); }
+    c.ok(a._trend > 0, `no market or customer factor on the Factors step (page "${a._page}")`);
+    if (a._trend) { c.ok(a._unticked, 'the first factor started ticked (must start unticked)'); c.ok(a._ticked, 'Include box did not tick'); }
     return c.failures;
   },
 };
