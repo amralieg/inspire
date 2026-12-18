@@ -886,13 +886,20 @@ export default function ImplementWizard({
     bodyHeight.current = body.clientHeight;
   }, []);
   useLayoutEffect(keepBottomEdge);
+  // The body element the steps render is not the one present at mount, so the observer follows bodyRef on every commit; one bound
+  // once at mount watches a missing or detached node and never sees the footer grow.
+  const bodyWatch = useRef(null);
   useEffect(() => {
     const body = bodyRef.current;
-    if (!body || typeof ResizeObserver === 'undefined') return undefined;
+    if (bodyWatch.current?.body === body || typeof ResizeObserver === 'undefined') return;
+    bodyWatch.current?.watch.disconnect();
+    bodyWatch.current = null;
+    if (!body) return;
     const watch = new ResizeObserver(keepBottomEdge);
     watch.observe(body);
-    return () => watch.disconnect();
-  }, [keepBottomEdge]);
+    bodyWatch.current = { body, watch };
+  });
+  useEffect(() => () => bodyWatch.current?.watch.disconnect(), []);
   useEffect(() => {
     bodyRef.current?.scrollTo?.(0, 0);
     setVisited((prev) => (prev.includes(step) ? prev : [...prev, step]));
