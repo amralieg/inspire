@@ -1,0 +1,4 @@
+c104w54s: REQ-603, REQ-605, REQ-609, REQ-614 are all on dev (code, tests); this branch adds live walks only (journey row REQ-603_classify_links, walk605.mjs, walk609.mjs). Lines: src +0 -0, tests/walks +80 -0.
+REQ-614 PASS dry-run release of dev a02fed1a7 (v1.6.2-rc.7-dry): asset files in the work folder share one inode with the sha cache (link count 2, inode 60345198), no -dry-b folder left; no UI surface.
+c104w54sr1: installer run 693929229281656 (v1.6.2-rc.7-dry, App inspire-c98-c104w54s, my-gcp) started 22:29Z by the previous session and was still RUNNING at 22:35Z; the earlier "UNKNOWN" state was this run, not a failure. No resubmit.
+WAITING 693929229281656 my-gcp when it is TERMINATED SUCCESS: confirm App inspire-c98-c104w54s ACTIVE and the wizard is skipped, then run journey (REQ-603_classify_links), walk605.mjs, walk609.mjs at 1440x900 and 1280x800 via submit_walk.py (--base /Workspace/..., then -- args); then D-33 cleanup of the App and workspace folder
