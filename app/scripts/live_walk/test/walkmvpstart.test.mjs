@@ -22,3 +22,7 @@ test('wkx3r4: --pick-schema picks the existing-schema place the wizard offers', 
   assert.match(src, /a\['pick-schema'\]/);
   assert.match(src, /Pick a catalog and schema/);
 });
+test('wkx3r8: the wizard row records a per-click stall trace so a stuck step shows why', () => {
+  assert.match(src, /meta\.wizardTrace/);
+  assert.match(src, /nextDisabled/);
+});

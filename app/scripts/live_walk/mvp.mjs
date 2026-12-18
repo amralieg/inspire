@@ -77,7 +77,11 @@ if (!noStart) await row('B02_wizard', `Build MVP wizard opens and steps through 
     const n = dlg.getByRole('button', { name: /^Next/ });
     for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
     if (!(await n.count())) break;
+    // wkx3r8: stall trace (diagnostic only, no assertion): per Next click the step label, the Next state and any alert text, so a wizard that stays on one step shows why.
+    const before = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ');
     await n.first().click(); await page.waitForTimeout(2500);
+    const after = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ');
+    (meta.wizardTrace = meta.wizardTrace || []).push({ k, moved: before !== after, nextDisabled: await n.first().isDisabled().catch(() => null), alerts: (await dlg.locator('[role=alert]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 200), text: after.slice(-220) });
   }
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
