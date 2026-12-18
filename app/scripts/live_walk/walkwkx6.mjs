@@ -80,11 +80,11 @@ try {
       if (!(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled())) break;
       await page.waitForTimeout(1500);
     }
-    const sel = await page.getByRole('button', { name: 'Select all', exact: true }).count(); const desel = await page.getByRole('button', { name: 'Deselect all', exact: true }).count();
+    const sel = await page.locator("[data-tree-list=in]").getByRole("button", { name: "Select all", exact: true }).count(); const desel = await page.locator("[data-tree-list=in]").getByRole("button", { name: "Deselect all", exact: true }).count();
     let toggled = 'not tried';
     if (sel && desel) { const cbs = page.locator('[data-wiz-step=tree] input[type=checkbox]'); const count = (n) => cbs.evaluateAll((l) => l.filter((x) => x.checked).length);
-      await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.waitForTimeout(800); const z = await count();
-      await page.getByRole('button', { name: 'Select all', exact: true }).click(); await page.waitForTimeout(800); const all = await count(); toggled = `after Deselect all ${z} ticked, after Select all ${all} ticked`; }
+      await page.locator("[data-tree-list=in]").getByRole("button", { name: "Deselect all", exact: true }).click(); await page.waitForTimeout(800); const z = await count();
+      await page.locator("[data-tree-list=in]").getByRole("button", { name: "Select all", exact: true }).click(); await page.waitForTimeout(800); const all = await count(); toggled = `after Deselect all ${z} ticked, after Select all ${all} ticked`; }
     Object.assign(classifySeen, { bar, minute, sel, desel, toggled }); evidence.classify = classifySeen;
     return { rag: sel && desel && !minute ? 'PASS' : 'FAIL', detail: `progressbar seen while waiting: ${bar}; "takes a minute" text: ${minute}; Select all/Deselect all buttons ${sel}/${desel}; ${toggled}` };
   });
