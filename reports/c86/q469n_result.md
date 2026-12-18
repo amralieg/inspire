@@ -2,3 +2,4 @@ REQ-469 BLOCKED-NOT-WALKABLE (no code missing) scratch/c98_q469n. On dev: all se
 REQ-469 1440x900 N/A not walkable standalone (customer-environment end-to-end); proof is the dev fix commits above and the REQ-478/425/471 walks. No screenshot exists.
 REQ-469 1280x800 N/A same reason as 1440x900.
 No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No install, no code change.
+BLOCKED row not walkable standalone; no code missing; see lines above (last commit 978273664)
