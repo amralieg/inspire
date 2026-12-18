@@ -1,2 +1,2 @@
 REQ-1122 DUPLICATE scratch/c98_q1122 0ff89ebb9 Row is a relay status note (walk WAITING / walk BLOCKED on source-schema read grants), not a product defect with a code path. Superseded by REQ-037 (DONE: unreadable source refused before build, walked 1440x900 and 1280x800), REQ-039 (DONE: App service principal gets read grants on deploy or deploy blocks, walked live) and REQ-1309 (relay recording REQ-1122 PASS). No earlier attempt: git log origin/dev --grep REQ-1122 has no fix commit. No code change, no App or job created, nothing to delete. The refused builder GRANT was a harness safety check, not an app behaviour.
-DONE 6ea682b8f
+DONE 85d163a7b
