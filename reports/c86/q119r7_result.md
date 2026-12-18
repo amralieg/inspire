@@ -21,3 +21,4 @@ REQ-119_desktop PASS 1440x900 build v1.6.2-rc.9 (header of shot), App https://in
 REQ-119_laptop PASS 1280x800 same App and run, shots REQ-119_A1/A2/A4/A5_*_1280.png and REQ-119_laptop.png
 Not proven: served asset hash vs build SHA was not recorded by the walker (only the rc.9 version label in the page header); per-click detail is in the walker source, not results.json.
 D-33 cleanup on my-aws: App inspire-c98-q119 delete accepted (state DELETING at last check), schemas amr_ali_cat.q119_inst and q119_fx dropped, workspace folders c98q119 and c98q119w deleted; nothing refused.
+DONE b931e5263
