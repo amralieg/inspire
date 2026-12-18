@@ -3,6 +3,8 @@
 import { checks, main } from './rowwalk.mjs';
 // The top nav reads "04 Build" (number prefix), so the tab name is matched with the optional number.
 export const BUILD_TAB = /^(?:\d+\s*)?Build\b(?! MVP)/;
+// The list is the "Use cases" nav; the detail panel keeps showing the selected build, so titles are looked up inside the nav only.
+export const railOf = (page) => page.getByRole('navigation', { name: 'Use cases' });
 export const spec = {
   id: 'REQ-091', title: 'Build page: tick Apps lists only builds with an App', needs: ['session', 'with', 'without'],
   route: (a) => `/#/review/${a.session}`,
@@ -16,7 +18,7 @@ export const spec = {
     const c = checks();
     if (!(await c.visible(page.locator('[data-asset-filter="app"]'), 'Apps filter checkbox [data-asset-filter=app] not shown', 40000))) return c.failures;
     const box = page.locator('[data-asset-filter="app"]');
-    const has = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;
+    const has = async (t) => (await railOf(page).getByText(t, { exact: false }).count()) > 0;
     c.ok(await has(a.with) && await has(a.without), 'before ticking, both builds are not listed');
     await box.check();
     await page.waitForTimeout(1500);
