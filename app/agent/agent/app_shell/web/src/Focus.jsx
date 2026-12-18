@@ -35,9 +35,13 @@ function focusOf(bind, row, rows) {
   return role ? String(row?.[bind[role]] ?? '') : String(rows.indexOf(row));
 }
 
+// The column a compare measures: the block's value, else its after (before_after has no value role); none sends no measure and the
+// server falls back to the page's ranking column. Never the string "undefined", which the server refuses with a 400.
+export const measureOf = (bind) => bind?.value || bind?.after || '';
+
 // GET records/compare lands later (REQ-531). A 404 means this App does not have it yet: the toggle is hidden.
 async function getCompare(page, key, mode, measure, cohortColumn, keys) {
-  const q = new URLSearchParams({ page, record_key: key, mode, measure, ...(mode === 'cohort' && cohortColumn ? { cohort_column: cohortColumn } : {}), ...(mode === 'picked' && keys.length ? { keys: keys.join(',') } : {}) });
+  const q = new URLSearchParams({ page, record_key: key, mode, ...(measure ? { measure } : {}), ...(mode === 'cohort' && cohortColumn ? { cohort_column: cohortColumn } : {}), ...(mode === 'picked' && keys.length ? { keys: keys.join(',') } : {}) });
   const response = await fetch(`./api/records/compare?${q}`, { credentials: 'same-origin' });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('The comparison could not load.');
@@ -83,7 +87,7 @@ function Compare({ page, spec, step, row, items, level, onGone }) {
     if (!mode) return undefined;
     let live = true;
     setFailed('');
-    getCompare(page.id, key, mode, step.visual.bind.value, cohort, others)
+    getCompare(page.id, key, mode, measureOf(step.visual.bind), cohort, others)
       .then((got) => { if (!live) return; if (got === null) onGone(); else setReply(got); })
       .catch((err) => { if (live) setFailed(err.message); });
     return () => { live = false; };

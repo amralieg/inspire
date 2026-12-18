@@ -220,6 +220,21 @@ test('(g3) the drawer stack offers the compare toggle on a step that has one, an
   await context.close();
 });
 
+test('(g5) REQ-766: a compare on a before_after step (no value role) measures the after column, never the string "undefined"', async () => {
+  const spec = structuredClone(ALLOCATION);
+  const step = spec.steps[0];
+  assert.equal(step.visual.block, 'before_after');
+  step.visual.compare = 'population'; step.visual.default_compare = true;
+  const { page, seen, context } = await openFocus({ spec });
+  await at(page, 'Item 1 of 3');
+  await page.locator('[data-focus-compare-chart] svg').waitFor();
+  const first = seen.compares[0];
+  assert.equal(first.mode, 'population');
+  assert.equal(first.measure, 'after', `measure sent: ${first.measure}`);
+  assert.ok(!seen.compares.some((q) => q.measure === 'undefined'));
+  await context.close();
+});
+
 test('(g4) a step whose rows cannot be drawn is hidden in the drawer stack, never shown as "No data to draw"', async () => {
   const blank = THREE.map((r) => ({ ...r, before: null, after: null }));
   const { page, context } = await openFocus({ routes: { records: lister(blank, { actions: true, changes: true, summary: SUMMARY }) } });
