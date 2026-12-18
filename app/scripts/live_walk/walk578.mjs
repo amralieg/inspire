@@ -83,11 +83,13 @@ async function wizardStart(ctx) {
   await row(ctx, 'M578_06_links', 'Wizard: Links step', async () => { await next('tree'); await visible(page.locator('[data-wiz-step=links]')); });
   await row(ctx, 'M578_07_filters', 'Wizard: Filters step', async () => { await next('links'); await visible(page.locator('[data-wiz-step=filters]')); });
   await row(ctx, 'M578_08_domains', 'Wizard: Domains step', async () => { await next('filters'); await visible(page.locator('[data-wiz-step=domains]')); await waitNextEnabled(page, page.getByRole('button', { name: 'Next', exact: true }), 'domains'); });
-  await row(ctx, 'M578_09_review', 'Wizard: Match review and start lists the use cases and the data', async () => {
-    await next('domains'); await visible(page.locator('[data-wiz-step=matchReview]'));
+  await row(ctx, 'M578_09_review', 'Wizard: Match path ends in Review and start with a Start matching button (REQ-579: no per-piece screen in the wizard)', async () => {
+    await next('domains'); await visible(page.locator('[data-wiz-step=review]'));
     const t = await text(page);
-    const ok = USE_CASES.every((u) => t.includes(u.split(':')[0])) && TABLES.every((x) => t.includes(x));
-    return { rag: ok ? 'PASS' : 'FAIL', detail: `use cases and tables listed=${ok}` };
+    const startBtn = await page.getByRole('button', { name: 'Start matching', exact: true }).count();
+    const business = t.includes(a.business || 'Match walk');
+    const ok = startBtn === 1 && business && !/Generate Use Cases/i.test(t);
+    return { rag: ok ? 'PASS' : 'FAIL', detail: `Start matching buttons=${startBtn}; business card shown=${business}` };
   });
   await row(ctx, 'M578_10_launch', 'Wizard: Start launches the Match run and opens the Monitor', async () => {
     await page.locator('[data-wiz-start]').click();
