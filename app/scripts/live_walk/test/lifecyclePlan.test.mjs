@@ -42,3 +42,15 @@ test('every plan step has a live handler in lifecycle.mjs (a step added to the p
   const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
   for (const s of STEPS) assert.ok(src.includes(`async '${s.id}'(`), `no handler for ${s.id}`);
 });
+
+// REQ-189: the notebook reads numbered widgets; a discovery launch with plain names ("tables", "catalogs") reached it with no UC metadata ("UC Metadata is required").
+import { discoveryParams } from '../lifecyclePlan.mjs';
+test('must fail: the discovery launch sends the notebook widget keys, never plain names', () => {
+  const p = discoveryParams({ business: 'B', db: 'c.s', tables: ['c.s.t1', 'c.s.t2'], out: '/Workspace/x' });
+  assert.equal(p['01_uc_metadata'], 'c.s.t1,c.s.t2');
+  assert.equal(p['02_inspire_database'], 'c.s');
+  assert.equal(p['15_operation'], 'Discover Use Cases');
+  assert.equal(p['00_business_name'], 'B');
+  assert.equal(p['11_generation_path'], '/Workspace/x');
+  for (const k of ['tables', 'catalogs', 'inspire_database', 'operation_mode', 'generation_path', 'warehouse_id']) assert.equal(k in p, false, `plain key ${k} is not a widget`);
+});

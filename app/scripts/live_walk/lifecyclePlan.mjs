@@ -43,3 +43,8 @@ export async function runPlan(steps, handlers, ctx = {}) {
   }
   return rows;
 }
+
+// REQ-189: the params of the discovery launch, under the notebook's numbered widget keys (the run reads 01_uc_metadata, never "tables").
+export function discoveryParams({ business, db, tables, out }) {
+  return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '04_table_election': 'All Tables', '11_generation_path': out, '15_operation': 'Discover Use Cases' };
+}
