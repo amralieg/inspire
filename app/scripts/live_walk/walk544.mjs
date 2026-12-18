@@ -14,6 +14,10 @@ export const spec = {
     if (a.uc) await page.getByText(a.uc, { exact: true }).first().click();
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 20000 });
+    // A calculated use case opens the Edit panel (REQ-771) first; Recalculate only opens the five-step dialog, nothing is saved.
+    const recalc = d.getByRole('button', { name: /^Recalculate$/ });
+    if (await recalc.count()) { await recalc.click(); }
+    await d.locator('ol[aria-label="Steps"]').first().waitFor({ timeout: 60000 });
     for (let i = 0; i < 16; i++) {
       await d.locator('[data-wizard-loading]').waitFor({ state: 'detached', timeout: 120000 }).catch(() => {});
       const name = await current(d);
