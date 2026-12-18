@@ -48,3 +48,14 @@ export async function runPlan(steps, handlers, ctx = {}) {
 export function discoveryParams({ business, db, tables, out }) {
   return { '00_business_name': business || 'Lifecycle check', '01_uc_metadata': tables.join(','), '02_inspire_database': db, '15_operation': 'Discover Use Cases', '11_generation_path': out };
 }
+
+/** POST /api/run answers 202 { state: 'starting', launch_id } while the workspace is slow; follow GET /api/run/launch/:id until it holds the run (mirrors frontend/src/lib/launchPoll.js). send(path) returns { status, ok, json, text }. */
+export async function followLaunch(first, send, { pollMs = 2000, maxMs = 600000 } = {}) {
+  const t0 = Date.now();
+  let r = first;
+  while (r && r.json && r.json.state === 'starting' && r.json.launch_id && Date.now() - t0 < maxMs) {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    r = await send(`/api/run/launch/${encodeURIComponent(r.json.launch_id)}`);
+  }
+  return r;
+}

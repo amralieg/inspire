@@ -52,3 +52,24 @@ test('REQ-800: the discovery launch uses the agent widget names (01_uc_metadata 
   assert.equal(p['11_generation_path'], '/Workspace/x');
   for (const k of Object.keys(p)) assert.match(k, /^\d\d_/, `${k} is not an agent widget name`);
 });
+test('REQ-800: a launch that answers 202 starting is followed by its launch id until the run id arrives', async () => {
+  const { followLaunch } = await import('../lifecyclePlan.mjs');
+  const polls = [];
+  const answers = [{ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } }, { status: 200, ok: true, json: { run_id: 42 } }];
+  const got = await followLaunch({ status: 202, ok: true, json: { state: 'starting', launch_id: 'L1', launch_pending: true } },
+    async (p) => { polls.push(p); return answers.shift(); }, { pollMs: 0 });
+  assert.deepEqual(polls, ['/api/run/launch/L1', '/api/run/launch/L1']);
+  assert.equal(got.json.run_id, 42);
+  const direct = await followLaunch({ status: 200, ok: true, json: { run_id: 7 } }, async () => { throw new Error('no poll'); }, { pollMs: 0 });
+  assert.equal(direct.json.run_id, 7);
+});
+test('REQ-800: a launch that never leaves starting gives up with the last answer', async () => {
+  const { followLaunch } = await import('../lifecyclePlan.mjs');
+  const st = { status: 202, ok: true, json: { state: 'starting', launch_id: 'L1' } };
+  const got = await followLaunch(st, async () => st, { pollMs: 0, maxMs: 5 });
+  assert.equal(got.json.state, 'starting');
+});
+test('REQ-800: lifecycle.mjs launches the discovery run through followLaunch', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /followLaunch\(/);
+});
