@@ -7,4 +7,4 @@ REQ-436 PASS_1440x900 build v1.6.2-rc.6 (92c9a45ed) on scratch App inspire-c98-q
 REQ-436 PASS_1280x800 same run: value box 120x128 = score box 120x128; 0 console/page errors, no 4xx/5xx; shot REQ-436_laptop.png.
 REQ-436 NOT-WALKABLE value wizard and "How it creates value" steps: the fresh App holds no discovery run (no session id) and the demo is read-only (no Calculate/Edit). Proof is the dev tests e7cae08fc, 3220628df, 8fcb2e210, 91a855cb9 (landed 2026-11-21); a live wizard walk needs a discovery run, not started (REQ-1088). Ledger row can move to a PASS for the box with the wizard noted NOT-WALKABLE.
 D-33 cleanup done: deleted App inspire-c98-q436, workspace folders /Shared/inspire-c98-q436, /Workspace/Shared/inspire-ai/apps/inspire-c98-q436, and the walk folder walks_q436r1 (probe run 454518580570947 and walk run 767987507140504 left as finished serverless runs). Not deleted: the shared sap_s4hana._inspire schema (not created by this builder; SELECT denied: "Principal 'Amr Ali' does not have SELECT on Table 'sap_s4hana._inspire.__inspire_candidates'").
-DONE 5936b4e8a
+DONE 6f2275b36
