@@ -87,10 +87,13 @@ const handlers = {
     const h = await api('GET', '/api/health');
     const browser = await launch(); const f = [];
     try {
-      const c = await openContext(browser, { viewport: 'desktop', theme: 'light' });
-      await c.page.goto(`${APP}/#/implement/${ctx.uc}?${q({ session: ctx.session })}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(c.page, 4000);
-      await c.page.screenshot({ path: `${out}/shots/L06-app-works_desktop.png` }).catch(() => {});
-      const l = c.log; if (l.consoleErrors.length || l.pageErrors.length || l.badResponses.length) f.push(`console ${l.consoleErrors.length} page ${l.pageErrors.length} bad ${l.badResponses.join(',')}`);
+      for (const vp of ['desktop', 'laptop']) { // 1440x900 and 1280x800, one screenshot each
+        const c = await openContext(browser, { viewport: vp, theme: 'light' });
+        await c.page.goto(`${APP}/#/implement/${ctx.uc}?${q({ session: ctx.session })}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(c.page, 4000);
+        await c.page.screenshot({ path: `${out}/shots/L06-app-works_${vp}.png` }).catch(() => {});
+        const l = c.log; if (l.consoleErrors.length || l.pageErrors.length || l.badResponses.length) f.push(`${vp}: console ${l.consoleErrors.length} page ${l.pageErrors.length} bad ${l.badResponses.join(',')}`);
+        await c.context.close().catch(() => {});
+      }
     } finally { await browser.close(); }
     if (h.status !== 200) f.push(`health ${h.status}`);
     if (!JSON.stringify(look.json).includes('Risk')) f.push(`the built App does not serve the Risk feature (app-look ${look.status})`);
