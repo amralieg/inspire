@@ -3639,11 +3639,13 @@ async function baselinesOf(req, warehouse_id, specRows) {
   if (!parts.length) return out;
   // opus800 (REQ-800 W04): information_schema lists a summary table the caller may not SELECT (an MVP of another person's run); one refused
   // table must not refuse the whole totals read. One statement when all are readable; on a denial, each table alone and the refused ones give no baseline.
+  // REQ-1177: a table named <result>_summary that is not a KPI summary (no kpi_baseline column) fails with an unresolved column; it too gives no baseline.
+  const noBaseline = (err) => PM_ERROR.accessDenied(err) || /UNRESOLVED_COLUMN/.test(String(err && err.message));
   const keep = (rows) => { for (const r of rows) out.set(`${r.t}|${r.use_case_id}`, r); };
   try { keep(await readValueRows(req, warehouse_id, parts.join(' UNION ALL '))); } catch (err) {
-    if (!PM_ERROR.accessDenied(err)) throw err;
+    if (!noBaseline(err)) throw err;
     for (const part of parts) {
-      try { keep(await readValueRows(req, warehouse_id, part)); } catch (one) { if (!PM_ERROR.accessDenied(one)) throw one; }
+      try { keep(await readValueRows(req, warehouse_id, part)); } catch (one) { if (!noBaseline(one)) throw one; }
     }
   }
   return out;
