@@ -11,3 +11,4 @@ REQ-489 WALK-FAIL-RETRY run 1100709978285602 (my-aws) failed as a submission err
 REQ-489_desktop PASS build 92c9a45ed, App https://inspire-c98-q489-7474654331476930.aws.databricksapps.com, 1440x900, walk run 412802022508177 (my-aws), Runs card value box, Results header and disclaimer checked, 0 console errors, 0 4xx/5xx, shot shots/REQ-489_desktop.png in /Workspace/Users/amr.ali@databricks.com/walks/q489r5_20261218T162737Z
 REQ-489_laptop PASS build 92c9a45ed, same App, 1280x800, walk run 412802022508177 (my-aws), 0 console errors, 0 4xx/5xx, shot shots/REQ-489_laptop.png in the same folder
 D-33 cleanup done on my-aws: deleted App inspire-c98-q489, workspace folder c98q489, walk folders q489r1_20261218T154611Z, q489r1b_20261218T155004Z, q489r2_20261218T155711Z, q489r3_20261218T160524Z, q489r4_20261218T161958Z, q489r5_20261218T162737Z (listing confirms none remain). Nothing refused.
+DONE 5136adee1
