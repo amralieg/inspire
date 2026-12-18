@@ -1,0 +1,4 @@
+REQ-077 FIXED c9bb11549 origin/dev already satisfies the row: ba5883d46 (2026-11-13, in dev) makes a documents-only run read the saved catalog (json_file_path), skip use-case generation, write beside the catalog (documents_base_folder, no nested business folder) and attach to the existing session row (generation_path untouched). tests/unit/rc14_documents_test.py 6 passed on c9bb11549. The row's FAIL evidence (rc.8 walk, 2026-11-12) predates ba5883d46.
+Live proof setup: scratch App inspire-c98-q077 on my-adp, release v1.6.2-rc.9 dry-run build of c9bb11549, installer run 1089825059277387 SUCCESS, App RUNNING; fixture schema maf_semantic_smoke.c98q077_fix (3 tables) granted to the App SP.
+Walk start phase submitted: run 59340479550389 (journey.mjs --phase start).
+WAITING 59340479550389 my-adp read the start-phase result for the session id, then run the no-docs Discover to completion and journey_docs.mjs --session <id>
