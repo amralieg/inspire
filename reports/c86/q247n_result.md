@@ -3,4 +3,4 @@ REQ-247 1440x900 BLOCKED not walkable: the acceptance is the output of a full Ge
 REQ-247 1280x800 BLOCKED not walkable, same reason.
 REQ-247 CODE PASS origin/dev 86ad7a2fa: app/agent/tests/unit/rc2_fix_join_scope_test.py 4 passed (pytest, run locally). Join to a table the Genie Agent does not hold still fails (covered by the test).
 No App, job, dashboard or Genie space created, nothing to delete (D-33). No code change on this branch.
-DONE 86ad7a2fa
+DONE 52d91669d
