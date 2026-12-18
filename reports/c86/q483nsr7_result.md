@@ -30,4 +30,8 @@ REQ-483-B05-1440x900 PASS Open MVP page (/#/build/1797622973816429651/AI019UC001
 REQ-483-B06-1440x900 FAIL walker expects Dashboard and Alert assets green ("not green: Dashboard, Alert"; seen Dashboard 0, Alert 0 Ready (1)); the default MVP never builds a dashboard (implementWizard.js dashboard:false), decided test mvpChecks.test.mjs unchanged; not a read error; shot B06_mvp_assets_green_desktop_light.png
 q483nsr7: laptop walk submitted: run 804135261997240 on my-uae, results /Workspace/Users/amr.ali@databricks.com/walks/q483nsr6_laptop/q483nsr7_20261218T210959Z. No other job of App SP c9953ad9-02b6-4064-8af7-6095311418d5 was active at submit.
 D-33 cleanup still owed: App inspire-c98-q483ns, workspace folder c98q483ns, installer job, schema inspire_walk_uae2.q483ns_own, Discover and MVP jobs, the MVP App (inspire-live-walk-commerce-2) and Genie space, walk folders q483nsr1_* to q483nsr7_*, q483nsr6_desktop, q483nsr6_laptop.
-WAITING 804135261997240 my-uae when TERMINATED: read results.json (B04-B06 laptop rows) in the results folder above, record rows, then D-33 cleanup
+q483nsr7: laptop run 804135261997240 TERMINATED:SUCCESS on my-uae, results /Workspace/Users/amr.ali@databricks.com/walks/q483nsr6_laptop/q483nsr7_20261218T210959Z, same build and App.
+REQ-483-B01-1280x800 PASS Review list shows Build MVP; 0 console errors, 0 4xx/5xx; shot B01_list_build_mvp_laptop_light.png
+REQ-483-B04-1280x800 PASS Open MVP offered; shot B04_open_mvp_laptop_light.png
+REQ-483-B05-1280x800 PASS MVP page "1 of 1 MVP ready", 1 Genie Agent, 1 App, no "cannot read" text; shot B05_mvp_page_data_laptop_light.png
+REQ-483-B06-1280x800 FAIL same walker expectation as desktop (Dashboard, Alert not built by default MVP; Alert shows Ready (1)); not a read error; shot B06_mvp_assets_green_laptop_light.png
