@@ -2,6 +2,8 @@
 // Usage: --session <id> [--uc <title; default: first use case whose row says forecast>]. Steps the wizard to its last step (never starts a build), records every First run line per step.
 import { checks, main } from './rowwalk.mjs';
 export const FIRST_RUN_LINE = /First run[^\n]*/gi;
+// The Review step lays a summary row out as label, newline, value ("First run\n88,382 records ..."); a line regex stops at the label.
+export const reviewFirstRun = (text) => [...String(text).matchAll(/^First run[ \t]*\n[ \t]*([^\n]+)/gim)].map((m) => `First run: ${m[1].trim()}`);
 export const countsOf = (s) => (String(s).match(/\d[\d,]*(?=\s+(?:records?|rows?))/gi) || []).map((n) => Number(n.replace(/,/g, '')));
 // Pure: lines per step -> failures. wizard = lines from the First run step/fold, plan = lines from the Version plan / scope text.
 export function compare(wizard, plan) {
@@ -41,7 +43,7 @@ export const spec = {
       a.steps.push(text.replace(/\n+/g, ' / ').slice(0, 1500));
       const isLast = await final.count();
       for (const m of text.match(FIRST_RUN_LINE) || []) (/Version|plan|Builds|Changes/i.test(text.split(m)[0].slice(-200)) && isLast ? a.plan : a.wizard).push(m);
-      if (isLast) { a.planText = text; break; }
+      if (isLast) { a.planText = text; a.plan.push(...reviewFirstRun(text)); break; }
       const n = dlg.getByRole('button', { name: /^Next/ });
       for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
       if (!(await n.count())) break;
