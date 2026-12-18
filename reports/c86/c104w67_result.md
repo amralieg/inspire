@@ -12,4 +12,7 @@ Build: dry-run v1.6.2-rc.9 of branch head f3d5c064c (leak scan 0 hits). Install:
 
 Lines added/removed: src 0/0, tests 0/0.
 
-INSTALLING: installer run pending
+Install: installer run 103371029643700 submitted on my-gcp for App inspire-c98-c104w67 (build v1.6.2-rc.9 dry-run of f3d5c064c).
+Created so far (D-33 cleanup owed): App inspire-c98-c104w67, schema amrali_wwi.c98_c104w67_src, workspace folder c98c104w67/v1.6.2-rc.9-dry.
+Rows 796-800: NOT yet walked (no PASS/FAIL claimed).
+WAITING 103371029643700 my-gcp when the installer run ends: confirm App RUNNING and setup wizard skipped, start one Discover in the UI on amrali_wwi.c98_c104w67_src (write WAITING with its run id), walk rows 796-800 at 1440x900 and 1280x800, then D-33 cleanup (App, schema, folder) and DONE
