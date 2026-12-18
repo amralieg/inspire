@@ -4,7 +4,7 @@
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, useCaseIds, submitOnFreeUseCase } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
 
 const a = args();
 const out = a.out;
@@ -23,7 +23,7 @@ async function api(method, path, body) {
 const until = async (what, fn, ms = MAX_MS) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`); await sleep(15000); } };
 const fail = (...f) => ({ failures: f });
 
-const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, version: 0 };
+const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.warehouse, tables: String(a.tables || '').split(',').filter(Boolean), appName: `lifecycle-${Date.now().toString(36)}`, business: a.business || `Lifecycle check ${Date.now().toString(36)}`, version: 0 };
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
@@ -45,7 +45,7 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: a.business, db: ctx.db, tables: ctx.tables, out: a.out, warehouse: ctx.wh })), (p) => api('GET', p));
+    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: a.out, warehouse: ctx.wh })), (p) => api('GET', p));
     if (!l.ok || !l.json.run_id) {
       const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${TOKEN}` } }).then((r) => r.text()).catch(() => '');
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));
@@ -55,16 +55,16 @@ const handlers = {
     return { failures: run.result_state === 'SUCCESS' ? [] : [`run ${l.json.run_id} ${run.life_cycle_state}/${run.result_state}: ${run.state_message || ''}`], asserted: ['runLaunched', 'runSuccess'], detail: `run ${l.json.run_id}` };
   },
   async 'L03-goals'() {
-    const s = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); const list = r.json.sessions || []; return list.length ? list : null; }, 300000);
-    ctx.session = ctx.session || String((s[0] || {}).session_id || '');
-    const sess = await api('GET', `/api/inspire/session?${dbq()}`);
+    const own = await until('discovery session', async () => { const r = await api('GET', `/api/inspire/sessions?${q({ inspire_database: ctx.db, warehouse_id: ctx.wh })}`); return ownSession(r.json.sessions, ctx.business); }, 300000);
+    ctx.session = ctx.session || String(own.session_id || '');
+    const sess = await until(`session ${ctx.session} to finish`, async () => { const r = await api('GET', `/api/inspire/session?${dbq()}`); const se = r.json.session || {}; return sessionFinished(se) ? r : null; }, 1800000).catch(async () => api('GET', `/api/inspire/session?${dbq()}`));
     const ucs = await api('GET', `/api/inspire/usecases?${dbq()}`);
     const n = (ucs.json.usecases || ucs.json.use_cases || (Array.isArray(ucs.json) ? ucs.json : [])).length;
     ctx.ucs = useCaseIds(ucs.json);
     ctx.uc = ctx.uc || firstUseCaseId(ucs.json);
     const f = [];
     const se = sess.json.session || {};
-    if (!(Number(se.completed_percent) >= 100 || /ready|complete|finished/i.test(String(se.processing_status)))) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);
+    if (!sessionFinished(se)) f.push(`session ${ctx.session} not finished: ${se.processing_status} ${se.completed_percent}%`);
     if (!n) f.push(`session ${ctx.session} has no use cases`);
     return { failures: f, asserted: ['sessionFinished', 'useCasesFound'], detail: `session ${ctx.session}, ${n} use cases` };
   },

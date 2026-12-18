@@ -128,3 +128,17 @@ test('REQ-800: lifecycle.mjs builds through submitOnFreeUseCase and follows the 
   assert.match(src, /submitOnFreeUseCase\(/);
   assert.match(src, /followLaunch\(await api\('POST', `\/api\/inspire\/implement\/submit/);
 });
+test('REQ-800: L03 takes the walk\'s own discovery session by its business name and waits until it is finished', async () => {
+  const { ownSession, sessionFinished } = await import('../lifecyclePlan.mjs');
+  const list = [{ session_id: 1, business_name: 'Other walker', processing_status: 'running', completed_percent: 1 }, { session_id: 2, business_name: 'Lifecycle check abc', processing_status: 'done', completed_percent: 100 }];
+  assert.equal(String(ownSession(list, 'Lifecycle check abc').session_id), '2');
+  assert.equal(ownSession(list, 'Lifecycle check zzz'), null);
+  assert.equal(ownSession([], 'x'), null);
+  assert.equal(sessionFinished({ processing_status: 'done', completed_percent: 100 }), true);
+  assert.equal(sessionFinished({ processing_status: 'running', completed_percent: 1 }), false);
+  assert.equal(sessionFinished({ processing_status: 'failed', completed_percent: 40 }), true);
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8');
+  assert.match(src, /ownSession\(/);
+  assert.doesNotMatch(src, /s\[0\] \|\| \{\}\)\.session_id/);
+});

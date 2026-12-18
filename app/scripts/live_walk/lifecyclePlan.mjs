@@ -100,3 +100,13 @@ export async function submitOnFreeUseCase(ids, submit) {
   }
   return { id: '', r: last, tried: '' };
 }
+
+/** The discovery session this walk started: the shared Inspire database lists every walker's sessions, so match the unique business name the walk sent, never the first row. */
+export function ownSession(list, business) {
+  return (Array.isArray(list) ? list : []).find((s) => s && String(s.business_name || '') === String(business)) || null;
+}
+
+/** A session is finished when it reports 100%, or a terminal status (done, ready, complete, finished, failed). */
+export function sessionFinished(se) {
+  return Number((se || {}).completed_percent) >= 100 || /^(done|ready|complete|completed|finished|failed)$/i.test(String((se || {}).processing_status || ''));
+}
