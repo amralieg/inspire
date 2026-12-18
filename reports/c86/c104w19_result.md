@@ -1,2 +1,9 @@
 # c104w19 result (build v1.6.2-rc.9 dry-run from origin/dev 640e9be91, install run 557161196813792 SUCCESS on my-adp, App https://inspire-c98-c104w19-7405617889454112.12.azure.databricksapps.com)
 SETUP-SKIP PASS served assets index-BWby2VSo.js/index-BHxzpTyg.css; /api/defaults envSkipsSetupWizard=true, no Setup Wizard text, 1440x900 and 1280x800, 0 console, 0 page errors, 0 4xx/5xx; walk run 491547445198196 (smoke walk run 926788888110893 also PASS home x8 viewport/theme)
+REQ-1159 BLOCKED (pending) needs a discovery session and Build MVP (C80-MVPAPP-500 check R03/R04); discovery launch walk run 59105555254629 submitted on my-adp (journey.mjs --phase start, 3 tables of the fixture schema, grants given to the App SP and walk SP)
+REQ-1171 BLOCKED (pending) needs a built MVP for REQ-045/046/047 vibe checks; same session as REQ-1159
+REQ-1179 BLOCKED (pending) needs the Documents panel of a finished use case (infographic listed by name); same session
+REQ-1168 BLOCKED (pending) the row is a decided-test env-wait change (c32Stab2, hostedRun) plus REQ-044 Genie-off plain text; no UI surface, proof is the serverless suite run, not yet run; local node --test not possible (no backend deps on this worker)
+REQ-1175 BLOCKED (pending) governor fleet message (14 live sessions, W03 PASS run id), no App surface; the W03 proof is journey W03 of run 59105555254629
+Created and to delete before DONE (D-33): App inspire-c98-c104w19, installer job runs, walk jobs, schema amrali_semunity._inspire (installer's own) is shared and stays; grants to the App SP on the fixture schema.
+WAITING 59105555254629 my-adp when it ends: fetch results.json from workspace folder c98c104w19/walks/c104w19jstart2_20261218T200756Z, record W03/launch rows, then journey --phase review --session <id> --wait, journey_docs.mjs --session <id> (REQ-1179), mvp.mjs (REQ-1159/1171), rewrite rows above, D-33 cleanup, DONE
