@@ -17,7 +17,10 @@ export const spec = {
     if (await recalc.count()) await recalc.click();
     const btn = d.getByRole('button', { name: 'Calculate now', exact: true });
     await btn.waitFor({ timeout: 30000 });
-    a._firstPageNow = await btn.isEnabled();
+    // The button is off while go/inspire reads the data (its title says so); the row is that it turns on, on the first page, with no step taken.
+    await d.locator('[data-wizard-page="data"]').waitFor({ timeout: 30000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog] button')].some((b) => b.textContent.trim() === 'Calculate now' && !b.disabled), null, { timeout: 60000 }).catch(() => {});
+    a._firstPageNow = await btn.isEnabled() && await d.locator('[data-wizard-page="data"]').count() > 0;
     await btn.click();
     await d.locator('[data-wizard-page="save"]').waitFor({ timeout: 60000 });
     await d.locator('[data-save-total]').filter({ hasText: /\$/ }).waitFor({ timeout: 30000 }).catch(() => {});
