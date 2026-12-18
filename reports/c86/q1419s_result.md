@@ -10,4 +10,4 @@ REQ-1419 FIXED-ON-DEV a1318506b NOT-WALKABLE. Both follow-ups of the fix1410 rev
 - Ledger note: the row text says Low and "not in RC scope" but its severity column says High; the coordinator should reconcile the row.
 - D-33: no App, job, alert, dashboard or Genie space was created; nothing to delete.
 
-DONE 62f3cca7b
+DONE 9400074c6
