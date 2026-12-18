@@ -9,6 +9,13 @@ export const slug = (s) => String(s || 'input').toLowerCase().replace(/[^a-z0-9]
 // REQ-476: one hours_saved input; no "before/after hours" pair and no "starting figure" wording may come back.
 export const HOURS_BAD = /hours before|hours after|starting figure/i;
 export const isHoursSaved = (label) => /hours saved/i.test(label);
+// REQ-476: what Playwright checks before fill (visible, enabled, editable, stable, not covered), as one log line.
+export const actionLine = (f) => `actionability: visible=${f.visible} enabled=${f.enabled} editable=${f.editable} readOnly=${f.readOnly} box=${f.box ? `${Math.round(f.box.width)}x${Math.round(f.box.height)}@${Math.round(f.box.x)},${Math.round(f.box.y)}` : 'none'} covered_by=${f.coveredBy || 'nothing'}`;
+export async function actionFacts(el) {
+  const f = await el.evaluate((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); const cs = getComputedStyle(e);
+    return { readOnly: e.readOnly, enabled: !e.disabled, coveredBy: top && top !== e && !e.contains(top) ? `${top.tagName.toLowerCase()}${top.id ? '#' + top.id : ''}.${String(top.className).slice(0, 60)}` : '', cssVisible: cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0', pe: cs.pointerEvents }; }).catch(() => ({}));
+  return { ...f, visible: await el.isVisible().catch(() => false), editable: await el.isEditable().catch(() => false), box: await el.boundingBox().catch(() => null) };
+}
 export const rowId = (label, seen) => { let id = `VI_${slug(label)}`; let n = 1; while (seen.has(id)) id = `VI_${slug(label)}_${++n}`; seen.add(id); return id; };
 
 async function run() {
@@ -51,7 +58,9 @@ async function run() {
           if (HOURS_BAD.test(key)) r.failures.push(`forbidden wording in input label: ${key}`);
           await el.scrollIntoViewIfNeeded();
           if (await el.isEditable().catch(() => false)) {
-            await el.fill('7'); await el.blur(); await page.waitForTimeout(800);
+            const line = actionLine(await actionFacts(el)); console.log(`${rowId(label, new Set())} ${viewport} ${line}`); r.actionability = line;
+            try { await el.fill('7', { timeout: 20000 }); } catch (e) { r.failures.push(`${String(e.message).split('\n')[0].slice(0, 150)} | ${line} | after: ${actionLine(await actionFacts(el))}`); throw new Error('fill failed'); }
+            await el.blur(); await page.waitForTimeout(800);
             if ((await el.inputValue()) !== '7') r.failures.push(`typed 7, input shows ${await el.inputValue()}`);
           } else r.note = 'read-only on this page';
           if (await dlg.locator('[role=alert]').count()) r.failures.push(`error alert: ${(await dlg.locator('[role=alert]').first().innerText()).slice(0, 150)}`);
