@@ -4,4 +4,4 @@ REQ-593a PASS tests (local, node --test, origin/dev tip): backend/test/req593aAl
 REQ-593a NOT-RUN scripts/live_walk/test/walk593a.test.mjs: fails to load, module 'playwright' is not installed on this builder Arclet (environment, not a code failure); coordinator CI on serverless covers it.
 REQ-593a NOT-WALKED live walk: no code change in this row; dev already carries the live-walk row (walk593a.mjs, walk593refusal.mjs).
 No new test added: existing tests above already carry the must-fail and must-keep cases. No App, job, alert, dashboard or Genie space created. No app or agent change, so no notebook or frontend rebuild.
-DONE 9cf5f9fed8b14d2d648370ec985dd2d058524e97
+DONE 4dea070f1dd0f45abd7501d76107a8bafd8b3642
