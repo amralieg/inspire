@@ -134,6 +134,11 @@ async function wizard(ctx, launchRun) {
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
+    if (a.instructions) { // REQ-613: type the generation instruction in More settings, Goals, before Start
+      await page.locator('[data-wiz-advanced] summary').click(); await page.waitForTimeout(800);
+      await page.getByRole('button', { name: 'Goals', exact: true }).click().catch(() => {});
+      await page.locator('textarea[placeholder^="Focus on fraud"]').fill(String(a.instructions)); meta.instructions = String(a.instructions);
+    }
     const n = await page.getByRole('checkbox', { name: /^Run / }).evaluateAll((l) => l.filter((x) => x.checked).length);
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
