@@ -33,7 +33,9 @@ export const spec = {
       const nav = foot.getByRole('button', { name: cur > story ? /^Back$/ : /^Next$/ }).first();
       await nav.waitFor({ state: 'visible', timeout: 120000 });
       await page.waitForFunction((el) => !el.disabled, await nav.elementHandle(), { timeout: 120000 }).catch(() => {});
-      await nav.click({ timeout: 30000 }).catch((e) => { console.log('CLICKFAIL', String(e.message).slice(0, 1500)); throw e; });
+      // The saved value can load after the first read and move the dialog (Kinds to Terms) while Next is disabled: a failed press re-reads the stepper and steers again instead of aborting.
+      const pressed = await nav.click({ timeout: 15000 }).then(() => true, (e) => { console.log('CLICKFAIL', String(e.message).slice(0, 600)); return false; });
+      if (!pressed) continue;
       await page.waitForFunction((p) => { const e = document.querySelector('[role=dialog] [data-wizard-page]'); return document.querySelector('[role=dialog] [role=alert]') || (e && e.getAttribute('data-wizard-page') !== p); }, at, { timeout: 120000 });
     }
     await fold.first().waitFor({ state: 'attached', timeout: 30000 });
