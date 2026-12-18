@@ -29,3 +29,4 @@ B02_open@1280x800 laptop 860667831468525 q443r4laptop_20261218T154018Z 716 PASS 
 B03_end@1280x800 laptop 860667831468525 q443r4laptop_20261218T154018Z 716 PASS run , run ends at '4 of 4 calculated' and Dismiss clears the bar, 0 console errors, no 4xx/5xx, screenshot /Workspace/Users/amr.ali@databricks.com/walks_q443r1//shots/B03_end__light.png, App https://inspire-c98-q443-7405617889454112.12.azure.databricksapps.com
 REQ-443 PASS live on my-adp: the Run-in-background value bar works at 1440x900 and 1280x800 (B01-B03 PASS both viewports); no walk-script fault found, no code change needed.
 D-33 cleanup done on my-adp: deleted App inspire-c98-q443, workspace folders c98q443 and walks_q443r1 (all walk results); no leftover jobs, alerts, dashboards or Genie spaces; nothing refused. Local exports only under the builder's own folder.
+DONE ab7ccdd90
