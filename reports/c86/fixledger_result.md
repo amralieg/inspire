@@ -7,3 +7,4 @@ Tests: app/agent/tests/unit/ledger_state_token_test.py: test_row_without_token_f
 Known: ledger_leak_gate_test.py::test_check_mode_exits_zero_on_the_committed_files now FAILS until the coordinator republishes the ledger (the committed file still has 1523 tokenless rows); I did not edit that test or the ledger.
 Judgement calls: legacy "Done"/"DECIDED"/"DECISION" map to DONE, "Not Done" to OPEN, "In Progress" to BUILDING; an open kinds row that records DONE keeps DONE (literal brief). The demo used no kinds file (none available here), so the kinds path is covered by the unit test only.
 Gates: noCompanyNames 11/11, notebook cmp ok, bundle leaves no diff. No UI change; no walk, App, job or install needed.
+DONE a02619184
