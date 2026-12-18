@@ -1,0 +1,2 @@
+REQ-1124 FIXED-ON-DEV scratch/c98_q1124 0ff89ebb9 Row cause (old-install MVP Apps 500 on /api/app, missing requests module) is fixed on origin/dev by 6dbc404f1 (generated App shell uses the standard library; test in app/agent/tests/unit/v141_app_shell_test.py). Closing grep: no `import requests` under app/agent/agent/app_shell. Local pytest unavailable on this worker; the coordinator CI run covers the test. Live proof (fresh install from dev, build an MVP, GET /api/app 200) in progress on my-aws.
+WAITING none my-aws build wheels then install scratch App inspire-c98-q1124
