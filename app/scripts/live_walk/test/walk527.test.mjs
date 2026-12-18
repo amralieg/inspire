@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { dryRunSuite, expectOn } from './dryRun.mjs'; import { spec, MAX_STOPS } from '../walk527.mjs';
+import { dryRunSuite, expectOn } from './dryRun.mjs'; import { spec, MAX_STOPS, withOnboard } from '../walk527.mjs';
 // Fixture App: a Make it yours dialog of 3 questions, then a tour of N stops, then a Settings group of 3 selects.
 const page = ({ questions = 3, stops = 3, group = true, extra = '' } = {}) => `
 <div id=app><p>Signals to decide: open the next record, review the figures and decide what to do with each item in the list below today.</p><button data-tour="settings" onclick="document.getElementById('menu').hidden=false">Me</button><div id=menu hidden><button role=menuitem onclick="document.getElementById('g').hidden=false">Settings</button></div>
@@ -17,3 +17,4 @@ dryRunSuite(test, assert, spec, page(), [
   ['the page scrolls sideways', page({ extra: '<div style="width:3000px;height:5px"></div>' })],
 ], a);
 test('REQ-543: a tour of exactly 5 stops passes', async () => { assert.deepEqual(await expectOn(spec, page({ stops: 5 }), a), []); });
+test('REQ-543: the walk URL lets the tour open in an automated browser', () => { const u = new URL(withOnboard('https://x/app/#/home')); assert.equal(u.searchParams.get('onboard'), '1'); assert.equal(u.searchParams.get('tour'), 'auto'); });
