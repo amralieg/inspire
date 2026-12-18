@@ -54,8 +54,8 @@ for (let i = 0; i < 6 && !(await steps()).includes('data'); i++) {
   if (await next.count() && await next.first().isEnabled().catch(() => false)) { await next.first().click().catch(() => {}); await settle(page, 1500); } else break;
 }
 st = await steps(); txt = await bodyText();
-const find = /Find suitable data for me/i.test(txt); const choose = /I'll choose it myself/i.test(txt);
+const find = /(Find suitable data for me|Let go\/inspire find suitable data)/i.test(txt); const choose = /(I'll choose it myself|Let me choose)/i.test(txt);
 const advice = /production catalogs only/i.test(txt);
-await row('S05_data_step', 'the Data step offers Find suitable data for me and I\'ll choose it myself, and advises production catalogs only', m, find && choose && advice,
+await row('S05_data_step', 'the Data step offers the find-suitable-data and choose-yourself options (REQ-587 labels "Let go/inspire find suitable data" and "Let me choose"), and advises production catalogs only', m, find && choose && advice,
   `steps ${st.join(',')}; find ${find}; choose ${choose}; advice ${advice}`);
 res.save(); await context.close(); await browser.close();
