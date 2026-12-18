@@ -89,3 +89,5 @@ REQ-288-batch laptop 1280x800 FAIL: Recent changes opened, still "Loading the ch
 REQ-288-row laptop 1280x800 FAIL: locator.click Timeout 20000ms, no merge produced
 REQ-288-drawer laptop 1280x800 FAIL: locator.click Timeout 20000ms
 Not proven by this run: Unmerge from a row or the drawer (no merge was ever created on this data); a second walk after Accept produces a merge, and a laptop re-run with a longer load wait, would be needed.
+D-33 deleted on my-aws: Apps inspire-live-walk-franchise and inspire-c98-wkc3br4 (both DELETING at last check), job "go/inspire - MVP - AI007UC001 Detect Duplicate Franchise Records - v1", schema amr_ali_cat_02.c98_wkc3br5_fx, workspace folders c98wkc3br3, c98wkc3br4, c98wkc3br5-walks, c98wkc3br7-walks, c98wkc3br9-walks, c98wkc3br10-walks. No delete was refused. Installer release folder under c98wkc3br4 went with its folder.
+Only 1 of 8 rows is PASS (REQ-288 batch Undo, desktop); the rest need a fresh install and a merge-producing walk, which the coordinator should dispatch as its own lane (this lineage has spent 11 builders on it).
