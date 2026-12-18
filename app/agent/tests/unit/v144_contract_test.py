@@ -194,6 +194,8 @@ class _EngineSpark:
         self.db = duckdb.connect()
         self.db.execute("ATTACH ':memory:' AS m")
         self.db.execute("CREATE SCHEMA m.inspire")
+        # Spark's timestamp_micros(n): the merge and the App history queries send it, DuckDB has no such function
+        self.db.execute("CREATE MACRO timestamp_micros(x) AS TIMESTAMPTZ '1970-01-01 00:00:00+00' + to_microseconds(x)")
         self.props = {}
 
     def rows(self, sql, params=None):
