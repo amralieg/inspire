@@ -3,3 +3,4 @@ REQ-643 PASS(1440x900) run 610796188717758 my-gcp, build v1.6.2-rc.9 from 92c9a4
 REQ-643 PASS(1280x800) run 514277125383979 my-gcp, same build/App: same path to review (38 tables), links 200, 0 console errors, no 4xx/5xx; shot reports/c86/shots/q643r4_REQ-643_laptop.png.
 Not proven: served asset hash vs build was not recorded by the walker, and the App is deleted (D-33), so it cannot be re-checked without a new install. origin/dev has 4 backend files changed since 92c9a45ed (implementRoutes.js, lib/sourceAccess.js and two tests), none in the find path. The earlier 403 on POST /api/run/check at 1280 did not reproduce.
 D-33: nothing created in this session; App inspire-c98-q643 and walk jobs 321803123995892, 796073658275640, 149612721403191, 96371953743261 were deleted by q643r4.
+DONE 8402053e8
