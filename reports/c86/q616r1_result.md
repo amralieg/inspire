@@ -1,0 +1,8 @@
+REQ-616 ON-DEV: fixes landed on origin/dev (4b8715de2): 8e3a0081c/d2ee0b22f value panel closes; 3fbcb85bb REQ-1466 'Open the demo' no 404 (the only FAIL row in the earlier f616 walk). No code change on this branch.
+Build: dry-run release v1.6.2-rc.6 from origin/dev 4b8715de2, scratch App inspire-c98-q616 on my-gcp, catalog c98_wk8_inst, installer run 1036671092536782.
+NOT DONE: walk616 at 1440x900 and 1280x800 (asset hash, console errors, 4xx/5xx, screenshots) after install.
+Created by me (D-33, to delete before DONE): App inspire-c98-q616, workspace folder c98q616, schema in c98_wk8_inst created by the installer.
+INSTALL: installer run 1036671092536782 TERMINATED:SUCCESS on my-gcp; no run of the App's service principal active at submit time (checked 17:40Z). App https://inspire-c98-q616-8259555029405006.gcp.databricksapps.com, build assets index-BWby2VSo.js and index-BHxzpTyg.css.
+WALKS submitted (walk616.mjs, my-gcp): desktop 1440x900 run 734996754155065 results /Workspace/Users/amr.ali@databricks.com/walks/q616r1_20261218T174041Z; laptop 1280x800 run 1008907794976682 results /Workspace/Users/amr.ali@databricks.com/walks/q616r1_20261218T174113Z.
+STILL TO DELETE (D-33): App inspire-c98-q616, workspace folder c98q616, installer schema in c98_wk8_inst, walk result folders only after rows are recorded.
+WAITING 734996754155065,1008907794976682 my-gcp when both runs are terminal, read walk.log/results from the two RESULTS folders (Haiku, 1 KB), record one row per viewport (REQ-616 PASS|FAIL with asset match, console errors, 4xx/5xx, screenshots), then delete App inspire-c98-q616, folder c98q616 and the schema, push, DONE
