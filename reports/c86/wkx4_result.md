@@ -3,4 +3,7 @@ Build: release v1.6.2-rc.9 built from origin/dev e5168e3f0 (package-for-workspac
 Install run 159864287496392 submitted on my-adp. App did not exist before (apps get: does not exist), so no job of its service principal was running.
 Created (D-33, delete before DONE): App inspire-c98-wkx4; schemas amrali_semunity.c98_wkx4_inst, c98_wkx4_stage (volume files), c98_wkx4_fx; workspace folders c98wkx4 and walks; any job, alert, dashboard, Genie space the walks create.
 Ledger note: rows REQ-229/230/232/238/241/247/1457 carry no separate ask or live-check text; the evidence column is the only description.
-Not worked: every row. WAITING 159864287496392 install result.
+INSTALL PASS: install run 159864287496392 SUCCESS; App https://inspire-c98-wkx4-7405617889454112.12.azure.databricksapps.com; smoke run 1068734518971710 L01-install PASS: served asset index-D7awpZvy.js equals the built frontend/dist index, agent v1.6.2-rc.9, /api/defaults envSkipsSetupWizard true, /api/health 200.
+Fixture: amrali_semunity.c98_wkx4_fx.customers (2000 rows), orders (20000), products (25), neutral generated data; USE SCHEMA + SELECT granted to the walk SP and the App SP.
+Discovery start run 314763709673464 submitted (journey --phase start).
+Not worked: every REQ row so far (needs the discovery session and an MVP build).
