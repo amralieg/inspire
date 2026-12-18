@@ -10,15 +10,18 @@ export const spec = {
     await page.waitForTimeout(2000);
     this.seen.startBody = await page.locator('body').innerText();
     await page.getByRole('button', { name: 'Get Started', exact: true }).first().click({ timeout: 20000 }).catch(() => {});
-    await page.waitForTimeout(3000);
+    // The list shows "Loading your runs" first: wait for the cards, then for a card with its value box (a run with no value shows none).
+    await page.locator('[data-run]').first().waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
+    await page.locator('[data-run] [data-run-value-box]').first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
     this.seen.runsBody = await page.locator('body').innerText();
     this.seen.runs = await page.locator('[data-run]').count();
     this.seen.runBoxes = await page.locator('[data-run] [data-run-value-box]').count();
     this.seen.disc = await this.disclaimers(page);
-    const sid = this.seen.runs ? await page.locator('[data-run]').first().getAttribute('data-run') : null;
+    const withValue = page.locator('[data-run]:has([data-run-value-box])');
+    const sid = this.seen.runs ? await (this.seen.runBoxes ? withValue : page.locator('[data-run]')).first().getAttribute('data-run') : null;
     if (sid) {
       await page.goto(`${page.url().split('#')[0]}#/results/${sid}`, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(6000);
+      await page.locator('[data-run-value-box]').first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
       this.seen.results = { sid, header: await page.locator('[data-run-value-box]').count(), body: await page.locator('body').innerText(), disc: await this.disclaimers(page) };
     }
     this.seen.assets = await page.evaluate(async () => {
