@@ -47,7 +47,12 @@ export const spec = {
     let done = btn(page, 'Mark done');
     if (!await done.count()) { done = page.locator('[data-focus-decide] button').first(); a.decideLabel = (await done.innerText().catch(() => '')).split('\n')[0].trim(); }
     if (await done.count()) {
+      const keyOf = () => page.locator('[data-focus-item]').first().getAttribute('data-key').catch(() => null);
+      a.keyBefore = await keyOf(); const netAt = net.length;
       await done.click(); await page.waitForTimeout(800);
+      a.trace = [];
+      for (const ms of [0, 700, 1500, 3000]) { await page.waitForTimeout(ms); a.trace.push({ ms, count: await count(page), key: await keyOf(), alert: (await page.locator('.focus-note[role=alert]').first().innerText().catch(() => '')).slice(0, 120) }); }
+      a.actNet = net.slice(netAt).filter((e) => e.m !== 'GET' || /records|summary|counter/.test(e.p)).map((e) => `${e.m} ${e.p.slice(0, 60)} ${e.s} ${(e.p.includes('act') ? e.body : '').slice(0, 160)}`);
       // A choice that needs a note (assign, reason, snooze date) opens a form first (Focus.jsx Decide); fill it and confirm, which is what a person does.
       const form = page.locator('[data-focus-note]');
       if (await form.count()) {
@@ -69,7 +74,7 @@ export const spec = {
     // The Open tab drops a decided record, so the next item is either "Item 2 of N" (kept in the queue) or "Item 1 of N-1" (left it).
     const at = (t) => (/^Item (\d+) of (\d+)$/.exec(t || '') || []).slice(1).map(Number);
     const [i1, n1] = at(a.first); const [i2, n2] = at(a.second);
-    c.ok(i2 === i1 + 1 || (i2 === i1 && n2 === n1 - 1), `Mark done did not move to the next item (${JSON.stringify(a.first)} -> ${JSON.stringify(a.second)}; clicked ${JSON.stringify(a.decideLabel || "Mark done")}, note form ${!!a.noteForm})`);
+    c.ok(i2 === i1 + 1 || (i2 === i1 && n2 === n1 - 1), `Mark done did not move to the next item (${JSON.stringify(a.first)} -> ${JSON.stringify(a.second)}; clicked ${JSON.stringify(a.decideLabel || "Mark done")}, note form ${!!a.noteForm}; keyBefore ${a.keyBefore}; trace ${JSON.stringify(a.trace)}; net ${JSON.stringify(a.actNet)})`);
     return c.failures;
   },
 };
