@@ -167,3 +167,14 @@ def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
     # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
     names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}
     assert "jsonschema" in names
+    # REQ-1460: py shards failed with TypeError SubmitTask(max_retries) on the serverless image's older SDK; CI pins 0.112.0
+    assert {"databricks-sdk", "matplotlib"} <= names
+
+
+def test_init_git_indexes_an_extracted_snapshot_so_git_ls_files_works(tmp_path):
+    # REQ-1460: git ls-files exited 128 in v180_kinds_registry_test and reports_catalog_literal_test (snapshot has no .git)
+    import subprocess
+    (tmp_path / "a.txt").write_text("x")
+    assert ci.init_git(str(tmp_path))
+    out = subprocess.run(["git", "ls-files", "--cached"], cwd=tmp_path, capture_output=True, text=True)
+    assert out.returncode == 0 and "a.txt" in out.stdout

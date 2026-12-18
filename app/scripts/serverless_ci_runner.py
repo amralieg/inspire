@@ -24,7 +24,8 @@ SUITE_ROOT = {
     "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
-            "psycopg[binary]==3.3.6", "jsonschema==4.26.0"]
+            "psycopg[binary]==3.3.6", "jsonschema==4.26.0",
+            "databricks-sdk==0.112.0", "matplotlib==3.10.9"]
 
 
 def drop_unimportable(root, files, module, python=None):
@@ -116,6 +117,16 @@ def run(cmd, cwd, env=None):
     return p.returncode, p.stdout
 
 
+def init_git(root):
+    """REQ-1460: the snapshot is a tarball without .git, so tests that run `git ls-files` exit 128. Index the extracted tree."""
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"]):
+        code, out = run(cmd, root)
+        if code:
+            print("git setup failed: " + out[-500:])
+            return False
+    return True
+
+
 def main(sha, suite, shard, files_globs, snapshot):
     i, n = parse_shard(shard)
     work = tempfile.mkdtemp(prefix="inspire_ci_")
@@ -126,6 +137,7 @@ def main(sha, suite, shard, files_globs, snapshot):
     with tarfile.open(local) as tf:
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
+    init_git(root)
     use = suite
     if suite in ("backend", "shell", "frontend") and not shutil.which("node"):
         print("node not available on serverless: running the python shard %d/%d instead of the %s suite" % (i, n, suite))
