@@ -10,4 +10,5 @@ REQ-567 PASS REQ-620_R02 desktop and laptop: Generate docs wizard Overall scope 
 REQ-567 PASS REQ-620_R03 desktop and laptop: Each use case scope offers docx, infographic, pdf, pptx, xlsx, planned names list infograph and catalog, button "Generate 19 files"; clicks: Documents for: Each use case, Next x9; same run 844506425627330, 0 console errors, no 4xx/5xx; shots REQ-620_R03_*
 REQ-567 INFRA-NOTE served-asset-hash check: recorded by q567r1sr3 before this walk (index-BWby2VSo.js, index-BHxzpTyg.css, ImplementWizard-DhFHSPka.css, same installed build 05e54cec7); not re-checked after the walk because App inspire-c98-q567 and the folders were already deleted when q567r1sr5 started.
 REQ-567 CLEANUP (D-33) verified on my-aws by q567r1sr5: App inspire-c98-q567 absent (apps get: does not exist or is deleted); workspace folders c98q567r1s, c98q567r1sr1, c98q567r1sr2walks, c98q567r1sr3walks, c98q567r1sr4walks absent. Nothing deleted by this session.
-DONE 9707271e2
+REQ-567 CLEANUP-SCHEMA scan of every my-aws catalog for a schema containing q567 found none.
+DONE 393158427bb2984f978fd9a7d9a5a363cdda7bd7
