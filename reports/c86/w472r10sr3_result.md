@@ -51,4 +51,4 @@ REQ-472f PASS laptop: Advanced, Value filter all/calculated/not_calculated; opti
 REQ-472f FAIL desktop: counts all 9, calculated 4, not_calculated 0 (4+0 != 9). The filter is a plain partition (ResultsPage.jsx:778 isCalculated), so a walker read before the list re-rendered is likely; unproven either way. First files: app/scripts/live_walk/walk472abdef.mjs:48-52 (settle 1500 ms before counting), then ResultsPage.jsx:778.
 D-33 cleanup done on my-aws: App inspire-c98-w472r10 (DELETING), schema amr_ali_cat_02.c98_w472r10_fx, workspace folders c98w472r10 and walks_w472r10. Not deleted: installer schemas in amr_ali_cat_02 (cannot tell which are this chain's among many owned by others; destructive, left for Amr).
 Not worked on: a fixed walker and a named-business re-walk for b, a laptop re-walk for a, a desktop re-walk for f (no App left).
-DONE cfe88c7ab
+DONE 481728de1
