@@ -1,0 +1,21 @@
+// REQ-516: each Review row is the compact old card and a row click opens the side reader. Usage: --session <finished Discover run id>.
+import { checks, main } from './rowwalk.mjs';
+export const spec = {
+  id: 'REQ-516', title: 'Review list rows compact like the old card, row click opens the side reader', needs: ['session'],
+  route: (a) => `/#/review/${a.session}`,
+  async steps(page) {
+    await page.locator('[data-use-case-row]').first().waitFor({ state: 'visible', timeout: 60000 });
+  },
+  async expect(page) {
+    const c = checks();
+    const heights = await page.locator('[data-use-case-row]').evaluateAll((l) => l.slice(0, 12).map((e) => Math.round(e.getBoundingClientRect().height)));
+    c.ok(heights.length > 0, 'no [data-use-case-row] rows');
+    c.ok(heights.every((h) => h >= 60 && h <= 200), `row heights not compact (60-200px): ${heights.join(',')}`);
+    c.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'page scrolls sideways');
+    console.log('row heights', heights.join(','));
+    await page.locator('[data-row-name]').first().click();
+    c.ok(await page.locator('[data-review-reader]').first().isVisible().catch(() => false), 'row click did not open the side reader [data-review-reader]');
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
