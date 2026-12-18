@@ -1,0 +1,2 @@
+REQ-099 FIXED-ON-DEV 87b49125b (ancestor of origin/dev 50e3bf94e): MoneyRule, PlanVersions, ReviewSection and ScenariosMode Save show "Saving..." while the write is open (via saving.jsx); tests added there in moneyRule.ui, saveHints, planmodes; ft21 (ca7d8ccfd) records saveHints REQ-099 passing; REQ-232 grant guard 68f3b044d also on dev. Local re-run not possible on the worker (playwright not installed); serverless CI is the proof.
+WAITING-LIVE-WALK: step 3 (my-uae install of origin/dev as inspire-c98-q099) starting.
