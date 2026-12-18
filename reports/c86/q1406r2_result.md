@@ -13,3 +13,4 @@ W09_launch PASS desktop 1440x900: run 1077784427134165 TERMINATED:SUCCESS my-uae
 W09_launch PASS laptop 1280x800: run 587606008171719 TERMINATED:SUCCESS my-uae, ttfucSeconds 216.333 vs 1200 s bar, 12 rows all PASS, 0 console errors, 0 page errors, no 4xx/5xx, no failed requests, shot shots/W09_launch_laptop_light.png under .../walks_q1406r1/q1406r1_laptop_20261218T141034Z, same assets; Discover run 90163330490269.
 REQ-1406 PASS origin/dev 92c9a45ed (scratch build v1.6.2-rc.6): first use case 237 s and 216 s vs 1200 s bar. No App code change.
 D-33 cleanup (my-uae): cancelled the two walk Discover runs (still RUNNING), deleted their jobs 68538825316340 and 365153202734358, deleted App inspire-c98-q1406, deleted workspace folder c98q1406. Kept walks_q1406r1 (evidence: screenshots, results.json). Verified after: App, both jobs and folder c98q1406 return does-not-exist.
+DONE 222c1dddc
