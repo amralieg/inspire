@@ -15,6 +15,8 @@ export const spec = {
     for (const [k, h] of [['start', '#/start'], ['review', `#/review/${a.session}`]]) { await page.goto(`${APP}/${h}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await grab(k); }
     // The Databricks AI instruction filter sits behind the Review page's Advanced button (REQ-510 L5); #/results is not a route.
     const adv = page.locator('button[aria-controls="review-more-filters"]').first();
+    // The Review toolbar renders after the session's use cases load: wait for the button, a bare count() at once sees 0 and skips the filter.
+    await adv.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
     if (await adv.count()) { await adv.click().catch(() => {}); await grab('advanced'); }
     const uc = page.locator('[role=checkbox]').first();
     await uc.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
