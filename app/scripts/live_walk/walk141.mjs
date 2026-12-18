@@ -2,6 +2,7 @@
 // Usage: --session <run id> [--uc <use case title>]. Opens Build MVP on one use case, steps Next to the Value at stake step, then walks its decisions with the step's own Next.
 import { checks, main } from './rowwalk.mjs';
 const START = /^(Re)?build MVP/i;
+const STAKE = '[role=dialog]:has([data-money-part])'; // the dialog that holds the money decisions, not the wizard dialog under it
 export const spec = {
   id: 'REQ-141', title: 'Build wizard Value at stake: aligned radios, details beside the choices, description box, currency, defaults', needs: ['session'],
   route: (a) => `/#/review/${a.session}`,
@@ -16,11 +17,16 @@ export const spec = {
       if (!(await n.count())) break;
       await n.first().click(); await page.waitForTimeout(2500);
     }
-    await dlg.locator('[data-money-part]').first().waitFor({ timeout: 20000 });
+    // The wizard's last step shows the Value of this use case box; its Calculate value / Edit button opens the Value at stake dialog (MvpValuePanel -> CalculateValueDialog).
+    if (!(await page.locator('[data-money-part]').count())) {
+      await dlg.locator('[data-mvp-value]').getByRole('button', { name: /^(Calculate value|Edit)/ }).first().click();
+      await page.waitForTimeout(2500);
+    }
+    await page.locator(STAKE).last().locator('[data-money-part]').first().waitFor({ timeout: 30000 });
     await page.waitForTimeout(6000); // the table profile pre-fills the rule
   },
   async expect(page, a) {
-    const c = checks(); const dlg = page.locator('[role=dialog]').first();
+    const c = checks(); const dlg = page.locator(STAKE).last();
     if (!(await c.visible(dlg.locator('[data-money-part]'), 'Value at stake step not reached'))) return c.failures;
     const seen = []; const parts = [];
     for (let k = 0; k < 8; k++) {
