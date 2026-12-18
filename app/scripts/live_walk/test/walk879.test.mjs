@@ -45,3 +45,24 @@ test('REQ-879: a 202 "starting" launch is followed to its settled 403 (the 202 i
   assert.equal(calls.filter((x) => x.includes('launch/L1')).length, 3);
   assert.deepEqual(await spec.expect(), []);
 });
+test('REQ-879: --route profile asks the person-identity route (POST /api/grouping/profile), never the App-identity submit', async () => {
+  const calls = []; const real = globalThis.fetch;
+  const json = (status, j) => ({ status, json: async () => j });
+  globalThis.fetch = async (p, o) => {
+    calls.push({ p, method: o?.method || 'GET', body: o?.body ? JSON.parse(o.body) : null });
+    if (p === '/api/defaults') return json(200, { inspireDatabase: 'c.s', warehouseId: 'w' });
+    if (p.startsWith('/api/inspire/sessions')) return json(200, [{ session_id: 1 }]);
+    if (p.startsWith('/api/inspire/usecases')) return json(200, [{ id: 'U1', primary_table: 'a.b.c' }]);
+    if (p === '/api/grouping/profile') return json(403, { error: "You can't read 1 source table; ask the owner for SELECT: c.s.t." });
+    throw new Error(`unexpected ${p}`);
+  };
+  const page = { locator: () => ({ first: () => ({ waitFor: async () => {} }) }), evaluate: (fn, arg) => fn({ ...arg, followMs: 1 }) };
+  try { await spec.steps(page, { unreadable: 'c.s.t', route: 'profile' }); } finally { globalThis.fetch = real; }
+  assert.ok(!calls.some((c) => c.p === '/api/inspire/implement/submit'), 'the App-identity submit is never posted');
+  const profile = calls.find((c) => c.p === '/api/grouping/profile');
+  assert.equal(profile.method, 'POST');
+  assert.equal(profile.body.table, 'c.s.t');
+  assert.equal(profile.body.use_case_id, 'U1');
+  assert.equal(profile.body.session_id, '1');
+  assert.deepEqual(await spec.expect(), []);
+});

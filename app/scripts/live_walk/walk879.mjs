@@ -2,6 +2,7 @@
 // Usage: --unreadable <catalog.schema.table>: a table that EXISTS and the App's service principal can read, but the walk identity (the person) cannot.
 // The reverse (the walk identity reads, the App's service principal cannot) is the App-side denial: a 409 "the build cannot read a source table" by design (REQ-418), and a nonexistent table gets the 409 "missing or not readable" answer; neither is this row.
 // The result table is unique per walk and use case: a fixed name collides with a table another use case already holds (403 "already holds the results"), a refusal that comes before the table check.
+// --route profile (the walk to submit): POST /api/grouping/profile, the person-identity route that reads with the person's own token; the default route submit is App-identity and cannot refuse on the person's grants.
 // Takes the first run with a use case, swaps its primary table for that table and posts /api/inspire/implement/submit from the page;
 // a 202 'starting' is followed to its settled answer (GET /api/run/launch/:id); the refusal comes before any job is created. FAIL when the status is not 403 or the text lacks the wording (a 409 "missing" text is reported as it is).
 import { checks, main } from './rowwalk.mjs';
@@ -22,7 +23,7 @@ export const spec = {
   route: () => '/#/start',
   async steps(page, a) {
     await page.locator('[data-run]').first().waitFor({ timeout: 30000 }).catch(() => {});
-    seen = await page.evaluate(async ({ unreadable, gateSrc, stamp, followMs }) => {
+    seen = await page.evaluate(async ({ unreadable, route, gateSrc, stamp, followMs }) => {
       const gate = (status, error) => status === 409 && new RegExp(gateSrc).test(String(error || ''));
       const get = async (p) => { const r = await fetch(p); let j = null; try { j = await r.json(); } catch { /* not json */ } return { status: r.status, j }; };
       const d = (await get('/api/defaults')).j || {};
@@ -36,6 +37,14 @@ export const spec = {
         const ucs = Array.isArray(u.j) ? u.j : u.j?.use_cases || u.j?.usecases || [];
         const uc = ucs.find((x) => x.primary_table && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(x.primary_table));
         if (!uc) continue;
+        // --route profile: the person-identity route. POST /api/grouping/profile reads the table with the signed-in person's own token, so a table the person cannot read is refused 403 "ask the owner for SELECT".
+        // The submit route runs as the App's service principal (routePolicy: owners(), identity 'app'; REQ-418), so the person's grants never decide it and it accepts (200) a table only the App reads.
+        if (route === 'profile') {
+          const pr = await fetch('/api/grouping/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, session_id: String(id), use_case_id: uc.id, table: unreadable }) });
+          let pj = null; try { pj = await pr.json(); } catch { /* not json */ }
+          return { session: id, useCase: uc.id, primary: uc.primary_table, status: pr.status, error: pj?.error || pj?.message || '', unreadable: pj?.unreadable || null, listed: list.length, route };
+        }
         const swap = unreadable;
         const body = { inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, session_id: String(id), spec: {
           use_case_id: uc.id, use_case_name: uc.use_case || uc.id, config: { warehouse_id: d.warehouseId, result_table: `${d.inspireDatabase}.walk879_${stamp}_${String(uc.id).toLowerCase()}` },
@@ -52,7 +61,7 @@ export const spec = {
         return { session: id, useCase: uc.id, primary: uc.primary_table, status, error: j?.error || j?.message || '', unreadable: j?.unreadable || null, listed: list.length };
       }
       return { none: true, sessionsStatus: s.status, listed: list.length, gated };
-    }, { unreadable: a.unreadable, gateSrc: GATE.source, stamp: Date.now().toString(36), followMs: FOLLOW_MS });
+    }, { unreadable: a.unreadable, route: a.route || 'submit', gateSrc: GATE.source, stamp: Date.now().toString(36), followMs: FOLLOW_MS });
     console.log('submit probe', JSON.stringify(seen).slice(0, 600));
   },
   async expect() { return judge(seen); },
