@@ -6,3 +6,4 @@ REQ-535-1440 NOT-WALKABLE no live walk: Ask Genie (full-screen column, input, in
 REQ-535-1280 NOT-WALKABLE same reason; no 1280x800 run.
 CLEANUP (D-33): App inspire-c98-q535 deleted (state DELETING). No job named for q535 found on my-gcp. Catalog c98_wkmvp2_inst (install target, also holds other builders' schemas q569x, stage, _inspire_live_walk_*) NOT dropped: it is shared, not mine alone; skipped and listed for the coordinator.
 NOT CHECKED: whether the App service principal had a job running before the walk (no walk was submitted); the live Ask Genie rows remain unproven until a built use-case App exists.
+DONE d145b0460
