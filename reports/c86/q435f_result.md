@@ -1,0 +1,2 @@
+REQ-435 FIX walk435.mjs targeted the removed single-dialog section "Value that is not in your data"; the five parts are the wizard Kinds (REQ-544). Walk now reads the Kinds ticks; test/walk435.test.mjs fails on the old script (0 pass) and passes on the new (9 pass). App code unchanged.
+WAITING none-yet my-uae build scratch release from this branch, install scratch App, run walk435 at 1440x900 and 1280x800 (see ~/inspire_kit/README.txt)
