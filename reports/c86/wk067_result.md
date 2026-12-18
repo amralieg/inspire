@@ -1,0 +1,5 @@
+# wk067 result
+Setup: fixture table orders_ccy (USD for even order ids, EUR for odd, 5000 rows) added to the two-currency fixture schema (the existing orders table had no currency column); App service principal granted USE SCHEMA and SELECT. Start walk run 304905464453073 on build ac83b936b, App inspire-c98-wkc2: launched discovery session 1797564485177178506, discovery run 990969235315853.
+Created (D-33, delete before DONE): App inspire-c98-wkc2, schemas c98_wkc2_inst, c98_wkc2_stage, c98_wkc2_fx (incl. orders_ccy), workspace folders inspire-install-c98-wkc2, c98-wkc2-walks, c98-wk067-walks, any dbx_inspire_ai_* job.
+REQ-067 BLOCKED discovery run 990969235315853 still RUNNING; next: when SUCCESS, run review walk (journey.mjs --phase review --session 1797564485177178506) at 1440x900 and 1280x800, check value charts/KPIs per currency, then cleanup.
+WAITING 990969235315853 when TERMINATED SUCCESS: submit review walk for session 1797564485177178506, check per-currency values, Genie match, D-33 cleanup
