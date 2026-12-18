@@ -1,2 +1,2 @@
 REQ-1212 DUPLICATE c433ec946 Superseded by REQ-1201 (same walkwiz9 fresh install + READ METADATA grant) and REQ-1189 / REQ-115 (wizard skipped PASS on a fresh install). The row is a builder status relay (walkwiz9 install SUCCESS, grants confirmed, Discover walk WAITING), not a defect: it names no failing behaviour and no code site. Its one open point, "wizard-skip unproven", is closed on origin/dev by 242ff9139 (an install counts as ready only when the installer run succeeded and /api/defaults says envSkipsSetupWizard true, else it exits non-zero). No code change, no live walk, no App or job created, nothing to delete.
-DONE d8aa09a55
+DONE 4233ad622
