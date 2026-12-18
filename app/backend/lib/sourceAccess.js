@@ -16,6 +16,12 @@ function policyIsRowOrMask(policy) {
   return ROW_OR_MASK_POLICY_TYPES.includes(p.policy_type) || Boolean(p.row_filter) || Boolean(p.column_mask);
 }
 
+// REQ-418: a native row filter (ALTER TABLE SET ROW FILTER) or column mask (SET MASK) shows on the table's own info, not in the ABAC policy list.
+function tableInfoIsPolicied(info) {
+  const t = info && typeof info === 'object' ? info : {};
+  return Boolean(t.row_filter) || (Array.isArray(t.columns) && t.columns.some((c) => c && c.mask));
+}
+
 function policyPath(table, pageToken = '') {
   // include_inherited, like the build: a row filter or column mask set on the schema or catalog counts for the table.
   const query = `?include_inherited=true${pageToken ? `&page_token=${encodeURIComponent(pageToken)}` : ''}`;
@@ -104,6 +110,16 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
     return done.flat();
   }
 
+  // Whether the table carries a native row filter or column mask, read as the App; an unreadable table info is no filter (the probes report the read).
+  async function nativePolicied(req, app, table) {
+    try {
+      const resp = await dbFetch(req.dbHost, app, `/api/2.1/unity-catalog/tables/${encodeURIComponent(table)}`);
+      return resp.ok && tableInfoIsPolicied(parseExactJson((await resp.text()) || '{}'));
+    } catch {
+      return false;
+    }
+  }
+
   // { unreadable, policied }: whether the App could read the table's ABAC policies, and whether the table has a row filter or column mask.
   async function abacRead(req, app, table) {
     try {
@@ -124,7 +140,7 @@ function createSourceAccess({ executeSql, sqlResultToObjects, dbFetch, appToken 
         token = String(body.next_page_token || '');
         if (!token) break;
       }
-      return { unreadable: false, policied };
+      return { unreadable: false, policied: policied || await nativePolicied(req, app, table) };
     } catch (error) {
       logger.warn(`[SOURCE-ACCESS] the App could not read the ABAC policies of ${table}: ${redactSecrets(String((error && error.message) || error)).slice(0, 300)}`);
       return { unreadable: true, policied: false };
