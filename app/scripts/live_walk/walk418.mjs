@@ -24,7 +24,7 @@ export const spec = {
     c.ok(spec.seen?.length >= 2, `wizard stepped through only ${spec.seen?.length || 0} steps`);
     const labels = spec.seen.flatMap((s) => s.ids);
     c.ok(!labels.some((i) => /access|identity/i.test(i)), `a step id names the identity choice: ${labels.filter((i) => /access|identity/i.test(i)).join(',')}`);
-    c.ok(!spec.seen.some((s) => IDENTITY.test(s.text)), 'identity text "Who sees which rows" / per-user shown for a source with no row filter or column mask');
+    spec.seen.forEach((s, i) => { const m = IDENTITY.exec(s.text); c.ok(!m, `step ${i + 1} (${s.ids.join('>')}) shows identity text for a source with no row filter or column mask: "${m ? s.text.slice(Math.max(0, m.index - 80), m.index + 120).replace(/\s+/g, ' ') : ''}"`); });
     return c.failures;
   },
 };
