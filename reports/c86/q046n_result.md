@@ -1,0 +1,8 @@
+# q046n result (REQ-046, High)
+ON DEV: fix 4c1b652f5 (a vibe build publishes what was met and lists each unmet ask; Publish anyway removed) plus e80ada8d6 (shell_sql.exception_measure, used by shell_core.rule_finds_nothing; fixes the REQ-290 P87 all-zero Exceptions chart that caused "2 unmet asks"). Closing grep: exception_measure has one definition (shell_sql.py:6611) and one call site (shell_core.py:4770); implement_unmet_published_text is present in the bundled notebook.
+MISSING: no code. The only gap is live proof.
+LIVE WALK (1440x900, 1280x800): NOT POSSIBLE here. Eight earlier sessions (q046 to q046r8) tried: the vibe build with an unmet ask needs a built MVP version spec (ImplementPage.jsx submitSpec(nextSpecFrom(latest,...))), and the only MVP build (my-aws run 103281476685136, use case AI008UC001) ran 52 min and failed with "The use case MVP failed for AI008UC001" (model-written code errors). A fresh install plus discovery plus MVP build cannot fit the 1800 s budget or REQ-1088 (5 min). I did not repeat the failed readiness repair (REQ-1427). No App, job or asset was created by this session, so D-33 has nothing to delete.
+LOCAL TESTS: not run. pytest is not installed on this Arclet and the unittest runner cannot load the pytest-style tests; the coordinator runs the CI on serverless (v163_hold_gate_test.py, p87_zero_exception_chart_test.py are the covering tests).
+REQ-046 1440x900 BLOCKED no live walk (see above)
+REQ-046 1280x800 BLOCKED no live walk (see above)
+BLOCKED REQ-046 live walk needs a successfully built MVP version; coordinator to dispatch a build of a use case that passes, or accept serverless CI of v163_hold_gate_test.py and p87_zero_exception_chart_test.py as the evidence
