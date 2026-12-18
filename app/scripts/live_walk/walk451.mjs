@@ -30,6 +30,9 @@ export const spec = {
       const calc = foot.getByRole('button', { name: /^Calculate now$/ });
       if (cur < story && await calc.count() && await calc.first().isEnabled()) await calc.first().click();
       console.log('PAGE', i, at, 'step', cur, 'story', story);
+      // Past the story (the dialog reopens on Terms): Back lands on Kinds, whose Next stays disabled until the plan loads and the dialog then jumps back to Terms. Jump with the formula bar's Edit on "Over 3 years" (economics step), whose Next is the Value story page.
+      const eco = d.locator('[data-formula-edit][data-edit-step="economics"]');
+      if (cur > story && await eco.count()) { await eco.first().click({ timeout: 15000 }).catch((e) => console.log('ECOFAIL', String(e.message).slice(0, 300))); await page.waitForTimeout(1500); continue; }
       const nav = foot.getByRole('button', { name: cur > story ? /^Back$/ : /^Next$/ }).first();
       await nav.waitFor({ state: 'visible', timeout: 120000 });
       await page.waitForFunction((el) => !el.disabled, await nav.elementHandle(), { timeout: 120000 }).catch(() => {});
