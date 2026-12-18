@@ -1,2 +1,2 @@
 REQ-1117 DUPLICATE scratch/c98_q1117 c433ec946 same root cause and fix as REQ-1116: the Build MVP wizard "Permission Required" refusal came from the walk App service principal missing READ METADATA/USE CATALOG, which the walk grant plan (app/scripts/grant_walk_identity.py --app) now grants; merged on origin/dev in 0f84dce40 and 603d20ceb; fail-first test app/agent/tests/unit/grant_walk_identity_test.py passes (5 passed, run on this branch). Not a code bug in the wizard (ledger row says so). No live walk run: the live check belongs to the REQ-1116 Build MVP walk; nothing created, so nothing to delete (D-33).
-DONE bd37ecfe5
+DONE 8c20a2539
