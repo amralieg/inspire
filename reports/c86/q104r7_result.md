@@ -16,4 +16,4 @@ REQ-104_desktop PASS (indirect) build 503414f90 dev code, App https://inspire-c9
 REQ-104_laptop PASS 1280x800: Build custom opens the wizard, 0 submits, 0 console errors (walk 6 run 1066935296818139 laptop row; walk 7 laptop failed only because no row was left).
 D-33 cleanup on my-gcp: build run 542156965430699 cancel requested; build job 618526961212257 deleted; installer run 884964232935639 deleted; workspace folder c98q104 deleted; App inspire-c98-q104 delete requested (state DELETING at last check). Not touched: jobs of session wmvp2 (not mine).
 No product code change on this branch; REQ-104 code is already on origin/dev (see q104r1 line).
-DONE 570e99653
+DONE b56daba3a
