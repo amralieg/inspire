@@ -25,3 +25,4 @@ ABOUT-Change-1440x900 BLOCKED same NOT-FOUND, same cause
 ABOUT-Change-1280x800 BLOCKED same NOT-FOUND, same cause
 NOT-VERIFIED: served asset hash vs build was not recorded by the walk results (results.json has no hash field); install run 1074691294895789 deployed the build above.
 D-33 CLEANUP on my-uae: App inspire-c98-q1388 deleted (state DELETING, delete accepted); /Workspace/Shared/inspire-ai/apps/inspire-c98-q1388 deleted (get-status: does not exist); /Users/<owner>/c98q1388 deleted (q1388r1 work folder, release v1.6.2-rc.8, walks incl. both RESULTS folders; get-status: does not exist). No jobs, alerts, dashboards or Genie spaces were created. NOT deleted: shared installer notebooks and assets/ versions under /Workspace/Shared/inspire-ai and other builders' apps/* folders (not created by this chain). Screenshots kept locally at ~/c98w/q1388r4/it/res/shots (8 files, deleted from the workspace).
+DONE df878a0707a0260b9c15958deed4774ff264e60b
