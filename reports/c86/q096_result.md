@@ -3,4 +3,4 @@ SETUP-WIZARD-SKIPPED PASS /api/defaults on the installed App returns envSkipsSet
 SERVED-ASSET PASS the App serves index-D2IlyBSx.js, the same hash as app/frontend/dist/index.html of the build.
 Walk script app/scripts/live_walk/walkrunvalue096.mjs extended: asserts the defaults, rejects a "-" or "running" card state.
 D-33 cleanup: App inspire-c98-q096 deleted (state DELETING), workspace folder c98q096b and bundle folder /Workspace/Shared/inspire-ai/apps/inspire-c98-q096 deleted (listing confirms gone). No job was created (installer and walk were one-time runs), no schema found for the App. Local-only: the installer's uploaded parts were already removed by the installer.
-DONE PENDING
+DONE d228fa79e
