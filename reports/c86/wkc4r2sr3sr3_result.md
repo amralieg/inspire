@@ -29,3 +29,4 @@ REQ-178 NOT-WALKABLE no UI walk script exists (first file: app/scripts/live_walk
 REQ-518 NOT-WALKABLE same reason; no audience grant on a raw source table was seen in this fixture (grants evidence only, not a UI walk).
 D-33 cleanup done on my-uae: App inspire-c98-wkc4r2 (delete issued, state DELETING), SP c98-wkc4r2-user2 (deleted, verified absent), secret scope c98_wkc4r2_u2 (deleted, verified), schema c98_wkc4r2_fx in the no-access walk catalog (deleted, verified). No jobs or dashboards created by me remain.
 Not worked on: product fix for walker spec (a walker rewrite to check the picker and Review page is a separate row).
+DONE b22264041
