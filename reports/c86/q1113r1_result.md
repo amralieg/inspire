@@ -7,3 +7,4 @@ W05_links PASS build v1.6.2-rc.9 (dry-run of origin/dev c433ec946, served assets
 J01..W09 + M01 PASS at both viewports (12 rows each, 0 console errors, 0 page errors, no 4xx/5xx, one screenshot per row per viewport in the walk folders shots/, since deleted with the folder).
 REQ-1113 PASS origin/dev c433ec946 (fix landed earlier on dev; no new code on this branch) live walk W05_links PASS at both viewports.
 Cleanup (D-33): deleted App inspire-c98-q1113, workspace folders c98q1113walk, c98q1113 and /Shared/inspire-ai/apps/inspire-c98-q1113; no leftover jobs. Left in place: GRANT USE SCHEMA, SELECT, READ METADATA on fixture schema c93_walk1233e_fx and USE CATALOG on its catalog to the deleted App's service principal (harmless; principal gone).
+DONE 023ea3c58
