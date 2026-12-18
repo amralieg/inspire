@@ -11,3 +11,4 @@ REQ-572 q572sr3sr2: installer run 1039251650351299 SUCCESS; journey start run 51
 REQ-572 q572sr3sr3: Discover run 970048300510750 TERMINATED:SUCCESS; walk572 submitted as run 641682825036406 on my-aws, results folder /Workspace/Users/amr.ali@databricks.com/walks/q572sr3sr3_20261218T185649Z.
 REQ-572_desktop PASS 1440x900, walk run 641682825036406 my-aws, App inspire-c98-q572sr3s (build v1.6.2-rc.9 from origin/dev 4b8715de2), session 1797619487202397638, 0 console errors, no 4xx/5xx, shot shots/REQ-572_desktop.png in /Workspace/Users/amr.ali@databricks.com/walks/q572sr3sr3_20261218T185649Z
 REQ-572_laptop PASS 1280x800, same run and App, 0 console errors, no 4xx/5xx, shot shots/REQ-572_laptop.png
+D-33 cleanup: deleted App inspire-c98-q572sr3s and workspace folder c98q572sr3s on my-aws, removed ~/rcset_q572sr3s.json; no named jobs remained (installer/walk runs are one-time runs). Nothing refused.
