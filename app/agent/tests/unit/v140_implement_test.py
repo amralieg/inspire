@@ -2993,6 +2993,7 @@ def test_not_found_errors_are_recognised_and_others_are_not(agent_ns):
     coded = RuntimeError("boom")
     coded.error_code = "NOT_FOUND"
     assert found(coded)
+    assert found(RuntimeError("Path (/Workspace/x/app) doesn't exist"))  # the workspace file API wording; an App with no source folder is built afresh
     assert not found(RuntimeError("PERMISSION_DENIED")) and not found(RuntimeError("QUOTA_EXCEEDED: 50 apps"))
 
 
