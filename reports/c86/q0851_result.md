@@ -1,0 +1,2 @@
+REQ-0851 FIXED-ON-DEV b47e9f603 (infra: wait up to 30 min for App compute ACTIVE, REQ-0851/REQ-1256, in origin/dev; no further code change needed). Live proof pending: dev 4b8715de2 built as dry-run v1.6.2-rc.1, installer run 799109799145324 on my-gcp, scratch App inspire-c98-q0851, catalog c98_wk8_inst.
+WAITING 799109799145324 my-gcp when the run is SUCCESS: check App inspire-c98-q0851 is ACTIVE and walk it at 1440x900 and 1280x800 (0 console errors, no 4xx/5xx, screenshots), then delete the App, job runs and install folder (D-33) and write DONE
