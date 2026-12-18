@@ -11,6 +11,9 @@ export const spec = {
     else await page.getByRole('checkbox', { name: UC_SELECT }).first().evaluate((c) => { let e = c; for (let i = 0; i < 4 && e.parentElement; i++) e = e.parentElement; e.scrollIntoView(); });
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click({ timeout: 60000 });
     const d = page.locator('[role=dialog]'); await d.waitFor({ timeout: 30000 });
+    // REQ-771: Edit value on an already valued use case opens the summary panel (Keep / Let me add manually / Recalculate); Recalculate opens the wizard.
+    const rc = d.getByRole('button', { name: 'Recalculate', exact: true });
+    if (await rc.count()) { await rc.first().click(); await page.waitForTimeout(1500); await d.first().waitFor({ timeout: 30000 }); }
     this.reached = false;
     for (let i = 0; i < 12; i++) {
       if (await d.locator('input[type=range]:visible').count()) { this.reached = true; break; }
