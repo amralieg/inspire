@@ -1,4 +1,4 @@
 REQ-566 NOT-WALKABLE scratch/c98_q566 92c9a45ed (= origin/dev, no code change): already fixed on dev by 5056b01ad (PDF pages 202 DPI PNG, Word charts 258 DPI, index ID column no overlap), 1989de612 (infographic pages through crisp rasterPage), 84a702a16/7eb25d50b/51f59c85d/578df6740/f354646b6 (Word/PDF use case pages fill the page). Row is a visual check of downloaded PDF/Word at 200% zoom, not a UI flow; proof is the tests on dev.
 Local run on dev, app/frontend: node --test test/c28Crisp.test.mjs test/c29PageFill2.test.mjs -> 8 pass (DPI, ID column, no overlap in tiles and Word charts, transparent page white), 2 fail only with "soffice is installed" (worker has no LibreOffice): "Word (real render): every use case page is at least 75% full" and "each use case title and Methodology is exactly one section heading". Not a code failure; coordinator should run those two in serverless CI.
 Not worked on: no install, no scratch App, no screenshots, nothing created (D-33 n/a).
-DONE 92c9a45ed
+DONE 32bddec52
