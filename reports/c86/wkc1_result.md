@@ -1,13 +1,13 @@
-# wkc1 result (origin/dev ac83b936b, branch scratch/c98_wkc1)
-Setup: release files built from dev (frontend dist as committed, backend bundle, notebook bundle; assets rebuilt from the cached 1.6.2 set, tag v1.6.2-rc.9), imported to a workspace folder, installer run 172991680310381 on my-gcp for scratch App inspire-c98-wkc1 (install schema in an existing catalog). The App did not exist before the install, so no job of its service principal was running.
-REQ-420 BLOCKED not walked yet: waiting for the install run
-REQ-422 BLOCKED not walked yet: waiting for the install run
-REQ-456 BLOCKED not walked yet: waiting for the install run
-REQ-458 BLOCKED not walked yet: waiting for the install run
-REQ-460 BLOCKED not walked yet: waiting for the install run
-REQ-546 BLOCKED not walked yet: waiting for the install run
-REQ-618 BLOCKED not walked yet: waiting for the install run
-REQ-334 BLOCKED not walked yet: waiting for the install run
-REQ-115 BLOCKED not walked yet: waiting for the install run
-Created (D-33, delete before DONE): App inspire-c98-wkc1; schema amrali_cat.c98_wkc1_inst; workspace folders inspire-install-c98-wkc1 and any walk folder under /Workspace/Users/.../c98-wkc1-walks; jobs the install or walks create.
-WAITING 172991680310381 when TERMINATED SUCCESS: prove the defaults endpoint skips the wizard, then walk the nine rows (journey/row walks via submit_walk.py, base /Workspace/..., 1440x900 and 1280x800) and clean up
+# wkc1 result (origin/dev ac83b936b, branch scratch/c98_wkc1; scratch App inspire-c98-wkc1, installer run 172991680310381 SUCCESS)
+Install proof: wizard skipped (envSkipsSetupWizard true), served asset index-BJZWoJS5.js equals the built frontend, agentVersion v1.6.2-rc.9, build sha ac83b93 (walk runs 1046508436823850, 364303921174158). No job of the App's service principal ran before the install (the App did not exist). Walk identity opened the App at both viewports: no console errors, page errors or 4xx/5xx; 89 catalogs listed, no partial catalog, no sessions (fresh App, no discovery run launched). Shots are the Start page; a row without a UI path shares it.
+REQ-115 PASS ac83b936b /#/home 1440x900,1280x800 REQ-115_1440x900.png REQ-115_1280x800.png | live: an installer stamped v1.6.1-rc.1 beside the v1.6.2-rc.9 manifest is refused (run 244484364642444 FAILED with "installs only its own release, so it is refused"); the real installer installed its own release (agentVersion v1.6.2-rc.9)
+REQ-334 PASS ac83b936b /#/home 1440x900,1280x800 REQ-334_1440x900.png REQ-334_1280x800.png | installed App user scopes are sql, genie, sql:restricted-query, apps, catalog.catalogs/schemas/tables:read, files, workspace.workspace (no refused unity-catalog scope); signed-in walk identity loads 89 catalogs with no 401/403
+REQ-458 PASS ac83b936b /#/home 1440x900,1280x800 REQ-458_1440x900.png REQ-458_1280x800.png | UC grants read after install: App SP has USE_CATALOG + USE_SCHEMA on the Inspire catalog and USE_SCHEMA on the Inspire schema, and on data catalogs spot-checked (two); account users hold USE_CATALOG + USE_SCHEMA on the data catalogs and on the Inspire catalog/schema; walked via the grants API, not a UI click
+REQ-456 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-456_1440x900.png REQ-456_1280x800.png | the Build page needs a built use case (no discovery run); installer side seen: App SP holds SELECT, MANAGE, MODIFY, CREATE_TABLE on the Inspire schema; Start page opens with no Permission Required dialog
+REQ-420 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-420_1440x900.png REQ-420_1280x800.png | needs a second install with fewer catalogs to drop grants; the walk identity is not an App manager so the installer catalog list is hidden from it
+REQ-422 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-422_1440x900.png REQ-422_1280x800.png | needs a discovery run; defaults modelAccess shows checked, blocked false, setup gateway-only, callable system.ai.gpt-6-2-astra
+REQ-460 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-460_1440x900.png REQ-460_1280x800.png | needs an installed use case shared with others (discovery and build); fresh App has 0 sessions
+REQ-546 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-546_1440x900.png REQ-546_1280x800.png | needs a catalog the App SP cannot read (request-access dialog); every catalog here is fully granted (partial list empty)
+REQ-618 NOT-WALKABLE ac83b936b /#/home 1440x900,1280x800 REQ-618_1440x900.png REQ-618_1280x800.png | Report issue sits on the build page; needs a build with errors, none exists (0 sessions)
+Created (D-33): App inspire-c98-wkc1; schema amrali_cat.c98_wkc1_inst; workspace folders inspire-install-c98-wkc1, inspire-install-c98-wkc1-mixed, c98-wkc1-walks. No job, dashboard, alert or Genie space was created.
+Cleanup re-verified after delete: App, schema, three workspace folders all gone; no wkc1 job exists.
