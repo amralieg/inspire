@@ -17,9 +17,10 @@ export const spec = {
     }
     console.log('USE CASE PICKED: ' + a.uc);
     await page.getByText(a.uc, { exact: true }).first().click();
-    await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
-    await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
-    const d = page.locator('[role=dialog]');
+    // a valued use case shows "Calculate again" (data-value-calculate-again) on its value box; an unvalued one a Calculate value button; "Edit value" is the small edit panel, not the wizard
+    await page.locator('[data-value-calculate-again], button:text-matches("^Calculate value")').first().click();
+    const d = page.locator('[role=dialog]').filter({ has: page.locator('[data-wizard-page]') }).first();
+    await d.waitFor({ timeout: 20000 });
     for (let i = 0; i < 8 && !(await d.locator('[data-wizard-page=kinds]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
     a._likely = (await d.locator('[data-likely-value]').first().innerText({ timeout: 20000 }).catch(() => '')).trim();
     for (let i = 0; i < 8 && !(await d.locator('[data-factor]').count()); i++) { await d.getByRole('button', { name: /^Next/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); }
