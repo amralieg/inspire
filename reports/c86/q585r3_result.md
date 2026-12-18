@@ -11,4 +11,4 @@ REQ-1234_laptop PASS 1280x800, same App and run, 0 console errors, 0 page errors
 REQ-585 R9 PASS (n-of-N label and wizard exercised by the same walk, both viewports; the R9 label fix is 43588c9bf on dev). Not separately asserted: served-asset hash vs build was not recorded by q585r2 (App deployment bundle_20261218_170828 was the active one).
 REQ-585 PASS code already on dev (4b8715de2); no code change on this branch.
 Cleanup D-33 (all deleted and re-checked): App inspire-c98-q585; schema amr_ali_cat_02.c98_q585_fx (needed --force: it held the 2 fixture tables I created, customers and orders); workspace folders /Workspace/Shared/inspire-ai/apps/inspire-c98-q585 and walks/q585r2_* (3 folders). Nothing refused.
-DONE 8342c476a
+DONE f24229d17
