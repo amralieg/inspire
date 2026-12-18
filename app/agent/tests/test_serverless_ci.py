@@ -161,3 +161,9 @@ def test_importable_native_module_drops_nothing(tmp_path):
     (tmp_path / "test_a.py").write_text("import okmod\n")
     kept, dropped = ci.drop_unimportable(str(tmp_path), ["test_a.py"], "okmod", sys.executable)
     assert kept == ["test_a.py"] and dropped == []
+
+
+def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
+    # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
+    names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}
+    assert "jsonschema" in names

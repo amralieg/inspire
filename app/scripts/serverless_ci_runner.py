@@ -24,7 +24,7 @@ SUITE_ROOT = {
     "frontend": ("app/frontend/test/ui", ("*.test.mjs",)),
 }
 PIP_DEPS = ["pytest", "pytest-timeout", "httpx", "fastapi", "sqlglot==30.11.0", "duckdb", "python-pptx", "openpyxl", "plotly",
-            "psycopg[binary]==3.3.6"]
+            "psycopg[binary]==3.3.6", "jsonschema==4.26.0"]
 
 
 def drop_unimportable(root, files, module, python=None):
