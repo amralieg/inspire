@@ -6,4 +6,5 @@ Closing grep: session-scoped reads on Monitor now gated on the session being ope
 REQ-1392 PARTIAL fix pushed d3fbdb872 (Monitor names the unreadable table with Request Access; 2 new UI tests fail before, pass after; monitorSession.ui.test.mjs 21/21; noCompanyNames 11/11; notebook copies identical; frontend build ok). Live walk NOT done yet.
 REQ-1400 PARTIAL same fix; live walk NOT done yet.
 Not done: dry-run release, install on inspire-c98-c104fx06 (my-gcp), walkaud03 at 1440x900 and 1280x800, D-33 cleanup (no App created yet). Assets tar built at /home/amr.ali/c98w/c104fx06/it/out; settings ~/rcset_c104fx06.json. Next: rc_release.py --dry-run, drive_install.py, submit_walk.py walkaud03.
-WORKING dry-run release then install and walk, ETA about 50 min
+No App, job or other asset was created, so D-33 cleanup has nothing to remove.
+BLOCKED time budget spent (3600s) before the dry-run release, install and walk; the fix d3fbdb872 is pushed and tested, so a fresh session continues from the 'Not done' line above
