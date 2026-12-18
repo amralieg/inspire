@@ -11,6 +11,8 @@ const expectRefused = (a.expect || 'refused') === 'refused';
 const prefix = a.prefix || 'REQ-037';
 const REASON = 'The App cannot read its sources yet, so the build cannot start. Grant access first, then build.';
 const ACCESS = 'Let go/inspire read these tables';
+// the last step is the summary step; the short flow (How to build, What, Look, Build) labels it "Build", the long flow "Review & build".
+const LAST = /(^|\d\. )(Review & build|Build)$/;
 const res = results(out, { walk: 'walk037', session, expect: a.expect || 'refused' });
 const browser = await launch();
 console.log('ASSETS_HOME', APP);
@@ -32,7 +34,7 @@ for (const vp of ['desktop', 'laptop']) {
     r.steps.push(await current());
     for (let k = 0; k < 14; k++) {
       const here = await current();
-      if (/Review & build/.test(here)) break;
+      if (LAST.test(here)) break;
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {}); await page.waitForTimeout(1500); }
       // the App-level Permission Required dialog opens once per grant list (permissionBus); a person closes it before pressing Next, so the walk does too and records it.
@@ -46,15 +48,17 @@ for (const vp of ['desktop', 'laptop']) {
       if (after === here) { r.failures.push(`Next on "${here}" did not move on: ${(await dlg.locator('[role=alert],[data-wizard-error]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 300)}`); break; }
     }
     r.last = await current();
-    if (!/Review & build/.test(r.last)) r.failures.push(`the wizard stopped on "${r.last}", not "Review & build"`);
+    if (!LAST.test(r.last)) r.failures.push(`the wizard stopped on "${r.last}", not "Review & build"`);
     await page.waitForTimeout(6000);
     const refused = dlg.locator('[data-source-refused]');
     r.refusalCount = await refused.count();
     r.refusalText = r.refusalCount ? (await refused.first().innerText()).trim() : '';
     r.accessButton = (await dlg.getByRole('button', { name: ACCESS, exact: true }).count()) > 0;
+    // a person who cannot grant sees the Request Access action instead of the grant button; either is the access action.
+    r.requestAccess = (await dlg.getByRole('button', { name: /^Request Access$/ }).count()) > 0;
     if (expectRefused) {
       if (r.refusalText !== REASON) r.failures.push(`refusal text is "${r.refusalText}"`);
-      if (!r.accessButton) r.failures.push(`no "${ACCESS}" button on the last step`);
+      if (!r.accessButton && !r.requestAccess) r.failures.push(`no "${ACCESS}" button on the last step`);
     } else {
       if (r.refusalCount) r.failures.push(`refusal shown for a readable table: ${r.refusalText}`);
     }
