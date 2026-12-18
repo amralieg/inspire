@@ -15,7 +15,7 @@ export const spec = {
       return {
         scoreBoxes: header.querySelectorAll('[data-score-box]').length, scoreText: score ? score.textContent : null,
         valueBoxes: header.querySelectorAll('[data-value-box]').length,
-        h2: box(header.querySelector('h2')), meta: box(header.querySelector('[data-use-case-meta]')), open: box(header.querySelector('[data-open-app]')),
+        h2: box(header.querySelector('h2')), meta: box(header.querySelector('[data-use-case-meta]')), open: box(header.querySelector('[data-open-app],[data-demo-open-mvp]')),
         vibe: box(header.querySelector('[data-vibe-features]')), uninstall: box(byText(/Uninstall this use case/)), more: box(byText(/^Use case details/)),
         value: box(header.querySelector('[data-value-estimate]')),
         buttons: [...header.querySelectorAll('button')].map((b) => b.textContent.trim().slice(0, 30)),
@@ -28,14 +28,17 @@ export const spec = {
     if (!c.ok(!f.noHeader, `no Implement header on the page: ${f.body}`)) return c.failures;
     c.ok(f.scoreBoxes === 1, `score boxes in header ${f.scoreBoxes}`);
     c.ok(f.valueBoxes === 0, `value boxes in header ${f.valueBoxes}`);
-    for (const [n, b] of [['Vibe', f.vibe], ['Uninstall', f.uninstall]]) {
+    // The demo is read-only (ImplementPage readOnly): its header has Open MVP and Use case details only, Vibe and Uninstall exist on a real built session (--session).
+    const demo = !this.args?.session && !(process.argv.includes('--session'));
+    for (const [n, b] of [['Open', f.open], ['Vibe', f.vibe], ['Uninstall', f.uninstall]]) {
+      if (demo && n !== 'Open') continue;
       if (!c.ok(b, `${n} button missing`)) continue;
       c.ok(b.top >= f.h2.bottom, `${n} not below the name`);
       if (f.meta) c.ok(b.top >= f.meta.bottom, `${n} not below the meta row`);
       if (f.value) c.ok(b.top < f.value.top, `${n} not above the value line`);
     }
     const row = [f.open, f.vibe, f.uninstall, f.more].filter(Boolean);
-    c.ok(row.length >= 3, `action row has ${row.length} actions: ${(f.buttons || []).join(' | ')}`);
+    c.ok(row.length >= (demo ? 2 : 3), `action row has ${row.length} actions: ${(f.buttons || []).join(' | ')}`);
     if (row.length >= 2) {
       const tops = row.map((b) => b.top);
       c.ok(Math.max(...tops) - Math.min(...tops) <= 4, `one row, tops ${tops}`);
