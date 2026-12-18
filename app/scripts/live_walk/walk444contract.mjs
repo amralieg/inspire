@@ -3,15 +3,18 @@
 import { checks, main } from './rowwalk.mjs';
 export const spec = {
   id: 'REQ-444-contract', title: 'Results Change run: every sessions read carries all=1; Runs (N) counts the runs', needs: [],
-  route: () => '/#/results',
+  route: () => '/#/review',
   async steps(page, a) {
     a.asked = []; a.rows = null;
     page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname === '/api/inspire/sessions') a.asked.push(u.searchParams.get('all')); });
     page.on('response', async (r) => {
       const u = new URL(r.url());
-      if (u.pathname === '/api/inspire/sessions' && r.ok()) { try { const j = await r.json(); a.rows = Array.isArray(j) ? j.length : (j.sessions || j.items || []).length; } catch { /* not json */ } }
+      if (u.pathname === '/api/inspire/sessions' && r.ok()) { try { const j = await r.json(); const l = Array.isArray(j) ? j : (j.sessions || j.items || []); a.rows = l.length; a.finished = a.finished || (l.find((x) => Number(x.completed_percent) >= 100) || {}).session_id; } catch { /* not json */ } }
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    for (let i = 0; i < 60 && !a.finished; i++) await page.waitForTimeout(500);
+    if (!a.finished) throw new Error('no finished run in the sessions list');
+    await page.goto(`${new URL(page.url()).origin}/#/review/${a.finished}`, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-run-heading]').getByRole('button', { name: 'Change run' }).click({ timeout: 60000 });
     await page.getByRole('group', { name: 'Runs' }).getByText(/^Runs \(\d+\)$/).waitFor({ timeout: 30000 });
     a.heading = await page.getByRole('group', { name: 'Runs' }).getByText(/^Runs \(\d+\)$/).first().innerText();
