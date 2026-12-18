@@ -1,0 +1,4 @@
+REQ-753 FIXED bcadfff59 already on origin/dev: def29ed19 (agent: deep value call per shortlisted use case, no-kind value_source from its formula, side panel block), tests cccdd37e1 (fail-first), b628083e5 (discover run calls the shortlist deep value after the candidate gates), cfb6ef7a3. Ledger row still reads Not Done; it needs a status update. No new code written.
+Local proof: app/agent/tests/test_req753_754_deep_value.py 3 passed (unknown-kind use case gets formula; shortlist gets formula, inputs with source or assumption, ramp, cost, low<=expected<=high; discover run wires the call).
+NOT RUN: frontend/test/ui/r8DeepValuePanel.ui.test.mjs (frontend node_modules not installed in this clone, vite missing; not a test result). NOT RUN: live walk on my-uae (needs a scratch install plus a discovery run); no App, job or other asset created, so nothing to delete under D-33.
+DONE bcadfff59
