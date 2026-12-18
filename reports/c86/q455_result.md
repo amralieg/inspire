@@ -1,2 +1,2 @@
-REQ-455 DUPLICATE scratch/c98_q455 origin/dev 92c9a45ed superseded by REQ-470: REQ-455 is a coordinator process rule ("open the App for Amr only at the final rc"), not app behaviour; it has no code site, no UI acceptance check, and no earlier commits (git log origin/dev --grep REQ-455 is empty). REQ-470 row (ledger.md line 777) states "open App for Amr at first final-rc deploy (overrides REQ-455 timing)". No fix, no App installed, nothing to delete (D-33: none created).
-DONE 86a38858b
+REQ-455 DUPLICATE scratch/c98_q455 origin/dev 57cbc21c7 superseded by REQ-470: REQ-455 is a coordinator process rule ("open the App for Amr only at the final rc"), not app behaviour; it has no code site, no UI acceptance check, and no earlier commits (git log origin/dev --grep REQ-455 is empty). REQ-470 row (ledger.md line 777) states "open App for Amr at first final-rc deploy (overrides REQ-455 timing)". No fix, no App installed, nothing to delete (D-33: none created).
+DONE 57cbc21c7
