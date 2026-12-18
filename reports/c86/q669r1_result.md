@@ -1,0 +1,4 @@
+REQ-669 step 1: origin/dev already satisfies the row. Fix landed 2026-12-03: 2a17eb55f (build copies sample tables itself: copySamples in app/backend/lib/sourceAccess.js, no copy step), cc4fe2722 (test), b3f954480 (UI specs). No new code needed.
+Local proof on branch scratch/c98_q669 (= origin/dev bcadfff59): node --test catalogAccess, appReadsBlocking, preflightParity: 61 pass, 0 fail.
+Live proof: dry-run release v1.6.2-rc.9 built from origin/dev, installer run 1090968193360202 on my-aws, scratch App inspire-c98-q669, catalog amr_ali_cat_02.
+WAITING 668492963993575 my-aws walk run (journey start, samples.nyctaxi.trips, results in /Workspace/Users/amr.ali@databricks.com/walks/q669r1_20261218T075324Z): when TERMINATED, export-dir results.json and shots, record REQ-669 PASS|FAIL row with build SHA 1e78962df, then delete App inspire-c98-q669, its jobs and copied tables (D-33), write DONE
