@@ -4,3 +4,4 @@ REQ-374 PASS (unit) origin/dev 86ad7a2fa: app/agent/tests/unit/v154_req357_value
 REQ-374 1440x900 NOT-WALKED no screenshot: the row is Discover LLM-judge behaviour on a constant-price table, not a screen; the judge's proposal is non-deterministic and no walk script exists in app/scripts/live_walk. The deterministic drop, flag and training-read logic is proven by the test above with the judge answer fixed.
 REQ-374 1280x800 NOT-WALKED same reason as 1440x900.
 No App, job, alert, dashboard or Genie space created; nothing to delete (D-33). Lines added/removed (src, tests): 0/0.
+DONE c17d276ca
