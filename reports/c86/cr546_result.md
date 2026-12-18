@@ -1,2 +1,2 @@
 REQ-546 ON-DEV: 5385189f0 (permission dialog merges requests under parent catalogs, scrollable bordered box, copy-tables route removed) is an ancestor of origin/dev f312095ec. Test app/frontend/test/ui/req546_547_550_pins.ui.test.mjs (pin commit a8300ba4f, never run before): 3 tests, 3 pass, 0 fail, run locally on this host (REQ-546 case: 30 links in 2 catalogs give 2 parent rows, overflow-y auto, max-height 256px, zero copy-tables buttons). noCompanyNames test passes. No code change, no APP commit. NOT-WALKED live (pin test covers the dialog); SEC-01..18 beyond the dialog were not re-audited here.
-DONE f312095ec
+DONE 984fb36d9
