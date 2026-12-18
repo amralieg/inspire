@@ -2,4 +2,4 @@ REQ-0966 PASS (code on dev, no code change) origin/dev c0272a693: the only defec
 REQ-0966 1440x900 n/a not walkable: installer-only backend change, no UI surface, so no screenshot exists; evidence is the grep and the 40 passing tests above.
 REQ-0966 1280x800 n/a not walkable: same reason as 1440x900.
 D-33: no App, job, alert, dashboard or Genie space created, nothing to delete.
-DONE ff8ccf862
+DONE 0c794a1c3
