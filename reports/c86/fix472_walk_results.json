@@ -1,0 +1,598 @@
+{
+ "walk": "fix472",
+ "app": "https://inspire-c98-wkc2-8259555029405006.gcp.databricksapps.com",
+ "started": "2026-12-18T03:45:45.447Z",
+ "rows": [
+  {
+   "id": "REQ-472",
+   "viewport": "desktop",
+   "servedAssets": [
+    "assets/index-DwVOsBOH.js"
+   ],
+   "hashMatch": true,
+   "before": [
+    {
+     "t": "all",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize High-Value Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize Clerks by Revenue At Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Group Customers by Market Segment Performance",
+     "badge": "none"
+    },
+    {
+     "t": "Sequence Customer Reorder Timing",
+     "badge": "none"
+    },
+    {
+     "t": "Analyse Customer Order Trends",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Route Open Order Exceptions",
+     "badge": "none"
+    },
+    {
+     "t": "Detect Unusual Order Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Classify Order Priority Accuracy",
+     "badge": "none"
+    },
+    {
+     "t": "Diagnose Revenue Drop Root Causes",
+     "badge": "none"
+    },
+    {
+     "t": "Catch Orders Misaligned with Customer Credit",
+     "badge": "none"
+    },
+    {
+     "t": "Rank Customers by Order Momentum",
+     "badge": "none"
+    },
+    {
+     "t": "Benchmark Customer Spend Tiers",
+     "badge": "none"
+    },
+    {
+     "t": "Simulate Revenue Under Order Mix Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Find Duplicate Customer Records",
+     "badge": "none"
+    },
+    {
+     "t": "Score Customer Account Balance Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Order Behaviour",
+     "badge": "none"
+    },
+    {
+     "t": "Extract Order Comment Signals",
+     "badge": "none"
+    },
+    {
+     "t": "Identify Order Status Bottlenecks",
+     "badge": "none"
+    },
+    {
+     "t": "Estimate Customer Lifetime Value",
+     "badge": "none"
+    },
+    {
+     "t": "Find High-Value Lookalike Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Write Period Revenue Commentary",
+     "badge": "none"
+    },
+    {
+     "t": "Map Order Comments to Priority Taxonomy",
+     "badge": "none"
+    },
+    {
+     "t": "Track Order Cohort Revenue Retention",
+     "badge": "none"
+    },
+    {
+     "t": "Recover Dormant Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Clusters",
+     "badge": "none"
+    },
+    {
+     "t": "Recommend Next Order Action",
+     "badge": "none"
+    },
+    {
+     "t": "Predict Customer Churn Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Spot Seasonal Revenue Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Forecast Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Value",
+     "badge": "none"
+    },
+    {
+     "t": "Answer Revenue Questions Instantly",
+     "badge": "none"
+    }
+   ],
+   "savesSent": 9,
+   "after": [
+    {
+     "t": "all",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize Clerks by Revenue At Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize High-Value Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Group Customers by Market Segment Performance",
+     "badge": "none"
+    },
+    {
+     "t": "Sequence Customer Reorder Timing",
+     "badge": "none"
+    },
+    {
+     "t": "Analyse Customer Order Trends",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Detect Unusual Order Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Identify Order Status Bottlenecks",
+     "badge": "none"
+    },
+    {
+     "t": "Classify Order Priority Accuracy",
+     "badge": "none"
+    },
+    {
+     "t": "Diagnose Revenue Drop Root Causes",
+     "badge": "none"
+    },
+    {
+     "t": "Route Open Order Exceptions",
+     "badge": "none"
+    },
+    {
+     "t": "Catch Orders Misaligned with Customer Credit",
+     "badge": "none"
+    },
+    {
+     "t": "Rank Customers by Order Momentum",
+     "badge": "none"
+    },
+    {
+     "t": "Benchmark Customer Spend Tiers",
+     "badge": "none"
+    },
+    {
+     "t": "Simulate Revenue Under Order Mix Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Find Duplicate Customer Records",
+     "badge": "none"
+    },
+    {
+     "t": "Score Customer Account Balance Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Order Behaviour",
+     "badge": "none"
+    },
+    {
+     "t": "Extract Order Comment Signals",
+     "badge": "none"
+    },
+    {
+     "t": "Estimate Customer Lifetime Value",
+     "badge": "none"
+    },
+    {
+     "t": "Find High-Value Lookalike Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Write Period Revenue Commentary",
+     "badge": "none"
+    },
+    {
+     "t": "Map Order Comments to Priority Taxonomy",
+     "badge": "none"
+    },
+    {
+     "t": "Track Order Cohort Revenue Retention",
+     "badge": "none"
+    },
+    {
+     "t": "Recover Dormant Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Clusters",
+     "badge": "none"
+    },
+    {
+     "t": "Recommend Next Order Action",
+     "badge": "none"
+    },
+    {
+     "t": "Predict Customer Churn Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Spot Seasonal Revenue Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Forecast Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Value",
+     "badge": "none"
+    },
+    {
+     "t": "Answer Revenue Questions Instantly",
+     "badge": "none"
+    }
+   ],
+   "counts": {
+    "before": {
+     "total": 33,
+     "reviewed": 0,
+     "provisional": 0,
+     "changed": 0
+    },
+    "after": {
+     "total": 33,
+     "reviewed": 0,
+     "provisional": 0,
+     "changed": 0
+    }
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  },
+  {
+   "id": "REQ-472",
+   "viewport": "laptop",
+   "servedAssets": [
+    "assets/index-DwVOsBOH.js"
+   ],
+   "hashMatch": true,
+   "before": [
+    {
+     "t": "all",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize Clerks by Revenue At Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize High-Value Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Group Customers by Market Segment Performance",
+     "badge": "none"
+    },
+    {
+     "t": "Sequence Customer Reorder Timing",
+     "badge": "none"
+    },
+    {
+     "t": "Analyse Customer Order Trends",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Detect Unusual Order Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Identify Order Status Bottlenecks",
+     "badge": "none"
+    },
+    {
+     "t": "Classify Order Priority Accuracy",
+     "badge": "none"
+    },
+    {
+     "t": "Diagnose Revenue Drop Root Causes",
+     "badge": "none"
+    },
+    {
+     "t": "Route Open Order Exceptions",
+     "badge": "none"
+    },
+    {
+     "t": "Catch Orders Misaligned with Customer Credit",
+     "badge": "none"
+    },
+    {
+     "t": "Rank Customers by Order Momentum",
+     "badge": "none"
+    },
+    {
+     "t": "Benchmark Customer Spend Tiers",
+     "badge": "none"
+    },
+    {
+     "t": "Simulate Revenue Under Order Mix Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Find Duplicate Customer Records",
+     "badge": "none"
+    },
+    {
+     "t": "Score Customer Account Balance Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Order Behaviour",
+     "badge": "none"
+    },
+    {
+     "t": "Extract Order Comment Signals",
+     "badge": "none"
+    },
+    {
+     "t": "Estimate Customer Lifetime Value",
+     "badge": "none"
+    },
+    {
+     "t": "Find High-Value Lookalike Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Write Period Revenue Commentary",
+     "badge": "none"
+    },
+    {
+     "t": "Map Order Comments to Priority Taxonomy",
+     "badge": "none"
+    },
+    {
+     "t": "Track Order Cohort Revenue Retention",
+     "badge": "none"
+    },
+    {
+     "t": "Recover Dormant Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Clusters",
+     "badge": "none"
+    },
+    {
+     "t": "Recommend Next Order Action",
+     "badge": "none"
+    },
+    {
+     "t": "Predict Customer Churn Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Spot Seasonal Revenue Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Forecast Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Value",
+     "badge": "none"
+    },
+    {
+     "t": "Answer Revenue Questions Instantly",
+     "badge": "none"
+    }
+   ],
+   "savesSent": 3,
+   "after": [
+    {
+     "t": "all",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize Clerks by Revenue At Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Prioritize High-Value Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Group Customers by Market Segment Performance",
+     "badge": "none"
+    },
+    {
+     "t": "Sequence Customer Reorder Timing",
+     "badge": "none"
+    },
+    {
+     "t": "Analyse Customer Order Trends",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Detect Unusual Order Patterns",
+     "badge": "none"
+    },
+    {
+     "t": "Identify Order Status Bottlenecks",
+     "badge": "none"
+    },
+    {
+     "t": "Classify Order Priority Accuracy",
+     "badge": "none"
+    },
+    {
+     "t": "Diagnose Revenue Drop Root Causes",
+     "badge": "none"
+    },
+    {
+     "t": "Route Open Order Exceptions",
+     "badge": "none"
+    },
+    {
+     "t": "Catch Orders Misaligned with Customer Credit",
+     "badge": "none"
+    },
+    {
+     "t": "Rank Customers by Order Momentum",
+     "badge": "none"
+    },
+    {
+     "t": "Benchmark Customer Spend Tiers",
+     "badge": "none"
+    },
+    {
+     "t": "Simulate Revenue Under Order Mix Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Find Duplicate Customer Records",
+     "badge": "none"
+    },
+    {
+     "t": "Score Customer Account Balance Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Order Behaviour",
+     "badge": "none"
+    },
+    {
+     "t": "Extract Order Comment Signals",
+     "badge": "none"
+    },
+    {
+     "t": "Estimate Customer Lifetime Value",
+     "badge": "none"
+    },
+    {
+     "t": "Find High-Value Lookalike Customers",
+     "badge": "none"
+    },
+    {
+     "t": "Write Period Revenue Commentary",
+     "badge": "none"
+    },
+    {
+     "t": "Map Order Comments to Priority Taxonomy",
+     "badge": "none"
+    },
+    {
+     "t": "Track Order Cohort Revenue Retention",
+     "badge": "none"
+    },
+    {
+     "t": "Recover Dormant Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Map Customer Nation Clusters",
+     "badge": "none"
+    },
+    {
+     "t": "Recommend Next Order Action",
+     "badge": "none"
+    },
+    {
+     "t": "Predict Customer Churn Risk",
+     "badge": "none"
+    },
+    {
+     "t": "Spot Seasonal Revenue Shifts",
+     "badge": "none"
+    },
+    {
+     "t": "Forecast Customer Revenue",
+     "badge": "none"
+    },
+    {
+     "t": "Segment Customers by Value",
+     "badge": "none"
+    },
+    {
+     "t": "Answer Revenue Questions Instantly",
+     "badge": "none"
+    }
+   ],
+   "counts": {
+    "before": {
+     "total": 33,
+     "reviewed": 0,
+     "provisional": 0,
+     "changed": 0
+    },
+    "after": {
+     "total": 33,
+     "reviewed": 0,
+     "provisional": 0,
+     "changed": 0
+    }
+   },
+   "consoleErrors": [],
+   "pageErrors": [],
+   "badResponses": [],
+   "failedRequests": []
+  }
+ ],
+ "finished": "2026-12-18T03:59:41.114Z"
+}
