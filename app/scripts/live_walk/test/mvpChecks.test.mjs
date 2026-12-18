@@ -42,3 +42,20 @@ test('B06 must-fail (E2E-01 "App/dashboard/Genie/alert green"): a missing or unh
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published / Alert Check failed` }).cause, /Check failed/);
   assert.match(mvpAssetsGreen({ body: `${base} / Dashboard Published / Alert In the trash` }).cause, /In the trash/);
 });
+
+// REQ-528b: the storage step holds no storage choice, and the wizard says which storage Inspire decided.
+import { mvpStorageStep } from '../mvpChecks.mjs';
+const STORAGE_STEP = { radios: [], text: 'SQL warehouse for the App / SQL warehouse / Starter Warehouse / Change' };
+const DECIDED = { radios: [], text: 'Storage / Fast pages (Lakebase)' };
+test('B02s must-keep: no storage radio and a decided-storage line passes (Lakebase or Delta)', () => {
+  assert.equal(mvpStorageStep({ steps: [STORAGE_STEP, DECIDED] }).rag, 'PASS');
+  assert.equal(mvpStorageStep({ steps: [STORAGE_STEP, { radios: [], text: 'Delta, because Lakebase is not available here' }] }).rag, 'PASS');
+});
+test('B02s must-fail: a Lakebase or Delta radio on the storage step is caught', () => {
+  assert.match(mvpStorageStep({ steps: [{ ...STORAGE_STEP, radios: ['Lakebase', 'Delta tables'] }, DECIDED] }).cause, /storage choice/);
+  assert.match(mvpStorageStep({ steps: [{ ...STORAGE_STEP, radios: ['Where the App stores data'] }, DECIDED] }).cause, /storage choice/);
+});
+test('B02s must-fail: a missing storage step or a missing decided-storage line is caught', () => {
+  assert.match(mvpStorageStep({ steps: [{ radios: [], text: 'Pages' }] }).cause, /storage step/);
+  assert.match(mvpStorageStep({ steps: [STORAGE_STEP] }).cause, /decided/);
+});
