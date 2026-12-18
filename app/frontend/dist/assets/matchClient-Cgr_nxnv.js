@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:app/frontend/dist/assets/matchClient-DuS394kM.js
+import{ae as e,qE as t}from"./index-BWby2VSo.js";const r=a=>e({token:a?.token,databricksHost:a?.databricksHost,showcase:a?.showcase||""}),n=(a,s)=>a(`${t.matchResult}?${new URLSearchParams(Object.fromEntries(Object.entries(s).filter(([,c])=>c!=null&&c!=="")))}`,{raise:!1}),i=(a,s)=>a(t.matchDecision,s),h=(a,s)=>a(t.matchAccept,s);export{h as a,r as p,n as r,i as s};
+========
+import{ae as e,qE as t}from"./index-CMFxMfkZ.js";const r=a=>e({token:a?.token,databricksHost:a?.databricksHost,showcase:a?.showcase||""}),n=(a,s)=>a(`${t.matchResult}?${new URLSearchParams(Object.fromEntries(Object.entries(s).filter(([,c])=>c!=null&&c!=="")))}`,{raise:!1}),i=(a,s)=>a(t.matchDecision,s),h=(a,s)=>a(t.matchAccept,s);export{h as a,r as p,n as r,i as s};
+>>>>>>>> 1f2d88328 (app: the value totals bar column wraps under the box at 390px instead of squeezing to 7px and overflowing the page; dist rebuilt (REQ-277)):app/frontend/dist/assets/matchClient-Cgr_nxnv.js
