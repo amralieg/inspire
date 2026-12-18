@@ -16,6 +16,11 @@ export const spec = {
     let pid = a.page;
     if (!pid) { const j = await page.evaluate(async () => (await fetch('/api/app')).json()); pid = j.pages?.[0]?.id; a.pid = pid; a.pages = (j.pages || []).map((p) => `${p.id}:${p.focus_spec ? 'focus' : 'nofocus'}`).join(','); }
     // Open the work list the way a user does (the Work the list button); wait on the work-list request (POST /api/records), not a fixed timeout.
+    // Reload with the capture attached, so the first calls are recorded too; the page may open on its Genie panel, so press Screen first.
+    await page.goto(page.url().split('#')[0], { waitUntil: 'domcontentloaded' });
+    const screen = page.getByRole('button', { name: 'Screen', exact: true }).first();
+    await screen.waitFor({ timeout: 60000 }).catch(() => {});
+    if (await screen.count()) await screen.click();
     // The page has loaded when steps start, so the request is already in the capture; poll it (up to 90s) rather than sleeping a fixed time.
     for (let i = 0; i < 90 && !net.some((e) => e.m === 'POST' && /\/api\/records$/.test(e.p)); i++) await page.waitForTimeout(1000);
     a.listStatus = net.find((e) => e.m === 'POST' && /\/api\/records$/.test(e.p))?.s ?? 'no work-list request in 90s';
@@ -29,6 +34,8 @@ export const spec = {
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
     a.first = await count(page);
     if (await btn(page, 'Next').count()) { await btn(page, 'Next').click(); await page.waitForTimeout(800); a.stepAfterNext = await page.locator('[data-focus-step]').getAttribute('data-step-id'); await btn(page, 'Back').click(); await page.waitForTimeout(800); }
+    // Press each compare mode the step offers, so the compare request (and its status and body) is captured.
+    for (const m of ['Population', 'Cohort', 'History']) { const b = btn(page, m); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(2500); a.compareModes = `${a.compareModes || ''}${m} `; } }
     // A focus spec may name its own decide choices (the page then shows no 'Mark done'); the first choice of the decide group is the same step then.
     let done = btn(page, 'Mark done');
     if (!await done.count()) { done = page.locator('[data-focus-decide] button').first(); a.decideLabel = (await done.innerText().catch(() => '')).split('\n')[0].trim(); }
