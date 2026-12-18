@@ -7,6 +7,9 @@ CLASSIC_MAX_WORKERS = 8  # the stated cap: one job cluster per submit, never mor
 
 
 def job_spec(name, ws, app, script, extra, classic=None):
+    # REQ-435: --app is the App URL; an App name reached the walker as WALK_APP and every walk died at once with TypeError Invalid URL.
+    if not str(app).startswith(("https://", "http://")):
+        raise ValueError(f"--app must be the App URL (https://...), got {app!r}")
     # max_retries 0: a red walk must not be run again by the platform (a second run repeats every start the first one made and overwrites walk.log).
     task = {"task_key": "walk", "max_retries": 0, "spark_python_task": {
         "python_file": ws + "/_scripts/walk_job.py", "parameters": [ws + "/_scripts", script, ws, app, *extra]}}
