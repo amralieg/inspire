@@ -3616,6 +3616,15 @@ function appAudience(acl) {
   return [...people.values()];
 }
 
+// The grantees Unity Catalog knows among the people an App is shared with. users is every account user, and admins is a workspace group
+// no grant can name: a new App is always shared with it (CAN_MANAGE), so asking for grants for it left every non-admin person reading
+// "the App cannot read part of its data" (REQ-483). The notebook reads the audience the same way (implement_app_audience).
+function appGrantees(audience) {
+  const names = (audience || []).filter((p) => !(p.type === 'group' && str(p.name).toLowerCase() === 'admins'))
+    .map((p) => (p.type === 'group' && str(p.name).toLowerCase() === 'users' ? IMPLEMENT_ALL_USERS : p.name));
+  return [...new Set(names)];
+}
+
 // What each principal still needs on each App object, checked live. Service-principal and user-authorization Apps share this path.
 function appReadsLeftFor(record, principals, rows, aliasesOf = {}) {
   return record.tables.map((t, i) => {
@@ -4535,6 +4544,7 @@ module.exports = {
   appReadsLeft,
   appReadsGrantable,
   appAudience,
+  appGrantees,
   appReadsLeftFor,
   appReadsGrantableFor,
   scopeGrantStatements,
