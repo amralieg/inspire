@@ -12,6 +12,6 @@ REQ-331 PENDING needs a build with a chosen Grouping surviving a repair; after t
 REQ-317 PENDING no UI surface (Python suite); serverless run of the suites not started yet
 REQ-321 PENDING no UI surface (4 suites incl. repo-root layout); serverless run not started yet
 
-Created for D-33 cleanup (not yet deleted, the continuation still needs them): App inspire-c98-c104w05; workspace folder /Users/amr.ali@databricks.com/c98c104w05; walk jobs/runs 747825887587270, 882617080738760; installer run 782474451481803.
+Created for D-33 cleanup (not yet deleted, the continuation still needs them): App inspire-c98-c104w05; workspace folder /Users/<me>/c98c104w05; walk jobs/runs 747825887587270, 882617080738760; installer run 782474451481803.
 
-WAITING 882617080738760 my-adp when it ends: export /Workspace/Users/amr.ali@databricks.com/c98c104w05/walks/c104w05j_20261218T193254Z, read results.json for the session id, then run journey.mjs --phase review --session ID --wait, walk REQ-330/331/320 rows at both viewports on the App, run the REQ-317/321 suites on serverless, then D-33 cleanup and DONE
+WAITING 882617080738760 my-adp when it ends: export /Workspace/Users/<me>/c98c104w05/walks/c104w05j_20261218T193254Z, read results.json for the session id, then run journey.mjs --phase review --session ID --wait, walk REQ-330/331/320 rows at both viewports on the App, run the REQ-317/321 suites on serverless, then D-33 cleanup and DONE
