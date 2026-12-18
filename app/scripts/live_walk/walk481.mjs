@@ -6,6 +6,7 @@ export const spec = {
   id: 'REQ-481', title: 'Value pages carry the estimated-not-promised disclaimer', needs: [],
   route: () => '/#/start',
   async steps(page, a) {
+    const vw = page.viewportSize()?.width || 0;
     await page.getByRole('button', { name: /Open the demo/ }).first().click({ timeout: 30000 });
     await page.waitForTimeout(5000);
     this.seen = [];
@@ -15,11 +16,12 @@ export const spec = {
       await page.goto(page.url().split('#')[0] + `#/demo/${m[1]}/${word}`, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(6000);
       const text = await page.locator('body').innerText();
-      const money = /\$\s?\d[\d,.]*\s?[KMB]?/.test(text);
+      const hit = text.match(/.{0,40}\$\s?\d[\d,.]*\s?[KMB]?.{0,20}/);
+      const money = !!hit;
       const disc = await page.locator('[data-value-disclaimer]').count();
       const full = FULL.test(text.replace(/\s+/g, ' '));
-      this.seen.push({ word, money, disc, full });
-      if (money) await page.screenshot({ path: `${process.env.WALK_OUT || '.'}/shots/REQ-481_${word}.png` }).catch(() => {});
+      this.seen.push({ word, money, disc, full, hit: hit ? hit[0].replace(/\s+/g, ' ') : '' });
+      await page.screenshot({ path: `${a.out}/shots/REQ-481_${vw}_${word}.png` }).catch(() => {});
     }
     console.log('REQ-481 pages', JSON.stringify(this.seen));
   },
