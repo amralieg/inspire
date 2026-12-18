@@ -3,3 +3,4 @@ REQ-568 PASS scratch/c98_q568r1 build v1.6.2-rc.9 dry-run from 92c9a45ed (instal
 REQ-568 NOTE the recorded demo has no use case with generated docs, so "only use cases that have documents" is proven by c28Nav.test.mjs (fixture, 2 of 6), not by this live walk. Two earlier walk runs (899414261693878, 533341255928943) were red from my own walk script (demo button is on Start; demo has no executive-summary element); script fixed, no product change.
 D-33 cleanup done: App inspire-c98-q568 deleted, App source folder, installer user folder c98q568 and 3 walk result folders deleted (my-aws). The installer made no job or schema of its own (submit run only); other builders' jobs and schemas on this profile left untouched.
 Code change: app/scripts/live_walk/walk568.mjs added (+45 lines, no src or test edits).
+DONE dda442a2527968254f82ffa51b24baaf66aee9ec
