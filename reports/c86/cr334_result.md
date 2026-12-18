@@ -2,3 +2,4 @@ REQ-334 ON-DEV: the installer no longer asks for unity-catalog; INSPIRE_APP_OWN_
 REQ-334 ALREADY-ON-DEV 13275e3d app/installer/test/test_setup.py AppScopesTest.test_req_334_a_fresh_install_never_asks_for_a_scope_the_workspace_refuses_for_apps (python unittest 1/1 pass); app/backend/test/inspireSetup.test.js (node 16/16 pass, covers the fresh create sending the full scope union and the refused-scope note); noCompanyNames test passes.
 Red check: with "unity-catalog" added back to INSPIRE_APP_OWN_SCOPES, the AppScopes test fails (1 failure), so it covers the bug. I reverted that edit, so there is no APP commit.
 NOT-WALKED: a live install on my-gcp is not needed for this row, because the test asserts the exact scope list the create call sends.
+DONE c6b9cc3d
