@@ -1104,7 +1104,10 @@ export async function buildAgentPdf(args, rasterize, { maxBytes = PDF_MAX_BYTES,
   const svgs = pagesOf(m).map((p) => p.svg);
   const { pdfFromImages, winAnsi } = await import('./pdfDoc.js');
   const lines = svgs.map(pageTextLines);
-  const drawable = !lines.some((ls) => ls.some((l) => [...l].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost)));
+  // Perf (REQ-806): each distinct character is checked once (a 600 use case catalog has about a million characters and under two hundred distinct ones).
+  const chars = new Set();
+  for (const ls of lines) for (const l of ls) for (const c of l) chars.add(c);
+  const drawable = ![...chars].some((c) => /[\p{L}\p{M}]/u.test(c) && winAnsi(c).lost);
   let vector = null; let raster = null;
   if (layout && !m.rtl && drawable) {
     const pages = [];
