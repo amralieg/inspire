@@ -8,4 +8,6 @@ REQ-225 BLOCKED not UI-walkable: same, full Python suite (22 failures list); coo
 Fixtures: two neutral tables (orders 2000 rows, customers 50 rows) in a scratch schema; USE CATALOG, USE SCHEMA, SELECT granted to the App service principal and the walk principal.
 Discovery: journey start walk run 24658981954795 (my-adp, tables orders + customers) launches the discovery session; REQ-124 (scoped build starts), REQ-133 (long page question still publishes), REQ-152 (Ask panel on with no Genie space) and REQ-210 (published App keeps its name, no candidate view in Genie definitions) each need a built MVP App from that session, so they are not walked yet.
 Not worked: Medium and below.
-WAITING 24658981954795 read its results folder for the session id, then journey review, mvp build, and the REQ-124/133/152/210 row walks
+JOURNEY PASS run 24658981954795 (SUCCESS): J01, J02, W01..W09, M01 all PASS at desktop; discovery session 1797565927829528436 launched 03:52Z, discovery job run 849097328733694 (my-adp) RUNNING at 03:55Z.
+Open (D-33, delete before DONE): App inspire-c98-wkx3; two scratch schemas (inst, fx) with the two fixture tables; workspace folders inspire-install-c98-wkx3 and walks_wkx3. No job, dashboard, alert or Genie space created by hand yet; the discovery job and its run belong to the App.
+WAITING 849097328733694 when it is TERMINATED SUCCESS: submit journey.mjs --phase review --session 1797565927829528436, then mvp.mjs build of one use case (scoped), then walk REQ-124, REQ-133, REQ-152, REQ-210 at 1440x900 and 1280x800, then D-33 cleanup
