@@ -30,6 +30,9 @@ export const spec = {
     // A large queue defaults to All records (resolveWorkMode auto); the focusBar toggle is how One by one is entered, so press it when it is not already pressed.
     const toggle = page.getByRole('button', { name: 'One by one', exact: true }).first();
     await toggle.waitFor({ timeout: 90000 }).catch(() => {});
+    // The toggle reads pressed while the queue size is still unknown; once the rows load, a large queue flips the page to All records (Page.jsx workMode). Wait for that to settle (wizard shown, or All records pressed) before reading the toggle.
+    await page.locator('section[data-focus], [data-focus-summary], [data-focus-mode] button[aria-pressed="true"]:text-is("All records")').first().waitFor({ timeout: 90000 }).catch(() => {});
+    await page.waitForTimeout(1500);
     a.dbg = { toggles: await toggle.count(), pressed: await toggle.getAttribute('aria-pressed').catch(() => null), visible: await toggle.isVisible().catch(() => null) };
     if (await toggle.count() && await toggle.getAttribute('aria-pressed') !== 'true') { await toggle.click(); await page.waitForTimeout(2000); a.clickedToggle = true; a.dbg.after = await toggle.getAttribute('aria-pressed').catch(() => null); }
     await wizard(page).waitFor({ timeout: 45000 }).catch(() => {});
@@ -43,20 +46,30 @@ export const spec = {
     // A focus spec may name its own decide choices (the page then shows no 'Mark done'); the first choice of the decide group is the same step then.
     let done = btn(page, 'Mark done');
     if (!await done.count()) { done = page.locator('[data-focus-decide] button').first(); a.decideLabel = (await done.innerText().catch(() => '')).split('\n')[0].trim(); }
-    if (await done.count()) { await done.click(); await page.waitForTimeout(4000); a.second = await count(page); }
+    if (await done.count()) {
+      await done.click(); await page.waitForTimeout(800);
+      // A choice that needs a note (assign, reason, snooze date) opens a form first (Focus.jsx Decide); fill it and confirm, which is what a person does.
+      const form = page.locator('[data-focus-note]');
+      if (await form.count()) {
+        const input = form.locator('input').first();
+        await input.fill(await input.getAttribute('type') === 'date' ? new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) : 'walk766');
+        a.noteForm = true; await form.getByRole('button', { name: 'Confirm', exact: true }).click();
+      }
+      await page.waitForTimeout(4000); a.second = await count(page);
+    }
   },
   async expect(page, a) {
     const c = checks();
     writeFileSync(`${process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : '.'}/net_${page.viewportSize()?.width}.json`, JSON.stringify(a.net || [], null, 1));
     c.ok(a.listStatus === 200, `work-list request: ${a.listStatus}`);
-    c.ok(await wizard(page).count(), `no One by one wizard on the work page (pages: ${a.pages || a.page}; ${JSON.stringify({ listStatus: a.listStatus, clickedWorkList: a.clickedWorkList, clickedToggle: a.clickedToggle, dbg: a.dbg, modes: a.compareModes })})`);
+    c.ok(await wizard(page).count(), `no One by one wizard on the work page (pages: ${a.pages || a.page}; ${JSON.stringify({ listStatus: a.listStatus, clickedWorkList: a.clickedWorkList, clickedToggle: a.clickedToggle, dbg: a.dbg, modes: a.compareModes, decide: a.decideLabel, noteForm: a.noteForm })})`);
     c.ok(/^Item 1 of \d+$/.test(a.first || ''), `count before ${JSON.stringify(a.first)}`);
     c.ok(await page.getByRole('button', { name: 'One by one', exact: true }).getAttribute('aria-pressed').catch(() => null) === 'true', 'One by one is not pressed');
     c.ok(a.stepAfterNext && a.stepAfterNext !== 's1', `Next did not move the step (${a.stepAfterNext})`);
     // The Open tab drops a decided record, so the next item is either "Item 2 of N" (kept in the queue) or "Item 1 of N-1" (left it).
     const at = (t) => (/^Item (\d+) of (\d+)$/.exec(t || '') || []).slice(1).map(Number);
     const [i1, n1] = at(a.first); const [i2, n2] = at(a.second);
-    c.ok(i2 === i1 + 1 || (i2 === i1 && n2 === n1 - 1), `Mark done did not move to the next item (${JSON.stringify(a.first)} -> ${JSON.stringify(a.second)})`);
+    c.ok(i2 === i1 + 1 || (i2 === i1 && n2 === n1 - 1), `Mark done did not move to the next item (${JSON.stringify(a.first)} -> ${JSON.stringify(a.second)}; clicked ${JSON.stringify(a.decideLabel || "Mark done")}, note form ${!!a.noteForm})`);
     return c.failures;
   },
 };
