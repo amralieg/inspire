@@ -6,4 +6,5 @@ Missing: nothing in code. No code change, so no new fail-first test (the existin
 REQ-238 PASS (code and unit evidence) origin/dev 86ad7a2fa; app/agent/tests/unit/rc2_fix_use_case_views_test.py 23 passed (needs sqlglot; 21 passed without it, 2 fail only on ModuleNotFoundError: sqlglot).
 REQ-238 1440x900 NOT-WALKABLE no UI surface. The row is a backend ownership check inside the Genie Agent of a vibe-keep side App (__v<N> output); it can only be reached by a full discovery plus MVP build, with no screen to screenshot. The unit tests above, run against the real agent notebook namespace, are the proof.
 REQ-238 1280x800 NOT-WALKABLE same reason as 1440x900.
-Pre-push checks: cmp of the two agent notebooks ok. No App, job, alert, dashboard or Genie space was created, so D-33 has nothing to delete.
+Pre-push checks: noCompanyNames 11 pass 0 fail; cmp of the two agent notebooks ok; bundle-agent-notebook leaves no diff. No App, job, alert, dashboard or Genie space was created, so D-33 has nothing to delete.
+DONE 665099014
