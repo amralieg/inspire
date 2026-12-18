@@ -8,3 +8,4 @@ Discover start walk journey.mjs --phase start: run 622369610930654 my-gcp, resul
 Created (D-33 cleanup owed): App inspire-c98-c104w12r2, installer run 183073253181169, workspace folder c98c104w12r2, walk folders under walks/c104w12r2.
 SETUP-SKIP PASS setup wizard skipped on the installed build: run 695627879312076 my-gcp, 1440x900 and 1280x800, skip=true, no wizard text, served assets index-BWby2VSo.js and index-BHxzpTyg.css, console 0, page errors 0, bad responses none.
 DISCOVER-START PASS Discover launched through the App UI on samples.tpch tables: run 622369610930654 my-gcp (wizard rows J01-W09, M01 all PASS, console 0, 4xx/5xx none), Discover session 1797627776093849655, Discover job run 210983263664592 (RUNNING at 21:06Z).
+WAITING 286499282614780,206403484039994,979277929865977 my-gcp read the three walk results (real-run 654/665, docs download, Match path), write rows 599/619/654/665/762, then D-33 cleanup
