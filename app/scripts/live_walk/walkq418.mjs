@@ -44,12 +44,15 @@ export const spec = {
     const uc = which === 'plain' ? a.plain : a.policied;
     let info;
     try { info = await openWhere(page, a, uc); } catch (e) { c.failures.push(`step failed: ${String(e.message).split('\n')[0].slice(0, 600)}`); return { failures: c.failures, info: null }; }
+    // The Where step folds its panels: the identity choice sits behind its own "Who sees which rows" line, opened with Change.
+    const foldLine = await page.locator('[data-fold-line="Who sees which rows"]').count();
+    if (foldLine) { await page.getByRole('button', { name: /who sees which rows/i }).first().click(); await page.waitForTimeout(1500); }
     const shown = await page.locator('[data-choice="app-access"]').count();
     const radios = await page.locator('input[name="app-access"]').count();
     c.ok(info.ids.includes('where'), `no "where" step in the step bar: ${info.ids.join(',')}`);
     if (which === 'plain') {
       c.ok(Array.isArray(info.policyTables) && info.policyTables.length === 0, `plain: app_policy_tables should be empty, got ${JSON.stringify(info.policyTables)}`);
-      c.ok(shown === 0, `plain: identity step shown (${shown}) but the source has no row filter or column mask`);
+      c.ok(shown === 0 && foldLine === 0, `plain: identity step shown (${shown}, fold ${foldLine}) but the source has no row filter or column mask`);
     } else {
       c.ok(Array.isArray(info.policyTables) && info.policyTables.length > 0, `policied: app_policy_tables should name the filtered table, got ${JSON.stringify(info.policyTables)}`);
       c.ok(shown === 1 && radios >= 2, `policied: identity step missing (fieldsets ${shown}, radios ${radios})`);
