@@ -9,4 +9,5 @@ Tests NOT re-run here: app/node_modules is not installed and pytest is absent on
 REQ-409 1440x900 BLOCKED not walkable: the run-as-me mode it describes no longer exists, so there is nothing to screenshot; the non-installer-starts-a-run behaviour belongs to the REQ-418 live walk (REQ-418 is still BUILDING on the ledger).
 REQ-409 1280x800 BLOCKED not walkable: same reason; no App, job or other asset created (D-33: nothing to delete).
 
-DONE as superseded by REQ-418 (code and tests on dev, not live-walked).
+Evidence is code and tests on dev, not a live walk.
+DONE ae63767c3
