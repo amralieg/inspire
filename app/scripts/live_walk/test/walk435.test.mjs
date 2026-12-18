@@ -25,3 +25,28 @@ test('REQ-435: steps click the chosen use case row button, not the first one on 
     assert.equal(await p.evaluate(() => window.__clicked === true), true);
   } finally { await b.close(); }
 });
+// REQ-435 fail-first (q435fr3 live run 852763610027885): Next changes the dialog text at once and the Kinds page renders later; the walk pressed Next again
+// in between, skipped Kinds and never read the five parts. The walk must wait for the Kinds page before it presses Next again.
+test('REQ-435: steps wait for the Kinds page and never press Next past it', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(2000);
+    await p.setContent(`<div><input type="checkbox" aria-label="Select Mine"><button id="c">Calculate value</button><button>Build MVP</button></div>`);
+    await p.evaluate(() => {
+      document.getElementById('c').onclick = () => {
+        const d = document.createElement('div'); d.setAttribute('role', 'dialog');
+        d.innerHTML = '<ol aria-label="Steps"><li>Data</li></ol><div id="body">data</div><button id="n">Next</button>'; document.body.append(d);
+        let stage = 0; const n = d.querySelector('#n'), body = d.querySelector('#body');
+        n.onclick = () => {
+          stage++;
+          if (stage === 1) { body.textContent = 'Counting'; setTimeout(() => { body.innerHTML = '<div data-wizard-page="kinds"><input type="checkbox" aria-label="Include Time saved" checked><input type="checkbox" aria-label="Include Cost cut"></div>'; }, 1500); }
+          else { if (!document.querySelector('[data-wizard-page=kinds]')) window.__over = true; body.innerHTML = '<button>Accept and save</button>'; n.remove(); }
+        };
+      };
+    });
+    const a = { uc: 'Mine', out: '/tmp' };
+    await spec.steps(p, a).catch(() => {});
+    assert.equal(await p.evaluate(() => window.__over === true), false);
+    assert.deepEqual(a.state.kinds, ['Time saved', 'Cost cut']);
+  } finally { await b.close(); }
+});

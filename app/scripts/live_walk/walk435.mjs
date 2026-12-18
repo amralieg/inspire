@@ -35,7 +35,10 @@ export const spec = {
       for (let t = 0; t < 120 && (await d.innerText()) === before; t++) await page.waitForTimeout(1000);
     };
     const kindsPage = d.locator('[data-wizard-page="kinds"]');
-    for (let i = 0; i < 6 && !(await kindsPage.count()); i++) await next();
+    // REQ-435 (q435fr4): Next changes the dialog text at once (Counting...) and the Kinds page renders a moment later, so wait for it before pressing Next again; pressing early skipped Kinds.
+    const onKinds = (ms) => kindsPage.waitFor({ timeout: ms }).then(() => true, () => false);
+    for (let i = 0; i < 6 && !(await onKinds(i ? 15000 : 1500)); i++) await next();
+    for (let i = 0; i < 6 && !(await kindsPage.count()); i++) { const b = d.getByRole('button', { name: /^Back$/ }); if (!(await b.count())) break; await b.click(); await onKinds(3000); }
     await kindsPage.waitFor({ timeout: 30000 });
     s.kinds = (await kindsPage.locator('input[type=checkbox][aria-label^="Include "]').evaluateAll((es) => es.map((e) => e.getAttribute('aria-label').replace(/^Include /, ''))));
     await page.screenshot({ path: `${a.out}/shots/REQ-435_kinds_${page.viewportSize().width}.png` }).catch(() => {});
