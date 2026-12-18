@@ -12,3 +12,4 @@ REQ-1442-desktop PASS 1440x900 walk616m run 547286154646335 (my-aws): close-togg
 REQ-1442-laptop PASS 1280x800 walk616m run 878881082110199 (my-aws): same five rows all PASS, 0 console errors, no 4xx/5xx; screenshots laptop_close-*.png.
 REQ-1442 PASS 3c3295191 "Value across all runs" opens and closes by toggle, X, Escape and outside click at both viewports; fixes 347735a02, 8e3a0081c, c5fda48ab already on dev. NOT CHECKED: served asset hash vs build (the walk log carries no hash; not verified).
 CLEANUP (D-33): App inspire-c98-q1442 deleted (state DELETING at last check), workspace folder c98q1442 and /Workspace/Shared/inspire-ai/apps/inspire-c98-q1442 deleted. Installer created no schema in amr_ali_cat (none newer than the other walks'), so none deleted. Scratch jobs were submit-runs (no job objects). Screenshots stay in local it/ only (workspace folder removed).
+DONE 96a51ba53
