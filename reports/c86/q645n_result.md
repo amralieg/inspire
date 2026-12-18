@@ -1,0 +1,4 @@
+REQ-645 on dev: FIXED in code (c433ec946; Request access goes with the App token, person named by behalf_of, neutral no-destination fallback, blame sentence absent from src; q645s ran 35/35 tests). Missing: the live walk.
+Added app/scripts/live_walk/walk645.mjs (Start picker, tick unreadable object, click Request Access, assert outcome line and no blame sentence).
+Scratch release v1.6.2-rc.9 (dry-run build from origin/dev 22e2b692a) installing on my-uae into catalog wgen2_scratch, App inspire-c98-q645n; installer run 191424430834288.
+WAITING 191424430834288 my-uae when the installer run is SUCCESS: take the App URL from the run output, confirm no job of the App service principal is running, submit_walk.py --profile my-uae --base /Workspace/Users/<me>/c98q645n --app <URL> walk645.mjs q645n -- (1440x900 and 1280x800), record PASS/FAIL per viewport, then delete the App and any job created (D-33).
