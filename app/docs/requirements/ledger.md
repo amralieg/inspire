@@ -15,7 +15,7 @@ Single source of truth for every Inspire ask. The coordinator keeps the working 
 
 Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed here are in scope and not DONE yet. Grouped by area, using the ask text and lane (keyword match, so a row can sit in a neighbouring area).
 
-### Other (270)
+### Other (269)
 
 - REQ-001 | RC2 | Not | Important
 - REQ-002 | RC2 | Not | Important
@@ -86,7 +86,6 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-089 | RC2 | Not | Important
 - REQ-091 | RC2 | In | Important
 - REQ-092 | HANDOFF | In | Important
-- REQ-095 | RC2 | In | Important
 - REQ-096 | RC2 | In | Important
 - REQ-097 | RC2 | Not | Important
 - REQ-099 | RC2 | In | Important
@@ -288,9 +287,9 @@ Rows to pick up. HANDOFF rows were not in the v1.5.3-rc.2 scope. RC2 rows listed
 - REQ-357 | HANDOFF | Not | Important
 - REQ-396 | HANDOFF | Not | Important
 
-Hand-off totals: 270 rows (66 HANDOFF, 204 RC2 not DONE).
+Hand-off totals: 269 rows (66 HANDOFF, 203 RC2 not DONE).
 
-Ledger totals: features 163/599 done, issues 361/910 done, open issues by severity: Critical 12, High 158, Medium 271, Low 49, Very Low 59, unlabelled 90.
+Ledger totals: features 164/599 done, issues 361/910 done, open issues by severity: Critical 12, High 158, Medium 271, Low 49, Very Low 59, unlabelled 90.
 
 ## Ledger
 
@@ -390,11 +389,11 @@ Rows from the working copy, in the order they were recorded. The second block is
 | REQ-089 | Not Urgent | Important | Not |  | Not Done / 11-11 20:4x / Value at stake UI is not good (radios jammed on one line, inputs not visible); merge 'Measure impact' from the Run step into Measure for value at stake / INT2 (C1: met, wizardMeasureParts UI) live pending / coordinator 27 (was: fix-wizux) / Amr live test of rc.9, screenshot of Value at stake / Measure step: money rule laid out cleanly, one decision at a time; Run step has no separate Measure impact; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
 | REQ-090 | Not Urgent | Important | Not |  | Not Done / 11-11 20:4x / 'Keep it fresh' moves into Data & Results / OUT (superseded by REQ-142, 11-13 01:06: schedule lives in First run; rc.1 walk 13:55 shows Keep it fresh in "3. First run") / fix-wizux / Amr live test of rc.9, screenshot of Value at stake / Keep it fresh shows inside Data & Results, not as its own step |  | not in RC2 scope |  | issue | Low |
 | REQ-091 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / Build page side panel: filter for Apps, Dashboards, Genie, Alerts; ticking one filters the list / DEV (code + tests on origin/dev 1a6a6e12f per sizing_1313.md 12:55; was BUILDING; needs live walk) / coordinator 27 (was: fix-buildpanel) / Amr live test of rc.9, screenshot of Value at stake / Tick Apps: only App builds listed; untick restores; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
-| REQ-092 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / When the MVP App launches, open the Genie side panel by default to show the user progress / DEV [rv4: ca7d8ccfd 9e191b115 a55f59a8e c1954085e app_shell/web/test/genieFirstLoad.test.mjs 8/8 (shared run); ledger says OPEN: stale] (was OPEN (was: LOCAL (relb/onto-rc1 87b49125) / coordinator 27 (was: fix-appgenie) / Amr live test of rc.9, screenshot of Value at stake / Open a built App: Genie panel open on first load, shows progress; reopened c27 20261202T2301Z orphan,amber/red |  | HANDOFF |  | feature | - |
+| REQ-092 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / When the MVP App launches, open the Genie side panel by default to show the user progress / DEV [rv4: ca7d8ccfd 9e191b115 a55f59a8e c1954085e app_shell/web/test/genieFirstLoad.test.mjs 8/8 (shared run); ledger says OPEN: stale] (was OPEN (was: LOCAL (relb/onto-rc1 87b49125) EVIDENCE [walk q092r2 FAIL walker: walked the installer App, not a built MVP App; expectation stale after REQ-506 (Genie behind Screen/Genie switch); w092 re-walk queued] / coordinator 27 (was: fix-appgenie) / Amr live test of rc.9, screenshot of Value at stake / Open a built App: Genie panel open on first load, shows progress; reopened c27 20261202T2301Z orphan,amber/red |  | HANDOFF |  | feature | - |
 | REQ-093 | Not Urgent | Important | Not |  | Not Done / 11-11 20:4x / Start page: massive left/right margin, reduce it / SUPERSEDED by REQ-303/304 (Amr 14:58 Start page layout) / fix-start / Amr live test of rc.9, screenshot of Value at stake / Start content uses the page width at 1440 and 1280 |  | not in RC2 scope |  | feature | - |
 | REQ-094 | Not Urgent | Important | Not |  | Not Done / 11-11 20:4x / Start page: add See Demo next to No Data Yet / SUPERSEDED by REQ-303/304 (Amr 14:58 Start page layout) / fix-start / Amr live test of rc.9, screenshot of Value at stake / No-data Start shows See Demo beside No Data Yet |  | not in RC2 scope |  | feature | - |
-| REQ-095 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / Start page: Value Across Runs above the all-runs stats; stats collapsible / DEV c707eb7af (ft21, devgreen3 confirmed) OPEN (was: DEV (code + tests on origin/dev 1a6a6e12f per sizing_1313.md 12:55; was BUILDING; needs live walk)) / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Value banner first; stats collapse and expand; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
-| REQ-096 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / Each run card shows value at stake, 'Not calculated' by default / DEV [rv3: 9c9dc5967,d4ad9db40 valueRunKinds.ui.test.mjs (ui batch 7/7), valueTotals backend 44/44 batch] (was OPEN (was: DEV (code + tests on origin/d) / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Run cards show at stake or Not calculated; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
+| REQ-095 | Not Urgent | Important | Done |  | Done / 11-11 20:4x / Start page: Value Across Runs above the all-runs stats; stats collapsible / DONE [walk q095r1 PASS 1440x900 and 1280x800 on the scratch workspace, v1.6.2-rc.9 of dev 8764cb719 (fix c5fda48ab): Value across runs above all-runs stats, stats collapse/expand, 0 console errors, no 4xx/5xx; shots REQ-095_desktop/laptop] (was DEV c707eb7af (ft21, devgreen3 confirmed) OPEN (was: DEV (co) / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Value banner first; stats collapse and expand; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
+| REQ-096 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / Each run card shows value at stake, 'Not calculated' by default / DEV [rv3: 9c9dc5967,d4ad9db40 valueRunKinds.ui.test.mjs (ui batch 7/7), valueTotals backend 44/44 batch] (was OPEN (was: DEV (code + tests on origin/d) EVIDENCE [walk q096r1 FAIL on the scratch workspace (rc.9 of 50e3bf94e): 13 cards value, 4 Not calculated, 6 in-progress runs show '-'/running instead of Not calculated; fix096 queued] / coordinator 27 (was: fix-start) / Amr live test of rc.9, screenshot of Value at stake / Run cards show at stake or Not calculated; reopened c27 20261202T2301Z orphan,amber/red |  | RC2 |  | feature | - |
 | REQ-097 | Not Urgent | Important | Not |  | Not Done / 11-11 20:4x / Create strategy document is disabled with 'Open the artifacts folder so Inspire can see this session's catalog, then try again.'; the user must never be asked to do that; generate any time / LIVE-PASS f80540dd9 (FW4: strategy document POST 200, PDF rebuilt) / fix-docs / Amr live test of rc.9, screenshot of Value at stake / Create strategy document enabled on any finished run and produces the file |  | RC2 |  | issue | High |
 | REQ-098 | Not Urgent | Important | Done |  | Done / 11-11 20:4x / No special button for renaming a use case: an edit icon next to the name, rename in place in the same font / DONE (v1.5.3-rc.0 live 00:29: pencil on the Review card, inline edit, Enter saves) / fix-rename / Amr live test of rc.9, screenshot of Value at stake / Click pencil, edit name inline, same font, Enter saves |  | not in RC2 scope |  | feature | - |
 | REQ-099 | Not Urgent | Important | In |  | In Progress / 11-11 20:4x / When I click Save, animate or show a spinner / DEV 87789f8eb (REQ-232; Save already shows busy, test added) / coordinator 27 (was: fix-rename) / Amr live test of rc.9, screenshot of Value at stake / Every Save shows a spinner or busy state until done; reopened c27 20261202T2301Z orphan |  | RC2 |  | feature | - |
