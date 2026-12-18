@@ -33,7 +33,9 @@ export const spec = {
       const n = dlg.getByRole('button', { name: /^Next/ });
       for (let w = 0; w < 60 && (await n.first().isDisabled().catch(() => false)); w++) await settle(2000);
       if (!(await n.count())) break;
-      await n.first().click(); await settle(2500);
+      // The 403 re-check can re-open the Permission Required dialog between the dismiss and the click (q037r10: Next click timed out, dialog on top): dismiss and retry on a short timeout.
+      for (let t = 0; t < 5; t++) { await dismissPermission(page); if (await n.first().click({ timeout: 4000 }).then(() => true, () => false)) break; }
+      await settle(2500);
     }
     await settle(5000); // the access preflight settles
     await dismissPermission(page);
