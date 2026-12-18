@@ -67,6 +67,9 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
     if (!(await n.count())) break;
     await n.first().click(); await page.waitForTimeout(2500);
   }
+  // a same-named App from another walk already exists in the workspace: take the wizard's own suggested free name (its "Use <name>-2" link), the same click a person makes.
+  const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
+  if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
   if (!(await start.count())) throw new Error('never reached the final Build it Now button');
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
   meta.wizardText = (await dlg.innerText()).replace(/\n+/g, ' / ').slice(0, 400);
