@@ -5,3 +5,12 @@ export const runStatesOf = (status) => ((status && status.runs && Array.isArray(
 // and a refusal is recorded with the answer's text so the cause is read from the result, not guessed from the status code.
 export const UNINSTALL_PATH = '/api/inspire/implement/uninstall-one';
 export const uninstallFailure = (res, version) => [`uninstall ${res && res.status} ${String((res && res.text) || '').slice(0, 400)} ${version || ''}`.trim()];
+
+// REQ-1469: a version still running at the wait limit was recorded as bare WAITING, so three walks in a row could not say what it waited on.
+// The row now carries the status, its message, the steps with their states and every run id with its state (1.5 KB cap), read with --read-only.
+export const waitingDetail = (status) => {
+  const l = (status && status.latest) || {};
+  const steps = ((status && status.steps) || []).map((s) => `${s.name || s.step || s.id || '?'}=${s.state || s.status || '?'}`);
+  const runs = ((status && status.runs && Array.isArray(status.runs.runs)) ? status.runs.runs : []).map((r) => `${r.run_id || '?'}:${r.state || r.life_cycle_state || '?'}`);
+  return `WAITING status ${(status && status.status) || l.status || ''}; message ${String(l.status_message || '').slice(0, 300)}; steps ${steps.join(',')}; runs ${runs.join(',')}`.slice(0, 1500);
+};

@@ -21,3 +21,10 @@ test('REQ-1469: the cleanup posts to the uninstall-one route and a refusal keeps
   assert.equal(UNINSTALL_PATH, '/api/inspire/implement/uninstall-one');
   assert.deepEqual(uninstallFailure({ status: 403, text: 'User does not have SELECT on Table x' }, 'ready'), ['uninstall 403 User does not have SELECT on Table x ready']);
 });
+
+test('REQ-1469: a version still running at the wait limit reports its status, steps and run ids (must-fail on the base: no waitingDetail, the row said only WAITING)', async () => {
+  const { waitingDetail } = await import('../../scripts/live_walk/walk1469States.mjs');
+  const d = waitingDetail({ status: 'running', latest: { status_message: 'building' }, steps: [{ name: 'readiness', state: 'RUNNING' }], runs: { runs: [{ run_id: 7, state: 'PENDING' }] } });
+  assert.match(d, /status running/); assert.match(d, /building/); assert.match(d, /readiness=RUNNING/); assert.match(d, /7:PENDING/);
+  assert.match(waitingDetail(null), /^WAITING/);
+});

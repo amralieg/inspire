@@ -4,7 +4,7 @@
 // Usage (submit_walk.py): walk1469.mjs wk53r5 -- --session ID --uc AI045UC005 --database cat.schema --warehouse ID [--max-min 4] [--read-only: no submit, only read status] [--keep: no uninstall]
 import { args, results, APP } from './walklib.mjs';
 import { currentToken } from './walkToken.mjs';
-import { runStatesOf, UNINSTALL_PATH, uninstallFailure } from './walk1469States.mjs';
+import { runStatesOf, UNINSTALL_PATH, uninstallFailure, waitingDetail } from './walk1469States.mjs';
 
 const a = args();
 const out = a.out;
@@ -33,7 +33,7 @@ if (!a['read-only']) {
 }
 const t0 = Date.now();
 for (;;) { const s = await statusOf(); if (DONE.test(s.st)) { finished = s; break; } if (Date.now() - t0 > MAX_MS) break; await sleep(10000); }
-if (!finished) { row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], 'WAITING'); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); process.exit(2); }
+if (!finished) { const last = await statusOf(); row('R01_finish', 'the version finishes inside the wait', ['still running at the wait limit: read again with --read-only'], waitingDetail(last.r.json)); res.rows[res.rows.length - 1].rag = 'WAITING'; res.save(); process.exit(2); }
 const body = JSON.stringify(finished.r.json);
 const live = await api('GET', `/api/inspire/implement/live?${dbq()}`);
 const all = body + live.text;
