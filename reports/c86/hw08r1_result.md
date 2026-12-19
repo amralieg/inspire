@@ -1,0 +1,3 @@
+REQ-1471 NOT-WALKABLE CI tooling, no product surface; dev febd13410; python suites test_serverless_ci.py + v215_outcome_contract_test.py + g1469d_generated_run_failures_test.py: 78 passed (pytest, repo command). Node suites are on GitHub CI only (serverless hold D-G13-14).
+REQ-1470 PENDING build v1.6.2-rc.9 (dry-run, dev febd13410) installing onto inspire-c98-q1157 on my-gcp, installer run 338314430948931; guard tests in v215_outcome_contract_test.py pass (78 passed above). Live walk of the Implement preview not yet done.
+WAITING 338314430948931 my-gcp when SUCCESS: databricks apps get inspire-c98-q1157 (RUNNING), record served asset hash vs build hash (work/v1.6.2-rc.9 in ~/c98w/hw08/it), then walk REQ-1470 at 1440x900 and 1280x800 and finish this file
