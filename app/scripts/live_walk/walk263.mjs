@@ -5,7 +5,7 @@ import { args, launch, openContext, settle, mark, since, APP } from './walklib.m
 const a = args(); const out = a.out; const session = a.session; const vp = a.vp || 'desktop';
 const browser = await launch(); const { page, log } = await openContext(browser, { viewport: vp, theme: 'light' });
 mkdirSync(`${out}/shots`, { recursive: true });
-const dlg = page.locator('[role=dialog]'); const rep = { vp, session, ucs: [] };
+const dlg = page.locator('[role=dialog]').filter({ hasText: /START USE CASE MVP/ }).first(); const rep = { vp, session, ucs: [] };
 const save = () => writeFileSync(`${out}/walk263_${vp}.json`, JSON.stringify({ ...rep, log }, null, 1));
 await page.goto(`${APP}/#/review/${session}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
 await page.getByRole('checkbox', { name: /^Select / }).first().waitFor({ state: 'visible', timeout: 60000 });
@@ -20,6 +20,8 @@ for (const uc of (a.uc ? [a.uc] : titles.filter((t) => t !== 'all'))) {
     for (let k = 0; k < 14; k++) {
       const gone = dlg.getByText(/is not one go\/inspire built that you can open/);
       if (await gone.count()) { await dlg.getByRole('radio', { name: /Create a new App/ }).first().check().catch(() => {}); await page.waitForTimeout(1500); }
+      const open = dlg.getByRole('button', { name: /^Change Data groups in Advanced$/ });
+      if (!(await dlg.locator('[data-scope-step=grouping]').count()) && (await open.count())) { await open.first().click().catch(() => {}); await page.waitForTimeout(2500); }
       const g = dlg.locator('[data-scope-step=grouping]');
       if (await g.count()) {
         r.grouping = { text: (await g.innerText()).replace(/\n+/g, ' / ').slice(0, 1500), options: await g.locator('select option, [role=radio], [role=option], input[type=checkbox]').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || e.innerText || e.closest('label')?.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean)), nextDisabled: await dlg.getByRole('button', { name: /^(Next|Continue)/ }).first().isDisabled().catch(() => null) };
