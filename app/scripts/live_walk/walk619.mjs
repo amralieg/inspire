@@ -1,0 +1,26 @@
+// REQ-619: a run with 500+ use cases loads. The Use cases list opens, "Show all N" names the same N the warehouse holds, and the last use case title shows within 3000 ms of the click.
+// Usage: --session <run id> --count <N from SQL: SELECT count(*) FROM <inspire db>.__inspire_usecases WHERE session_id = <run id>> --last <title of the last use case>.
+import { checks, main } from './rowwalk.mjs';
+export const BAR_MS = 3000;
+export const spec = {
+  id: 'REQ-619', title: 'A run with 500+ use cases loads and lists every row', needs: ['session', 'count', 'last'],
+  route: (a) => `/#/review/${a.session}`,
+  async expect(page, a) {
+    const c = checks();
+    const list = page.getByRole('region', { name: 'Use case list' });
+    if (!(await c.visible(list.locator('[data-use-case-row]'), 'the Use cases list shows no row', 90000))) return c.failures;
+    const all = page.getByRole('button', { name: `Show all ${a.count}` });
+    if (!(await c.visible(all, `no "Show all ${a.count}" button: the page does not name the ${a.count} use cases the warehouse holds`, 30000))) return c.failures;
+    const start = Date.now();
+    await all.first().click();
+    const last = list.getByText(a.last, { exact: true });
+    if (await c.visible(last, `the last use case title "${a.last}" never shows`, 30000)) {
+      await last.first().scrollIntoViewIfNeeded();
+      const ms = Date.now() - start;
+      c.ok(ms < BAR_MS, `the last row title shows ${ms} ms after the click, the bar is ${BAR_MS} ms`);
+      console.log(`REQ-619 last row after ${ms} ms`);
+    }
+    return c.failures;
+  },
+};
+main(spec, import.meta.url);
