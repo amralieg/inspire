@@ -7,3 +7,4 @@ Tests: app/agent/tests/test_serverless_ci.py::test_backend_is_refused_when_its_p
 Decision for the coordinator (D-n): backend is now GitHub-CI-only on serverless like shell and frontend; the gate reports backend as a refused submit. Not worked: live walk and ledger flip (coordinator).
 
 REQ-1471 FIXED f40e30a75 test app/agent/tests/test_serverless_ci.py fail-before pass-after
+DONE 8f906e770
