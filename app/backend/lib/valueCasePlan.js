@@ -168,7 +168,7 @@ function planFrom(data, columns, groupBy = '', rows = null) {
       else if (a.source === 'estimate' && Number.isFinite(Number(a.default)) && a.default !== null && a.default !== '' && Number(a.default) >= 0 && (input.kind !== 'pct' || Number(a.default) <= 100)) {
         // REQ-768: with the facts read (rows), a proposed number is a basis only when its why names the row count or a numeric column; any other is marked assumed.
         const why = text(a.why, 160);
-        const based = why && (rows === null || namesFact(why, ROWS_ONLY.includes(input.id) ? [] : columns, rows));
+        const based = why && (rows === null || namesFact(why, ROWS_ONLY.includes(input.id) || input.kind === 'pct' ? [] : columns, rows));
         // REQ-768 (fix768c): a revenue or spend total whose why gives its own figures (a made-up count times a made-up price) and names no row count or numeric column is a guess: no number, "not known: set it", never the model's figure. A why with no figures of its own keeps the model's number, marked assumed (the value range check tunes it).
         const guess = !based && NO_BASIS.includes(input.id) && /\d/.test(why);
         asked.set(input.id, askOf(def, input, { source: 'estimate', default: guess ? 0 : Number(a.default), why: based ? why : (why && !guess ? `${why} (${assumedWhy(input.id)})` : assumedWhy(input.id)), ...(based ? {} : { assumed: true }) }));

@@ -82,6 +82,11 @@ export async function rowOfferingCalculate(page) {
     return '';
   });
 }
+// REQ-435: ranking moves as walks save values, so the use case a brief names may fall outside the listed rows; the walk then takes the first listed row instead of timing out on a missing button.
+export async function listedUc(page, want) {
+  const titles = await page.getByRole('checkbox', { name: UC_SELECT }).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label').replace(/^Select /, '')));
+  return titles.includes(want) ? want : (titles[0] || want);
+}
 // REQ-554 walk fix: whether the picked row offers "Calculate value" is a fact about that row, not the page. The banner link of the same name made a page-wide count non-zero when every listed row already showed "Edit value", so the walk looked for a button the row did not have (click timeout).
 export async function pickReviewRow(page, titles) {
   const label = await rowOfferingCalculate(page);

@@ -47,6 +47,11 @@ export function applyExpectedBad(log, expected) {
   return { ...log, badResponses: bad, consoleErrors: cons };
 }
 
+// The asset file names the page was served with (script and stylesheet tags), so a row can be compared with the built hash (REQ-593b, REQ-593d, REQ-594i, REQ-AUD-01, REQ-AUD-03).
+export async function servedAssets(page) {
+  return page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
@@ -67,6 +72,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
       row.failures = (await checkSpec(page, spec, a)).failures;
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
     if (row.failures.length) { row.pageUrl = page.url(); row.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 1500); row.stepsSeen = await page.locator('[data-scope-step],[data-step-go]').evaluateAll((l) => l.map((e) => e.getAttribute('data-scope-step') || `go:${e.getAttribute('data-step-go')}`)).catch(() => []); }
+    row.served = await servedAssets(page).catch(() => []);
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
     const seen = applyExpected(log, spec.expectedBad);
