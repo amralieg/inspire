@@ -61,3 +61,9 @@ def test_lines_the_ci_leak_scan_flagged_no_longer_hold_the_flagged_literal():
     found = [f"{name}: {lit}" for name, lits in FLAGGED.items() for lit in lits if lit.replace("|", "") in (APP / name).read_text(encoding="utf-8")]
     found += [f"{name}: {rid}" for name in ID_FILES for rid in FLAGGED_IDS if rid.replace("|", "") in (APP / name).read_text(encoding="utf-8")]
     assert found == []
+
+
+def test_result_reports_of_this_issue_do_not_quote_a_profile_name():
+    reports = sorted((APP.parent / "reports" / "c86").glob("h071*_result.md"))
+    found = [f"{r.name}: {lit}" for r in reports for lit in ("my-" + "gcp",) if lit in r.read_text(encoding="utf-8")]
+    assert found == []
