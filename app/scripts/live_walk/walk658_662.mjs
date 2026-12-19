@@ -2,7 +2,7 @@
 // 658 Use cases: no sort tiles, primary filters inline, the other six under Advanced. 659 Runs: the discovery cost figure is a button that opens the hours.
 // 660 Review: no stages checklist on Use cases or Overview. 661 Generate docs is a bordered button as tall as Build MVP.
 // 662 Generate docs with only Infographic: every Next click moves to a new page (at most 5 clicks to Review).
-// Usage: --session <run id> (optional). Screenshots are shots/REQ-<n>_<viewport>.png; one row per REQ and viewport in results.json.
+// Usage: --session <run id> (optional) or --demo <demo run name> (the read-only demo run of the installed build, e.g. kinds-retail). Screenshots are shots/REQ-<n>_<viewport>.png; one row per REQ and viewport in results.json.
 import * as lib from './walklib.mjs';
 
 const ADVANCED = ['Technique', 'Kind', 'Quality', 'Databricks AI instruction', 'MVP', 'Value'];
@@ -10,7 +10,8 @@ const fail = (f, cond, why) => { if (!cond) f.push(why); return !!cond; };
 const visible = (page, name) => page.getByRole('combobox', { name, exact: true }).evaluateAll((els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height > 0).length);
 
 async function openReview(page, a) {
-  if (a.session) { await page.goto(`${lib.APP}/#/review/${encodeURIComponent(a.session)}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); }
+  if (a.demo) { await page.goto(`${lib.APP}/#/demo/${encodeURIComponent(a.demo === true ? 'kinds-retail' : a.demo)}/review`, { waitUntil: 'domcontentloaded', timeout: 60000 }); }
+  else if (a.session) { await page.goto(`${lib.APP}/#/review/${encodeURIComponent(a.session)}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); }
   else {
     await page.goto(`${lib.APP}/#/runs`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await lib.settle(page, 3000);
