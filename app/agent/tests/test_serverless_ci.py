@@ -71,6 +71,11 @@ def test_payload_is_serverless_and_pins_the_sha():
     assert p["environments"] and task["environment_key"] and not any(k in p or k in task for k in ci.CLUSTER_KEYS)
 
 
+def test_a_failed_suite_is_not_retried_so_it_reports_failed_not_timedout():
+    p = ci.build_payload(SHA, "py", "1/4", "", "/nb", "/snap")
+    assert p["tasks"][0]["max_retries"] == 0
+
+
 def test_payload_without_sha_is_rejected():
     with pytest.raises(ValueError):
         ci.build_payload("", "py", "1/1", "", "/nb", "/snap")
@@ -171,6 +176,26 @@ def test_a_pytest_signal_death_drops_the_files_that_mention_the_module_even_when
     assert kept == ["test_other.py"] and dropped == ["test_pg.py"]
 
 
+def test_a_file_that_only_names_the_module_in_a_string_is_not_dropped(tmp_path):
+    """REQ-1124: v141_app_shell_test mentions psycopg only inside string literals; dropping it left the py shard with no files (run 925386907610936)."""
+    (tmp_path / "test_str.py").write_text('X = {"psycopg"}\nassert f("import psycopg\\n") != []\n# psycopg is vendored\n')
+    (tmp_path / "test_lazy.py").write_text("def f():\n    import psycopg\n")
+    (tmp_path / "test_from.py").write_text("from psycopg import sql\n")
+    kept, dropped = ci.drop_mentioning(str(tmp_path), ["test_str.py", "test_lazy.py", "test_from.py"], "psycopg")
+    assert kept == ["test_str.py"] and dropped == ["test_lazy.py", "test_from.py"]
+
+
+def test_a_test_file_that_only_names_the_module_in_a_string_is_kept(tmp_path):
+    """REQ-1475: v140_implement_test.py holds 'psycopg[binary]==3.2.1' in a string; the name-based drop must not discard files that never import the module."""
+    (tmp_path / "test_str.py").write_text('REQS = "psycopg[binary]==3.2.1\\nfastapi"\n')
+    (tmp_path / "test_imp.py").write_text("def test_a():\n    import psycopg\n")
+    (tmp_path / "test_from.py").write_text("from psycopg import errors\n")
+    (tmp_path / "test_skip.py").write_text("import pytest\npsycopg = pytest.importorskip('psycopg')\n")
+    files = ["test_str.py", "test_imp.py", "test_from.py", "test_skip.py"]
+    kept, dropped = ci.drop_mentioning(str(tmp_path), files, "psycopg")
+    assert kept == ["test_str.py"] and dropped == ["test_imp.py", "test_from.py", "test_skip.py"]
+
+
 def test_pip_deps_install_every_third_party_module_the_py_suite_imports():
     # REQ-1460: py shard 4/4 died at collection with ModuleNotFoundError: jsonschema (a05_value_schema_test)
     names = {d.split("==")[0].split("[")[0].lower() for d in ci.PIP_DEPS}
@@ -222,3 +247,225 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+def _runner():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TREE = ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js", "app/backend/test/support/helper.js",
+        "app/agent/tests/test_a.py", "app/agent/tests/test_b.py"]
+
+
+def test_a_missing_test_path_is_refused_before_any_run_is_created():
+    """REQ-1471 class (a): 11 runs died with 'no test files selected' after the submit; now the submit refuses first."""
+    api = FakeApi()
+    with pytest.raises(ValueError, match="no test files match"):
+        ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend", "--files", "nope*"]), api,
+                  archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+    assert api.posts == [] and api.calls == []
+
+
+def test_files_globs_in_the_forms_callers_use_select_the_file():
+    """REQ-1471: 'backend/test/req593*' and bare 'rowGroups' selected zero files in real runs."""
+    r = _runner()
+    assert r.select_paths(TREE, "backend", "backend/test/req593*") == ["app/backend/test/req593Foo.test.js"]
+    assert r.select_paths(TREE, "backend", "rowGroups,req593*") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+    assert r.select_paths(TREE, "backend") == ["app/backend/test/req593Foo.test.js", "app/backend/test/rowGroups.test.js"]
+
+
+def test_a_refused_suite_is_refused_before_submit():
+    """REQ-1471 class (d): shell and frontend are GitHub-CI-only; the submit must not create a run to learn that."""
+    for suite in ("shell", "frontend"):
+        api = FakeApi()
+        with pytest.raises(ValueError, match="GitHub-CI-only"):
+            ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", suite]), api,
+                      archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: TREE)
+        assert api.posts == [] and api.calls == []
+    assert ci.main(["--profile", "p", "--sha", SHA, "--suite", "shell", "--no-wait"], api=FakeApi()) == 2
+
+
+def test_an_empty_shard_is_refused_before_submit():
+    with pytest.raises(ValueError, match="shard 3/3.*empty"):
+        _runner().preflight("py", "3/3", TREE[3:], "")
+
+
+def test_a_failing_shard_exit_message_names_the_suite_and_the_first_failing_line(tmp_path):
+    """REQ-1471 class (b): 'SystemExit: 1' carried no detail; the error text now leads with suite, shard and the first failing line."""
+    import io
+    import tarfile
+    r = _runner()
+    (tmp_path / "src" / "app" / "agent" / "tests").mkdir(parents=True)
+    (tmp_path / "src" / "app" / "agent" / "tests" / "test_bad.py").write_text("def test_boom():\n    assert 1 == 2\n")
+    snap = tmp_path / "snap.tgz"
+    with tarfile.open(snap, "w:gz") as tf:
+        tf.add(tmp_path / "src" / "app", arcname="app")
+    with pytest.raises(RuntimeError) as e:
+        r.main(SHA, "py", "1/1", "", str(snap))
+    first = str(e.value).splitlines()[0]
+    assert first.startswith("suite py shard 1/1 failed (rc=1): ") and "test_bad" in first and "test_boom" in first
+    assert r.first_failing_line("a\nb\nTraceback (most recent call last):\nx") == "Traceback (most recent call last):"
+    del io
+
+
+def test_job_timeout_must_exceed_the_per_test_timeout():
+    with pytest.raises(ValueError, match="per-test timeout"):
+        ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap", timeout=600)
+    assert ci.build_payload(SHA, "py", "1/1", "", "/nb", "/snap")["timeout_seconds"] > 600
+
+
+def test_a_required_file_dropped_for_an_unimportable_module_is_an_error_not_a_green_run(tmp_path):
+    """REQ-1475: run 754538198558677 dropped the one file named by --files and still looked like a pass-shaped skip; the drop must now raise."""
+    import sys
+    (tmp_path / "abortmod.py").write_text("import os\nos.abort()\n")
+    (tmp_path / "test_bad.py").write_text("import abortmod\n")
+    code, out, sig = ci.import_probe(str(tmp_path), "abortmod", sys.executable)
+    assert code != 0 and sig == "SIGABRT"
+    kept, dropped = ci.drop_mentioning(str(tmp_path), ["test_bad.py"], "abortmod")
+    err = ci.dropped_error(dropped, "abortmod", "rc=%d signal=%s %s" % (code, sig, out), True)
+    assert err and "REQUIRED files dropped" in err and "abortmod" in err and "test_bad.py" in err and "SIGABRT" in err
+    assert "incomplete" in ci.dropped_error(dropped, "abortmod", "x", False)
+
+
+def test_importable_module_probe_succeeds_and_no_guard_error(tmp_path):
+    import sys
+    (tmp_path / "okmod.py").write_text("X = 1\n")
+    code, out, sig = ci.import_probe(str(tmp_path), "okmod", sys.executable)
+    assert (code, sig) == (0, "")
+    assert ci.dropped_error([], "okmod", out, True) is None
+
+
+def test_files_filter_accepts_paths_relative_to_the_suite_parent(tmp_path):
+    # REQ-582: a run with files="backend/test/a.test.js" died "no test files selected" (the repo-relative path starts with app/)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    d = tmp_path / "app" / "backend" / "test"
+    d.mkdir(parents=True)
+    (d / "a.test.js").write_text("")
+    (d / "b.test.js").write_text("")
+    assert runner.collect(str(tmp_path), "backend", "backend/test/a.test.js") == ["app/backend/test/a.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "b.test.js") == ["app/backend/test/b.test.js"]
+    assert runner.collect(str(tmp_path), "backend", "") != []
+
+def test_the_runner_exports_the_jobs_own_ip_as_the_test_host_and_keeps_one_already_set():
+    """REQ-1124: run 422521926918661 failed one test (Connection refused) because nothing exported INSPIRE_TEST_HOST, so servers bound loopback."""
+    spec = importlib.util.spec_from_file_location("serverless_ci_runner", os.path.join(SCRIPTS, "serverless_ci_runner.py"))
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    assert runner.test_host_env({}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.1.2.3"
+    assert runner.test_host_env({"INSPIRE_TEST_HOST": "10.9.9.9"}, own_ip="10.1.2.3")["INSPIRE_TEST_HOST"] == "10.9.9.9"
+    assert "INSPIRE_TEST_HOST" not in runner.test_host_env({}, own_ip="127.0.0.1")
+
+
+class GateApi(FakeApi):
+    """A profile's fake CLI: every run it is asked about ends with `result`; run ids are unique per profile."""
+    counter = 1000
+
+    def __init__(self, result="SUCCESS"):
+        super().__init__(have_snapshot=True)
+        self.result = result
+
+    def post(self, path, body):
+        GateApi.counter += 1
+        self.posts.append((path, body))
+        return {"run_id": GateApi.counter}
+
+    def get(self, path):
+        return {"state": {"life_cycle_state": "TERMINATED", "result_state": self.result}}
+
+
+def _gate(apis, profiles=("my-aws", "my-uae", "my-gcp"), suites=("py", "backend", "shell", "frontend"), **kw):
+    lines = []
+    rc = ci.gate(SHA, ".", list(profiles), list(suites), apis, poll=0, out=lines.append, **kw)
+    return rc, lines
+
+
+def test_gate_refuses_my_adp_and_an_empty_profile_list():
+    """REQ-1474 must-fail: the per-merge gate never loads my-adp."""
+    for bad in ("my-aws,my-adp", "my-adp", ""):
+        with pytest.raises(ValueError, match="refused"):
+            ci.gate_profiles(bad)
+    with pytest.raises(SystemExit):
+        ci.main_gate(["--sha", SHA, "--profiles", "my-uae,my-adp"], apis={})
+    assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
+
+
+def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
+    """REQ-1474 must-fail: one suite ending FAILED fails the gate; the others still print PASS."""
+    apis = {"my-aws": GateApi(), "my-uae": GateApi("FAILED"), "my-gcp": GateApi()}
+    rc, lines = _gate(apis, suites=("backend", "py"))
+    assert rc == 1
+    fail = [l for l in lines if l.startswith("FAIL py")]
+    assert len(fail) == 1 and "@my-uae" in fail[0] and "FAILED" in fail[0]
+    assert [l.split()[0] for l in lines] == ["PASS", "FAIL"]  # backend on my-aws; py shards 1 and 4 land on my-uae
+
+
+def test_gate_with_every_suite_successful_exits_zero_with_one_line_per_suite():
+    """REQ-1474 must-keep: all SUCCESS gives exit 0, one PASS line per suite carrying run ids and profiles, spread over all three profiles."""
+    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, lines = _gate(apis, suites=("py", "backend"))
+    assert rc == 0 and len(lines) == 2 and all(l.startswith("PASS") for l in lines)
+    assert [l.split()[1] for l in lines] == ["py", "backend"]
+    assert all(len(a.posts) >= 1 for a in apis.values()) and sum(len(a.posts) for a in apis.values()) == 5  # py x4 + backend
+    assert "my-aws" in lines[0] and "my-uae" in lines[0] and "my-gcp" in lines[0] and "my-adp" not in "".join(lines)
+    posted = [b["tasks"][0]["notebook_task"]["base_parameters"] for a in apis.values() for _, b in a.posts]
+    assert sorted(p["shard"] for p in posted if p["suite"] == "py") == ["1/4", "2/4", "3/4", "4/4"] and {p["sha"] for p in posted} == {SHA}
+
+
+def test_gate_reports_a_github_ci_only_suite_as_that_suites_fail_and_still_runs_the_rest():
+    """REQ-1474 with REQ-1471: shell and frontend are refused before submit on serverless; the gate says FAIL for them and runs py and backend."""
+    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, lines = _gate(apis)
+    assert rc == 1 and [l.split()[:2] for l in lines] == [["PASS", "py"], ["PASS", "backend"], ["FAIL", "shell"], ["FAIL", "frontend"]]
+    assert "GitHub-CI-only" in lines[2] and "GitHub-CI-only" in lines[3]
+
+
+def test_gate_submit_failure_is_that_suites_fail_and_the_rest_still_run():
+    class Broken(GateApi):
+        def post(self, path, body):
+            raise RuntimeError("quota")
+    good = GateApi()
+    rc, lines = _gate({"my-aws": Broken(), "my-uae": good}, profiles=("my-aws", "my-uae"), suites=("backend", "py"))
+    assert rc == 1 and lines[0].startswith("FAIL py") is False and lines[0].startswith("FAIL backend") and "submit failed" in lines[0]
+    assert len(good.posts) >= 1  # the suites that could submit still ran
+
+
+def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
+    rc, lines = _gate({"my-aws": GateApi()}, profiles=("my-aws",), suites=("backend",), no_wait=True)
+    assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-aws" in lines[0]
+
+
+def test_gate_rejects_an_unknown_suite():
+    with pytest.raises(ValueError):
+        ci.gate_jobs(["py", "installer"])
+
+
+def test_archive_from_a_subdirectory_still_snapshots_the_whole_tree(tmp_path):
+    """REQ-1474: `--repo .` run from app/scripts archived only that subtree, so shards found no test files."""
+    import subprocess
+    import tarfile
+    repo = tmp_path / "r"
+    (repo / "app" / "scripts").mkdir(parents=True)
+    (repo / "app" / "agent" / "tests").mkdir(parents=True)
+    (repo / "app" / "scripts" / "x.py").write_text("x")
+    (repo / "app" / "agent" / "tests" / "test_a.py").write_text("x")
+    for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "m"]):
+        subprocess.run(["git", "-C", str(repo)] + cmd, check=True)
+    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    dest = tmp_path / "s.tgz"
+    ci.archive(str(repo / "app" / "scripts"), sha, str(dest))
+    with tarfile.open(dest) as tf:
+        names = tf.getnames()
+    assert "app/agent/tests/test_a.py" in names
+
+def test_full_python_suite_budget_exceeds_the_measured_72_minutes():
+    """D-GATES: a 40-50 min budget killed the full py gate at 41% (exit 143); every other suite keeps the 50 min default."""
+    assert _args().timeout > 72 * 60
+    assert ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]).timeout == 3000
+    assert _args("--timeout", "600").timeout == 600

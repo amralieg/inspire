@@ -5,6 +5,7 @@ import { checks, main } from './rowwalk.mjs';
 const notes = () => (globalThis.__wkui546 ||= {});
 export const spec = {
   id: 'REQ-546', title: 'Access request dialog: similar items merged under a parent, scrollable', needs: [],
+  expectedBad: ['403 POST /api/run/check'], // the partly readable catalog is refused on purpose: that 403 is what raises the dialog
   route: () => '/#/home',
   async steps(page, a) {
     const n = notes();
@@ -44,6 +45,7 @@ export const spec = {
       }));
       n.box = await page.locator('[data-request-links] [data-request-box]').first().evaluate((el) => { const c = getComputedStyle(el); return { y: c.overflowY, max: c.maxHeight, border: c.borderTopWidth, scroll: el.scrollHeight, client: el.clientHeight }; }).catch(() => null);
     }
+    n.reasonNames = await page.locator('[data-permission-dialog] p.text-text-secondary').evaluateAll((ps) => ps.map((p) => (p.innerText || '').split(',').length)).catch(() => []); // REQ-546: the reason line names at most three tables
     n.copy = await page.getByRole('button', { name: /Copy (the )?tables|Copy into/i }).count();
     n.dlgText = (await page.locator('[role=dialog]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 800);
   },
@@ -57,6 +59,7 @@ export const spec = {
     c.ok(n.links.rows <= n.links.items || n.links.items === 0, `parent rows ${n.links.rows} exceed item links ${n.links.items}: not merged`);
     c.ok(new Set(n.links.parents).size === n.links.parents.length, 'two parent rows carry the same parent: ' + JSON.stringify(n.links.parents));
     c.ok(n.box && n.box.y === 'auto' && n.box.max === '256px', 'request list is not a scrollable box (overflowY auto, max-height 256px): ' + JSON.stringify(n.box));
+    c.ok(!(n.reasonNames || []).some((k) => k > 3), 'the dialog reason line lists every table instead of counting them: ' + JSON.stringify(n.reasonNames));
     c.ok(n.copy === 0, 'a copy-tables control is offered');
     console.log('WKUI546 ' + JSON.stringify({ partial: n.partial, rows: n.links.rows, items: n.links.items, parents: n.links.parents, box: n.box }));
     return c.failures;

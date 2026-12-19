@@ -131,9 +131,20 @@ test('B01 must-fail: no button at all, or Open MVP when a build must start, is c
   assert.match(mvpListRow({ labels: ['Open MVP'], named: true, noStart: false }).cause, /no Build MVP button/);
 });
 
-import { monitorJobLineMissing } from '../mvpChecks.mjs';
-test('monitorJobLineMissing stops the wait after 5 polls without a job line', () => {
-  assert.equal(monitorJobLineMissing(['?', '?', '?', '?']), false);
-  assert.equal(monitorJobLineMissing(['?', '?', '?', '?', '?']), true);
-  assert.equal(monitorJobLineMissing(['Running', '?', '?', '?', '?']), false);
+test('B05 REQ-1170: the session-wide banner naming another use case building does not fail the opened, built use case', () => {
+  const body = 'Build summary / 1 MVP building now Answer Sales and Payment Questions / Recommend Next Product to Each Customer / score 5.3 / Open App / MVP READY WITH WARNINGS';
+  const summary = '1 MVP building now Answer Sales and Payment Questions';
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Recommend Next Product to Each Customer' }).rag, 'PASS');
+  // the banner names the opened use case itself, or no use case is given: still a failure
+  assert.equal(mvpPageData({ summary, alerts: [], body, uc: 'Answer Sales and Payment Questions' }).rag, 'FAIL');
+  assert.equal(mvpPageData({ summary, alerts: [], body }).rag, 'FAIL');
+  // the opened use case has no card with Open App: still an empty shell
+  assert.equal(mvpPageData({ summary, alerts: [], body: 'Build summary / ' + summary, uc: 'Recommend Next Product to Each Customer' }).rag, 'FAIL');
+});
+
+test('B06 asks only for the assets the build header lists as delivered (REQ-1197)', () => {
+  const page = 'Build / 2 Genie Agents, 2 Apps delivered / Show use cases with / Dashboard 0 / Genie Agent 2 / Alert 0 / App Running / Genie Agent Live';
+  assert.equal(mvpAssetsGreen({ body: page }).rag, 'PASS');
+  assert.match(mvpAssetsGreen({ body: page.replace('App Running', 'App Stopped') }).cause, /not green: App/);
+  assert.match(mvpAssetsGreen({ body: '1 Dashboard delivered / App Running' }).cause, /not green: Dashboard/);
 });

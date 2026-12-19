@@ -111,7 +111,7 @@ let mvpPage;
 await row('B05_mvp_page_data', 'The Open MVP page renders the built use case data, not an empty shell', async () => {
   mvpPage = await readMvpPage();
   if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
-  return mvpPageData(mvpPage);
+  return mvpPageData({ ...mvpPage, uc });
 });
 await row('B06_mvp_assets_green', 'The built MVP assets are green: App Running, Dashboard Published, Genie Agent Live, Alert not in error, none in an error state', async () => {
   if (!mvpPage) return { rag: 'FAIL', cause: `Open MVP did not reach a build page: ${meta.openUrl}` };
