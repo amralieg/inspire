@@ -327,3 +327,31 @@ test('REQ-1260: the preflight answer carries each probe duration', async () => {
     await srv.close();
   }
 });
+
+// REQ-1260: when the catalog is owned but the schema is not yet created, the output check reads the session to see whether the table's schema is the use case's own; that read needs nothing from the access read, so it starts with it (must fail before the fix).
+test('REQ-1260: the session read for a schema not yet created starts with the access read, so the output check is one SQL wave', async () => {
+  const SLOW = 500;
+  const NO_SCHEMA = [{ level: 'catalog', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' }, { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' }];
+  const { app } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NO_SCHEMA, sqlLatencyMs: SLOW }));
+  const srv = await listen(app);
+  try {
+    const data = await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&${OUT}&warehouse_id=wh1`)).json();
+    assert.ok(data.probe_ms && data.probe_ms.output < 1.5 * SLOW, `the output check took ${data.probe_ms && data.probe_ms.output} ms; its reads are one wave (${SLOW} ms)`);
+  } finally {
+    await srv.close();
+  }
+});
+
+// REQ-1260 must-keep: a table in the use case's own schema (not yet created) still reads the session for its business name.
+test('REQ-1260: a table in the use case own schema still reads the session when the schema is not created (must-keep)', async () => {
+  const NO_SCHEMA = [{ level: 'catalog', privilege: 'OWNER', principal: 'amr@x', mine: 'true', me: 'amr@x' }, { level: 'catalog', privilege: 'USE_CATALOG', principal: 'account users', mine: 'true', me: 'amr@x' }];
+  const own = require('../lib/inspireImplement').useCaseOwnSchemas('main.inspire', 'N01-U01', '42', '')[0];
+  const { app, state } = makeApp(baseOverrides({ forwardedToken: PERSON, readableTables: { tok: [SOURCE] }, access: NO_SCHEMA }));
+  const srv = await listen(app);
+  try {
+    await (await fetch(`${srv.url}/api/inspire/implement/preflight?${Q}&result_table=${own}.n01_u01_results&warehouse_id=wh1`)).json();
+    assert.ok((state.sessionReads || 0) >= 1, `no session read for ${own}`);
+  } finally {
+    await srv.close();
+  }
+});

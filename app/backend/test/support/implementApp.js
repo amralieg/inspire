@@ -346,7 +346,7 @@ function makeApp(overrides = {}, { mount } = {}) {
     },
     sqlResultToObjects,
     dbFetch: dbFetchImpl,
-    fetchInspireSessionWidgetRow: async () => { state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
+    fetchInspireSessionWidgetRow: async () => { if (state.sqlLatencyMs) await new Promise((r) => setTimeout(r, state.sqlLatencyMs)); /* a statement like the others */ state.sessionReads = (state.sessionReads || 0) + 1; return state.session; },
     notebookParamsFromSessionForGenerateRun: (session, sid) => ({
       '15_operation': 'Implement Use Cases',
       '00_business_name': session.business_name,

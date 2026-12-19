@@ -821,9 +821,15 @@ function registerImplementRoutes(app, deps) {
   async function createsUseCaseSchema(req, warehouseId, table, useCaseId) {
     const { catalog, schema } = dbOf(req, splitInspireDatabase);
     const sid = sessionIdOf(req);
+    const asked = I.tableParts(table);
+    // REQ-1260: an own schema is always `_inspire[_<business>]_<use case>[__n]`; any other schema is never one, so the session read
+    // (a SQL statement, one more wave on the cold path) is skipped for it.
+    const bare = I.useCaseOwnSchemas(`${catalog}.${schema}`, useCaseId, sid, '')[0] || '';
+    const slug = bare.split('.')[1] ? bare.split('.')[1].replace(/^_inspire_?/, '') : '';
+    const named = String(asked.schema || '').toLowerCase();
+    if (!slug || !named.startsWith('_inspire') || !named.includes(slug)) return false;
     const session = await loadSession(req.dbHost, req.dbToken, warehouseId, catalog, schema, sid);
     const own = I.useCaseOwnSchemas(`${catalog}.${schema}`, useCaseId, sid, session.business_name);
-    const asked = I.tableParts(table);
     if (!own.includes(`${asked.catalog}.${asked.schema}`.toLowerCase())) return false;
     const { rows } = await useCaseSchemaRows(req, warehouseId, catalog, [asked.schema]);
     return Boolean(rows) && I.useCaseSchemaFacts(rows).canCreate;
