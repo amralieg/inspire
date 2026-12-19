@@ -1,0 +1,2 @@
+REQ-0859 FIXED 80ffe7d91 fix 299c7e63a (C66-DOCS-EXPORT404) is on origin/dev and still present in app/inspire_lib.py (_discover_kept_app_docs, _discover_clean_output); fail-first test test_discover_keeps_the_documents_the_app_saved_for_other_runs_in_its_folder in app/agent/tests/unit/v154_mvp_folder_test.py passes locally (2 passed). Live 2-Discover proof still open.
+WAITING none my-aws build and install scratch release, then run Discover twice for one business and walk walkdocsexport404.mjs
