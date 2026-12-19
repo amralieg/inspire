@@ -1,0 +1,2 @@
+REQ-315 FIXED-ON-DEV 8e6c7589c code: backend/lib/accessRequest.js (fallback table -> schema -> catalog, id and special-owner destinations, from e80ada8d6); fail-first tests: backend/test/accessRequest.test.js REQ-315 x3 (added 8409a66a4); node --test backend/test/accessRequest.test.js on origin/dev 8e6c7589c: 20 pass, 0 fail. Live walk on my-gcp not yet done.
+WAITING scratch-build my-gcp build dry-run release v1.6.2-rc.9 (rc2.log), then drive_install.py, then walk
