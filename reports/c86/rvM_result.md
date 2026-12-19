@@ -1,0 +1,13 @@
+# rvM: Opus diff review of merge train M (scratch/c98_mtrMr1 at 66302b6dd, merge-base d3e8b1a94, excluding reports/ and dist/)
+Scope: 12 files, +403 -2 (src +3 -1 in app/frontend/src/pages/LaunchPage.jsx; walk scripts +400 -1; tests 0).
+R1 PASS tests: no test file in the diff; no assertion, threshold or expected value removed, weakened or skipped.
+R2 PASS 3000 ms bar: no removed or changed 3000 line; the only added 3000s are page.waitForTimeout(3000) / timeout: 30000 polling waits inside new live-walk scripts (walk594c/594d/636), not the bar.
+R3 PASS correctness: LaunchPage.jsx:543 wizFindScope = Boolean(wiz) && !Array.isArray(wiz?.chosen) is equivalent to the old condition; useMemo deps now [scope, tableScopes, wizFindScope], so scopePicks stops changing identity every render (the REQ-603 onState re-run loop), and the eslint-disable is no longer needed. journey.mjs --check603 uses a, meta, note, all defined at module scope (lines 12, 22, 23). git merge-tree with origin/dev: the only conflicts are hashed files under app/frontend/dist; LaunchPage.jsx and journey.mjs auto-merge cleanly.
+R4 PASS leak gate: no customer, workspace or industry names, secrets, tokens or local paths in added lines; node --test backend/test/noCompanyNames.test.js 11 pass 0 fail on the train files.
+R5 PASS notebooks: app/agent/agent/dbx_inspire_ai_agent.ipynb and app/dbx_inspire_ai_agent.ipynb are byte-identical at the tip (cmp), 5,850,802 B < 6,000,000 B.
+F1 Medium app/frontend/dist (merge): dist conflicts with dev in every hashed asset (BareBuildPage, LaunchPage, ...). Fix: train S takes dev's dist and runs npm run build in app/frontend after the merge; never hand-pick one side's dist.
+F2 Low app/frontend/src/pages/LaunchPage.jsx:543 (REQ-603): the fix comes with no unit test in this diff. The existing REQ-603 UI tests (app/frontend/test/ui/t587Ui05Links.ui.test.mjs:251, d1Req587Shell.ui.test.mjs:139) and the live walk journey.mjs --check603 cover the behaviour, but nothing pins the boolean dep. Fix: extend t587Ui05Links with a check that onState fires a bounded number of times on the find path.
+F3 Low app/scripts/live_walk/probe595d.mjs:1: a one-off discovery probe (lists home-page links and assets), not a walk row. Fix: drop it from the merge, or fold it into walklib as a shared helper.
+F4 Low app/scripts/live_walk/walk594a|594c|594d|594f|627|633|636|walkreq609.mjs: eight single-REQ walks on rowwalk.mjs with similar open-dialog/walk-Next loops (walk594c:130 and 143 repeat the same wait loop). Fix: move the next-enabled wait into rowwalk.mjs as one helper.
+Not checked: UI and frontend suites were not run locally (no node_modules in app/frontend; serverless node CI is on hold under D-G13-14).
+APPROVE
