@@ -1,0 +1,2 @@
+REQ-452-status DUPLICATE 8e6c7589c Superseded by row REQ-452 (ledger.md line 735), which is DONE: value walk at 1440x900 and 1280x800, 0 console errors (v1.6.2-rc.9, f4406e093). The fix is on origin/dev (agent 35ba5cf95, fail-first test 732e43676, ledger a02fed1a7). REQ-452-status only recorded the old state "Not Done / live walk pending", which that walk closed. No code change, no App installed, nothing to delete (D-33).
+DONE 8e6c7589c
