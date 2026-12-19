@@ -1,2 +1,3 @@
 # g671 result
 REQ-671 NOT-WALKABLE scratch/c98_g671 (base dev d28e84d1d) Process rule for the coordinator: an AMBER on an explicit Amr ask re-queues a builder the same day, and same-path and streaming checks use behaviour (DOM diff, timing), not text presence. No product code path and no UI step, so nothing to fix or walk; app/docs/audit/W72_rows.md:55 classes it OUT. No fix commit for REQ-671 exists on dev (only the ledger publish 8a9d4de29 and walk evidence commits). Same verdict as origin/scratch/c98_q671 (DONE bead8b02f) and origin/scratch/c98_yreq671 (DONE 3c9fb54eb). The hand-over table half is tracked by REQ-760-c27 (own row, still OPEN). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). No serverless run submitted.
+DONE 375805079
