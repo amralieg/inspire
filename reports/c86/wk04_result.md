@@ -1,0 +1,5 @@
+# wk04 result (D-LEAK-1), branch scratch/c98_wk04 from origin/dev f45dcc13f
+D-LEAK-1 NOT-WALKABLE no product surface: it is a ledger-publisher leak control (public ledger carried 2 company names; publisher now refuses without the private names file). Evidence on dev f45dcc13f: app/scripts/ledger_publish.py exits with "set INSPIRE_LEDGER_PRIVATE_NAMES ... before publishing" when no names file is set; test_publish_refuses_without_the_private_names_file plus the 39-test app/agent/tests/unit/ledger_leak_gate_test.py pass (python -I -m pytest, 39 passed); node --test backend/test/noCompanyNames.test.js 11/11 pass (one test file each, local run).
+Skipped, destructive and Amr-only: the old public commit 93d47abc1 (and the fix commit 096356b57) are not in this clone's dev history; removing any remaining leaked history needs a dev force-push, which only Amr can allow.
+Install step (1) not run: the only row has no UI surface, so an install onto inspire-c98-c104w46 would prove nothing; no App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE 82f263992
