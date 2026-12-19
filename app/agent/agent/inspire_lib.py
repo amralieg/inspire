@@ -12069,7 +12069,8 @@ GENIE_NOT_APPLICABLE_RULE = ("A criterion that is undefined when its denominator
                               "count the criterion divides by: `positives` for min_auc, min_auc_gain and min_pr_auc_lift, "
                               "`comparable_pairs` for min_c_index, `popular_hits` for min_precision_lift, `segments` for "
                               "min_silhouette, min_bootstrap_ari and min_segment_share, `naive_error` for max_mase, `ai_rows` for "
-                              "max_ai_error_rate and `candidate_alerts` for min_topk_stability; a criterion whose count meets its "
+                              "max_ai_error_rate and `candidate_alerts` for min_topk_stability, passing None when the run did not measure the count, "
+                              "which records it as unknown, never a made-up number; a criterion whose count meets its "
                               "minimum applies and is measured, never listed. Pass the two values `inspire_accepted` returned "
                               "unchanged as `accepted=` and `missed=`, never `missed=[]` or `missed=` with accepted=True.")
 GENIE_PREDICTED_ACCEPTED_RULE = ("This use case acts on a prediction, so no record is actionable until a model passes acceptance: pass "
@@ -12634,7 +12635,7 @@ def inspire_notebook_asset(name: str) -> str:
         _INSPIRE_NOTEBOOK_ASSET_TEXT[name] = data.decode("utf-8")
     return _INSPIRE_NOTEBOOK_ASSET_TEXT[name]
 
-INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "727bdc713603bf4cdd82ad30d9ad9461d36ebd6989334ace09a188e7c9d3b7b1", "size": 304175}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
+INSPIRE_NOTEBOOK_ASSETS = {"app_shell": {"file": "notebook/app_shell.b64", "repo": "agent/app_shell/app_shell.b64", "sha256": "4b4e577cf86ddc17b8b65f5193fdb2fd4ee72aa28435c23bfdd97ca964a0883c", "size": 2051860}, "domain_rules": {"file": "notebook/domain_rules.json", "repo": "../shared/domain_rules.json", "sha256": "6b59a3906b011a583a092b1bb1fa911575b98d81f52784e2d55bf2d5d65b5ee0", "size": 556}, "fx_averages": {"file": "notebook/fx_averages.json", "repo": "../backend/lib/fxAverages.json", "sha256": "5f7732cb206a284d7560cafd5452b3a497220d72a50db04ba533f0f0b481edbe", "size": 3796}, "kinds": {"file": "notebook/kinds.json", "repo": "agent/app_shell/kinds.json", "sha256": "71ae8125c48ae902bcaa2cc6a4e0bf32d1c35730dbd1f4f79e0c4dfe55df12f2", "size": 323664}, "prompts": {"file": "notebook/prompts.json", "repo": "agent/app_shell/prompts.json", "sha256": "dbadac75dbbedac55ad363f5738e8665bfcef75483d513fcad85003079d6a121", "size": 269824}, "result_history": {"file": "notebook/result_history.txt", "repo": "agent/app_shell/result_history.txt", "sha256": "fcff18134670b3957a6209ca3549a3cf3ac5a04a94cda94774b79703bfdf1c42", "size": 304765}, "translations": {"file": "notebook/translations.json", "repo": "agent/app_shell/translations.json", "sha256": "fb12911c7831dfa10f77c30686fd703b408be147c99b33129d3b364c3f03845d", "size": 510143}, "value_library": {"file": "notebook/value_library.json", "repo": "../shared/value_assumption_library.json", "sha256": "f74bc1bb47849c31765f79d78d7d05d0203f0bb02393417a2ceb3b24bd8dc470", "size": 4229}}
 # D-SIZE2 (REQ-298): the run-side source, exec'd here and inlined into every generated notebook, is the pinned result_history asset
 # (agent/app_shell/result_history.txt), so the notebook keeps its headroom under the size cap. The name is bound to text first.
 IMPLEMENT_RESULT_HISTORY_SOURCE = ""
@@ -23259,7 +23260,50 @@ def implement_value_formula_problems(cells) -> list:
     if isinstance(value, ast.Constant) and not (isinstance(value.value, str) and re.search(r"\{[^{}]+\}", value.value)):
         return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} is "
                 f"{ast.unparse(value)[:60]}, not a text with a {{name:format}} amount, so the run stops with InspireOutcomeMissing: {rule}"]
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        # g1469d: every {name} a top-level constant leaves no column of the rows, so every record would show the same numbers.
+        constants = {part.id for _l, tree in parsed for node in tree.body
+                     if isinstance(node, (ast.Assign, ast.AnnAssign)) for part in ast.walk(node)
+                     if isinstance(part, ast.Name) and isinstance(part.ctx, ast.Store)}
+        names = [match.group(1).strip() for match in re.finditer(r"\{([^{}:]*)(?::[^{}]*)?\}", value.value)]
+        if names and all(name in constants for name in names):
+            return [f"{IMPLEMENT_FORMULA_CHECK}: {INSPIRE_VALUE_FORMULA_NAME} in {label} line {value.lineno} names no column of the rows "
+                    f"({', '.join(names)} are all constants), so every record would show the same numbers and the run stops with "
+                    f"InspireOutcomeMissing: {rule}"]
     return []
+
+IMPLEMENT_PARAMETER_CHECK = "group_by check"
+
+def implement_group_by_rejection_problems(cells) -> list:
+    """g1469d: the Grouping the person chose is the one the run uses (CLAUDE.md section 6), so no cell may raise, assert or stop on a
+    group_by value of its own choosing: the App passes the widget's value and a notebook that rejects it fails every such run."""
+    found = []
+    for label, source in cells or []:
+        tree = _implement_cell_tree(source)
+        if tree is None:
+            continue
+        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            if function.name.startswith("inspire_") or function.name == IMPLEMENT_GROUP_FUNCTION:
+                continue
+            guards = []
+            for part in ast.walk(function):
+                if isinstance(part, ast.If) and any(isinstance(stmt, ast.Raise) for stmt in ast.walk(ast.Module(part.body, []))):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Assert):
+                    guards.append(part.test)
+                elif isinstance(part, ast.Tuple) and part.elts and isinstance(part.elts[0], ast.Compare):
+                    guards.append(part.elts[0])  # the (condition, name, value, allowed) rows a validator loops over
+            for guard in guards:
+                for part in ast.walk(guard):
+                    if isinstance(part, ast.Compare) and any(
+                            isinstance(name, ast.Name) and name.id == INSPIRE_GROUP_BY for name in ast.walk(part)):
+                        found.append(f"{label} line {part.lineno} (in {function.name})")
+    if not found:
+        return []
+    return [f"{IMPLEMENT_PARAMETER_CHECK}: {', '.join(found[:3])} compare{'' if len(found) > 1 else 's'} the {INSPIRE_GROUP_BY} setting in a "
+            "function that raises, so a Grouping the person chose on the Run page stops the run with a ValueError: the person's explicit "
+            f"Grouping wins, so validate no {INSPIRE_GROUP_BY} value; read the widget into {INSPIRE_GROUP_BY} and pass it to "
+            f"{IMPLEMENT_GROUP_FUNCTION}"]
 
 _IMPLEMENT_LOOP_WRAPPERS = ("sorted", "list", "set", "tuple", "enumerate")
 _IMPLEMENT_BUILD_CALLS = ("append", "extend", "update", "concat", "add")
@@ -64194,6 +64238,7 @@ class JobLauncher:
             return []
         return (implement_unparseable_cell_problems(cells) + implement_outcome_contract_problems(cells)
                 + implement_value_formula_problems(cells)
+                + implement_group_by_rejection_problems(cells)
                 + implement_install_problems(cells) + implement_number_text_problems(cells) + implement_denial_catch_problems(cells)
                 + implement_summary_call_problems(cells) + implement_boolean_sum_problems(cells)
                 + implement_training_sample_problems(cells, required=training_sample)
