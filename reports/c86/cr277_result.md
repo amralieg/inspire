@@ -2,3 +2,4 @@ REQ-277 ALREADY-ON-DEV 6e18ce464 (fixes: 3ae620bf8 shell redaction, a6f784242 du
 Existing tests cover each class (Lakebase text, count noun, action sentence, redaction binding, per-part reason), so no new test added. No app or agent change, so no notebook regeneration.
 Not covered: the full 14,541-test suite was not rerun (coordinator's serverless run); sandbox-loopback failures (v229, v220, v230_genie_output_cap, v295, req753_754, v144 duckdb, v141) are runner infrastructure, listed by q277g7r2, not product. NOT-WALKED (no UI row).
 D-33: no App, job, alert, dashboard or Genie space created.
+DONE be9ace567
