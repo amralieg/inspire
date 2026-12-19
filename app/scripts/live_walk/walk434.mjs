@@ -31,7 +31,7 @@ export const spec = {
     if (!dr) fail('REQ-434-DRAWER', 'no disclaimer note, info icon or titled value box inside the opened use case drawer');
     await shot(page, 'REQ-434-DRAWER');
     // DIALOG: Calculate value / Edit value opens the value dialog; step through to the save step, which shows the disclaimer.
-    const btn = page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first();
+    const btn = scope.getByRole('button', { name: /^(Calculate value|Edit value|Calculate again)/ }).first(); // REQ-434: in the opened drawer (a calculated value box offers Calculate again)
     if (!(await btn.count())) await page.locator('[data-value-calculate], [data-value-edit]').first().click({ timeout: 20000 }).catch(() => {});
     else await btn.click({ timeout: 20000 }).catch(() => {});
     // An already-calculated value box opens a small edit panel first; its Recalculate button opens the Calculate dialog.
