@@ -1,0 +1,6 @@
+REQ-755-c27 BLOCKED live walk needs an installed build on an existing App; D-C109-1 and the hard stops forbid creating an App, my-adp and my-uae are banned, and this brief names no app_reuse App. Ledger row is a live-walk-only acceptance (agent __inspire_candidates, provisional cards, skipped step, pending artifacts in one run); T-AGUI-01..07 pass on fixtures only.
+Evidence from earlier lanes: walk run 47228291104331 (my-aws, build v1.6.2-rc.7) passed the candidate card and use-case count checks at both viewports; the only failure was the skipped-step check, a walk-script gap (per-step Skipped badge lives in the Every step dialog, EveryStepDialog.jsx), not a proven product gap.
+Change on this branch: app/scripts/live_walk/walk755c27.mjs (from origin/scratch/c98_yreq755c27r3, absent on dev) now opens the Every step dialog and requires the Skipped badge. +8 -2 script, 0 src, 0 tests. noCompanyNames test 11/11 PASS, node --check OK, notebook cmp OK, bundle leaves no diff. No frontend change.
+To finish: given an existing App for reuse, install a build with discover_review_dedup off, run journey.mjs --phase start via submit_walk.py, then walk755c27.mjs at 1440x900 and 1280x800 on my-aws or my-gcp, then clean up (D-33).
+D-33 list: nothing created.
+BLOCKED no existing App to install onto (D-C109-1: never create an App)
