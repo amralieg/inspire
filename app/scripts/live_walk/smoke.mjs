@@ -18,6 +18,10 @@ for (const viewport of Object.keys(VIEWPORTS)) {
       row.status = resp?.status();
       await settle(page, 4000);
       row.title = await page.title();
+      // Served asset hash vs the build's (--expect index-HASH.js): the evidence CLAUDE.md section 5 asks for.
+      const html = await (await context.request.get(APP + '/')).text();
+      row.servedAssets = [...new Set(html.match(/assets\/index-[A-Za-z0-9_.-]+\.js/g) || [])];
+      row.hashMatch = !!a.expect && row.servedAssets.some((s) => s.includes(String(a.expect)));
       row.htmlTheme = await page.evaluate(() => document.documentElement.className + ' ' + (document.documentElement.dataset.theme || ''));
       row.text = (await page.locator('body').innerText()).slice(0, 600);
       row.shot = `shots/${id}.png`;
@@ -31,9 +35,9 @@ for (const viewport of Object.keys(VIEWPORTS)) {
       row.error = String(e.message).slice(0, 400);
     }
     Object.assign(row, log);
-    row.rag = !row.error && row.status === 200 && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
+    row.rag = !row.error && row.status === 200 && (!a.expect || row.hashMatch) &&!log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
     if (row.rag !== 'PASS') red++;
-    console.log(`${row.rag} ${id} status=${row.status} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')} ${row.error || ''}`);
+    console.log(`${row.rag} ${id} status=${row.status} hash=${row.hashMatch} served=${row.servedAssets} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')} ${row.error || ''}`);
     res.rows.push(row);
     await context.close();
   }
