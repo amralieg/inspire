@@ -62,3 +62,4 @@ Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie spa
 - repoRoot (2 tests) FAIL, not clearable: this branch carries reports/c86 by brief; builder report folders never merge to dev.
 - Leak scan FAIL, not clearable: scanner is a repository secret; hits are in history already on the branch.
 Serverless: none submitted (CI hold). No App, job, alert, dashboard or Genie space created.
+WAITING 50531015940 github read the run (gh api repos/amralieg/inspire/actions/runs/50531015940); all jobs success except the named GR-5, repoRoot and leak scan rows, then write DONE with the pushed tip SHA, or red then fix on scratch/c98_mtrXr6 and re-dispatch ci.yml
