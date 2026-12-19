@@ -1,0 +1,9 @@
+# hz29 result (rows re-walked on dev 77dfb9587, dry-run v1.6.2-rc.9)
+Build: dev 77dfb9587, dry-run v1.6.2-rc.9, App inspire-c98-wb28r1 (existing, updated in place) on my-aws, https://inspire-c98-wb28r1-7474654331476930.aws.databricksapps.com, installer run 710014004308473 SUCCESS, App RUNNING. Built bundle index-DCl4bUAC.js. Catalog amr_ali_cat.
+Walk runs (my-aws serverless): AUD-05 1012410129988584, AUD-07 45408869302902, REQ-797 935554271301050, REQ-798 1055824240045088, REQ-799 536517424243986. Results folder /Workspace/Users/amr.ali@databricks.com/c98hz29walks.
+REQ-797/798/799 note: the walking identity reads every catalog, so the walk adds one synthetic unreadable catalog to the real GET /api/catalogs answer and answers the two access-request calls itself (nothing is sent to an owner); the rest is the served bundle.
+REQ-AUD-08 BLOCKED needs a built use case with a deployed App to update; this App has none and no App may be created (duplicate of REQ-019, which also needs a built MVP)
+REQ-AUD-10 NOT-WALKABLE runtime self-fix of a failed App tile needs a built MVP App with a corrupted dataset; evidence dev 77dfb9587, agent/tests/unit/aud10_self_fix_test.py 3 passed
+REQ-AUD-11 NOT-WALKABLE process gate on REQ-563 (show executive PDFs before shipping), no product surface
+REQ-0844 NOT-WALKABLE cancel of a SHOW SCHEMAS still running needs a cold warehouse; evidence dev 77dfb9587, backend/test/launchStalled.test.js 7 of 7 subtests pass incl. "cancels the SHOW SCHEMAS it stopped waiting for" (file-level run hit the 200 s cap from an open handle, no failing subtest)
+WAITING 5 walk runs on my-aws (AUD-05, AUD-07, REQ-797, REQ-798, REQ-799): when TERMINATED, export /Workspace/Users/amr.ali@databricks.com/c98hz29walks/<name>_20261219T183846Z to it/, read results.json, copy shots to reports/c86/shots/<REQ>_<viewport>.png, fix any FAIL with a fail-first test, then write the PASS/FAIL lines and DONE

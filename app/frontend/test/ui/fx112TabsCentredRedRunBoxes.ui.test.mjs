@@ -29,6 +29,26 @@ for (const [width, height] of [[1440, 900], [1280, 800]]) {
   });
 }
 
+for (const [width, height] of [[1440, 900], [1280, 800]]) {
+  test(`REQ-AUD-07: at ${width}x${height} the Use cases / Overview tabs sit above the run header, at the top of the page`, async () => {
+    const ui = await openUi('results', { ...REVIEW_STATE, sessions: REVIEW_SESSIONS }, '', { init: (page) => page.setViewportSize({ width, height }) });
+    const { page } = ui;
+    try {
+      const list = page.getByRole('tablist', { name: 'Results sections' });
+      await list.getByRole('tab').first().waitFor();
+      const box = page.locator('[data-run-box]').first();
+      await box.waitFor();
+      const tabsTop = await list.evaluate((el) => el.getBoundingClientRect().top);
+      const headerTop = await box.evaluate((el) => el.getBoundingClientRect().top);
+      assert.ok(tabsTop < headerTop, `tabs (y=${tabsTop}) are above the run header (y=${headerTop})`);
+      assert.ok(tabsTop < 260, `tabs are at the top of the page: y=${tabsTop}`);
+      assert.deepEqual(ui.pageErrors, []);
+    } finally {
+      await ui.close();
+    }
+  });
+}
+
 const DEFAULTS = { envSkipsSetupWizard: true, isDatabricksApp: true, databricksHost: 'https://workspace.example.com', warehouseId: 'wh1',
   inspireDatabase: 'main.inspire', notebookPath: '/Shared/inspire_ai' };
 const value = (calculated, estimated) => ({ totals: [{ currency: 'USD', amount: calculated + estimated, calculated, estimated }], n: 3,
