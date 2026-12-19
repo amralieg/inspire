@@ -223,7 +223,15 @@ class _EngineSpark:
                 name, kind = part.split(" ")
                 self.rows(f"ALTER TABLE {add.group(1)} ADD COLUMN {name} {self.TYPES[kind]}".replace("`", '"'))
             return _Frame([])
-        return _Frame(self.rows(self.sqlglot.transpile(text, read="databricks", write="duckdb")[0]))
+        if text.startswith("DESCRIBE HISTORY "):  # Delta history has no DuckDB form: one fixed version, which is all the merge reads
+            return _Frame([{"version": 0, "timestamp": None}])
+        setprops = re.match(r"ALTER TABLE \S+ SET TBLPROPERTIES \((.*)\)$", text)
+        if setprops:  # DuckDB has no table properties: keep them where SHOW TBLPROPERTIES reads them
+            self.props.update({k: re.sub(r"\\(.)", r"\1", v) for k, v in re.findall(r"'((?:[^'\\]|\\.)*)'\s*=\s*'((?:[^'\\]|\\.)*)'", setprops.group(1))})
+            return _Frame([])
+        translated = self.sqlglot.transpile(text, read="databricks", write="duckdb")[0]
+        # Newer sqlglot leaves Spark's timestamp_micros(n) as is and DuckDB has no such function: make_timestamp(n) read as UTC is its instant form.
+        return _Frame(self.rows(re.sub(r"(?i)\btimestamp_micros\((\d+)\)", r"(make_timestamp(\1) AT TIME ZONE 'UTC')", translated)))
 
 
 STAGE_TABLE = "m.inspire.churn_out_inspire_stage"
