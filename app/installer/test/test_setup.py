@@ -1385,6 +1385,44 @@ class DeployedSettingsTest(unittest.TestCase):
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
 
+    def test_an_existing_app_is_updated_in_place_when_the_workspace_is_at_its_app_limit(self):
+        limit = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+        asked = []
+
+        def api(method, path, body=None):
+            asked.append((method, path))
+            return Resp(400, {}, limit) if (method, path) == ("POST", "/api/2.0/apps") else Resp(200, {})
+
+        def api_get(path):
+            return {"compute_status": {"state": "ACTIVE"}, "description": setup.app_description("v1.4.0"),
+                    "user_api_scopes": list(setup.INSPIRE_APP_OWN_SCOPES)} if path == "/api/2.0/apps/inspire-ai" else {"Resources": []}
+
+        saved = setup.write_app_yaml_deploy
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/Shared/inspire-ai/apps/inspire-ai/b", "INSPIRE_DB": "main._inspire",
+               "WAREHOUSE_ID": "wh", "NOTEBOOK_PATH": "/n", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False, "CATALOG": "main",
+               "RELEASE_VERSION": "v1.4.0"}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("App exists: inspire-ai", out.getvalue())
+
+        def api_missing(path):
+            if path == "/api/2.0/apps/inspire-ai":
+                raise RuntimeError("404")
+            return {"Resources": []}
+        ctx["api_get"] = api_missing
+        setup.write_app_yaml_deploy = lambda *a: WANTED_YAML
+        try:
+            with self.assertRaises(RuntimeError) as caught, contextlib.redirect_stdout(io.StringIO()):
+                setup.step_create_app_and_find_sp(ctx)
+        finally:
+            setup.write_app_yaml_deploy = saved
+        self.assertIn("maximum limit of 100 apps", str(caught.exception))
+
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
             asked = []
