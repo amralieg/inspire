@@ -106,6 +106,9 @@ if (!a['no-start']) await row('B02_wizard', `Build MVP wizard opens and steps th
   const freeName = dlg.getByRole('button', { name: /^Use .+-\d+$/ }).or(dlg.getByText(/^Use .+-\d+$/)).first();
   if (await freeName.count()) { await freeName.click().catch(() => {}); meta.usedFreeAppName = true; await page.waitForTimeout(1500); }
 
+  // REQ-1421: the last step runs the Build MVP preflight ("Checking access..."); wait for it to finish before judging the step, and record what it answered.
+  await start.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {});
+  meta.preflightOutcome = (await dlg.innerText().catch(() => '')).replace(/\n+/g, ' / ').slice(-300);
   if (!(await start.count())) { meta.wizardText = (await dlg.innerText().catch(() => 'no dialog')).replace(/\n+/g, ' / ').slice(0, 1200); meta.stepsSeen = stepsSeen.map((s) => s.text.slice(0, 300)); throw new Error('never reached the final Build it Now button'); }
   stepsSeen.push({ radios: [], text: (await dlg.innerText()).replace(/\n+/g, ' / ') });
   // REQ-091/REQ-514: the App card is locked on (always built), so --no-app can never untick it; say so instead of building a second build WITH an App.
