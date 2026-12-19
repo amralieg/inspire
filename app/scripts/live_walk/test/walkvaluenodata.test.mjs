@@ -19,3 +19,15 @@ test('REQ-558: steps click the chosen row Edit value, then Recalculate, then Nex
     assert.equal(await p.locator('[role=dialog] [data-fallback-notice]').count(), 1);
   } finally { await b.close(); }
 });
+
+// REQ-558 fail-first (q558f1r6 live run 45528264686864): rows but no date column shows the period-assumed notice, which must pass; no notice at all must still fail.
+test('REQ-558: expect accepts the period-assumed notice for tables with no date column', async () => {
+  const b = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const p = await b.newPage(); p.setDefaultTimeout(3000);
+    await p.setContent(`<div role="dialog"><p role="note" data-period-assumed>This table has no date column, so go/inspire assumed its records cover one year. Treat the value as an estimate.</p><p>${body}</p></div>`);
+    assert.deepEqual(await spec.expect(p, {}), []);
+    await p.setContent(`<div role="dialog"><p role="note" data-period-assumed>oops</p><p>${body}</p></div>`);
+    assert.equal((await spec.expect(p, {})).length, 1);
+  } finally { await b.close(); }
+});

@@ -3,6 +3,8 @@
 import { checks, main } from './rowwalk.mjs';
 import { UC_SELECT, rowOfUc } from './walkpick.mjs';
 export const FALLBACK = /could not read the data for this; the numbers are estimates you can change/;
+// REQ-558: tables with rows but no date column show the period-assumed notice (the wizard still has a model); empty tables show the fallback notice.
+export const PERIOD = /has no date column, so go\/inspire assumed its records cover one year\. Treat the value as an estimate/;
 export const spec = {
   id: 'C72-VALUE-NODATA', title: 'Value dialog on empty tables: no-data fallback, no crash', needs: ['session', 'uc'],
   route: (a) => `/#/review/${a.session}`,
@@ -19,7 +21,8 @@ export const spec = {
   async expect(page) {
     const c = checks(); const d = page.locator('[role=dialog]');
     if (!(await c.visible(d, 'Value dialog not open'))) return c.failures;
-    c.ok(await d.locator('[data-fallback-notice]').count() > 0 && FALLBACK.test(await d.locator('[data-fallback-notice]').first().innerText()), 'no "no data" fallback notice in the dialog');
+    const noticeOk = async (sel, re) => (await d.locator(sel).count()) > 0 && re.test(await d.locator(sel).first().innerText());
+    c.ok((await noticeOk('[data-fallback-notice]', FALLBACK)) || (await noticeOk('[data-period-assumed]', PERIOD)), 'no "no data" fallback notice in the dialog');
     c.ok(await d.locator('[role=alert]').count() === 0, 'dialog shows an error alert instead of the fallback');
     c.ok((await d.innerText()).trim().length > 40, 'dialog is empty');
     return c.failures;
