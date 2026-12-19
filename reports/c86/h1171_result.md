@@ -1,1 +1,2 @@
 REQ-1171 DUPLICATE scratch/c98_h1171 dc1836acb ledger row REQ-1171 is marked "[duplicate of REQ-1128]" (same walkmvp4 WAITING report: REQ-045/046/047 blocked until the Discover job ends). REQ-1128 (High, OPEN, "coordinator watches the run per REQ-1088, then dispatches a fresh brief") is the canonical row. It records a walk-process wait, not a code defect, so no code change, no live walk, nothing created (no App, job, alert or dashboard to delete). No earlier REQ-1171 commits on origin/dev.
+DONE adebd3b41
