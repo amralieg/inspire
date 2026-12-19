@@ -7,3 +7,4 @@ REQ-118 NOT-WALKABLE Discover/readiness gate with no UI step to reproduce a 0-ro
 REQ-152 NOT-WALKABLE the no-space Ask path needs a built use-case App without a Genie space. dev 77dfb9587: node --test appWithoutGenie.test.mjs = 3/3 pass.
 D-GATES NOT-WALKABLE CI script, no UI. dev 77dfb9587: tests/test_serverless_ci.py 46 passed (includes the 5400 s py budget test).
 D-33: no App, job, alert, dashboard or Genie space created beyond the installer and walk job runs (finished); nothing to delete. The existing App inspire-c98-c104w09 was updated, not deleted. Pre-push: noCompanyNames 11 pass, notebook cmp ok, bundle no diff.
+DONE be4bc63a5e6546c6b48688f8f206bef03ab69b6a
