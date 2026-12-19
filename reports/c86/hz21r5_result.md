@@ -25,3 +25,4 @@ REQ-662 (not my row) FAIL in the same run at both viewports: harness locator.cli
 REQ-503 FAIL (carried from hz21r4): walker line app/scripts/live_walk/walkhz21.mjs:97 expects kind infographic, build offers pptx,pdf,xlsx per REQ-570; I did not edit the walker (acceptance change); needs a coordinator decision.
 REQ-482 FAIL (carried from hz21r4): walk482 [data-wizard-loading] wait 5000 ms after Next; cause not proven, likely the plan is prefetched when Data scope settles so the held request is already consumed; I did not re-run (no run id changed state). First files: app/frontend/src/components/CalculateValueDialog.jsx 150-215, app/scripts/live_walk/walk482.mjs 11-32.
 Runs 99711774182203 and 570665922575709 (INTERNAL_ERROR:FAILED) were the walk runs whose results hz21r4 already exported; failures are the row FAILs above, not infrastructure. No App, job or dashboard created (nothing to delete).
+DONE 9b094ddab
