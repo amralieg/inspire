@@ -96,3 +96,13 @@ test('REQ-300: a grant carried by two permission entries is copied and requested
   assert.equal(copyText(permissions).split('\n').length, 2);
   assert.equal(statementsOf(permissions).length, 2);
 });
+
+// REQ-300: the access check answering late folds Advanced by itself; a person who clicks Copy keeps it open, so Copied stays visible.
+import fs from 'node:fs';
+const DIALOG = fs.readFileSync(new URL('../src/components/PermissionRequired.jsx', import.meta.url), 'utf8');
+const body = (name) => { const i = DIALOG.indexOf(`const ${name} = async`); return DIALOG.slice(i, DIALOG.indexOf('\n  };', i)); };
+
+test('clicking Copy or Copy steps pins Advanced open so a late access-check answer cannot hide the Copied state', () => {
+  assert.match(body('copy'), /setAdvancedState\(true\)/);
+  assert.match(body('copySteps'), /setAdvancedState\(true\)/);
+});
