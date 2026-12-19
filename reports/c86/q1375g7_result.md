@@ -1,1 +1,2 @@
 REQ-1375 DUPLICATE scratch/c98_q1375g7 18c9caed5 superseded by REQ-1385 (DONE, wizard W03-W09 PASS at 1440x900 and 1280x800, build c048bab06) and REQ-1422 (DONE, harness fault; Classify guard fixes 02521850d and 22b3898d0 verified ancestors of origin/dev). Matches earlier builder branch scratch/c98_q1375 (127fcfdcb). Row records only a granted SELECT and a pending rerun, no App code defect; no code change, no live walk, nothing created so nothing to delete.
+DONE 5103d459a
