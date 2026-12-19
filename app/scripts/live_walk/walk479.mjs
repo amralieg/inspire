@@ -5,7 +5,7 @@
 // D-33: the last step uninstalls the use case it built (the App, schema and folder are deleted by the builder).
 import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, statusLine } from './walk479lib.mjs';
+import { newWalkSessionId, permissionMessages, namedTwice, discoveryRunBody, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant, statusLine, submitAfterQueued } from './walk479lib.mjs';
 
 const a = args();
 const out = a.out;
@@ -65,7 +65,9 @@ async function main() {
 
   // Build: the walk principal is the person; the App SP reads the table but does not manage it.
   // SEC-01 (W1): the page offers the person's own Grant click on a 409 app_unreadable (can_grant true); the walk clicks it with the person token and submits again.
-  const built1 = await submitWithPersonGrant(() => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }),
+  const idle = () => until('the running build to end', async () => { const x = await statusOf(); return built(x.st) || x.st === 'failed' ? x : null; });
+  const submitBuild = () => submitAfterQueued(() => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }), idle);
+  const built1 = await submitWithPersonGrant(submitBuild,
     (t) => api('POST', `/api/inspire/implement/grant-access?${dbq()}&kind=source_tables`, { tables: t }));
   const sub = built1.final;
   const f1 = [];
@@ -80,7 +82,7 @@ async function main() {
   const waitTerminal = () => until('first build', async () => { const x = await statusOf(); last = statusLine(x); return built(x.st) || x.st === 'failed' ? x : null; })
     .catch((e) => { throw new Error(`${e.message} (last status: ${last})`); });
   const appGrant = async () => api('POST', `/api/inspire/implement/app-reads?${dbq()}`, { action: 'grant' });
-  const bw = f1.length ? { final: { st: 'skipped', ver: 0, body: {} }, grant: null } : await buildWithAppGrant({ wait: waitTerminal, grantApp: appGrant, resubmit: () => api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec: spec({ dashboard: false, genie_space: false }) }) });
+  const bw = f1.length ? { final: { st: 'skipped', ver: 0, body: {} }, grant: null } : await buildWithAppGrant({ wait: waitTerminal, grantApp: appGrant, resubmit: submitBuild });
   if (bw.grant) note(`App read grant with the person token: ${bw.grant.status} ${JSON.stringify(bw.grant.json).slice(0, 200)}; rebuilt ${bw.rebuilt}`);
   const s = bw.final;
   if (s.st === 'failed') throw new Error(`build failed: ${JSON.stringify(s.body).slice(0, 300)}`);

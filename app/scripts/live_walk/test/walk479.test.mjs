@@ -1,7 +1,7 @@
 // REQ-479: the walk's pure checks catch a permission message and a recipient named twice, and keep a clean Build answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant , statusLine } from '../walk479lib.mjs';
+import { permissionMessages, namedTwice, discoveryRunBody, newWalkSessionId, followRunLaunch, useCaseRows, pickUseCaseId, submitWithPersonGrant, buildWithAppGrant , statusLine, submitAfterQueued } from '../walk479lib.mjs';
 
 test('REQ-479 must-fail: permission text and a doubled recipient are caught', () => {
   assert.deepEqual(permissionMessages('Permission Required: Inspire cannot share t. PERMISSION_DENIED'), ['Permission Required', 'Inspire cannot', 'PERMISSION_DENIED']);
@@ -107,4 +107,20 @@ test('REQ-479 must-keep: a clean build, another failure and a refused grant do n
 test('REQ-479: the wait line carries the HTTP status and error when the status read held no build status', () => {
   assert.match(statusLine({ http: 502, err: 'bad gateway', st: '', ver: 0, body: {} }), /^no status v0 .*http 502 bad gateway/);
   assert.equal(statusLine({ http: 200, st: 'building_outputs', ver: 1, body: { latest: { status_message: 'App: publishing v1' } } }), 'building_outputs v1 App: publishing v1');
+});
+
+// Runs 686497182489464, 155407793900104, 140922868255661: the session already had a build in flight (spec v2, v3, v4 queued), the product answered
+// 409 "spec vN is still queued" and the walk recorded FAIL without ever reaching the permission check.
+test('REQ-479 must-fail: a submit refused with "still queued" waits for the running build to end, then submits again (up to 3 times)', async () => {
+  const queued = { status: 409, ok: false, json: { error: 'spec v4 is still queued; your edit applies after the current run' } };
+  const ok = { status: 200, ok: true, json: { spec_version: 5 } };
+  const answers = [queued, queued, ok];
+  const calls = [];
+  const got = await submitAfterQueued(async () => { calls.push('submit'); return answers.shift(); }, async () => { calls.push('idle'); });
+  assert.deepEqual(calls, ['submit', 'idle', 'submit', 'idle', 'submit']);
+  assert.equal(got, ok);
+  const other = { status: 409, ok: false, json: { app_unreadable: { can_grant: true, tables: ['c.s.t'] } } };
+  let n = 0;
+  assert.equal(await submitAfterQueued(async () => { n += 1; return other; }, async () => { throw new Error('no wait'); }), other);
+  assert.equal(n, 1);
 });

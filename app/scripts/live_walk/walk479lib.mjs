@@ -86,3 +86,12 @@ export function statusLine(x) {
   const http = x && x.http !== undefined && x.http !== 200 ? ` http ${x.http} ${String(x.err || '').slice(0, 160)}` : '';
   return `${(x && x.st) || 'no status'} v${(x && x.ver) || 0} ${String((x && x.body && x.body.status_message) || (x && x.body && x.body.latest && x.body.latest.status_message) || '').slice(0, 120)}${http}`;
 }
+
+// A session that already has a build in flight answers a submit 409 "spec vN is still queued; your edit applies after the current run".
+// That is the product guarding a running build, not a REQ-479 fault: wait for the build to end (`idle()`), then submit again, at most `tries` times.
+export const QUEUED_RE = /still queued/;
+export async function submitAfterQueued(submit, idle, tries = 3) {
+  let r = await submit();
+  for (let i = 0; i < tries && r && r.status === 409 && QUEUED_RE.test(String((r.json || {}).error || '')); i += 1) { await idle(); r = await submit(); }
+  return r;
+}
