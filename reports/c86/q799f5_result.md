@@ -1,0 +1,3 @@
+# q799f5 result
+REQ-799 NOT-WALKABLE scratch/c98_q799f5 e32c4d162 already satisfied on origin/dev by 2481819e0 (agent: Try again beside Request on each wizard grid row) with fail-first test 50fc76a38 (test/ui/c38GridTryAgain.ui.test.mjs). Re-run on this branch: 4/4 pass (REQ-799 Try again turns row Accessible; not-readable answer shows "Still no access" line). Live walk not possible: the row needs a catalog the signed-in user cannot read, and the my-adp scratch install runs as workspace admin, so every catalog is readable and no No-access row appears. No code change, no App/job created, nothing to delete (D-33). Ledger row REQ-799 still says OPEN on dev; coordinator may mark it FIXED.
+DONE e32c4d162
