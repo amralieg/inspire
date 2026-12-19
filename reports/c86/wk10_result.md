@@ -6,4 +6,4 @@ Shell walk (smoke.mjs, run 354590761083296 on my-gcp, results /Workspace/Users/a
 
 REQ-238 NOT-WALKABLE the row is a backend ownership check in the Genie Agent of a generated side App (__v<N> views; implement_use_case_table). The Inspire shell has no screen that shows it, and I did not rebuild a generated App through the MVP flow, so no walk of a generated App on this build exists. Evidence: origin/dev f45dcc13f; app/agent/tests/unit/rc2_fix_use_case_views_test.py 23 passed (sqlglot installed, repo agent_ns fixture); the same check is called at every ownership site. No code change, no new test.
 
-DONE f45dcc13f
+DONE ba0fb1d66
