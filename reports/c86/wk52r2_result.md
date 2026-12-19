@@ -1,0 +1,5 @@
+REQ-1460 NOT-WALKABLE CI tooling, no product surface; dev f8b593a78, test app/agent/tests/test_serverless_ci.py run through pytest: 47 passed (REQ-1460 drop logic included); serverless py runs not resubmitted
+Build: dry-run release v1.6.2-rc.9 of origin/dev f8b593a78 (leak scan 0 hits), installer run 120804953066272 on my-aws onto existing App inspire-c98-g595ar1 (no App created or deleted); walks REQ-1225, REQ-1228, REQ-1410, REQ-1457 not yet run
+D-33: nothing created beyond the install into the existing App; workspace folder /Users/amr.ali@databricks.com/c98wk52 on my-aws and local work folder to clean at the end
+WAITING 120804953066272 my-aws when run TERMINATED:SUCCESS: databricks apps get inspire-c98-g595ar1 (RUNNING), record served asset hash vs built hash, then submit walk1228.mjs (REQ-1228), the REQ-1410 and REQ-1225 surface walks and walk1457.mjs via submit_walk.py --base /Workspace/... at 1440x900 and 1280x800
+WAITING walks submitted on my-aws (hash, REQ-1228, REQ-1225, REQ-1410, REQ-1457); next: read results, write rows
