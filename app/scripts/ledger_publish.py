@@ -54,7 +54,7 @@ CUSTOMER = private_names(os.environ.get("INSPIRE_LEDGER_PRIVATE_NAMES"))
 # (<owner>_cat_02, <owner>_<project>), so each pattern masks the whole class, not one spelling. The sign-in handle is the owner
 # written with a dot or a separator; "(?!eg)" leaves the public repo owner alone. Pieces keep this file free of the literal.
 OWNER = "am" + "r" + "[._]?" + "ali"
-SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*|\bapp-[a-z0-9]{6}\b")
+SCRATCH_APP = re.compile(r"\binspire-(?:kinds|customer|cust|walk|e2e|rc\d|happy|fwa|fraud|amr|bakehouse|v\d)[a-z0-9-]*|\bapp-(?=[a-z0-9]*\d)[a-z0-9]{6}\b")
 SCRATCH_WORKSPACE = re.compile(r"\bmy-(?:uae|adp|gcp|aws)\b")
 SCRATCH_CATALOG = re.compile(r"\badb_fe_uae_\d+\b|\b(?:home_)?" + OWNER.replace("[._]?", "_?") + r"(?!eg)\w*|\binspire_kinds_rc\d+\b|\binspire_\d{2}\b")
 SCRATCH_PERSON = re.compile(r"\b" + OWNER + r"(?!eg)\b")
