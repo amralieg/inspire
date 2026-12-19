@@ -1,0 +1,2 @@
+REQ-421 NOT-WALKABLE scratch/c98_h421r1 85941850f origin/dev already satisfies the row: fix landed in b9958f782 (REQ-354, REQ-414, REQ-421, REQ-422) and 5d4f0e1b9; ledger row records DEV ac3e6dc86 v120 72/72. Re-run on origin/dev 85941850f in a local venv: tests/unit/v120_metadata_only_guard_test.py + tests/unit/req419_build_elite_evidence_test.py = 75 passed in 796s (guard file all green, planted-violation params included). It is a test-guard row with no UI, so the passing tests are the proof. No code change, no App created, nothing to delete.
+DONE 85941850f
