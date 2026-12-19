@@ -24,6 +24,10 @@ export async function expandIfCollapsed(page, name, { settle = async () => {}, t
   const collapsed = page.getByRole('button', re('Collapse'));
   const expand = page.getByRole('button', re('Expand'));
   const pick = (l) => (first ? l.first() : l);
-  await pick(expand).or(pick(collapsed)).waitFor({ timeout });
+  try { await pick(expand).or(pick(collapsed)).waitFor({ timeout }); } catch (e) { // c104w91r7: a bare "locator.waitFor: Timeout" named neither the node nor what the tree held; list the Expand/Collapse buttons the DOM has, with aria-hidden and visibility
+    const want = typeof name === 'string' ? name : name.source;
+    const seen = await page.locator('button').evaluateAll((l) => l.filter((b) => /^(Expand|Collapse) /.test((b.getAttribute('aria-label') || b.innerText || '').trim())).map((b) => `${(b.getAttribute('aria-label') || b.innerText).trim()}${b.closest('[aria-hidden=true]') ? ' [aria-hidden]' : ''}${b.offsetParent ? '' : ' [hidden]'}`).slice(0, 60)).catch(() => []);
+    throw new Error(`Data step: no Expand or Collapse button for ${want} after ${Math.round(timeout / 1000)} s (${String(e.message).split('\n')[0]}); tree buttons: ${(seen || []).join(' | ') || 'none'}`);
+  }
   if (await pick(expand).count()) { await pick(expand).click(); await settle(); }
 }

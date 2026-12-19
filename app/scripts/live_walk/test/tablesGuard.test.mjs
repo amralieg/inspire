@@ -48,3 +48,9 @@ test('REQ-512 walk: W03 expands a catalog or schema only when collapsed (an alre
   const src = readFileSync(new URL('../journey.mjs', import.meta.url), 'utf8');
   assert.match(src, /expandIfCollapsed\(page, CAT/); assert.doesNotMatch(src, /name: `Expand \$\{CAT\}`/);
 });
+test('REQ-512 walk: a missing Expand/Collapse button fails with the node name and the tree buttons the DOM holds (not a bare locator.waitFor timeout)', async () => {
+  const { expandIfCollapsed } = await import('../tablesGuard.mjs');
+  const loc = { count: async () => 0, first() { return this; }, or() { return { waitFor: async () => { throw new Error('locator.waitFor: Timeout 5ms exceeded.\n  - waiting'); } }; } };
+  const page = { getByRole: () => loc, locator: () => ({ evaluateAll: async () => ['Expand other_src', 'Collapse c [aria-hidden]'] }) };
+  await assert.rejects(() => expandIfCollapsed(page, 'c', { timeout: 5 }), (e) => /no Expand or Collapse button for c after/.test(e.message) && /Collapse c \[aria-hidden\]/.test(e.message) && !/\n/.test(e.message));
+});
