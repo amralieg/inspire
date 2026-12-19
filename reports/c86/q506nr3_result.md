@@ -1,0 +1,24 @@
+REQ-506 step 1: on origin/dev (f3d5c064c) the Mission Control overhaul is already present (shell, pages, agentic Genie, value chip, leaderboard; see q506/q506r1/q506r2 results). Missing: a live walk of a GENERATED App (earlier runs only smoke-walked the installer home page). No code fix needed; ledger row 830 still reads OPEN: stale.
+q506n: built release v1.6.2-rc.9 (dry-run, dev content f3d5c064c). Gotchas for the next session: rc_release.py takes the repo ROOT as app_dir (not app/) and --assets must be the extracted folder (it/assets), not the tar; use --work v1.6.2-rc.9.
+q506n: installer run 333457717673860 submitted on my-aws for scratch App inspire-c98-q506n (catalog amr_ali_cat, settings ~/rcset_q506n.json, work folder ~/c98w/q506n). Fixture tables created for the Discover launch: amr_ali_cat.c98_q506n_fx.customers (400 rows), .orders (2000 rows).
+D-33 to clean when done: App inspire-c98-q506n, schema amr_ali_cat.c98_q506n_fx, the install schema and workspace folder c98q506n, any jobs the App creates.
+q506nr1: confirmed App inspire-c98-q506n RUNNING (https://inspire-c98-q506n-7474654331476930.aws.databricksapps.com), no active run of its service principal; granted walk identity USE CATALOG, USE SCHEMA, SELECT and App SP USE CATALOG, USE SCHEMA, SELECT, READ METADATA on amr_ali_cat.c98_q506n_fx (all SUCCEEDED). Journey start walk submitted, results folder /Workspace/Users/amr.ali@databricks.com/walks/q506nr1_20261219T000958Z.
+D-33 to clean when done: App inspire-c98-q506n, schema amr_ali_cat.c98_q506n_fx, install schema, workspace folder c98q506n, walk folders under /Workspace/Users/amr.ali@databricks.com/walks/q506nr1_*, any jobs the App creates.
+WAITING 397992797924301 my-aws when TERMINATED: export results folder /Workspace/Users/amr.ali@databricks.com/walks/q506nr1_20261219T000958Z, record journey start row PASS/FAIL with the session id, then submit journey.mjs --phase review --session <id> --wait, then mvp.mjs, then a new rowwalk spec for Mission Control (REQ-506) at 1440x900 and 1280x800
+q506nr2: run 397992797924301 FAILED on walker args, not infra: journey start rows J01, J02, W01, W02 PASS; W03_data FAIL "--tables needs at least 2 tables that are readable ... got 1" (q506nr1 passed only customers); W04-W09 BLOCKED after W03. Root cause: wrong --tables in the brief; fixture schema also holds orders (granted at schema level). No product code change.
+D-34: App lives on my-aws, so the walk runs there (submit_walk needs the App's workspace); reinstalling on my-adp would cost an install for no gain. Recorded as a deviation from the my-aws pause.
+q506nr2: resubmitted journey.mjs --phase start --tables amr_ali_cat.c98_q506n_fx.customers,amr_ali_cat.c98_q506n_fx.orders as run 732694568468779 on my-aws, results folder /Workspace/Users/amr.ali@databricks.com/walks/q506nr2_20261219T004146Z/q506nr2_20261219T004147Z
+D-33 to clean when done: App inspire-c98-q506n, schema amr_ali_cat.c98_q506n_fx, install schema, workspace folder c98q506n, walk folders under /Workspace/Users/amr.ali@databricks.com/walks/q506nr1_* and q506nr2_*, any jobs the App creates.
+q506nr3: journey start run 732694568468779 (my-aws) SUCCESS, session 1797641059714649505, App https://inspire-c98-q506n-7474654331476930.aws.databricksapps.com, assets index-BWby2VSo.js / index-BHxzpTyg.css.
+J01_home PASS home page loaded, run 732694568468779
+J02_getstarted PASS Get Started opens /#/start, run 732694568468779
+W01_start PASS wizard Start step, run 732694568468779
+W02_path PASS wizard Path step, value totals GET 200, run 732694568468779
+W03_data PASS two tables readable (customers, orders), run 732694568468779
+W04_classify PASS run 732694568468779
+W05_links PASS run 732694568468779
+W06_filters PASS run 732694568468779
+W07_domains PASS run 732694568468779
+W08_review PASS run 732694568468779
+W09_launch PASS Discover launched, job run 435224093137903, session 1797641059714649505
+M01_monitor PASS monitor page, run 732694568468779
