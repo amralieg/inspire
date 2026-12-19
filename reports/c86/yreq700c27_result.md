@@ -1,0 +1,4 @@
+# yreq700c27 result
+REQ-700-c27 NOT-WALKABLE scratch/c98_yreq700c27 3814bbfd0 already satisfied on origin/dev since a8da2df4b (agent: REQ-658 / REQ-700-c27 signal gap readout); closing grep (signal_column_gaps|signalColumnGaps) hits inspire_lib.py, ResultsInsights.jsx, v130UseCase.js and both fail-first tests (app/agent/tests/unit/req700c27_signal_readout_test.py, app/frontend/test/req700c27SignalGaps.test.mjs). The readout appears only when an LLM discovery run leaves a role-bearing column unread by every use case; not forceable from the UI.
+REQ-700-c27 PASS proof: serverless run 751231659452781 on my-aws (q700c27g7r1, sha b27a6ed39): 26 passed, 0 failed. No new code, 0 lines added or removed (src, tests). No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE 3814bbfd0
