@@ -10,4 +10,4 @@ Local proof (node v24, npm ci in app/ and app/frontend): backend/test/appReadsUs
 Pre-existing failures are Medium or below and are not worked here; to be filed by the coordinator as issues.
 D-33: nothing created (no App, job, schema, Genie space).
 Not walked (row needs a screen; REQ-AUD-16 final-build walk).
-DONE 5ec38437f
+DONE b27a6ed39
