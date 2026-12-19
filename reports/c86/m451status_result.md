@@ -1,0 +1,2 @@
+REQ-451-status DUPLICATE scratch/c98_m451status 8e6c7589c Row is the status-tracking twin of REQ-451 (same ask: every number in the value dialog shows its unit). REQ-451 is DONE in app/docs/requirements/ledger.md on origin/dev with a live walk PASS at 1440x900 and 1280x800 (commit c6aa46337, an ancestor of origin/dev 8e6c7589c; units tests c44Units 27/27). The -status row's "Not Done" text is a stale import of the old state, so there is no code change. Nothing created, nothing to delete (D-33). Not done: ledger row left unchanged for the coordinator to close.
+DONE 8e6c7589c
