@@ -1,0 +1,21 @@
+# h587r2 result (continues h587r1) (REQ-587)
+
+Base: origin/dev c873f7c8a. Earlier attempts read: wb25r2 (newest, WAITING), wb25r1, wb25. Code changes: 0 lines added/removed (src, tests); origin/dev already carries the REQ-587 wizard work (git log origin/dev --grep REQ-587; e.g. a25e3d0d9, c24391c90, 3b055444d).
+Step 1: wizard part is on dev. Live evidence from the inherited scratch App inspire-c98-wb25 (my-uae, build v1.6.2-rc.8 of d3e8b1a94): wizard W01-W09 at 1440x900 PASS (run 810538258116186) and 1280x800 PASS (run 1032192328735044), 0 console errors, 0 4xx/5xx. Not yet proven: Runs page and Match run (review walks below).
+Inherited runs on my-uae at 10:44Z: review desktop 673378637543260 RUNNING 84 min, review laptop 863331795041971 RUNNING 83 min (walk task has no result files yet), docs 539633671476572 SUCCESS (REQ-549/559, not mine), franchises 764227412222177 FAILED (REQ-558, not mine).
+D-33 list (nothing deleted yet, the review walks still use them): App inspire-c98-wb25, schema amrali_wwi.c98_wb25_src, folder /Users/amr.ali@databricks.com/c98wb25, Discover jobs of sessions 1797670164564111824, 1797670506845996684, the franchises session.
+
+REQ-587 PARTIAL dev-based d3e8b1a94 wizard PASS 1440x900 + 1280x800 (see above); Runs page + Match run pending runs 673378637543260 and 863331795041971
+WAITING 673378637543260 my-uae when runs 673378637543260 and 863331795041971 end: export results.json and shots from /Users/amr.ali@databricks.com/c98wb25/walks/wb25r2rv_20261219T091818Z and ..rvl_20261219T091923Z, write REQ-587 PASS/FAIL (Runs page, Match run) at both viewports, then D-33 cleanup (App, schema, folder, jobs); if a run is still RUNNING past 2h, cancel it and resubmit the review walk on my-uae
+
+h587r1 (continuation): runs 673378637543260 (desktop) and 863331795041971 (laptop) both FAILED at 12:32Z and 12:34Z. Root cause (walk logs, results.json, shot): the walk waited about 95 min on the Monitor ("job=?" every poll), the walk's OAuth bearer token (minted once at job start, 1 h life) expired, the page ended on the workspace login redirect, M02 FAIL, then openReview timed out 60 s waiting for a "Select ..." checkbox (journey.mjs:201). Session 1797670164564111824 was already done and has 15 use cases (8 meet the bar), so the wait was not needed. Walker/infra failure, not a REQ-587 product failure; 0 src lines changed.
+Resubmitted once with no --wait, on my-uae (same App, so the installed build is unchanged): desktop run 648279848195403 (results h587r1rv_20261219T123846Z), laptop run 26470579276892 (results h587r1rvl_20261219T124004Z).
+REQ-587 PARTIAL wizard PASS (see above); Runs page + Match run pending runs 648279848195403 and 26470579276892
+D-33 list (still open, review walks use them): App inspire-c98-wb25, schema amrali_wwi.c98_wb25_src, folder /Users/amr.ali@databricks.com/c98wb25, Discover jobs of the wb25 sessions.
+WAITING 648279848195403 my-uae when runs 648279848195403 and 26470579276892 end: export results.json and shots from /Users/amr.ali@databricks.com/c98wb25/walks/h587r1rv_20261219T123846Z and h587r1rvl_20261219T124004Z, write REQ-587 PASS/FAIL (Runs page, Match run) at both viewports, then D-33 cleanup (App, schema, folder, jobs); if a run fails on a login redirect again, the cause is token life, record FAIL with that
+
+## h587r2 (continuation)
+Runs 648279848195403 (desktop) and 26470579276892 (laptop) on my-uae both TERMINATED SUCCESS. Exported results.json from h587r1rv_20261219T123846Z and h587r1rvl_20261219T124004Z: rows R01_list, R02_detail, R03_value all PASS, 0 console errors, 0 page errors, 0 4xx/5xx (session 1797670164564111824, 15 use cases, App inspire-c98-wb25). The earlier login-redirect failure did not recur.
+Finding: those review walks cover the Review tab and Value only. They do not open the Runs page or a Match run, and both results.json label every row viewport "desktop" (the laptop walk's rows carry no 1280x800 label), so they do not prove REQ-587's Runs page / Match run rows. I submitted the walkers that do: walk633 (Runs page cards, both viewports in one run) and walk579 (Match run Monitor).
+R01_list_review PASS build v1.6.2-rc.8 d3e8b1a94, App inspire-c98-wb25, run 648279848195403, shot R01_list_desktop_light.png (not a REQ-587 row, context only)
+REQ-587-RunsPage run 447651330695627 my-uae (walk633, results h587r2rp_20261219T124751Z)
