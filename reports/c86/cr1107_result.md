@@ -3,4 +3,4 @@ REQ-1107 ON-DEV: root cause was the walk script premise, not the product. The su
 REQ-1107 PASS live (as duplicate REQ-0879): run 321620493668311 on my-uae, build add6fdffe, walk script fdf28c2e3, 1440x900 and 1280x800, 403 "You can't read 1 source table; ask the owner for SELECT.", 0 console errors, 0 unexpected 4xx/5xx; shots reports/c86/shots/q879fr7_REQ-0879_desktop.png and _laptop.png (merged on dev as f91e656a4).
 No code change, no App/job/alert/dashboard/Genie space created by this builder (D-33: nothing to delete). No new run submitted (L-gen/L-uae holds).
 NOT done: no new live walk (none needed).
-DONE ea6ab18baab83d1a7951f6d5ccd5b2b5c7cc3912
+DONE ed041ecfbeb6f56da90a161740fb3993b9eeb81b
