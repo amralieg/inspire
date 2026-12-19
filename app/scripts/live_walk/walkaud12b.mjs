@@ -13,6 +13,9 @@ export const spec = {
     await page.waitForSelector('[data-run-boxes]', { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(4000);
     const scope = `[data-run="${a.session}"]`; // the walked run's own row, never another run's box
+    // #/start lists only the 5 newest runs; the walked run is older, so expand the list first.
+    if (!(await page.$(scope))) await page.locator('button:has-text("more run")').first().click().catch(() => {});
+    await page.waitForSelector(`${scope} [data-run-boxes]`, { timeout: 30000 }).catch(() => {});
     const boxes = await page.$$eval(`${scope} [data-run-boxes]`, (els) => els.map((e) => {
       const b = e.querySelector('[data-saved-open]');
       return { saved: (b?.innerText || '').replace(/\s+/g, ' ').trim() };
