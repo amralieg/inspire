@@ -24,3 +24,9 @@ test('REQ-579: the permission dialog walk expects GRANT lines only, each ending 
   assert.ok(t.every((l) => /^GRANT .*;$/.test(l)));
   assert.equal(copyExpected(['GRANT A;']), 'GRANT A;');
 });
+test('REQ-579: the Match start carries the data scope the run validates (01_uc_metadata), else the run fails "UC Metadata is required"', async () => {
+  let sent = null;
+  await settleStart(async (url, init) => { sent = JSON.parse(init.body); return { status: 200, json: { session_id: '5', run_id: '6' } }; }, CASES, defaults, 3, 1, 'cat.schema');
+  assert.equal(sent.params['01_uc_metadata'], 'cat.schema');
+  assert.ok(sent.params['00_business_name']);
+});

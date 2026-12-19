@@ -1,5 +1,6 @@
 // REQ-579: Match is a run kind. Its Monitor shows the input use cases in boxes from the start, each with a matched / partly matched / not matched / matching / waiting status.
 // Usage: (no args) starts one Match run through POST /api/inspire/match/start with three input use cases (once, reused by both screens), opens #/monitor/<session>/<run>.
+// --scope <catalog.schema[,..]> is the data the Match run reads (a Match run fails validation without one).
 // Or --session <id> [--run <id>] to look at a Match run that already exists. The run id and session id are printed (MATCH_RUN / MATCH_SESSION) so the owner can cancel the run (D-33).
 import { checks, main } from './rowwalk.mjs';
 export const STATUS = ['matched', 'partly matched', 'not matched', 'matching', 'waiting'];
@@ -39,10 +40,10 @@ export async function permissionDialog(page, c) {
   console.log(`PERMISSION_DIALOG refused=${refused} box=${JSON.stringify(box)} copiedLines=${copied.split('\n').length}`);
 }
 // match/start answers 202 {launch_id} while the run starts (C67); the session and run come from GET /api/run/launch/<id> (200 when done).
-export async function settleStart(call, cases, defaults, tries = 120, waitMs = 2000) {
+export async function settleStart(call, cases, defaults, tries = 120, waitMs = 2000, scope = '') {
   const d = await defaults();
   let r = await call('/api/inspire/match/start', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, business_name: 'Walk Retail', use_cases: cases, params: {} }) });
+    body: JSON.stringify({ inspire_database: d.inspireDatabase, warehouse_id: d.warehouseId, business_name: 'Walk Retail', use_cases: cases, params: { '00_business_name': 'Walk Retail', '01_uc_metadata': scope } }) });
   const id = r.json.launch_id;
   for (let i = 0; r.status === 202 && id && i < tries; i += 1) {
     await new Promise((res) => setTimeout(res, waitMs));
@@ -59,7 +60,7 @@ export const spec = {
       started = a.session ? { session_id: a.session, run_id: a.run || '' } : await settleStart(async (url, init) => page.evaluate(async ({ url, init }) => {
         const r = await fetch(url, init);
         return { status: r.status, json: await r.json().catch(() => ({})) };
-      }, { url, init }), CASES, () => page.evaluate(async () => (await (await fetch('/api/defaults')).json())));
+      }, { url, init }), CASES, () => page.evaluate(async () => (await (await fetch('/api/defaults')).json())), 120, 2000, String(a.scope || ''));
       console.log(`MATCH_SESSION ${started.session_id} MATCH_RUN ${started.run_id} start_status ${started.status || 'given'} ${started.error || ''}`);
     }
     if (!started.session_id) throw new Error(`match/start gave no session: ${started.status} ${started.error || ''}`);
