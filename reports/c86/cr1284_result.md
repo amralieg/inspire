@@ -3,4 +3,4 @@ REQ-1284 ON-DEV: CatalogGrid.rowOf sets app=false for a row the person cannot re
 APP none (no code change needed)
 Live walk: NOT-WALKED (fix already on dev; no new code)
 Created assets (D-33): none
-DONE 85c3d0c4d
+DONE febd13410
