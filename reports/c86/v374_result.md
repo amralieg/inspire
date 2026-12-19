@@ -1,0 +1,5 @@
+# v374: REQ-374 live walk
+NOTE (D-1): the ledger row REQ-374 on dev (Discover drops or flags a use case whose measure or driver holds one value) is not the Copy button / scrollable statement box; that behaviour is REQ-300 (walk script app/scripts/live_walk/walk300_408.mjs). The brief's gap is therefore walked as REQ-300; REQ-374 itself keeps the g374 finding (unit proof, no screen) and is reported as such, not as NOT-WALKABLE-skipped.
+Build: dry-run v1.6.2-rc.8 of origin/dev 56d14ea0e (leak scan 0 hits), installed into inspire-c98-q476r8 on my-gcp; installer run 508727455291939.
+Created so far (D-33): installer run folder /Users/amr.ali@databricks.com/c98v374 (workspace files only). No App, job, alert, dashboard or Genie space created.
+WAITING 508727455291939 my-gcp when the installer run is SUCCESS: confirm the App is serving, then submit walk300_408.mjs (submit_walk.py --base /Workspace/Users/amr.ali@databricks.com/walks ... v374 -- --tables <fixture tables> --revoke-app-sp <App SP> --warehouse 2023d0a3a188bd24), fetch results, shots to reports/c86/shots/REQ-374_<viewport>.png, write the REQ-374 line
