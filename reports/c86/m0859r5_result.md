@@ -1,0 +1,6 @@
+REQ-0859 PASS 021191ab0 fix 299c7e63a on origin/dev (_discover_kept_app_docs, _discover_clean_output; fail-first test test_discover_keeps_the_documents_the_app_saved_for_other_runs_in_its_folder in app/agent/tests/unit/v154_mvp_folder_test.py). Live 2-Discover proof on my-aws (my-uae was not used: the prior chain's installed App and two completed Discovers were already on my-aws): journey run 508772846360960 (Discover 1 and 2 SUCCESS), App https://inspire-c98-m0859r1-7474654331476930.aws.databricksapps.com, session 1797673854645701569.
+C66-DOCS-EXPORT404_desktop PASS 1440x900 walk run 830188432781064: Documents panel opened, saved file of run 1 clicked after Discover 2, export answered 200, 0 console errors, 0 4xx/5xx; shot shots/C66-DOCS-EXPORT404_desktop.png in /Workspace/Users/amr.ali@databricks.com/c98m0859r2/m0859r5desktop_20261219T113914Z
+C66-DOCS-EXPORT404_laptop PASS 1280x800 walk run 1047451995413901: same steps, 0 console errors, 0 4xx/5xx; shot shots/C66-DOCS-EXPORT404_laptop.png in /Workspace/Users/amr.ali@databricks.com/c98m0859r2/m0859r5laptop_20261219T114022Z
+Walker fix 6d0995192 (opens the Documents panel before clicking a saved file) carried in this branch; earlier walk FAILs were a stale walker, not product.
+D-33 deleted: App inspire-c98-m0859r1 (my-aws). Nothing else created by this session.
+DONE 021191ab0
