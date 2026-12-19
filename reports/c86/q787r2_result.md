@@ -14,3 +14,4 @@ REQ-787_desktop PASS 1440x900 on build 9510676c2, App https://inspire-c98-q787-7
 REQ-787_laptop PASS 1280x800 on build 9510676c2, same App and checks, console=0 page=0 bad responses none, shot shots/REQ-787_laptop.png
 REQ-787 PASS no source change (fix already on origin/dev 1508b05d1, base 9510676c2)
 D-33 cleanup: App inspire-c98-q787 delete issued, state DELETING (compute stopping); schema amr_ali_cat.c98_q787_inst confirmed gone ("does not exist"). Left in place (kept as walk evidence, not deleted): workspace folders /Workspace/Users/amr.ali@databricks.com/c98q787 and .../c98q787r1 (results and screenshots). No jobs, alerts, dashboards or Genie spaces created.
+DONE ae67ac108
