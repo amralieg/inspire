@@ -1,1 +1,2 @@
 REQ-527 DUPLICATE scratch/c98_q527f5 e32c4d162 Row is Amr's question "what happen to the new generated app design, did it implement" with no acceptance check of its own; superseded by REQ-506 (generated App overhaul, still OPEN awaiting Amr's wireframe pick) and its walk issues REQ-1214/REQ-1228. Confirms the earlier builder's finding (scratch/c98_q527, reports/c86/q527_result.md). No code change, no install, nothing created (D-33 n/a).
+DONE ae30d2670
