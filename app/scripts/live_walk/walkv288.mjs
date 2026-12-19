@@ -11,6 +11,9 @@ export const spec = {
     console.log('ASSETS', (await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()))).join(' '));
     await page.getByText(/^Loading your catalogs/).waitFor({ state: 'hidden', timeout: 120000 }).catch(() => {});
     await settle(3000);
+    // v288r4: the catalog list renders after the loading text; wait for a checkbox or the partial-grant button before reading it.
+    await page.locator('div:has(> div > span:text-is("Catalogs")) [role=checkbox], div:has(> div > span:text-is("Catalogs")) input[type=checkbox], button:has-text("Show the missing grant")').first().waitFor({ state: 'attached', timeout: 90000 }).catch(() => {});
+    await settle(1500);
     const col = page.locator('div:has(> div > span:text-is("Catalogs"))').first();
     const boxes = col.getByRole('checkbox');
     const n = await boxes.count();
