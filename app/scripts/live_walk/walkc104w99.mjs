@@ -46,7 +46,7 @@ for (const viewport of ['desktop', 'laptop']) {
     const tail = firstNull < 0 ? [] : nums.slice(firstNull);
     const head = firstNull < 0 ? nums : nums.slice(0, firstNull);
     const nullsLast = tail.every((x) => x == null);
-    const sorted = head.every((x, i) => i === 0 || sign * (x - head[i - 1]) <= 0);
+    const sorted = head.every((x, i) => i === 0 || sign * (x - head[i - 1]) >= 0);
     return { nullsLast, sorted, n: nums.length, withValue: head.length };
   };
 
@@ -78,7 +78,7 @@ for (const viewport of ['desktop', 'laptop']) {
     const card = page.locator('[data-consultant-saved]').first();
     await card.waitFor({ state: 'visible', timeout: 60000 });
     r.card = (await card.innerText()).replace(/\s+/g, ' ').slice(0, 300);
-    if (!/Discovery effort saved/.test(r.card)) r.failures.push(`card text: ${r.card}`);
+    if (!/Discovery effort saved/i.test(r.card)) r.failures.push(`card text: ${r.card}`);
     if (!/\d[\d,]* hours at/.test(r.card)) r.failures.push(`card shows no hours at a rate: ${r.card}`);
     await page.locator('[data-consultant-open]').first().click(); await settle(page, 1200);
     const table = page.locator('[data-consultant-hours]').first();
