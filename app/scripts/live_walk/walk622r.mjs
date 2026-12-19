@@ -62,7 +62,7 @@ for (const viewport of ['desktop', 'laptop']) {
     const [d] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.getByRole('button', { name: `Download ${x}`, exact: true }).first().click()]);
     const p = `${out}/dl_${viewport}.xlsx`; await d.saveAs(p);
     const info = JSON.parse(execFileSync('python3', ['-I', '-c', PY, p], { encoding: 'utf8' }));
-    row.sheet = info; const sh = info[info.sheets?.[0]] || {}; const n = (sh.headers || []).length;
+    row.sheet = info; const sh = info['Use cases'] || {}; const n = (sh.headers || []).length;
     const bad = [];
     if (!(n >= 15 && n <= 20)) bad.push(`columns ${n}, wanted 15-20`);
     if (!((sh.headerStyles || []).length === n && sh.headerStyles.every((h) => h.bold && h.fill))) bad.push(`header style not bold+filled on every header cell: ${JSON.stringify(sh.headerStyles)}`);
@@ -76,7 +76,7 @@ for (const viewport of ['desktop', 'laptop']) {
   Object.assign(row, log);
   row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
   if (row.rag !== 'PASS') red++;
-  console.log(row.rag, row.id, JSON.stringify(row.sheet ? { cols: (row.sheet[row.sheet.sheets[0]] || {}).headers?.length } : {}), row.failures.join(' | '), 'console', log.consoleErrors.length, 'bad', log.badResponses.join(','));
+  console.log(row.rag, row.id, JSON.stringify(row.sheet ? { cols: (row.sheet['Use cases'] || {}).headers?.length } : {}), row.failures.join(' | '), 'console', log.consoleErrors.length, 'bad', log.badResponses.join(','));
   res.rows.push(row); await context.close();
 }
 await browser.close(); res.save(); process.exit(red ? 1 : 0);
