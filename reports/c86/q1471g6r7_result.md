@@ -20,3 +20,4 @@ Root cause of the REQ-1471 line of work: dev (1e355aa4e, 285c23b90) already fixe
 Closing grep: serverless_ci_runner.py has one node_refusal() call site chain (preflight and main); no ensure_node, install_node_deps or install_playwright_browser remain.
 No App/job created; nothing to delete (D-33).
 Proof: serverless py run 582415626656053 (my-aws, sha d715d862d, test_serverless_ci.py, dev's runner) TERMINATED SUCCESS. Node suites are proven on GitHub CI only, by dev's policy.
+DONE 84db854b245a46dfa97cb8d4250358bae6e6a391
