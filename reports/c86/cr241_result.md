@@ -5,4 +5,4 @@ REQ-241 ON-DEV: node --test backend/test/noCompanyNames.test.js 11 pass / 0 fail
 REQ-241 NOT-WALKED: live re-walk not done here (brief: only if the row needs one; no code changed, no new run submitted).
 No app or agent code changed; no APP commit, no notebook or frontend rebuild needed. No Apps, jobs, alerts, dashboards or Genie spaces created.
 
-DONE_PLACEHOLDER
+DONE 568b54800
