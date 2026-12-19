@@ -12,16 +12,17 @@ export const spec = {
     const base = page.url().split('#')[0];
     await page.waitForSelector('[data-run-boxes]', { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(4000);
-    const boxes = await page.$$eval('[data-run-boxes]', (els) => els.map((e) => {
+    const scope = `[data-run="${a.session}"]`; // the walked run's own row, never another run's box
+    const boxes = await page.$$eval(`${scope} [data-run-boxes]`, (els) => els.map((e) => {
       const b = e.querySelector('[data-saved-open]');
       return { saved: (b?.innerText || '').replace(/\s+/g, ' ').trim() };
     }));
     const overall = await page.$eval('[data-overall]', (e) => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
-    await page.locator('[data-saved-open]').first().click().catch(() => {});
+    await page.locator(`${scope} [data-saved-open]`).first().click().catch(() => {});
     await page.waitForTimeout(800);
     const table = await page.$eval('[data-consultant-hours]', (e) => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
     await page.screenshot({ path: `${a.out}/shots/${spec.id}_start_${page.viewportSize().width}.png` }).catch(() => {});
-    await page.goto(`${base}#/results/${a.session}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${base}#/review/${a.session}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-consultant-saved]', { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(4000);
     const header = await page.$eval('[data-consultant-saved]', (e) => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
