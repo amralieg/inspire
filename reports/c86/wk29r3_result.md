@@ -9,4 +9,4 @@ Layout note: name at left, Rebuild MVP / Generate docs beside it, score then val
 Created assets: none (no App, job, alert, dashboard or Genie space created; only the walk run). Nothing to delete (D-33).
 REQ-512b PASS build f45dcc13f (rc.9) App https://inspire-c98-wb90-8259555029405006.gcp.databricksapps.com hash index-Cvo2vtHT=index-Cvo2vtHT viewports 1440x900,1280x800 clicks: opened Review on session 1797683900980526253, pencil Rename opened the name field, Escape closed it; shots reports/c86/shots/REQ-512b_desktop.png, reports/c86/shots/REQ-512b_laptop.png run 693063582660476
 wk29r3 re-check: App inspire-c98-wb90 still RUNNING on my-gcp; shots REQ-512b_desktop.png and REQ-512b_laptop.png present on branch and viewed (v1.6.2-rc.9, $400K, Prioritize Products $270K); noCompanyNames 11/11 pass, notebook copies identical, bundle leaves no diff. Created assets: none (D-33).
-DONE 377ca2285
+DONE d2ae206a86fed59d71d6a3e80f2e5a9b4a3ce950
