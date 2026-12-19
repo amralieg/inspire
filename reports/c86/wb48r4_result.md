@@ -14,3 +14,4 @@ REQ-621 PASS (now incl. infographic file): the run folder holds 5 files named "<
 REQ-623 PASS (now incl. infographic): each of the 5 infograph PDFs has 1 link annotation to https://inspire-c98-wb48-7474654331476930.aws.databricksapps.com/#/review/179767022650165401/<its own UC id> (AI102UC001..005, checked with pypdf)
 REQ-624 PASS (now incl. infographic): each infograph PDF carries "Open <UC id> in go/inspire" (go/inspire branding, 1 occurrence each; text mark, no raster logo)
 D-33 cleanup (my-aws): App inspire-c98-wb48 deleted (state DELETING), schema amr_ali_cat_02.c98_wb48_fx dropped, workspace folders c98wb48, Shared/inspire-ai/apps/inspire-c98-wb48 and the run's docs_179767022650165401 folder deleted; no walk jobs existed. NOT deleted: the shared pre-existing install schema amr_ali_cat._inspire (other Apps and sessions use it; not created by this task) and its wb48 session rows.
+DONE 0162af79d
