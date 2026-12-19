@@ -5,3 +5,4 @@ REQ-289 NOT-WALKABLE 484920d7a - Work screen (Reopen, Unassign, "Clear my queue"
 REQ-295 NOT-WALKABLE 484920d7a - needs a published App whose results are not trusted yet, which only a real build run produces. Not walked live; proof is the builder-reported implementBuildHeader.test.mjs 7/7 on dev 85941850f (buildSummaryLines, implementControl.js:456). I did not re-run it.
 REQ-297 NOT-WALKABLE 484920d7a - needs a run that writes 0 result rows in a built MVP App; cannot be produced on demand. Not walked live; proof is the builder-reported zeroRunReason.test.mjs 3/3 (foundNothingText, zeroState.js, Records.jsx:579). I did not re-run it.
 Created and removed (D-33): App inspire-c98-wb82, schema <scratch catalog>.wb82_fx (tables denied_t, id_owned), workspace folders c98wb82 and <walk folder>, local release folders.
+DONE 7684929be
