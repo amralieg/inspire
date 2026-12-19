@@ -1,0 +1,3 @@
+# g101 result
+REQ-101 NOT-WALKABLE scratch/c98_g101 base-8233d896f origin/dev already satisfies the row: failure options (smaller, technique, notebook, ask, report) and "Build it without the App" landed in 22af94836, 4f6782449, e7a193ac6, ca7d8ccfd (ancestors of origin/dev; git branch -r --contains lists origin/dev). Re-ran on 8233d896f: frontend/test/c47Req101Report.test.mjs + c43BuildFailOptions.test.mjs, 2/2 pass. Acceptance needs a real failing build; the App has no failure-injection hook (same finding as scratch/c98_q101n, 462bccec2), so the passing tests are the proof. No code change. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete). Not done: no live walk, no serverless run (CI hold).
+DONE 8233d896f
