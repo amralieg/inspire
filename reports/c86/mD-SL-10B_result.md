@@ -1,0 +1,2 @@
+D-SL-10B DUPLICATE scratch/c98_mD-SL-10B 85941850f Decision row (Amr: Inspire runs as the App service principal for everything) is tracked and delivered under REQ-418 (ledger row 679, BUILDING, live walk pending on rc.2-f). The code already landed on dev: f47ddc07a "REQ-418 merge dev e48582a60, App identity for all reads (D-SL-10B, D-SL-11)", with earlier 759a0c82d, c09aafa51, 1fd510b6e. No separate fix or walk for this row: the REQ-418 live walk is its proof. No Apps, jobs or other assets created.
+DONE 85941850f
