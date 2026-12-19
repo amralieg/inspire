@@ -80,6 +80,20 @@ def node_refusal(suite, which=shutil.which):
     return None
 
 
+def node_exec_refusal(suite, probe=None):
+    """REQ-1471: a node binary of the wrong architecture is found by which() but dies OSError 'Exec format error' on the first test run.
+    Run `node --version` once before the suite; returns the refusal text for a node that cannot execute, else None."""
+    if suite != "backend":
+        return None
+    try:
+        code, out = (probe or (lambda: run(["node", "--version"], None)))()
+    except OSError as e:
+        return "suite backend needs a runnable node, but node does not execute on this serverless image (%s); use the GitHub CI job of this commit as its proof" % e
+    if code:
+        return "suite backend needs a runnable node, but `node --version` exited %d on this serverless image (%s); use the GitHub CI job of this commit as its proof" % (code, out.strip()[-200:])
+    return None
+
+
 def deps_refusal(suite, paths):
     """REQ-1471: the backend suite requires packages (express, ...) that serverless cannot install (no npm), so every file that needs one
     died MODULE_NOT_FOUND. paths: repo-relative files of the snapshot. Returns the refusal text, or None when the packages are present."""
@@ -246,7 +260,7 @@ def main(sha, suite, shard, files_globs, snapshot):
         tf.extractall(root)
     print("snapshot %s -> %s (sha %s)" % (snapshot, root, sha))
     init_git(root)
-    refusal = node_refusal(suite)
+    refusal = node_refusal(suite) or node_exec_refusal(suite)
     if refusal:
         raise RuntimeError("REFUSED " + refusal)
     backend = os.path.join(root, "app", "backend")

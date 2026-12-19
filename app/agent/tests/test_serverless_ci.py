@@ -484,3 +484,16 @@ def test_backend_is_refused_when_its_packages_are_declared_but_not_installed():
         ci.submit(ci.parse_args(["--profile", "p", "--sha", SHA, "--suite", "backend"]), api,
                   archiver=lambda *a: pytest.fail("must not archive"), lister=lambda repo, sha: tree)
     assert api.posts == [] and api.calls == []
+
+
+def test_a_node_that_is_found_but_cannot_execute_is_refused_not_an_oserror():
+    """REQ-1471: runs died OSError [Errno 8] Exec format error: node on a serverless image of another architecture; refuse with the GitHub-CI-only proof pointer."""
+    r = _runner()
+
+    def bad():
+        raise OSError(8, "Exec format error", "node")
+    msg = r.node_exec_refusal("backend", bad)
+    assert msg and "Exec format error" in msg and "GitHub CI" in msg
+    assert "exited 126" in r.node_exec_refusal("backend", lambda: (126, "cannot execute"))
+    assert r.node_exec_refusal("backend", lambda: (0, "v20.0.0")) is None  # must keep: a working node runs the suite
+    assert r.node_exec_refusal("py", bad) is None and r.node_exec_refusal("installer", bad) is None
