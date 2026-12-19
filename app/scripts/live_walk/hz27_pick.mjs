@@ -10,15 +10,18 @@ const sessions = [];
 for (let i = 0; i < max; i++) {
   await page.goto(`${base}/#/runs`, { waitUntil: 'domcontentloaded' });
   await settle(page, 5000);
-  await page.getByText(/^Finished \(\d+\)/).first().click().catch(() => {});
-  await settle(page, 1000);
+  const fin = page.getByText(/^Finished \(\d+\)/).first();
+  const finN = Number(((await fin.innerText().catch(() => '')).match(/\d+/) || [0])[0]); // hz27r5: the Finished group is the last finN Open buttons; the first row of it is count - finN
+  await fin.click().catch(() => {});
+  await settle(page, 1500);
   const open = page.locator('button, a').filter({ hasText: /^Open$/ });
   const n = await open.count();
-  const idx = n - 1 - i; if (idx < 0) break;
-  await open.nth(idx).click().catch(() => {});
+  const idx = n - finN + i; if (finN < 1 || idx < 0 || idx >= n) { console.log('PICKEND', JSON.stringify({ i, n, finN, idx })); break; }
+  await open.nth(idx).click().catch((e) => console.log('CLICKFAIL', i, String(e).slice(0, 120)));
   await settle(page, 5000);
   const sid = (/#\/(?:review|run|runs|monitor)\/([^/?#]+)/.exec(page.url()) || [])[1] || '';
-  if (!sid || sessions.includes(sid)) continue; sessions.push(sid);
+  if (!sid || sessions.includes(sid)) { console.log('SKIP', JSON.stringify({ i, n, finN, idx, url: page.url().replace(base, '') })); continue; }
+  sessions.push(sid);
   const info = await page.evaluate(() => {
     const t = document.body.innerText;
     const btn = (re) => [...document.querySelectorAll('button')].filter((b) => re.test(b.innerText.trim())).map((b) => !b.disabled).length;
