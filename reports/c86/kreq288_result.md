@@ -32,4 +32,6 @@ REQ-288 FIXED origin/dev 5a1aa683a (fail-first f41871ba3; 18/18 local): no produ
 REQ-288 FIXED scratch/c98_kreq288 origin/dev 5a1aa683a (fail-first f41871ba3); live walk BLOCKED on REQ-1481
 kreq288 (20 Dec session): REQ-1481..1485 are now on origin/dev (febd13410), so the L-gen hard stop is lifted, but the live walk is still not run: the scratch App inspire-c98-kreq288 is deleted on my-aws and my-gcp (confirmed by apps get), D-C109-1 forbids creating an App, and my-gcp holds 95 Apps (100-App limit). The walk also needs a full discovery plus entity-matching MVP build (hours, over the 2400 s budget and REQ-1088). Product change: none; lines added/removed src 0/0, tests 0/0. Fix 5a1aa683a and fail-first f41871ba3 both on origin/dev 77dfb9587.
 REQ-288 FIXED scratch/c98_kreq288 origin/dev 5a1aa683a (fail-first f41871ba3); live walk NOT-WALKABLE this session (no App to install onto, App creation forbidden)
-DONE 5a1aa683a
+kreq288 (C110 follow-up): L-gen/L-fix lifted (D-C110-2), but the walk needs an App I own. inspire-c98-kreq288 does not exist on my-aws or my-gcp (apps get), D-C110-2 and D-C109-1 forbid creating one, and no brief gave me an app_reuse App; the 95 inspire-c98-* Apps on my-gcp belong to other builders. No run submitted.
+REQ-288 FIXED scratch/c98_kreq288 origin/dev 5a1aa683a (fail-first f41871ba3); live walk BLOCKED: no existing App to update
+BLOCKED live walk needs an existing App on my-aws or my-gcp (assign one by name, e.g. via app_reuse); fix 5a1aa683a already on origin/dev
