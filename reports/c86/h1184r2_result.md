@@ -5,3 +5,4 @@ No re-walk submitted: the App was deleted under D-33 and no product code changed
 D-33: this session created no App, job, alert, dashboard, Genie space, schema or folder.
 Not worked: REQ-C65-006 (ValueTotalsPanel.jsx:262 run line without value box, FAIL from run 177670233918495), REQ-1189, REQ-1199 (BLOCKED, no generated App).
 REQ-1184 PASS d3e8b1a94 dev-contained; run 495955771423620 (my-aws), no App URL (deleted D-33); desktop and laptop shots on origin/scratch/c98_wb09r5 3de959c86
+DONE 3fd7b0fb1
