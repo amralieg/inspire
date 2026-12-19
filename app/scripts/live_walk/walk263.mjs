@@ -36,7 +36,11 @@ for (const uc of (a.uc ? [a.uc] : titles.filter((t) => t !== 'all'))) {
     }
     r.reachedGrouping = !!r.grouping; r.whole = /Whole data as one group/.test(r.grouping?.text || '') || /Whole data as one group/.test(JSON.stringify(r.grouping?.options || []));
     r.placeholder = /a data value/.test(await dlg.innerText().catch(() => ''));
-  } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  } catch (e) {
+    r.error = String(e.message).split('\n')[0].slice(0, 300);
+    r.diag = { url: page.url(), dialogs: await page.locator('[role=dialog]').evaluateAll((els) => els.map((x) => `${x.getAttribute('aria-label') || ''} | ${x.innerText.replace(/\s+/g, ' ').slice(0, 300)}`)).catch(() => []), rowButtons: await page.getByRole('button', { name: /MVP|Building|Retry|Try again/ }).evaluateAll((els) => els.map((x) => (x.innerText || x.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).slice(0, 40)).catch(() => []) };
+    await page.screenshot({ path: `${out}/shots/REQ-263_fail_${uc.replace(/\W+/g, '_')}_${vp}.png` }).catch(() => {});
+  }
   r.log = since(log, m); save();
   await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(1500);
   if (await dlg.count()) { await dlg.getByRole('button', { name: /^(Cancel|Close)/ }).first().click().catch(() => {}); await page.waitForTimeout(1000); }
