@@ -2,6 +2,9 @@
 """Run a repo test suite as a Databricks serverless job (no cluster), pinned to one commit.
 
   serverless_ci.py --profile P --sha S --suite py|installer|backend|shell|frontend [--shard i/n] [--files globs] [--no-wait]
+  serverless_ci.py gate [--sha S] [--repo R] [--profiles my-aws,my-uae,my-gcp] [--suites py,backend,shell,frontend] [--no-wait]
+    REQ-1474: the per-merge gate. Submits the four CLAUDE.md section 3 suites (py in 4 shards) spread over the profiles, waits,
+    prints one PASS|FAIL line per suite with its run ids and profiles, exits 0 only when every suite is TERMINATED SUCCESS.
 
 The repo is private and no token may reach a job, so the submitter uploads `git archive S` as one workspace file
 (skipped when the SHA folder already exists) and the runner notebook copies it to a run-local folder.
@@ -24,6 +27,10 @@ from serverless_ci_runner import PIP_DEPS, SUITES, TAIL_LINES, drop_mentioning, 
 RUNNER_FILE = os.path.join(HERE, "serverless_ci_runner.py")
 BASE_DIR = "inspire_ci"
 ENV_VERSION = "3"
+GATE_SUITES = ("py", "backend", "shell", "frontend")
+GATE_PROFILES = ("my-aws", "my-uae", "my-gcp")
+GATE_PY_SHARDS = 4
+BARRED_PROFILES = ("my-adp",)  # Governor 18: the gate never loads my-adp
 CLUSTER_KEYS = ("new_cluster", "existing_cluster_id", "job_cluster_key", "job_clusters")
 
 
@@ -155,11 +162,18 @@ def submit(args, api, archiver=archive):
     return api.post("/api/2.2/jobs/runs/submit", payload)["run_id"]
 
 
+def poll_state(api, run_id):
+    """(finished, ok, state) for one run."""
+    st = api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id)["state"]
+    done = st.get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
+    return done, st.get("result_state") == "SUCCESS", st
+
+
 def wait(api, run_id, poll=20):
     while True:
-        st = api.get("/api/2.2/jobs/runs/get?run_id=%s" % run_id)["state"]
-        if st.get("life_cycle_state") in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR"):
-            return st.get("result_state") == "SUCCESS", st
+        done, ok, st = poll_state(api, run_id)
+        if done:
+            return ok, st
         time.sleep(poll)
 
 
@@ -173,7 +187,82 @@ def run_report(api, run_id):
     return "\n".join(out)
 
 
+def gate_profiles(text):
+    """REQ-1474: the profile list of the gate; my-adp (or an empty list) is refused."""
+    profiles = [p.strip() for p in (text or "").split(",") if p.strip()]
+    bad = [p for p in profiles if p in BARRED_PROFILES]
+    if bad or not profiles:
+        raise ValueError("gate profiles %s refused: %s" % (",".join(profiles) or "(none)", "never " + ",".join(bad) if bad else "need at least one"))
+    return profiles
+
+
+def gate_jobs(suites, py_shards=GATE_PY_SHARDS):
+    """[(suite, shard)]: py in py_shards shards, every other suite as one run."""
+    unknown = [s for s in suites if s not in GATE_SUITES]
+    if unknown or not suites:
+        raise ValueError("gate suites must be from %s, got %s" % (",".join(GATE_SUITES), ",".join(suites) or "(none)"))
+    return [(s, "%d/%d" % (i, py_shards if s == "py" else 1)) for s in suites for i in range(1, (py_shards if s == "py" else 1) + 1)]
+
+
+def gate(sha, repo, profiles, suites, apis, no_wait=False, poll=20, out=print):
+    """Submit every suite spread round-robin over `profiles` (apis: profile -> Cli), wait for all, print one line per suite.
+    Returns 0 only when every run of every suite is TERMINATED SUCCESS."""
+    jobs, runs = gate_jobs(suites), []
+    for k, (suite, shard) in enumerate(jobs):
+        prof = profiles[k % len(profiles)]
+        args = parse_args(["--profile", prof, "--sha", sha, "--suite", suite, "--shard", shard, "--repo", repo])
+        try:
+            runs.append({"suite": suite, "profile": prof, "run_id": submit(args, apis[prof]), "res": None})
+        except Exception as e:  # a refused submit is that suite's FAIL; the other suites still run
+            runs.append({"suite": suite, "profile": prof, "run_id": None, "res": "submit failed: %s" % e})
+    if no_wait:
+        for r in runs:
+            out("SUBMITTED %s run=%s profile=%s" % (r["suite"], r["run_id"], r["profile"]))
+        return 0 if all(r["run_id"] for r in runs) else 1
+    while any(r["res"] is None for r in runs):
+        for r in runs:
+            if r["res"] is None:
+                done, ok, st = poll_state(apis[r["profile"]], r["run_id"])
+                if done:
+                    r["res"] = "SUCCESS" if ok else "%s %s" % (st.get("life_cycle_state"), st.get("result_state"))
+        if any(r["res"] is None for r in runs):
+            time.sleep(poll)
+    rc = 0
+    for suite in suites:
+        mine = [r for r in runs if r["suite"] == suite]
+        bad = [r for r in mine if r["res"] != "SUCCESS"]
+        rc |= bool(bad)
+        out("%s %s sha=%s runs=%s%s" % ("FAIL" if bad else "PASS", suite, sha[:8],
+                                       " ".join("%s@%s" % (r["run_id"], r["profile"]) for r in mine),
+                                       "".join(" [%s@%s: %s]" % (r["run_id"], r["profile"], r["res"]) for r in bad)))
+    return 1 if rc else 0
+
+
+def main_gate(argv, apis=None):
+    ap = argparse.ArgumentParser(prog="serverless_ci.py gate", description="REQ-1474 per-merge gate on serverless")
+    ap.add_argument("--sha", help="full commit to gate (default: HEAD of --repo)")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--profiles", default=",".join(GATE_PROFILES))
+    ap.add_argument("--suites", default=",".join(GATE_SUITES))
+    ap.add_argument("--no-wait", action="store_true", help="print the submitted run ids and exit")
+    a = ap.parse_args(argv)
+    sha = a.sha or subprocess.run(["git", "-C", a.repo, "rev-parse", "HEAD"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        ap.error("--sha must be a full 40-hex commit id")
+    try:
+        profiles = gate_profiles(a.profiles)
+        gate_jobs([s for s in a.suites.split(",") if s])
+    except ValueError as e:
+        ap.error(str(e))
+    apis = apis or {p: Cli(p) for p in profiles}
+    return gate(sha, a.repo, profiles, [s for s in a.suites.split(",") if s], apis, a.no_wait)
+
+
 def main(argv=None, api=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ["gate"]:
+        return main_gate(argv[1:], api)
     args = parse_args(argv)
     api = api or Cli(args.profile)
     run_id = submit(args, api)

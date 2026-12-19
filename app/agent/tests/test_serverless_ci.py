@@ -222,3 +222,76 @@ def test_shell_and_frontend_are_refused_with_a_clear_message_not_an_npm_crash():
     assert runner.node_refusal("backend", lambda name: None) and "needs node" in runner.node_refusal("backend", lambda name: None)
     assert runner.node_refusal("backend", lambda name: "/usr/bin/node") is None
     assert runner.node_refusal("py") is None and runner.node_refusal("installer") is None
+
+
+class GateApi(FakeApi):
+    """A profile's fake CLI: every run it is asked about ends with `result`; run ids are unique per profile."""
+    counter = 1000
+
+    def __init__(self, result="SUCCESS"):
+        super().__init__(have_snapshot=True)
+        self.result = result
+
+    def post(self, path, body):
+        GateApi.counter += 1
+        self.posts.append((path, body))
+        return {"run_id": GateApi.counter}
+
+    def get(self, path):
+        return {"state": {"life_cycle_state": "TERMINATED", "result_state": self.result}}
+
+
+def _gate(apis, profiles=("my-aws", "my-uae", "my-gcp"), suites=("py", "backend", "shell", "frontend"), **kw):
+    lines = []
+    rc = ci.gate(SHA, ".", list(profiles), list(suites), apis, poll=0, out=lines.append, **kw)
+    return rc, lines
+
+
+def test_gate_refuses_my_adp_and_an_empty_profile_list():
+    """REQ-1474 must-fail: the per-merge gate never loads my-adp."""
+    for bad in ("my-aws,my-adp", "my-adp", ""):
+        with pytest.raises(ValueError, match="refused"):
+            ci.gate_profiles(bad)
+    with pytest.raises(SystemExit):
+        ci.main_gate(["--sha", SHA, "--profiles", "my-uae,my-adp"], apis={})
+    assert ci.gate_profiles("my-aws, my-uae,my-gcp") == ["my-aws", "my-uae", "my-gcp"]
+
+
+def test_gate_with_a_failed_suite_exits_non_zero_and_names_the_run():
+    """REQ-1474 must-fail: one suite ending FAILED fails the gate; the others still print PASS."""
+    apis = {"my-aws": GateApi(), "my-uae": GateApi("FAILED"), "my-gcp": GateApi()}
+    rc, lines = _gate(apis, suites=("backend", "py"))
+    assert rc == 1
+    fail = [l for l in lines if l.startswith("FAIL py")]
+    assert len(fail) == 1 and "@my-uae" in fail[0] and "FAILED" in fail[0]
+    assert [l.split()[0] for l in lines] == ["PASS", "FAIL"]  # backend on my-aws; py shards 1 and 4 land on my-uae
+
+
+def test_gate_with_every_suite_successful_exits_zero_with_one_line_per_suite():
+    """REQ-1474 must-keep: all SUCCESS gives exit 0, one PASS line per suite carrying run ids and profiles, spread over all three profiles."""
+    apis = {p: GateApi() for p in ("my-aws", "my-uae", "my-gcp")}
+    rc, lines = _gate(apis)
+    assert rc == 0 and len(lines) == 4 and all(l.startswith("PASS") for l in lines)
+    assert [l.split()[1] for l in lines] == ["py", "backend", "shell", "frontend"]
+    assert all(len(a.posts) >= 1 for a in apis.values()) and sum(len(a.posts) for a in apis.values()) == 7  # py x4 + 3 single runs
+    assert "my-aws" in lines[0] and "my-uae" in lines[0] and "my-gcp" in lines[0] and "my-adp" not in "".join(lines)
+    posted = [b["tasks"][0]["notebook_task"]["base_parameters"] for a in apis.values() for _, b in a.posts]
+    assert sorted(p["shard"] for p in posted if p["suite"] == "py") == ["1/4", "2/4", "3/4", "4/4"] and {p["sha"] for p in posted} == {SHA}
+
+
+def test_gate_submit_failure_is_that_suites_fail_and_the_rest_still_run():
+    class Broken(GateApi):
+        def post(self, path, body):
+            raise RuntimeError("quota")
+    rc, lines = _gate({"my-aws": Broken(), "my-uae": GateApi()}, profiles=("my-aws", "my-uae"), suites=("backend", "shell"))
+    assert rc == 1 and lines[0].startswith("FAIL backend") and "submit failed" in lines[0] and lines[1].startswith("PASS shell")
+
+
+def test_gate_no_wait_prints_the_submitted_runs_and_exits_zero():
+    rc, lines = _gate({"my-aws": GateApi()}, profiles=("my-aws",), suites=("backend",), no_wait=True)
+    assert rc == 0 and len(lines) == 1 and lines[0].startswith("SUBMITTED backend run=") and "profile=my-aws" in lines[0]
+
+
+def test_gate_rejects_an_unknown_suite():
+    with pytest.raises(ValueError):
+        ci.gate_jobs(["py", "installer"])
