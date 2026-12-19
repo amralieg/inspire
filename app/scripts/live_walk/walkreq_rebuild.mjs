@@ -22,6 +22,11 @@ await row('REQ-192-start', 'As-is rebuild of a published MVP starts from Change 
   await page.goto(`${APP}/#/build/${a.session}/${a['uc-id']}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => !document.querySelector('[role=status], .animate-spin'), null, { timeout: 90000 }).catch(() => {});
   await settle(page, 4000);
+  // The list opens on the next best use case; select the built MVP's own row first (its detail holds Change choices).
+  if (!(await page.getByRole('button', { name: /Change choices/ }).count())) {
+    await page.getByRole('button', { name: new RegExp(a['uc-title'] || 'Detect Unusual Payment Amounts') }).first().click();
+    await settle(page, 3000);
+  }
   await page.getByRole('button', { name: /Change choices/ }).first().click();
   await dlg.waitFor({ state: 'visible', timeout: 30000 });
   const final = dlg.getByRole('button', { name: /All Good, Build it Now|Build it Now/ });
