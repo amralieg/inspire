@@ -4928,10 +4928,21 @@ class Shell:
         return [text for kind, text in self.checked(headers) if kind != CHECK_NOTE]
 
     def checked(self, headers: dict) -> list:
+        """The check of every page. A read that fails for one page names that page ("page <id>: ...") and the other pages are still
+        checked, so page_problems_split can set aside a page of another use case that this App cannot read (REQ-404)."""
+        found = []
+        for page in self.pages:
+            try:
+                found.extend(self.checked_pages(headers, [page]))
+            except (HttpError, QueryError) as error:
+                found.append((CHECK_FAILED, f"page {page['id']}: {shell_sql.error_text(error)}"))
+        return found
+
+    def checked_pages(self, headers: dict, pages: list) -> list:
         found = []
         failed = lambda texts: found.extend((CHECK_FAILED, t) for t in texts)
         design = lambda texts: found.extend((CHECK_DESIGN, t) for t in texts)
-        for page in self.pages:
+        for page in pages:
             where = f"page {page['id']}"
             bounds, slicing, single = {}, 0, []
             probe = Probe(self.workspace(headers)[0], self.timer)

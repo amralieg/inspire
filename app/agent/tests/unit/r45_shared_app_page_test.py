@@ -98,3 +98,35 @@ def test_a_read_error_of_a_page_reaches_the_failed_list_only_through_the_one_red
     shell = shell_core.Shell(root, env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws, user_factory=lambda h, t: ws)
     _, _, failed = agent_ns["implement_served_pages"](shell, {}, shell_core.served_filter_problem, (shell_core.HttpError, shell_db.QueryError))
     assert failed and all("CAST_INVALID_INPUT" in p and "ZQV9101QZ" not in p for p in failed)
+
+
+def test_the_check_of_the_app_names_the_page_whose_read_was_denied_and_still_checks_the_others(agent_ns, tmp_path):
+    """Fails before the fix: Shell.checked let the warehouse error of another use case's page escape unnamed, so the build took it as a
+    problem of the App as a whole and stopped after every Genie round (hb00r5: no SELECT on another walk's assumptions table)."""
+    import copy
+    import json
+    import shell_db
+    from v141_app_shell_test import PAGE, SETTINGS, ShapedWorkspace, app_dir
+    own = copy.deepcopy(PAGE)
+    other = json.loads(json.dumps(PAGE).replace("main.pricing.", "main.other_use_case."))
+    other["id"] = "n09_u01"
+    denied = "[INSUFFICIENT_PERMISSIONS] Insufficient privileges: no SELECT on Table 'main.other_use_case.loss_desk_out_assumptions'"
+    # the read of the decision list's columns (Shell.list_columns) is the one the page check ran unguarded
+    ws = ShapedWorkspace(lambda sql: None)
+    root = app_dir(tmp_path, settings=dict(SETTINGS, pages=[other["id"], own["id"]]), pages=[own, other])
+    shell = shell_core.Shell(root, env={"DATABRICKS_WAREHOUSE_ID": "wh1"}, sp_factory=lambda: ws, user_factory=lambda h, t: ws)
+    read_records = shell.check_records
+
+    def check_records(headers, page, *rest):
+        # the reads of one page that the page check ran unguarded (list_columns of the decision list, the records read after an empty first
+        # one) raise like this
+        if page["id"] == other["id"]:
+            raise shell_db.QueryError(denied)
+        return read_records(headers, page, *rest)
+    shell.check_records = check_records
+    found = shell.checked({})
+    failed = [text for kind, text in found if kind == shell_core.CHECK_FAILED]
+    assert failed and all(text.startswith(f"page {other['id']}:") and "INSUFFICIENT_PERMISSIONS" in text for text in failed), failed
+    mine, kept = split_check(failed, [own, other], own["id"])
+    assert mine == [] and [p["id"] for p in kept] == [other["id"]]
+    assert not any(own["id"] in text.split(":")[0] and "INSUFFICIENT" in text for _k, text in found), "the own page was still checked and is clean"
