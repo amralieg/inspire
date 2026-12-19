@@ -176,3 +176,10 @@ test('REQ-515 must fail before: a 401 on a poll is named at once; the walk reads
   assert.equal(currentToken({ WALK_TOKEN: 'old', WALK_TOKEN_FILE: '/f' }, () => { throw new Error('x'); }), 'old');
   assert.equal(currentToken({ WALK_TOKEN: 'old' }), 'old');
 });
+
+test('REQ-515 must fail before: a failed build names its status message, not the spec json', async () => {
+  const { buildFailure } = await import('../lifecyclePlan.mjs');
+  const body = { latest: { status: 'failed', spec_json: { config: {} }, status_message: 'App not published: page.json does not fit the App' } };
+  assert.match(buildFailure('first build', body), /^first build failed: App not published: page\.json/);
+  assert.match(buildFailure('first build', { status: 'failed' }), /first build failed: \{"status":"failed"\}/);
+});

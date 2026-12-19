@@ -125,3 +125,10 @@ export function timeoutDetail(what, last) {
 export function authLost(r) {
   return r && (r.status === 401 || r.status === 403) ? `walk token refused (${r.status}) ${String(r.text || '').slice(0, 120)}` : '';
 }
+
+// REQ-515 (run 644130057920765): a failed build named the first 300 characters of the status JSON (spec_json), hiding the reason; name the status message.
+export function buildFailure(what, body) {
+  const latest = (body && body.latest) || body || {};
+  const msg = String(latest.status_message || latest.message || '').trim();
+  return `${what} failed: ${msg ? msg.slice(0, 1500) : JSON.stringify(body).slice(0, 300)}`;
+}

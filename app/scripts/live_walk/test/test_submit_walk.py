@@ -1,6 +1,6 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from submit_walk import job_spec, grant_body, walk_extra, CLASSIC_MAX_WORKERS
+from submit_walk import job_spec, grant_body, app_grant_body, walk_extra, CLASSIC_MAX_WORKERS
 
 
 class JobSpec(unittest.TestCase):
@@ -60,6 +60,10 @@ class JobSpec(unittest.TestCase):
 
     def test_submitter_grants_the_app_sp_manage_on_the_results_folder(self):
         self.assertEqual(grant_body("sp1"), {"access_control_list": [{"service_principal_name": "sp1", "permission_level": "CAN_MANAGE"}]})
+
+    # REQ-515 (run 644130057920765): the walk principal needs CAN MANAGE on the App or its uninstall is refused 403.
+    def test_walk_principal_gets_manage_on_the_app(self):
+        self.assertEqual(app_grant_body("w1"), {"access_control_list": [{"service_principal_name": "w1", "permission_level": "CAN_MANAGE"}]})
 
     # REQ-515 (run 615658122329238): walk_job.py ran under a notebook wrapper and died with NameError on __file__ before any step.
     def test_walk_job_does_not_use_dunder_file(self):

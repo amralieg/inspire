@@ -1,5 +1,5 @@
 # Submit one walk as a serverless job (environment version 4) and print the run id.
-# Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--classic-node-type NT] SCRIPT NAME [script args...]
+# Usage: submit_walk.py --profile P --app APP_URL --base WORKSPACE_FOLDER [--grant-app-sp APP_SP_CLIENT_ID] [--app-name APP] [--classic-node-type NT] SCRIPT NAME [script args...]
 # --classic-node-type (REQ-761-c27): run on an ephemeral job cluster instead of serverless, autoscaled up to CLASSIC_MAX_WORKERS (the cap).
 import argparse, json, os, subprocess, tempfile, time
 
@@ -31,6 +31,12 @@ def grant_body(app_sp):
     return {"access_control_list": [{"service_principal_name": app_sp, "permission_level": "CAN_MANAGE"}]}
 
 
+def app_grant_body(walk_sp):
+    # REQ-515 (run 644130057920765): the lifecycle walk's uninstall was refused 403 "Only an App manager can uninstall an MVP": the walk principal
+    # (secret inspire_walk/client_id) had no CAN MANAGE on the scratch App, so a red walk left its App behind. The submitter grants it before the walk starts.
+    return {"access_control_list": [{"service_principal_name": walk_sp, "permission_level": "CAN_MANAGE"}]}
+
+
 def walk_extra(extra, app_sp):
     # REQ-515: the lifecycle walk makes its own output folder and needs --app-sp to give the App CAN MANAGE there (run 112857149589844 died at L02 without it);
     # the submitter already holds the id for --grant-app-sp, so it hands the same id to the walk unless the caller passed one.
@@ -45,6 +51,7 @@ if __name__ == "__main__":
     ap.add_argument("--classic-node-type", help="run on an ephemeral job cluster of this node type instead of serverless")
     ap.add_argument("--classic-spark-version", default="15.4.x-scala2.12")
     ap.add_argument("--grant-app-sp", help="App service principal client id that gets CAN MANAGE on the results folder before the walk starts")
+    ap.add_argument("--app-name", help="App name: the walk principal gets CAN MANAGE on it so the walk can uninstall what it built")
     ap.add_argument("script")
     ap.add_argument("name")
     ap.add_argument("extra", nargs="*", default=[])
@@ -56,6 +63,12 @@ if __name__ == "__main__":
     if a.grant_app_sp:
         st = json.loads(subprocess.run(["databricks", "workspace", "get-status", ws, "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
         subprocess.run(["databricks", "permissions", "update", "directories", str(st["object_id"]), "--json", json.dumps(grant_body(a.grant_app_sp)), "--profile", a.profile],
+                       check=True, stdout=subprocess.DEVNULL)
+    if a.app_name:
+        import base64
+        sec = json.loads(subprocess.run(["databricks", "secrets", "get-secret", "inspire_walk", "client_id", "--profile", a.profile, "-o", "json"], check=True, capture_output=True, text=True).stdout)
+        walk_sp = base64.b64decode(sec["value"]).decode()
+        subprocess.run(["databricks", "apps", "update-permissions", a.app_name, "--json", json.dumps(app_grant_body(walk_sp)), "--profile", a.profile],
                        check=True, stdout=subprocess.DEVNULL)
     classic = {"node_type_id": a.classic_node_type, "spark_version": a.classic_spark_version} if a.classic_node_type else None
     spec = job_spec(a.name, ws, a.app, a.script, walk_extra(a.extra, a.grant_app_sp), classic)
