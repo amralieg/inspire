@@ -26,3 +26,4 @@ REQ-622 PASS build 35b11dccf (rc.9) App https://inspire-c98-q670-747465433147693
 Also saved to reports/c86/shots: REQ-393, 406, 623, 624 shots (both viewports). REQ-626 and REQ-407 shots were not in the exported walk folders.
 D-33 done: deleted workspace folders c98hz17, c98hz17r1, c98hz17r2, c98hz17r2sr1, c98hz17r2sr2 (my-aws, verified gone); schema amr_ali_cat_02._c98_hz17_noaccess (verified does not exist). No Apps, jobs, alerts, dashboards or Genie spaces created by this builder.
 Not worked: REQ-398 (BLOCKED on L-gen/REQ-1481), REQ-393 FAIL (landing Agent section decision), REQ-625 FAIL (bytes>20000 threshold needs a D-n decision), REQ-381 NOT-WALKABLE.
+DONE e054eac35
