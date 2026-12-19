@@ -1,0 +1,10 @@
+# v147: REQ-147 live walk
+Note: the brief's gap (Copy button clipboard text, scrollable statement box in the permission dialog) is code in app/frontend/src/components/PermissionRequired.jsx (Copy at line ~198, max-h-56 overflow-y-auto box at ~180); the ledger row REQ-147 itself is the zero-result publish. Both are walked.
+Build: dry-run release v1.6.2-rc.9 from origin/dev 56d14ea0e, assets sha256 c07d3a2a0082, 0 leak hits. Scratch App inspire-c98-v147, my-gcp, catalog amrali_wwi, workspace folder c98v147.
+Installer run 835986285343785 submitted 14:17:42Z on my-gcp.
+Owed under D-33: App inspire-c98-v147, installer job and workspace folder /Users/<me>/c98v147, schema created by install, ~/rcset_v147.json.
+r1: run 835986285343785 (my-gcp) FAILED at app create: 'Workspace 8259555029405006 has reached the maximum limit of 100 apps' (infrastructure quota, inspire_setup.py:1473). my-aws and my-uae also at 100 apps, my-adp barred; my-gcp had 99, so resubmitting there (one resubmit).
+Build: dry-run release v1.6.2-rc.9 from origin/dev 56d14ea0e (assets sha256 1165374c84c0, 0 leak hits); rebuilt on this Arclet because v147's build folder was not here. Needed: extract inspire-assets.tar into a folder and pass that folder to rc_release.py --assets (the tar itself fails with "does not match its size and sha256").
+Installer run 739388575697200 submitted 14:35:34Z on my-gcp (job run, scratch App inspire-c98-v147, catalog amrali_wwi, workspace folder c98v147/v1.6.2-rc.9).
+Owed under D-33: App inspire-c98-v147, installer job and workspace folder c98v147, schema created by install, local ~/rcset_v147r1.json.
+WAITING 739388575697200 my-gcp when the run SUCCEEDS: read its output (databricks jobs get-run-output on the task run id, profile my-gcp) for the App URL, walk REQ-147 at 1440x900 and 1280x800 (Copy clipboard text, scrollable statement box, zero-result page), shots in reports/c86/shots/REQ-147_<viewport>.png, then D-33 cleanup. If it fails on the 100-app quota again: record FAIL with the error line and stop.
