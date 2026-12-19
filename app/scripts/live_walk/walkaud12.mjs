@@ -5,7 +5,7 @@ import { checks, main } from './rowwalk.mjs';
 const num = (s) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
 export const spec = {
   id: 'REQ-AUD-12', title: 'Results: discovery effort saved opens to hours that match SQL', needs: ['session', 'uc'],
-  route: (a) => `/#/results/${a.session}`,
+  route: (a) => `/#/review/${a.session}`,
   async steps(page) {
     await page.locator('[data-consultant-saved]').first().waitFor({ state: 'visible', timeout: 45000 });
     await page.locator('[data-consultant-open]').first().click();
