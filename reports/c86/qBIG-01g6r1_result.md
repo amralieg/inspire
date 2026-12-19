@@ -1,0 +1,4 @@
+REQ-BIG-01 FIXED scratch/c98_qBIG-01g6r1 b27a6ed39 already on origin/dev: 8242c1010 (backend reads past 25 MiB rerun as EXTERNAL_LINKS; merged 3d7bbd004) and 96a185eaa (MVP App shell reads EXTERNAL_LINKS chunks; merged 42555f89f). Carried over from qBIG-01g6. No new code.
+REQ-BIG-01 NOT-WALKABLE a >25 MiB SQL result needs a 529-use-case run; no such dataset exists. Wire tests are the proof. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+Serverless run 794585443777794 on my-adp: INFRA FAIL, both task runs "OSError: [Errno 8] Exec format error: 'node'" (REQ-1471 hold, not a product failure). Not resubmitted per the CI hold; proof moves to GitHub CI.
+Local: node --test sqlStatements.test.js passes; bigRetryScreens and implementHistoryLatency cannot load here (Cannot find module 'express', node_modules not installed on this Arclet).
