@@ -6,3 +6,4 @@ Tests on origin/dev 327664c63, local node v24.22.1: backend/test/buildDiagnostic
 Live walk: the failed-build card only appears after a real build failure, which a walk cannot trigger on demand, so the passing tests are the proof.
 Created assets (D-33): none (no App, job, alert, dashboard or Genie space). Lines added/removed: src 0/0, tests 0/0.
 REQ-595c NOT-WALKABLE 327664c63 already fixed on dev by f4e4dcde3/d1381ac55; tests re-run pass; failed-build card needs a real failing build
+DONE 9519e7448
