@@ -30,7 +30,7 @@ for (const vp of String(a.vps || 'desktop,laptop').split(',')) {
     const next = await page.getByRole('button', { name: 'Next', exact: true }).getAttribute('class').catch(() => '');
     await row('first_step', m, head === 1 && std && !adv && stepsOk, `heading ${head}, standard checked ${std}, advanced checked ${adv}, steps "${steps.replace(/\s+/g, ' ').slice(0, 80)}", next primary ${/primary/.test(next || '')}`);
     for (const want of ['What', 'Look', 'Build']) {
-      m = mark(log); await page.getByRole('button', { name: 'Next', exact: true }).click().catch(() => {}); await settle(page, 1500);
+      m = mark(log); const nx = page.getByRole('button', { name: 'Next', exact: true }); await nx.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {}); await nx.click().catch(() => {}); await settle(page, 1500);
       const cur = (await page.locator('[data-wizard-header] [aria-current="step"]').innerText().catch(() => '')).trim();
       await row(`step_${want}`, m, cur.includes(want), `current step "${cur}"`);
     }
