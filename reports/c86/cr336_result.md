@@ -1,0 +1,4 @@
+REQ-336 ALREADY-ON-DEV e80ada8d6 (v1.5.3-rc.2 squash of the rc.2 lanes onto rc2/int, ancestor of origin/dev 6e18ce464): agent/tests/unit/ledger_leak_gate_test.py 39 passed; backend/test/noCompanyNames.test.js 0 fail.
+Evidence: `git log origin/dev --reverse -- app/scripts/ledger_publish.py app/agent/tests/unit/ledger_leak_gate_test.py` starts at e80ada8d6; lane commits d0a9010fe and 9236567df are not objects in the repo and not reachable from origin/dev, so the history of those paths on dev holds only the squashed final tree. No code change, no new test needed (the existing leak-gate test covers the behaviour).
+NOT-WALKED: no UI or agent change. The private names file was not available to this builder, so the name grep itself was not run; the ancestry check above is the evidence. origin/rc2/int is not in the local mirror.
+DONE 558cea25e
