@@ -7,9 +7,13 @@ export const spec = {
     await page.waitForSelector('[data-score-box]', { timeout: 120000 });
     await page.waitForTimeout(4000);
     a.cards = await page.locator('[data-score-box]:visible').count();
+    // The deep value lives in the use case side panel (ledger row REQ-754-c27): open the first use case, then read the panel.
+    const label = await page.getByRole('checkbox', { name: /^Select (?!all$)/ }).first().getAttribute('aria-label');
+    await page.getByText(label.replace(/^Select /, ''), { exact: true }).first().click();
+    await page.waitForSelector('[data-deep-value]', { state: 'visible', timeout: 30000 }).catch(() => {});
     a.deep = await page.locator('[data-deep-value]:visible').count();
     a.texts = await page.locator('[data-deep-value]:visible').evaluateAll((els) => els.slice(0, 3).map((e) => e.innerText.replace(/\s+/g, ' ')));
-    a.calc = await page.locator('[data-deep-value]:visible').first().evaluate((e) => { const card = e.closest('[data-card-boxes]')?.parentElement || e.parentElement; return card.querySelectorAll('[data-value-calculate]').length; }).catch(() => -1);
+    a.calc = await page.locator('[data-deep-value]:visible').first().evaluate((e) => { let n = e.parentElement; while (n && !n.querySelector('[data-value-box]')) n = n.parentElement; return n ? n.querySelectorAll('[data-value-calculate]').length : -1; }).catch(() => -1);
     console.log(`DEEP cards=${a.cards} deep=${a.deep} calcInCard=${a.calc} ${JSON.stringify(a.texts)}`);
   },
   async expect(page, a) {
