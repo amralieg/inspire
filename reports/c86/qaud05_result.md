@@ -1,0 +1,2 @@
+REQ-AUD-05 DUPLICATE scratch/c98_qaud05 7a5a087ae Superseded by REQ-311 and REQ-313 (both DONE, walked live on dev afa25caf1, 1440x900 + 1280x800 PASS; afa25caf1 is an ancestor of origin/dev 7a5a087ae). Every access failure opens PermissionDialog (app/agent/agent/app_shell/web/src/PermissionDialog.jsx:49,84: "Request access" button first, SQL under Advanced as copy-paste fallback), reached via WaitingForAccess.jsx; wording guard test app/backend/test/req645_rfa_wording.test.js. No code change, no App or job created (nothing to delete).
+DONE 7a5a087ae
