@@ -6,4 +6,4 @@ RISK (kept open at High per Amr's instruction): branch scratch/c73_fix616 (a249a
 APP none (no code change needed).
 NOT-WALKED: no live proof needed (test-level guard).
 Created assets: none.
-DONE 8799508f3
+DONE d4d6fc3b0
