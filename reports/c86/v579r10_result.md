@@ -23,3 +23,4 @@ REQ-579 PASS desktop 1440x900: run 603123296517690 (my-gcp, SUCCESS, App inspire
 REQ-579 PASS laptop 1280x800: same run and clicks, same 3 boxes, same scroll box (704/224) and 14 copied lines, 0 console errors, shot reports/c86/shots/REQ-579_laptop.png
 v579r10: not recorded by the walker: served asset hash vs build (results.json has no hash field); no product code change in this branch.
 D-33 cleanup: deleted workspace folders c98v579r1 and walks v579r1_20261219T150707Z, v579r3_20261219T152045Z, v579r3_20261219T152318Z, v579r5_20261219T154822Z, v579r5_20261219T155030Z, v579r5_20261219T155108Z, v579r6_20261219T160021Z, v579r7_20261219T161459Z, v579r9_20261219T165231Z (my-gcp). Match run 934842720477593 already TERMINATED:SUCCESS, nothing to cancel. App inspire-c98-wb01 reused, kept. Left (not named in brief): folders c98v579, c98v579r4, walks v579r3_20261219T152247Z, v579r7_20261219T161242Z, v579r8_20261219T164904Z.
+DONE 222418856
