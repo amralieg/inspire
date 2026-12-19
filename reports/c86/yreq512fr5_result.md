@@ -16,4 +16,4 @@ REQ-512f_desktop PASS 1440x900, Docs column head sort (docs-made rows first, sec
 REQ-512f_laptop PASS 1280x800, same checks, 0 console errors, no 4xx/5xx; screenshot shots/REQ-512f_laptop.png.
 REQ-512f PASS scratch/c98_yreq512f live walk at both viewports. Not separately recorded: served asset hash vs build (walker results.json has no hash field).
 D-33 cleanup done: App inspire-c98-yreq512f deleted (get returns "does not exist or is deleted"); workspace folders c98yreq512f, c98yreq512fr1, c98yreq512fr3, c98yreq512fr4 deleted (list shows 0). Installer/walk/discovery/docs runs are finished job runs (not deleted, nothing live). Schema in c98_wk8_inst: no schema with 512 in its name exists on my-gcp, nothing to delete (the shared c98_wk8_inst catalog and its other schemas belong to other sessions, untouched).
-DONE e87b15ff9
+DONE 3311b2011
