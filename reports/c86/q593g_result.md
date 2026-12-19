@@ -1,0 +1,5 @@
+# q593g result
+REQ-593g NOT-WALKABLE scratch/c98_q593g f039e503e Already satisfied on origin/dev f039e503e: PDF one page per use case with the card layout (agentPdf.js, L5s/L5t commits 4b45786fb, 9a5e22f3f, 44e51b781, 5646cbf30, 3c666b2c2, 6a74fe6bb) and PPTX one slide per use case with the UC id in the title (agentPptx.js, 42aece7cd, 981a5b66a, 8319928a9). No code change needed. Tests c34Req593f.test.mjs + c34Req593fPptx.test.mjs: 31/31 pass on dev (REQ-593g at c34Req593fPptx:106, c34Req593f:36 "Fails on 17e3f318d", i.e. fail-first on the pre-fix code). noCompanyNames 11/11 pass, notebook cmp ok.
+Not walkable in a fresh scratch App: the page exists only after a completed discovery run with valued use cases, which a new install lacks and building one exceeds REQ-1088. The same PDF/PPTX export walk (1440x900, 1280x800) is already in flight under q593g2r4 (WAITING run 800735213780326 on my-aws); its PASS/FAIL covers this row's live check.
+Created (D-33): nothing (no App, job, schema or catalog).
+DONE f039e503e
