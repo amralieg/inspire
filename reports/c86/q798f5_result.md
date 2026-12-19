@@ -1,2 +1,2 @@
 REQ-798 NOT-WALKABLE scratch/c98_q798f5 fb6fad74e already satisfied on origin/dev by 11efd99c6 (REQ-795..798): backend explorerUrl and frontend requestFormLink/otherRequestLinks append activeTab=permissions (? or &, once), requestStepLines says "click Request permission". Pinned by c47pin_req798.test.js (3 tests) plus accessRequest.test.js: 23/23 pass locally on origin/dev fb6fad74e. No code change needed. Not walkable in the UI: it needs a signed-in user who lacks grants, and the link opens an external Catalog Explorer tab; the in-page behaviour is covered by permissionDialog.test.mjs. No Apps, jobs or other assets created (D-33: nothing to delete).
-DONE PLACEHOLDER
+DONE 2643390f1
