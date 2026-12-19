@@ -1,0 +1,6 @@
+REQ-451 PASS prior builder walk on scratch/c98_q451 (v1.6.2-rc.9, my-aws, 1440x900 and 1280x800, commit c6aa46337); not redone.
+REQ-450 BLOCKED code and fail-first test already on origin/dev (6077093e2 slider commits on release, 07dd3fbe8 test c47Req450NumberOnRelease.ui.test.mjs, browser CI only); live walk not run: no install was started in this session's budget.
+REQ-446 BLOCKED process rule (start the final live run only after all features and bugs are done); no behaviour on an installed build, coordinator to decide the evidence (same as c104w35).
+REQ-455 BLOCKED process rule (open the App for Amr only at the final rc); no behaviour on an installed build, coordinator to decide the evidence (same as c104w35).
+REQ-450 WIP build v1.6.2-rc.9 dry-run release of branch head (leak scan 0 hits) installing on my-aws as App inspire-c98-c104w83c1, catalog amr_ali_cat, installer run 426939140630149; fixture schema amr_ali_cat.c98_c104w83c1_src (customers, products, orders, events) created.
+Created for D-33 cleanup: App inspire-c98-c104w83c1, schema amr_ali_cat.c98_c104w83c1_src, schema amr_ali_cat.c98_c104w83c1_inst, workspace folder c98c104w83c1 (and any job the installer or walk creates).
