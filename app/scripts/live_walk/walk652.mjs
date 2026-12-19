@@ -13,6 +13,12 @@ export function stepFailures({ question, explainer, example }) {
   return f;
 }
 
+// A wizard page is judged only once it has left the loading note: 'ready' shows a question, 'error' shows an alert.
+export function pageState({ loading, question, alert }) {
+  if (loading || (!question && !String(alert || '').trim())) return 'loading';
+  return question ? 'ready' : 'error';
+}
+
 async function run() {
   const { args, launch, openContext, settle, results, mark, since, APP } = await import('./walklib.mjs');
   const a = args(); const out = a.out; const session = a.session;
@@ -35,9 +41,16 @@ async function run() {
     if (open.rag !== 'PASS') { await ctx.context.close(); continue; }
     for (let step = 1; step <= 14; step++) {
       await page.waitForTimeout(1500); m = mark(log);
+      let state = 'loading', alertText = '';
+      for (let w = 0; w < 60 && state === 'loading'; w++) {
+        alertText = (await dlg.locator('[role=alert]').first().innerText().catch(() => '')).trim();
+        state = pageState({ loading: await dlg.locator('[data-wizard-loading]').count(), question: await dlg.locator('[data-step-question]').count(), alert: alertText });
+        if (state === 'loading') await page.waitForTimeout(2000);
+      }
       const t = async (sel) => (await dlg.locator(sel).first().innerText().catch(() => '')).trim();
       const q = await t('[data-step-question]'), ex = await t('[data-step-explainer]'), eg = await t('[data-step-example]');
       const r = { id: `REQ-652_step${String(step).padStart(2, '0')}`, title: `Value wizard page ${step}`, question: q, explainer: ex, example: eg, failures: stepFailures({ question: q, explainer: ex, example: eg }) };
+      if (r.failures.length) r.dialogText = (await dlg.first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400) + (alertText ? ` | alert: ${alertText}` : '') + ` | state: ${state}`;
       r.shot = `shots/${r.id}_${viewport}.png`; await page.screenshot({ path: `${out}/${r.shot}` }).catch(() => {});
       Object.assign(r, since(log, m)); push(r);
       const next = dlg.getByRole('button', { name: /^Next/ });
