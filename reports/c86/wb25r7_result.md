@@ -39,3 +39,4 @@ Code changes: 0 lines added/removed (src, tests).
 wb25r7: wb25r6's next step (franchises review walk, REQ-558) was already done by wb25r6; App inspire-c98-wb25 confirmed deleted (apps get: does not exist). Remaining D-33 items closed this session: Discover job 1096300221735117 (laptop walk session 1797670506845996684, run 406298859161119) and job 484748142089645 (session 1797670164564111824, run 776749544865222) deleted on my-uae; get confirms the first is gone. Created-resource status: all deleted; nothing left running.
 Corrected summary: REQ-549 PASS, REQ-556 PASS, REQ-558 PASS, REQ-559 PASS, REQ-586a PASS, REQ-587 PASS (standalone Runs page and Match run not covered). The wb25r6 line saying 556 and 586a were never walked is wrong: their PASS rows are above.
 Code changes: 0 lines added/removed (src, tests).
+DONE 5d1c3b85a
