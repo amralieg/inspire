@@ -7,9 +7,11 @@ export const spec = {
   route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 60000 });
-    await page.getByText(a.uc, { exact: true }).first().click();
+    // The title opens the detail drawer, which covers the row buttons: open the row's own button. A use case the run already valued offers Edit value, whose Recalculate opens the wizard on the Data step.
     await page.getByRole('button', { name: /^(Calculate value|Edit value)/ }).first().click();
     await page.locator('[role=dialog]').waitFor({ timeout: 20000 });
+    const rc = page.locator('[role=dialog]').getByRole('button', { name: /^Recalculate$/ });
+    if (await rc.count()) { await rc.click(); await page.waitForTimeout(3000); }
   },
   async expect(page) {
     const c = checks(); const d = page.locator('[role=dialog]');
