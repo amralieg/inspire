@@ -1,0 +1,7 @@
+REQ-230 BLOCKED code on dev: implement_plain_change_text (app/agent/agent/inspire_lib.py) keeps catalog.schema.table exact (D-NAMES); live proof pending install
+REQ-232 BLOCKED code on dev: 935f434c7 (Settings write as the App) and 68f3b044d (grant-SQL guards); live proof pending install
+REQ-238 BLOCKED code on dev: implement_use_case_root / implement_use_case_table treat __candidate and __v<N> as the use case; live proof pending install
+Continuation c104w89r5: run 523535335951166 on my-gcp FAILED (installer task): RuntimeError "App compute did not reach ACTIVE after 5 minutes (still STARTING)" at inspire_setup.py step_create_app_and_find_sp. Infrastructure, not a product defect; the App compute is ACTIVE now (no deployment yet). The retry needs a rebuilt dry-run release (r1's release folder only held inspire-app.zip, no installer); rebuild started (rc_release.py, npm install stage) but the time budget ran out. Governor 17 (03:29Z) bars new my-gcp runs until REQ-1471 is on dev, and the fixture schema lives on my-gcp, so the install was not resubmitted. No code change (src 0/0, tests 0/0).
+D-33 cleanup NOT done (listed): App inspire-c98-c104w89r3 and schema c98_c104w89_src on my-gcp still exist.
+Next: build the release, install on my-adp or after REQ-1471 on my-gcp, then walk REQ-230/232/238 at 1440x900 and 1280x800, start Discover, then D-33 cleanup.
+BLOCKED time budget exhausted and my-gcp submissions barred (Governor 17) before install; rows unwalked, see above
