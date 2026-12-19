@@ -1,0 +1,4 @@
+REQ-0885 NOT-WALKABLE ledger row (app/docs/requirements/ledger.md:1193) is Amr's resume-RC coordination instruction (6 builders, burn cap, milestones, beat); dev febd13410; grep -rlE "REQ-0885|REQ-1018" over the tree finds only ledger.md, so no test, acceptance check or product surface references it. Same finding as earlier harvest 7473359db. Not claimed PASS.
+REQ-1018 NOT-WALKABLE ledger row (ledger.md:1323) is a coordination instruction (opus800 pushes per-row evidence by 17:30Z); dev febd13410; same grep, only ledger.md references it. Not claimed PASS.
+NOTE: no install or App walk was run: with no product surface for either row, an install onto inspire-c98-g515 would prove nothing. No App, job, alert, dashboard or Genie space was created, so D-33 has nothing to delete. No code changed.
+DONE 1198cba74
