@@ -1,7 +1,7 @@
 // c104w35r1: live acceptance walk for REQ-437 (Save step ticks/inline edit, Estimated -> Calculated), REQ-440 (value wizard reused from Build MVP / Measure), REQ-452 (close leaves one short refine suggestion).
 // Usage: --session <id> [--uc <title>]. One row per REQ per viewport; each row records what was seen, a FAIL names the missing element.
 import { args, launch, openContext, settle, results, mark, since, APP } from './walklib.mjs';
-import { UC_SELECT, stillLoading } from './walkpick.mjs';
+import { UC_SELECT, stillLoading, VALUE_CTL } from './walkpick.mjs';
 const a = args(); const out = a.out; const session = a.session;
 const res = results(out, { walk: 'valuewiz', session }); const browser = await launch();
 const dlg = (p) => p.locator('[role=dialog]').last();
@@ -60,7 +60,7 @@ for (const viewport of ['desktop', 'laptop']) {
       const perm = page.locator('[role=dialog]').filter({ hasText: 'Permission Required' });
       if (await perm.count()) { await perm.getByText('Advanced').first().click().catch(() => {}); r.seen.permission = (await perm.first().innerText()).replace(/\n+/g, ' / ').slice(0, 900); await perm.getByRole('button', { name: /^Try again$/ }).click().catch(() => {}); await page.waitForTimeout(3000); if (await perm.count()) await perm.getByRole('button', { name: /close|×/i }).first().click().catch(() => page.keyboard.press('Escape')); }
       const body = (await page.locator('[role=dialog]').count()) ? page.locator('[role=dialog]').first() : page.locator('body'); const sn = await snap(body); steps.push(sn.text.slice(0, 160));
-      const ctl = body.getByRole('button', { name: /^(Calculate now|Keep|Edit value|Calculate value)/ });
+      const ctl = body.getByRole('button', { name: VALUE_CTL });
       if (await ctl.count()) { r.seen.measureControls = await ctl.allInnerTexts(); r.seen.valueBoxText = (await body.innerText()).split('\n').filter((l) => /value|per year|measure/i.test(l)).slice(0, 8); break; }
       const n = body.getByRole('button', { name: /^Next/ }); if (!(await n.count())) { if (stillLoading(sn.text) && loadWaits++ < 40) { await page.waitForTimeout(3000); continue; } r.seen.stoppedButtons = sn.buttons; break; }
       for (let w = 0; w < 40 && (await n.first().isDisabled().catch(() => false)); w++) await page.waitForTimeout(3000);
@@ -70,7 +70,7 @@ for (const viewport of ['desktop', 'laptop']) {
     r.seen.steps = steps;
     if (!r.seen.measureControls) { r.failures.push('Build MVP wizard never showed the use case value box (Calculate now / Keep / Edit value)'); return; }
     const ctl2 = (await page.locator('[role=dialog]').count()) ? page.locator('[role=dialog]').first() : page.locator('body');
-    await ctl2.getByRole('button', { name: /^(Calculate now|Edit value|Calculate value)/ }).first().click().catch(() => {}); await settle(page, 3000);
+    await ctl2.getByRole('button', { name: VALUE_CTL }).first().click().catch(() => {}); await settle(page, 3000);
     const d = await snap(dlg(page)); r.seen.afterClick = d.text.slice(0, 300);
     if (!/Calculating Value|Records|Recalculate|Accept and save/i.test(d.text)) r.failures.push('value wizard did not open from the MVP wizard');
   });

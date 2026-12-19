@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, stillLoading } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, tablesToTick, expansions, tickTables, failDump, waitNextEnabled, stillLoading, VALUE_CTL } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -78,4 +78,8 @@ test('stillLoading is true while the MVP wizard says Loading the steps and false
 test('stillLoading is true while the wizard footer says Checking access (REQ-440)', () => {
   assert.equal(stillLoading('1. How to build / Back / Checking access…'), true);
   assert.equal(stillLoading('Use case value / Calculate now / Next'), false);
+});
+test('the value box control pattern matches a plain Edit button (REQ-440)', () => {
+  for (const t of ['Edit', 'Edit value', 'Calculate now', 'Keep', 'Calculate value']) assert.equal(VALUE_CTL.test(t), true, t);
+  assert.equal(VALUE_CTL.test('Back'), false);
 });

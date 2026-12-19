@@ -68,3 +68,6 @@ export async function waitNextEnabled(page, btn, stepLabel, ms = Number(process.
 // REQ-440 walk fix: the Build MVP wizard shows "Loading the steps..." with no Next button for a while; a walk that stops at the first missing Next reads that as the end of the wizard. True while the dialog text still says it is loading.
 export const stillLoading = (text) => /\bLoading\b|\bChecking access\b/i.test(String(text || ''));
 // REQ-440: after the steps load, the footer shows a disabled "Checking access…" button in place of Next while the App reads the source tables; that is loading too, not the end of the wizard.
+
+// REQ-440: the use case value box offers Calculate now, Keep, Edit (a plain "Edit" button once a value is saved) or Calculate value; one pattern for the walker's find and click.
+export const VALUE_CTL = /^(Calculate now|Keep|Edit(?: value)?|Calculate value)/;
