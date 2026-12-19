@@ -1,10 +1,12 @@
 // REQ-1124: a built MVP App serves /api/app (200, no missing-module 500) and its Work page opens with rows.
 // Usage: submit with --app <the built MVP App URL> (not the Inspire App). Needs no other args.
 import { checks, main } from './rowwalk.mjs';
+import { openScreen } from './openScreen.mjs';
 export const spec = {
   id: 'REQ-1124', title: 'Built MVP App: /api/app answers 200 and the Work page shows rows', needs: [],
   route: () => '/',
   async steps(page) {
+    await openScreen(page); // a generated App lands in Genie full-screen; Work is on the Screen view
     const link = page.getByRole('link', { name: /^Work\b/ }).first();
     const tab = page.getByRole('tab', { name: /^Work\b/ }).first();
     const btn = page.getByRole('button', { name: /^Work\b/ }).first();
