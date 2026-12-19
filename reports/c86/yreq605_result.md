@@ -2,4 +2,4 @@ REQ-605 PASS-ON-DEV scratch/c98_yreq605 1b5feaf54 (origin/dev): already fixed by
 REQ-605 PASS (live, carried, not re-walked this session): walk605.mjs run 191528134356957 on my-uae (App inspire-c98-c104w54sr2c1, v1.6.2-rc.9-dry, session 179766408275051050), 1440x900 and 1280x800, console=0 page=0 bad=none; earlier PASS on my-gcp run 160532452797375 (c104w54s). Both Apps were deleted under D-33 by their sessions, so the screenshots no longer exist and the run ids are the evidence.
 This session: no code change, no App, job, alert, dashboard or Genie space created, so D-33 has nothing to delete. Lines: src +0 -0, tests +0 -0.
 Not done: a new live walk (a fresh scratch install cannot produce a scored use-case list inside the budget, and two PASS walks on current dev code already exist), serverless CI, GitHub CI citation (no code change).
-DONE
+DONE 8e59a4ea7
