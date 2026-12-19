@@ -29,11 +29,13 @@ export default function MatchUseCasesStep({ draft, setDraft, settings, apiFetch,
   const ready = useCases.length > 0;
   const notUsed = notUsedPhrases(text);
 
-  useEffect(() => { live.current.setDraft({ useCases, useCaseSource: source }); }, [items, source]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The draft is written in the same batch as the items (never one render later), so what the page shows and the draft agree at once.
+  const write = (list, from) => setDraft({ useCases: numberUseCases(list).useCases, useCaseSource: from });
+  useEffect(() => { write(items, source); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current.onReady?.(ready); }, [ready]);
 
-  const take = (list, from, fill = true) => { setItems(list); setSource(from); if (fill) setText(useCaseLines(list)); };
-  const edit = (value) => { setText(value); setItems(parseUseCaseText(value)); setSource('paste'); setProblem(''); };
+  const take = (list, from, fill = true) => { setItems(list); setSource(from); write(list, from); if (fill) setText(useCaseLines(list)); };
+  const edit = (value) => { const list = parseUseCaseText(value); setText(value); setItems(list); setSource('paste'); write(list, 'paste'); setProblem(''); };
 
   const upload = async (event) => {
     const file = event.target.files && event.target.files[0];
