@@ -104,3 +104,14 @@ test('a revenue total whose why gives no figures keeps the model figure, marked 
   assert.equal(a.default, 6100000);
   assert.equal(a.assumed, true);
 });
+
+// REQ-768 (fix768d): a shown estimate input whose why names a column but is not an hours figure still reads "(assumed: please confirm)" in its shown basis.
+test('every shown non-data input carries the assumed label in its basis text, even when its why names a column', () => {
+  const why = 'a 1-3% uplift on top-tier amount balances';
+  const inputs = yearlyOf(planWith(why)).yearly.parts[0].inputs;
+  for (const i of inputs.filter((x) => x.source !== 'data')) {
+    assert.equal(i.assumed, true, i.id);
+    assert.match(i.basis, /\(assumed: please confirm\)/, i.id);
+    assert.ok(i.basis.startsWith(why), i.id);
+  }
+});

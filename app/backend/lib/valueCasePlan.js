@@ -319,7 +319,7 @@ function basisOf(ask, tuned, plan) {
     const m = (plan.metrics || []).find((x) => x.id === ask.metric);
     return { basis: m ? `${m.agg === 'sum_per_year' ? 'sum' : 'average'} of ${m.column} read from the data` : `${plan.case_noun || 'record'} count read from the data` };
   }
-  return { assumed: true, basis: ask.why && !/^assumed/.test(ask.why) ? ask.why : ASSUMED };
+  return { assumed: true, basis: ask.why && !/assumed/i.test(ask.why) ? `${ask.why} (${ASSUMED})` : ask.why || ASSUMED };
 }
 
 // { yearly } or { errors: { <driver id | 'currency'>: message } }. Pure arithmetic: no SQL.
