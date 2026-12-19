@@ -3,4 +3,4 @@ Step 1: origin/dev 327664c63 already satisfies the row, no code change (src +0/-
 Live walks already on record, same result three times (q393r1 run 737487769770981 my-aws, a0wm1br1 run 30052311006343 my-aws, c104w78c1r4 run 758211161032324 my-gcp): deep link #/home/agent lands on #/home, 0 console errors, 0 4xx/5xx at both viewports. The only failing check is walk393.mjs:20 matching the word "Agent" in Inspire's own landing page top bar (LANDING_SECTIONS "Agent", app/frontend/src/pages/LandingPage.jsx:93). That is Inspire's marketing page, not a built App's menu, which is what REQ-393 covers. Check not weakened, not edited.
 REQ-393 NOT-WALKABLE scratch/c98_yreq393 327664c63 a built agentic App needs a full Discover plus MVP build and no prior run reproduced one; the row's subject is already proven by agentHidden.test.mjs on dev. Walk-scope question for the coordinator: narrow walk393.mjs to the built App, or file a Low row for the landing "Agent" link. I did not install a fourth scratch App.
 D-33: created nothing (no App, job, schema, folder).
-DONE 327664c63
+DONE b752d374b
