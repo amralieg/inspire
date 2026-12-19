@@ -1,0 +1,2 @@
+BRIEF-EMPTY BLOCKED: c98briefs/wk288c106.txt (6762 bytes) holds only the generic builder preamble (setup, rules, holds); it names no rows, no REQ ids, no owned files, no acceptance tests and no Databricks profile. Nothing to build or walk. Setup done: clone at origin/dev, branch scratch/c98_wk288c106. No App, job, alert, dashboard or Genie space created.
+BLOCKED brief names no rows or profile; coordinator must resend the brief with its row list
