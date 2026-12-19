@@ -1327,14 +1327,14 @@ ZIP_YAML = 'env:\n  - name: "NODE_ENV"\n    value: "production"\n'
 
 
 class DeployedSettingsTest(unittest.TestCase):
-    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True):
+    def deploy(self, snapshots, defaults=None, polls_to_succeed=1, imported=(200, ""), artifacts=True, create_error="App already exists"):
         calls, deployed, polls = [], [], {"n": 0}
         defaults = list(defaults) if defaults is not None else None
 
         def api(method, path, body=None):
             calls.append((method, path, body))
             if method == "POST" and path == "/api/2.0/apps":
-                return Resp(409, {}, "App already exists")
+                return Resp(409, {}, create_error)
             if path == "/api/2.0/workspace/import":
                 return Resp(imported[0], {}, imported[1])
             if method == "POST" and path == "/api/2.0/apps/inspire-ai/deployments":
@@ -1384,6 +1384,23 @@ class DeployedSettingsTest(unittest.TestCase):
         finally:
             setup.write_app_yaml_deploy, setup.time = saved, clock
         return calls, deployed, out.getvalue(), error
+
+    def test_req629_existing_app_is_reused_when_the_workspace_is_at_the_app_cap(self):
+        cap = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+        calls, deployed, out, error = self.deploy([WANTED_YAML], create_error=cap)
+        self.assertIsNone(error)
+        self.assertIn("App exists: inspire-ai", out)
+        self.assertTrue(deployed)
+
+    def test_req629_cap_error_for_an_app_that_does_not_exist_still_fails(self):
+        cap = "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps."
+        saved = setup._app_exists
+        setup._app_exists = lambda api_get, name: False
+        try:
+            calls, deployed, out, error = self.deploy([WANTED_YAML], create_error=cap)
+        finally:
+            setup._app_exists = saved
+        self.assertIn("maximum limit", error)
 
     def test_compute_that_never_gets_active_is_named_with_the_state_it_stayed_in(self):
         for stays, started in (("STOPPED", True), ("ERROR", False), ("STARTING", False)):
