@@ -1,0 +1,3 @@
+REQ-1179 FIXED scratch/c98_h1179 85941850f already on origin/dev: the use case row of Documents lists its own infographic (C72-INFOGRAPHIC-NOT-IN-DOCLIST) via 24f95472f, ed6ed52b4 (REQ-574) and 19c4e288f, 7bec11f13 (REQ-620); no earlier commit names REQ-1179 itself. Proof: node --test app/frontend/test/c75UseCaseDocFiles.test.mjs 2 pass 0 fail (infographic listed under its use case only; overall rows still hide infographics); noCompanyNames.test.js pass. No code change needed.
+LIVE WALK NOT RUN: the 1440x900 and 1280x800 Documents walk needs an installed scratch App plus a discovery run that generates an infographic; not started in this session, so no screenshots, no App created (nothing to delete). The unit test is the only proof here.
+DONE f2df8a308
