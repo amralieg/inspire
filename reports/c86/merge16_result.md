@@ -30,3 +30,8 @@ No hunk editing an existing assertion, threshold or expected value was taken or 
 - bundle-agent-notebook.mjs: after regenerating the lib pin (gen_notebooks.py write) it leaves no diff; embed check passes; generated notebooks current.
 - Both dbx_inspire_ai_agent.ipynb copies cmp-identical, 5,872,691 B (< 6,000,000); all 6 notebooks: every code cell ast.parse clean.
 - backend/test/noCompanyNames.test.js: pass 11, fail 0.
+- app/agent/tests/unit/v140_implement_test.py (the only test file changed; added REQ-330/331 assertion): merge16 59 failed / 451 passed; origin/dev 59 failed / 451 passed. The same 59 fail on both (local venv lacks sqlglot), so none comes from the merge.
+- Node suites and the rest: GitHub CI workflow_dispatch on the pushed branch, run https://github.com/amralieg/inspire/actions/runs/50445080156 (no serverless node run, per the hold).
+- Created assets: none (no App, job, alert, dashboard or Genie space). No live walk run; this is a merge-only row.
+
+WAITING 50445080156 github-ci check the run result (gh run view 50445080156 -R amralieg/inspire), then write DONE <merge tip sha> or the failing jobs also red on dev
