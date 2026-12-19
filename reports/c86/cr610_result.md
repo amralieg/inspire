@@ -5,4 +5,4 @@ REQ-610 D (Overview table) SUPERSEDED: Amr's later ask REQ-657 ("remove the use 
 REQ-610 E (Excel with all columns) SUPERSEDED by REQ-656 ("15-20 col max", DONE, walked): 17 columns, 4 sheets; req610Overview.test.mjs asserts it.
 No app code change needed; no new test needed (B and E covered, D removed by Amr's own later ask). noCompanyNames test: pass. Not walked (no code change; REQ-656 walk hz21r6 and REQ-610 walk hz15r7 PASS on dev history).
 No Apps, jobs, alerts, dashboards or Genie spaces created.
-DONE e422bcaae
+DONE ab072be7f
