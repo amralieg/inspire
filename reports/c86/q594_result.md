@@ -1,0 +1,2 @@
+REQ-594 DUPLICATE scratch/c98_q594 f039e503e superseded by split rows REQ-594a..REQ-594k in app/docs/requirements/ledger.md on origin/dev (the parent row itself says "OPEN (split a-k)"); each sub-row carries its own ask, evidence and walk: 594h DONE (bcadfff59, walked live), 594i already satisfied on dev (tests 27/0, walk owned by q594i), 594k BUILDING, others OPEN. No code change; no App, job or other asset created (D-33: nothing to delete).
+DONE f039e503e
