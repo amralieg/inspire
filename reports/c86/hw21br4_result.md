@@ -20,3 +20,4 @@ Fix: walk session 179769334069126068 (discovery, launched by the walk SP, 11 use
 REQ-580 NOT-WALKABLE here: needs a full All Tables discovery run (hours); evidence dev 6e18ce464, app/agent/tests/unit/c34_alltables_test.py 9 passed locally (python venv, one file). Live walk still owed by the coordinator.
 REQ-599 WALK SUBMITTED run 873571214294602 (my-gcp, walk599.mjs --session 179769334069126068, results /Workspace/Users/amr.ali@databricks.com/walks/hw21br3_20261219T175810Z)
 hw21br4 run 368505217591133 already diagnosed by hw21br3 (wrong session id, not product). Newer run 873571214294602 (my-gcp) was RUNNING at start of hw21br4; no resubmit needed.
+WAITING 873571214294602 my-gcp read REQ-599 walk results at /Workspace/Users/amr.ali@databricks.com/walks/hw21br3_20261219T175810Z, then walk REQ-563/564/566 docs (journey_docs.mjs --session 179769334069126068) and REQ-580
