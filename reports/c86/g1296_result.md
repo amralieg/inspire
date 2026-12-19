@@ -1,2 +1,2 @@
 REQ-1296 DUPLICATE scratch/c98_g1296 d28e84d1d row is a coordination note, not a product defect: its text "walk620d WAITING run <id>; read R01-R04 then D-33 deletes" is the walk read-out and cleanup of REQ-620 (rows R01-R04, walk620 scripts and fixes already on dev: 42fa66d51, 63eebf9cd, 006272fda, 19c4e288f, 7bec11f13); git log origin/dev --grep REQ-1296 shows only a docs note (96262b2bf); no code site, no fix, no live walk applies. The REQ-620 walk result stays tracked under REQ-620. No App, job or other asset created (D-33: nothing to delete). Local tests not run: docs-only change.
-DONE d9f0ca227
+DONE 0414d6f00
