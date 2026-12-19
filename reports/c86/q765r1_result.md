@@ -2,4 +2,4 @@ Step 1: origin/dev 9510676c2 already carries REQ-765 (Match Results same CUJ as 
 Step 3 (live walk on my-aws, scratch App inspire-c98-q765): starting build.
 WAITING build my-aws build+install origin/dev as inspire-c98-q765 then walk walk763.mjs --phase after
 q765r1: the prior session's last line named no run id (build never submitted). Rebuilding from this branch (dev content 9510676c2) on my-aws, install as inspire-c98-q765, walk next.
-WAITING build my-aws build+install running in ~/c98w/q765r1/it (go.sh, go.done); then walk walk763.mjs --phase after on inspire-c98-q765
+WAITING 26404242821133 my-aws installer run for inspire-c98-q765 (state in ~/c98w/q765r1/it, install.log); when SUCCESS: walk app/scripts/live_walk/walk763.mjs q765r1 -- --phase after at 1440x900 and 1280x800 (submit_walk.py --base /Workspace/...), record the row, delete App inspire-c98-q765 (D-33)
