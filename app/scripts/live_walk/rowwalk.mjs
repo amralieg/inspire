@@ -23,6 +23,30 @@ export async function checkSpec(page, spec, a = {}) {
   return { failures };
 }
 
+// A row may declare the refusals it provokes on purpose (spec.expectedBad: ['403 POST /api/x']). Each declared response is removed once from badResponses, with the one browser console line it causes ("... status of 403"); every other 4xx/5xx and console error still fails the row.
+export function applyExpected(log, expected = []) {
+  const bad = [...log.badResponses]; const con = [...log.consoleErrors];
+  for (const e of expected) {
+    const i = bad.indexOf(e); if (i < 0) continue;
+    bad.splice(i, 1);
+    const j = con.findIndex((c) => c.includes(`status of ${e.split(' ')[0]}`)); if (j >= 0) con.splice(j, 1);
+  }
+  return { ...log, badResponses: bad, consoleErrors: con };
+}
+
+// A spec that deliberately probes a refused endpoint lists it in spec.expectedBad (e.g. '403 POST /api/run/check'): each entry leaves badResponses once, with one matching 'Failed to load resource' console line. Anything else still fails the row.
+export function applyExpectedBad(log, expected) {
+  if (!expected || !expected.length) return log;
+  const bad = [...log.badResponses]; const cons = [...log.consoleErrors];
+  for (const e of expected) {
+    const i = bad.indexOf(e); if (i < 0) continue;
+    bad.splice(i, 1);
+    const status = e.split(' ')[0];
+    const j = cons.findIndex((c) => c.startsWith('Failed to load resource') && c.includes(`status of ${status}`)); if (j >= 0) cons.splice(j, 1);
+  }
+  return { ...log, badResponses: bad, consoleErrors: cons };
+}
+
 // CLI runner: every screen, a screenshot named by the row id, console/page errors and 4xx/5xx from walklib. PASS only when failures and errors are empty.
 export async function runSpec(spec, argv = process.argv.slice(2)) {
   const lib = await import('./walklib.mjs');
@@ -33,7 +57,8 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
   const browser = await lib.launch();
   let red = 0;
   for (const viewport of a.viewport ? [a.viewport] : SCREENS) {
-    const { context, page, log } = await lib.openContext(browser, { viewport, theme: 'light' });
+    const { context, page, log: rawLog } = await lib.openContext(browser, { viewport, theme: 'light' });
+    let log = rawLog;
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
     try {
@@ -41,12 +66,14 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
       await lib.settle(page, 3000);
       row.failures = (await checkSpec(page, spec, a)).failures;
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
+    if (row.failures.length) { row.pageUrl = page.url(); row.pageText = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 1500); row.stepsSeen = await page.locator('[data-scope-step],[data-step-go]').evaluateAll((l) => l.map((e) => e.getAttribute('data-scope-step') || `go:${e.getAttribute('data-step-go')}`)).catch(() => []); }
     row.shot = `shots/${spec.id}_${viewport}.png`;
     await page.screenshot({ path: `${out}/${row.shot}` }).catch((e) => { row.shotError = e.message.slice(0, 100); });
-    Object.assign(row, log);
-    row.rag = !row.failures.length && !log.consoleErrors.length && !log.pageErrors.length && !log.badResponses.length ? 'PASS' : 'FAIL';
+    const seen = applyExpected(log, spec.expectedBad);
+    Object.assign(row, seen);
+    row.rag = !row.failures.length && !seen.consoleErrors.length && !seen.pageErrors.length && !seen.badResponses.length ? 'PASS' : 'FAIL';
     if (row.rag !== 'PASS') red++;
-    console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${log.consoleErrors.length} page=${log.pageErrors.length} bad=${log.badResponses.join(',')}`);
+    console.log(`${row.rag} ${id} failures=${row.failures.join(' | ')} console=${seen.consoleErrors.length} page=${seen.pageErrors.length} bad=${seen.badResponses.join(',')}`);
     res.rows.push(row);
     await context.close();
   }

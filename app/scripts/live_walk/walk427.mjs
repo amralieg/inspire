@@ -7,7 +7,11 @@ export const spec = {
   route: (a) => `/#/review/${a.session}`,
   async steps(page) { await page.getByRole('checkbox', { name: UC_SELECT }).first().waitFor({ timeout: 90000 }); await page.waitForTimeout(4000); },
   async expect(page) {
-    const c = checks(); const rows = page.locator('[data-use-case-assets]');
+    // REQ-511 (decided): the asset line is in the reader (the full card opened from the row title), not in the compact list row.
+    const c = checks();
+    const title = await page.getByRole('checkbox', { name: UC_SELECT }).first().getAttribute('aria-label').catch(() => '');
+    if (title) await page.getByText(title.replace(/^Select /, ''), { exact: true }).first().click().catch(() => {});
+    const rows = page.locator('[data-use-case-assets]');
     if (!(await c.visible(rows, 'no use case row shows the asset line', 30000))) return c.failures;
     const n = await rows.count();
     for (let i = 0; i < n; i++) {

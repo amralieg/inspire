@@ -287,7 +287,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     if (draft.currency && draft.currency !== lpCurrency.current) api.current.setCurrency?.(draft.currency);
   }, [draft.currency]);
 
-  const launchParams = useCallback(() => (api.current.launchParams ? api.current.launchParams() : {}), []);
+  const launchParams = useCallback((withScope = false) => (api.current.launchParams ? api.current.launchParams(withScope) : {}), []);
   // The choose and match paths take the scope from the Data step grid (draft.chosen); the find path reads scopeCatalogs.
   const found = useMemo(() => (draft.dataChoice !== DATA_CHOOSE && Array.isArray(draft.tables) ? draft.tables.map((t) => t.name) : undefined), [draft.dataChoice, draft.tables]);
   const wiz = { slot, findPath, api: api.current, onState, chosen: draft.dataChoice === DATA_CHOOSE ? draft.chosen || NO_PICKS : undefined,
@@ -317,7 +317,7 @@ export default function StartWizard({ settings, update, apiFetch, onClose, onNoD
     setStartError('');
     try {
       if (findPath) {
-        const p = launchParams();
+        const p = launchParams(true); // REQ-171: the start carries the row filters of the Filters step
         if (draft.path === PATH_MATCH) p['15_operation'] = OPERATION_MATCH;
         // The launch body of today's flow also holds the business name and a session id; launchPlan gives each planned run its own session id.
         p['00_business_name'] = draft.businessName;

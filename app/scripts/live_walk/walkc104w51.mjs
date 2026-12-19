@@ -48,6 +48,13 @@ const shot = (page, name) => page.screenshot({ path: `${out}/shots/${name}.png` 
 async function pass(ctx, vp, kind) {
   const { page } = ctx;
   const ev = { vp, kind, steps: [], waits: {}, errors: [] };
+  // every progress bar that ever appears, with the wizard step it was on (catches waits shorter than one sample)
+  await page.addInitScript(() => {
+    window.__bars = {};
+    const scan = () => { const st = document.querySelector('[data-wiz-step]')?.getAttribute('data-wiz-step') || '?'; document.querySelectorAll('[role=progressbar]').forEach((b) => { const e = (window.__bars[st] ||= { seen: 0, max: 0, counts: [] }); e.seen++; e.max = Math.max(e.max, Number(b.getAttribute('aria-valuemax')) || 0); const t = [...document.querySelectorAll('[data-busy-count]')].map((x) => x.innerText).join('|'); if (t && !e.counts.includes(t) && e.counts.length < 12) e.counts.push(t); }); };
+    new MutationObserver(scan).observe(document, { subtree: true, childList: true, attributes: true });
+    setInterval(scan, 100);
+  });
   const push = async () => { const s = await stepOf(page); if (s && ev.steps[ev.steps.length - 1] !== s) ev.steps.push(s); return s; };
   await page.goto(APP + '/#/home', { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(page, 4000);
   const assets = await page.evaluate(() => [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map((e) => (e.src || e.href).split('/').pop()));
@@ -120,6 +127,7 @@ async function pass(ctx, vp, kind) {
     if (await stepOf(page) === 'links' && kind === 'choose') await shot(page, `REQ-602_${vp}`);
   }
   await push();
+  ev.observedBars = await page.evaluate(() => window.__bars).catch(() => null);
   ev.reviewText = (await body(page)).replace(/\s+/g, ' ').slice(0, 500);
   ev.standardDefault = /Standard Discovery/i.test(await body(page)) || !/AI Enhanced.*(selected|on)\b/i.test(ev.reviewText);
   ev.moreSettingsPresent = (await page.locator('[data-wiz-more-settings]').count()) > 0;

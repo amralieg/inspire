@@ -3,22 +3,26 @@
 # Reads the walk SP (secret scope inspire_walk, keys client_id/client_secret) with dbutils inside the job, mints an
 # OAuth client-credentials token and hands it to the walk only through the environment. Values are never printed:
 # the log is scrubbed of the token, client id and secret before it is shown or saved.
-import base64, json, os, re, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
+import base64, json, os, re, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 from databricks.sdk import WorkspaceClient
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from walk_grant import grant_app_manage
-
 here, script, out, app = sys.argv[1:5]
+# The job runs through a notebook wrapper where the file name global is undefined (run 615658122329238); the scripts folder is argv[1].
+sys.path.insert(0, here)
+from walk_token import TokenFile
+
 extra = sys.argv[5:]
 w = WorkspaceClient()
 cid = w.dbutils.secrets.get("inspire_walk", "client_id")
 cs = w.dbutils.secrets.get("inspire_walk", "client_secret")
 host = w.config.host.rstrip("/")
 # REQ-189 L07: uninstall is managers-only; make the walk SP a manager of the scratch App it walks (the job owner manages it).
+from walk_grant import grant_app_manage
 try:
     print(f"walk SP CAN_MANAGE on App: {grant_app_manage(w, app, cid)}")
 except Exception as e:
     print(f"walk SP grant skipped: {type(e).__name__}")
+
+
 def mint():
     req = urllib.request.Request(host + "/oidc/v1/token", data=urllib.parse.urlencode(
         {"grant_type": "client_credentials", "scope": "all-apis"}).encode(),
@@ -26,40 +30,21 @@ def mint():
     return json.load(urllib.request.urlopen(req, timeout=30))["access_token"]
 
 
-tok = mint()
-secrets = [s for s in (tok, cid, cs) if s]
-# REQ-189: the token lasts about an hour, a build walk runs for hours: refresh the token file every 20 min (walks re-read WALK_TOKEN_FILE).
-tok_file = os.path.join(tempfile.mkdtemp(), "walk_token")
-
-
-def write_token(t):
-    with open(tok_file + ".new", "w") as fh:
-        fh.write(t)
-    os.replace(tok_file + ".new", tok_file)
-
-
-def refresher():
-    while True:
-        time.sleep(1200)
-        try:
-            t = mint()
-            secrets.append(t)
-            write_token(t)
-        except Exception:
-            pass
-
-
-write_token(tok)
-threading.Thread(target=refresher, daemon=True).start()
+# REQ-515: the token lasts about an hour; a long walk reads the refreshed one from WALK_TOKEN_FILE.
+tokfile = TokenFile(mint, os.path.join(tempfile.mkdtemp(), "walk_token"))
+tokfile.start()
+tok = tokfile.tokens[0]
 
 
 def scrub(text):
-    for s in secrets:
+    for s in [*tokfile.tokens, cid, cs]:
+        if not s:
+            continue
         text = text.replace(s, "***")
     return text
 
 
-env = {**os.environ, "WALK_TOKEN": tok, "WALK_TOKEN_FILE": tok_file, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
+env = {**os.environ, "WALK_TOKEN": tok, "WALK_TOKEN_FILE": tokfile.path, "WALK_APP": app.rstrip("/"), "WALK_HOST": host}
 t0 = time.time()
 ansi = re.compile(r"\x1b\[[0-9;]*m")
 p = subprocess.Popen(["bash", os.path.join(here, "walk_task.sh"), here, script, out, *extra],

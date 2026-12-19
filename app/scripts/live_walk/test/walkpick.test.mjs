@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
+import { expectOn, closeBrowser } from './dryRun.mjs'; import { UC_SELECT, rowOfferingCalculate, pickReviewRow, expandSchema, tablesToTick, expansions, tickTables, failDump, waitNextEnabled } from '../walkpick.mjs';
 // Saved shape of the Data step (CatalogGrid rows: aria-label = full table name, none for an inaccessible row) and of the Results list (header "Select all" first).
 const data = (rows) => `<table>${rows}</table>`;
 const row = (n, ok) => `<tr><td>${ok ? `<label><input type="checkbox" aria-label="${n}"></label>` : ''}<span>${n}</span></td></tr>`;
@@ -82,4 +82,14 @@ test('REQ-554 walk: the banner Calculate value link alone does not make the pick
 test('REQ-554 walk: a row that offers Calculate value is picked and flagged', async () => {
   const html = '<div><button>Calculate value</button><div><input type="checkbox" aria-label="Select all"><div><input type="checkbox" aria-label="Select Churn model"><button>Edit value</button></div><div><input type="checkbox" aria-label="Select Basket size"><button>Calculate value</button></div></div></div>';
   assert.deepEqual(await expectOn(spec((p) => pickReviewRow(p, ['Churn model', 'Basket size'])), html), { uc: 'Basket size', offersCalculate: true });
+});
+
+// REQ-1170: two schemas end in "fx" (fx and c98_wmvp2_fx); the Expand button must match the named schema only.
+const schemaGrid = '<button aria-label="Expand cat.c98_wmvp2_fx">a</button><button aria-label="Expand cat.fx">b</button><button aria-label="Expand cat.fx_old">c</button>';
+test('REQ-1170 must-fail: the old suffix pattern resolves to 2 buttons (strict mode violation)', async () => {
+  assert.equal(await expectOn(spec((p) => p.getByRole('button', { name: /Expand .*fx$/ }).count()), schemaGrid), 2);
+});
+test('REQ-1170 must-keep: expandSchemaName picks exactly the named schema', async () => {
+  assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').count()), schemaGrid), 1);
+  assert.equal(await expectOn(spec((p) => expandSchema(p, 'fx').getAttribute('aria-label')), schemaGrid), 'Expand cat.fx');
 });

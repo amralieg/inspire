@@ -2,20 +2,21 @@
 // install check, one discovery run, goals met, build + jobs succeed, a vibe change that adds a feature and UI, App still works, uninstall leaves nothing.
 // Usage (through submit_walk.py): lifecycle.mjs lifecycle -- --tables c.s.t1,c.s.t2 --database cat.schema --warehouse ID [--business NAME] [--uc N01-U01] [--build ASSET_HASH] [--max-min 90]
 // Rows go to results.json (one RAG per step) and one screenshot per step; the first red step blocks the rest. D-33: the uninstall step is the cleanup.
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { args, launch, openContext, settle, results, APP } from './walklib.mjs';
-import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, walkToken, jobRunsVerdict, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, sessionFinished } from './lifecyclePlan.mjs';
+import { STEPS, runPlan, launchBody, followLaunch, snapshotLogLines, firstUseCaseId, jobRunsVerdict, appServedVerdict, buildFailureDetail, useCaseIds, submitOnFreeUseCase, ownSession, timeoutDetail, sessionFinished, authLost } from './lifecyclePlan.mjs';
+import { currentToken } from './walkToken.mjs';
+import { ownRunFolder } from './fixture.mjs';
 
 const a = args();
 const out = a.out;
-const token = () => walkToken(process.env, readFileSync);
 const MAX_MS = (Number(a['max-min']) || 90) * 60000;
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const q = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')).toString();
 
 async function api(method, path, body) {
-  const r = await fetch(APP + path, { method, headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(APP + path, { method, headers: { Authorization: `Bearer ${currentToken()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, ok: r.ok, json: json || {}, text: text.slice(0, 300) };
@@ -27,16 +28,16 @@ const ctx = { session: a.session || '', uc: a.uc || '', db: a.database, wh: a.wa
 const dbq = () => q({ session_id: ctx.session, inspire_database: ctx.db, warehouse_id: ctx.wh, use_case_id: ctx.uc });
 const specOf = (extra = {}, vibes = 'Show the top accounts by risk') => ({ use_case_id: ctx.uc, use_case_name: 'Lifecycle check', vibes,
   config: { warehouse_id: ctx.wh }, outputs: { app: true, app_name: ctx.appName, app_access: 'sp', ...extra } });
-const submit = async (spec, more = {}) => followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p));
-const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
+const submit = async (spec, more = {}) => (ctx.appSubmitted = true, followLaunch(await api('POST', `/api/inspire/implement/submit?${dbq()}`, { spec, ...more }), (p) => api('GET', p)));
+const statusOf = async () => { const r = await api('GET', `/api/inspire/implement/status?${dbq()}`); const lost = authLost(r); if (lost) throw new Error(lost); return { r, st: String(r.json.status || r.json.state || (r.json.latest || {}).status || ''), ver: Number(r.json.spec_version || (r.json.latest || {}).spec_version || 0), body: r.json }; };
 const built = (st) => st === 'ready' || st === 'ready_with_warnings';
-const waitBuilt = (what, minVer) => until(what, async () => { const s = await statusOf(); if (s.st === 'failed') throw new Error(`${what} failed: ${buildFailureDetail(s.body)}`); return built(s.st) && s.ver >= minVer ? s : null; });
+const waitBuilt = async (what, minVer) => { let last = null; try { return await until(what, async () => { const s = await statusOf(); last = s.body; if (s.st === 'failed') throw new Error(`${what} failed: ${buildFailureDetail(s.body)}`); return built(s.st) && s.ver >= minVer ? s : null; }); } catch (e) { throw /^timed out/.test(e.message) ? new Error(timeoutDetail(what, last)) : e; } };
 const jobsOk = async () => { const s = await statusOf(); return { r: s.r, ...jobRunsVerdict(s.body), bad: !s.r.ok || jobRunsVerdict(s.body).bad }; };
 
 const handlers = {
   async 'L01-install'() {
     const h = await api('GET', '/api/health'); const d = await api('GET', '/api/defaults');
-    const hashes = (await (await fetch(APP + '/', { headers: { Authorization: `Bearer ${token()}` } })).text()).match(/assets\/[\w.-]+\.(?:js|css)/g) || [];
+    const hashes = (await (await fetch(APP + '/', { headers: { Authorization: `Bearer ${currentToken()}` } })).text()).match(/assets\/[\w.-]+\.(?:js|css)/g) || [];
     const f = [];
     if (h.status !== 200) f.push(`/api/health ${h.status}`);
     if (d.json.envSkipsSetupWizard !== true) f.push(`setup wizard not skipped (envSkipsSetupWizard=${d.json.envSkipsSetupWizard})`);
@@ -45,9 +46,10 @@ const handlers = {
   },
   async 'L02-discovery'() {
     if (!ctx.db || !ctx.wh || !ctx.tables.length) return fail('--database, --warehouse and --tables are required');
-    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: a.out, warehouse: ctx.wh })), (p) => api('GET', p));
+    ctx.outFolder = ctx.outFolder || await ownRunFolder({ appSp: a['app-sp'], stamp: Date.now().toString(36) });
+    const l = await followLaunch(await api('POST', '/api/run', launchBody({ business: ctx.business, db: ctx.db, tables: ctx.tables, out: ctx.outFolder, warehouse: ctx.wh })), (p) => api('GET', p));
     if (!l.ok || !l.json.run_id) {
-      const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${token()}` } }).then((r) => r.text()).catch(() => '');
+      const logs = await fetch(APP + '/logz', { headers: { Authorization: `Bearer ${currentToken()}` } }).then((r) => r.text()).catch(() => '');
       return fail(`/api/run ${l.status} ${l.text}`, ...snapshotLogLines(logs).map((x) => `app log: ${x}`));
     }
     const run = await until(`run ${l.json.run_id}`, async () => { const s = await api('GET', `/api/run/${l.json.run_id}`); return s.json.life_cycle_state === 'TERMINATED' || s.json.life_cycle_state === 'INTERNAL_ERROR' ? s.json : null; });
@@ -95,7 +97,7 @@ const handlers = {
     const browser = await launch(); const f = [];
     try {
       const c = await openContext(browser, { viewport: 'desktop', theme: 'light' });
-      await c.page.goto(`${APP}/#/implement/${ctx.uc}?${q({ session: ctx.session })}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(c.page, 4000);
+      await c.page.goto(`${APP}/#/build/${ctx.session}/${ctx.uc}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await settle(c.page, 4000);
       await c.page.screenshot({ path: `${out}/shots/L06-app-works_desktop.png` }).catch(() => {});
       const l = c.log; if (l.consoleErrors.length || l.pageErrors.length || l.badResponses.length) f.push(`console ${l.consoleErrors.length} page ${l.pageErrors.length} bad ${l.badResponses.join(',')}`);
     } finally { await browser.close(); }
@@ -113,11 +115,18 @@ const handlers = {
   },
 };
 
+// REQ-1479 (D-33): when a red step blocked L07, the App this walk built is still alive; uninstall it here so a failed walk leaves no App behind (the workspace App limit failed 7 runs in 3 h).
+const cleanup = async () => {
+  const r = await submit({ ...specOf(), uninstall: true });
+  if (!r.ok) throw new Error(`uninstall submit ${r.status} ${r.text}`);
+  const s = await until('cleanup uninstall', async () => { const x = await statusOf(); return /uninstalled/i.test(x.st) || x.st === 'failed' ? x : null; }, 900000);
+  if (!/uninstalled/i.test(s.st)) throw new Error(`status ${s.st}`);
+};
 const res = results(out, { walk: 'lifecycle', tables: ctx.tables, database: ctx.db });
 // --smoke: only the read-only install check runs (health, defaults, assets); every later step is NOT-RUN. Proves the job, token and App reach; starts no run and builds nothing.
 const smokeOnly = (r) => (r.id === STEPS[0].id ? r : { ...r, rag: 'NOT-RUN', cause: '--smoke' });
-const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx);
-for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}`); }
+const rows = a.smoke ? (await runPlan(STEPS, { ...handlers, ...Object.fromEntries(STEPS.slice(1).map((s) => [s.id, async () => ({ asserted: s.asserts })])) }, ctx)).map(smokeOnly) : await runPlan(STEPS, handlers, ctx, { cleanup });
+for (const r of rows) { res.rows.push(r); note(`${r.rag} ${r.id} ${r.failures.join(' | ')} ${r.detail || ''}${r.cleanup ? ` cleanup ${r.cleanup}` : ''}`); }
 res.save();
 writeFileSync(`${out}/lifecycle.txt`, rows.map((r) => `${r.id} ${r.rag} ${r.failures.join('; ') || r.detail}`).join('\n') + '\n');
 process.exit(rows.every((r) => r.rag === 'PASS' || r.rag === 'NOT-RUN') ? 0 : 1);
