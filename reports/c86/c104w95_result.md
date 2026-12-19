@@ -10,4 +10,6 @@ Walk setup: dry-run build v1.6.2-rc.7 of aa1381c5c; fixture schema amrali_wwi.c9
 REQ-593f pending walk (install in progress)
 REQ-593g pending walk (install in progress)
 REQ-593g-2 pending walk (install in progress)
-WAITING 1087574878460824 my-gcp installer run for App inspire-c98-c104w95 (build v1.6.2-rc.7 of aa1381c5c, work dir ~/c98w/c104w95/it, settings ~/rcset_c104w95.json): when SUCCESS, confirm setup wizard skipped, start one Discover run on schema amrali_wwi.c98_c104w95_src, then walk REQ-593f/593g/593g-2 (PDF and PPTX) at 1440x900 and 1280x800, then D-33 cleanup (drop the schema and App)
+Install: installer run 1087574878460824 SUCCESS (my-gcp), App inspire-c98-c104w95 running at https://inspire-c98-c104w95-8259555029405006.gcp.databricksapps.com, build v1.6.2-rc.7 of aa1381c5c. Wizard-skipped proof comes from the journey start walk below.
+Created for D-33 cleanup: App inspire-c98-c104w95, schema amrali_wwi.c98_c104w95_src, workspace folders c98c104w95 and c98c104w95walks, walk job runs.
+WAITING 501869075709577 my-gcp journey start walk (wizard to Discover launch) is running, results in /Workspace/Users/amr.ali@databricks.com/c98c104w95walks/c104w95_20261219T010329Z; when it ends export results.json and shots, record the wizard-skipped row and the Discover session id, wait for that Discover run to finish, then run journey_docs.mjs --session <id> and walk REQ-593f, REQ-593g and REQ-593g-2 (PDF and PPTX) at 1440x900 and 1280x800, then D-33 cleanup
