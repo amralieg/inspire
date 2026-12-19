@@ -651,8 +651,8 @@ export default function MonitorPage({ settings, sessionId, runId, launchNotes = 
         </div>
       )}
 
-      {/* c33 (REQ-579): a Match run shows its input use cases and their match status; lane C owns the component. */}
-      {session && sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
+      {/* c33 (REQ-579): a Match run shows its input use cases and their match status; lane C owns the component. It reads match/result, which holds the inputs as soon as match/start returns, so it does not wait for the run's session row (the agent writes that later). */}
+      {sessionId && !showcase && <MatchMonitorBoxes settings={settings} sessionId={sessionId} runId={runId} apiFetch={apiFetch} steps={steps} />}
       {(totalCount > 0 || isRunning || isPending) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <ArrivingNow useCases={liveUseCases} live={isRunning} afterDedup={dedupFinished(steps, isComplete)} finalCount={isComplete && figures !== undefined ? (outcome.found || liveUseCases.length) : null} candidates={candidates}
