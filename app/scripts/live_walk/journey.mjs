@@ -2,7 +2,6 @@
 // Each row: one screenshot shots/<ROWID>_<viewport>_<theme>.png, the row's own console/page errors and 4xx/5xx (mark/since), one RAG. Nothing is filtered out.
 import * as fs from 'node:fs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { discoverEndedWell } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
@@ -102,7 +101,6 @@ async function wizard(ctx, launchRun) {
     // walk800b/opus800: the sticky selection banner can cover a row, so Playwright's check() times out on actionability; fall back to a DOM click and verify the tick
     { const text = async (pg) => scopedGridText(await gridRows(pg), CAT, SCH, TABLES); const unreadable = appCannotReadProblem(CAT, SCH, await text(page)); if (unreadable) throw new Error(unreadable); } // C93-INSTALL-NOREADGRANT: text here is only the walk's own CAT.SCH and TABLES rows, so another amber catalog cannot fail W03
     await tickTables(page, TABLES, a.unreadable); // --unreadable names tables the identity cannot read: listed, never ticked (C87-W03-PICK)
-    meta.aud04DataNote = await page.locator('[data-data-access-note]').count(); // REQ-AUD-04: the load-time access note on the Data step (0 when every ticked table is readable)
     await settle(page, 3000);
     if (!(await text(page)).includes('3')) throw new Error('selection bar missing');
   });
@@ -142,15 +140,27 @@ async function wizard(ctx, launchRun) {
     await next('W06_filters'); await visible(page.locator('[data-wiz-step=domains]'));
     const b = page.getByRole('button', { name: 'Next', exact: true });
     await waitNextEnabled(page, b, 'domains grouping');
+    if (a['stop-after'] !== 'domains') return;
+    // REQ-647: tiles 5 per row, Remove/Merge/Split icon buttons per tile, a + Add domain tile, Remove all, no "Domain actions" button
+    const g = await page.evaluate(() => {
+      const t = [...document.querySelectorAll('[data-wiz-step=domains] [data-domain]')];
+      const tops = t.map((e) => Math.round(e.getBoundingClientRect().top));
+      const perRow = tops.filter((x) => x === tops[0]).length;
+      const names = (e) => [...e.querySelectorAll('button')].map((x) => x.getAttribute('aria-label') || x.innerText.trim());
+      return { tiles: t.length, perRow, tileButtons: t.map((e) => names(e).filter((n) => /^(Remove|Merge|Split) /.test(n)).map((n) => n.split(' ')[0]).sort().join('+')), add: document.querySelectorAll('[data-wiz-step=domains] [data-domain-add] button[aria-label="Add domain"]').length, domainActions: [...document.querySelectorAll('button')].filter((x) => /Domain actions/.test(x.getAttribute('aria-label') || x.innerText)).length };
+    });
+    const removeAll = await page.getByRole('button', { name: 'Remove all', exact: true }).count();
+    meta.domainsStep = { ...g, removeAll };
+    const ok = g.tiles >= 1 && g.perRow <= 5 && (g.tiles < 5 || g.perRow === 5) && g.tileButtons.every((x) => x === 'Merge+Remove+Split') && g.add === 1 && removeAll === 1 && g.domainActions === 0;
+    return { domainsStep: meta.domainsStep, rag: ok ? 'PASS' : 'FAIL' };
   }, { settle: 3000 });
+  if (a['stop-after'] === 'domains') { await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); return; }
   await row(ctx, 'W08_review', 'Wizard: Review and start (merge to one run)', async () => {
     await next('W07_domains'); await visible(page.locator('[data-wiz-step=review]'));
     await page.waitForTimeout(5000);
     // the plan proposes one run per domain: --plan merge merges them into one; default keeps the first run ticked and defers the others
     if (a.plan === 'merge') for (let k = 0; k < 5; k++) { const m = page.getByRole('button', { name: /^Merge into / }); if (!(await m.count())) break; await m.first().click(); await page.waitForTimeout(1500); }
     else { await page.getByRole('button', { name: 'Deselect all', exact: true }).click(); await page.getByRole('checkbox', { name: /^Run / }).first().check(); }
-    meta.aud02 = { runRows: await page.locator('[data-run-row]').count(), startHere: await page.locator('[data-run-row] [data-run-recommended]').count(), estimates: /\b(min|sec|h)\b/i.test(await page.locator('[data-wiz-step=runsPlan]').innerText().catch(() => '')) }; // REQ-AUD-02: top-domain runs marked, time estimate shown
-    writeFileSync(`${out}/runsplan_text.txt`, await page.locator('[data-wiz-step=runsPlan]').innerText().catch(() => ''));
     const n = await page.getByRole('checkbox', { name: /^Run / }).evaluateAll((l) => l.filter((x) => x.checked).length);
     if (a.filters) { const t = await text(page); const ok = /Row filters/.test(t) && /Use-case label/.test(t) && (!a.label || t.includes(String(a.label))) && /is not/.test(t); meta.reviewShowsFilters = ok; if (!ok) return { runsInPlan: n, rag: 'FAIL', error: 'Review does not show the row filter and use-case label' }; }
     return { runsInPlan: n, rag: n === 1 ? 'PASS' : 'AMBER' };
@@ -274,7 +284,7 @@ if (phase === 'review') {
         last = jl;
         if (jl !== '?' && !/Running|Queued|Pending|Waiting|Starting/i.test(jl)) { meta.discoverEnd = jl; break; }
       }
-      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: discoverEndedWell(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
+      await row(ctx0, 'M02_monitor_done', `Monitor after the Discover run (job: ${meta.discoverEnd || 'still running'})`, async () => ({ rag: meta.discoverEnd && /Succe|Terminated|Finished/i.test(meta.discoverEnd) ? 'PASS' : 'FAIL', discoverEnd: meta.discoverEnd }));
     }
     await openReview(ctx0);
     const uc = await pickUc(ctx0);
