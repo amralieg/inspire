@@ -1,0 +1,3 @@
+REQ-594e NOT-WALKABLE scratch/c98_q594e f039e503e origin/dev already satisfies the row (no code change): StepSave.jsx puts the tick box (data-value-accept) below the terms text (data-value-disclaimer); CalculateValueDialog.jsx keeps "Accept and save" disabled until ticked, starts unticked and clears on page change (introduced a691437c5, pinned by 389411987). node --test app/frontend/test/c47pin_REQ-594e.test.mjs: 2 of 2 pass on origin/dev f039e503e. Same finding as sibling branch scratch/c98_q594ef5 (feb9e7a59).
+Live walk not done: the terms page shows only for a finished use case, which needs a discovery run before the value wizard; the passing pin test is the proof. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete).
+DONE f039e503e
