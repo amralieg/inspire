@@ -83,3 +83,11 @@ test('REQ-080 must fail before: L03 takes the use case id from the session rows,
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /pickUseCaseId\(/);
 });
+test('REQ-080 must fail before: L03 picks the session whose scope names the walked tables, not the newest one of a shared schema', async () => {
+  const { sessionInScope } = await import('../lifecyclePlan.mjs');
+  assert.equal(sessionInScope({ tables_str: 'cat.other_fx.orders' }, ['cat.fx.accounts']), false);
+  assert.equal(sessionInScope({ tables_str: 'cat.fx.accounts,cat.fx.b' }, ['cat.fx.accounts']), true);
+  assert.equal(sessionInScope({}, []), false);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /sessionInScope\(/);
+});

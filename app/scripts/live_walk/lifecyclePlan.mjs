@@ -75,3 +75,10 @@ export function pickUseCaseId(rows, named = '') {
   const first = (Array.isArray(rows) ? rows : []).find((r) => r && r.id);
   return first ? String(first.id) : '';
 }
+
+// REQ-080: the install schema is shared by every walk on a profile, so the newest session is not always this walk's. It is the one whose scope names every walked table.
+export function sessionInScope(row, tables) {
+  const text = JSON.stringify(row || {});
+  const want = (Array.isArray(tables) ? tables : []).filter(Boolean);
+  return want.length > 0 && want.every((t) => text.includes(t));
+}
