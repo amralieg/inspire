@@ -1,0 +1,3 @@
+REQ-286 already satisfied on origin/dev 8e6c7589c (no new code): prompt line naming kpis caption (inspire_lib.py, from 4c02f88a1) and Kpis.jsx kpi-note under each KPI (e80ada8d6); tests app/agent/tests/unit/p85_kpi_note_test.py (3 passed locally, pytest in a scratch venv) and web/test/kpi-compare.test.mjs (caption note, not run here: no node_modules, CI hold).
+REQ-286 NOT-WALKABLE scratch/c98_m286 8e6c7589c the live check is a vibe run by Genie on an already built MVP (LLM output); no scratch App with a built MVP is available in the budget and REQ-1088 forbids waiting on that run. Proof is the passing P85 test plus the UI note test. Ledger row can move HANDOFF to the coordinator's decision. Nothing created, nothing to delete (D-33).
+DONE 8e6c7589c
