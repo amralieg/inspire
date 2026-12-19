@@ -1,0 +1,4 @@
+REQ-238 ALREADY-ON-DEV e80ada8d6 (implement_use_case_root and implement_use_case_table in app/agent/agent/inspire_lib.py; dev tip 6e18ce464) app/agent/tests/unit/rc2_fix_use_case_views_test.py: 23 passed, 0 failed (local run, sqlglot installed; without it 2 SQL-read cases error on import, not on the code)
+The test already carries the must-fail cases (other-table __v7 and lookalike names stay outside, Genie check still refuses another table's versioned view) and must-keep cases (own __v7, __v12, __candidate and mixed-case or quoted names accepted by the Genie, SQL-read and privilege-denial checks). No code change, no new test.
+NOT-WALKED: no live walk (generated-notebook runs are held on REQ-1481 to REQ-1485); the brief's commits c7a4d5164 and 943c8b4e0 are not in the mirror, the equivalent fix is in the rc.2 squash above.
+DONE ac0b71813
