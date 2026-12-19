@@ -34,4 +34,4 @@ Created assets to delete before DONE (D-33): App inspire-c98-c104fx07 (once inst
 /Users/<me>/c98c104fx07/v1.6.2-rc.9; any job the installer or the use-case build creates.
 Rows still to walk: REQ-1470 preview run SUCCESS with a business output row on an anomaly use case at 1440x900 and 1280x800 (not started; needs the install).
 REQ-1470 code+tests PASS (branch scratch/c98_c104fx07); REQ-1470 walk BLOCKED-until-install (not a refusal: waiting).
-WAITING 717387000003681 my-adp when the installer run ends SUCCESS, read ~/c98w/c104fx07/it/work/v1.6.2-rc.9/installer_out.txt (or the run output) for the App URL, confirm no job of the App's service principal runs, then build one anomaly use case from schema c98_c104fx07_src.orders in the App and walk preview at 1440x900 and 1280x800
+WAITING 717387000003681 my-adp when the installer run ends SUCCESS, read the run output for the App URL, confirm no job of the App's service principal runs, then build one anomaly use case from schema c98_c104fx07_src.orders in the App and walk preview at 1440x900 and 1280x800
