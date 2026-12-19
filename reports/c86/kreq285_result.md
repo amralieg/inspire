@@ -5,3 +5,5 @@ REQ-285 PASS live walk already on a build containing the fix (ca84c3d24 is an an
 Local re-run of c47_i46_reopen, undoLabel, unmergeUndo not possible here: ERR_MODULE_NOT_FOUND 'playwright' (no node_modules in this clone; serverless node suites are on hold, D-G13-14). Not a product failure; proof is the walk above plus GitHub CI on dev.
 D-33: nothing created by this session (no App, job, schema).
 DONE 9260370c3
+Re-confirmed (second pass, no new code): fix 1f06d5ba5 and fixtures ca84c3d24 are ancestors of origin/dev (git branch -r --contains lists origin/dev); the live-walk commit 1e791caf4 (c104w04r10, PASS at 1440x900 and 1280x800) contains ca84c3d24 and is on origin/dev. Nothing created this session, so no D-33 cleanup.
+DONE 9260370c3
