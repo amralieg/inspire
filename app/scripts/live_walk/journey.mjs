@@ -6,6 +6,7 @@ import { discoverEndedWell } from './mvpChecks.mjs';
 import { tablesProblem, appCannotReadProblem, scopedGridText, gridRows } from './tablesGuard.mjs';
 import { includeExcluded } from './nextGate.mjs';
 import { dataFiltersProblem } from './dataFiltersCheck.mjs';
+import { tokenExpiredProblem } from './tokenExpiry.mjs';
 import { args, launch, openContext, settle, results, mark, since, VIEWPORTS, THEMES, APP } from './walklib.mjs';
 import { UC_SELECT, pickReviewRow, expandSchemaName, expansions, tickTables, failDump, waitNextEnabled } from './walkpick.mjs';
 
@@ -268,6 +269,7 @@ if (phase === 'review') {
       const t0 = Date.now(); let last = '';
       while (Date.now() - t0 < 95 * 60000) {
         await page.waitForTimeout(60000);
+        const expired = tokenExpiredProblem(page.url()); if (expired) throw new Error(expired);
         const t = await text(page);
         const jl = (/Databricks job: ([^\n]+)/.exec(t) || [])[1] || '?';
         if (jl !== last || (Date.now() - t0) % 600000 < 60000) note(`monitor ${Math.round((Date.now() - t0) / 60000)} min: job=${jl}`);
