@@ -397,18 +397,18 @@ function registerImplementRoutes(app, deps) {
     const targets = {};
     await Promise.all(I.IMPLEMENT_MERGE_OUTPUTS.map(async (name) => {
       const got = await Promise.all(registry[name].map((entry) => jsonOf(dbFetch, req.dbHost, req.dbToken, I.mergeTargetPath(name, entry.id))));
-      const held = name === 'app' ? await Promise.all(got.map((app) => appSettingsOf(req, app))) : [];
-      targets[name] = registry[name].map((entry, i) => I.mergeTarget(name, entry, got[i], req.dbHost, held[i], process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '')).filter(Boolean);
+      const reads = name === 'app' ? await Promise.all(got.map((app) => appSettingsRead(req, app))) : [];
+      targets[name] = registry[name].map((entry, i) => I.mergeTarget(name, entry, got[i], req.dbHost, reads[i] && reads[i].ok ? reads[i].data : null,
+        process.env.DATABRICKS_CLIENT_ID || process.env.SP_CLIENT_ID || '', I.appSourceGone(reads[i]))).filter(Boolean);
     }));
     return targets;
   }
 
-  async function appSettingsOf(req, app) {
+  async function appSettingsRead(req, app) {
     const file = I.appSettingsPath(app);
     if (!file) return null;
-    const read = await jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/workspace/export?path=${encodeURIComponent(file)}&direct_download=true`)
+    return jsonOf(dbFetch, req.dbHost, req.dbToken, `/api/2.0/workspace/export?path=${encodeURIComponent(file)}&direct_download=true`)
       .catch(() => null);
-    return read && read.ok ? read.data : null;
   }
 
   // The name the Genie regeneration job tags with: the user's name for the use case, else its own. Empty when unreadable, so no name is invented.

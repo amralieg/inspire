@@ -107,6 +107,18 @@ test('REQ-E2E-01 / D-C90-03: an App another go/inspire install created is never 
   assert.equal(I.mergeTarget('app', entry, app(other), '', null, '').id, 'inspire-acme-sales', 'install principal unknown: nothing is hidden');
 });
 
+test('REQ-330: an App whose source folder is gone (settings read 404) is never offered as a merge target', () => {
+  const holder = { session_id: '42', use_case_id: 'N01-U01', use_case_name: 'Demand', app_access: 'sp', app_look: null, app_placement: 'domain',
+    updated_at: '2026-10-31T00:00:00Z' };
+  const entry = { id: 'hub-gone', holders: [holder] };
+  const got = { ok: true, data: { name: 'hub-gone', creator: 'unknown', description: 'go/inspire use case N01-U01 (session 42): Demand' } };
+  assert.equal(I.appSourceGone({ ok: false, status: 404, data: {} }), true);
+  assert.equal(I.appSourceGone({ ok: false, status: 500, data: {} }), false, 'a failed read that is not not-found keeps the App offered');
+  assert.equal(I.appSourceGone(null), false);
+  assert.equal(I.mergeTarget('app', entry, got, '', null, '', I.appSourceGone({ ok: false, status: 404 })), null);
+  assert.equal(I.mergeTarget('app', entry, got, '', null, '', false).id, 'hub-gone');
+});
+
 test('a decision list with nobody to act on shows as a note under Done, for this version only', async () => {
   const { mvpStages, DECISION_LIST_NOTES } = await lib('mvpProgress.js');
   assert.equal(DECISION_LIST_NOTES, 'decision_list', 'the record the agent writes');

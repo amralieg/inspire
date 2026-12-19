@@ -1560,10 +1560,16 @@ function appOfOtherInstall(app, installId) {
   return !!mine && IMPLEMENT_PRINCIPAL_ID_RE.test(creator) && creator !== mine;
 }
 
-function mergeTarget(name, entry, got, host = '', settings = null, installId = '') {
+// REQ-330: an App whose active source folder no longer exists (its builder's workspace folder was deleted) cannot be joined: the build
+// refuses it with "the pages of the App could not be read". The settings read answered not-found, so it is never offered as a merge target.
+function appSourceGone(read) {
+  return !!read && !read.ok && read.status === 404;
+}
+
+function mergeTarget(name, entry, got, host = '', settings = null, installId = '', sourceGone = false) {
   if (!got || !got.ok) return null;
   const d = isPlainObject(got.data) ? got.data : {};
-  if (name === 'app' && appOfOtherInstall(d, installId)) return null;
+  if (name === 'app' && (appOfOtherInstall(d, installId) || sourceGone)) return null;
   const useCases = entry.holders.map((h) => ({ session_id: h.session_id, use_case_id: h.use_case_id, name: h.use_case_name }));
   if (name === 'app') {
     const owner = entry.holders.find((h) => appOwnerTagged(d.description, h.use_case_id, h.session_id));
@@ -4380,6 +4386,7 @@ module.exports = {
   withUseCaseScope,
   mergeTargetPath,
   appSettingsPath,
+  appSourceGone,
   mergeTarget,
   appOfOtherInstall,
   mergeProblems,
