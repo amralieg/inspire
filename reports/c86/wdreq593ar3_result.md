@@ -9,3 +9,5 @@ D-33 to delete after the walk: App inspire-c98-wdreq593a, catalog c98_wdreq593ar
 Not worked on: product code, ledger status.
 REQ-593a PASS dev 327664c63 (build v1.6.2-rc.9-dry, assets index-6Gvroceo.js / index-BHxzpTyg.css), App inspire-c98-wdreq593a (my-gcp), walk run 3407686589525: at 1440x900 and 1280x800 the Data step shows payroll_restricted as "No access · Ask amr.ali@databricks.com for SELECT. Request" (not tickable), 0 console errors, 0 page errors, no 4xx/5xx; screenshots reports/c86/wdreq593ar3_shots/REQ-593a_desktop.png and REQ-593a_laptop.png. The walk identity holds SELECT on orders_open only (grant check by fixture design, REQ-461 number-vs-SQL n/a: no count shown).
 Not worked on: product code, ledger status.
+D-33 cleanup verified (my-gcp): App inspire-c98-wdreq593a (get returns does not exist), schema c98_wk8_inst.c98_wdreq593a_fx, catalog c98_wdreq593ar2_cat, folders /Users/<me>/c98wdreq593a, /Workspace/Shared/c98wdreq593ar1, /Workspace/Shared/c98wdreq593ar2: all deleted, none refused. No jobs or other assets were created by this session.
+DONE 44213d11e
