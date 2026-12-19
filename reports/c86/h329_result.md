@@ -1,0 +1,7 @@
+h329 continues kreq329 (dev satisfies, live NOT-WALKABLE) and the wb01 chain (wb01r8 is still walking REQ-329 on a built MVP App, run 495492133789003 on my-gcp).
+Step 1: origin/dev dc1836acb already satisfies REQ-329. Fix commits on dev: 84bc0c25b (group_by takes only the widget value; v329 test 5 fail-pre, pass-post), 8e71393e0, e80ada8d6 (a10_ports b1-b3), merged by d3e8b1a94 (merge train F). Closing grep on app/agent/agent/inspire_lib.py: the generated notebook's only group_by assignment reads dbutils.widgets.get("group_by"); the other hits pass group_by=INSPIRE_GROUP_BY as an argument.
+Re-run today on dc1836acb (local venv with pytest, pandas): app/agent/tests/unit/v329_grouping_wins_test.py + a10_ports_test.py = 14 passed. (An earlier run showed 2 failures in a10_ports b1 and b2 only because pandas was not installed; fixed in my venv, no code change.)
+No code change: lines added/removed src 0/0, tests 0/0.
+Step 3: NOT-WALKABLE in this task. The Discover/forecast fixtures show no Grouping step ([data-grouping-choice] absent), so a chosen non-default Grouping cannot be picked live (kreq329, w329r3s..r3sr5). The live grouping check is already being walked by wb01r8 on a built MVP App; I did not start a duplicate MVP build. No App, job, schema, dashboard or folder created by h329, so no D-33 cleanup; only a local venv under c98w/h329.
+REQ-329 PASS dc1836acb unit proof v329 test 5 + a10_ports b1-b3 on current dev; live NOT-WALKABLE here (wb01r8 owns the live walk)
+DONE dc1836acb
