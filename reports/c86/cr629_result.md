@@ -1,0 +1,4 @@
+REQ-629 ALREADY-ON-DEV 7ef44fd8b (merge of 7156950ad, a7e439de3; follow-up 97c11c01c) backend/test/runValueTags.test.js 4/4, req629PollRefresh.test.js 2/2, c50TagsPreserved.test.js 3/3 (9/9 pass, 0 fail) on origin/dev 43b998d47
+REQ-629 ON-DEV: every run job carries the two tags (discovery cost saved, provisional_value_at_stake_thousands) via app/backend/lib/runValueTags.js; refreshed once per terminal run (server.js poll hook, RVT.firstRefresh) and on value save (RVT.refreshJobValueTags). Fail-first test a8dd316e3 (test: REQ-629 value tags on run jobs) precedes the fix 7156950ad.
+noCompanyNames.test.js 11/11 pass. No agent or UI change, so no notebook regeneration or frontend build. No code commit (no APP sha). NOT-WALKED (live proof not required for this row). Created nothing to clean up (no App, job, alert, dashboard or Genie space).
+DONE 03e5704c5
