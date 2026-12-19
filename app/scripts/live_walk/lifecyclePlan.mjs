@@ -67,3 +67,11 @@ export async function followLaunch(first, get, sleep, tries = 40) {
   if (r.status === 202) throw new Error(`launch still starting after ${tries} checks: ${r.text || JSON.stringify(r.json).slice(0, 200)}`);
   return r;
 }
+
+// REQ-080: the use case id the build steps use. An id the caller named (--uc) wins; otherwise the first use case the discovery session really holds
+// (its row id), because a fixed default such as N01-U01 is not an id every session has ("No use case ... in this session").
+export function pickUseCaseId(rows, named = '') {
+  if (named) return String(named);
+  const first = (Array.isArray(rows) ? rows : []).find((r) => r && r.id);
+  return first ? String(first.id) : '';
+}

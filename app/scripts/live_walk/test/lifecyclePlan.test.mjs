@@ -75,3 +75,11 @@ test('REQ-080 must fail before: a 202 launch_pending answer is followed by its l
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /followLaunch\(/);
 });
+test('REQ-080 must fail before: L03 takes the use case id from the session rows, not a hard-coded N01-U01', async () => {
+  const { pickUseCaseId } = await import('../lifecyclePlan.mjs');
+  assert.equal(pickUseCaseId([{ id: 'AI03-UC01' }, { id: 'AI01-UC02' }], ''), 'AI03-UC01');
+  assert.equal(pickUseCaseId([{ id: 'AI03-UC01' }], 'N09-U09'), 'N09-U09');
+  assert.equal(pickUseCaseId([], ''), '');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../lifecycle.mjs', import.meta.url), 'utf8'), /pickUseCaseId\(/);
+});
