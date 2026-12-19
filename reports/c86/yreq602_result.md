@@ -1,0 +1,6 @@
+# yreq602 result (REQ-602)
+
+Step 1: origin/dev 327664c63 already carries the REQ-602 fix: aa21ab27a (fail-first test, no time hint), f59dd4ae4 (hint dropped from Classify, Links, Domains), f708d6d4b (domains chunks one at a time), adc102c0f (chunked Domains test), all ancestors of dev. Closing grep `takes a minute|takes about a minute` over app/frontend/src: 0 hits. No code change needed (0 lines added or removed, src and tests).
+Live proof already exists from q602r4 (branch scratch/c98_q602r4, DONE 6ca69ae5d): walk run 672266792900746 on my-aws, build f039e503e (v1.6.2-rc.8), App inspire-c98-q602, 29 tables, 1440x900 and 1280x800: progress bar with done/total on Classify, Links and Domains, no "takes a minute", 0 console errors, 0 4xx/5xx, screenshots per viewport in the walk folder. D-33 cleanup done there (App and folder deleted). Not re-walked here: nothing changed in the product since f039e503e, and a new install would only repeat that run. The walk-only commits (6ca69ae5d, observer fix 1f6d697b7) are on the r4 branch, not on dev.
+REQ-602 PASS f039e503e fix on dev 327664c63; live walk run 672266792900746 (my-aws, App inspire-c98-q602, both viewports); created here: nothing (no App, job, alert, dashboard or Genie space)
+DONE 327664c63
