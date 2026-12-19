@@ -1,0 +1,2 @@
+REQ-526 PASS-ON-DEV origin/dev 5f7fced53: all 5 parts (A-E: 4 document designs, native PPTX, brief pages, RTL, cover) are on dev; no style/infographic/pptx/brief source file changed between the earlier walked build 92c9a45ed and dev (git log 92c9a45ed..origin/dev on those paths is empty). No code change needed. Earlier builder q526r4 (e74bc10c6) walked T-DOC-02..04 PASS on my-aws.
+Live proof on my-gcp: build chain (wheels, dry-run release v1.6.2-rc.9 from dev 5f7fced53, install as scratch App inspire-c98-q526f5) started; walk script walk526.mjs taken from q526r4.
