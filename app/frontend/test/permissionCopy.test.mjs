@@ -27,6 +27,13 @@ test('each statement is copied on its own line, each ending with a semicolon, ac
   assert.equal(copyText(permissions), `${GRANT};\nGRANT USE SCHEMA ON SCHEMA \`main\`.\`s\` TO \`admins\`;`);
 });
 
+// REQ-300 (REQ-1229 walk): two grant lists naming the same table (the walk read t1 and t2 twice) copy each statement once.
+test('the same GRANT in two grant lists is copied once, in first-seen order', () => {
+  const other = 'GRANT SELECT ON TABLE `main`.`s`.`returns` TO `owner@example.com`';
+  const permissions = [{ statements: [GRANT, other], principal: 'a' }, { statements: [other, GRANT], principal: 'a' }];
+  assert.equal(copyText(permissions), `${GRANT};\n${other};`);
+});
+
 test('a required grant has a short heading for its grantee, never the repeated Ask your admin sentence', () => {
   assert.equal(grantAsk({ statements: [GRANT], principal: 'owner@example.com' }), 'For owner@example.com');
   assert.equal(grantAsk({ statements: [GRANT] }), 'For your admin');

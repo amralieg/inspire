@@ -83,13 +83,15 @@ for (const viewport of ['desktop', 'laptop']) {
       facts.box = await box.evaluate((e) => { const s = getComputedStyle(e); return { overflowY: s.overflowY, maxHeight: s.maxHeight, scrollH: e.scrollHeight, clientH: e.clientHeight }; }).catch(() => null);
       await page.screenshot({ path: `${out}/shots/REQ-300_${viewport}.png` });
       await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
-      await sleep(page, 800);
+      await dlg.getByRole('button', { name: 'Copied' }).first().waitFor({ timeout: 5000 }).catch(() => {});
       facts.copyDone = await dlg.getByRole('button', { name: 'Copied' }).count();
+      facts.copyStatusText = (await dlg.locator('[role=status]').allInnerTexts().catch(() => [])).join(' | ').slice(0, 200);
       facts.copied = (await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message))).slice(0, 1200);
       const lines = facts.copied.split('\n').filter(Boolean);
       facts.copiedLines = lines.length;
       facts.onlyGrants = lines.length > 0 && lines.every((l) => /^GRANT .*;$/.test(l));
       facts.noProse = !/Rebuild|directly|Try again|reads|A user-authorization/i.test(facts.copied);
+      facts.copiedDupes = lines.length - new Set(lines).size;
       facts.copyIsPlainText = !/[<>]/.test(facts.copied);
     }
     // REQ-408 RfA half: the destination decides whether Request access sends. Only press it when no destination is another person (empty or the fixture owner).
@@ -118,7 +120,7 @@ for (const viewport of ['desktop', 'laptop']) {
   const bad = log.badResponses.filter((b) => !/40[39] POST \/api\/run\/check/.test(b));
   const clean = !log.pageErrors.length && !bad.length && !log.consoleErrors.filter((c) => !/403/.test(c)).length;
   const verdict = {
-    'REQ-300': facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyLineCount === 1 && facts.askAdminCount === 0 && !!facts.box && /auto|scroll/.test(facts.box.overflowY),
+    'REQ-300': facts.dialogOpen && facts.copyDone === 1 && facts.onlyGrants === true && facts.noProse === true && facts.copyLineCount === 1 && facts.copiedDupes === 0 && facts.askAdminCount === 0 && !!facts.box && /auto|scroll/.test(facts.box.overflowY),
     'REQ-408': facts.dialogOpen && facts.pressed === true && facts.schemaRequest === true && facts.tableUrls === 0,
   };
   for (const [id, ok] of Object.entries(verdict)) {
