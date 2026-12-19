@@ -10,7 +10,7 @@ export const spec = {
     const c = checks();
     const heights = await page.locator('[data-use-case-row]').evaluateAll((l) => l.slice(0, 12).map((e) => Math.round(e.getBoundingClientRect().height)));
     c.ok(heights.length > 0, 'no [data-use-case-row] rows');
-    c.ok(heights.every((h) => h >= 60 && h <= 240), `row heights not compact (60-240px; a row with a 2-line reason and a wrapped title is 216px live): ${heights.join(',')}`);
+    c.ok(heights.every((h) => h >= 60 && h <= 200), `row heights not compact (60-200px): ${heights.join(',')}`);
     const lines = await page.locator('[data-row-statement]').evaluateAll((l) => l.slice(0, 12).map((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))));
     c.ok(lines.every((n) => n <= 2), `statement not clamped to 2 lines: ${lines.join(',')}`);
     c.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'page scrolls sideways');
