@@ -1,1 +1,2 @@
 REQ-1296 DUPLICATE scratch/c98_q1296g7 (no code change) Ledger row REQ-1296 is a walk620d progress note ("walk620d WAITING run <id>; read R01-R04 then D-33 deletes"), not a product defect; superseded by REQ-620 (row 1006), whose walks continued on origin/dev. Prior attempt: origin/scratch/c98_q1296 (92c9a45ed, DUPLICATE, DONE), and origin/dev already carries 5a16fec38 recording the same. This session created no App, job, dashboard or Genie space, so no D-33 deletes.
+DONE 67cc0f847
