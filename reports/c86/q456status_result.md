@@ -6,3 +6,4 @@ Earlier attempt (branch scratch/c98_q456statusr2, dev 92c9a45ed, my-aws): instal
 No code change on this branch.
 Live proof on my-aws: the brief's profile. The r2 walk above is on dev 92c9a45ed; git diff 92c9a45ed origin/dev -- app/installer inspire_installer.py is empty (1815 commits since, none touch the installer or the grant code), so that proof applies unchanged to current dev f039e503e. No new install was submitted. Not covered live: served asset hash vs build, and the refused-GRANT path (unit test only). D-33: this session created nothing.
 REQ-456-status PASS f039e503e unit 7 OK on current dev; live PASS on my-aws from r2 (installer and grant code unchanged since 92c9a45ed)
+DONE 9e3f7e1c6
