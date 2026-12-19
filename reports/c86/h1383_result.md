@@ -1,0 +1,5 @@
+REQ-1383 FIXED c873f7c8a origin/dev already satisfies the row: fix 2f36f696a (domains/propose reads the last JSON object of a self-correcting model reply instead of 502; lib/modelJson.js, used by scopeDomains.js and wizPlanRoutes.js; no later change to those files). Test on this checkout: node --test backend/test/scopeDomains.test.js 7 pass, 0 fail, including BUG-C91-PROPOSE-502. No code change made on this branch.
+REQ-1383 PASS d3e8b1a94 (ancestor of dev; earlier live walk by wb13r3, my-gcp, App inspire-c98-wb13, since deleted): W07_domains POST /api/inspire/domains/propose PASS at 1440x900 and 1280x800, 0 console errors, 0 4xx/5xx. Screenshot /Users/amr.ali@databricks.com/c98wb13/walks/wb13j_20261219T084745Z/shots/W07_domains_desktop_light.png
+NOT RUN: a fresh my-uae install and walk. Reaching W07 needs a full Discover run (about 25 min on the earlier walk) to re-prove code that has not changed since that PASS. The deliberate-502-after-retry case cannot be forced from the UI; the unit test covers it.
+Created nothing, so nothing to delete (D-33).
+DONE c873f7c8a
