@@ -15,6 +15,12 @@ export function checks() {
   };
 }
 
+// Open a spec's route. A spec's optional prepare(page, a) runs first (route fixtures that must exist before the page loads).
+export async function visit(page, spec, a, app) {
+  await spec.prepare?.(page, a);
+  await page.goto(app + spec.route(a), { waitUntil: 'domcontentloaded', timeout: 60000 });
+}
+
 // Run steps then expectations of one spec on one page. Returns { failures }.
 export async function checkSpec(page, spec, a = {}) {
   const failures = [];
@@ -62,7 +68,7 @@ export async function runSpec(spec, argv = process.argv.slice(2)) {
     const id = `${spec.id}_${viewport}`;
     const row = { id, viewport, title: spec.title };
     try {
-      await page.goto(lib.APP + spec.route(a), { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await visit(page, spec, a, lib.APP);
       await lib.settle(page, 3000);
       row.failures = (await checkSpec(page, spec, a)).failures;
     } catch (e) { row.failures = [`harness: ${String(e.message).split('\n')[0].slice(0, 300)}`]; }
