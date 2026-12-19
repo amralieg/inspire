@@ -6,4 +6,4 @@ Continuation wk36r1: installer run 832905001375380 = TERMINATED:SUCCESS on my-gc
 Hash check: the deployed bundle's frontend/dist/index.html references assets/index-Cvo2vtHT.js and index-BHxzpTyg.css, the same as the build at e7bf0437d (all three index-* assets identical). Method: workspace export of the deployed bundle; the served URL needs OAuth and no token was minted, so the HTTP-served hash was not fetched.
 REQ-701 NOT-WALKABLE unchanged (repo-docs row, no product surface); no browser walk or screenshots, none apply.
 Created for this walk (D-33): none (no App, job, alert, dashboard or Genie space created; no run submitted in this session).
-DONE 8477cdb72
+DONE 96f8cf1a7
