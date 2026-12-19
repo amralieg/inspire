@@ -489,6 +489,14 @@ class AppYamlTest(unittest.TestCase):
         finally:
             shutil.rmtree(folder)
 
+    def test_REQ_331_a_workspace_at_its_app_limit_still_updates_the_installed_app(self):
+        # The create call answers the App limit instead of "already exists"; the App is there, so the step updates it and does not fail.
+        def api(method, path, body=None):
+            if method == "POST" and path == "/api/2.0/apps":
+                return Resp(400, {}, "Failed to create app inspire-ai. Workspace 1 has reached the maximum limit of 100 apps.")
+            return Resp(200, {"deployment_id": "d1", "url": "https://app"})
+        self.assertEqual(self.deploy({}, api=api)[5:], ("/Workspace/Shared/inspire-ai/assets/v1.3.0", None, None))
+
     def test_the_deploy_step_writes_the_installed_assets_path(self):
         self.assertEqual(self.deploy({})[5:], ("/Workspace/Shared/inspire-ai/assets/v1.3.0", None, None))
 
@@ -506,7 +514,7 @@ class AppYamlTest(unittest.TestCase):
         self.assertEqual(self.deploy({"DATA_CATALOGS": ["sales"], "DATA_ALL_PICKED": False})[7]["INSPIRE_DATA_CATALOGS"], '["sales"]',
                          "an explicit pick is still written (must-keep)")
 
-    def deploy(self, extra):
+    def deploy(self, extra, api=None):
         written = []
         saved, clock = setup.write_app_yaml_deploy, setup.time
         setup.write_app_yaml_deploy = lambda *a: written.append(a) or "env: wanted\n"
@@ -514,7 +522,7 @@ class AppYamlTest(unittest.TestCase):
         try:
             app = {"compute_status": {"state": "ACTIVE"}, "url": "https://app", "service_principal_client_id": "SPNEW",
                    "service_principal_name": "app-sp", "active_deployment": {"deployment_id": "d1", "status": {"state": "SUCCEEDED"}}}
-            api = lambda method, path, body=None: Resp(200, {"deployment_id": "d1", "url": "https://app"})
+            api = api or (lambda method, path, body=None: Resp(200, {"deployment_id": "d1", "url": "https://app"}))
             api_get = lambda path: app if path == "/api/2.0/apps/inspire-ai" else {"Resources": [{"id": "1"}]}
             ctx = {"api": api, "api_get": api_get, "SOURCE_FOLDER": "/Workspace/b", "INSPIRE_DB": "main._inspire", "WAREHOUSE_ID": "wh",
                    "NOTEBOOK_PATH": "/Shared/inspire-ai/dbx_inspire_ai_agent", "SP_NAME": "inspire-ai-sp", "APP_NAME": "inspire-ai", "APP_FOLDER": "/Shared/inspire-ai", "ASSETS_PARENT": "/Workspace/Shared/inspire-ai/assets", "SCHEMA_MODE": False,
