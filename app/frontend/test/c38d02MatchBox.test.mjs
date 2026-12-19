@@ -35,3 +35,11 @@ test('REQ-579: a first answer of state none keeps polling (bounded), so boxes ap
   assert.match(box, /NONE_POLLS/);
   assert.match(box, /next\.state === 'none' && nones < NONE_POLLS/);
 });
+
+test('REQ-579: the Monitor mounts the match boxes from the session id alone, not once the session row exists (a Match run has none until the agent starts)', () => {
+  const page = readFileSync(new URL('../src/pages/MonitorPage.jsx', import.meta.url), 'utf8');
+  const line = page.split('\n').find((l) => l.includes('<MatchMonitorBoxes'));
+  assert.ok(line, 'MonitorPage mounts MatchMonitorBoxes');
+  assert.doesNotMatch(line, /\bsession\s*&&/, 'the mount must not wait for the session row');
+  assert.match(line, /sessionId\s*&&\s*!showcase/);
+});
