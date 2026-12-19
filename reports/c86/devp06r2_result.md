@@ -4,3 +4,5 @@ Created assets (D-33): none (no App, job, schema or folder created beyond CI sub
 REQ-253 PASS py run 852679491407152 my-gcp (resubmit of failed 291307227100102), 1370 passed 157 skipped 0 failed, params *v142*,*v161*,*v168*,*v169*,*v145*
 REQ-285 NOT-PROVABLE bulk-done part PASS py run 431546767556674 my-adp 6 passed 0 failed; shell part repeat infra error run 85024034317567 my-gcp: FileNotFoundError: [Errno 2] No such file or directory: 'npm' (REQ-1471, not retried); screen row, walk at final build
 REQ-248 PENDING backend run 812168204935650 my-gcp TIMEDOUT after 3063s with no output/counts (infra, 'Run timed out'); first run 8120516690000 Exec format error node (REQ-1471). Serverless node suites on hold (D-G13-14): proving on GitHub CI for this branch, screen row, walk at final build
+Created assets (D-33): none (no App, job, schema or folder created; GitHub CI dispatch only)
+WAITING gh-50442757075 github-ci read the backend suite job of GitHub CI run 50442757075 (amralieg/inspire, branch scratch/c98_devp06r2): PASS REQ-248 TESTS-PASS if 0 failed and tests ran, else FAIL/NOT-PROVABLE with the error line; then write DONE <sha>
