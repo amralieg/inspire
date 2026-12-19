@@ -1,2 +1,2 @@
 REQ-0872 FIXED scratch/c98_m0872 80ffe7d91 Already on origin/dev 80ffe7d91: f1dfda14e (merge 246fd2ecd) makes schema mode grant read on a picked data catalog, and app/installer/inspire_setup.py:50-51,183 reads both the 99_advanced_ widget and the legacy 02_ name. The harness install_sha.py named in the row is not in the repo or ~/inspire_kit, so no repo change applies. NOT-WALKABLE in the UI (harness widget-name bug). I did not run test_read_catalogs.py: pytest is not installed on this Arclet. No App, job or other asset was created.
-DONE 40c391906
+DONE 80ffe7d91
