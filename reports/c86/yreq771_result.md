@@ -3,3 +3,4 @@ STEP 3 evidence (no new walk submitted): earlier live walk PASS, c104w65r7, my-g
 Why no re-walk: q771r1 to q771r3 re-installed on my-aws and all failed with 403 on every /api/inspire/* (walk identity cannot read the scratch scope tables, a walker data-access fixture gap, not a product defect); a fourth install would repeat it. Not proven in this session: the local run of c33ValueEditPanel.ui.test.mjs could not start (frontend node_modules not installed here, ERR_MODULE_NOT_FOUND vite), and the serverless node-suite hold (D-G13-14) forbids a serverless run; node suites are proven on GitHub CI for dev (run 50461834815 pending at 07:49Z).
 REQ-771 PASS origin/dev 327664c63 evidence above (live walk run 917355395439714 on the rc.8 build; not re-walked on the current dev build)
 D-33: nothing created in this session (no App, job, alert, dashboard or Genie space). Lines added/removed: src 0/0, tests 0/0.
+DONE 551bbc153
