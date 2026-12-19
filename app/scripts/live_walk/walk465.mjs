@@ -1,8 +1,9 @@
-// REQ-465: the Excel ID column links to the use case in the App. Generates the Excel from the demo Review in the real dialog, reads the saved/downloaded file's ID cells.
+// REQ-465: the Excel ID column links to the use case in the App. Generates the Excel from a finished run's Review in the real dialog, reads the saved/downloaded file's ID cells.
+// Usage: --session <finished run id>. The demo route is read-only (Generate shows 'The demo is read-only'), so it can never produce the file.
 import { checks, main } from './rowwalk.mjs';
-import { openDialog, assetsOf, readXlsx, DEMO } from './c104lib.mjs';
+import { openDialog, assetsOf, readXlsx } from './c104lib.mjs';
 export const spec = {
-  id: 'REQ-465', title: 'Excel ID cell links to the use case in the App', route: () => DEMO,
+  id: 'REQ-465', title: 'Excel ID cell links to the use case in the App', needs: ['session'], route: (a) => `/#/review/${a.session}`,
   async steps(page, a) {
     a.assets = await assetsOf(page);
     const posts = []; page.on('response', async (r) => { if (r.request().method() === 'POST' && /docs/.test(r.url())) posts.push(`${r.status()} ${new URL(r.url()).pathname}`); });
