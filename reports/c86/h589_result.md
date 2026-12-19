@@ -1,0 +1,2 @@
+REQ-589 FIXED-PRIOR origin/dev 85941850f: umbrella row (REQ-587 UI W1-W8, Runs page, Match for the customer demo) already built on dev (commits a959045df, f39876074, ca3e8dae4, 7f2782255, 8f2c20800) and walked PASS at both viewports in c104w11r3 (runs list shows the demo run, wizard opens, console 0, 4xx/5xx 0); ledger row still reads BUILDING (stale). Fresh live proof on current dev: build in progress.
+WAITING build-h589 my-gcp release build running locally; next: install via drive_install.py as inspire-c98-h589, walk 1440x900 and 1280x800
