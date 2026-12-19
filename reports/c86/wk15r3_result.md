@@ -8,3 +8,4 @@ REQ-346 PASS build v1.6.2-rc.9 (dev f45dcc13f, install run 640918804843106) App 
 REQ-346 NOT-WALKABLE for the method-only repair itself: it cannot be forced on an installed App (builders g346, h346, q346n); proof is app/agent/tests/unit/rc2_choice_guard_test.py 9 passed on f45dcc13f.
 Created and left behind: nothing (no App, job, alert, dashboard or Genie space; the walk was a one-time submitted run).
 wk15r3 re-check: databricks apps get inspire-c98-h479 = RUNNING (active deployment SUCCEEDED, 19:39Z); runs 640918804843106 (install) and 1047257517612838 (walk) both TERMINATED:SUCCESS on my-gcp; dist assets index-Cvo2vtHT.js and index-BHxzpTyg.css match the served hash recorded above; shots present at reports/c86/shots/REQ-346_desktop.png and REQ-346_laptop.png. No new run submitted.
+DONE cf620090b
