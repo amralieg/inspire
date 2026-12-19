@@ -540,7 +540,8 @@ export default function LaunchPage({ settings, update = NOOP, onLaunched, onOpen
   // RC5-JOIN-01: the wizard's grid pick of a schema or catalog expands to its tables (the listing Data Management reads), so Relationships sees them.
   const wizListing = useDataTables({ scope: Array.isArray(wiz?.chosen) ? scope : NO_SCOPE, scopes: tableScopes, apiFetch, warehouseId });
   // REQ-171: the find path has no grid picks; the tables the Filters step scoped are the tables the plan may read, and each planned run keeps its own (the backend narrows).
-  const scopePicks = useMemo(() => (wiz && !Array.isArray(wiz.chosen) ? { ...scope, tables: [...new Set([...(scope.tables || []), ...Object.keys(tableScopes)])] } : scope), [scope, tableScopes, wiz]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wizFindScope = Boolean(wiz) && !Array.isArray(wiz?.chosen); // a boolean, not the wiz object: the shell rebuilds that object every render, and a memo keyed on it loops through onState
+  const scopePicks = useMemo(() => (wizFindScope ? { ...scope, tables: [...new Set([...(scope.tables || []), ...Object.keys(tableScopes)])] } : scope), [scope, tableScopes, wizFindScope]); // eslint-disable-line react-hooks/exhaustive-deps
   const scopeTables = useMemo(() => (Array.isArray(wiz?.chosen) ? wizListing.tables : pickedTableNames(tableScopes, scope)), [tableScopes, scope, wiz?.chosen, wizListing.tables.join('\n')]); // eslint-disable-line react-hooks/exhaustive-deps
   // RC7-B-07: the basket and the footer count what the person picked; `scope` is what the run reads (a schema Inspire cannot read yet is left out of it).
   const pickedAll = useMemo(() => pickedScope(selectedCatalogs, selectedSchemas, selectedTables, wholeCatalogs.filter((c) => !inspireBlocked.has(c))),
