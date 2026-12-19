@@ -9,6 +9,7 @@ const {
   buildDemoInspireDiscoveryParams,
   normalizeUseCasesQualityParams,
   sanitizeInspireNotebookJobParams,
+  validateBusinessNameParams,
   belowBarLabelFromUseCase,
   normalizeDiscoveryTypeParams,
   validateStrategicContextParams,
@@ -432,4 +433,19 @@ test('one list separator: lists join with a space (the Jobs API rejects a comma 
   assert.deepEqual(inspireTagListItems('N01-U01_N02-U03', '_'), ['N01-U01', 'N02-U03']);
   assert.deepEqual(inspireTagListItems('genie agent_endpoint'), ['genie', 'agent_endpoint']);
   assert.deepEqual(inspireTagListItems(''), []);
+});
+
+test('REQ-1478: a launch with no business name is refused before any job is created, and the funnel calls the check first', () => {
+  for (const blank of [{}, { '00_business_name': '' }, { '00_business_name': '   ' }, { '00_business_name': null }]) {
+    assert.throws(() => validateBusinessNameParams({ ...blank }), (err) => err.statusCode === 400 && /Business Name is required/.test(err.message));
+  }
+  const padded = { '00_business_name': '  Acme  ' };
+  validateBusinessNameParams(padded);
+  assert.equal(padded['00_business_name'], 'Acme');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const body = server.slice(server.indexOf('async function triggerInspireNotebookJob('));
+  assert.ok(body.indexOf('validateBusinessNameParams(params)') > 0 && body.indexOf('validateBusinessNameParams(params)') < body.indexOf('sanitizeInspireNotebookJobParams(params'),
+    'triggerInspireNotebookJob checks the business name before it sanitizes and submits');
 });

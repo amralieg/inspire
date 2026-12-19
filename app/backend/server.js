@@ -33,6 +33,7 @@ const {
   loadInspireTagCloud,
   normalizeUseCasesQualityParams,
   sanitizeInspireNotebookJobParams,
+  validateBusinessNameParams,
   normalizeV130UseCaseFields,
   agentNotebookFor,
   isInspireDefaultNotebook,
@@ -1083,6 +1084,7 @@ async function jobRefusedWho(host, token) {
 }
 
 async function triggerInspireNotebookJob(host, token, { params, notebook_path, cluster_id: askedClusterId, jobType = 'discovery', jobName: requestedJobName = '', useCaseIds = [], useCaseName = '', launchedBy = '', writeCheck = null, runCheck = null, beforeJob = null, asker = null, scopePicks = undefined, runAs = '' }) {
+  validateBusinessNameParams(params);
   normalizeUseCasesQualityParams(params);
   // Discover has no Measure rule yet: it sends the reporting currency and today's rates (or the saved averages offline).
   // Implement sends its own rule's currency and rates from startVersion, so this only fills a Discover launch.

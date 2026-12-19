@@ -289,6 +289,13 @@ function validateOperationParams(params) {
   }
 }
 
+// REQ-1478: the notebook refuses a run with no business name ("Business Name is required"), so the one launch funnel refuses it first, before any job is created.
+function validateBusinessNameParams(params) {
+  const name = String(params['00_business_name'] ?? '').trim();
+  if (!name) throw paramError('Business Name is required: enter the business this run is for before starting it.');
+  params['00_business_name'] = name;
+}
+
 function sanitizeInspireNotebookJobParams(params, { scopePicks } = {}) {
   validateOperationParams(params);
   normalizeUseCasesQualityParams(params);
@@ -682,6 +689,7 @@ module.exports = {
   inspireJobEnvironments,
   inspireTaskCompute,
   sanitizeInspireNotebookJobParams,
+  validateBusinessNameParams,
   normalizeUseCasesQualityParams,
   normalizeDiscoveryTypeParams,
   validateStrategicContextParams,
