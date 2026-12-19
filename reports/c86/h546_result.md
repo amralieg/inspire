@@ -1,0 +1,5 @@
+REQ-546 PASS scratch/c98_h546 85941850f (= origin/dev, no new code): already satisfied on dev. Merged-under-parent request dialog landed in 5385189f0; reason-line fix (tablesText, 6 sites, fail-first test in permissions.test.js) landed in 87861df3a, on dev via merge train F d3e8b1a94 (git merge-base --is-ancestor confirms both are ancestors of origin/dev).
+Live proof (prior, not repeated): kreq546 walk run 603814891395362 on build v1.6.2-rc.9 (scratch App inspire-c98-q546c1, my-gcp, installer run 1055719663284989), commit ce38a9b9e: REQ-546_desktop PASS 1440x900, REQ-546_laptop PASS 1280x800, 0 console errors, only the declared 403 on POST /api/run/check. That build was the branch with 87861df3a, not the current dev head; I did not re-walk dev head (no code changed since in this path).
+Open observation from kreq546 (outside the dialog, not fixed here): the Classify step's orange banner still lists all denied table names as a flat comma list. Recommend a separate issue row.
+Created nothing: no Apps, jobs, alerts, dashboards or Genie spaces, so nothing to delete (D-33). No serverless run submitted (CI hold).
+DONE 7d1731d16
