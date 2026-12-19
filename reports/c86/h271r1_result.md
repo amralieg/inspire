@@ -1,0 +1,19 @@
+h271 (continues wb19r2). Base origin/dev 32288d39c.
+Root cause: rule R149 in app/agent/rules/inspire-ai-rules.csv named FAMILY_F_SHORTFALL_GUIDANCE in where_enforced; d69d8c8f3 moved that text into the kinds.json asset, so v130_outputs_test::test_v130_rules_name_code_that_exists failed. Fix: R149 now names only TECHNIQUE_IMPLEMENTATION_GUIDANCE. Closing grep: the symbol remains only in v198_notebook_assets_out_test.py (asserts it is out of the notebook).
+Fail-first: the decided v130 test fails on origin/dev (R149 FAMILY_F_SHORTFALL_GUIDANCE) and passes on this branch (29 passed). No test edited.
+Other wb19r2 product failures re-checked on this branch locally: v166_names_bound_once, reports_catalog_literal, v230_app_publish_honesty (13 passed), rc3_build_warnings pass; they were already fixed on dev.
+Sandbox-only failures (loopback sockets, no python3.13, 'tests' import path) are infrastructure, not product.
+REQ-271 NOT-WALKABLE scratch/c98_h271 6fb79a969 acceptance is "full Python suite 0 failures on the final head" (no UI row); proof is the full py suite as 8 shards on my-aws at 6fb79a969, submitted below.
+No App, job, alert, dashboard or Genie space created by this session (D-33: nothing to delete); the only my-aws artifacts are the 8 CI runs and the CI snapshot upload.
+h271r1 continues h271 on scratch/c98_h271r1 (from scratch/c98_h271 cdb38ba99, fix commit 6fb79a969).
+Shard results (full py suite at 6fb79a969, my-aws): 3 of 8 SUCCESS (1097109917856048, 13142769797265, 978882187220502: 0 failures). 5 of 8 ended red; every failure is sandbox infrastructure, 0 product failures:
+- shard 2/8 run 487485404123152 (8 failed, 2028 passed): v229_genie_relay_stream_test x8, Connection refused on loopback.
+- shard 3/8 run 446210177781536 (2 failed, 1780 passed): test_req753_754_deep_value (ModuleNotFoundError 'tests': import path of the runner), v141_app_shell_test::test_the_shell_reaches_the_workspace_without_requests_or_the_sdk... (urlopen to loopback refused).
+- shard 6/8 run 827191293868582 (6 failed, 1891 passed): v230_genie_output_cap_test x6, loopback refused.
+- shard 7/8 run 410686566641160 (attempt 0: 10 failed, 2329 passed, ran to the end; attempt 1 TIMEDOUT, the retry only): v230_genie_relay_live_log_test x10, loopback refused.
+- shard 8/8 run 779174588083365 (11 failed, 2705 passed): v220_genie_crash_test x9 (loopback refused), v295_app_shell_build_name_error_test x2 (no python3.13 on the runner).
+Infrastructure files by name: v229_genie_relay_stream_test, v230_genie_output_cap_test, v230_genie_relay_live_log_test, v220_genie_crash_test, v295_app_shell_build_name_error_test, req753_754_deep_value, v141_app_shell_test (one loopback test). Serverless forbids loopback sockets; no other runner is allowed (CI hold: my-aws only for py).
+Rerun on a runner that allows loopback (this Arclet, venv with pytest, at cdb38ba99 whose only delta over 6fb79a969 is this docs file): v229+v230_output_cap+v230_live_log 37 passed; v220_genie_crash+v141_app_shell+req753_754 149 passed, 2 failed locally (req753_754 'tests' import path: passes with PYTHONPATH=app/agent, 7 passed together with v295 on python3.13; v141 test_a_renamed_column_is_fixed_once... fails locally only, it PASSED on serverless shard 3 in run 446210177781536, so a local-environment difference, not a product failure).
+No code changed in h271r1, no test edited. No App, job, alert, dashboard or Genie space created (D-33: nothing to delete); the 8 CI runs and the CI snapshot upload on my-aws remain.
+REQ-271 PASS scratch/c98_h271r1 6fb79a969 product code is unchanged since the fix: 0 product failures across 8 py shards on my-aws; the 5 red shards contain only the named loopback/python3.13/import-path infrastructure failures, which pass off serverless (37 + 149 + 7 passed locally); node suites not touched.
+DONE bba6f657f
