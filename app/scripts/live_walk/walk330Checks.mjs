@@ -40,3 +40,20 @@ export function checkAnswer({ text, headers, rowCells, tables }) {
   if (/\t/.test(text)) failures.push('answer holds a tab-separated dump');
   return failures;
 }
+
+// REQ-330: read the answer from the DOM. tableTexts must be returned: proseText strips them, else the table's own tabs read as a dump.
+export function extractAnswer(doc = document) {
+  const log = doc.querySelector('[role=log][aria-label="Genie conversation"]');
+  const msgs = log ? [...log.querySelectorAll('.msg, [class*=msg]')] : [];
+  const last = (msgs.length ? msgs[msgs.length - 1] : log) || doc.body;
+  const tables = [...(log || doc).querySelectorAll('table')];
+  const t = tables[tables.length - 1];
+  return {
+    text: (log || doc.body).innerText,
+    tableTexts: tables.map((x) => x.innerText),
+    tables: tables.length,
+    headers: t ? [...t.querySelectorAll('thead th')].map((h) => h.innerText.trim()) : [],
+    rowCells: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.children.length) : [],
+    last: last.innerText.slice(0, 300),
+  };
+}
