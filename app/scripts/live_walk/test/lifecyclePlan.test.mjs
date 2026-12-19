@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STEPS, REQUIRED, planProblems, runPlan } from '../lifecyclePlan.mjs';
+import { STEPS, REQUIRED, planProblems, runPlan, timeoutDetail } from '../lifecyclePlan.mjs';
 const ok = (s) => ({ asserted: s.asserts, detail: 'ok' });
 const handlers = Object.fromEntries(STEPS.map((s) => [s.id, async () => ok(s)]));
 
@@ -160,4 +160,9 @@ test('REQ-1479: a walk that created an App deletes it even when an earlier step 
   await runPlan(STEPS, red, { appSubmitted: false }, { cleanup });
   await runPlan(STEPS, handlers, { appSubmitted: true }, { cleanup });
   assert.deepEqual(calls, ['cleanup']);
+});
+
+test('REQ-515 must fail before: a build timeout names the last status it saw', () => {
+  assert.match(timeoutDetail('first build', { status: 'building', spec_version: 1 }), /timed out waiting for first build; last status: .*"building"/);
+  assert.match(timeoutDetail('first build', null), /last status: none read/);
 });
