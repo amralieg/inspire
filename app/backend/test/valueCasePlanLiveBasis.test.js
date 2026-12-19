@@ -104,3 +104,19 @@ test('a revenue total whose why gives no figures keeps the model figure, marked 
   assert.equal(a.default, 6100000);
   assert.equal(a.assumed, true);
 });
+
+// REQ-768 (h768r4): a percent (a cut, an uplift) is a rate the model proposes, in no column: a why that only mentions a numeric column is no basis for it.
+const pctPlan = (why) => VCP.planFrom(reply({ case_noun: 'order', drivers: [{ id: 'cost_cut', on: true, why: 'x', asks: [{ id: 'spend_per_year', source: 'estimate', default: 4000000, why: `${N} rows` }, { id: 'cut_pct', source: 'estimate', default: 5, why }] }] }), COLUMNS, '', N);
+const cutAsk = (plan) => plan.drivers.find((d) => d.id === 'cost_cut').asks.find((a) => a.id === 'cut_pct');
+
+test('a percent estimate that only mentions a numeric column is marked assumed, in its basis text', () => {
+  const ask = cutAsk(pctPlan('Provisional 5% reduction through better weekly levels; amount grouped by created.'));
+  assert.equal(ask.assumed, true);
+  assert.match(ask.why, /\(assumed: please confirm\)/);
+  const cut = yearlyOf(pctPlan('Provisional 5% reduction; amount grouped by created.')).yearly.parts[0].inputs.find((i) => i.id === 'cut_pct');
+  assert.match(cut.basis, /\(assumed: please confirm\)/);
+});
+
+test('a percent estimate whose why names the row count keeps its basis', () => {
+  assert.ok(!cutAsk(pctPlan(`5% of the ${N} orders read`)).assumed);
+});
