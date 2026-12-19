@@ -4,3 +4,4 @@ REQ-381 ON-DEV: decision/deadline row with no code path. Condition: every UI row
 Test: none added; the row is a process condition with no behaviour to assert, so a fail-first test would be tautological. node --test backend/test/noCompanyNames.test.js: 11 pass, 0 fail.
 APP: none (no code change).
 Lines: +0 -0 src, +0 -0 tests.
+DONE 488f24795
