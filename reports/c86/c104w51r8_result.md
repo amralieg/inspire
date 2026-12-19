@@ -27,3 +27,4 @@ REQ-591 FAIL (unproven; no use case discovered, run failed at the run identity's
 REQ-600 PASS, REQ-601 PASS (r5 lines above). REQ-602 FAIL (unproven, see r5 line).
 D-33 cleanup on my-gcp: deleted job 269989271547229 (launched Discover), installer job 693429552459886, folders c98c104w51 and c104w51walks, App inspire-c98-c104w51 (delete issued, status unavailable = removing). Nothing refused.
 Lines added/removed: src 0/0, tests 0/0.
+DONE 35ce16eab
