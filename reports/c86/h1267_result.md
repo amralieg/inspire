@@ -1,0 +1,2 @@
+REQ-1267 DUPLICATE scratch/c98_h1267 origin/dev@32288d39c superseded by REQ-800: the ledger row is a coordinator relay line ("fix800d BLOCKED ... re-dispatched as fix800e"), with no product ask, evidence or live acceptance check of its own; the lifecycle proof it relays lives in REQ-800 (lifecycle walk, dev commits 88d46105d, dc078ace0, 9ca7ca42e). Same conclusion as wb12r2 (2981d64ab). No code change, no App/job/schema created, nothing to delete (D-33).
+DONE bf884b934
