@@ -14,5 +14,6 @@ WAITING install-build my-gcp read ~/c98w/g593g/it/run.log; when INSTALL_DONE, su
 
 g593gr1 (13:12Z): merged origin/dev cbd61fded; built dry-run v1.6.2-rc.9 (assets rebuilt from this commit); installing on scratch App inspire-c98-g593g (my-gcp, folder c98g593g) via drive_install.py, log ~/c98w/g593gr1/it/install.log on inspire-w11.
 Local frontend tests not runnable here (no node_modules); g593g recorded 52 pass on dev 032ed6416.
-D-33 pending: App inspire-c98-g593g, workspace folder c98g593g, schema in catalog amrali-free c98_wk8_inst.
-WAITING install-build my-gcp read ~/c98w/g593gr1/it/install.log; when installer run ends SUCCESS, submit journey start walk then docs walk on App inspire-c98-g593g
+D-33 pending: App inspire-c98-g593g, workspace folder c98g593g, scratch schema in catalog c98_wk8_inst.
+Installer run 383210727325401 submitted 13:11:58Z on my-gcp.
+WAITING 383210727325401 my-gcp when TERMINATED SUCCESS: check served asset hash, submit journey start walk then docs walk (submit_walk.py, --base /Workspace/..., '--' before walk args) on App inspire-c98-g593g at 1440x900 and 1280x800; then D-33 delete App, folder c98g593g, schema
