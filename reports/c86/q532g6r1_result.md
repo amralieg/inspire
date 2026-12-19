@@ -3,3 +3,4 @@ REQ-532 NOT-WALKABLE a gain-kind record, Dashboard save tile and Runs column exi
 REQ-532 SERVERLESS-RUN submitted: py suite, --files u14b_direction_aware_compared_test.py, sha 11d51e68ad54dd5a1022a42cc67d80acfdfc00e9, my-adp, run 599948181771257
 Created: nothing (no App, job, alert, dashboard or Genie space), so nothing to delete under D-33.
 REQ-532 PASS serverless py run 599948181771257 on my-adp at sha 11d51e68a: u14b_direction_aware_compared_test.py 6 passed (incl. test_a_run_on_a_gains_money_rule_does_not_say_it_could_save_the_amount), TERMINATED:SUCCESS. No code change on this branch.
+DONE 92e8ba9c0
