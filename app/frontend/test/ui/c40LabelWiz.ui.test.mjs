@@ -1,6 +1,7 @@
 // C38-C02r1r1r1-02: the label typed in the wizard Filters step (Name the use cases for) reaches the run-plan launch params.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { closeBrowser, openUi, until } from './uiSupport.mjs';
 import { WIZ_TITLE, WIZ_TITLE_MATCH } from '../../src/lib/startWizard.js';
 
@@ -120,4 +121,13 @@ test('REQ-171: a row filter added on the wizard Filters step is in the launch pa
     const rows = Object.entries(scope).filter(([k]) => k !== 'use_case_label').flatMap(([, v]) => v.rows);
     assert.ok(rows.some((r) => r.column === 'region' && r.op === '!=' && r.values.join() === 'Nowhere'), `the launch carries the region filter: ${JSON.stringify(scope)}`);
   } finally { await ui.close(); }
+});
+
+// REQ-171 regression (Maximum update depth in the wizard): scopePicks feeds wizTableScope, which the wizOnState effect reports to the wizard; the wizard
+// rebuilds its `wiz` object every render, so scopePicks must never be keyed on `wiz` itself, only on a boolean.
+test('REQ-171 scopePicks is not memoized on the per-render wiz object', () => {
+  const src = readFileSync(new URL('../../src/pages/LaunchPage.jsx', import.meta.url), 'utf8');
+  const line = src.split('\n').find((l) => l.includes('const scopePicks = useMemo('));
+  assert.ok(line, 'scopePicks is defined');
+  assert.doesNotMatch(line, /\[[^\]]*\bwiz\b[^\]]*\]\);/, `scopePicks deps must not hold wiz: ${line.trim().slice(-80)}`);
 });
