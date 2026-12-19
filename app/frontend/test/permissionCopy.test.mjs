@@ -86,3 +86,11 @@ test('RC6-BLD-05: viewerRows and tableRows give one row per viewer and shown nam
       'admins|amr_cat._inspire.uc_out_reasons', 'users|amr_cat._inspire.uc_out_reasons']);
   assert.equal(tableRows(reads).filter((r) => appReadsName(r.table).startsWith('this use case')).length, 1);
 });
+
+// REQ-589: the same statement raised by two permission entries is copied once (the walk copied t1 and t2 twice).
+test('a statement repeated across permission entries is copied once, first position kept', () => {
+  const T1 = 'GRANT SELECT ON TABLE `main`.`s`.`t1` TO `app`';
+  const T2 = 'GRANT SELECT ON TABLE `main`.`s`.`t2` TO `app`';
+  const permissions = [{ statements: [T1, T2], principal: 'app' }, { statements: [`${T1};`, T2], principal: 'app' }];
+  assert.equal(copyText(permissions), `${T1};\n${T2};`);
+});
