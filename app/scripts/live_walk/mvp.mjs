@@ -21,7 +21,7 @@ const START_BUTTON = /^(Re)?build MVP/i;
 const note = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 async function row(id, title, fn) {
   const m = mark(log); const r = { id, title, viewport, theme }; const t0 = Date.now();
-  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n')[0].slice(0, 300); }
+  try { Object.assign(r, (await fn()) || {}); } catch (e) { r.error = String(e.message).split('\n').slice(0, 12).join(' | ').slice(0, 1500); }
   await settle(page, 1500);
   r.shot = `shots/${id}_${viewport}_${theme}.png`;
   await page.screenshot({ path: `${out}/${r.shot}` }).catch((e) => { r.shotError = e.message.slice(0, 100); });
