@@ -1,0 +1,3 @@
+REQ-336 DUPLICATE-SATISFIED scratch/c98_g336 cbd61fded origin/dev already satisfies the row: D-SQUASH landed as one squash commit e80ada8d6 (ancestor of origin/dev cbd61fded, tag v1.5.3-rc.2). git ls-remote origin 'refs/heads/rc2/*' lists only rc2/l2-ci-reds, so no rc2/int exists and the lane commits carrying the names were never pushed. Prior attempts agree: kreq336 report (1c3b79c4d), python ledger leak gate 38 passed serverless run 1383282566775. No code change (0 lines added or removed, src and tests).
+REQ-336 NOT-WALKABLE the acceptance check is a git-history scan, not UI behaviour. D-33: no App, job, alert, dashboard or Genie space created.
+DONE cbd61fded
