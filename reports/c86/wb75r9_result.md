@@ -40,3 +40,4 @@ MVP-RE-READ wb75r9 (read of run 363390457661232 my-gcp, results walks_wb75r8/wb7
 REQ-346 PASS (refusal check) build of AI027UC006 was not refused: no 'could not group by the records: a repair tried to change it' text in results.json or on the Build page; the MVP built a Genie Agent and an App. Caveat: B05/B06 FAIL is a separate finding (results not trusted yet, no Dashboard or Alert built), first place to look: why the trust check of AI027UC006 marks the results untrusted; not diagnosed here (walk-only task).
 REQ-346 B-rows: B01 PASS B04 PASS B05 FAIL B06 FAIL. NOT WORKED: REQ-348, REQ-421, REQ-426 stay PASS; REQ-374 stays FAIL; AI016UC001/AI016UC002/AI015UC001 not touched (BLOCKED on REQ-1481); unrelated GitHub CI reds.
 D-33 CLEANUP DONE (my-gcp): App inspire-c98-wb75 (state DELETING), schema c98_wk8_data.wb75r2_fx (gone), workspace folders walks_wb75r1..r8 (gone). Nothing refused.
+DONE cfc4b8bf0
