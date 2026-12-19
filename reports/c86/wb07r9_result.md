@@ -93,4 +93,5 @@ The MVP build job it started is run 950372270944698 ("go/inspire - MVP - AI032UC
 Seen on my-gcp: "AI032UC003 preview" run 863796136926584 INTERNAL_ERROR FAILED (task forecast); not re-run (READINESS rule). "AI032UC003 readiness" run 1118784072106627 SUCCESS.
 HARD STOPs honoured: nothing submitted to my-uae; AI016UC001, AI016UC002, AI015UC001 not touched.
 Not being worked on: REQ-1168 (needs GitHub CI on a pushed branch); REQ-1156/1159/1170 rows (need the built MVP); D-33 cleanup (waits until the walks end).
+Preview run 863796136926584 error: ModuleNotFoundError: No module named 'prophet' (task forecast, cell line 9 "from prophet import Prophet"); a use-case preview notebook dependency, separate from the MVP build job; recorded, not re-run.
 WAITING 950372270944698 my-gcp when the MVP build run ends SUCCESS, re-run mvp.mjs --no-start --uc "Forecast Customer Base Growth" (desktop, then laptop; session 1797694659360293909, App inspire-c98-wb07r5) via submit_walk.py (base /Workspace/Users/amr.ali@databricks.com/walks), then walk REQ-1156/1159/1170 at both viewports, then D-33 cleanup
