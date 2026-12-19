@@ -6,3 +6,4 @@ Superseded branch scratch/c98_h317r2 carries the same R149 fix as 912c59532; not
 Lines added/removed: src 0/0, tests 0/0.
 Created: no App, job, alert, dashboard, Genie space or schema. Local venv and clone only.
 REQ-317 PASS cbd61fded dev already has the fix (d69eee3a9); v130 rules-name-code test passes; NOT-WALKABLE
+DONE ef04ea72e
