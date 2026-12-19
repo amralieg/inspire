@@ -893,6 +893,20 @@ def _create_app(api, app_name, description, scopes):
     return resp, ""
 
 
+def _app_is_there(api_get, app_name, resp):
+    """True when the create call was refused because the App exists; at the workspace App limit the answer is "maximum limit", so ask for the App."""
+    text = resp.text.lower()
+    if "already exists" in text:
+        return True
+    if "maximum limit" not in text:
+        return False
+    try:
+        api_get(f"/api/2.0/apps/{app_name}")
+    except Exception:
+        return False
+    return True
+
+
 def _update_app(api, api_get, app_name, fields, sleep=None, polls=24):
     sleep = sleep or time.sleep
     resp = api("POST", f"/api/2.0/apps/{app_name}/update", {"update_mask": ",".join(fields), "app": dict(fields, name=app_name)})
@@ -1457,7 +1471,7 @@ def step_create_app_and_find_sp(ctx):
     if resp.status_code in (200, 201):
         print(f"App created: {app_name}")
         app_url = _noted_app_url(app_url, resp.json())
-    elif "already exists" in resp.text.lower():
+    elif _app_is_there(api_get, app_name, resp):
         print(f"App exists: {app_name}")
         current = api_get(f"/api/2.0/apps/{app_name}")
         ctx["PREVIOUS_GRANTED_CATALOGS"] = _previous_granted_catalogs(api, current)
