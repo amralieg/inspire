@@ -17,3 +17,11 @@ test('walkask330 does not click a button by the loose /Ask Genie/ name', () => {
 test('walkask330 reads the answer text outside the tables (table cells are tab-separated in innerText)', () => {
   assert.match(src, /cloneNode\(true\)[\s\S]*querySelectorAll\('table'\)\.forEach\(\(el\) => el\.remove\(\)\)/);
 });
+
+test('walkask330 records the served asset hash of the App and fails when it differs from the build (--hash)', async () => {
+  const { checkServed } = await import('../../scripts/live_walk/servedAssets.mjs');
+  assert.deepStrictEqual(checkServed(['index-AAA.js'], 'index-AAA.js'), []);
+  assert.strictEqual(checkServed(['index-AAA.js'], 'index-BBB.js').length, 1);
+  assert.strictEqual(checkServed([], 'index-AAA.js').length, 1);
+  assert.deepStrictEqual(checkServed(['index-AAA.js'], undefined), []);
+});
